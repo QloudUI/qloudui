@@ -18,6 +18,23 @@
   to = "/app/"
   status = 301
 
+# Short links on the domain (Shimul, 12 Dec): the account pages sit in the app, which routes after the #.
+# /resources is the How to use guide, open without an account.
+[[redirects]]
+  from = "/profile"
+  to = "/app/#/profile"
+  status = 302
+
+[[redirects]]
+  from = "/community"
+  to = "/app/#/market"
+  status = 302
+
+[[redirects]]
+  from = "/resources"
+  to = "/app/#/guide"
+  status = 302
+
 [[redirects]]
   from = "/prototype"
   to = "/index.html"

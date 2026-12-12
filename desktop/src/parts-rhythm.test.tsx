@@ -77,7 +77,7 @@ describe("the Parts pages share Quick edit's rhythm", () => {
     const rows = [...document.querySelectorAll("section[aria-labelledby='slots'] li")];
     expect(rows.length).toBeGreaterThan(0);
     for (const li of rows) expect(li.className).toContain("py-3");
-    const empty = (await screen.findByRole("heading", { level: 3 })).parentElement!;
+    const empty = (await screen.findByRole("heading", { level: 3, name: /of your own yet/ })).parentElement!; // /cursor also has the QloudUI cursors card's heading
     expect(empty.className).toContain("rounded-xl");
   });
 });

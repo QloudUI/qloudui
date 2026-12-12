@@ -38,7 +38,8 @@ let sb: SupabaseClient | null = null;
 function client() {
   if (sb) return sb;
   const { url, key } = env();
-  sb = createClient(url!, key!, { auth: { storage: isTauri() ? keychain : sessionStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+  // on the website, Google sign-in comes back with ?code= in the address (PKCE): the client trades it for a session and cleans the address
+  sb = createClient(url!, key!, { auth: { storage: isTauri() ? keychain : sessionStorage, persistSession: true, autoRefreshToken: true, flowType: "pkce", detectSessionInUrl: !isTauri() } });
   sb.auth.onAuthStateChange((_, s) => { setTimeout(() => void load(s?.user ?? null)); }); // not inside the callback: supabase-js warns that calls there can lock up
   return sb;
 }
@@ -49,6 +50,7 @@ let loads = 0;
 async function load(user: User | null) {
   const mine = ++loads; // a slower, older load (say a token refresh) never overwrites a newer one, such as signing out
   if (!user) return useCommunity.setState({ me: null, ready: true });
+  if (!isTauri()) backFromGoogle();
   useCommunity.setState({ note: "" }); // a note about a deleted account isn't for whoever signs in next
   const [p, prem] = await Promise.all([
     client().from("profiles").select("name").eq("id", user.id).maybeSingle(),
@@ -81,6 +83,24 @@ export async function checkCode(email: string, code: string): Promise<string> {
     const { error } = await client().auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
     return error ? "That code didn't work. It may have expired, so ask for a new one." : "Signed in.";
   } catch { return OFFLINE; }
+}
+/** Google sign-in, on the website only: the desktop app has no address for Google to send people back to yet. */
+export const googleReady = () => connected() && !isTauri();
+const AFTER = "qd-after-google";
+export async function signInWithGoogle(): Promise<string> {
+  if (!googleReady()) return "Google sign-in works on qloudui.com for now. Use the email code here.";
+  try {
+    sessionStorage.setItem(AFTER, location.hash); // the page to come back to: Google returns to /app/ and the router lives after the #
+    const { error } = await client().auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } });
+    return error ? "Google sign-in couldn't start. Try again, or use the email code." : "Opening Google...";
+  } catch { return OFFLINE; }
+}
+/** Back from Google: return to the page sign-in started on. */
+function backFromGoogle() {
+  const to = sessionStorage.getItem(AFTER);
+  if (to === null) return;
+  sessionStorage.removeItem(AFTER);
+  if (to && location.hash !== to) location.hash = to;
 }
 export async function signOut() { await client().auth.signOut(); return "Signed out."; }
 

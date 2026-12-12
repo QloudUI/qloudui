@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type KeyboardEvent } from "react";
 import { createHashRouter, Link, Navigate, NavLink, Outlet, RouterProvider, useLocation, useNavigation } from "react-router";
-import { ChevronRight, Menu, PanelLeftClose, PanelLeftOpen, Search, TriangleAlert, X } from "lucide-react";
+import { ChevronRight, Menu, PanelLeftClose, PanelLeftOpen, Search, TriangleAlert, UserRound, X } from "lucide-react";
+import { useCommunity } from "./me";
 import { byId, forOs, MODULES, SECTIONS } from "./modules";
 import { usePast } from "./past";
 import { useOs } from "./computer";
@@ -55,7 +56,8 @@ function Sidebar({ built, close }: { built: Set<string>; close?: () => void }) {
   }, []);
   const nav = useRef<HTMLElement>(null), toggle = useRef<HTMLButtonElement>(null);
   const applied = usePast((p) => p.items.length > 0); // Desktops you loved shows up once a theme reached the desktop
-  const shown = useMemo(() => MODULES.filter((m) => (m.id !== "past" || applied) && m.name.toLowerCase().includes(q.trim().toLowerCase())), [q, applied]);
+  // Profile isn't in the list: it has its own button at the foot, beside the light and dark switch
+  const shown = useMemo(() => MODULES.filter((m) => m.id !== "profile" && (m.id !== "past" || applied) && m.name.toLowerCase().includes(q.trim().toLowerCase())), [q, applied]);
   const [folded, setFolded] = useState(foldedAtStart);
   const fold = (s: string) => setFolded((f) => { const n = f.includes(s) ? f.filter((x) => x !== s) : [...f, s]; try { localStorage.setItem(FOLD_KEY, JSON.stringify(n)); } catch { /* blocked: still applies now */ } return n; });
   const saved = useLibrary((l) => l.items.length) - useFlight((f) => f.hold), { pathname } = useLocation();
@@ -177,11 +179,37 @@ function Sidebar({ built, close }: { built: Set<string>; close?: () => void }) {
         <NavTip nav={nav} built={built} />
         <p role="status" className="px-2 pt-2 text-[13px] text-ink-3 empty:hidden">{shown.length ? "" : `Nothing called "${q}". Try another word.`}</p>
       </nav>
-      <div className={`flex items-center border-t border-line py-4 ${open ? "justify-between px-4" : "justify-center"}`}>
-        {open && <span className="text-[12px] text-ink-3">Appearance</span>}
+      <div className={`flex items-center gap-2 border-t border-line py-3 ${open ? "px-3" : "flex-col"}`}>
+        <ProfileLink wide={open} close={close} />
         <GlassThemeSwitch compact={!open} />
       </div>
     </aside>
+  );
+}
+
+/** Your account at the foot of the sidebar: your initial once you're signed in, a person outline before. */
+function ProfileLink({ wide, close }: { wide: boolean; close?: () => void }) {
+  const me = useCommunity((s) => s.me);
+  // || rather than ??: an empty name counts as no name
+  const name = me ? me.name || "Your profile" : "Profile", sub = me ? (me.premium ? "Premium" : "Signed in") : "Sign in";
+  const initial = me && [...(me.name || me.email).trim()][0]?.toUpperCase(); // the first character, whole even when it's an emoji
+  const said = `Profile, ${me ? me.name || "signed in" : "not signed in"}`;
+  return (
+    <NavLink to="/profile" onClick={close} title={wide ? name : said} aria-label={wide ? undefined : said} // folded, there are no words to read
+      className={({ isActive }) => wide
+        ? `-ml-1.5 flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1.5 ${isActive ? "bg-surface-2" : "hover:bg-surface-2"}`
+        : "grid size-11 place-items-center rounded-full"}>
+      {({ isActive }) => <>
+        <span aria-hidden className={`grid size-8 shrink-0 place-items-center rounded-full text-[13px] font-semibold
+          ${initial ? "bg-accent-fill text-on-accent" : "glass-mini text-ink-2"} ${isActive ? "outline-2 outline-offset-2 outline-accent" : ""}`}>
+          {initial || <UserRound size={16} />}
+        </span>
+        {wide && <span className="min-w-0 leading-tight">
+          <span className="block truncate text-[13px] font-medium text-ink">{name}</span>{" "/* so the two lines read as two words */}
+          <span className="block truncate text-[12px] text-ink-3">{sub}</span>
+        </span>}
+      </>}
+    </NavLink>
   );
 }
 

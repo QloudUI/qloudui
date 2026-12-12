@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 
 // a window under 900 px wide, whose width can be changed by the test
 let wide = false;
@@ -93,6 +93,27 @@ describe("the saved count", () => {
   });
 });
 
+describe("the profile button", () => {
+  it("sits beside the light and dark switch instead of in Community, and shows who is signed in", async () => {
+    const { useCommunity } = await import("./me");
+    localStorage.setItem("nav-folded", "[]"); // Community open, so a Profile link there would show
+    await open();
+    await screen.findByRole("heading", { level: 1, name: "Settings" });
+    expect(screen.getByRole("link", { name: "Profile, not signed in" })).toBeTruthy(); // this file's window starts narrow: icons only
+    fireEvent.click(screen.getByRole("button", { name: "Menu, expand sidebar" }));
+    expect(within(screen.getByRole("navigation", { name: "Pages" })).queryByRole("link", { name: /Profile/ })).toBeNull();
+    const link = screen.getByRole("link", { name: "Profile Sign in" });
+    expect(link.getAttribute("href")).toBe("/profile");
+    expect(link.parentElement!.querySelector('[role="switch"]')).toBeTruthy();
+    try {
+      act(() => useCommunity.setState({ me: { id: "x", email: "sam@example.com", name: "Sam Lee", premium: true }, ready: true }));
+      expect(screen.getByRole("link", { name: "Sam Lee Premium" }).getAttribute("href")).toBe("/profile");
+      fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+      expect(screen.getByRole("link", { name: "Profile, Sam Lee" })).toBeTruthy(); // folded: no words, so the name is in its label
+    } finally { act(() => useCommunity.setState({ me: null })); }
+  });
+});
+
 describe("folding sections", () => {
   const nav = () => screen.getByRole("navigation", { name: "Pages" });
   const has = (name: string) => [...nav().querySelectorAll("a")].some((a) => a.textContent?.startsWith(name));
@@ -110,7 +131,7 @@ describe("folding sections", () => {
     await at("/settings");
     const head = screen.getByRole("button", { name: /^Community/ });
     expect(head.getAttribute("aria-expanded")).toBe("false");
-    expect(head.getAttribute("aria-label")).toBe("Community, 3 pages");
+    expect(head.getAttribute("aria-label")).toBe("Community, 2 pages"); // Marketplace and Plugins; Profile is at the foot
     expect(has("Marketplace")).toBe(false);
     expect(has("Dock")).toBe(true); // Parts starts open
     fireEvent.click(head);
@@ -138,7 +159,7 @@ describe("folding sections", () => {
   it("names the count, hides an empty folded list, and moves through headings with the arrow keys", async () => {
     localStorage.clear();
     await at("/settings");
-    const head = screen.getByRole("button", { name: "Community, 3 pages" });
+    const head = screen.getByRole("button", { name: "Community, 2 pages" });
     expect(document.getElementById(head.getAttribute("aria-controls")!)!.hidden).toBe(true);
     head.focus();
     const stops = [...nav().querySelectorAll<HTMLElement>("a, button[aria-controls]")], above = stops[stops.indexOf(head) - 1];

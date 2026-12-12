@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { create } from "zustand";
+import { useCommunity } from "./me";
 import { importBundle, packTheme, zipOf } from "./bundle";
 import { pictureUrl } from "./pictures";
 import type { Theme } from "./schema/theme";
@@ -17,9 +17,7 @@ const env = () => ({ url: import.meta.env.VITE_SUPABASE_URL as string | undefine
 /** Whether this copy of QloudUI knows where its server is. Without it, the rest of the app works as before. */
 export const connected = () => { const { url, key } = env(); return !!url && !!key && SERVER.test(url); };
 
-export type Me = { id: string; email: string; name: string | null; premium: boolean };
-/** note: said once the account section is gone, after deleting the account */
-export const useCommunity = create<{ me: Me | null; ready: boolean; note: string }>(() => ({ me: null, ready: false, note: "" }));
+export { useCommunity, type Me } from "./me";
 
 /**
  * Where the sign-in session is kept. In the app: the Windows keychain (Credential Manager), which other programs and the page's

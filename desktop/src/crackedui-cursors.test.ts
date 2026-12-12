@@ -10,7 +10,7 @@ const img = (px: number, hot: [number, number]) => {
   return { px, hot, rgba };
 };
 
-describe("CrackedUI cursors", () => {
+describe("QloudUI cursors", () => {
   it("has a shape for every pointer role, each clicking inside its square", () => {
     for (const r of CURSOR_ROLES) {
       const [x, y] = SHAPES[r].hot;
@@ -38,7 +38,7 @@ describe("CrackedUI cursors", () => {
 
   it("a new set replaces only cursors the app drew before, keeping ones a saved theme uses and your own files, whatever their name", () => {
     const k = (sha256: string, name: string, kind: Kept["kind"] = "cursor") => ({ sha256, name, kind }) as Kept;
-    const items = [k("new", "CrackedUI Busy"), k("old", "CrackedUI Busy"), k("saved", "CrackedUI Move"), k("mine", "CrackedUI Busy"), k("snd", "CrackedUI chime", "sound")];
+    const items = [k("new", "QloudUI Busy"), k("old", "QloudUI Busy"), k("saved", "QloudUI Move"), k("mine", "QloudUI Busy"), k("snd", "QloudUI chime", "sound")];
     expect(staleCursors(items, new Set(["new"]), new Set(["saved"]), new Set(["new", "old", "saved", "snd"])).map((f) => f.sha256)).toEqual(["old"]);
   });
 

@@ -7,7 +7,7 @@ import { useDraft } from "./theme-state";
 import { assign, MAX, size, useFiles, type FileKind, type Kept } from "./files";
 import { CURSOR_ROLES, SOUND_EVENTS, type Theme } from "./schema/theme";
 import { useOs } from "./computer";
-import { applyCrackedUISet, drawShape, FINISHES, type Finish } from "./crackedui-cursors";
+import { applyQloudUISet, drawShape, FINISHES, type Finish } from "./crackedui-cursors";
 import { Segmented } from "./preview";
 
 /*
@@ -93,13 +93,13 @@ function FilesPage({ kind }: { kind: FileKind }) {
             </div>
             {cursor && (
               <div className="rounded-xl border border-line bg-surface p-4 shadow-[var(--edge)]">
-                <h3 className="text-[13px] font-semibold text-ink">CrackedUI cursors</h3>
+                <h3 className="text-[13px] font-semibold text-ink">QloudUI cursors</h3>
                 <p className="mt-0.5 text-[12px] text-ink-2">All 13 shapes drawn as glass, with a rim that shows on any wallpaper. Each is a .cur file at 32 and 48 px. {mac ? "On a Mac they show in the preview." : "Windows uses them once the desktop app applies the scheme."}</p>
                 <div className="mt-3"><Segmented<Finish> name="Cursor finish" value={finish} options={FINISHES.map(({ v, label }) => ({ v, label }))} onChange={choose} /></div>
                 <div className="mt-3 flex items-center gap-1.5 rounded-lg bg-[linear-gradient(135deg,#e8eefb,#3a4a6b_55%,#0b1020)] p-2" aria-hidden>{/* light to dark behind them, so the rim shows on both */}
                   {PREVIEW.map((r) => <canvas key={`${r}-${finish}-${accent}`} width={64} height={64} className="size-8" ref={(el) => { const g = el?.getContext("2d"); if (g) drawShape(g, r, 64, finish, accent); }} />)}
                 </div>
-                <button onClick={async () => say([await applyCrackedUISet(edit, finish, accent)])} disabled={!ready} className="mt-3 btn btn-primary btn-sm disabled:opacity-60">Use these cursors</button>
+                <button onClick={async () => say([await applyQloudUISet(edit, finish, accent)])} disabled={!ready} className="mt-3 btn btn-primary btn-sm disabled:opacity-60">Use these cursors</button>
               </div>
             )}
             <div role="status" aria-live="polite" className={`flex items-start gap-3 text-[13px] text-ink-2 ${msg.lines.length ? "" : "sr-only"}`}>

@@ -5,7 +5,7 @@ import { nameChange } from "./change-words";
 import { useLibrary } from "./library";
 
 /*
- * CrackedUI's own cursor set: all 13 pointer shapes, drawn in code as glass in one of three finishes, each with a rim that reads on any wallpaper.
+ * QloudUI's own cursor set: all 13 pointer shapes, drawn in code as glass in one of three finishes, each with a rim that reads on any wallpaper.
  * Each one is a real .cur file (32 and 48 px, 32-bit with alpha), so it goes through the same checks and storage as a cursor you bring in.
  */
 type Role = (typeof CURSOR_ROLES)[number];
@@ -103,7 +103,7 @@ export function encodeCur(images: { px: number; hot: [number, number]; rgba: Uin
   return out;
 }
 
-const PREFIX = "CrackedUI"; // every set's files carry it, which is how a new set finds the old one to replace
+const PREFIX = "QloudUI"; // every set's files carry it, which is how a new set finds the old one to replace
 const NAMES: Record<Role, string> = {
   arrow: "Normal select", help: "Help select", working: "Working in background", busy: "Busy", precision: "Precision select", text: "Text select",
   unavailable: "Unavailable", "resize-vertical": "Vertical resize", "resize-horizontal": "Horizontal resize", "resize-diagonal-1": "Diagonal resize 1",
@@ -135,33 +135,33 @@ function restore(assets: Theme["assets"]) {
 }
 useDraft.subscribe((s) => restore(s.draft.assets));
 
-/* The files the app drew, remembered by hash, so a new set only ever replaces those: a file of yours named "CrackedUI Busy.cur" is safe. */
+/* The files the app drew, remembered by hash, so a new set only ever replaces those: a file of yours named "QloudUI Busy.cur" is safe. */
 const MADE_KEY = "crackedui.cursor-made";
 const made = (): Set<string> => { try { const v = JSON.parse(localStorage.getItem(MADE_KEY) ?? "[]"); return new Set(Array.isArray(v) ? v : []); } catch { return new Set(); } };
 const remember = (hashes: string[]) => { try { localStorage.setItem(MADE_KEY, JSON.stringify([...new Set([...made(), ...hashes])])); } catch { /* blocked storage: the old set stays in your list */ } };
 
-/** The CrackedUI cursors a new set replaces: drawn by the app, not in the new set, and not used by a saved theme. */
+/** The QloudUI cursors a new set replaces: drawn by the app, not in the new set, and not used by a saved theme. */
 export const staleCursors = (items: Kept[], fresh: Set<string>, saved: Set<string>, drawn: Set<string>) =>
   items.filter((f) => f.kind === "cursor" && drawn.has(f.sha256) && !fresh.has(f.sha256) && !saved.has(f.sha256));
 
-/** Give every pointer shape its CrackedUI cursor in one finish, as one undo step, and delete the CrackedUI cursors it replaces.
+/** Give every pointer shape its QloudUI cursor in one finish, as one undo step, and delete the QloudUI cursors it replaces.
  *  A file a saved theme still uses is kept, so nothing in your library loses its cursor. */
-export async function applyCrackedUISet(edit: (fn: (d: Theme) => void) => void, finish: Finish = "frost", accent = BLUE): Promise<string> {
+export async function applyQloudUISet(edit: (fn: (d: Theme) => void) => void, finish: Finish = "frost", accent = BLUE): Promise<string> {
   const files = makeSet(finish, accent);
-  if (!files) return "This window can't draw the CrackedUI cursors.";
+  if (!files) return "This window can't draw the QloudUI cursors.";
   const hashes = await Promise.all(files.map(sha)), have = new Set(useFiles.getState().items.map((f) => f.sha256));
   const room = MAX_FILES - have.size, need = new Set(hashes.filter((h) => !have.has(h))).size;
-  if (need > room) return `The CrackedUI cursors need ${need} free places and there ${room === 1 ? "is 1" : `are ${Math.max(room, 0)}`}. Delete some cursors, sounds or icons and try again.`; // checked first, so a full list never ends up half swapped
+  if (need > room) return `The QloudUI cursors need ${need} free places and there ${room === 1 ? "is 1" : `are ${Math.max(room, 0)}`}. Delete some cursors, sounds or icons and try again.`; // checked first, so a full list never ends up half swapped
   remember(hashes);
   await useFiles.getState().add(files, "cursor");
   const items = useFiles.getState().items, kept = hashes.map((h) => items.find((f) => f.sha256 === h));
-  if (kept.some((k) => !k)) return "Not every CrackedUI cursor could be stored. This computer's storage for the app may be full.";
+  if (kept.some((k) => !k)) return "Not every QloudUI cursor could be stored. This computer's storage for the app may be full.";
   const name = FINISHES.find((f) => f.v === finish)!.label;
-  edit((d) => { const before = structuredClone(d); CURSOR_ROLES.forEach((role, i) => assign(d, "cursor", role, kept[i]!)); nameChange(before, d, `Used the ${name} CrackedUI cursors`); });
+  edit((d) => { const before = structuredClone(d); CURSOR_ROLES.forEach((role, i) => assign(d, "cursor", role, kept[i]!)); nameChange(before, d, `Used the ${name} QloudUI cursors`); });
   const fresh = new Set(hashes), saved = new Set(useLibrary.getState().items.flatMap((s) => [s.theme, ...s.versions.map((v) => v.theme)]).flatMap((t) => t.assets.map((x) => x.sha256)));
   const old = staleCursors(useFiles.getState().items, fresh, saved, made());
   const gone = (await Promise.all(old.map((f) => useFiles.getState().remove(f.sha256)))).filter((f): f is Stored => !!f);
   for (const f of gone) replaced.set(f.sha256, f);
   restore(useDraft.getState().draft.assets); // an Undo pressed while they were being deleted gets its files back too
-  return `Every pointer shape now uses the ${name} CrackedUI cursors.${gone.length ? ` Replaced the ${gone.length} CrackedUI cursors from before.` : ""}`;
+  return `Every pointer shape now uses the ${name} QloudUI cursors.${gone.length ? ` Replaced the ${gone.length} QloudUI cursors from before.` : ""}`;
 }

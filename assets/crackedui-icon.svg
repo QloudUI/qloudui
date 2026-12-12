@@ -15,7 +15,7 @@
   <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="shade"/><feMergeNode in="hilite"/></feMerge>
 </filter>
 <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="28"/></filter>
-<clipPath id="t"><rect width="1024" height="1024" rx="230"/></clipPath>
+<clipPath id="t"><path d="M366.4 0 L657.6 0 c128.25 0 192.38 0 241.36 24.96 a229 229 0 0 1 100.08 100.08 c24.96 48.99 24.96 113.11 24.96 241.36 L1024 657.6 c0 128.25 0 192.38 -24.96 241.36 a229 229 0 0 1 -100.08 100.08 c-48.99 24.96 -113.11 24.96 -241.36 24.96 L366.4 1024 c-128.25 0 -192.38 0 -241.36 -24.96 a229 229 0 0 1 -100.08 -100.08 c-24.96 -48.99 -24.96 -113.11 -24.96 -241.36 L0 366.4 c0 -128.25 0 -192.38 24.96 -241.36 a229 229 0 0 1 100.08 -100.08 c48.99 -24.96 113.11 -24.96 241.36 -24.96 Z"/></clipPath>
 </defs>
 <g clip-path="url(#t)">
 <rect width="1024" height="1024" fill="url(#bg)"/><rect width="1024" height="1024" fill="url(#spot)"/>

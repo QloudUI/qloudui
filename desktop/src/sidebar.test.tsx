@@ -120,10 +120,12 @@ describe("folding sections", () => {
   const at = async (path: string) => {
     const { createMemoryRouter, RouterProvider } = await import("react-router");
     const { routes } = await import("./App");
-    render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />);
+    const router = createMemoryRouter(routes, { initialEntries: [path] });
+    render(<RouterProvider router={router} />);
     await screen.findByRole("heading", { level: 1 });
     const menu = screen.queryByRole("button", { name: "Menu, expand sidebar" });
     if (menu) fireEvent.click(menu); // this file's window starts narrow
+    return router;
   };
 
   it("starts with Community folded, showing its count, and opens it from its heading", async () => {
@@ -154,6 +156,18 @@ describe("folding sections", () => {
     expect(has("Marketplace")).toBe(true);
     expect(has("Taskbar")).toBe(true);
     expect(screen.queryByRole("button", { name: /^Community/ })).toBeNull();
+  });
+
+  it("opens the first match on Enter, and Enter with nothing typed goes nowhere", async () => {
+    const router = await at("/settings");
+    const box = screen.getByRole("textbox", { name: "Find a page" }), moving = () => router.state.navigation.state !== "idle" || router.state.location.pathname !== "/settings";
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(moving(), "Enter with nothing typed").toBe(false); // a started navigation shows here at once, before the next page loads
+    fireEvent.change(box, { target: { value: "sound" } });
+    fireEvent.keyDown(box, { key: "Enter", isComposing: true }); // Enter that ends typing a word in an input method only confirms the word
+    expect(moving(), "Enter while composing").toBe(false);
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(await screen.findByRole("heading", { level: 1, name: "Sounds" })).toBeTruthy();
   });
 
   it("names the count, hides an empty folded list, and moves through headings with the arrow keys", async () => {

@@ -50,6 +50,15 @@ describe("cursor and sound files", () => {
     expect(busy.querySelector("svg")).toBeTruthy();
   });
 
+  it("takes files dropped anywhere below the header, on the edit bar too", async () => {
+    await open("/cursor");
+    const bar = screen.getByRole("button", { name: "Undo" });
+    fireEvent.dragOver(bar, { dataTransfer: { types: ["Files"], files: [] } });
+    expect(screen.getByText("Drop to add cursors")).toBeTruthy();
+    fireEvent.drop(bar, { dataTransfer: { types: ["Files"], files: [new File([cur(9)], "Edge.cur")] } });
+    expect(await screen.findByText("Added Edge.")).toBeTruthy();
+  });
+
   it("a cursor given to a pointer shape makes a valid format 2 theme; back to the default makes it format 1 again", async () => {
     await open("/cursor");
     await screen.findByRole("heading", { level: 1, name: "Cursor" });

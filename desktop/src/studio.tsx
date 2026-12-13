@@ -1,6 +1,6 @@
 import { useEffect, useState, type KeyboardEvent, type PointerEvent, type ReactNode, useRef } from "react";
 import { Clock3, Dock, Grid3x3, Image, Layers, LayoutDashboard, PanelBottom, PanelLeft, Pill } from "lucide-react";
-import { byId } from "./modules";
+import { byId, forOs } from "./modules";
 import { Header } from "./pages";
 import { Link } from "react-router";
 import { EditBar } from "./edit-bar";
@@ -16,15 +16,19 @@ import { Swatches } from "./swatches";
 import { dragHint, useDragParts } from "./drag-parts";
 import { nameChange } from "./change-words";
 import { nudgeShortcut } from "./desktop-draw";
-import { TaskbarInspector } from "./shell-parts";
+import { LauncherInspector, StartInspector, TaskbarInspector, TraySettings, WindowsInspector } from "./shell-parts";
+import { NotificationsInspector } from "./notifications-page";
+import { SystemInspector } from "./system-page";
+import { LayoutInspector, LayoutLayer } from "./layouts-page";
+import { FilesEditor } from "./cursor-sounds";
 import { IslandInspector } from "./island-page";
 import { DockPins } from "./dock-pins";
-import { KIND, WidgetSettings } from "./widgets";
+import { AddWidget, KIND, WidgetSettings } from "./widgets";
 import { DesktopInspector, ShortcutsInspector } from "./desktop";
 import { EdgeShellCard } from "./edge-shell-card";
 import { menuHint, menuItems, PartMenu, type Item, type Target } from "./part-menu";
 import { hasEdgeShell } from "./edge-shell";
-import { partOf } from "./shell-draw";
+import { partOf, type Popup } from "./shell-draw";
 import { moveTaskbar } from "./taskbar-edge";
 import { SCREEN } from "./frame";
 import { isMac } from "./keys";
@@ -34,18 +38,25 @@ import { useOs } from "./computer";
  * Studio: every part of the theme on one screen. Pick a part (in the list or on the canvas), change it in the inspector.
  * It edits the same draft as the Dashboard and Quick edit, and every change can be undone (Ctrl+Z) and redone (Ctrl+Y).
  */
-export type Part = "wallpaper" | "dock" | "clock" | "taskbar" | "island" | "widgets" | "shortcuts" | "edge" | "shared";
+export type Part = "wallpaper" | "dock" | "clock" | "taskbar" | "launcher" | "start" | "tray" | "notifications" | "island" | "widgets" | "desktop" | "shortcuts" | "edge"
+  | "windows" | "layouts" | "cursor" | "sounds" | "system" | "shared";
+// every page under Parts in the sidebar has its part here, with the same name and icon (Typography is in Colours and fonts)
+const page = (id: Part) => ({ id, label: byId(id)!.name, icon: byId(id)!.icon as typeof Image });
 const PARTS: { id: Part; label: string; icon: typeof Image }[] = [
   { id: "wallpaper", label: "Wallpaper", icon: Image },
   { id: "dock", label: "Dock", icon: Dock },
   { id: "clock", label: "Clock", icon: Clock3 },
   { id: "taskbar", label: "Taskbar", icon: PanelBottom },
+  page("launcher"), page("start"), page("tray"), page("notifications"),
   { id: "island", label: "Island", icon: Pill },
   { id: "widgets", label: "Widgets", icon: LayoutDashboard },
+  page("desktop"),
   { id: "shortcuts", label: "Desktop shortcuts", icon: Grid3x3 },
   { id: "edge", label: "Edge shell", icon: PanelLeft },
+  page("windows"), page("layouts"), page("cursor"), page("sounds"), page("system"),
   { id: "shared", label: "Colours and fonts", icon: Layers },
 ];
+const POPUP: Partial<Record<Part, Popup>> = { launcher: "launcher", start: "start", tray: "tray", notifications: "notifications", windows: "windows" }; // drawn open while picked
 const ANCHOR: Record<Anchor, string> = {
   "top-left": "Top left", "top-center": "Top centre", "top-right": "Top right",
   "center-left": "Centre left", center: "Centre", "center-right": "Centre right",
@@ -253,11 +264,11 @@ function WidgetsPart({ t, edit, id, pick }: { t: Theme; edit: Edit; id: string |
   const all = t.components.filter((c): c is WidgetComponent => c.type === "widget"), now = useNow();
   const gone = useRef<HTMLParagraphElement>(null), w = id ? all.find((x) => x.id === id) : all[0];
   useEffect(() => { if (id && !w) gone.current?.focus(); }, [id, w]); // its Remove button went with it: keep focus here, not on the page
-  if (!all.length && !id) return <p className="text-[12px] text-ink-3">This theme has no widgets yet. <Link to="/widgets" className="text-accent underline-offset-2 hover:underline">Add one on the Widgets page</Link>.</p>;
   const name = (x: WidgetComponent) => { const same = all.filter((y) => y.props.kind === x.props.kind); return `${KIND[x.props.kind].name}${same.length > 1 ? ` ${same.indexOf(x) + 1}` : ""}`; };
   return (
     <>
-      {!w && <p ref={gone} tabIndex={-1} role="status" className="pb-2 text-[13px] text-ink-2 outline-none">That widget was removed.{all.length ? " Pick another to edit it." : ""}</p>}
+      {!all.length && !id && <p className="pb-2 text-[12px] text-ink-3">This theme has no widgets yet.</p>}
+      {id && !w && <p ref={gone} tabIndex={-1} role="status" className="pb-2 text-[13px] text-ink-2 outline-none">That widget was removed.{all.length ? " Pick another to edit it." : ""}</p>}
       {(all.length > 1 || (!w && all.length > 0)) && (
         <Row label="Widget">
           <select aria-label="Widget to edit" value={w?.id ?? ""} onChange={(e) => pick(e.target.value)} className="rounded-md border border-control bg-bg px-2 py-1 text-[13px] text-ink">
@@ -266,8 +277,8 @@ function WidgetsPart({ t, edit, id, pick }: { t: Theme; edit: Edit; id: string |
           </select>
         </Row>
       )}
-      {!w && !all.length && <p className="text-[12px] text-ink-3"><Link to="/widgets" className="text-accent underline-offset-2 hover:underline">Add one on the Widgets page</Link>.</p>}
       {w && <WidgetSettings key={w.id} t={t} w={w} edit={edit} now={now} />}
+      <AddWidget t={t} edit={edit} now={now} onAdded={pick} />
     </>
   );
 }
@@ -275,7 +286,11 @@ function WidgetsPart({ t, edit, id, pick }: { t: Theme; edit: Edit; id: string |
 /** The frame round the screen, the side bar and the dashboard: the Quick edit card's settings. */
 const EdgePart = (p: { t: Theme; edit: Edit }) => <EdgeShellCard {...p} bare />;
 
-export const INSPECTORS = { wallpaper: WallpaperInspector, dock: DockInspector, clock: ClockInspector, taskbar: TaskbarPart, shortcuts: ShortcutsPart, edge: EdgePart, island: IslandInspector, shared: SharedInspector };
+const CursorPart = () => <FilesEditor kind="cursor" bare />, SoundsPart = () => <FilesEditor kind="sound" bare />;
+const LayoutsPart = () => <LayoutInspector screen={SCREEN} />; // judged on the canvas beside it, not the screen picked on the Layouts page
+export const INSPECTORS = { wallpaper: WallpaperInspector, dock: DockInspector, clock: ClockInspector, taskbar: TaskbarPart, shortcuts: ShortcutsPart, edge: EdgePart, island: IslandInspector, shared: SharedInspector,
+  launcher: LauncherInspector, start: StartInspector, tray: TraySettings, notifications: NotificationsInspector, desktop: DesktopInspector, windows: WindowsInspector,
+  layouts: LayoutsPart, cursor: CursorPart, sounds: SoundsPart, system: SystemInspector };
 
 /* ---------- the page ---------- */
 export function Studio() {
@@ -378,6 +393,7 @@ export function Studio() {
   };
 
   const Inspector = part === "widgets" ? null : INSPECTORS[part];
+  const mod = byId(part), winOnly = useOs() === "mac" && !!mod && forOs(mod, "mac").windowsOnly; // drawn as on Windows, as its own page does
   return (
     <>
       <Header m={m}><p className="mt-0.5 text-ink-2">{m.about}</p></Header>
@@ -385,26 +401,28 @@ export function Studio() {
         <EditBar />
         <span role="status" className="sr-only"><span key={said.n}>{said.text}</span></span>
 
+        {/* every part, across the whole width: wrapped beside the canvas they pushed it below the window */}
+        <div role="radiogroup" aria-label="Part to edit" className="flex flex-wrap gap-1"
+          onKeyDown={(e) => {
+            const d = ({ ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 } as Record<string, number>)[e.key];
+            if (!d) return;
+            e.preventDefault();
+            const i = (PARTS.findIndex((p) => p.id === part) + d + PARTS.length) % PARTS.length;
+            setPart(PARTS[i].id);
+            (e.currentTarget.children[i] as HTMLElement).focus();
+          }}>
+          {PARTS.map((p) => (
+            <button key={p.id} role="radio" aria-checked={part === p.id} tabIndex={part === p.id ? 0 : -1} onClick={() => setPart(p.id)}
+              className={`flex shrink-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] ${part === p.id ? "bg-surface-2 font-medium text-ink" : "text-ink-2 hover:bg-surface-2 hover:text-ink"}`}>
+              <p.icon size={16} aria-hidden className={part === p.id ? "text-accent" : ""} />{p.label}
+              {((p.id === "clock" && !clockOf(t)) || (p.id === "taskbar" && !partOf(t, "taskbar")) || (p.id === "shortcuts" && !t.desktop) || (p.id === "edge" && !hasEdgeShell(t)) || (p.id === "island" && !partOf(t, "island"))
+                || (["launcher", "start", "tray", "notifications"] as const).some((k) => p.id === k && !partOf(t, k)) || (p.id === "windows" && !t.windows) || (p.id === "desktop" && !t.desktop)) && <span className="text-[12px] text-ink-3">off</span>}
+              {p.id === "widgets" && !widget && <span className="text-[12px] text-ink-3">none</span>}
+            </button>
+          ))}
+        </div>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 [--side:320px] @3xl:grid-cols-[minmax(0,1fr)_320px]">
           <div className="stage-col space-y-3 @3xl:sticky @3xl:top-6 @3xl:self-start">
-          <div role="radiogroup" aria-label="Part to edit" className="flex flex-wrap gap-1"
-            onKeyDown={(e) => {
-              const d = ({ ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 } as Record<string, number>)[e.key];
-              if (!d) return;
-              e.preventDefault();
-              const i = (PARTS.findIndex((p) => p.id === part) + d + PARTS.length) % PARTS.length;
-              setPart(PARTS[i].id);
-              (e.currentTarget.children[i] as HTMLElement).focus();
-            }}>
-            {PARTS.map((p) => (
-              <button key={p.id} role="radio" aria-checked={part === p.id} tabIndex={part === p.id ? 0 : -1} onClick={() => setPart(p.id)}
-                className={`flex shrink-0 items-center gap-2.5 rounded-md px-3 py-2 text-left text-[13px] ${part === p.id ? "bg-surface-2 font-medium text-ink" : "text-ink-2 hover:bg-surface-2 hover:text-ink"}`}>
-                <p.icon size={16} aria-hidden className={part === p.id ? "text-accent" : ""} />{p.label}
-                {((p.id === "clock" && !clockOf(t)) || (p.id === "taskbar" && !partOf(t, "taskbar")) || (p.id === "shortcuts" && !t.desktop) || (p.id === "edge" && !hasEdgeShell(t)) || (p.id === "island" && !partOf(t, "island"))) && <span className="text-[12px] text-ink-3">off</span>}
-                {p.id === "widgets" && !widget && <span className="text-[12px] text-ink-3">none</span>}
-              </button>
-            ))}
-          </div>
 
             <Stage fit={false}>
             <div ref={canvasRef} tabIndex={0} role="group" onKeyDown={nudge} onContextMenu={rightClick} className="drag-parts relative rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
@@ -413,7 +431,7 @@ export function Studio() {
                 : part === "shortcuts" && cut ? `Arrow keys move the ${cut.label} shortcut one place on its grid.`
                 : part === "taskbar" ? "The taskbar is off. Turn it on in its settings to move it." : part === "widgets" ? "This theme has no widgets to move yet."
                 : part === "shortcuts" ? "There are no shortcuts to move yet." : "Pick the clock, the dock, the taskbar, a widget or a shortcut to move it with the arrow keys."}${target ? (isMac() ? " Control-click opens its menu." : " Shift+F10 opens its menu.") : ""}`}>
-              <Preview t={t} canvas={{ selected: part, grab }} />
+              <Preview t={t} canvas={{ selected: part, grab }} open={POPUP[part]} layer={part === "layouts" ? <LayoutLayer t={t} /> : undefined} os={winOnly ? "windows" : undefined} />
               {parts.overlay}
               {menu && <PartMenu label={`${menu.at.kind === "widget" ? `${KIND[(t.components.find((c) => c.id === menu.at.id) as WidgetComponent | undefined)?.props.kind ?? "note"].name} widget` : menu.at.kind[0].toUpperCase() + menu.at.kind.slice(1)} actions`}
                 items={menuItems(t, menu.at)} x={menu.x} y={menu.y} w={menu.w} h={menu.h} pick={choose} close={(back) => { setMenu(null); if (back) canvasRef.current?.focus({ preventScroll: true }); }} />}
@@ -424,6 +442,7 @@ export function Studio() {
 
           <section aria-label={`${PARTS.find((p) => p.id === part)!.label} settings`} className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
             <h2 className="mb-3 text-[13px] font-semibold text-ink-2">{PARTS.find((p) => p.id === part)!.label}</h2>
+            {winOnly && <p data-windows-only className="mb-3 text-[12px] text-ink-3">{forOs(mod!, "mac").about} The preview shows it as on Windows, for anyone who uses this theme there.</p>}
             {Inspector ? <Inspector t={t} edit={edit} /> : <WidgetsPart t={t} edit={edit} id={widgetId} pick={setWidgetId} />}
           </section>
         </div>

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { templateById, useDraft } from "./theme-state";
+import { freshIsland } from "./island-page";
 
 // the Rust side, faked: which commands the pages call, and with what
 const tauri = vi.hoisted(() => ({ app: false, calls: [] as [string, unknown, unknown][], opened: null as [string, number[]] | null, refuse: "", saved: false, fail: {} as Record<string, string>, onOpened: null as null | (() => void),
@@ -56,6 +57,26 @@ describe("Apply to my PC, applying", () => {
     expect(await screen.findByText("Applied Midnight City to Windows. Your old look is saved, so you can put it back. If the accent hasn't changed everywhere, sign out and back in.")).toBeTruthy();
     expect(sent()).toEqual([{ picture: JPEG, "x-fit": "cover", "x-windows": "dark", "x-apps": "light", "x-accent": "#0a7cff" }]);
     expect(tauri.calls.filter(([c]) => c === "apply_lock").map(([, a]) => Array.from(a as Uint8Array))).toEqual([JPEG]);
+  });
+
+  it("in the app, draws the screen after Apply as the Dashboard does, with only what Apply puts there, above Windows' taskbar", async () => {
+    tauri.app = true;
+    useDraft.setState({ baseId: "catppuccin-mocha", draft: structuredClone(templateById("catppuccin-mocha")) }); // a taskbar and desktop icons too
+    useDraft.getState().edit((d) => { d.components.push(freshIsland(d)); }); // an edit moves the file to the format an island needs
+    await at("/apply", "Apply to my PC");
+    const fig = await screen.findByRole("figure", { name: "Preview of Catppuccin Mocha" }); // the Dashboard's own preview
+    for (const part of ["dock", "clock", "widget", "island", "taskbar"]) expect(fig.querySelector(`[data-part="${part}"]`), `${part} is drawn`).toBeTruthy();
+    // the theme's own Start, quick settings and desktop icons stay in the previews: Windows keeps its own
+    for (const part of ["start", "tray", "shortcut"]) expect(fig.querySelector(`[data-part="${part}"]`), `${part} is left out`).toBeNull();
+    // QloudUI's windows sit in the work area, above Windows' 48 px taskbar, so the parts are placed on a box that stops there
+    expect(fig.querySelector('[data-screen] [data-part="dock"]')).toBeTruthy();
+    expect(fig.querySelector("[data-screen]")!.getAttribute("style")).toContain("bottom: calc(var(--u, 0.078125cqw) * 48)");
+  });
+
+  it("on the website, the picture is the wallpaper and Windows' taskbar only: the rest needs the app", async () => {
+    await at("/apply", "Apply to my PC");
+    expect(screen.queryByRole("figure", { name: /^Preview of/ })).toBeNull();
+    expect(await screen.findByText(/Your screen after Apply/)).toBeTruthy();
   });
 
   it("in the app, a lock screen Windows refuses says what did change, and still offers the old look back", async () => {

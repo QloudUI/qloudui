@@ -197,44 +197,52 @@ const MODE = (t: Theme) => {
 const FIT = { cover: "fills the screen", contain: "fits inside the screen", center: "centred", tile: "tiled" } as const;
 const BG = { cover: "center/cover no-repeat", contain: "center/contain no-repeat", center: "center/auto no-repeat", tile: "0 0/auto repeat" } as const;
 
-/** What the app keeps on the real screen (src/dock-window.tsx, src/part-windows.tsx, src/taskbar-window.tsx). Windows keeps its own taskbar too. */
+/** What the app keeps on the real screen (src/dock-window.tsx, src/part-windows.tsx, src/taskbar-window.tsx). The theme's Start, quick
+ *  settings and desktop icons stay in the previews, and the launcher waits for its key. */
 const ON_SCREEN = new Set(["dock", "clock", "island", "widget", "taskbar"]);
-const TASKBAR_PX = 48; // Windows 11's taskbar at 100% scale
+const onScreen = (t: Theme): Theme => ({ ...t, desktop: undefined, shortcuts: undefined, edge: undefined, components: t.components.filter((c) => ON_SCREEN.has(c.type)).map((c) => (c.type === "taskbar" ? liveBar(c) : c)) });
+/** Windows 11's own taskbar, in screen px. QloudUI's windows sit above it, in the work area. */
+const WIN_BAR = 48;
 
 /** The screen after Apply: the theme's own wallpaper, a sketch of the taskbar in light or dark with the accent, and the lock screen beside it.
- *  In the app, also the dock, island, clock and widgets, drawn in the space above the taskbar, where the app puts them. */
-function AfterApply({ t, urls, lockToo, mac, parts }: { t: Theme; urls: Record<string, string>; lockToo: boolean; mac?: boolean; parts?: boolean }) {
-  const screen = useContext(ScreenCtx), barH = `${(TASKBAR_PX / screen.h) * 100}%`;
+ *  drawn: in the app, the parts QloudUI puts on screen too, drawn by the Dashboard's own preview, so the two never disagree. */
+function AfterApply({ t, urls, lockToo, mac, drawn }: { t: Theme; urls: Record<string, string>; lockToo: boolean; mac?: boolean; drawn?: boolean }) {
+  const screen = useContext(ScreenCtx);
   const wall = pictureUrl(wallOf(t), urls), lock = lockToo ? lockOf(t) : undefined, lockUrl = lock ? pictureUrl(lock, urls, true) : null;
   // left as it is: a grey taskbar and an empty tile, so the sketch never shows a change that won't happen
   const mode = t.system?.appearance?.windows, accent = accentOf(t);
   const bar = mode === "light" ? "bg-[#f3f3f3]/85" : mode === "dark" ? "bg-[#202020]/85" : "bg-[#6b7280]/60", dim = mode === "light" ? "bg-black/20" : "bg-white/25";
+  const tiles = (
+    <>
+      <span className={`aspect-square h-[48%] rounded-[24%] ${accent ? "" : `border border-dashed border-white/50`}`} style={accent ? { background: mac ? MAC_ACCENT[macAccent(accent)] : accent } : undefined} />
+      {[0, 1, 2, 3].map((i) => <span key={i} className={`aspect-square h-[42%] rounded-[24%] ${dim}`} />)}
+    </>
+  );
+  const missing = !wall && <p className="absolute inset-0 grid place-items-center px-6 text-center text-[13px] text-white/70">This theme's wallpaper isn't on this computer.</p>;
   return (
     <figure className="m-0">
       <div className={`relative ${lockUrl ? "pb-6 pr-6" : ""}`}>
-        <div className={`relative ${parts ? "" : "aspect-[16/10]"} overflow-hidden rounded-xl border border-line bg-black shadow-[var(--edge),0_30px_60px_-30px_rgba(0,0,0,.6)]`}
-          style={{ ...(wall && { background: `#000 url(${JSON.stringify(wall)}) ${BG[t.displays[0].wallpaper.fit]}` }), ...(parts && { aspectRatio: `${screen.w} / ${screen.h}` }) }}>
-          {parts && (
-            <ScreenCtx.Provider value={{ ...screen, h: screen.h - TASKBAR_PX }}>
-              <div className="absolute inset-x-0 top-0 [&>figure]:rounded-none [&>figure]:border-0 [&>figure]:![background:none]" style={{ bottom: barH }}>{/* the wallpaper is the frame's, drawn full screen behind the taskbar */}
-                <LiveBarCtx.Provider value={{}}><Preview t={{ ...t, components: t.components.filter((c) => ON_SCREEN.has(c.type)).map((c) => (c.type === "taskbar" ? liveBar(c) : c)), desktop: undefined, shortcuts: undefined, edge: undefined }} os="windows" /></LiveBarCtx.Provider>
-              </div>
-            </ScreenCtx.Provider>
-          )}
-          {!wall && <p className="absolute inset-0 grid place-items-center px-6 text-center text-[13px] text-white/70">This theme's wallpaper isn't on this computer.</p>}
-          {mac && <div aria-hidden className={`absolute inset-x-0 top-0 h-[4%] backdrop-blur-md ${bar}`} />}
-          <div aria-hidden className={`absolute bottom-0 flex ${parts ? "" : "h-[9%]"} items-center justify-center gap-[1.4%] backdrop-blur-md ${bar} ${mac ? "inset-x-[30%] bottom-[2%] rounded-[1.2vw] px-[1%]" : "inset-x-0"}`} style={parts ? { height: barH } : undefined}>
-            <span className={`aspect-square h-[48%] rounded-[24%] ${accent ? "" : `border border-dashed border-white/50`}`} style={accent ? { background: mac ? MAC_ACCENT[macAccent(accent)] : accent } : undefined} />
-            {[0, 1, 2, 3].map((i) => <span key={i} className={`aspect-square h-[42%] rounded-[24%] ${dim}`} />)}
+        {drawn ? (
+          <div className="relative overflow-hidden rounded-[10px] shadow-[var(--edge),0_30px_60px_-30px_rgba(0,0,0,.6)]">
+            <LiveBarCtx.Provider value={{}}><Preview t={onScreen(t)} os="windows" below={WIN_BAR} /></LiveBarCtx.Provider>
+            {missing}
+            <div aria-hidden className={`absolute inset-x-0 bottom-0 flex items-center justify-center gap-[1.4%] backdrop-blur-md ${bar}`} style={{ height: `${(WIN_BAR / screen.h) * 100}%` }}>{tiles}</div>
           </div>
-        </div>
+        ) : (
+          <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-line bg-black shadow-[var(--edge),0_30px_60px_-30px_rgba(0,0,0,.6)]"
+            style={wall ? { background: `#000 url(${JSON.stringify(wall)}) ${BG[t.displays[0].wallpaper.fit]}` } : undefined}>
+            {missing}
+            {mac && <div aria-hidden className={`absolute inset-x-0 top-0 h-[4%] backdrop-blur-md ${bar}`} />}
+            <div aria-hidden className={`absolute bottom-0 flex h-[9%] items-center justify-center gap-[1.4%] backdrop-blur-md ${bar} ${mac ? "inset-x-[30%] bottom-[2%] rounded-[1.2vw] px-[1%]" : "inset-x-0"}`}>{tiles}</div>
+          </div>
+        )}
         {lockUrl && (
           <div className="absolute bottom-0 right-0 aspect-[16/10] w-[36%] overflow-hidden rounded-lg border-2 border-bg shadow-[0_16px_40px_-12px_rgba(0,0,0,.7)]" style={{ background: `#000 url(${JSON.stringify(lockUrl)}) center/cover no-repeat` }}>
             <span aria-hidden className="absolute inset-x-0 top-[18%] text-center font-display text-[clamp(14px,2.4vw,26px)] font-semibold text-white [text-shadow:0_1px_8px_rgba(0,0,0,.5)]">14:45</span>
           </div>
         )}
       </div>
-      <figcaption className="mt-2 text-[12px] text-ink-3">{mac ? "Your Mac after the steps. The menu bar and Dock are a sketch; your Mac draws its own." : `Your screen after Apply${lockUrl ? ", with the lock screen beside it" : ""}.${parts && partOf(t, "clock") ? " The clock shows the time now." : ""} The taskbar is a sketch; Windows draws its own.`}</figcaption>
+      <figcaption className="mt-2 text-[12px] text-ink-3">{mac ? "Your Mac after the steps. The menu bar and Dock are a sketch; your Mac draws its own." : `Your screen after Apply${lockUrl ? ", with the lock screen beside it" : ""}.${drawn && partOf(t, "clock") ? " The clock shows the time now." : ""} The taskbar is a sketch; Windows draws its own.`}</figcaption>
     </figure>
   );
 }
@@ -448,7 +456,7 @@ export function ApplyHerePage() {
           </Card>
         ) : (
           <div className="grid items-start gap-8 min-[900px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-            <AfterApply t={shown!} urls={urls} lockToo={app} parts={app} />
+            <AfterApply t={shown!} urls={urls} lockToo={app} drawn={app} />
             <section aria-labelledby="apply-name">
               <h2 id="apply-name" className="font-display text-[22px] font-semibold leading-tight tracking-[-0.01em] text-ink [overflow-wrap:anywhere]">{t.metadata.name}</h2>
               {file && (

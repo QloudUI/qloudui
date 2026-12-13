@@ -36,4 +36,11 @@ describe("router", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Dashboard" })).toBeTruthy();
     cleanup();
   });
+
+  it("sends an unknown address with more parts to the dashboard too, not a bare error page", async () => {
+    const { routes } = await import("./App");
+    render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/studio/extra"] })} />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Dashboard" })).toBeTruthy();
+    cleanup();
+  });
 });

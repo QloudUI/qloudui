@@ -92,6 +92,9 @@ describe("the preview", () => {
     const h = clock.frame.height as number, at = (n: number) => Math.round(19200 / (n * 0.46));
     expect(style()).toContain(`99900cqw - ${at(h) * 999}px`); // jsdom folds (100cqw - N px) * 999; // hides in a preview too small for a 15 px time
     expect(style()).toMatch(/max\(9px, /);
+    // a long date runs on past the clock's box, as on the real desktop, never cut to "Saturday, Decemb…"
+    expect(style()).not.toMatch(/ellipsis/);
+    expect(style()).toMatch(/overflow(-x)?: visible/); // jsdom writes the pair as "overflow: visible clip"
     rerender(<Preview t={{ ...t, components: t.components.map((c) => c === clock ? { ...c, frame: { ...c.frame, height: h * 2 } } : c) } as typeof t} />);
     expect(style()).toContain(`99900cqw - ${at(h * 2) * 999}px`); // a bigger clock keeps its date in smaller previews
   });

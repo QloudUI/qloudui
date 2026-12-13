@@ -126,6 +126,22 @@ function Looks({ t, kind, now, current, onPick }: { t: Theme; kind: Kind; now: D
   );
 }
 
+/** Adds a widget from the Studio: a kind the desktop doesn't have yet, then one of its looks. The Widgets page does this with its tabs. */
+export function AddWidget({ t, edit, now, onAdded }: { t: Theme; edit: Edit; now: Date; onAdded: (id: string) => void }) {
+  const left = WidgetKind.options.filter((k) => !widgetOf(t, k)), [pick, setPick] = useState<Kind>(left[0] ?? "weather");
+  const kind = left.includes(pick) ? pick : left[0];
+  if (!kind) return null; // one of every kind already
+  if (widgets(t).length >= MAX_WIDGETS) return <Section title="Add a widget"><p className="text-[12px] text-ink-3">The desktop has {MAX_WIDGETS} widgets, the most a theme can hold. Remove one to add another.</p></Section>;
+  return (
+    <Section title="Add a widget" hint="Pick a kind, then a look to put it on the desktop. You can change the look, colours and place afterwards.">
+      <select aria-label="Kind of widget to add" value={kind} onChange={(e) => setPick(e.target.value as Kind)} className="mb-2 rounded-md border border-control bg-bg px-2 py-1 text-[13px] text-ink">
+        {left.map((k) => <option key={k} value={k}>{KIND[k].name}</option>)}
+      </select>
+      <Looks t={t} kind={kind} now={now} onPick={(l) => { let id = ""; edit((d) => { const w = fresh(d, defaults(kind, l)); d.components.push(w); id = w.id; }); onAdded(id); }} />
+    </Section>
+  );
+}
+
 const where = (p: Place) => [p.name, p.region, p.country].filter(Boolean).join(", ");
 /** Find a city by name. Only the name you type leaves this computer, to Open-Meteo. */
 function CityPicker() {

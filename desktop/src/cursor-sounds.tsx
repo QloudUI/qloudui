@@ -45,8 +45,9 @@ if (ROLES.length !== CURSOR_ROLES.length || CURSOR_ROLES.some((r) => !PLATFORM[r
 const field = "rounded-md border border-control bg-bg px-2 py-1 text-[13px] text-ink";
 const play = (url?: string) => url ? new Audio(url).play().then(() => true, () => false) : Promise.resolve(false);
 
-function FilesPage({ kind }: { kind: FileKind }) {
-  const cursor = kind === "cursor", m = byId(cursor ? "cursor" : "sounds")!, group = cursor ? "cursor" : "sounds", slots = cursor ? ROLES : EVENTS;
+/** Your files and which one each pointer shape or moment uses: the Cursor and Sounds pages' settings, and the Studio's (bare: no card of its own). */
+export function FilesEditor({ kind, bare }: { kind: FileKind; bare?: boolean }) {
+  const cursor = kind === "cursor", group = cursor ? "cursor" : "sounds", slots = cursor ? ROLES : EVENTS;
   const { items, urls, ready, persistent } = useFiles(), draft = useDraft((s) => s.draft), edit = useDraft((s) => s.edit);
   const mine = items.filter((f) => f.kind === kind), chosen = (draft[group] ?? {}) as Record<string, string | undefined>;
   const mac = useOs() === "mac", own = mac ? "the Mac's own cursor" : "Windows' own cursor"; // worded for the computer picked on the Dashboard
@@ -72,17 +73,12 @@ function FilesPage({ kind }: { kind: FileKind }) {
   };
 
   return (
-    <>
-      <Header m={m}><p className="mt-0.5 text-ink-2">{cursor
-        ? mac ? "Bring in .cur and .ani files, then choose which pointer shape each one replaces. macOS has no supported way to change the system cursor, so on a Mac they show in the preview only."
-          : "Bring in .cur and .ani files, then choose which pointer shape each one replaces. Shapes left on the default keep Windows' own cursor."
-        : `Bring in WAV files, then choose the moment each one is for. They're for the app's own dock, taskbar, launcher and panels. ${mac ? "The Mac's" : "Windows'"} system sounds stay as they are.`}</p></Header>
-      <div className="@container relative space-y-4 px-8 py-6"
+      <div className={`@container relative ${bare ? "" : "space-y-4 px-8 py-6"}`} // on the page, a drop anywhere below the header adds files
         onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }}
         onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false); }}
         onDrop={(e: DragEvent) => { e.preventDefault(); setOver(false); add([...e.dataTransfer.files]); }}>
         {over && <div aria-hidden className="pointer-events-none absolute inset-3 z-10 grid place-items-center rounded-2xl border-2 border-dashed border-accent-fill bg-bg/70 text-[15px] font-medium text-ink backdrop-blur-sm">Drop to add {cursor ? "cursors" : "sounds"}</div>}
-        <EditBar />
+        {!bare && <EditBar />}
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 @3xl:grid-cols-[minmax(0,1fr)_360px]">
           {/* your files first on one column: the page says bring them in, then choose; on two columns they sit on the right */}
           <section aria-labelledby="files" className="space-y-3 @3xl:col-start-2 @3xl:row-start-1 @3xl:sticky @3xl:top-6 @3xl:self-start">
@@ -126,7 +122,7 @@ function FilesPage({ kind }: { kind: FileKind }) {
               : "This computer won't let the app store files, so the ones you add last until you close the app."}</p>
           </section>
 
-          <section aria-labelledby="slots" className="@3xl:col-start-1 @3xl:row-start-1 rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
+          <section aria-labelledby="slots" className={`@3xl:col-start-1 @3xl:row-start-1 ${bare ? "" : "rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]"}`}>
             <h2 id="slots" className="mb-1 text-[13px] font-semibold text-ink-2">{cursor ? "Pointer shapes" : "Moments"}</h2>
             {cursor && <p className="mb-2 text-[12px] text-ink-3">Point at a square to try the cursor. {mac ? "Animated .ani cursors don't move here." : "Animated .ani cursors only move once applied in Windows."}</p>}
             <ul>
@@ -157,6 +153,18 @@ function FilesPage({ kind }: { kind: FileKind }) {
           </section>
         </div>
       </div>
+  );
+}
+
+function FilesPage({ kind }: { kind: FileKind }) {
+  const cursor = kind === "cursor", m = byId(cursor ? "cursor" : "sounds")!, mac = useOs() === "mac";
+  return (
+    <>
+      <Header m={m}><p className="mt-0.5 text-ink-2">{cursor
+        ? mac ? "Bring in .cur and .ani files, then choose which pointer shape each one replaces. macOS has no supported way to change the system cursor, so on a Mac they show in the preview only."
+          : "Bring in .cur and .ani files, then choose which pointer shape each one replaces. Shapes left on the default keep Windows' own cursor."
+        : `Bring in WAV files, then choose the moment each one is for. They're for the app's own dock, taskbar, launcher and panels. ${mac ? "The Mac's" : "Windows'"} system sounds stay as they are.`}</p></Header>
+      <FilesEditor kind={kind} />
     </>
   );
 }

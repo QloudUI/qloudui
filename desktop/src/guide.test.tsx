@@ -18,7 +18,7 @@ async function open() {
 describe("How to use", () => {
   it("has a line for every page that is built, and none for pages that don't exist", async () => {
     const routes = await open();
-    const built = routes[0].children!.map((c) => c.path).filter((p): p is string => !!p && p !== ":id" && p !== "guide");
+    const built = routes[0].children!.map((c) => c.path).filter((p): p is string => !!p && p !== ":id" && p !== "*" && p !== "guide");
     expect(built.filter((p) => !HOW[p])).toEqual([]); // a new page needs its line in HOW (src/guide.tsx)
     // and only built pages have one: the guide shows a page without a line as "Coming soon", with no link
     expect(Object.keys(HOW).filter((id) => !built.includes(id))).toEqual([]);

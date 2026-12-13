@@ -148,7 +148,7 @@ export function TaskbarInspector({ t, edit }: { t: Theme; edit: Edit }) {
   );
 }
 
-function LauncherInspector({ t, edit }: { t: Theme; edit: Edit }) {
+export function LauncherInspector({ t, edit }: { t: Theme; edit: Edit }) {
   const l = partOf(t, "launcher");
   const { set, style, colour, corners } = useStyle(t, edit, "launcher");
   if (!l) return <><Shown type="launcher" name="Show the launcher" on={false} edit={edit} /></>;
@@ -179,7 +179,7 @@ function LauncherInspector({ t, edit }: { t: Theme; edit: Edit }) {
   );
 }
 
-function StartInspector({ t, edit }: { t: Theme; edit: Edit }) {
+export function StartInspector({ t, edit }: { t: Theme; edit: Edit }) {
   const s = partOf(t, "start");
   const { set, colour, corners } = useStyle(t, edit, "start");
   if (!s) return <><Shown type="start" name="Show the start panel" on={false} edit={edit} /></>;
@@ -283,7 +283,7 @@ function TrayInspector({ t, edit }: { t: Theme; edit: Edit }) {
 }
 
 const parkedWindows = new Map<string, Theme["windows"]>(); // shortcut: same as `parked` above, one per theme
-function WindowsInspector({ t, edit }: { t: Theme; edit: Edit }) {
+export function WindowsInspector({ t, edit }: { t: Theme; edit: Edit }) {
   const w = t.windows, mac = useOs() === "mac";
   const turn = (on: boolean) => edit((d) => {
     const back = parkedWindows.get(slot("windows"));
@@ -367,7 +367,8 @@ function TrayApps({ t }: { t: Theme }) {
   );
 }
 
-const TraySettings = (p: { t: Theme; edit: Edit }) => <><TrayInspector {...p} /><TrayApps t={p.t} /></>;
+// a function, not a const: the Studio reads it while this file may still be loading (they import each other)
+export function TraySettings(p: { t: Theme; edit: Edit }) { return <><TrayInspector {...p} /><TrayApps t={p.t} /></>; }
 export const TrayPage = () => (
   <PartPage id="tray" title="Quick settings" Inspector={TraySettings} open="tray" about="Quick settings the app draws itself: where it opens, which buttons it shows and in what order, what's playing, and its colours."
     notes={["The preview shows it open. The buttons don't switch anything yet. That comes with the desktop app."]}

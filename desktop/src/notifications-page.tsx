@@ -9,7 +9,7 @@ import type { Edit } from "./studio";
  * The notification panel's page (format 6), made like the Quick settings and Start pages: one switch adds or removes the part
  * (shell-parts.tsx keeps its settings for switching it back on), the calendar and the colours are the part's own style.
  */
-function NotificationsInspector({ t, edit }: { t: Theme; edit: Edit }) {
+export function NotificationsInspector({ t, edit }: { t: Theme; edit: Edit }) {
   const n = partOf(t, "notifications");
   const { set, colour, corners } = useStyle(t, edit, "notifications");
   if (!n) return <Shown type="notifications" name="Show the notification panel" on={false} edit={edit} />;

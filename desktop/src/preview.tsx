@@ -78,8 +78,9 @@ export const dockTile = (pinned: boolean, c: { accent: string; text: string }): 
 
 /** `open` shows one of the drawn pop-ups (launcher, start, tray, a window) as if it had just been opened. `layer` is drawn over the
  *  desktop (wallpaper, clock, widgets) and under the dock and taskbar, as windows are (the Layouts page puts sample windows there).
- *  `dashboard` shows a format 4 dashboard already open. */
-export function Preview({ t, canvas, open, layer, dashboard, os }: { t: Theme; canvas?: Canvas; open?: Popup; layer?: ReactNode; dashboard?: boolean; os?: Os }) {
+ *  `dashboard` shows a format 4 dashboard already open. `below` keeps a strip that tall (screen px) at the bottom for Windows' own
+ *  taskbar: the parts sit above it, in the work area, where Windows puts QloudUI's windows (the Apply page draws the strip). */
+export function Preview({ t, canvas, open, layer, dashboard, os, below = 0 }: { t: Theme; canvas?: Canvas; open?: Popup; layer?: ReactNode; dashboard?: boolean; os?: Os; below?: number }) {
   const picked = useOs(), mac = (os ?? picked) === "mac"; // drawn as on the computer picked on the Dashboard, unless the page says which
   const fig = useRef<HTMLElement>(null);
   // a preview drawn small (a card, a thumbnail) takes the wallpaper's 480 px copy. null until measured, so nothing is fetched twice
@@ -102,7 +103,7 @@ export function Preview({ t, canvas, open, layer, dashboard, os }: { t: Theme; c
   // Drawn as on a Mac, the desktop's parts sit in the area under the menu bar and QloudUI's bar, as macOS keeps windows out of
   // that strip: inside it, every layer places its parts on a shorter screen with no taskbar in the way
   const bar = partOf(t, "taskbar"), inset = mac ? MENU_H + (bar && !bar.props.autoHide ? bar.props.height : 0) : 0;
-  const tv = mac && bar ? { ...t, components: t.components.filter((c) => c !== bar) } : t, area = mac ? { w: screen.w, h: screen.h - inset } : screen;
+  const tv = mac && bar ? { ...t, components: t.components.filter((c) => c !== bar) } : t, area = mac ? { w: screen.w, h: screen.h - inset } : { w: screen.w, h: screen.h - below };
   const { side, icon, slots, shift } = dockIcons(tv, area); // a side dock's icons shrink to fit the screen's height, clear of a taskbar
   const lift = dock.frame.anchor.startsWith("bottom") && !mac ? taskbarLift(t) : 0; // a bottom dock sits above a bottom taskbar (a Mac's bar is at the top)
   const clockPx = clock ? Math.max(1, clock.frame.height === "auto" ? 44 : clock.frame.height * 0.46) : 1; // the time's height in screen px
@@ -122,9 +123,10 @@ export function Preview({ t, canvas, open, layer, dashboard, os }: { t: Theme; c
           style={{ ...place(clock.frame), color: text, textShadow: "0 1px 6px rgba(0,0,0,.35)", borderRadius: 4, ...ring(canvas?.selected === "clock") }}>
           <ClockFace face={clock.props.face} now={now} hour12={clock.props.hour12} size={clockPx} />
           {/* The date is a third of the time's height but never under 9 px. Under a 15 px time there's no room for that, so its box
-              closes to nothing: 100cqw is the preview's width, and the time is 15 px tall at 15 × screen width / clockPx of it. */}
-          {clock.props.showDate && <div data-date style={{ overflow: "hidden", maxHeight: `clamp(0px, calc((100cqw - ${Math.round((15 * screen.w) / clockPx)}px) * 999), 100cqw)` }}>
-            <div style={{ fontSize: `max(9px, ${px(clockPx * 0.34)})`, marginTop: px(clockPx * 0.14), opacity: 0.85, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })}</div>
+              closes to nothing: 100cqw is the preview's width, and the time is 15 px tall at 15 × screen width / clockPx of it.
+              Sideways a long date runs on past the clock's box, as the desk window draws it, instead of ending in "Decemb…". */}
+          {clock.props.showDate && <div data-date style={{ overflowX: "visible", overflowY: "clip", maxHeight: `clamp(0px, calc((100cqw - ${Math.round((15 * screen.w) / clockPx)}px) * 999), 100cqw)` }}>
+            <div style={{ fontSize: `max(9px, ${px(clockPx * 0.34)})`, marginTop: px(clockPx * 0.14), opacity: 0.85, whiteSpace: "nowrap" }}>{now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })}</div>
           </div>}
         </div>
       )}
@@ -160,8 +162,10 @@ export function Preview({ t, canvas, open, layer, dashboard, os }: { t: Theme; c
       style={{ background, fontFamily: FONT[clock ? (resolve(t, clock.style.font) as UiFont) : "system"], ...(own && { aspectRatio: `${screen.w} / ${screen.h}`, "--u": `calc(100cqw / ${screen.w})` } as CSSProperties) }}
     >
       <Suspense fallback={null}><LiveWall t={sched?.theme ?? t} url={url} /></Suspense>
-      {mac ? <ScreenCtx.Provider value={area}><div data-screen="" data-inset={inset} className="absolute inset-x-0 bottom-0" style={{ top: px(inset) }}>{parts}</div></ScreenCtx.Provider> : parts}
-      <ShellLayer t={t} open={open} now={now} mac={mac} />
+      {mac ? <ScreenCtx.Provider value={area}><div data-screen="" data-inset={inset} className="absolute inset-x-0 bottom-0" style={{ top: px(inset) }}>{parts}</div></ScreenCtx.Provider>
+        : below ? <ScreenCtx.Provider value={area}><div data-screen="" className="absolute inset-x-0 top-0" style={{ bottom: px(below) }}>{parts}<ShellLayer t={t} open={open} now={now} /></div></ScreenCtx.Provider>
+        : parts}
+      {!below && <ShellLayer t={t} open={open} now={now} mac={mac} />}
       {!mac && <DashboardLayer t={t} now={now} start={dashboard} interactive={small === false} />}{/* over the taskbar, as before */}
       {mac && <MacMenuBar now={now} />}
       <figcaption className="sr-only">

@@ -124,7 +124,10 @@ function Sidebar({ built, close }: { built: Set<string>; close?: () => void }) {
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); nav.current?.querySelector("a")?.focus(); } }}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown") { e.preventDefault(); nav.current?.querySelector("a")?.focus(); }
+              if (e.key === "Enter" && !e.nativeEvent.isComposing && q.trim()) nav.current?.querySelector("a")?.click(); // the first match, as Ctrl+K does; not the Enter that ends an input method's word
+            }}
             placeholder="Find a page"
             aria-label="Find a page"
             className="w-full bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-3"
@@ -290,7 +293,7 @@ function Shell() {
     // a new page: focus its title, so a screen reader says where you are and Tab starts from the top, as after a page load
     document.querySelector<HTMLElement>("main h1")?.focus();
   }, [pathname]);
-  const built = useMemo(() => new Set(routes[0].children.map((c) => c.path).filter((p): p is string => !!p && p !== ":id")), []);
+  const built = useMemo(() => new Set(routes[0].children.map((c) => c.path).filter((p): p is string => !!p && p !== ":id" && p !== "*")), []);
   return (
     <div className="flex h-full">
       <span role="status" className="sr-only"><span key={said.n}>{said.text}</span></span>
@@ -398,6 +401,7 @@ export const routes = [
       { path: "desktop", ...page(() => import("./desktop").then((m) => m.DesktopPage)) },
       { path: "shortcuts", ...page(() => import("./desktop").then((m) => m.ShortcutsPage)) },
       { path: ":id", element: <ModulePage />, ErrorBoundary: PageError }, // already in the startup file, with the header
+      { path: "*", element: <Navigate to="/dashboard" replace /> }, // an address with more parts, like /studio/extra
     ],
   },
 ];

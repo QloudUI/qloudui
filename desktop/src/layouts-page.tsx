@@ -84,20 +84,54 @@ function Mini({ l, s }: { l: Layout; s: Screen }) {
   );
 }
 
-export function LayoutsPage() {
-  const mac = useOs() === "mac"; // the tips follow the computer picked on the Dashboard
-  const t = useDraft((s) => s.draft), local = useLayout(), { id, gap } = pickOf(t, local), l = layoutById(id), kept = !!t.layout;
+/** The sample windows of the picked layout, drawn over the theme's preview (here and in the Studio). */
+export function LayoutLayer({ t }: { t: Theme }) {
+  const { id, gap } = pickOf(t, useLayout());
+  return <Windows t={t} l={layoutById(id)} gap={gap} />;
+}
+
+/** The layout list, the space between windows and whether the theme keeps them: this page's settings, and the Studio's.
+ *  screen: the one the preview beside it draws (the Studio's canvas); without it, the screen picked on this page. */
+export function LayoutInspector({ screen }: { screen?: Screen } = {}) {
+  const t = useDraft((s) => s.draft), local = useLayout(), { id, gap } = pickOf(t, local), kept = !!t.layout;
   // the local pick always follows, so it is right once a theme without a layout is picked; the theme's copy changes only while it is kept
   const set = (p: Partial<{ id: string; gap: number }>) => {
     local.set(p);
     if (kept) useDraft.getState().edit((d) => { d.layout = { id, gap, ...p } as NonNullable<Theme["layout"]>; }, "layout");
   };
   const keep = (on: boolean) => useDraft.getState().edit((d) => { if (on) d.layout = { id, gap } as NonNullable<Theme["layout"]>; else delete d.layout; });
-  const { shape, scale } = useScreenFit(), s = screenOf(shape, scale), area = workArea(t, s), good = suitsHere(s, area, gap);
+  const { shape, scale } = useScreenFit(), s = screen ?? screenOf(shape, scale), area = workArea(t, s), good = suitsHere(s, area, gap);
   const tight = (x: Layout) => {
     const c = cramped(x, area, gap), say = [c.narrow && `its narrowest window is ${c.w} px wide, where many apps start to squeeze`, c.short && `its shortest window is ${c.h} px tall`].filter(Boolean);
     return say.length ? `On this screen ${say.join(", and ")}.` : "";
   };
+  return (
+    <>
+      <div role="radiogroup" aria-label="Layout" className="my-3 space-y-2">
+        {LAYOUTS.map((x) => { const warn = tight(x), fits = good.includes(x.id); return (
+          <label key={x.id} className="flex cursor-pointer items-start gap-3 rounded-lg border border-line p-3 hover:border-control has-[:checked]:border-accent has-[:checked]:bg-surface-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
+            <input type="radio" name="layout" value={x.id} checked={x.id === id} onChange={() => set({ id: x.id })} className="sr-only" />
+            <Mini l={x} s={s} />
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-baseline gap-x-2 text-[13px] text-ink">{x.name}{fits && <span className="text-[12px] text-ok">Suits this screen</span>}</span>
+              <span data-about={x.id} className="block text-[12px] text-ink-3">{x.for}{warn && <span className="mt-1 flex items-start gap-1.5 text-ink-2"><CircleAlert size={13} aria-hidden className="mt-[3px] shrink-0 text-warn" />{warn}</span>}</span>
+            </span>
+          </label>
+        ); })}
+      </div>
+      <Row label="Space between windows">
+        <Segmented name="Space between windows" value={String(gap)} options={GAPS.map((g) => ({ v: String(g.v), label: g.label }))} onChange={(v) => set({ gap: Number(v) })} />
+      </Row>
+      <Row label="Save this layout with the theme" hint={kept ? "Anyone you share the theme with gets this layout and space." : "Off: your layout stays on this computer only."} hintId="keep-h">
+        <Switch label="Save this layout with the theme" checked={kept} onChange={keep} describedBy="keep-h" />
+      </Row>
+    </>
+  );
+}
+
+export function LayoutsPage() {
+  const mac = useOs() === "mac"; // the tips follow the computer picked on the Dashboard
+  const t = useDraft((s) => s.draft);
   return (
     <>
       <Header m={byId("layouts")!}>
@@ -106,30 +140,13 @@ export function LayoutsPage() {
       <div className="@container px-8 py-6">
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 @3xl:grid-cols-[minmax(0,1fr)_360px]">
           <div className="stage-col @3xl:sticky @3xl:top-6 @3xl:self-start">
-            <Stage><Preview t={t} layer={<Windows t={t} l={l} gap={gap} />} /></Stage>
+            <Stage><Preview t={t} layer={<LayoutLayer t={t} />} /></Stage>
           </div>
           {/* the choice straight after the preview, the Windows how-to after it */}
           <div className="space-y-4">
             <section aria-labelledby="pick-h" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
               <h2 id="pick-h" className="text-[13px] font-semibold text-ink-2">Layout</h2>
-              <div role="radiogroup" aria-labelledby="pick-h" className="my-3 space-y-2">
-                {LAYOUTS.map((x) => { const warn = tight(x), fits = good.includes(x.id); return (
-                  <label key={x.id} className="flex cursor-pointer items-start gap-3 rounded-lg border border-line p-3 hover:border-control has-[:checked]:border-accent has-[:checked]:bg-surface-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
-                    <input type="radio" name="layout" value={x.id} checked={x.id === id} onChange={() => set({ id: x.id })} className="sr-only" />
-                    <Mini l={x} s={s} />
-                    <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-baseline gap-x-2 text-[13px] text-ink">{x.name}{fits && <span className="text-[12px] text-ok">Suits this screen</span>}</span>
-                      <span data-about={x.id} className="block text-[12px] text-ink-3">{x.for}{warn && <span className="mt-1 flex items-start gap-1.5 text-ink-2"><CircleAlert size={13} aria-hidden className="mt-[3px] shrink-0 text-warn" />{warn}</span>}</span>
-                    </span>
-                  </label>
-                ); })}
-              </div>
-              <Row label="Space between windows">
-                <Segmented name="Space between windows" value={String(gap)} options={GAPS.map((g) => ({ v: String(g.v), label: g.label }))} onChange={(v) => set({ gap: Number(v) })} />
-              </Row>
-              <Row label="Save this layout with the theme" hint={kept ? "Anyone you share the theme with gets this layout and space." : "Off: your layout stays on this computer only."} hintId="keep-h">
-                <Switch label="Save this layout with the theme" checked={kept} onChange={keep} describedBy="keep-h" />
-              </Row>
+              <LayoutInspector />
             </section>
             <section aria-labelledby="snap-h" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
               {mac ? <>

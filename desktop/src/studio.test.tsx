@@ -106,6 +106,77 @@ describe("the Studio page", () => {
     expect(checkTheme(S().draft)).toMatchObject({ ok: true });
   });
 
+  it("has every part the sidebar lists under Parts, each with its settings beside the canvas", async () => {
+    const { MODULES } = await import("./modules");
+    await open();
+    for (const m of MODULES.filter((x) => x.section === "Parts")) {
+      const name = m.id === "typography" ? "Colours and fonts" : m.name; // the fonts live with the theme's colours here
+      fireEvent.click(screen.getByRole("radio", { name: new RegExp(`^${name}\\s*(off|none)?$`) })); // the name, and "off" when the theme has none
+      const region = screen.getByRole("region", { name: `${name} settings` });
+      expect(region.querySelectorAll("input, select, button").length, `${m.name} has settings to change`).toBeGreaterThan(0);
+    }
+  });
+
+  it("says off on a part the theme doesn't have, draws each panel open on the canvas once it's on, and undoes that as one step", async () => {
+    await open();
+    for (const [name, sw, part] of [["Launcher", "Show the launcher", "launcher"], ["Start panel", "Show the start panel", "start"], ["Quick settings", "Show quick settings", "tray"],
+      ["Notification panel", "Show the notification panel", "notifications"], ["Window style", "Style the app's windows", "window"]]) {
+      const chip = screen.getByRole("radio", { name: new RegExp(`^${name}\\s*off$`) }); // Midnight City has none of them
+      fireEvent.click(chip);
+      expect(document.querySelector(`figure [data-part="${part}"]`), `${name} closed while off`).toBeNull();
+      fireEvent.click(screen.getByRole("switch", { name: sw }));
+      expect(checkTheme(S().draft)).toMatchObject({ ok: true });
+      expect(document.querySelector(`figure [data-part="${part}"]`), `${name} drawn open`).toBeTruthy();
+      expect(chip.textContent).not.toMatch(/off$/);
+      fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+      expect(document.querySelector(`figure [data-part="${part}"]`), `${name} gone after Undo`).toBeNull();
+    }
+  });
+
+  it("draws the picked layout's windows on the canvas, and judges it on the canvas's own screen", async () => {
+    const { useScreenFit } = await import("./screen-fit");
+    useScreenFit.setState({ shape: "21:9", scale: 1 }); // a wide screen picked on the Layouts page: not the one the Studio draws
+    await open();
+    try {
+      expect(document.querySelector("figure [data-layout]")).toBeNull();
+      fireEvent.click(screen.getByRole("radio", { name: /^Layouts$/ }));
+      expect(document.querySelector("figure [data-layout]")!.children.length, "a window per zone").toBeGreaterThan(1);
+      // three columns squeeze on the 1280 x 720 canvas, never on a 3440 px ultrawide: the warning shows it was judged on the canvas
+      expect(document.querySelector('[data-about="three"]')!.textContent).toMatch(/narrowest window is \d+ px wide/);
+    } finally { useScreenFit.setState({ shape: "16:9", scale: 1.5 }); }
+  });
+
+  it("adds a widget from the Studio itself, opens its settings, and undoes it as one step", async () => {
+    await open();
+    fireEvent.click(screen.getByRole("radio", { name: /^Widgets/ }));
+    const widgets = () => S().draft.components.filter((c) => c.type === "widget");
+    expect(widgets()).toHaveLength(0); // Midnight City has none
+    fireEvent.change(screen.getByRole("combobox", { name: "Kind of widget to add" }), { target: { value: "note" } });
+    fireEvent.click(screen.getByRole("radio", { name: /^Bold\./ }));
+    expect(widgets()).toMatchObject([{ props: { kind: "note", look: "bold" } }]);
+    expect(checkTheme(S().draft)).toMatchObject({ ok: true });
+    expect(screen.getByRole("region", { name: "Widgets settings" }).textContent).toMatch(/Note/);
+    expect(screen.getByRole("combobox", { name: "Kind of widget to add" }).querySelector('option[value="note"]'), "a kind on the desktop isn't offered twice").toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(widgets()).toHaveLength(0);
+  });
+
+  it("on a Mac, names a Windows-only part once and draws its preview as on Windows", async () => {
+    const { useComputer } = await import("./computer");
+    useComputer.getState().set("mac");
+    try {
+      await open();
+      fireEvent.click(screen.getByRole("radio", { name: /^Launcher/ }));
+      const note = document.querySelector("[data-windows-only]")!;
+      expect(note.textContent!.match(/Windows only/g)).toHaveLength(1);
+      expect(note.textContent).toContain("Spotlight");
+      expect(document.querySelector("figure [data-screen]"), "drawn as on Windows: no Mac menu bar inset").toBeNull();
+      fireEvent.click(screen.getByRole("radio", { name: /^Dock/ }));
+      expect(document.querySelector("[data-windows-only]")).toBeNull();
+      expect(document.querySelector("figure [data-screen]"), "a part both computers have is drawn as on the Mac").toBeTruthy();
+    } finally { useComputer.getState().set("windows"); }
+  });
+
   it("moves the selected part with the arrow keys", async () => {
     await open();
     const canvas = screen.getByRole("group", { name: /Canvas/ });

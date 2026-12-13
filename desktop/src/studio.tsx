@@ -1,5 +1,6 @@
 import { useEffect, useState, type KeyboardEvent, type PointerEvent, type ReactNode, useRef } from "react";
 import { Clock3, Dock, Grid3x3, Image, Layers, LayoutDashboard, PanelBottom, PanelLeft, Pill } from "lucide-react";
+import { isTauri } from "@tauri-apps/api/core";
 import { byId, forOs } from "./modules";
 import { Header } from "./pages";
 import { Link } from "react-router";
@@ -156,7 +157,7 @@ function DockInspector({ t, edit }: { t: Theme; edit: Edit }) {
         <Slider label="Dock icon size" min={32} max={80} step={4} value={k.props.iconSize} onChange={(v, m) => edit((d) => setDock(dockOf(d), undefined, v), m)} />
       </Row>
       <Row label="Gap from the edge" hint="In pixels" scrub={{ value: dockGap(k.frame), min: 0, max: 200, onChange: (v) => edit((d) => setDock(dockOf(d), undefined, undefined, v), "dock-gap") }}><Num label="Gap from the edge, dock" value={dockGap(k.frame)} min={0} max={200} onChange={(v) => edit((d) => setDock(dockOf(d), undefined, undefined, v), "dock-gap")} /></Row>
-      <Row label="Hide until pointed at"><Switch label="Hide until pointed at (dock)" checked={k.props.autoHide} onChange={(v) => edit((d) => { dockOf(d).props.autoHide = v; })} /></Row>
+      <Row label="Hide until pointed at" hint={isTauri() ? "In the preview only: on your desktop the dock stays in view" : undefined}><Switch label="Hide until pointed at (dock)" checked={k.props.autoHide} onChange={(v) => edit((d) => { dockOf(d).props.autoHide = v; })} /></Row>
       <Row label="Grow icons under the pointer" hint="Try it in View full size"><Switch label="Grow icons under the pointer (dock)" checked={k.props.magnify !== undefined} onChange={(v) => edit((d) => setMagnify(dockOf(d), v ? MAGNIFY_ON : undefined))} /></Row>
       {k.props.magnify !== undefined && <Row label="Grow to" hint={`${k.props.magnify}% of the icon size`}>
         <Slider label="Grow icons to" min={110} max={200} step={10} value={k.props.magnify} onChange={(v, m) => edit((d) => setMagnify(dockOf(d), v), m)} />

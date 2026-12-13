@@ -1,6 +1,7 @@
 import { checkTheme, resolve, settleVersion, TEMPLATES, type Theme } from "./schema/theme";
 import { templateById } from "./theme-state";
 import { findings } from "./look-check";
+import type { Room } from "./dock-fit";
 
 /*
  * Mix and match: each part of the desktop comes from the template you pick for it.
@@ -40,18 +41,18 @@ export function mix(p: Picks): Theme {
 }
 
 /** The mix measured on its own wallpaper (`px`, the screen at a tenth of the size): any part that would be hard to read gets the
- *  look check's own fix. Returns what was fixed, in the look check's words. Fonts and accents are taste, so they're left alone. */
+ *  look check's own fix. `room`: the real screen it was measured for (screenPixels). Returns what was fixed, in the look check's words. Fonts and accents are taste, so they're left alone. */
 const READ = ["clock", "dock", "taskbar", "widgets"];
-export function readable(t: Theme, px: ImageData | null): { t: Theme; fixed: string[]; left: string[] } {
+export function readable(t: Theme, px: ImageData | null, room?: Room): { t: Theme; fixed: string[]; left: string[] } {
   const out = structuredClone(t), fixed: string[] = [];
-  for (const f of findings(t, px)) if (!f.ok && f.fix && READ.includes(f.id)) {
+  for (const f of findings(t, px, room)) if (!f.ok && f.fix && READ.includes(f.id)) {
     // the dock's fix recolours the accent token for everything; here only the dock's own icons change, so your Colours stay yours
     const dock = out.components.find((x) => x.type === "dock");
     if (f.id === "dock" && dock) dock.style.accent = resolve(out, dock.style.accent);
     f.fix.apply(out); fixed.push(f.fix.did);
   }
   // what still reads badly after the fixes, said as the look check says it
-  const left = findings(out, px).filter((f) => !f.ok && READ.includes(f.id)).map((f) => f.say);
+  const left = findings(out, px, room).filter((f) => !f.ok && READ.includes(f.id)).map((f) => f.say);
   return { t: settleVersion(out), fixed, left };
 }
 

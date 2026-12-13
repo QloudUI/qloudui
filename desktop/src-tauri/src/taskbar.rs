@@ -41,9 +41,21 @@ pub async fn show_bar(app: AppHandle, top: bool, height: f64) -> Result<(), Stri
             .map_err(|e| e.to_string())?,
     };
     let got = reserve(&w, top, want)?;
-    w.set_position(PhysicalPosition::new(got[0], got[1])).map_err(|e| e.to_string())?;
-    w.set_size(PhysicalSize::new((got[2] - got[0]).max(1) as u32, (got[3] - got[1]).max(1) as u32)).map_err(|e| e.to_string())?;
-    w.show().map_err(|e| e.to_string())
+    let up = w.set_position(PhysicalPosition::new(got[0], got[1]))
+        .and_then(|_| w.set_size(PhysicalSize::new((got[2] - got[0]).max(1) as u32, (got[3] - got[1]).max(1) as u32)))
+        .and_then(|_| w.show());
+    up.map_err(|e| {
+        release(&w); // no bar, so no empty strip either
+        let _ = w.hide();
+        e.to_string()
+    })
+}
+
+/// Before the app closes: gives Windows the bar's strip back, so no empty band stays at the screen's edge.
+pub fn close(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window(LABEL) {
+        release(&w);
+    }
 }
 
 /// Takes the bar away, for "Put my old look back" or a theme with no taskbar, and gives Windows its space back.

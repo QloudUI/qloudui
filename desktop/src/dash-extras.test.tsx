@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { checkTheme } from "./schema/theme";
 import { dayPicks, FOLLOW, mix } from "./mix";
@@ -27,7 +27,7 @@ describe("Today's desktop", () => {
 });
 
 describe("Your recent changes", () => {
-  it("lists changes newest first, and Undo to here goes back to before that change", () => {
+  it("lists changes newest first, and Undo to here goes back to before that change", async () => {
     const { rerender } = render(<RecentChanges />);
     expect(screen.queryByRole("heading", { name: "Your recent changes" })).toBeNull(); // nothing changed yet: no card
     const start = useDraft.getState().draft;
@@ -39,6 +39,7 @@ describe("Your recent changes", () => {
     expect(items[1]).toBe("Accent colour changed Undo this and newer");
     fireEvent.click(screen.getByRole("button", { name: "Undo this and newer: Accent colour changed" }));
     expect(useDraft.getState().draft).toEqual(start);
-    expect(screen.getByRole("status").textContent).toBe("Undid Accent colour changed and everything after it."); // said even though the card has gone
+    expect(screen.getByRole("status").textContent).toBe("Undid Accent colour changed and everything after it."); // said even though the list has gone
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("status"))); // and the keyboard keeps its place
   });
 });

@@ -108,8 +108,48 @@ describe("the dock window's page", () => {
   it("a new theme's dock keeps the apps of the dock you had, then adds the taskbar's, without doubles", async () => {
     const { showDock } = await import("./dock-window");
     await showDock(withDock((d) => { d.props.pinned = [pin]; }), true);
-    await showDock(withDock((d) => { d.props.pinned = []; }), true); // the next theme has no apps of its own
+    await showDock(withDock((d) => { d.props.pinned = []; }, structuredClone(templateById("arena"))), true); // the next theme has no apps of its own
     expect(tauri.calls.filter(([c]) => c === "show_dock").map(([, a]) => (a as { list: string[] }).list)).toEqual([[pin.path], [pin.path]]);
+  });
+
+  it("an app you added follows you to the next theme until you take it off; a taskbar one leaves when you unpin it", async () => {
+    const { dockApps } = await import("./my-apps");
+    const a = withDock((d) => { d.props.pinned = [pin]; }), arena = structuredClone(templateById("arena"));
+    const brave = { name: "Brave", path: "C:\\a\\Brave.lnk" }, names = (x: { apps: { name: string }[] }) => x.apps.map((p) => p.name);
+    const first = dockApps(a, true, { bar: [brave], kept: [] });
+    expect(names(first)).toEqual(["Notes", "Brave"]);
+    expect(first.kept).toEqual([pin]); // the taskbar's are never kept
+    expect(names(dockApps(arena, true, { bar: [], kept: first.kept }))).toEqual(["Notes"]); // another theme, Brave unpinned from the taskbar
+    const friends = dockApps(a, false, { bar: [brave], kept: [] }); // a file someone else made brings none of its own, now or later
+    expect([names(friends), friends.kept]).toEqual([["Brave"], []]);
+  });
+
+  it("an app taken off doesn't come back with the theme you go back to, and one kept outlives a theme without a dock", async () => {
+    const { showDock } = await import("./dock-window"), { dropApps, useMyApps } = await import("./my-apps");
+    const arena = withDock((d) => { d.props.pinned = []; }, structuredClone(templateById("arena"))), none = structuredClone(arena);
+    none.components = none.components.filter((c) => c.type !== "dock");
+    const paint = { name: "Paint", path: "C:\\a\\Paint.lnk" }, lists = () => tauri.calls.filter(([c]) => c === "show_dock").map(([, a]) => (a as { list: string[] }).list);
+    await showDock(withDock((d) => { d.props.pinned = [pin, paint]; }), true);
+    await showDock(none, true);
+    await showDock(arena, true);
+    dropApps([paint]); // unticked in Studio
+    expect(useMyApps.getState().kept).toEqual([pin]); // the previews know at once
+    await showDock(withDock((d) => { d.props.pinned = [pin]; }), true);
+    expect(lists()).toEqual([[pin.path, paint.path], [pin.path, paint.path], [pin.path]]);
+  });
+
+  it("keeps the apps of a dock put up before the list was kept", async () => {
+    localStorage.setItem("crackedui.dock", JSON.stringify(withDock((d) => { d.props.pinned = [pin]; })));
+    const { keptApps } = await import("./my-apps");
+    expect(keptApps()).toEqual([pin]);
+  });
+
+  it("comes back at the next start exactly as it was, adding nothing", async () => {
+    const { restoreDock, showDock } = await import("./dock-window");
+    await showDock(withDock((d) => { d.props.pinned = [pin]; }), true);
+    await restoreDock();
+    const lists = tauri.calls.filter(([c]) => c === "show_dock").map(([, a]) => a);
+    expect(lists).toHaveLength(2); expect(lists[1]).toEqual(lists[0]);
   });
 
   it("a theme without a dock takes the last one away", async () => {
@@ -117,7 +157,7 @@ describe("the dock window's page", () => {
     const { showDock } = await import("./dock-window");
     const t = structuredClone(templateById("midnight-city")); t.components = t.components.filter((c) => c.type !== "dock");
     await showDock(t, true);
-    expect(tauri.calls.map(([c]) => c)).toEqual(["hide_dock"]);
+    expect(tauri.calls.map(([c]) => c)).toEqual(["taskbar_pins", "hide_dock"]);
     expect(localStorage.getItem("crackedui.dock")).toBeNull();
   });
 });

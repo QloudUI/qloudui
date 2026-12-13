@@ -1,6 +1,7 @@
+import { isTauri } from "@tauri-apps/api/core";
 import { Link } from "react-router";
 import { FileDown, Keyboard, MessageCircle, Search } from "lucide-react";
-import { byId, forOs, MODULES, REACH, SECTIONS, type Reach } from "./modules";
+import { byId, forOs, LATER, MODULES, REACH, SECTIONS, type Reach } from "./modules";
 import { useOs } from "./computer";
 import { Card, Header } from "./pages";
 import { TEMPLATES } from "./schema/theme";
@@ -22,10 +23,10 @@ export const HOW: Record<string, string> = {
   studio: "The wallpaper, dock, clock, colours and fonts on one canvas. Click a part in the preview to select it, change it in the inspector, and drag it or move it with the arrow keys. The other parts have their own pages.",
   ai: "Chat with the cloud to change your theme or find a page, in short phrases like \"dock on the left\" or \"make it pink\". Out of the box it runs on this computer and needs no account. Making new wallpapers, icons and themes with AI will come with Qloudy Premium.",
   desktop: "Turn on the icon grid, then pick the corner it starts from, the icon size and spacing, the label colour and a tint over the wallpaper.",
-  shortcuts: "Add a shortcut with a name and where it goes: an app, a folder, a web page or a page of QloudUI. Give it an icon and a Ctrl+Alt+Shift hotkey if you want. For now they show in the preview, and opening them comes with the desktop app. App, folder and web page shortcuts in a theme someone sends you arrive switched off.",
+  shortcuts: "Add a shortcut with a name and where it goes: an app, a folder, a web page or a page of QloudUI. Give it an icon and a Ctrl+Alt+Shift hotkey if you want. For now they show in the preview, and opening them " + LATER + ". App, folder and web page shortcuts in a theme someone sends you arrive switched off.",
   taskbar: "A taskbar the app draws: its edge, height, icons and colours. The Windows taskbar stays as it is.",
   dock: "Where the dock sits, its icon size and gap from the edge, auto-hide and colours.",
-  launcher: "The key that will open the search box, its size, how many results it lists and its colours. The preview shows it open, and searching comes with the desktop app.",
+  launcher: "The key that will open the search box, its size, how many results it lists and its colours. The preview shows it open." + (isTauri() ? " After Apply to my PC, it finds the apps in your Start menu." : " Searching comes with the desktop app."),
   start: "Apps per row, size, recent files and colours of the app's own start panel. The Windows Start menu stays as it is.",
   tray: "Where Quick settings opens, which buttons it shows and in what order, what's playing, and its colours.",
   island: "Add a small pill at the top of the screen. Pick whether it reacts to music, volume and battery, whether it grows when pointed at, how far down it sits, and its colours.",
@@ -127,7 +128,7 @@ export function GuidePage() {
   const m = byId("guide")!;
   return (
     <>
-      <Header m={m}><p className="mt-0.5 text-ink-2">What each page is for and how to use it. For now, your theme shows in the preview. Putting it on your real desktop comes with the desktop app.</p></Header>
+      <Header m={m}><p className="mt-0.5 text-ink-2">What each page is for and how to use it. {isTauri() ? "Your theme shows in the preview first. Apply to my PC puts it on your real desktop." : "For now, your theme shows in the preview. Putting it on your real desktop comes with the desktop app."}</p></Header>
       <div className="@container max-w-5xl space-y-4 px-8 py-6">
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @3xl:grid-cols-[minmax(0,1fr)_300px]">
           <Card title="Your first theme">
@@ -173,7 +174,7 @@ export function GuidePage() {
         <Accounts />
 
         <Card title="What the labels on each page mean">
-          <p className="mb-3 max-w-[68ch] text-[13px] text-ink-2">Every page says how far its settings reach. Nothing changes {mac ? "your Mac" : "Windows"} yet: the labels say what each part does once the desktop app applies your theme.</p>
+          <p className="mb-3 max-w-[68ch] text-[13px] text-ink-2">Every page says how far its settings reach. {isTauri() ? "Nothing changes Windows until you press Apply to my PC." : `Nothing changes ${mac ? "your Mac" : "Windows"} yet: the labels say what each part does once the desktop app applies your theme.`}</p>
           <dl className="grid gap-x-6 gap-y-3 @2xl:grid-cols-2">
             {REACH_ORDER.map((r) => (
               <div key={r}>

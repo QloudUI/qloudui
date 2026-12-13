@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react";
+import { isTauri } from "@tauri-apps/api/core";
 import { BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Moon, Music2, Pause, Play, SkipBack, SkipForward, StickyNote, Sun } from "lucide-react";
 import { FONT, place, px } from "./frame";
 import { resolve, type Theme, type UiFont } from "./schema/theme";
@@ -175,7 +176,7 @@ function Media({ p, accent }: { p: Extract<WidgetProps, { kind: "media" }>; acce
   const controls = <span className="flex items-center" style={{ gap: px(live ? 4 : 12), opacity: live ? 0.9 : 0.55 }}>
     {btn("previous", SkipBack, 14, "Previous")}{btn("toggle", song?.playing ? Pause : Play, 18, song?.playing ? "Pause" : "Play")}{btn("next", SkipForward, 14, "Next")}</span>;
   const title = song?.title ?? "Nothing playing";
-  const sub = song ? (song.artist || (song.playing ? "Playing" : "Paused")) : live ? "Play music in any app and it shows here" : "Music shows here once the desktop app can read it";
+  const sub = song ? (song.artist || (song.playing ? "Playing" : "Paused")) : live || isTauri() ? "Play music in any app and it shows here" : "Music shows here once the desktop app can read it";
   if (p.look === "small") return <div className="flex h-full items-center justify-between" style={{ gap: px(10) }}><span className="flex min-w-0 items-center" style={{ gap: px(8), fontSize: px(13) }}><Music2 aria-hidden style={i(18, accent)} /><span className="truncate">{title}</span></span>{controls}</div>;
   return (
     <div className={`flex h-full ${p.look === "bold" ? "flex-col justify-between" : "items-center"}`} style={{ gap: px(12) }}>

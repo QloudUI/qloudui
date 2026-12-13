@@ -97,6 +97,19 @@ describe("pinning apps to the dock", () => {
     expect(screen.getByRole("button", { name: "Add an app" })).toBeTruthy();
   });
 
+  it("lists an app you added on another theme, and unticking it takes it off every dock", async () => {
+    const kept = { name: "Notes", path: "C:\\a\\Notes.lnk" }, { keepApps, keptApps, useMyApps } = await import("./my-apps");
+    keepApps([kept]); useMyApps.setState({ bar: [{ name: "Brave", path: "C:\\a\\Brave.lnk" }] });
+    render(<Host />);
+    expect(screen.getByText(/from your Windows taskbar: Brave\./)).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Notes" }));
+    expect([pins(), keptApps()]).toEqual([[], []]);
+    expect((screen.getByRole("checkbox", { name: "Notes" }) as HTMLInputElement).checked).toBe(false); // one tick puts it back
+    fireEvent.click(screen.getByRole("checkbox", { name: "Notes" }));
+    expect(pins()).toEqual(["Notes"]);
+    localStorage.clear(); useMyApps.setState({ bar: [], kept: [] });
+  });
+
   it("in the browser, says pinning needs the desktop app", () => {
     tauri = false;
     render(<Host />);

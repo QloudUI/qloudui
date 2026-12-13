@@ -10,6 +10,7 @@ import { TEMPLATES, UiFont } from "./schema/theme";
 import { templateById, useDraft } from "./theme-state";
 import { matchNow, useMatchWall } from "./match-wall";
 import { modelName, think, useAgent } from "./agent";
+import { isTauri } from "@tauri-apps/api/core";
 import { MODULES } from "./modules";
 import { partOf } from "./shell-draw";
 import { premiumAnswer, wantsMaking } from "./premium";
@@ -39,7 +40,7 @@ const HELP = "I can switch templates, move the dock, clock or taskbar, change th
 const ANSWERS: [RegExp, string][] = [
   [/\b(help|what can you|how do(es)? (this|it|you) work)\b/, HELP],
   [/\b(are you|is (this|it|the cloud))\b.*\b(real|ai|gpt|claude|bot)\b|^(ai|gpt|claude)\b/, "I'm the built-in helper: I know phrases and run on this computer without any AI service, so nothing you type leaves it. Making new pictures, icons and themes with AI is Qloudy Premium."],
-  [/\b(apply|install)\b/, "Applying to Windows comes with the desktop app. Until then nothing here changes your desktop, and the preview shows what you'd get."],
+  [/\b(apply|install)\b/, isTauri() ? "Open Apply to my PC. It shows your screen after the change, one button puts the theme on your desktop, and Put my old look back undoes it." : "Open Apply to my PC. It saves a Windows theme file with your wallpaper, light or dark and accent. The dock and the other parts need the QloudUI desktop app."],
   [/\b(save|saved|data|stored|privacy|upload)\b/, "Your theme is saved on this computer as you edit, and it's still here after a restart. I don't send anything anywhere."],
 ];
 

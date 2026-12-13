@@ -2,15 +2,15 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { dockIcons, dockRect, type Rect } from "./dock-fit";
 import { REACH, useDockMagnify } from "./dock-magnify";
+import { DOCK_KEY, dockApps, keepApps, readMyApps, savedDock, usePinIcons, withApps } from "./my-apps";
 import { dockTile } from "./preview";
-import { checkTheme, PinnedApp, resolve, type DockComponent, type Theme } from "./schema/theme";
+import { resolve, type DockComponent, type Theme } from "./schema/theme";
 
 /*
  * The dock on the real screen (docs/plans/native-apply.md, order of work, step 2). Apply in the app saves the theme here and asks
  * the Rust side (src-tauri/src/dock.rs) for a see-through window that stays on top; this page draws the dock inside it, the same
  * way the preview does (dockRect, dockTile, useDockMagnify), at real size. Clicking an app's tile opens it.
  */
-export const DOCK_KEY = "crackedui.dock";
 /** The work area the window was sized for, so the page draws the dock from the same numbers (Windows gives fractions when scaled). */
 const AREA_KEY = "crackedui.dock.area";
 type Area = { w: number; h: number };
@@ -34,53 +34,14 @@ export function dockHot(t: Theme, area: Area): Rect {
   return side ? { x: 0, y: Math.round(r.y - win.y), w: win.w, h: Math.round(r.h) } : { x: Math.round(r.x - win.x), y: 0, w: Math.round(r.w), h: win.h };
 }
 
-type Pin = { name: string; path: string };
-/** The apps the dock brings along: the dock you had on screen until now, then the apps pinned to Windows' own taskbar
- *  (src-tauri/src/launcher.rs). Switching themes keeps your apps; none when neither can be read. */
-export async function taskbarPins(): Promise<Pin[]> {
-  const last = savedDock(), had = last ? dockOf(last).props.pinned : [];
-  try { return [...had, ...((await invoke<Pin[] | null>("taskbar_pins")) ?? [])]; } catch { return had; }
-}
-
-/** The icon of the app in place `i` of the dock, as a picture the page can show (src-tauri/src/dock.rs, pin_icon), or null where Windows has none. */
-const icons = new Map<string, Promise<string | null>>();
-export function pinIcon(i: number, path: string, size = 64): Promise<string | null> {
-  const key = `${size}:${path.toLowerCase()}`;
-  if (!icons.has(key)) icons.set(key, invoke<ArrayBuffer>("pin_icon", { i, size }).then((buf) => {
-    const v = new DataView(buf), w = v.getUint32(0, true), h = v.getUint32(4, true), c = document.createElement("canvas");
-    c.width = w; c.height = h;
-    const g = c.getContext("2d");
-    if (!g || buf.byteLength !== 8 + w * h * 4) return null;
-    g.putImageData(new ImageData(new Uint8ClampedArray(buf, 8), w, h), 0, 0);
-    return c.toDataURL();
-  }).catch(() => { icons.delete(key); return null; })); // a failed read is tried again next time
-  return icons.get(key)!;
-}
-/** The icons for a list of apps, by path, filled in as Windows hands them over. */
-export function usePinIcons(paths: string[]): Record<string, string> {
-  const [got, setGot] = useState<Record<string, string>>({}), key = paths.join("|");
-  useEffect(() => {
-    let live = true;
-    paths.forEach((p, i) => pinIcon(i, p).then((u) => { if (u && live) setGot((g) => ({ ...g, [p]: u })); }));
-    return () => { live = false; };
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps -- key is the list
-  return got;
-}
-/** The dock as Apply puts it up: the theme's own apps (left out for a theme file someone else made), then your taskbar's apps it doesn't have yet. */
-export function withPins(t: Theme, ownPins: boolean, more: Pin[]): Theme {
-  const kept: Theme = structuredClone(t), d = dockOf(kept);
-  if (!d) return kept;
-  if (!ownPins) d.props.pinned = [];
-  const has = (p: Pin) => d.props.pinned.some((x) => x.path.toLowerCase() === p.path.toLowerCase() || x.name.toLowerCase() === p.name.toLowerCase());
-  for (const p of more) if (d.props.pinned.length < 24 && PinnedApp.safeParse(p).success && !has(p)) d.props.pinned.push({ name: p.name, path: p.path });
-  return kept;
-}
-
-/** Puts the theme's dock on the screen, with your taskbar's apps added (withPins). */
+/** Puts the theme's dock on the screen, with your apps added (dockApps). */
 export async function showDock(t: Theme, ownPins: boolean) {
-  if (!dockOf(t)) return hideDock(); // a theme without a dock takes the last one away
-  const kept = withPins(t, ownPins, await taskbarPins());
-  if (!dockOf(kept).props.pinned.length) return hideDock(); // no apps, nothing to click: an empty dock on the screen only looks broken
+  const { apps, kept } = dockApps(t, ownPins, await readMyApps());
+  keepApps(kept); // also under a theme without a dock: your apps come back with the next one
+  if (!dockOf(t) || !apps.length) return hideDock(); // an empty dock on the screen only looks broken
+  await put(withApps(t, apps));
+}
+async function put(kept: Theme) {
   const area = await invoke<Area>("work_area");
   localStorage.setItem(DOCK_KEY, JSON.stringify(kept));
   localStorage.setItem(AREA_KEY, JSON.stringify(area));
@@ -91,21 +52,19 @@ export async function hideDock() {
   localStorage.removeItem(AREA_KEY);
   await invoke("hide_dock");
 }
-/** The last dock comes back when the app starts again; a saved theme that no longer passes the rules is dropped. */
-export function savedDock(): Theme | null {
-  try { const r = checkTheme(JSON.parse(localStorage.getItem(DOCK_KEY) ?? "null")); return r.ok && r.theme.components.some((c) => c.type === "dock") ? r.theme : null; }
-  catch { return null; }
-}
 function savedArea(): Area {
   try { const a = JSON.parse(localStorage.getItem(AREA_KEY) ?? "null"); if (a && a.w > 0 && a.h > 0) return { w: a.w, h: a.h }; } catch { /* the screen's own size below */ }
   return { w: window.screen.availWidth, h: window.screen.availHeight };
 }
-export const restoreDock = () => { const t = savedDock(); return t ? showDock(t, true) : Promise.resolve(); };
+/** The last dock comes back as it was when the app starts again. */
+export const restoreDock = () => { const t = savedDock(); return t ? put(t) : Promise.resolve(); };
+
+export { savedDock } from "./my-apps";
 
 /** The page inside the dock window. */
 export function DockWindow() {
   const [t] = useState(savedDock), stage = useRef<HTMLDivElement>(null), [failed, setFailed] = useState<{ i: number; why: string } | null>(null), timer = useRef(0);
-  const pics = usePinIcons(t ? dockOf(t).props.pinned.map((p) => p.path) : []);
+  const pics = usePinIcons(t ? dockOf(t).props.pinned.map((p) => p.path) : [], true);
   useDockMagnify(stage, t ?? ({ components: [] } as unknown as Theme), !!t);
   useEffect(() => () => clearTimeout(timer.current), []);
   if (!t) return null;

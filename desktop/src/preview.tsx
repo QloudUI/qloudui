@@ -5,7 +5,8 @@ import { useScheduledWall, useSlotFade } from "./wall-schedule-hook";
 import { assetOf, BUILT_IN, knownPicture, shippedWall, usePictures, useWallUrl } from "./pictures";
 import { resolve, TEMPLATES, type UiFont, type ClockComponent, type DockComponent, type Theme } from "./schema/theme";
 import { FONT, place, px, ScreenCtx, type Frame } from "./frame";
-import { partOf, ShellLayer, taskbarLift, WidgetsLayer, type Popup } from "./shell-draw";
+import { barHeight, partOf, ShellLayer, Taskbar, taskbarLift, WidgetsLayer, type Popup } from "./shell-draw";
+import { dockApps, useMyApps, usePinIcons, withApps } from "./my-apps";
 import { EdgeLayer } from "./edge-draw";
 import { DashboardLayer } from "./dashboard-draw";
 import { ClockFace } from "./clock-faces";
@@ -78,9 +79,10 @@ export const dockTile = (pinned: boolean, c: { accent: string; text: string }): 
 
 /** `open` shows one of the drawn pop-ups (launcher, start, tray, a window) as if it had just been opened. `layer` is drawn over the
  *  desktop (wallpaper, clock, widgets) and under the dock and taskbar, as windows are (the Layouts page puts sample windows there).
- *  `dashboard` shows a format 4 dashboard already open. `below` keeps a strip that tall (screen px) at the bottom for Windows' own
- *  taskbar: the parts sit above it, in the work area, where Windows puts QloudUI's windows (the Apply page draws the strip). */
-export function Preview({ t, canvas, open, layer, dashboard, os, below = 0 }: { t: Theme; canvas?: Canvas; open?: Popup; layer?: ReactNode; dashboard?: boolean; os?: Os; below?: number }) {
+ *  `dashboard` shows a format 4 dashboard already open. `below` draws the real screen after Apply instead (apply-here.tsx): a strip
+ *  that tall (screen px) stays free at the bottom for Windows' own taskbar, the theme's bar takes its strip next, and the parts sit
+ *  in the room that's left, as their windows do. Only what Apply puts up shows: no empty dock, no moving or scheduled wallpaper. */
+export function Preview({ t, canvas, open, layer, dashboard, os, below }: { t: Theme; canvas?: Canvas; open?: Popup; layer?: ReactNode; dashboard?: boolean; os?: Os; below?: number }) {
   const picked = useOs(), mac = (os ?? picked) === "mac"; // drawn as on the computer picked on the Dashboard, unless the page says which
   const fig = useRef<HTMLElement>(null);
   // a preview drawn small (a card, a thumbnail) takes the wallpaper's 480 px copy. null until measured, so nothing is fetched twice
@@ -94,18 +96,22 @@ export function Preview({ t, canvas, open, layer, dashboard, os, below = 0 }: { 
     const ro = new ResizeObserver(fit); ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const sched = useScheduledWall(t, small ?? true); // the time-of-day picture, while that setting is on (Wallpaper page)
+  const real = below !== undefined, sched0 = useScheduledWall(t, small ?? true), sched = real ? null : sched0; // the time-of-day picture, while that setting is on (Wallpaper page)
   const chosen = useWallUrl(t, small ?? true), url = small === null ? null : sched ? sched.url : chosen;
   const now = useNow(), screen = useContext(ScreenCtx), own = screen.w !== 1280 || screen.h !== 720; // own: another screen than the default
-  const dock = dockOf(t), clock = clockOf(t), wall = t.displays[0].wallpaper, color = t.designTokens.color;
+  const own1 = dockOf(t), dock = own1 ?? dockOf(TEMPLATES[0]), clock = clockOf(t), wall = t.displays[0].wallpaper, color = t.designTokens.color;
   const accent = resolve(t, dock.style.accent), surface = resolve(t, dock.style.background), radius = Number(resolve(t, dock.style.radius));
   const text = clock ? resolve(t, clock.style.color) : color.text ?? "#ffffff";
   // Drawn as on a Mac, the desktop's parts sit in the area under the menu bar and QloudUI's bar, as macOS keeps windows out of
   // that strip: inside it, every layer places its parts on a shorter screen with no taskbar in the way
   const bar = partOf(t, "taskbar"), inset = mac ? MENU_H + (bar && !bar.props.autoHide ? bar.props.height : 0) : 0;
-  const tv = mac && bar ? { ...t, components: t.components.filter((c) => c !== bar) } : t, area = mac ? { w: screen.w, h: screen.h - inset } : { w: screen.w, h: screen.h - below };
-  const { side, icon, slots, shift } = dockIcons(tv, area); // a side dock's icons shrink to fit the screen's height, clear of a taskbar
-  const lift = dock.frame.anchor.startsWith("bottom") && !mac ? taskbarLift(t) : 0; // a bottom dock sits above a bottom taskbar (a Mac's bar is at the top)
+  const strip = real && bar ? barHeight(t, bar) : 0, above = strip && bar!.props.position === "top" ? strip : 0, under = real ? below + strip - above : 0;
+  const tv = (mac || real) && bar ? { ...t, components: t.components.filter((c) => c !== bar) } : t, area = { w: screen.w, h: screen.h - (mac ? inset : above + under) };
+  // in the app, the dock holds your own apps, as Apply puts it up, and no empty slots (my-apps.ts)
+  const mine = useMyApps(), all = real || mac ? dock.props.pinned : dockApps(t, true, mine).apps, yours = !mac && all.length > 0 && (real || mine.bar.length > 0 || mine.kept.length > 0), apps = yours ? all : dock.props.pinned;
+  const pics = usePinIcons(yours ? apps.map((p) => p.path) : []);
+  const { side, icon, slots, shift } = dockIcons(own1 ? withApps(tv, apps) : { ...tv, components: [...tv.components, dock] }, area, yours ? 1 : 5); // a side dock's icons shrink to fit the screen's height, clear of a taskbar
+  const lift = dock.frame.anchor.startsWith("bottom") ? taskbarLift(tv) : 0; // a bottom dock sits above a bottom taskbar (a Mac's bar is at the top)
   const clockPx = clock ? Math.max(1, clock.frame.height === "auto" ? 44 : clock.frame.height * 0.46) : 1; // the time's height in screen px
   const background = `${url ? `url("${url}")` : "none"} center / ${wall.fit === "cover" || wall.fit === "contain" ? wall.fit : "auto"} ${wall.fit === "tile" ? "repeat" : "no-repeat"}, ${color.background ?? "#000000"}`;
   useSlotFade(fig, background, sched?.sha ?? null);
@@ -131,24 +137,28 @@ export function Preview({ t, canvas, open, layer, dashboard, os, below = 0 }: { 
         </div>
       )}
       {layer}
-      <div
+      {own1 && !(real && !apps.length) && <div
         data-part="dock"
         onPointerDown={canvas && ((e) => { e.stopPropagation(); canvas.grab("dock", e); })}
-        className={`flex items-center justify-center transition-opacity ${side ? "flex-col" : ""} ${dock.props.autoHide ? "opacity-40" : ""} ${canvas ? "cursor-grab touch-none select-none active:cursor-grabbing" : ""}`}
+        className={`flex items-center justify-center transition-opacity ${side ? "flex-col" : ""} ${dock.props.autoHide && !real ? "opacity-40" : ""} ${canvas ? "cursor-grab touch-none select-none active:cursor-grabbing" : ""}`}
         style={{ ...place({ ...dock.frame, y: dock.frame.y - lift + shift, ...(side ? { width: icon + 24 } : {}) }), ...ring(canvas?.selected === "dock"), ...(mac ? macDock(icon) : { gap: px(10), padding: px(10), borderRadius: px(radius + 8), background: `${surface}cc`, border: `1px solid ${text}22`, backdropFilter: "blur(10px)" }), boxSizing: "border-box" }}
       >
         {Array.from({ length: slots }, (_, i) => (
           <span
             key={i}
-            title={dock.props.pinned[i]?.name}
-            style={{ flex: "none", width: px(icon), height: px(icon), borderRadius: px(Math.min(radius, icon / 2)), ...dockTile(!!dock.props.pinned[i], { accent, text }), ...(mac && macIcon(icon)) }}
-          />
+            title={apps[i]?.name}
+            style={{ flex: "none", width: px(icon), height: px(icon), borderRadius: px(Math.min(radius, icon / 2)), ...dockTile(!!apps[i], { accent, text }), ...(mac && macIcon(icon)),
+              ...(yours && { display: "grid", placeItems: "center", overflow: "hidden", color: surface, fontWeight: 600, fontSize: px(icon * 0.42), lineHeight: 1 }) }}
+          >
+            {/* as the real dock draws an app (dock-window.tsx): its icon, or its first letter where Windows has none */}
+            {yours && (pics[apps[i].path] ? <img src={pics[apps[i].path]} alt="" draggable={false} style={{ width: "70%", height: "70%", objectFit: "contain" }} /> : [...apps[i].name][0].toUpperCase())}
+          </span>
         ))}
         {/* a Mac marks open apps with a small dot under each; the theme's bar marks the one in front */}
         {mac ? Array.from({ length: Math.min(3, slots) }, (_, i) => <span key={`d${i}`} aria-hidden className="absolute rounded-full bg-white/80"
           style={{ width: px(4), height: px(4), ...(side ? { [dock.frame.anchor.endsWith("left") ? "left" : "right"]: px(1), top: px(5 + icon / 2 - 2 + i * (icon + 6)) } : { bottom: px(1), left: px(5 + icon / 2 - 2 + i * (icon + 6)) }) }} />)
         : <span aria-hidden className={`absolute rounded-full ${side ? "left-[2px] top-1/2 -translate-y-1/2" : "bottom-[2px] left-1/2 -translate-x-1/2"}`} style={{ background: accent, width: px(side ? 4 : 18), height: px(side ? 18 : 4) }} />}
-      </div>
+      </div>}
       {mac && <WidgetsLayer t={t} now={now} />}
       {mac && <DashboardLayer t={tv} now={now} start={dashboard} interactive={small === false} />}
     </>
@@ -161,15 +171,18 @@ export function Preview({ t, canvas, open, layer, dashboard, os, below = 0 }: { 
       className={`relative aspect-video w-full overflow-hidden rounded-[10px] border border-line [container-type:inline-size] ${canvas?.selected === "wallpaper" ? "outline-2 outline-offset-2 outline-accent-fill" : ""}`}
       style={{ background, fontFamily: FONT[clock ? (resolve(t, clock.style.font) as UiFont) : "system"], ...(own && { aspectRatio: `${screen.w} / ${screen.h}`, "--u": `calc(100cqw / ${screen.w})` } as CSSProperties) }}
     >
-      <Suspense fallback={null}><LiveWall t={sched?.theme ?? t} url={url} /></Suspense>
+      {!real && <Suspense fallback={null}><LiveWall t={sched?.theme ?? t} url={url} /></Suspense>}
       {mac ? <ScreenCtx.Provider value={area}><div data-screen="" data-inset={inset} className="absolute inset-x-0 bottom-0" style={{ top: px(inset) }}>{parts}</div></ScreenCtx.Provider>
-        : below ? <ScreenCtx.Provider value={area}><div data-screen="" className="absolute inset-x-0 top-0" style={{ bottom: px(below) }}>{parts}<ShellLayer t={t} open={open} now={now} /></div></ScreenCtx.Provider>
+        : real ? <>
+          <ScreenCtx.Provider value={area}><div data-screen="" className="absolute inset-x-0" style={{ top: px(above), bottom: px(under) }}>{parts}<ShellLayer t={tv} open={open} now={now} /></div></ScreenCtx.Provider>
+          {bar && <div className="pointer-events-none absolute inset-x-0 top-0" style={{ bottom: px(below) }}><Taskbar t={t} b={bar} now={now} /></div>}
+        </>
         : parts}
-      {!below && <ShellLayer t={t} open={open} now={now} mac={mac} />}
-      {!mac && <DashboardLayer t={t} now={now} start={dashboard} interactive={small === false} />}{/* over the taskbar, as before */}
+      {!real && <ShellLayer t={t} open={open} now={now} mac={mac} />}
+      {!mac && !real && <DashboardLayer t={t} now={now} start={dashboard} interactive={small === false} />}{/* over the taskbar, as before */}
       {mac && <MacMenuBar now={now} />}
       <figcaption className="sr-only">
-        {mac ? "As on a Mac. " : ""}{t.metadata.name}: {wallOf(t).file} wallpaper, dock on the {dockAt(dock.frame)}{dock.props.autoHide ? ", hides until you point at it" : ""}, {clock ? `clock ${(CLOCK[clock.frame.anchor as ClockAt]?.label ?? "placed freely").toLowerCase()}` : "no clock"}{taskbarWords(t)}.
+        {mac ? "As on a Mac. " : ""}{t.metadata.name}: {wallOf(t).file} wallpaper, {own1 && !(real && !apps.length) ? `dock on the ${dockAt(dock.frame)}${dock.props.autoHide && !real ? ", hides until you point at it" : ""}${yours ? ` with ${apps.map((p) => p.name).join(", ")}` : ""}` : "no dock"}, {clock ? `clock ${(CLOCK[clock.frame.anchor as ClockAt]?.label ?? "placed freely").toLowerCase()}` : "no clock"}{taskbarWords(t)}.
       </figcaption>
     </figure>
   );

@@ -1,3 +1,4 @@
+import { isTauri } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { BatteryMedium, CalendarDays, Clock3, CloudSun, Hourglass, Link2, Music2, StickyNote, Trash2, type LucideIcon } from "lucide-react";
 import { byId } from "./modules";
@@ -222,7 +223,7 @@ export function WidgetSettings({ t, w, edit, now }: { t: Theme; w: WidgetCompone
         </Section>
       )}
       {p.kind === "battery" && <Section title="Battery" hint="It shows this computer's real charge. Some browsers keep it hidden, and then the widget says so." >{null}</Section>}
-      {p.kind === "media" && <Section title="Music" hint="It shows what's playing once the desktop app can read it. Until then it says nothing is playing.">{null}</Section>}
+      {p.kind === "media" && <Section title="Music" hint={isTauri() ? "On your desktop it shows what's playing on this computer. In the preview it says nothing is playing." : "It shows what's playing once the desktop app can read it. Until then it says nothing is playing."}>{null}</Section>}
       <Section title="Place on screen" hint="Choose a spot, then nudge it in pixels.">
         <div className="flex items-start gap-4">
           <span id={`${w.id}-spot`} className="sr-only">Place the {name.toLowerCase()} widget</span>

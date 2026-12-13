@@ -32,6 +32,10 @@ export function taskbarLift(t: Theme) {
   return b && b.props.position === "bottom" && !b.props.autoHide ? b.props.height : 0;
 }
 
+/** The strip the taskbar takes on the real screen (taskbar-window.tsx): the bar, plus the gap a floating bar or the pills keep from the edge. */
+export const barHeight = (t: Theme, b: TaskbarComponent) =>
+  b.props.look === "pills" ? b.props.height + 12 : b.props.height + (Number(resolve(t, b.style.radius)) > 0 ? 16 : 0);
+
 export const HOTKEY: Record<LauncherComponent["props"]["hotkey"], string> = {
   "alt+space": "Alt + Space", "ctrl+space": "Ctrl + Space", "ctrl+alt+space": "Ctrl + Alt + Space", "win+shift+space": "Win + Shift + Space",
 };

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { AudioLines, Ban, CircleHelp, Crosshair, FilePlus2, Hourglass, LoaderCircle, MousePointer2, Move, MoveDiagonal, MoveDiagonal2, MoveHorizontal, MoveVertical, Play, Pointer, TextCursor, Trash2, Undo2 } from "lucide-react";
-import { byId } from "./modules";
+import { byId, LATER } from "./modules";
 import { Empty, Header } from "./pages";
 import { EditBar } from "./edit-bar";
 import { useDraft } from "./theme-state";
@@ -90,7 +90,7 @@ export function FilesEditor({ kind, bare }: { kind: FileKind; bare?: boolean }) 
             {cursor && (
               <div className="rounded-xl border border-line bg-surface p-4 shadow-[var(--edge)]">
                 <h3 className="text-[13px] font-semibold text-ink">QloudUI cursors</h3>
-                <p className="mt-0.5 text-[12px] text-ink-2">All 13 shapes drawn as glass, with a rim that shows on any wallpaper. Each is a .cur file at 32 and 48 px. {mac ? "On a Mac they show in the preview." : "Windows uses them once the desktop app applies the scheme."}</p>
+                <p className="mt-0.5 text-[12px] text-ink-2">All 13 shapes drawn as glass, with a rim that shows on any wallpaper. Each is a .cur file at 32 and 48 px. {mac ? "On a Mac they show in the preview." : `Putting them on Windows ${LATER}.`}</p>
                 <div className="mt-3"><Segmented<Finish> name="Cursor finish" value={finish} options={FINISHES.map(({ v, label }) => ({ v, label }))} onChange={choose} /></div>
                 <div className="mt-3 flex items-center gap-1.5 rounded-lg bg-[linear-gradient(135deg,#e8eefb,#3a4a6b_55%,#0b1020)] p-2" aria-hidden>{/* light to dark behind them, so the rim shows on both */}
                   {PREVIEW.map((r) => <canvas key={`${r}-${finish}-${accent}`} width={64} height={64} className="size-8" ref={(el) => { const g = el?.getContext("2d"); if (g) drawShape(g, r, 64, finish, accent); }} />)}
@@ -118,7 +118,7 @@ export function FilesEditor({ kind, bare }: { kind: FileKind; bare?: boolean }) 
                   {ready ? "Choose Add files, or drop them on this page." : "Opening your files…"} {cursor ? ".cur or .ani" : "WAV"}, up to {size(MAX[kind])} each.
                 </Empty>}
             <p className={`text-[12px] ${persistent ? "text-ink-3" : "text-warn"}`}>{persistent
-              ? `Files stay on this computer. ${cursor && mac ? "A Mac keeps its own cursor, so these stay in the preview." : `${cursor ? "Applying a cursor scheme to Windows" : "Playing these from the dock and panels"} comes with the desktop app.`}`
+              ? `Files stay on this computer. ${cursor && mac ? "A Mac keeps its own cursor, so these stay in the preview." : `${cursor ? "Applying a cursor scheme to Windows" : "Playing these from the dock and panels"} ${LATER}.`}`
               : "This computer won't let the app store files, so the ones you add last until you close the app."}</p>
           </section>
 

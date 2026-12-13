@@ -47,10 +47,10 @@ export function TodaysDesktop() {
 const SHOWN = 5;
 export function RecentChanges() {
   const past = useDraft((s) => s.past), draft = useDraft((s) => s.draft);
-  const heading = useRef<HTMLHeadingElement>(null), [said, setSaid] = useState("");
+  const heading = useRef<HTMLElement>(null), [said, setSaid] = useState("");
   // change i turned past[i] into the next step; newest first, unnamed steps (nothing visible changed) left out
   const steps = past.map((s, i) => ({ i, words: describe(s.draft, past[i + 1]?.draft ?? draft) })).filter((x) => x.words).reverse().slice(0, SHOWN);
-  if (!steps.length) return said ? <p role="status" className="sr-only">{said}</p> : null;
+  if (!steps.length) return said ? <p role="status" ref={(el) => { heading.current = el; }} tabIndex={-1} className={`${card} text-[13px] text-ink-2 outline-none`}>{said}</p> : null; // stays, so the keyboard keeps its place
   const undoTo = (i: number, words: string, newest: boolean) => {
     const s = useDraft.getState(); for (let n = s.past.length - i; n > 0; n--) useDraft.getState().back();
     setSaid(newest ? `Undid: ${words}.` : `Undid ${words} and everything after it.`);
@@ -58,7 +58,7 @@ export function RecentChanges() {
   };
   return (
     <section aria-labelledby="recent-h" className={card}>
-      <h2 id="recent-h" ref={heading} tabIndex={-1} className="outline-none flex items-center gap-1.5 text-[13px] font-semibold text-ink-2"><History size={14} aria-hidden /> Your recent changes</h2>
+      <h2 id="recent-h" ref={(el) => { heading.current = el; }} tabIndex={-1} className="outline-none flex items-center gap-1.5 text-[13px] font-semibold text-ink-2"><History size={14} aria-hidden /> Your recent changes</h2>
       <ol className="mt-2">
         {steps.map((x, n) => (
           <li key={x.i} className="flex items-center gap-3 border-t border-line py-2 first:border-t-0">

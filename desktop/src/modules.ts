@@ -1,6 +1,8 @@
 import type { LucideIcon } from "lucide-react";
 import type { Os } from "./computer";
 import { isTauri } from "@tauri-apps/api/core";
+/** How a page says something isn't possible yet: the website points at the app, the app can't point at itself. */
+export const LATER = isTauri() ? "isn't in the app yet" : "comes with the desktop app";
 import {
   PanelsTopLeft,
   AppWindow, Bell, BellRing, Brush, CircleHelp, CodeXml, Dock, FolderOpen, Image, LayoutDashboard, LayoutGrid,

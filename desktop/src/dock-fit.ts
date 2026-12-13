@@ -11,7 +11,7 @@ import { SCREEN, type Screen } from "./frame";
  * Kept apart from customize.tsx so the edit bar can use it without an import loop.
  */
 export type Rect = { x: number; y: number; w: number; h: number };
-const W = 1280, H = 720, dockOf = (t: Theme) => t.components.find((c): c is DockComponent => c.type === "dock")!;
+const W = SCREEN.w, dockOf = (t: Theme) => t.components.find((c): c is DockComponent => c.type === "dock")!;
 const onSide = (t: Theme) => /(left|right)$/.test(dockOf(t).frame.anchor);
 
 /** The icon size the dock is drawn at, how many slots it shows, and (for a side dock) how far it moves off a taskbar's way.
@@ -68,15 +68,15 @@ export async function under(t: Theme, url: string | null, r: Rect): Promise<numb
 }
 
 /** The whole screen's wallpaper as the preview draws it, at a tenth of the size (128 × 72), or null where pixels can't be read. */
-export async function screenPixels(t: Theme, url: string | null, needPicture = false): Promise<ImageData | null> {
+export async function screenPixels(t: Theme, url: string | null, needPicture = false, room?: Room): Promise<ImageData | null> {
   const img = url ? await picture(url) : null;
   if (needPicture && !img) return null; // the picture didn't load: the background alone isn't its colours
-  try { return paint(t, img, 0.1); } catch { return null; } // a picture from another site taints the canvas
+  try { return paint(t, img, 0.1, room); } catch { return null; } // a picture from another site taints the canvas
 }
 
 /** Each pixel of a screen box, as [r, g, b], from the tenth-size screen; empty when none of the box is on the screen. */
-export function inBox(s: ImageData, r: Rect): number[][] {
-  const k = s.width / W, x0 = Math.max(0, Math.round(r.x * k)), y0 = Math.max(0, Math.round(r.y * k));
+export function inBox(s: ImageData, r: Rect, w = W): number[][] {
+  const k = s.width / w, x0 = Math.max(0, Math.round(r.x * k)), y0 = Math.max(0, Math.round(r.y * k));
   const x1 = Math.min(s.width, Math.round((r.x + r.w) * k)), y1 = Math.min(s.height, Math.round((r.y + r.h) * k)), out: number[][] = [];
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * s.width + x) * 4; out.push([s.data[i], s.data[i + 1], s.data[i + 2]]); }
   return out;
@@ -86,8 +86,15 @@ const average = (s: ImageData, r: Rect) => {
   return px.length ? [0, 1, 2].map((c) => px.reduce((n, p) => n + p[c], 0) / px.length) : null; // none of it on screen, nothing to measure
 };
 
-function paint(t: Theme, img: HTMLImageElement | null, k: number): ImageData | null {
-  canvas ??= Object.assign(document.createElement("canvas"), { width: W * k, height: H * k });
+/** A real screen, and what its top and bottom strips (taskbars) take from it: the parts get the room between them. */
+export type Room = Screen & { top: number; bottom: number };
+export const roomBox = (r: Room): Screen => ({ w: r.w, h: r.h - r.top - r.bottom });
+
+/** With `room`, the screen is that size and only the room between its strips comes back. */
+function paint(t: Theme, img: HTMLImageElement | null, k: number, room?: Room): ImageData | null {
+  const W = room?.w ?? SCREEN.w, H = room?.h ?? SCREEN.h;
+  canvas ??= document.createElement("canvas");
+  canvas.width = Math.round(W * k); canvas.height = Math.round(H * k);
   const g = canvas.getContext("2d", { willReadFrequently: true });
   if (!g) return null;
   g.fillStyle = t.designTokens.color.background ?? "#000000";
@@ -102,7 +109,8 @@ function paint(t: Theme, img: HTMLImageElement | null, k: number): ImageData | n
       g.drawImage(img, ((W - iw * s) / 2) * k, ((H - ih * s) / 2) * k, iw * s * k, ih * s * k);
     }
   }
-  return { width: W * k, height: H * k, data: g.getImageData(0, 0, W * k, H * k).data } as ImageData; // the size we drew, whatever the canvas reports
+  const y = Math.round((room?.top ?? 0) * k), w = Math.round(W * k), h = Math.max(1, Math.round((H - (room?.top ?? 0) - (room?.bottom ?? 0)) * k));
+  return { width: w, height: h, data: g.getImageData(0, y, w, h).data } as ImageData; // the size we drew, whatever the canvas reports
 }
 
 export const ICON_CONTRAST = 3; // WCAG's minimum for icons and other graphics

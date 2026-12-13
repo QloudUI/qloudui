@@ -1,3 +1,4 @@
+import { isTauri } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 import { Check, ClipboardCopy, RotateCcw, Undo2 } from "lucide-react";
 import { setWallpaperTo } from "./pictures";
@@ -82,8 +83,8 @@ export function QuickCustomize() {
             <Row label="Icon size" hint={`${dock.props.iconSize} px`}>
               <Slider label="Dock icon size" min={32} max={80} step={4} value={dock.props.iconSize} onChange={(v, m) => edit((d) => setDock(dockOf(d), undefined, v), m)} className="w-40" />
             </Row>
-            <Row label="Hide until pointed at"><Switch label="Hide until pointed at (dock)" checked={dock.props.autoHide} onChange={(v) => edit((d) => { dockOf(d).props.autoHide = v; })} /></Row>
-            <p className="pt-3 text-[12px] text-ink-3">You can pin apps in the desktop app. Here the dock stays empty.</p>
+            <Row label="Hide until pointed at" hint={isTauri() ? "In the preview only: on your desktop the dock stays in view" : undefined}><Switch label="Hide until pointed at (dock)" checked={dock.props.autoHide} onChange={(v) => edit((d) => { dockOf(d).props.autoHide = v; })} /></Row>
+            <p className="pt-3 text-[12px] text-ink-3">{isTauri() ? "Your dock opens the apps pinned to your Windows taskbar. Add more in Studio, under Dock." : "You can pin apps in the desktop app. Here the dock stays empty."}</p>
           </Card>
           <EdgeShellCard t={t} edit={edit} />
           <Card title="Clock">

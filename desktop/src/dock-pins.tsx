@@ -3,6 +3,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { AppWindow, Plus } from "lucide-react";
 import { PickList } from "./pick-list";
 import { dockOf } from "./preview";
+import { dropApps, useMyApps } from "./my-apps";
 import { PinnedApp, type Theme } from "./schema/theme";
 import type { Edit } from "./studio";
 
@@ -11,11 +12,13 @@ const MAX = 24; // the theme format's limit (DockComponent)
 
 /*
  * The dock's apps, in Studio's dock settings: the pinned ones in order, and a search through the Start menu to add more.
+ * Apps you added on another theme are listed too, because they join every dock (my-apps.ts); unticking one takes it off them all.
  * Only the desktop app can read the Start menu (start_apps). Apps taken off stay in the list, unticked, until you leave,
  * so a slip is one tick away from undone.
  */
 export function DockPins({ t, edit }: { t: Theme; edit: Edit }) {
-  const pinned = dockOf(t).props.pinned;
+  const own = dockOf(t).props.pinned, { bar, kept } = useMyApps(), pinned = [...own, ...kept.filter((k) => !own.some((p) => p.path.toLowerCase() === k.path.toLowerCase()))].slice(0, MAX);
+  const inBar = (name: string) => bar.some((b) => b.name === name), fromBar = bar.filter((b) => !pinned.some((p) => p.path.toLowerCase() === b.path.toLowerCase() || p.name === b.name));
   const [gone, setGone] = useState<StartApp[]>([]), [apps, setApps] = useState<StartApp[] | "loading" | null>(null);
   const [q, setQ] = useState(""), [err, setErr] = useState(""), [said, setSaid] = useState({ text: "", n: 0 }), search = useRef<HTMLInputElement>(null);
   if (!isTauri()) return <p className="border-t border-line pt-3 text-[12px] text-ink-3">Pinning apps needs the QloudUI desktop app, which reads your Start menu. Here the dock shows empty slots.</p>;
@@ -24,6 +27,7 @@ export function DockPins({ t, edit }: { t: Theme; edit: Edit }) {
   const byPath = Object.fromEntries(known.map((a) => [a.path, a]));
   const names = Object.fromEntries(known.map((a) => [a.path, { label: a.name, icon: AppWindow }]));
   const set = (next: string[]) => {
+    dropApps(pinned.filter((p) => !next.includes(p.path)));
     setGone((g) => [...g.filter((a) => !next.includes(a.path)), ...pinned.filter((p) => !next.includes(p.path) && !g.some((a) => a.path === p.path))]);
     edit((d) => { dockOf(d).props.pinned = next.map((p) => ({ name: byPath[p].name, path: byPath[p].path })); });
   };
@@ -33,7 +37,7 @@ export function DockPins({ t, edit }: { t: Theme; edit: Edit }) {
     invoke<StartApp[]>("start_apps").then((a) => setApps(a.filter((x) => PinnedApp.safeParse(x).success)), (e) => { setApps(null); setErr(String(e)); });
   };
   const add = (a: StartApp) => {
-    edit((d) => { dockOf(d).props.pinned.push({ name: a.name, path: a.path }); });
+    edit((d) => { dockOf(d).props.pinned = [...pinned.map((p) => ({ name: p.name, path: p.path })), { name: a.name, path: a.path }]; });
     setGone((g) => g.filter((x) => x.path !== a.path));
     setSaid((s) => ({ text: `${a.name} added to the dock, at the end.`, n: s.n + 1 }));
     search.current?.focus(); // the button pressed leaves the list, so focus goes back to the search, not the top of the page
@@ -42,9 +46,10 @@ export function DockPins({ t, edit }: { t: Theme; edit: Edit }) {
   const found = Array.isArray(apps) ? apps.filter((a) => !pinned.some((p) => p.path === a.path) && a.name.toLowerCase().includes(word)) : [];
 
   return (
-    <PickList id="dock-pins" title="Pinned apps" hint="Apply the theme to see them in your dock. Each tile shows the app's first letter."
+    <PickList id="dock-pins" title="Pinned apps" hint="These stay on your dock when you switch themes. Apply to see them there."
       all={known.map((a) => a.path)} names={names} on={pinned.map((p) => p.path)} set={set} end="at the end"
-      gone={(label) => `${label} taken off the dock.`} empty="No apps yet. Add the ones you open most." max={MAX}>
+      gone={(label) => (inBar(label) ? `${label} is pinned to your Windows taskbar, so it stays on the dock.` : `${label} taken off the dock.`)} empty="No apps yet. Add the ones you open most." max={MAX}>
+      {fromBar.length > 0 && <p className="mt-2 text-[12px] text-ink-3">Also on your dock, from your Windows taskbar: {fromBar.map((b) => b.name).join(", ")}. Unpin them there to take them off.</p>}
       {apps === null && (
         <button type="button" onClick={load} disabled={full} className="btn btn-secondary btn-sm mt-3"><Plus size={14} aria-hidden />Add an app</button>
       )}

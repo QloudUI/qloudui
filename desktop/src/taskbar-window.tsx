@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { LiveBarCtx, partOf, Taskbar, taskbarItems } from "./shell-draw";
+import { barHeight, LiveBarCtx, partOf, Taskbar, taskbarItems } from "./shell-draw";
 import { stage } from "./part-windows";
 import { useNow } from "./preview";
-import { checkTheme, resolve, type TaskbarComponent, type TaskbarItem, type Theme } from "./schema/theme";
+import { checkTheme, type TaskbarComponent, type TaskbarItem, type Theme } from "./schema/theme";
 
 /*
  * The theme's taskbar on the real screen (docs/plans/native-apply.md): a bar the app draws itself along the top or bottom of the
@@ -18,22 +18,19 @@ const LIVE: ReadonlySet<TaskbarItem> = new Set(["start", "clock", "tray"]);
 export const liveBar = (b: TaskbarComponent): TaskbarComponent =>
   ({ ...b, props: { ...b.props, items: taskbarItems(b).filter((k) => LIVE.has(k)), trayIcons: [], autoHide: false } });
 
-/** The window's height: the bar, plus the gap a floating bar or the pills keep from the screen's edge (shell-draw.tsx). */
-export const barHeight = (t: Theme, b: TaskbarComponent) =>
-  b.props.look === "pills" ? b.props.height + 12 : b.props.height + (Number(resolve(t, b.style.radius)) > 0 ? 16 : 0);
-
 /** Puts the theme's taskbar on the screen, or takes it away when the theme has none. */
 export async function showBar(t: Theme) {
   const b = partOf(t, "taskbar");
   if (!b || !liveBar(b).props.items!.length) return hideBar(); // a bar with nothing real on it would only take room
-  await invoke("show_bar", { top: b.props.position === "top", height: barHeight(t, b) });
-  localStorage.setItem(KEY, JSON.stringify(t)); // only once it's up, so a bar that can't show isn't retried at every start
+  localStorage.setItem(KEY, JSON.stringify(t)); // first: the window's page reads it as soon as it opens
+  try { await invoke("show_bar", { top: b.props.position === "top", height: barHeight(t, b) }); }
+  catch (e) { localStorage.removeItem(KEY); throw e; } // a bar that can't show isn't tried again at every start
 }
 export async function hideBar() {
   localStorage.removeItem(KEY);
   await invoke("hide_bar");
 }
-function savedBar(): Theme | null {
+export function savedBar(): Theme | null {
   try { const r = checkTheme(JSON.parse(localStorage.getItem(KEY) ?? "null")); return r.ok ? r.theme : null; } catch { return null; }
 }
 export const restoreBar = () => { const t = savedBar(); return t ? showBar(t) : Promise.resolve(); };

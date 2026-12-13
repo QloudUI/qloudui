@@ -137,7 +137,7 @@ describe("the settings on the Wallpaper page", () => {
     }
     const note = screen.getByRole("region", { name: "Wallpaper settings" }).textContent!;
     expect(note).toMatch(/changes the preview/i);
-    expect(note).toMatch(/Apply to Windows/);
+    expect(note).toMatch(/Apply to my PC puts up the theme's own wallpaper/); // the schedule never reaches the real desktop
   });
 
   it("says which picture is showing and when the next one comes", async () => {

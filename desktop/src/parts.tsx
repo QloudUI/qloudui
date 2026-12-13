@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { byId, forOs, REACH, reachHint } from "./modules";
+import { byId, forOs, LATER, REACH, reachHint } from "./modules";
 import { Header } from "./pages";
 import { useDraft } from "./theme-state";
 import { Preview, Stage } from "./preview";
@@ -68,6 +68,6 @@ export const DockPage = () => (
 const WallpaperSettings = (p: { t: Theme; edit: Edit }) => <><INSPECTORS.wallpaper {...p} /><ScheduleSection /></>;
 export const WallpaperPage = () => (
   <PartPage id="wallpaper" Inspector={WallpaperSettings} title="Wallpaper" about="The picture behind your desktop and how it fills the screen."
-    notes={["One picture for your main screen. Different pictures per monitor come with the desktop app."]} />
+    notes={[`One picture for your main screen. A different picture per monitor ${LATER}.`]} />
 );
 

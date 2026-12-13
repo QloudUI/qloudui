@@ -1,5 +1,5 @@
 import { resolve, type ClockComponent, type Component, type DockComponent, type Theme, type UiFont } from "./schema/theme";
-import { inBox, ratio, dockRect, type Rect } from "./dock-fit";
+import { inBox, ratio, dockRect, roomBox, type Rect, type Room } from "./dock-fit";
 import { partOf } from "./shell-draw";
 import { SCREEN, type Screen } from "./frame";
 import { fromHsl, toHsl } from "./moods";
@@ -98,12 +98,14 @@ const better = (bg: number[] | number[][]) => {
 /* ---------- the checks ---------- */
 /** Everything the look check finds for a theme. `s` is the screen's wallpaper at a tenth of the size, or null where it can't be read:
  *  then the clock and dock aren't judged (no guessing), and panels are judged against their own colour. */
-export function findings(t: Theme, s: ImageData | null): Finding[] {
+export function findings(t: Theme, s: ImageData | null, room?: Room): Finding[] {
   const out: Finding[] = [];
-  const behind = (r: Rect | null) => (s && r ? inBox(s, r) : []);
+  // on a real screen the pixels are those of the room the parts get, with the theme's own taskbar outside it
+  const scr = room ? roomBox(room) : SCREEN, inRoom = room ? { ...t, components: t.components.filter((c) => c.type !== "taskbar") } : t;
+  const behind = (r: Rect | null) => (s && r ? inBox(s, r, scr.w) : []);
 
   // the clock's time is large text, so 3:1; it is measured against the patch of picture under it
-  const clock = t.components.find((x): x is ClockComponent => x.type === "clock"), cr = clockRect(t);
+  const clock = t.components.find((x): x is ClockComponent => x.type === "clock"), cr = clockRect(t, scr);
   if (clock && cr && s) {
     const px = behind(cr), colour = resolve(t, clock.style.color);
     if (px.length && isHex(colour)) {
@@ -121,7 +123,7 @@ export function findings(t: Theme, s: ImageData | null): Finding[] {
   // dock icons in the accent, on the dock's surface drawn at 80% over the picture
   const dock = t.components.find((x): x is DockComponent => x.type === "dock");
   if (dock && s) {
-    const under = avg(behind(dockRect(t))), accent = resolve(t, dock.style.accent), surface = resolve(t, dock.style.background);
+    const under = avg(behind(dockRect(inRoom, scr))), accent = resolve(t, dock.style.accent), surface = resolve(t, dock.style.background);
     if (under && isHex(accent) && isHex(surface)) {
       const bg = mix(rgb(surface), under, 0.8), now = ratio(rgb(accent), bg);
       if (now >= ICONS) out.push({ id: "dock", ok: true, say: `The dock's icons stand out (${said(now)}).` });
@@ -134,7 +136,7 @@ export function findings(t: Theme, s: ImageData | null): Finding[] {
   }
 
   // taskbar labels on the bar, drawn at 85% over the picture
-  const bar = partOf(t, "taskbar"), br = taskbarRect(t);
+  const bar = partOf(t, "taskbar"), br = taskbarRect(t, scr);
   if (bar && br) {
     const text = resolve(t, bar.style.text), fill = resolve(t, bar.style.background), under = avg(behind(br));
     if (isHex(text) && isHex(fill)) {

@@ -1,3 +1,4 @@
+import { isTauri } from "@tauri-apps/api/core";
 import { useDraft } from "./theme-state";
 import { Row, Segmented, Switch } from "./preview";
 import { ColourInput, FontSelect, Linkable, Num, type Edit } from "./studio";
@@ -318,7 +319,7 @@ function TaskbarExtras({ t }: { t: Theme }) {
   return (
     <div role="group" aria-labelledby="extras-h" className="mt-4 border-t border-line pt-4">
       <h3 id="extras-h" className="text-[13px] font-semibold text-ink">Add to the taskbar</h3>
-      <p className="mt-1 text-[12px] text-ink-3">Yours on this computer, not part of the theme, so they stay when you switch themes. The date is real, and the battery shows what this computer reports. Network, processor and memory show example numbers, marked "e.g.", until the desktop app can read them from Windows.</p>
+      <p className="mt-1 text-[12px] text-ink-3">Yours on this computer, not part of the theme, so they stay when you switch themes. The date is real, and the battery shows what this computer reports. Network, processor and memory show example numbers, marked "e.g.".</p>
       {!partOf(t, "taskbar") && <p data-no-taskbar className="mt-1 text-[12px] text-ink-3">This theme has no taskbar, so they don't show in the preview.</p>}
       {EXTRAS.map((e) => { const name = e.real ? e.label : `${e.label} (example numbers)`; return (
         <Row key={e.id} label={name}>
@@ -332,13 +333,14 @@ const TaskbarSettings = (p: { t: Theme; edit: Edit }) => <><TaskbarInspector {..
 
 export const TaskbarPage = () => (
   <PartPage id="taskbar" title="Taskbar" Inspector={TaskbarSettings} about="A taskbar the app draws itself: its edge, height, icons and colours."
-    notes={["The Windows taskbar stays as it is. To make room, turn on Automatically hide the taskbar in Windows Settings, under Personalization."]}
+    notes={["The Windows taskbar stays as it is. To make room, turn on Automatically hide the taskbar in Windows Settings, under Personalization.",
+      (isTauri() ? "On your desktop the bar shows Start, the time and Quick settings, and stays in view. Running apps, search and tray icons are in the preview only for now." : "With the desktop app the bar goes on your desktop too, with Start, the time and Quick settings.")]}
     onMac={{ notes: ["On a Mac, this is QloudUI's own bar, under Apple's menu bar. The Start button and the bottom edge are for Windows, so the preview leaves them out."] }} />
 );
 
 export const LauncherPage = () => (
   <PartPage id="launcher" title="Launcher" Inspector={LauncherInspector} open="launcher" about="A search box that opens on a hotkey: its key, size, number of results and colours."
-    notes={["The preview shows it open. Searching apps and files comes with the desktop app. Until then, the shapes stand in for results."]}
+    notes={[isTauri() ? "The preview shows it open, with shapes for results. After Apply to my PC, its key opens it and it finds the apps in your Start menu." : "The preview shows it open. Searching apps and files comes with the desktop app. Until then, the shapes stand in for results."]}
     onMac={{ windowsOnly: "On a Mac, Spotlight does this job and stays as it is." }} />
 );
 
@@ -371,7 +373,7 @@ function TrayApps({ t }: { t: Theme }) {
 export function TraySettings(p: { t: Theme; edit: Edit }) { return <><TrayInspector {...p} /><TrayApps t={p.t} /></>; }
 export const TrayPage = () => (
   <PartPage id="tray" title="Quick settings" Inspector={TraySettings} open="tray" about="Quick settings the app draws itself: where it opens, which buttons it shows and in what order, what's playing, and its colours."
-    notes={["The preview shows it open. The buttons don't switch anything yet. That comes with the desktop app."]}
+    notes={["The preview shows it open. The buttons don't switch anything yet."]}
     onMac={{ windowsOnly: "On a Mac, Control Center in the menu bar does this job and stays as it is." }} />
 );
 

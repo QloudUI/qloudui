@@ -31,6 +31,10 @@ pub struct Place {
 pub struct Area {
     w: f64,
     h: f64,
+    /// The whole screen, and how far down it the work area starts: the picture on the Apply page draws the strips around it.
+    sw: f64,
+    sh: f64,
+    top: f64,
 }
 
 /// A full path like C:\Apps\notes.exe to an .exe or .lnk file: the theme rules already checked more, this is the last guard.
@@ -55,8 +59,9 @@ fn main_screen(app: &AppHandle) -> Result<tauri::Monitor, String> {
 #[tauri::command]
 pub fn work_area(app: AppHandle) -> Result<Area, String> {
     let m = main_screen(&app)?;
-    let s = m.work_area().size.to_logical::<f64>(m.scale_factor());
-    Ok(Area { w: s.width, h: s.height })
+    let k = m.scale_factor();
+    let (a, s) = (m.work_area().size.to_logical::<f64>(k), m.size().to_logical::<f64>(k));
+    Ok(Area { w: a.width, h: a.height, sw: s.width, sh: s.height, top: f64::from(m.work_area().position.y - m.position().y) / k })
 }
 
 /// Shows the dock, or moves it and draws it again when it's already up. The page reads the theme it draws from the app's own storage.
@@ -188,6 +193,16 @@ fn watch(app: AppHandle, label: String, taking: bool) {
 #[tauri::command]
 pub async fn pin_icon(pins: State<'_, Pins>, i: usize, size: u32) -> Result<tauri::ipc::Response, String> {
     let path = pins.0.lock().map_err(|e| e.to_string())?.get(i).cloned().ok_or("no app pinned there")?;
+    read_icon(path, size).await
+}
+
+/// The same for the main window, by path: its previews draw the dock before Apply hands any apps over.
+#[tauri::command]
+pub async fn app_icon(path: String, size: u32) -> Result<tauri::ipc::Response, String> {
+    read_icon(path, size).await
+}
+
+async fn read_icon(path: String, size: u32) -> Result<tauri::ipc::Response, String> {
     if !pin_ok(&path) || !(16..=256).contains(&size) {
         return Err("not an app the dock can show".into());
     }

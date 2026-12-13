@@ -1,3 +1,4 @@
+import { isTauri } from "@tauri-apps/api/core";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Redo2, Undo2 } from "lucide-react";
 import { SaveTheme } from "./save-theme";
@@ -19,7 +20,7 @@ export function EditBar() {
   // the tick draws itself once when the theme goes from failing back to passing (not for a keyboard change)
   // icons too faint on this wallpaper aren't a problem to fix by hand: Apply picks the nearest colour that shows (readable, in apply-here.tsx)
   const dim = contrast !== null && contrast < ICON_CONTRAST
-    ? `The dock icons stand out ${(Math.floor(contrast * 10) / 10).toFixed(1)}:1 against this wallpaper, and icons need ${ICON_CONTRAST}:1. When the QloudUI app applies the theme, it picks the nearest colour that shows.` : null;
+    ? `The dock icons stand out ${(Math.floor(contrast * 10) / 10).toFixed(1)}:1 against this wallpaper, and icons need ${ICON_CONTRAST}:1. ${isTauri() ? "Apply picks" : "When the QloudUI app applies the theme, it picks"} the nearest colour that shows.` : null;
   const ok = check.ok, problem = check.ok ? null : check.problems[0];
   const tick = useRef<SVGPathElement>(null), wasOk = useRef(ok);
   useLayoutEffect(() => {
@@ -38,7 +39,7 @@ export function EditBar() {
       <SaveTheme onSaid={(text) => say(text, true)} />
       <span className="ml-1 min-w-0 flex-1 basis-24 text-[13px] text-ink-2 [overflow-wrap:anywhere]">{name}</span>
       <span role="status">{ok // a new problem, or passing again, is read out
-        ? <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-ok/12 px-2.5 text-[12px] font-medium text-ok"><svg aria-hidden width="12" height="12" viewBox="0 0 14 14" className="shrink-0"><path ref={tick} d="M3 7.5l2.5 2.5L11 4.5" pathLength={1} strokeDasharray={1} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" /></svg>{dim ? <span title={dim}>Passes. Dock icons adjust on Apply</span> : "Passes the theme check"}</span>
+        ? <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-ok/12 px-2.5 text-[12px] font-medium text-ok"><svg aria-hidden width="12" height="12" viewBox="0 0 14 14" className="shrink-0"><path ref={tick} d="M3 7.5l2.5 2.5L11 4.5" pathLength={1} strokeDasharray={1} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" /></svg>{dim ? <span title={dim}>{isTauri() ? "Passes. Dock icons adjust on Apply" : "Passes. Dock icons are faint here"}</span> : "Passes the theme check"}</span>
         : <span title={problem ?? undefined} className="inline-flex h-6 max-w-[44ch] items-center gap-1.5 rounded-full bg-warn/12 px-2.5 text-[12px] font-medium text-warn"><span aria-hidden className="size-1.5 shrink-0 rounded-full bg-warn" /><span className="truncate">{problem}</span></span>}</span>
       <span role="status" className={said.show ? "w-full text-[12px] text-ink-2" : "sr-only"}><span key={said.n}>{said.text}</span></span>
       <ChangeToast />

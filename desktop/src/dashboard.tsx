@@ -8,6 +8,7 @@ import { Header } from "./pages";
 import { systemCheck, type SystemInfo } from "./prefs";
 import { checkTheme, requiredCapabilities, resolve, TEMPLATES, type Theme, type UiFont } from "./schema/theme";
 import { useLibrary } from "./library";
+import { dockApps, useMyApps } from "./my-apps";
 import { templateById, useDraft } from "./theme-state";
 import { CLOCK, clockOf, dockAt, dockOf, Preview, wallOf } from "./preview";
 import { LookCheck } from "./look-check-card";
@@ -31,6 +32,7 @@ const plural = (n: number, one: string) => `${n === 0 ? "No" : n} ${one}${n === 
 function Inside({ t }: { t: Theme }) {
   const dock = dockOf(t), clock = clockOf(t), wall = t.displays[0].wallpaper, check = checkTheme(t);
   const font = clock ? (resolve(t, clock.style.font) as UiFont) : "system", mac = useOs() === "mac"; // a Mac's system font has its own name
+  const mine = useMyApps(), yours = mac ? 0 : dockApps(t, true, mine).apps.length - dock.props.pinned.length; // in the app only: the website knows none
   const Item = ({ k, children }: { k: string; children: ReactNode }) => (
     <><dt className="text-ink-3">{k}</dt><dd className="min-w-0 text-ink">{children}</dd></>
   );
@@ -48,7 +50,7 @@ function Inside({ t }: { t: Theme }) {
       </Item>
       <Item k="Font">{font === "system" && mac ? "San Francisco" : FONT_NAME[font]}</Item>
       <Item k="Dock">
-        On the {dockAt(dock.frame)}, {dock.props.iconSize} px icons{dock.props.autoHide ? ", hides until pointed at" : ""}. {plural(dock.props.pinned.length, "pinned app")}.
+        On the {dockAt(dock.frame)}, {dock.props.iconSize} px icons{dock.props.autoHide ? ", hides until pointed at" : ""}. {plural(dock.props.pinned.length, "pinned app")}{yours > 0 && `, plus ${yours} of your own`}.
       </Item>
       <Item k="Clock">
         {clock ? `${CLOCK[clock.frame.anchor as keyof typeof CLOCK]?.label ?? "Placed freely"}, ${clock.props.hour12 ? "12" : "24"}-hour${clock.props.showDate ? ", with the date" : ""}.` : "Off."}

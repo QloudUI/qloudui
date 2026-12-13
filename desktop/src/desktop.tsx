@@ -5,7 +5,7 @@ import { Row, Switch } from "./preview";
 import { ColourInput, Linkable, type Edit } from "./studio";
 import { PartPage } from "./parts";
 import { assetFor, useFiles } from "./files";
-import { MODULES } from "./modules";
+import { LATER, MODULES } from "./modules";
 import { freeCell, KIND_ICON } from "./desktop-draw";
 import { checkTheme, DesktopCorner, resolve, settleVersion, ShortcutHotkey, type Theme } from "./schema/theme";
 import { Slider } from "./scrub";
@@ -234,5 +234,5 @@ export function ShortcutsInspector({ t, edit }: { t: Theme; edit: Edit }) {
 
 export const ShortcutsPage = () => (
   <PartPage id="shortcuts" title="Shortcuts" Inspector={ShortcutsInspector} about="Shortcuts on your desktop to apps, folders, web pages and pages of QloudUI, each with a name, and an icon and a hotkey if you want them."
-    notes={["Opening a shortcut comes with the desktop app. Until then you see them in the preview.", "A theme someone sends you brings its shortcuts in switched off, so nothing opens until you've checked where each one goes.", "Icons can be PNG, WebP or ICO, up to 512 KB and 256 × 256 pixels."]} />
+    notes={[`Opening a shortcut ${LATER}. Until then you see them in the preview.`, "A theme someone sends you brings its shortcuts in switched off, so nothing opens until you've checked where each one goes.", "Icons can be PNG, WebP or ICO, up to 512 KB and 256 × 256 pixels."]} />
 );

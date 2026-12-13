@@ -83,7 +83,11 @@ const icons = new Map<string, Promise<string | null>>();
  *  only ask by place in the dock (pin_icon); the main window asks by path (app_icon). */
 function pinIcon(path: string, place: number | null, size = 64): Promise<string | null> {
   const key = path.toLowerCase();
-  if (!icons.has(key)) icons.set(key, (place === null ? invoke<ArrayBuffer>("app_icon", { path, size }) : invoke<ArrayBuffer>("pin_icon", { i: place, size })).then((buf) => {
+  return readIcon(key, () => (place === null ? invoke<ArrayBuffer>("app_icon", { path, size }) : invoke<ArrayBuffer>("pin_icon", { i: place, size })));
+}
+/** Asks Windows for an icon once per key and turns its pixels into a picture; null where there is none. */
+export function readIcon(key: string, ask: () => Promise<ArrayBuffer>): Promise<string | null> {
+  if (!icons.has(key)) icons.set(key, ask().then((buf) => {
     const v = new DataView(buf), w = v.getUint32(0, true), h = v.getUint32(4, true), c = document.createElement("canvas");
     c.width = w; c.height = h;
     const g = c.getContext("2d");

@@ -1,12 +1,15 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "taskbar",
-  "description": "The taskbar window: it can only open Windows' own Start or Quick settings",
+  "description": "The taskbar window: it can open Windows' own Start, Search, Quick settings, notifications and language settings, and see which apps are open, with their icons, and bring one forward",
   "windows": [
     "taskbar"
   ],
   "local": true,
   "permissions": [
-    "allow-press-shell"
+    "allow-press-shell",
+    "allow-open-apps",
+    "allow-open-app-icon",
+    "allow-focus-app"
   ]
 }

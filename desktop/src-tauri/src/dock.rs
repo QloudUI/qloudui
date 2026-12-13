@@ -239,7 +239,7 @@ async fn read_icon(path: String, size: u32) -> Result<tauri::ipc::Response, Stri
 }
 
 #[cfg(windows)]
-fn icon_px(path: &str, size: i32) -> Result<Vec<u8>, String> {
+pub(crate) fn icon_px(path: &str, size: i32) -> Result<Vec<u8>, String> {
     use windows::core::HSTRING;
     use windows::Win32::Foundation::{HWND, SIZE};
     use windows::Win32::Graphics::Gdi::{DeleteObject, GetDC, GetDIBits, GetObjectW, ReleaseDC, BITMAP, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS};
@@ -293,7 +293,7 @@ fn reads_a_real_apps_icon_as_rgba() {
 }
 
 #[cfg(not(windows))]
-fn icon_px(_: &str, _: i32) -> Result<Vec<u8>, String> { Err("app icons are read on Windows only".into()) }
+pub(crate) fn icon_px(_: &str, _: i32) -> Result<Vec<u8>, String> { Err("app icons are read on Windows only".into()) }
 
 /// Opens the pinned app in place `i` of the dock, as a double-click in Explorer would.
 #[tauri::command]

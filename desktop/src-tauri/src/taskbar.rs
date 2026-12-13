@@ -1,7 +1,8 @@
 //! The theme's taskbar on the real screen (src/taskbar-window.tsx draws it). Its window spans the main screen's top or bottom edge
 //! and is registered as an app bar, the same Windows feature its own taskbar and bars like it use, so maximised windows stop at
 //! its edge instead of sliding under it. Windows takes the space back when the bar is hidden or the app closes.
-//! The bar's page can do one thing: open Windows' own Start or Quick settings, by pressing the keys a person would.
+//! The bar's page can open a few parts of Windows, by pressing the keys a person would, and see and bring forward the open apps
+//! (src/open_apps.rs).
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindowBuilder};
@@ -78,18 +79,29 @@ pub fn hide_bar(app: AppHandle) -> Result<(), String> {
     windows_bar(false);
     let Some(w) = app.get_webview_window(LABEL) else { return Ok(()) };
     release(&w);
+    let _ = w.eval("location.reload()"); // its theme is gone by now, so the page stops asking Windows which apps are open
     w.hide().map_err(|e| e.to_string())
 }
 
-/// Opens Windows' own Start ("start") or Quick settings ("tray"), as the Windows key, or Windows + A, would.
+/// The keys that open each part of Windows the bar has a button for: the Windows key, or it with A, S or N.
+fn combo(key: &str) -> Option<&'static [u16]> {
+    const WIN: u16 = 0x5B;
+    match key {
+        "start" => Some(&[WIN]),
+        "tray" => Some(&[WIN, b'A' as u16]),
+        "search" => Some(&[WIN, b'S' as u16]),
+        "notifications" => Some(&[WIN, b'N' as u16]),
+        _ => None,
+    }
+}
+
+/// Opens Windows' own Start, Quick settings, Search or notifications, as its shortcut would, or its language settings.
 #[tauri::command]
 pub fn press_shell(key: String) -> Result<(), String> {
-    const WIN: u16 = 0x5B;
-    match key.as_str() {
-        "start" => keys(&[WIN]),
-        "tray" => keys(&[WIN, b'A' as u16]),
-        _ => Err("no such button".into()),
+    if key == "language" {
+        return crate::dock::open("ms-settings:regionlanguage");
     }
+    keys(combo(&key).ok_or("no such button")?)
 }
 
 #[cfg(windows)]
@@ -191,7 +203,12 @@ mod tests {
     }
 
     #[test]
-    fn only_start_and_quick_settings_can_be_pressed() {
+    fn each_button_presses_windows_own_shortcut_and_nothing_else() {
+        assert_eq!(super::combo("start"), Some(&[0x5B][..]));
+        assert_eq!(super::combo("tray"), Some(&[0x5B, 0x41][..]));
+        assert_eq!(super::combo("search"), Some(&[0x5B, 0x53][..]));
+        assert_eq!(super::combo("notifications"), Some(&[0x5B, 0x4E][..]));
+        assert_eq!(super::combo("language"), None); // Win + Space would change the keyboard at once, so this one opens Settings
         assert!(super::press_shell("delete".into()).is_err());
     }
 }

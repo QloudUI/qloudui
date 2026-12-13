@@ -313,11 +313,10 @@ function islandWords(t: Theme) {
 }
 
 /** What the launcher row says: its hotkey, and where its web search goes. */
-/** What the taskbar row says: where the bar goes and what on it works (taskbar-window.tsx keeps only those). */
+/** What the taskbar row says: where the bar goes, and that its apps are real (taskbar-window.tsx). */
 function barWords(b: TaskbarComponent) {
-  const has = liveBar(b).props.items!, say = [has.includes("start") && "Start", has.includes("clock") && "the time", has.includes("tray") && "Quick settings"].filter(Boolean) as string[];
-  const list = say.length > 1 ? `${say.slice(0, -1).join(", ")} and ${say[say.length - 1]}` : say[0];
-  return list ? `Along the ${b.props.position}, with ${list}. Windows' own taskbar hides itself while it's up` : "Nothing on it works on a real screen yet, so it stays in previews";
+  const has = liveBar(b).props.items!;
+  return has.length ? `Along the ${b.props.position}${has.includes("apps") ? ", with the apps you have open" : ""}. Windows' own taskbar hides itself while it's up` : "It's empty, so it isn't put up";
 }
 function launcherWords(t: Theme) {
   const l = t.components.find((c) => c.type === "launcher");

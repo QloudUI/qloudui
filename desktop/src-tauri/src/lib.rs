@@ -7,6 +7,7 @@ mod launcher;
 pub mod helper;
 mod lock;
 mod media;
+mod open_apps;
 mod taskbar;
 pub mod look;
 
@@ -100,8 +101,9 @@ pub fn run() {
         .manage(dock::Pins(Mutex::new(Vec::new())))
         .manage(dock::Hot(Mutex::new(Default::default())))
         .manage(launcher::Apps(Mutex::new(Vec::new())))
+        .manage(open_apps::Open(Mutex::new(Vec::new())))
         .manage(helper::Opened(Mutex::new(helper::theme_arg(std::env::args_os()))))
-        .invoke_handler(tauri::generate_handler![system_check, helper::opened_theme, helper::opened_theme_bytes, helper::apply_look, helper::apply_lock, helper::has_old_look, helper::restore_look, helper::look_drift, helper::look_fix, helper::look_accept, dock::work_area, dock::show_dock, dock::hide_dock, dock::show_part, dock::hide_part, dock::launch_pin, dock::pin_icon, dock::app_icon, taskbar::show_bar, taskbar::hide_bar, taskbar::press_shell, launcher::set_launcher, launcher::hide_launcher, launcher::find_apps, launcher::start_apps, launcher::taskbar_pins, desk_icons::desktop_state, desk_icons::show_desktop_icons, launcher::open_app, launcher::search_web, keychain::session_get, keychain::session_set, keychain::session_remove, media::media_now, media::media_act, media::volume_now, discord::discord_link, discord::discord_cancel, discord::open_link])
+        .invoke_handler(tauri::generate_handler![system_check, helper::opened_theme, helper::opened_theme_bytes, helper::apply_look, helper::apply_lock, helper::has_old_look, helper::restore_look, helper::look_drift, helper::look_fix, helper::look_accept, dock::work_area, dock::show_dock, dock::hide_dock, dock::show_part, dock::hide_part, dock::launch_pin, dock::pin_icon, dock::app_icon, taskbar::show_bar, taskbar::hide_bar, taskbar::press_shell, open_apps::open_apps, open_apps::open_app_icon, open_apps::focus_app, launcher::set_launcher, launcher::hide_launcher, launcher::find_apps, launcher::start_apps, launcher::taskbar_pins, desk_icons::desktop_state, desk_icons::show_desktop_icons, launcher::open_app, launcher::search_web, keychain::session_get, keychain::session_set, keychain::session_remove, media::media_now, media::media_act, media::volume_now, discord::discord_link, discord::discord_cancel, discord::open_link])
         .setup(|app| {
             let _ = tray(app); // without its icon the app still works: closing the window quits, as below
             Ok(())

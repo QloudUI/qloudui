@@ -305,7 +305,7 @@ describe("Apply to my PC, the dock", () => {
     expect(screen.getAllByText("Needs the QloudUI app")).toHaveLength(4); // the dock, island, clock and widgets, launcher
   });
 
-  it("the screen after Apply shows only what the app puts there, the taskbar with only what works on it", async () => {
+  it("the screen after Apply shows only what the app puts there, the taskbar as the real one will look", async () => {
     useDraft.getState().edit((d) => { Object.assign(d, structuredClone(templateById("catppuccin-mocha"))); }); // pills along the top
     await at("/apply", "Apply to my PC");
     const web = screen.getByText(/^Your screen after Apply/).closest("figure")!;
@@ -318,9 +318,10 @@ describe("Apply to my PC, the dock", () => {
     expect(app.querySelector('[data-part="dock"]')).toBeTruthy();
     expect(app.querySelector('[data-part="clock"]')).toBeTruthy();
     const bar = app.querySelector('[data-part="taskbar"]')!;
-    expect([...bar.querySelectorAll("[data-item]")].map((e) => e.getAttribute("data-item"))).toEqual(["clock", "start", "tray"]); // no made-up apps
-    expect(bar.querySelector("[data-toggle], [data-tray-app]")).toBeNull(); // no tray icons that don't show the real state
-    expect(screen.getByText("Along the top, with Start, the time and Quick settings. Windows' own taskbar hides itself while it's up")).toBeTruthy();
+    expect([...bar.querySelectorAll("[data-item]")].map((e) => e.getAttribute("data-item"))).toEqual(["clock", "apps", "start", "tray"]);
+    expect(bar.querySelector("[data-toggle]")).toBeTruthy(); // the icons, each a button on the real bar
+    expect(bar.querySelector("[data-tray-app]")).toBeNull(); // not other apps' tray icons: the real bar has none
+    expect(screen.getByText("Along the top, with the apps you have open. Windows' own taskbar hides itself while it's up")).toBeTruthy();
   });
 
   it("the dock brings the apps pinned to Windows' taskbar, after the theme's own and without doubles", async () => {

@@ -1,27 +1,27 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { barHeight, LiveBarCtx, partOf, Taskbar, taskbarItems } from "./shell-draw";
+import { readIcon } from "./my-apps";
+import { barHeight, LiveBarCtx, partOf, Taskbar, taskbarItems, type BarApp, type ShellKey } from "./shell-draw";
 import { stage } from "./part-windows";
 import { useNow } from "./preview";
-import { checkTheme, type TaskbarComponent, type TaskbarItem, type Theme } from "./schema/theme";
+import { checkTheme, type TaskbarComponent, type Theme } from "./schema/theme";
 
 /*
  * The theme's taskbar on the real screen (docs/plans/native-apply.md): a bar the app draws itself along the top or bottom of the
  * main screen. The Rust side (src-tauri/src/taskbar.rs) registers its window as an app bar, so Windows keeps maximised windows
- * clear of it, the way it does for its own taskbar. Only true things show: the time and date, the battery, and Start and
- * Quick settings, which open Windows' own. The running apps, tray icons and example readouts stay in the previews.
+ * clear of it, the way it does for its own taskbar. It looks as the theme drew it, and only true things show: the time and date,
+ * the apps that are really open (a click brings one forward), and icons that each open their own part of Windows. The icons are
+ * buttons, not readouts: Wi-Fi doesn't say whether you're connected. Other apps' tray icons and example readouts stay in the previews.
  */
 const KEY = "crackedui.taskbar";
-const LIVE: ReadonlySet<TaskbarItem> = new Set(["start", "clock", "tray"]);
 
-/** The bar as the real screen draws it: only the items that do something real, no tray icons, never faded out. */
-export const liveBar = (b: TaskbarComponent): TaskbarComponent =>
-  ({ ...b, props: { ...b.props, items: taskbarItems(b).filter((k) => LIVE.has(k)), trayIcons: [], autoHide: false } });
+/** The bar as the real screen draws it: the theme's own items and icons, never faded out. */
+export const liveBar = (b: TaskbarComponent): TaskbarComponent => ({ ...b, props: { ...b.props, items: taskbarItems(b), autoHide: false } });
 
 /** Puts the theme's taskbar on the screen, or takes it away when the theme has none. */
 export async function showBar(t: Theme) {
   const b = partOf(t, "taskbar");
-  if (!b || !liveBar(b).props.items!.length) return hideBar(); // a bar with nothing real on it would only take room
+  if (!b || !liveBar(b).props.items!.length) return hideBar(); // an empty bar would only take room
   localStorage.setItem(KEY, JSON.stringify(t)); // first: the window's page reads it as soon as it opens
   try { await invoke("show_bar", { top: b.props.position === "top", height: barHeight(t, b) }); }
   catch (e) { localStorage.removeItem(KEY); throw e; } // a bar that can't show isn't tried again at every start
@@ -35,14 +35,36 @@ export function savedBar(): Theme | null {
 }
 export const restoreBar = () => { const t = savedBar(); return t ? showBar(t) : Promise.resolve(); };
 
-const press = (key: "start" | "tray") => { invoke("press_shell", { key }).catch(() => {}); };
+const press = (key: ShellKey) => { invoke("press_shell", { key }).catch(() => {}); };
+const focus = (id: number) => { invoke("focus_app", { id }).catch(() => {}); };
+
+/** The apps open on this PC, asked for every second while the bar shows them, with their icons as Windows hands them over. */
+function useOpenApps(on: boolean): BarApp[] {
+  const [apps, setApps] = useState<BarApp[]>([]), [pics, setPics] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!on) return;
+    let live = true, last = "";
+    const ask = () => invoke<BarApp[] | null>("open_apps").then((got) => {
+      const now = JSON.stringify(got ?? []);
+      if (!live || now === last) return; // nothing changed: nothing to draw again
+      last = now;
+      setApps(got ?? []);
+      for (const a of got ?? []) readIcon(a.key, () => invoke<ArrayBuffer>("open_app_icon", { id: a.id, size: 48 })).then((u) => { if (u && live) setPics((p) => (p[a.key] ? p : { ...p, [a.key]: u })); });
+    }).catch(() => {});
+    ask();
+    const timer = setInterval(ask, 1000);
+    return () => { live = false; clearInterval(timer); };
+  }, [on]);
+  return apps.map((a) => ({ ...a, icon: pics[a.key] }));
+}
 
 /** The page inside the taskbar's window. */
 export function TaskbarWindow() {
   const [t] = useState(savedBar), now = useNow(), b = t && partOf(t, "taskbar");
+  const apps = useOpenApps(!!b && taskbarItems(b).includes("apps"));
   if (!t || !b) return null;
   return (
-    <LiveBarCtx.Provider value={{ press }}>
+    <LiveBarCtx.Provider value={{ press, apps, focus }}>
       <div data-stage style={stage(t)}><Taskbar t={t} b={liveBar(b)} now={now} /></div>
     </LiveBarCtx.Provider>
   );

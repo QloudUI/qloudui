@@ -188,6 +188,37 @@ export async function profileOf(id: string, asVisitor = false): Promise<Profile 
   return { name: data.name, username: null, joined: null, since: data.created_at, number: n.error ? null : n.count, bio: data.bio ?? "", avatar: data.avatar ?? null, cover: data.cover ?? null, links: data.links ?? {}, open: true, badges: null };
 }
 
+/** Someone who follows or is followed. avatar: a web address. yours: you follow them. */
+export type Person = { id: string; name: string; username: string; avatar: string | null; open: boolean; yours: boolean };
+export type Side = { n: number; list: Person[] }; // how many in all, and the newest 100
+/** Who follows a profile and who it follows. Only `yours` (whether you follow it) when it's private and not your own. */
+export type People = { yours: boolean; followers?: Side; following?: Side };
+/** null: no such profile, or a server that doesn't have following yet. A string says what went wrong. asVisitor: your own, the way others get it. */
+export async function peopleOf(id: string, asVisitor = false): Promise<People | null | string> {
+  try {
+    const { data, error } = await client().rpc("follows_of", { who: id, as_visitor: asVisitor });
+    if (error) return error.code === "PGRST202" ? null : "Followers couldn't be loaded.";
+    const p = data as People | null, side = (s?: Side) => s && { n: s.n, list: s.list.map((x) => ({ ...x, avatar: x.avatar && fileUrl(x.avatar) })) };
+    return p && { yours: p.yours, followers: side(p.followers), following: side(p.following) };
+  } catch { return OFFLINE; }
+}
+/** Follow someone, or stop. "" when it worked, else what to say. */
+export async function setFollow(id: string, on: boolean): Promise<string> {
+  const me = useCommunity.getState().me, t = () => client().from("follows");
+  if (!me) return "Sign in first.";
+  try {
+    const { error } = on ? await t().insert({ follower: me.id, followed: id }) : await t().delete().eq("follower", me.id).eq("followed", id);
+    if (!error || error.code === "23505") return ""; // 23505: you already did, on another computer
+    return error.code === "42501" ? "They can't be followed any more. The profile is private or gone." : "That couldn't be saved. Try again."; // 42501: the server's rule said no
+  } catch { return OFFLINE; }
+}
+/** Take someone off your followers. "" when it worked. */
+export async function removeFollower(id: string): Promise<string> {
+  const me = useCommunity.getState().me;
+  if (!me) return "Sign in first.";
+  try { return (await client().from("follows").delete().eq("follower", id).eq("followed", me.id)).error ? "They couldn't be removed. Try again." : ""; } catch { return OFFLINE; }
+}
+
 export const USERNAME = /^[a-z0-9_]{3,20}$/; // as the server checks it
 /** The free username closest to this one: the same one back means it's free. null: couldn't ask. */
 export async function nearestUsername(u: string): Promise<string | null> {

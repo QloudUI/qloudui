@@ -39,6 +39,13 @@ In the SQL editor, run `migrations/20261213180000_username_privacy.sql` (after t
 - Someone who signs in with Google starts with a copy of their Google photo in their own folder, so looking at a profile never calls Google.
 - Desktop apps built before this can't show the switch and can count profile numbers wrong, someone who makes a profile in one is private until they open the website or update. Build the app again after running the file.
 
+## Followers and following (Profile page)
+
+In the SQL editor, run `migrations/20261213210000_follows.sql` (after the files above), then deploy `export-data` again. Until then the app works as before: no Follow button and no People section.
+
+- Anyone with a profile can follow a public one. Going private keeps the followers you have and stops new ones.
+- `follows_of()` is the one way to see who follows whom. It hands over the count and the newest 100 on each side.
+
 ## Where the sign-in is kept
 
 In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On the website, the tab's sessionStorage, which empties when the tab closes. Never localStorage.
@@ -50,6 +57,8 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 - Anyone, signed in or not, can read public profiles and the themes of public profiles.
 - Of a private profile, others get the photo, name, username, bio and join date, through `profile_of()` and nothing else. Its themes are listed for no one but their owner. The files sit in a public bucket under random names: someone who saw a theme, photo or cover while the profile was public, and kept its web address, can still open that file.
 - Badges reach others only when their owner shows them. That includes that Discord is linked or Premium is on, never which Discord account.
+- Who follows whom is open between public profiles. A private person who follows someone is seen by that person and by no one else, and isn't counted for others. A private profile's own followers and following are for its owner only.
+- An account can follow only as itself, only public profiles, and never itself. Either side can end a follow.
 - A username has one owner, and only signed-in people can ask whether one is free.
 - An account can make and rename only its own profile, and can publish or take down only its own themes.
 - Only its owner can change a profile's name, username, bio, photo, cover, links and who can see it. Links are names on ten known sites, plus one https website.
@@ -65,4 +74,5 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 
 - The server doesn't check theme files yet. Installs still go through every check in the app, as with any file someone sends you.
 - Paying for premium.
+- Blocking someone. You can take a follower off, and they can follow you again while your profile is public. There is also no limit yet on how many people one account can follow.
 - Someone with many accounts could still fill the free plan's 1 GB of storage. Supabase limits how many sign-in emails go out, but watch storage use on the dashboard.

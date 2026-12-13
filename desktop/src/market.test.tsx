@@ -1,14 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 
 vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });
 const json = (x: unknown, status = 200) => new Response(JSON.stringify(x), { status, headers: { "content-type": "application/json" } });
 const ME = "11111111-1111-4111-8111-111111111111";
 /** The server's own functions. A server from before usernames has none of them, and says so; a test can put them in `rpc`. */
 let rpc: Record<string, (args: Record<string, unknown>) => unknown> = {};
+const answer = (x: unknown) => (x instanceof Response ? x : json(x));
 const srv = (f: (u: RequestInfo | URL, i?: RequestInit) => Promise<Response>) => vi.fn(async (u: RequestInfo | URL, i?: RequestInit) => {
   const name = String(u).match(/\/rpc\/(\w+)/)?.[1];
-  return !name ? f(u, i) : rpc[name] ? json(rpc[name](JSON.parse(String(i?.body)))) : json({ code: "PGRST202", message: "no such function" }, 404);
+  return !name ? f(u, i) : rpc[name] ? answer(rpc[name](JSON.parse(String(i?.body)))) : json({ code: "PGRST202", message: "no such function" }, 404);
 });
 
 beforeEach(() => {
@@ -341,6 +342,149 @@ describe("usernames and who can see you, on a server that has them", () => {
     await at(`/profile?id=${them}`, "Profile");
     const shelf = (await screen.findByRole("heading", { name: "Badges" })).closest("section")!;
     expect([...shelf.querySelectorAll(".badge-title")].map((b) => b.textContent)).toEqual(["First light", "Name tag", "First drop", "Linked up", "Contest winner"]); // in the order they were earned
+  });
+
+  describe("followers and following", () => {
+    const bo = { id: "33333333-3333-4333-8333-333333333333", name: "Bo", username: "bo", avatar: null, open: true, yours: false }, cy = { ...bo, id: "44444444-4444-4444-8444-444444444444", name: "Cy", username: "cy", open: false, yours: true };
+    const side = (...list: object[]) => ({ n: list.length, list });
+    const sky = () => screen.getByRole("heading", { name: "People" }).closest("section")!;
+    const faces = () => [...sky().querySelectorAll(".people-clouds .peek-name")].map((x) => x.textContent);
+    /** On someone's profile, or your own, on a server with following. `sent` gets the changes; `no` refuses them. */
+    const on = async (path: string, people: object | null, { me = {}, more = { open: true }, sent = [], no = () => undefined, out = false }: { me?: object; more?: object; sent?: string[]; no?: () => Response | undefined | Promise<Response>; out?: boolean } = {}) => {
+      rpc = { profile_of: (a) => (a.who === them ? card(more) : { ...row, open: true, joined: "2026-12-10T09:00:00Z", number: 3 }), follows_of: (a) => (a.who === them || path === "/profile" ? people : { yours: false, followers: side(), following: side() }) };
+      vi.stubGlobal("fetch", srv(async (u, i) => {
+        const at = new URL(String(u));
+        if (at.pathname.endsWith("/follows")) { sent.push(`${i?.method} ${i?.method === "POST" ? i.body : decodeURIComponent(at.search)}`); return (await no()) ?? new Response(null, { status: 201 }); }
+        return json(at.pathname.endsWith("/profiles") ? [{ ...row, open: true, ...me }] : []);
+      }));
+      if (out) await ready(null); else await session();
+      await at(path, "Profile");
+    };
+
+    it("follow someone: you turn up among their followers at once, and leave again when you stop", async () => {
+      const sent: string[] = [];
+      await on(`/profile?id=${them}`, { yours: false, followers: side(bo), following: side() }, { sent });
+      fireEvent.click(await screen.findByRole("button", { name: "Follow Ada" }));
+      expect(faces()).toEqual(["Sam", "Bo"]);
+      expect(sky().textContent).toContain("Followers 2");
+      expect(await screen.findAllByText("You follow Ada.")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Following Ada. Press to stop" }));
+      expect(faces()).toEqual(["Bo"]);
+      await vi.waitFor(() => expect(sent).toEqual([`POST ${JSON.stringify({ follower: ME, followed: them })}`, `DELETE ?follower=eq.${ME}&followed=eq.${them}`]));
+    });
+
+    it("goes back to how it was when the server says no, and says why", async () => {
+      await on(`/profile?id=${them}`, { yours: false, followers: side(bo), following: side() }, { no: () => json({ code: "42501", message: "new row violates row-level security policy" }, 403) });
+      fireEvent.click(await screen.findByRole("button", { name: "Follow Ada" }));
+      expect((await screen.findAllByText("They can't be followed any more. The profile is private or gone."))[0].className).not.toContain("sr-only");
+      expect(screen.getByRole("button", { name: "Follow Ada" })).toBeTruthy();
+      expect(faces()).toEqual(["Bo"]);
+    });
+
+    it("tells you who can see it while your own profile is private", async () => {
+      await on(`/profile?id=${them}`, { yours: false, followers: side(), following: side() }, { me: { open: false } });
+      fireEvent.click(await screen.findByRole("button", { name: "Follow Ada" }));
+      expect((await screen.findAllByText("You follow Ada. Your profile is private, so only they can see that you follow them."))[0].className).not.toContain("sr-only");
+    });
+
+    it("signed out, following leads through signing in and back to them", async () => {
+      await on(`/profile?id=${them}`, { yours: false, followers: side(bo), following: side() }, { out: true });
+      fireEvent.click(await screen.findByRole("link", { name: "Sign in to follow" }));
+      expect(await screen.findByRole("heading", { name: "Sign in or make an account" })).toBeTruthy();
+      await ready({ premium: false, name: "Sam" });
+      expect(await screen.findByRole("button", { name: "Follow Ada" })).toBeTruthy();
+    });
+
+    it("a private profile shows no one's names, and can be left but not joined", async () => {
+      const ask = vi.fn(() => false); vi.stubGlobal("confirm", ask);
+      await on(`/profile?id=${them}`, { yours: true }, { more: {} });
+      const stop = await screen.findByRole("button", { name: "Following Ada. Press to stop" });
+      expect(screen.queryByRole("heading", { name: "People" })).toBeNull();
+      fireEvent.click(stop);
+      expect(ask).toHaveBeenCalledOnce(); // there's no way back while it's private
+      expect(stop.isConnected).toBe(true);
+      ask.mockReturnValue(true); stop.focus(); fireEvent.click(stop);
+      await vi.waitFor(() => expect(screen.queryByRole("button", { name: /Ada/ })).toBeNull());
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "QR code" }));
+    });
+
+    it("your own: follow back, undo it, and take someone off", async () => {
+      const sent: string[] = []; vi.stubGlobal("confirm", () => true);
+      await on("/profile", { yours: false, followers: side(bo, cy), following: side(cy) }, { sent });
+      await screen.findByRole("heading", { name: "People" });
+      fireEvent.click(screen.getByRole("button", { name: "See all" }));
+      const list = within(sky().querySelector("dialog")!), all = { hidden: true }; // jsdom doesn't open dialogs
+      expect(list.queryByRole("button", { name: "Follow Cy", ...all })).toBeNull();
+      fireEvent.click(list.getByRole("button", { name: "Follow Bo", ...all }));
+      expect(sky().textContent).toContain("Following 2");
+      fireEvent.click(list.getByRole("radio", { name: "Following 2", ...all }));
+      expect(faces()).toEqual(["Bo", "Cy"]);
+      await vi.waitFor(() => expect(sent).toHaveLength(1));
+      fireEvent.click(list.getByRole("button", { name: "Following Bo. Press to stop", ...all }));
+      expect(list.getByRole("button", { name: "Follow Bo", ...all })).toBeTruthy(); // still listed, to undo a slip
+      expect(sky().textContent).toContain("Following 1");
+      fireEvent(sky().querySelector("dialog")!, new Event("close"));
+      expect(faces()).toEqual(["Cy"]);
+      fireEvent.click(list.getByRole("radio", { name: "Followers 2", ...all }));
+      fireEvent.click(list.getByRole("button", { name: "Take Cy off your followers", ...all }));
+      await vi.waitFor(() => expect(faces()).toEqual(["Bo"]));
+      await vi.waitFor(() => expect(sent[sent.length - 1]).toBe(`DELETE ?follower=eq.${cy.id}&followed=eq.${ME}`));
+    });
+
+    it("gets over a refusal that comes after you closed the list", async () => {
+      let say = (_: Response) => {}; const down = () => json({ message: "down" }, 500), late = () => new Promise<Response>((r) => { say = r; });
+      await on("/profile", { yours: false, followers: side(bo), following: side(cy) }, { no: late }); vi.stubGlobal("confirm", () => true);
+      await screen.findByRole("heading", { name: "People" });
+      const dialog = sky().querySelector("dialog")!, list = within(dialog), all = { hidden: true }, close = () => fireEvent(dialog, new Event("close"));
+      fireEvent.click(screen.getByRole("button", { name: "See all" }));
+      fireEvent.click(list.getByRole("button", { name: "Follow Bo", ...all })); close();
+      fireEvent.click(list.getByRole("radio", { name: "Following 2", ...all }));
+      expect(faces()).toEqual(["Bo", "Cy"]);
+      await vi.waitFor(() => { say(down()); expect(faces()).toEqual(["Cy"]); }); // Bo doesn't stay among them
+      expect(screen.getByText("That couldn't be saved. Try again.", { selector: "section > p" })).toBeTruthy(); // said on the page, the list is closed
+      fireEvent.click(screen.getByRole("button", { name: "See all" }));
+      fireEvent.click(list.getByRole("button", { name: "Following Cy. Press to stop", ...all })); close();
+      expect(sky().textContent).toContain("You don't follow anyone yet.");
+      await vi.waitFor(() => { say(down()); expect(faces()).toEqual(["Cy"]); });
+    });
+
+    it("takes someone off at once, and puts them back where they were when the server says no", async () => {
+      let say = (_: Response) => {}; vi.stubGlobal("confirm", () => true);
+      await on("/profile", { yours: false, followers: side(cy, bo), following: side() }, { no: () => new Promise((r) => { say = r; }) });
+      await screen.findByRole("heading", { name: "People" });
+      fireEvent.click(within(sky().querySelector("dialog")!).getByRole("button", { name: "Take Cy off your followers", hidden: true }));
+      expect(faces()).toEqual(["Bo"]);
+      await vi.waitFor(() => { say(json({ message: "down" }, 500)); expect(faces()).toEqual(["Cy", "Bo"]); });
+    });
+
+    it("keeps the keyboard in place when your last one leaves with the list", async () => {
+      vi.stubGlobal("confirm", () => true);
+      await on("/profile", { yours: false, followers: side(), following: side(cy) });
+      await screen.findByRole("heading", { name: "People" });
+      const dialog = sky().querySelector("dialog")!;
+      fireEvent.click(within(sky().querySelector(".people-head")!).getByRole("radio", { name: "Following 1" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Following Cy. Press to stop", hidden: true }));
+      fireEvent(dialog, new Event("close"));
+      expect(screen.queryByRole("button", { name: "See all" })).toBeNull();
+      expect(document.activeElement).toBe(within(sky().querySelector(".people-head")!).getByRole("radio", { name: "Following 0" }));
+    });
+
+    it("doesn't say no one follows them: strangers only get the public ones", async () => {
+      await on(`/profile?id=${them}`, { yours: false, followers: side(), following: side() });
+      expect((await screen.findAllByText("Ada has no public followers yet.")).length).toBeTruthy();
+      fireEvent.click(within(sky().querySelector(".people-head")!).getByRole("radio", { name: "Following 0" }));
+      expect(screen.getAllByText("Ada isn't following any public profiles.").length).toBeTruthy();
+    });
+
+    it("isn't there on a server without it, and says so when it can't be loaded", async () => {
+      await on(`/profile?id=${them}`, json({ message: "down" }, 500));
+      expect(await screen.findByText(/Followers couldn't be loaded/)).toBeTruthy();
+      cleanup(); delete rpc.follows_of;
+      await at(`/profile?id=${them}`, "Profile");
+      expect(await screen.findByRole("heading", { name: "Ada's showcase" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /Follow/ })).toBeNull();
+      expect(screen.queryByRole("heading", { name: "People" })).toBeNull();
+    });
   });
 
   it("lets you see your own the way others do, asking the server for exactly that", async () => {

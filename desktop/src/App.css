@@ -693,6 +693,57 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 .coin-words { display: grid; gap: 3px; width: 66%; font-size: 12px; line-height: 1.3; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45); overflow-wrap: anywhere; }
 .coin-words b { font: 650 15px/1.2 var(--font-display); }
 
+/* followers and following (people.tsx): each person looks out from behind a cloud of their own */
+.people-sky { --puff-top: #fff; --puff-low: #bdd5fb; position: relative; overflow: clip; padding: 18px 24px 22px; border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--edge);
+  background: radial-gradient(46% 120% at 72% -10%, rgba(255, 255, 255, 0.75), transparent), linear-gradient(180deg, #b4d5ff 0%, #d8e9ff 55%, #f1f7ff 100%); }
+:root:not([data-theme="light"]) .people-sky { --puff-top: #e3ebff; --puff-low: #6f86c8;
+  background: radial-gradient(80% 90% at 50% 125%, rgba(96, 134, 240, 0.5), transparent), linear-gradient(180deg, #060e26 0%, #12214f 100%); }
+@container (min-width: 34rem) { :root:not([data-theme="light"]) .people-sky { /* a few stars between the tabs and See all; a narrow card has no room for them there */
+  background: radial-gradient(1.5px 1.5px at 49% 9%, #fff 99%, transparent), radial-gradient(1px 1px at 58% 19%, #fff 99%, transparent), radial-gradient(1.5px 1.5px at 74% 11%, #fff 99%, transparent),
+    radial-gradient(1px 1px at 83% 21%, #fff 99%, transparent), radial-gradient(1px 1px at 2% 44%, #fff 99%, transparent), radial-gradient(1.5px 1.5px at 98.4% 52%, #fff 99%, transparent),
+    radial-gradient(80% 90% at 50% 125%, rgba(96, 134, 240, 0.5), transparent), linear-gradient(180deg, #060e26 0%, #12214f 100%); } }
+.puff-top { stop-color: var(--puff-top); } .puff-low { stop-color: var(--puff-low); }
+.people-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; } .people-head > .btn { margin-left: auto; } @container (max-width: 25.99rem) { .people-head > .segmented { order: 1; } }
+.people-clouds { --per: 3; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 0; margin-top: 8px; }
+.people-clouds > li { flex: 0 0 calc(100% / var(--per)); min-width: 0; padding-inline: 4px; }
+.people-clouds > li:nth-child(n + 7) { display: none; }
+.people-clouds > li:nth-child(3n + 1) { padding-top: 16px; } .people-clouds > li:nth-child(3n) { padding-top: 30px; } /* no two neighbours at the same height */
+@container (min-width: 34rem) { .people-clouds { --per: 6; } .people-clouds > li:nth-child(4n) { padding-top: 6px; } }
+@container (min-width: 52rem) { .people-clouds { --per: 8; } .people-clouds > li:nth-child(n + 7) { display: block; } }
+.peek { display: flex; flex-direction: column; align-items: center; max-width: 148px; margin-inline: auto; border-radius: 16px; text-align: center; }
+.peek-box { position: relative; display: block; width: 100%; max-width: 116px; aspect-ratio: 116 / 97; }
+.peek-face { position: absolute; inset: -8px 0 8%; overflow: clip; border-radius: 0 0 40px 40px; } /* below the cloud's back nothing shows, so a face can wait there */
+.peek-face > .face { position: absolute; left: 50%; top: 10px; width: 66%; margin-left: -33%; aspect-ratio: 1; transition: transform 420ms var(--spring); }
+.puff { position: absolute; left: 0; bottom: 0; width: 100%; filter: drop-shadow(0 6px 6px rgba(20, 60, 160, 0.18)); }
+.peek-name { width: 100%; margin-top: 4px; overflow: hidden; font-size: 13px; font-weight: 600; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.face { position: relative; display: grid; place-items: center; flex: none; width: 42px; aspect-ratio: 1; overflow: hidden; border-radius: 50%; font: 650 17px/1 var(--font-display); color: #fff;
+  background: linear-gradient(150deg, var(--m2), color-mix(in oklab, var(--m2) 72%, #000)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+.peek .face { font-size: 28px; padding-bottom: 22%; box-shadow: inset 0 0 0 3px #fff; } .peek .face > img { inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); border-radius: 50%; }
+.face > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.people-none { display: grid; justify-items: center; gap: 10px; padding: 12px 0 8px; text-align: center; } .people-none .peek { width: 78px; margin-inline: 2px; opacity: 0.75; } .people-none .peek:nth-child(2) { margin-top: -10px; }
+@media (hover: hover) and (pointer: fine) { .peek:is(a):hover .face { transform: translateY(-5px); } .peek:is(a):hover .peek-name { color: var(--accent); } }
+.peek:is(a):focus-visible .face { transform: translateY(-5px); }
+@media (prefers-reduced-motion: no-preference) {
+  .people-clouds .peek-face > .face { animation: peek-up 680ms var(--spring) calc(120ms + var(--i) * 55ms) backwards; }
+  @keyframes peek-up { from { translate: 0 116%; } } /* all of it below the edge, so nothing shows before the cloud does */
+  .people-clouds .peek-name { animation: palette-dim 300ms ease-out calc(var(--i) * 55ms) backwards; }
+  .people-clouds .puff { animation: puff-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i) * 55ms) backwards; }
+  @keyframes puff-in { from { opacity: 0; transform: translateX(-18px) scale(0.9); } }
+  .people-clouds .peek-box { animation: cloud-bob 6.4s ease-in-out infinite; animation-delay: calc(var(--i) * -1.7s); }
+}
+[data-lite] .people-clouds .peek-box { animation: none; }
+.follow { min-width: 104px; justify-content: center; }
+
+.people-all { width: min(440px, calc(100vw - 32px)); }
+.people-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 12px 10px 16px; }
+.people-all > [role="status"]:not(.sr-only) { margin: 0; padding: 0 16px 10px; }
+.people-list { height: min(440px, calc(100dvh - 180px)); overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px 10px; border-top: 1px solid var(--line); border-radius: 0 0 25px 25px; outline: none; }
+.people-list li { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 0; }
+.people-who { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; padding: 6px 8px; border-radius: 12px; transition: background-color 150ms ease-out; }
+@media (hover: hover) and (pointer: fine) { .people-who:hover { background: var(--surface-2); } }
+.people-empty { display: grid; place-content: center; height: 100%; padding: 24px; text-align: center; font-size: 13px; color: var(--text-2); }
+@media (forced-colors: active) { .puff > path { fill: Canvas; stroke: CanvasText; } .people-sky, .face { border: 1px solid CanvasText; } }
+
 .discord-card { padding: 20px; border: 1px solid color-mix(in oklab, #5865f2 32%, var(--line)); border-radius: 16px; box-shadow: var(--edge);
   background: linear-gradient(180deg, color-mix(in oklab, #5865f2 13%, var(--surface)) 0%, var(--surface) 60%); }
 .discord-tile { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: #fff; background: #5865f2; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); }

@@ -1,10 +1,11 @@
 // @vitest-environment node
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import migration from "./migrations/20261210000000_community.sql?raw";
 import discord from "./migrations/20261213000000_discord.sql?raw";
 import details from "./migrations/20261213120000_profile_details.sql?raw";
 import privacy from "./migrations/20261213180000_username_privacy.sql?raw";
+import follows from "./migrations/20261213210000_follows.sql?raw";
 
 // The parts of Supabase the migration leans on, cut down to what its rules read: who is signed in, and the storage tables.
 const SUPABASE = `
@@ -46,7 +47,8 @@ beforeAll(async () => {
     insert into public.premium values ('${A}', now() + interval '30 days');
     insert into auth.identities values ('${A}', 'discord', '80351110224678912');
     insert into public.rewards (account, title) values ('${A}', 'Early tester'), ('${B}', 'Helper');`);
-  await db.exec(privacy); // last, as on the real server: these two profiles were there before usernames
+  await db.exec(privacy); // after the people, as on the real server: these two profiles were there before usernames
+  await db.exec(follows);
 }, 60000);
 
 describe("the community tables, with Supabase's rules", () => {
@@ -238,6 +240,90 @@ describe("a private profile", () => {
     expect(await as(A, `update public.profiles set open = false, show_badges = true where id = '${A}' returning open, show_badges`)).toEqual([{ open: false, show_badges: true }]);
     expect(await as(B, `update public.profiles set open = false where id = '${A}' returning open`)).toEqual([]);
     expect(await as(null, "select public.profile_of('99999999-9999-4999-8999-999999999999') as p")).toEqual([{ p: null }]);
+  });
+});
+
+describe("followers and following", () => {
+  const CY = "44444444-4444-4444-8444-444444444444"; // a private profile
+  beforeAll(() => db.exec(`insert into auth.users (id, email) values ('${CY}', 'cy@example.com'); insert into public.profiles (id, name, open) values ('${CY}', 'Cy', false);
+    insert into public.follows values ('${A}', '${B}', '2026-12-03'), ('${B}', '${A}', '2026-12-04'), ('${CY}', '${A}', '2026-12-05')`));
+  afterAll(() => db.exec(`delete from auth.users where id = '${CY}'`));
+  type Side = { n: number; list: { id: string; name: string; yours: boolean }[] };
+  type Seen = { yours: boolean; followers: Side; following: Side };
+  const ask = async (who: string | null, of: string, visitor = false, first = "") => {
+    await db.exec("begin");
+    try { await db.exec(first); await db.exec(`set local role ${who ? "authenticated" : "anon"}; select set_config('request.jwt.claim.sub', '${who ?? ""}', true);`); return (await db.query<{ p: Seen }>(`select public.follows_of('${of}', ${visitor}) as p`)).rows[0].p; } finally { await db.exec("rollback"); }
+  };
+  const names = (s: Side) => s.list.map((x) => x.name);
+  const follow = (who: string | null, follower: string, followed: string) => as(who, `insert into public.follows (follower, followed) values ('${follower}', '${followed}')`);
+
+  it("lets you follow a public profile, as yourself, once", async () => {
+    await follow(CY, CY, B); // a private profile can follow too
+    await fails(follow(B, A, B)); // as someone else
+    await fails(follow(null, A, B));
+    await fails(follow(A, A, CY)); // private: no one new can follow
+    await fails(follow(A, A, A));
+    await fails(follow(A, A, B)); // twice
+    await fails(as(CY, `insert into public.follows values ('${CY}', '${B}', '2020-01-01')`)); // the date is the server's
+    await fails(as(A, `update public.follows set followed = '${CY}'`));
+  });
+
+  it("lets you stop following, and take someone off your followers, and no one else's", async () => {
+    const left = (who: string, where: string) => as(who, `delete from public.follows where ${where}; reset role; select count(*)::int as n from public.follows`);
+    expect(await left(A, `follower = '${A}' and followed = '${B}'`)).toEqual([{ n: 2 }]);
+    expect(await left(A, `follower = '${CY}' and followed = '${A}'`)).toEqual([{ n: 2 }]);
+    expect(await left(B, `follower = '${CY}' and followed = '${A}'`)).toEqual([{ n: 3 }]); // not Bo's business
+    expect(await left(B, "true")).toEqual([{ n: 1 }]); // asked to delete everything, it only takes Bo's own two
+    expect(await as(B, "delete from public.follows; reset role; select count(*)::int as n from public.follows")).toEqual([{ n: 1 }]); // also without a where, which skips the reading rule
+    await fails(as(null, "delete from public.follows"));
+  });
+
+  it("shows the rows themselves only to the two people in them", async () => {
+    expect(await as(B, "select follower, followed from public.follows order by follower")).toEqual([{ follower: A, followed: B }, { follower: B, followed: A }]);
+    await fails(as(B, "select created_at from public.follows")); // nor when it was
+    await fails(as(null, "select follower from public.follows"));
+  });
+
+  it("shows everyone who follows a public profile, newest first, without the private people", async () => {
+    for (const who of [null, B]) {
+      const p = await ask(who, A);
+      expect(p.yours).toBe(who === B);
+      expect(p.followers).toEqual({ n: 1, list: [{ id: B, name: "Bo", username: "bocloud", avatar: null, open: true, yours: false }] }); // Cy isn't listed, nor counted
+      expect(names(p.following)).toEqual(["Bo"]);
+      expect(JSON.stringify(p)).not.toContain(CY);
+    }
+    expect(names((await ask(A, A)).followers)).toEqual(["Cy", "Bo"]); // Ada sees all of hers
+    expect((await ask(A, A)).followers.list[1].yours).toBe(true); // and which ones she follows back
+    expect(names((await ask(CY, A)).followers)).toEqual(["Cy", "Bo"]); // Cy sees that Cy is there
+    expect((await ask(A, A, true)).followers.n).toBe(1); // Ada, looking the way others do
+  });
+
+  it("says nothing of a private profile's people, only whether you follow it", async () => {
+    const shut = `update public.profiles set open = false where id = '${A}'`;
+    for (const who of [null, CY, B]) expect(await ask(who, A, false, shut)).toEqual({ yours: who !== null });
+    expect(await ask(A, A, true, shut)).toEqual({ yours: false });
+    expect((await ask(A, A, false, shut)).followers.n).toBe(2);
+    expect(await ask(null, CY)).toEqual({ yours: false });
+  });
+
+  it("answers for a profile with no one, and for no profile", async () => {
+    expect(await ask(CY, CY)).toMatchObject({ followers: { n: 0, list: [] }, following: { n: 1 } });
+    expect(await ask(null, "99999999-9999-4999-8999-999999999999")).toBeNull();
+  });
+
+  it("hands over the newest 100, and counts them all", async () => {
+    const p = await ask(null, A, false, `insert into auth.users (id) select ('55555555-5555-4555-8555-' || lpad(i::text, 12, '0'))::uuid from generate_series(1, 120) i;
+      insert into public.profiles (id, name, open) select id, 'Person ' || right(id::text, 3), true from auth.users where id::text like '55555555%';
+      insert into public.follows select id, '${A}', '2026-12-06'::timestamptz + right(id::text, 3)::int * interval '1 minute' from auth.users where id::text like '55555555%'`);
+    expect(p.followers.n).toBe(121);
+    expect(p.followers.list).toHaveLength(100);
+    expect(p.followers.list[0].name).toBe("Person 120");
+  });
+
+  it("goes away with either account, and keeps the names Download my data looks it up by", async () => {
+    expect(await as(null, `reset role; delete from public.profiles where id = '${A}'; select count(*)::int as n from public.follows`)).toEqual([{ n: 0 }]);
+    expect((await db.query("select conname from pg_constraint where conrelid = 'public.follows'::regclass and contype = 'f' order by 1")).rows).toEqual([{ conname: "follows_followed_fkey" }, { conname: "follows_follower_fkey" }]);
+    expect((await db.query("select has_table_privilege('service_role', 'public.follows', 'select') as ok")).rows).toEqual([{ ok: true }]);
   });
 });
 

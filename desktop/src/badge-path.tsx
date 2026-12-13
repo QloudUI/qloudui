@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Cloud, CloudRain, Crown, Droplet, Gift, Sunrise, Tag, X } from "lucide-react";
 import type { Badge } from "./badges";
@@ -92,9 +92,16 @@ export function Badges({ list, own, engraved }: { list: Badge[]; own: boolean; e
   );
 }
 
+/** A press beside an open dialog closes it: one that starts and ends there, so a drag that leaves the dialog doesn't. */
+let pressed: EventTarget | null = null;
+export const beside = {
+  onPointerDown: (e: PointerEvent<HTMLDialogElement>) => { pressed = e.target; },
+  onClick: (e: MouseEvent<HTMLDialogElement>) => { if (e.target === e.currentTarget && pressed === e.target) e.currentTarget.close(); },
+};
+
 /** One badge up close. It grows out of the one you pressed; Escape, the X or a press beside it closes it, and the keyboard goes back to where it was. */
 function Near({ near, own, engraved }: { near: { b: Badge; from: DOMRect; n: number } | null; own: boolean; engraved: string }) {
-  const box = useRef<HTMLDialogElement>(null), grow = useRef<HTMLDivElement>(null), press = useRef<EventTarget | null>(null);
+  const box = useRef<HTMLDialogElement>(null), grow = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const d = box.current, g = grow.current;
     if (!near || !d) return;
@@ -105,7 +112,7 @@ function Near({ near, own, engraved }: { near: { b: Badge; from: DOMRect; n: num
   }, [near]);
   const b = near?.b, close = () => box.current?.close();
   return (
-    <dialog ref={box} aria-labelledby="near-h" className="near" onPointerDown={(e) => { press.current = e.target; }} onClick={(e) => { if (e.target === box.current && press.current === box.current) close(); }}>{/* a medal flung past the edge isn't a press beside it */}
+    <dialog ref={box} aria-labelledby="near-h" className="near" {...beside}>{/* a medal flung past the edge isn't a press beside it */}
       {b && <div className="near-in" data-tone={b.tone} data-earned={b.earned || undefined}>
         <button type="button" className="btn btn-ghost btn-icon near-x" aria-label="Close" title="Close" onClick={close}><X size={18} aria-hidden /></button>
         <div ref={grow} className="near-medal">{b.earned ? <Coin key={near.n} b={b} engraved={engraved} date={when(b, own)} /> : <span aria-hidden className="badge"><span className="medal" data-tone={b.tone}>{icon(b)}</span></span>}</div>

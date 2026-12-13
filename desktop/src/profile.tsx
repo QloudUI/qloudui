@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, Navigate, useSearchParams } from "react-router";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { Camera, Crown, Globe, ImagePlus, Lock, Palette, PenLine, QrCode as QrIcon, Trash2, UserRound, X } from "lucide-react";
 import { byId } from "./modules";
@@ -16,10 +16,12 @@ import {
   setName, setPicture, setPrivacy, signInWithGoogle, signOut, unlinkDiscord, useCommunity, USERNAME, type Listed, type Me, type Profile, type Reward,
 } from "./community";
 import { NotConnected, ThemeGrid } from "./market";
+import { Face, FollowButton, FollowSaid, PeopleSky, usePeople } from "./people";
 
 /*
  * A Profile is a patch of sky: tinted with the accent of the theme you're making (or your own cover), with that theme's desktop
- * floating in it. It turns over to a QR code (share.tsx). Under it, your badges (badge-path.tsx), your showcase, who can see you, and your Discord.
+ * floating in it. It turns over to a QR code (share.tsx). Under it, the people around you (people.tsx), your badges (badge-path.tsx), your showcase,
+ * who can see you, and your Discord.
  * A private profile keeps the sky's clouds in front of the showcase: the server only hands others the photo, names, bio and join date.
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -77,10 +79,7 @@ function Hero({ id, name, sky, facts, look, desk, chips, actions, edit, children
           )}
           <div className={`relative px-6 pb-6 ${desk ? "@2xl:pr-[calc(min(34%,300px)+56px)]" : ""}`}>
             <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
-              <span aria-hidden className="profile-avatar">
-                {[...name.trim()][0]?.toUpperCase() /* whole even when it's an emoji */}
-                {look.avatar && <img key={look.avatar} src={fileUrl(look.avatar)} alt="" onError={(e) => { e.currentTarget.hidden = true; }} />}
-              </span>
+              <Face name={name} avatar={look.avatar && fileUrl(look.avatar)} className="profile-avatar" />
               {edit ? <div className="flex flex-wrap gap-2">{edit.photo}</div> : (
                 <div className="ml-auto flex flex-wrap gap-2">
                   {actions}
@@ -320,7 +319,7 @@ function WhoSees({ me }: { me: Me }) {
       <h2 id="sees-h" tabIndex={-1} className="text-[15px] font-semibold text-ink outline-none">Who can see you</h2>
       <Gate open={open} />
       <div className="flex"><Segmented name="Who can see your profile" value={open ? "public" : "private"} onChange={(v) => void set({ open: v === "public" })} options={[{ v: "public", label: "Public", icon: Globe }, { v: "private", label: "Private", icon: Lock }]} /></div>
-      <p className="mt-3 text-[13px] text-ink-2">{open ? "Everyone can see your whole profile: your cover, your links and your showcase." : `People only see your photo, name, username, bio${me.showBadges ? ", badges" : ""} and the day you joined. Your themes stay off the Marketplace until you go public.`}</p>
+      <p className="mt-3 text-[13px] text-ink-2">{open ? "Everyone can see your whole profile: your cover, links and showcase, and the public people you follow or who follow you." : `People only see your photo, name, username, bio${me.showBadges ? ", badges" : ""} and the day you joined. No one new can follow you, and your themes stay off the Marketplace, until you go public. The people you follow still see that you follow them.`}</p>
       <div className="mt-4 flex items-start justify-between gap-4 border-t border-line pt-4">
         <div>
           <p className="text-[13px] font-medium text-ink">Show my badges</p>
@@ -396,10 +395,10 @@ function Account() {
         <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => run(downloadMyData)}>Download my data</button>
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => void signOut().then(say)}>Sign out</button>
       </div>
-      <p className="mt-3 text-[12px] text-ink-3">QloudUI's server holds your email, your profile (name, username, photo, cover, bio and links), what you've published, your rewards, whether you have premium, and your Discord if you link it. Your themes, pictures and settings stay on this computer.</p>
+      <p className="mt-3 text-[12px] text-ink-3">QloudUI's server holds your email, your profile (name, username, photo, cover, bio and links), what you've published, who you follow and who follows you, your rewards, whether you have premium, and your Discord if you link it. Your themes, pictures and settings stay on this computer.</p>
       <details className="profile-danger mt-4">
         <summary className="cursor-pointer text-[13px] font-medium text-ink-2">Delete my account</summary>
-        <p className="mt-2 text-[12px] text-ink-3">Removes your account, your profile, your rewards and every theme you published. People who installed your themes keep their copies. To confirm, type your email.</p>
+        <p className="mt-2 text-[12px] text-ink-3">Removes your account, your profile, your follows and followers, your rewards and every theme you published. People who installed your themes keep their copies. To confirm, type your email.</p>
         <div className="mt-2 flex flex-wrap gap-2">
           <input aria-label="Type your email to confirm" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} className={`${field} min-w-0 flex-1`} />
           <button type="button" className="btn btn-secondary" disabled={busy || typed.trim().toLowerCase() !== me.email.toLowerCase()} onClick={() => run(deleteAccount)}>Delete my account</button>
@@ -414,13 +413,13 @@ function Account() {
 const skyOf = (accent: unknown) => (typeof accent === "string" && /^#[0-9a-f]{6}$/i.test(accent) ? accent : BRAND);
 
 function Mine() {
-  const me = useCommunity((s) => s.me)!, [list, load] = useThemesOf(me.id);
+  const me = useCommunity((s) => s.me)!, [list, load] = useThemesOf(me.id), people = usePeople(me.id);
   const [profile, setProfile] = useState<Profile | null | undefined | "error">(undefined), [rewards, setRewards] = useState<Reward[] | string | null>(null);
   const getProfile = useCallback(() => profileOf(me.id).then((p) => { setProfile(p); return true; }, () => { setProfile("error"); return false; }), [me.id]);
   useEffect(() => { void getProfile(); }, [getProfile, me.avatar]); // again when your Google photo arrives, a moment after the first sign-in
   const linked = !!me.discord;
   useEffect(() => { void myRewards().then(setRewards); }, [linked]); // rewards stay after unlinking, so they're read either way
-  const themes = Array.isArray(list) ? list : [], lost = profile === "error" || typeof list === "string", known = profile !== undefined && list !== null && rewards !== null; // all of it first, so no badge turns up late
+  const themes = Array.isArray(list) ? list : [], lost = profile === "error" || typeof list === "string", known = profile !== undefined && list !== null && rewards !== null && people.people !== undefined; // all of it first, so nothing turns up late and moves the rest
   const mine = profile === "error" ? null : profile ?? null;
   const badges = badgesOf({ joined: me.joined, profile: mine, themes, discord: me.discord, premium: me.premium, rewards: Array.isArray(rewards) ? rewards : [] }, true);
   return (
@@ -429,6 +428,7 @@ function Mine() {
         {me.premium && <Chip tone="gold"><Crown size={13} aria-hidden /> Qloudy Premium</Chip>}
         {me.discord && <Chip tone="discord"><DiscordMark size={13} /> {me.discord.handle ? `@${me.discord.handle}` : me.discord.name}</Chip>}
       </>} />
+      {known && <PeopleSky state={people} name={me.name ?? ""} onPrivacy={toWhoSees} />}
       {lost ? <p role="alert" className="text-[13px] text-ink">Your badges couldn't be loaded. Check your connection. <button type="button" className="text-accent underline" onClick={() => { void getProfile(); load(); }}>Try again</button></p>
         : known && <Badges list={badges} own engraved={me.username ? `@${me.username}` : me.name ?? ""} />}
       <div className="grid gap-8 @4xl:grid-cols-[minmax(0,1fr)_320px]">
@@ -449,23 +449,30 @@ function Mine() {
 
 /** Someone else's profile, or your own the way they get it (`mine`). A private one is only its card, with the clouds in front of the rest. */
 function Someone({ id, mine }: { id: string; mine?: boolean }) {
-  const [p, setP] = useState<Profile | null | undefined | "error">(undefined), [list, load] = useThemesOf(id);
+  const [p, setP] = useState<Profile | null | undefined | "error">(undefined), [list, load] = useThemesOf(id), sky = usePeople(id, mine), me = useCommunity((s) => s.me), ready = useCommunity((s) => s.ready);
   const get = useCallback(() => { setP(undefined); profileOf(id, mine).then(setP, () => setP("error")); }, [id, mine]);
   useEffect(get, [get]);
-  if (p === undefined) return <p className="text-[13px] text-ink-2">Loading…</p>;
+  // a private profile you stop following has no button to come back to: put the keyboard on the one beside it
+  const yours = !!sky.people && typeof sky.people === "object" && sky.people.yours, was = useRef(yours);
+  useEffect(() => { if (was.current && !yours && document.activeElement === document.body) document.querySelector<HTMLElement>("[data-turn=front]")?.focus(); was.current = yours; }, [yours]);
+  if (p === undefined || sky.people === undefined) return <p className="text-[13px] text-ink-2">Loading…</p>;
   if (p === "error") return <p role="alert" className="text-[13px] text-ink">This profile couldn't be loaded. Check your connection. <button type="button" className="text-accent underline" onClick={get}>Try again</button></p>;
   if (p === null) return <Empty icon={UserRound} title="No one has this profile">It may have been removed. <Link to="/market" className="text-accent underline">Back to the Marketplace</Link></Empty>;
   const themes = p.open && Array.isArray(list) ? list : [], newest = themes.find((t) => t.picture), b = p.badges; // the server gives you your own themes even while you're private
   const badges = b ? badgesOf({ joined: p.joined, profile: { ...p, number: b.early ? EARLY : null }, themes: (b.fifth ? [b.first, b.first, b.first, b.first, b.fifth] : [b.first]).flatMap((d) => (d ? [{ published_at: d }] : [])) /* the two days badges need; the rest stays with the server */, discord: b.discord ? { since: b.discord } : null, premium: b.premium, rewards: b.rewards }, false)
     : p.username ? [] : badgesOf({ joined: null, profile: p, themes }, false); // a server from before the badge switch
+  const follow = !mine && sky.people && typeof sky.people === "object" && (p.open || yours) && (me ? <FollowButton name={p.name} on={yours} press={() => void sky.follow({ id, name: p.name, username: p.username ?? "", avatar: p.avatar && fileUrl(p.avatar), open: p.open, yours }, !yours)} />
+    : ready && <Link to={`/profile?next=${id}`} className="btn btn-primary btn-sm">Sign in to follow</Link>);
   return (
     <div className="@container space-y-8">
       {mine && <p className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-surface px-4 py-3 text-[13px] text-ink">This is what other people see. <Link to="/profile" className="btn btn-secondary btn-sm ml-auto">Back to your profile</Link></p>}
-      <Hero id={id} look={p} name={p.name} sky={BRAND} facts={[["Joined", day(p.joined ?? p.since, LONG)], !!p.number && ["Profile number", p.number], p.open && Array.isArray(list) && ["Themes", list.length], badges.length > 0 && ["Badges", badges.length]]}
+      <Hero id={id} look={p} name={p.name} sky={BRAND} actions={follow} facts={[["Joined", day(p.joined ?? p.since, LONG)], !!p.number && ["Profile number", p.number], p.open && Array.isArray(list) && ["Themes", list.length], badges.length > 0 && ["Badges", badges.length]]}
         desk={newest?.picture ? { screen: <img src={fileUrl(newest.picture)} alt="" className="block aspect-video w-full object-cover" />, caption: `Newest theme: ${newest.name}` } : undefined}>
         <h2 id="who-h" className="profile-name">{p.name}</h2>
         {p.username && <p className="profile-user">@{p.username} {!p.open && <Chip><Lock size={13} aria-hidden /> Private</Chip>}</p>}
+        <FollowSaid said={sky.said} />
       </Hero>
+      {p.open && <PeopleSky state={sky} name={p.name} />}
       {badges.length > 0 && <Badges list={badges} own={false} engraved={p.username ? `@${p.username}` : p.name} />}
       {p.open ? (
         <section aria-labelledby="theirs-h">
@@ -485,9 +492,11 @@ function Someone({ id, mine }: { id: string; mine?: boolean }) {
 
 export function ProfilePage() {
   const m = byId("profile")!, [q] = useSearchParams(), id = q.get("id"), asOthers = q.get("as") === "visitor", me = useCommunity((s) => s.me), ready = useCommunity((s) => s.ready);
-  const view = useRef(asOthers); // the link you pressed leaves with its view: the title takes the keyboard, as on a new page
-  useEffect(() => { if (view.current !== asOthers) { view.current = asOthers; document.querySelector<HTMLElement>("main h1")?.focus(); } }, [asOthers]);
+  const showing = `${id} ${asOthers}`, view = useRef(showing); // the link you pressed leaves with its view: the title takes the keyboard, as on a new page
+  useEffect(() => { if (view.current !== showing) { view.current = showing; document.querySelector<HTMLElement>("main h1")?.focus(); } }, [showing]);
+  const next = q.get("next"); // who you wanted to follow before signing in
   const body = !connected() ? <NotConnected />
+    : me && next && UUID.test(next) ? <Navigate replace to={`/profile?id=${next}`} />
     : id && id !== me?.id ? (UUID.test(id) ? <Someone key={id} id={id} /> : <Empty icon={UserRound} title="No one has this profile">The link isn't a profile's. <Link to="/market" className="text-accent underline">Back to the Marketplace</Link></Empty>)
     : !ready ? <p className="text-[13px] text-ink-2">Loading…</p>
     : me ? (id && asOthers ? <Someone key="visitor" id={me.id} mine /> : <Mine key={me.id} />) : <SignIn />;

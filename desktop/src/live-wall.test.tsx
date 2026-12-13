@@ -237,6 +237,20 @@ describe("living wallpapers", () => {
     flush(2000); expect(g.draws()).toBe(at + 3);
   });
 
+  it("stops on its last frame while another app is in front, and goes on when you come back", () => {
+    const { container } = big(templateById("arena"));
+    const c = canvas(container), g = gls.get(c)!;
+    flush(1000);
+    const at = g.draws();
+    act(() => { window.dispatchEvent(new Event("blur")); });
+    flush(1100); flush(1200);
+    expect(g.draws()).toBe(at);
+    expect(frames.size).toBe(0);
+    expect(c.style.opacity).toBe("1"); // it holds still, it doesn't fade away
+    act(() => { window.dispatchEvent(new Event("focus")); });
+    flush(2000); expect(g.draws()).toBe(at + 1);
+  });
+
   it("fades out and stops when Light effects or reduced motion is turned on while it runs, and comes back after", async () => {
     const { container } = big(templateById("arena"));
     const c = canvas(container);

@@ -9,6 +9,14 @@ use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, Webv
 
 pub const LABEL: &str = "taskbar";
 static REGISTERED: AtomicBool = AtomicBool::new(false);
+/// Where that setting is kept while the bar is up.
+static KEPT: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+/// Where the bar belongs while it's up: its corner in physical px, and what it was measured for.
+#[derive(Clone, Copy, PartialEq, Debug)]
+struct Spot { at: (i32, i32), screen: Screen, top: bool, height: f64 }
+/// The main screen: `[left, top, right, bottom]` in physical px, and its scale.
+type Screen = ([i32; 4], f64);
+static SPOT: std::sync::Mutex<Option<Spot>> = std::sync::Mutex::new(None);
 /// Windows' own taskbar setting (auto-hide or not) from before the theme's bar went up, so it can be put back exactly.
 static WIN_BAR: std::sync::Mutex<Option<u32>> = std::sync::Mutex::new(None);
 
@@ -24,9 +32,6 @@ pub async fn show_bar(app: AppHandle, top: bool, height: f64) -> Result<(), Stri
     if !height.is_finite() || !(24.0..=96.0).contains(&height) {
         return Err("the taskbar's height doesn't fit".into());
     }
-    let m = app.primary_monitor().map_err(|e| e.to_string())?.ok_or("no screen found")?;
-    let (p, s) = (m.position(), m.size());
-    let want = strip([p.x, p.y, p.x + s.width as i32, p.y + s.height as i32], top, height, m.scale_factor());
     let w = match app.get_webview_window(LABEL) {
         Some(w) => { w.eval("location.reload()").map_err(|e| e.to_string())?; w }
         None => WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App("index.html".into()))
@@ -43,26 +48,62 @@ pub async fn show_bar(app: AppHandle, top: bool, height: f64) -> Result<(), Stri
             .build()
             .map_err(|e| e.to_string())?,
     };
-    let got = reserve(&w, top, want)?;
-    let up = w.set_position(PhysicalPosition::new(got[0], got[1]))
-        .and_then(|_| w.set_size(PhysicalSize::new((got[2] - got[0]).max(1) as u32, (got[3] - got[1]).max(1) as u32)))
-        .and_then(|_| w.show());
+    let up = lay(&app, &w, top, height).and_then(|_| w.show().map_err(|e| e.to_string()));
     if up.is_ok() {
+        crate::desk::part_up(LABEL, true);
         windows_bar(true); // the theme's bar takes over: Windows' own one hides itself until pointed at
-        // Windows moves the work area a moment after the strip is reserved, and pushes every window out of it, this bar too
-        // (measured on a 1920x1080 screen at 150%: about 270 ms, the bar then sat one bar height too low). Put it back after.
-        // ponytail: fixed delays; listen for ABN_POSCHANGED from the app bar if a slow PC ever needs longer than 2 s
-        let (w, at) = (w.clone(), PhysicalPosition::new(got[0], got[1]));
-        std::thread::spawn(move || for ms in [400u64, 1000, 2000] {
-            std::thread::sleep(std::time::Duration::from_millis(ms));
-            let _ = w.set_position(at);
-        });
     }
-    up.map_err(|e| {
+    up.inspect_err(|_| {
         release(&w); // no bar, so no empty strip either
+        crate::desk::part_up(LABEL, false);
         let _ = w.hide();
-        e.to_string()
     })
+}
+
+fn screen(app: &AppHandle) -> Result<Screen, String> {
+    let m = app.primary_monitor().map_err(|e| e.to_string())?.ok_or("no screen found")?;
+    let (p, s) = (m.position(), m.size());
+    Ok(([p.x, p.y, p.x + s.width as i32, p.y + s.height as i32], m.scale_factor()))
+}
+
+/// Reserves the bar's strip of the main screen and puts the bar in it.
+fn lay(app: &AppHandle, w: &tauri::WebviewWindow, top: bool, height: f64) -> Result<(), String> {
+    let on = screen(app)?;
+    if let Ok(mut s) = SPOT.lock() { *s = None } // a move while Windows makes room must not start this again
+    let got = reserve(w, top, strip(on.0, top, height, on.1))?;
+    if let Ok(mut s) = SPOT.lock() { *s = Some(Spot { at: (got[0], got[1]), screen: on, top, height }) }
+    w.set_position(PhysicalPosition::new(got[0], got[1]))
+        .and_then(|_| w.set_size(PhysicalSize::new((got[2] - got[0]).max(1) as u32, (got[3] - got[1]).max(1) as u32)))
+        .map_err(|e| e.to_string())
+}
+
+/// At start: if the app was killed while the bar was up, Windows' own taskbar is still set to hide. Puts it back as it was.
+pub fn recover(app: &AppHandle) {
+    let Ok(d) = app.path().app_local_data_dir() else { return };
+    let p = KEPT.get_or_init(|| d.join("windows-taskbar.txt"));
+    let Some(was) = std::fs::read_to_string(p).ok().and_then(|s| s.trim().parse::<u32>().ok()) else { return };
+    if let Ok(mut old) = WIN_BAR.lock() { *old = Some(was) }
+    windows_bar(false);
+}
+
+/// The bar was moved. Windows does that whenever the work area changes: it pushes every window out of the strip, this bar too, about
+/// 270 ms after it's reserved and again whenever its own taskbar hides or comes back. The bar then sat one bar height too low, over
+/// the app's window. So it goes straight back; its own move ends here, because it's then where it belongs. When the screen itself
+/// changed (another monitor, size or scale), its old place means nothing and it's measured again.
+pub fn moved(app: &AppHandle, to: PhysicalPosition<i32>) {
+    let spot = SPOT.lock().ok().and_then(|s| *s);
+    let (Some(spot), Some(w), Ok(now)) = (spot, app.get_webview_window(LABEL), screen(app)) else { return };
+    match homeward(spot, (to.x, to.y), now) {
+        Home::There => {}
+        Home::Back => { let _ = w.set_position(PhysicalPosition::new(spot.at.0, spot.at.1)); }
+        Home::Measure => { let _ = lay(app, &w, spot.top, spot.height); }
+    }
+}
+
+#[derive(PartialEq, Debug)]
+enum Home { There, Back, Measure }
+fn homeward(spot: Spot, to: (i32, i32), now: Screen) -> Home {
+    if spot.screen != now { Home::Measure } else if spot.at == to { Home::There } else { Home::Back }
 }
 
 /// Before the app closes: gives Windows the bar's strip back, so no empty band stays at the screen's edge.
@@ -76,6 +117,7 @@ pub fn close(app: &AppHandle) {
 /// Takes the bar away, for "Put my old look back" or a theme with no taskbar, and gives Windows its space back.
 #[tauri::command]
 pub fn hide_bar(app: AppHandle) -> Result<(), String> {
+    crate::desk::part_up(LABEL, false);
     windows_bar(false);
     let Some(w) = app.get_webview_window(LABEL) else { return Ok(()) };
     release(&w);
@@ -83,7 +125,7 @@ pub fn hide_bar(app: AppHandle) -> Result<(), String> {
     w.hide().map_err(|e| e.to_string())
 }
 
-/// The keys that open each part of Windows the bar has a button for: the Windows key, or it with A, S or N.
+/// The keys that open each part of Windows the bar has a button for: the Windows key, or it with A, S or N, and Task Manager's own.
 fn combo(key: &str) -> Option<&'static [u16]> {
     const WIN: u16 = 0x5B;
     match key {
@@ -91,18 +133,56 @@ fn combo(key: &str) -> Option<&'static [u16]> {
         "tray" => Some(&[WIN, b'A' as u16]),
         "search" => Some(&[WIN, b'S' as u16]),
         "notifications" => Some(&[WIN, b'N' as u16]),
+        "stats" => Some(&[0x11, 0x10, 0x1B]), // Ctrl + Shift + Esc: Task Manager, for the bar's readings
         _ => None,
     }
 }
 
-/// Opens Windows' own Start, Quick settings, Search or notifications, as its shortcut would, or its language settings.
+/// The address of each part of Windows that has no shortcut: Windows' own small Wi-Fi, Bluetooth and sound panels (what Quick
+/// settings' arrows open), and for the rest its page in Settings. A fixed list: the bar's page names a button, never an address.
+/// Language is here too, because Win + Space would change the keyboard at once.
+fn address(key: &str) -> Option<&'static str> {
+    match key {
+        "wifi" => Some("ms-availablenetworks:"),
+        "bluetooth" => Some("ms-actioncenter:controlcenter/bluetooth"),
+        "volume" => Some("ms-actioncenter:controlcenter/volume"),
+        "brightness" => Some("ms-settings:display"),
+        "night-light" => Some("ms-settings:nightlight"),
+        "focus" => Some("ms-settings:quiethours"),
+        "battery" => Some("ms-settings:powersleep"),
+        "language" => Some("ms-settings:regionlanguage"),
+        _ => None,
+    }
+}
+
+/// Opens the one part of Windows a button on the bar stands for.
 #[tauri::command]
 pub fn press_shell(key: String) -> Result<(), String> {
-    if key == "language" {
-        return crate::dock::open("ms-settings:regionlanguage");
+    if key == "power" {
+        // on its own thread: should Windows wait for the box to close, the bar and the app must not wait with it
+        std::thread::spawn(power);
+        return Ok(());
+    }
+    if let Some(at) = address(&key) {
+        return crate::dock::open(at);
     }
     keys(combo(&key).ok_or("no such button")?)
 }
+
+/// Windows' own "Shut down Windows" box (Alt + F4 on the desktop). Nothing happens until you pick something in it and press OK.
+#[cfg(windows)]
+fn power() -> Result<(), String> {
+    use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED};
+    use windows::Win32::UI::Shell::{IShellDispatch, Shell};
+    // SAFETY: COM is started on this thread first; already started is fine
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        let shell: IShellDispatch = CoCreateInstance(&Shell, None, CLSCTX_INPROC_SERVER).map_err(|e| e.to_string())?;
+        shell.ShutdownWindows().map_err(|e| e.to_string())
+    }
+}
+#[cfg(not(windows))]
+fn power() -> Result<(), String> { Err("the taskbar's buttons work on Windows only".into()) }
 
 #[cfg(windows)]
 fn bar_data(w: &tauri::WebviewWindow) -> Result<windows_sys::Win32::UI::Shell::APPBARDATA, String> {
@@ -140,7 +220,7 @@ fn reserve(w: &tauri::WebviewWindow, top: bool, want: [i32; 4]) -> Result<[i32; 
 
 /// Windows' own taskbar: `true` sets it to hide itself (the auto-hide switch in Windows' settings) and remembers how it was,
 /// `false` puts back what it was. Nothing to put back, nothing happens, so a person's own auto-hide is never undone.
-// ponytail: the old setting lives in memory only; if the app is killed, Windows' taskbar stays on auto-hide until switched back
+/// The old setting is on disk too while the bar is up, so `recover` can put it back after a crash.
 #[cfg(windows)]
 fn windows_bar(hide: bool) {
     use windows_sys::Win32::UI::Shell::{SHAppBarMessage, ABM_GETSTATE, ABM_SETSTATE, ABS_AUTOHIDE, APPBARDATA};
@@ -153,18 +233,21 @@ fn windows_bar(hide: bool) {
     d.hWnd = unsafe { FindWindowW(class.as_ptr(), std::ptr::null()) };
     if hide {
         let was = old.get_or_insert_with(|| unsafe { SHAppBarMessage(ABM_GETSTATE, &mut d) } as u32);
+        if let Some(p) = KEPT.get() { let _ = std::fs::write(p, was.to_string()); }
         d.lParam = (*was | ABS_AUTOHIDE) as _;
     } else {
         let Some(was) = old.take() else { return };
         d.lParam = was as _;
     }
     unsafe { SHAppBarMessage(ABM_SETSTATE, &mut d) };
+    if let (false, Some(p)) = (hide, KEPT.get()) { let _ = std::fs::remove_file(p); } // after: only once it's really back
 }
 #[cfg(not(windows))]
 fn windows_bar(_: bool) {}
 
 #[cfg(windows)]
 fn release(w: &tauri::WebviewWindow) {
+    if let Ok(mut s) = SPOT.lock() { *s = None }
     use windows_sys::Win32::UI::Shell::{SHAppBarMessage, ABM_REMOVE};
     if REGISTERED.swap(false, Ordering::SeqCst) {
         if let Ok(mut d) = bar_data(w) {
@@ -194,7 +277,17 @@ fn keys(_: &[u16]) -> Result<(), String> { Err("the taskbar's buttons work on Wi
 
 #[cfg(test)]
 mod tests {
-    use super::strip;
+    use super::*;
+
+    #[test]
+    fn a_moved_bar_goes_back_and_is_measured_again_on_another_screen() {
+        let here: Screen = ([0, 0, 1920, 1080], 1.5);
+        let s = Spot { at: (0, 0), screen: here, top: true, height: 60.0 };
+        assert_eq!(homeward(s, (0, 0), here), Home::There);
+        assert_eq!(homeward(s, (0, 90), here), Home::Back);
+        assert_eq!(homeward(s, (0, 0), ([0, 0, 3840, 2160], 2.0)), Home::Measure);
+        assert_eq!(homeward(s, (0, 0), (here.0, 1.25)), Home::Measure);
+    }
 
     #[test]
     fn the_strip_sits_on_the_chosen_edge_at_the_screens_scale() {
@@ -208,7 +301,14 @@ mod tests {
         assert_eq!(super::combo("tray"), Some(&[0x5B, 0x41][..]));
         assert_eq!(super::combo("search"), Some(&[0x5B, 0x53][..]));
         assert_eq!(super::combo("notifications"), Some(&[0x5B, 0x4E][..]));
-        assert_eq!(super::combo("language"), None); // Win + Space would change the keyboard at once, so this one opens Settings
+        for (key, at) in [("wifi", "ms-availablenetworks:"), ("bluetooth", "ms-actioncenter:controlcenter/bluetooth"), ("volume", "ms-actioncenter:controlcenter/volume")] {
+            assert_eq!((super::address(key), super::combo(key)), (Some(at), None)); // its own panel, not all of Quick settings
+        }
+        // every icon a theme can put on the bar opens something (src/schema/theme.ts, TrayToggle)
+        for key in ["wifi", "bluetooth", "volume", "brightness", "night-light", "focus", "battery", "notifications", "language", "power"] {
+            assert!(key == "power" || super::address(key).is_some() || super::combo(key).is_some(), "{key}");
+        }
+        assert!(super::press_shell("ms-settings:display".into()).is_err()); // a button's name, never an address
         assert!(super::press_shell("delete".into()).is_err());
     }
 }

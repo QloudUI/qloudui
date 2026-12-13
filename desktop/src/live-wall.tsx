@@ -172,7 +172,13 @@ function startBuild(gl: WebGLRenderingContext, frag: string) {
   return { p, v, f };
 }
 
-/** Starts the scene on this canvas. Held still, the canvas fades out and the picture under it shows; a hidden window draws nothing. */
+/** Nobody is looking: the window is hidden, or another app is in front. Windows doesn't tell the page when it's merely covered. */
+let behind = false;
+if (typeof window === "object") { addEventListener("blur", () => { behind = true; }); addEventListener("focus", () => { behind = false; }); }
+const unseen = () => document.hidden || behind;
+
+/** Starts the scene on this canvas. Held still, the canvas fades out and the picture under it shows. While you use another app it
+ *  stops on its last frame: drawing it all day behind other windows made the whole PC slower. */
 function mount(cv: HTMLCanvasElement, kind: SceneKind, url: string, hue: number, moving: boolean, lost: () => void) {
   const def = SCENES[kind];
   const gl = cv.getContext("webgl", { antialias: false, alpha: false, depth: false, powerPreference: "low-power" });
@@ -194,7 +200,7 @@ function mount(cv: HTMLCanvasElement, kind: SceneKind, url: string, hue: number,
   const show = () => { cv.style.opacity = moving && ready ? "1" : "0"; };
   const frame = (now: number) => {
     raf = 0;
-    if (dead || !moving || document.hidden) return;
+    if (dead || !moving || unseen()) return;
     if (now - last >= 33) { // 30 frames a second keeps the graphics card calm under the windows
       last = now;
       u1 += (target() - u1) * (kind === "arena" ? 1 : 0.2);
@@ -202,7 +208,7 @@ function mount(cv: HTMLCanvasElement, kind: SceneKind, url: string, hue: number,
     }
     raf = requestAnimationFrame(frame);
   };
-  const go = () => { if (!raf && ready && moving && !dead && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } };
+  const go = () => { if (!raf && ready && moving && !dead && !unseen()) { last = 0; raf = requestAnimationFrame(frame); } };
   const size = () => {
     const W = cv.clientWidth, H = cv.clientHeight, k = Math.min(devicePixelRatio || 1, 1, (def.res ?? 1920) / Math.max(1, W));
     cv.width = Math.max(2, Math.round(W * k)); cv.height = Math.max(2, Math.round(H * k));
@@ -218,7 +224,7 @@ function mount(cv: HTMLCanvasElement, kind: SceneKind, url: string, hue: number,
     if (dead) return;
     dead = true; cancelAnimationFrame(raf); raf = 0;
     ro.disconnect();
-    document.removeEventListener("visibilitychange", go);
+    document.removeEventListener("visibilitychange", go); removeEventListener("focus", go);
     cv.removeEventListener("webglcontextlost", onLost);
     cancelAnimationFrame(pending);
     gl!.deleteProgram(b.p); gl!.deleteShader(b.v); gl!.deleteShader(b.f); if (buf) gl!.deleteBuffer(buf); if (tex) gl!.deleteTexture(tex);
@@ -262,7 +268,7 @@ function mount(cv: HTMLCanvasElement, kind: SceneKind, url: string, hue: number,
   };
   u1 = target();
   ro.observe(cv);
-  document.addEventListener("visibilitychange", go);
+  document.addEventListener("visibilitychange", go); addEventListener("focus", go);
   cv.addEventListener("webglcontextlost", onLost);
   pending = requestAnimationFrame(wait);
   return {

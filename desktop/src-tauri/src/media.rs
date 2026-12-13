@@ -1,7 +1,7 @@
 //! What's playing and how loud, for the island and the music widget (src/system-media.ts), read from Windows itself:
 //! the media controls the volume flyout shows (any app that reports what it plays, such as Spotify or a browser tab), and
 //! the main speakers' volume. The island and desk windows may read both, and may press play/pause, next or previous on the
-//! app Windows names as current. Nothing else: no app is picked by them, no volume is set.
+//! app Windows names as current. The bar may turn the volume up, down or off, one step at a time. Nothing else: no app is picked by them.
 
 use serde::Serialize;
 
@@ -43,12 +43,26 @@ pub async fn media_act(action: String) -> Result<(), String> {
 /// The main speakers' volume.
 #[tauri::command]
 pub async fn volume_now() -> Result<Loudness, String> {
-    imp::volume().map_err(|e| format!("Windows didn't say the volume ({e})"))
+    imp::volume(None).map_err(|e| format!("Windows didn't say the volume ({e})"))
+}
+
+/// One step louder or quieter, or the sound off and on, from the bar's speaker icon. Says how loud it is after.
+#[tauri::command]
+pub async fn volume_act(action: String) -> Result<Loudness, String> {
+    if !matches!(action.as_str(), "up" | "down" | "mute") {
+        return Err("only up, down and mute".into());
+    }
+    imp::volume(Some(&action)).map_err(|e| format!("Windows didn't change the volume ({e})"))
+}
+
+/// Two hundredths a step, as Windows' own keys and taskbar do, kept on whole steps and between off and full.
+fn stepped(level: f32, up: bool) -> f32 {
+    (((level * 50.0).round() + if up { 1.0 } else { -1.0 }) / 50.0).clamp(0.0, 1.0)
 }
 
 #[cfg(windows)]
 mod imp {
-    use super::{Loudness, Playing};
+    use super::{stepped, Loudness, Playing};
     use windows::core::Result;
     use windows::Media::Control::{
         GlobalSystemMediaTransportControlsSession as Session, GlobalSystemMediaTransportControlsSessionManager as Manager,
@@ -82,7 +96,8 @@ mod imp {
         if done { Ok(()) } else { Err(windows::Win32::Foundation::E_FAIL.into()) }
     }
 
-    pub fn volume() -> Result<Loudness> {
+    /// The volume, after `change` if there is one.
+    pub fn volume(change: Option<&str>) -> Result<Loudness> {
         use windows::Win32::Media::Audio::{eConsole, eRender, Endpoints::IAudioEndpointVolume, IMMDeviceEnumerator, MMDeviceEnumerator};
         use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_ALL, COINIT_MULTITHREADED};
         // SAFETY: plain COM calls on this worker thread; COM may already be set up here, which is fine (the error is ignored)
@@ -90,6 +105,15 @@ mod imp {
             let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
             let e: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
             let v: IAudioEndpointVolume = e.GetDefaultAudioEndpoint(eRender, eConsole)?.Activate(CLSCTX_ALL, None)?;
+            let none = std::ptr::null();
+            match change {
+                Some("mute") => v.SetMute(!v.GetMute()?.as_bool(), none)?,
+                Some(way) => {
+                    v.SetMasterVolumeLevelScalar(stepped(v.GetMasterVolumeLevelScalar()?, way == "up"), none)?;
+                    v.SetMute(false, none)?; // turning it up or down means you want to hear it, as Windows' own keys do
+                }
+                None => {}
+            }
             let level = (v.GetMasterVolumeLevelScalar()? * 100.0).round().clamp(0.0, 100.0) as u8;
             Ok(Loudness { level, muted: v.GetMute()?.as_bool() })
         }
@@ -101,7 +125,7 @@ mod imp {
     use super::{Loudness, Playing};
     pub fn now() -> Result<Option<Playing>, String> { Ok(None) }
     pub fn act(_: &str) -> Result<(), String> { Err("only on Windows".into()) }
-    pub fn volume() -> Result<Loudness, String> { Err("only on Windows".into()) }
+    pub fn volume(_: Option<&str>) -> Result<Loudness, String> { Err("only on Windows".into()) }
 }
 
 #[cfg(test)]
@@ -116,6 +140,13 @@ mod tests {
         for a in ["", "stop", "TOGGLE", "next;rm", "volume"] {
             assert!(!action_ok(a), "{a}");
         }
+    }
+
+    #[test]
+    fn the_volume_moves_one_small_step_and_stays_in_range() {
+        assert_eq!((stepped(0.5, true), stepped(0.5, false)), (0.52, 0.48));
+        assert_eq!((stepped(1.0, true), stepped(0.0, false), stepped(0.01, false)), (1.0, 0.0, 0.0));
+        assert!(tauri::async_runtime::block_on(volume_act("100".into())).is_err());
     }
 
     // GitHub's Windows machines have a sound device driver but play nothing: both calls must answer, not fail

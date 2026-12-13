@@ -24,7 +24,7 @@ tauri-plugin-store = "2"
 tauri-plugin-single-instance = "2"
 # the launcher's hotkey (src/launcher.rs), Tauri's own plugin, used from Rust only
 tauri-plugin-global-shortcut = "2"
-sysinfo = { version = "0.40.5", default-features = false, features = ["system"] }
+sysinfo = { version = "0.40.5", default-features = false, features = ["system", "network"] }
 
 [target.'cfg(windows)'.dependencies]
 # Windows' own settings for layer 1 (src/look.rs): the wallpaper, light or dark

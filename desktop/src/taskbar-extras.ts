@@ -1,12 +1,13 @@
 import { create } from "zustand";
+import type { PcStats } from "./desk-prefs";
 import { ArrowDownUp, BatteryMedium, CalendarDays, Cpu, MemoryStick } from "lucide-react";
 
 /*
  * Taskbar extras: small readouts you can add to the taskbar, like network speed. They're yours, not the theme's: an app setting
  * kept on this computer (like other apps' tray icons, tray-apps.ts), so they stay on whichever theme you switch to and a theme
  * file never carries them. The date is real, and the battery is what the browser reports. Network, processor and memory are
- * example numbers (real: false) until the desktop app can read them from Windows: the taskbar marks them "e.g." and the Taskbar
- * page says so. A taskbar drawn on the real screen must read real values before it shows these.
+ * example numbers in the previews (real: false): the taskbar marks them "e.g." and the Taskbar page says so. The taskbar on the
+ * real screen reads them from Windows (desk-prefs.ts, usePcStats) and shows nothing until it has them.
  */
 export const EXTRAS = [
   { id: "network", label: "Network speed", icon: ArrowDownUp, real: false },
@@ -34,12 +35,20 @@ export const useExtras = create<{ on: Extra[]; set: (id: Extra, on: boolean) => 
   },
 }));
 
-/** What each extra shows. `battery` is the real reading or null where the browser can't tell. */
-export function extraText(id: Extra, now: Date, battery: { level: number; charging: boolean } | null): string | null {
+// another window of the app changed them: the bar on the real screen hears about the Taskbar page's switches this way
+addEventListener("storage", (e) => { if (e.key === KEY) useExtras.setState({ on: savedExtras() }); });
+
+/** Bytes a second as a person reads them: "0 KB/s", "340 KB/s", "2.4 MB/s". */
+export const speed = (n: number) => (n < 999_500 ? `${Math.round(n / 1000)} KB/s` : `${(n / 1e6).toFixed(n < 9_950_000 ? 1 : 0)} MB/s`);
+
+const EXAMPLE: PcStats = { cpu: 12, memory: 41, down: 2_400_000, up: 310_000 };
+/** What each extra shows. `battery` is the real reading or null where the browser can't tell; `pc` the PC's own readings, null
+ *  while they aren't in yet. Left out, as in the previews, network, processor and memory are example numbers. */
+export function extraText(id: Extra, now: Date, battery: { level: number; charging: boolean } | null, pc: PcStats | null = EXAMPLE): string | null {
   switch (id) {
-    case "network": return "↓ 2.4 MB/s  ↑ 310 KB/s";
-    case "cpu": return "12%";
-    case "memory": return "41%";
+    case "network": return pc && `↓ ${speed(pc.down)}  ↑ ${speed(pc.up)}`;
+    case "cpu": return pc && `${pc.cpu}%`;
+    case "memory": return pc && `${pc.memory}%`;
     case "battery": return battery ? `${battery.level}%${battery.charging ? " ⚡" : ""}` : null;
     case "date": return now.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
   }

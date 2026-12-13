@@ -130,6 +130,7 @@ pub(crate) fn put(app: &AppHandle, hot: &State<Hot>, label: &str, place: Place, 
         w.eval("location.reload()").map_err(|e| e.to_string())?;
         w.show().map_err(|e| e.to_string())?;
         if !on_top { to_bottom(&w) }
+        crate::desk::part_up(label, true);
         return Ok(());
     }
     let b = WebviewWindowBuilder::new(app, label, WebviewUrl::App("index.html".into()))
@@ -152,6 +153,7 @@ pub(crate) fn put(app: &AppHandle, hot: &State<Hot>, label: &str, place: Place, 
     w.set_ignore_cursor_events(inside.is_none()).map_err(|e| e.to_string())?;
     watch(app.clone(), label.to_string(), inside.is_some()); // after build: the window must exist for the watcher to find it
     if !on_top { to_bottom(&w) }
+    crate::desk::part_up(label, true);
     Ok(())
 }
 
@@ -159,7 +161,7 @@ pub(crate) fn put(app: &AppHandle, hot: &State<Hot>, label: &str, place: Place, 
 /// showing at the same moment at start (seen once in two starts on a test PC), and setting the flag again does nothing in tao
 /// when it hasn't changed, so the window is sent to the bottom now and again once start-up has settled.
 // ponytail: fixed delays; hook the main window's focus event if a slow PC still shows the clock over the app
-fn to_bottom(w: &tauri::WebviewWindow) {
+pub(crate) fn to_bottom(w: &tauri::WebviewWindow) {
     #[cfg(windows)]
     {
         let Ok(hwnd) = w.hwnd() else { return };
@@ -180,6 +182,7 @@ fn to_bottom(w: &tauri::WebviewWindow) {
 }
 
 fn take(app: &AppHandle, hot: &State<Hot>, label: &str) -> Result<(), String> {
+    crate::desk::part_up(label, false);
     hot.0.lock().map_err(|e| e.to_string())?.remove(label);
     match app.get_webview_window(label) {
         Some(w) => w.hide().map_err(|e| e.to_string()),
@@ -191,6 +194,18 @@ fn take(app: &AppHandle, hot: &State<Hot>, label: &str) -> Result<(), String> {
 /// island's React handler for a pointerout that bubbles (React builds onPointerLeave from it). src/part-windows.test.tsx runs it.
 const LEFT: &str = "{const s=document.querySelector('[data-stage]');s?.dispatchEvent(new PointerEvent('pointerleave'));s?.querySelectorAll('[data-part]').forEach(e=>e.dispatchEvent(new PointerEvent('pointerout',{bubbles:true})))}";
 
+/// Where the pointer is, asked of Windows directly: Tauri's own way wakes the app's main thread, 33 times a second for every part.
+#[cfg(windows)]
+fn pointer(_: &AppHandle) -> Option<(f64, f64)> {
+    let mut p = windows_sys::Win32::Foundation::POINT { x: 0, y: 0 };
+    // SAFETY: `p` is a live local for the whole call
+    (unsafe { windows_sys::Win32::UI::WindowsAndMessaging::GetCursorPos(&mut p) } != 0).then_some((p.x as f64, p.y as f64))
+}
+#[cfg(not(windows))]
+fn pointer(app: &AppHandle) -> Option<(f64, f64)> {
+    app.cursor_position().ok().map(|p| (p.x, p.y))
+}
+
 /// Windows sends every click on a see-through web window to that window, so a watcher lets the pointer through
 /// wherever the part isn't. Leaving, it tells the page, which gets no more pointer events once clicks go through.
 fn watch(app: AppHandle, label: String, taking: bool) {
@@ -200,10 +215,7 @@ fn watch(app: AppHandle, label: String, taking: bool) {
             std::thread::sleep(std::time::Duration::from_millis(30));
             let Some(w) = app.get_webview_window(&label) else { return };
             let spot = app.state::<Hot>().0.lock().ok().and_then(|h| h.get(&label).copied());
-            let over = match (spot, app.cursor_position()) {
-                (Some([x, y, wd, ht]), Ok(p)) => p.x >= x && p.x < x + wd && p.y >= y && p.y < y + ht,
-                _ => false,
-            };
+            let over = spot.is_some_and(|[x, y, wd, ht]| pointer(&app).is_some_and(|(px, py)| px >= x && px < x + wd && py >= y && py < y + ht));
             if over != taking {
                 taking = over;
                 if !over {

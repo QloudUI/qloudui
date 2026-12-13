@@ -1,7 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { readIcon } from "./my-apps";
-import { barHeight, LiveBarCtx, partOf, Taskbar, taskbarItems, type BarApp, type ShellKey } from "./shell-draw";
+import { barHeight, LiveBarCtx, partOf, Taskbar, taskbarItems, trayIconsOf, type BarApp, type ShellKey, type VolumeStep } from "./shell-draw";
+import { usePcStats } from "./desk-prefs";
+import { EXTRAS, useExtras } from "./taskbar-extras";
+import type { Loudness } from "./system-media";
 import { stage } from "./part-windows";
 import { useNow } from "./preview";
 import { checkTheme, type TaskbarComponent, type Theme } from "./schema/theme";
@@ -11,7 +14,8 @@ import { checkTheme, type TaskbarComponent, type Theme } from "./schema/theme";
  * main screen. The Rust side (src-tauri/src/taskbar.rs) registers its window as an app bar, so Windows keeps maximised windows
  * clear of it, the way it does for its own taskbar. It looks as the theme drew it, and only true things show: the time and date,
  * the apps that are really open (a click brings one forward), and icons that each open their own part of Windows. The icons are
- * buttons, not readouts: Wi-Fi doesn't say whether you're connected. Other apps' tray icons and example readouts stay in the previews.
+ * buttons, not readouts: Wi-Fi doesn't say whether you're connected. Only the speaker knows more: it's crossed out when the sound is
+ * off, and scrolling over it changes the volume. The extras you switch on (taskbar-extras.ts) show this PC's own readings. Other apps' tray icons stay in the previews.
  */
 const KEY = "crackedui.taskbar";
 
@@ -58,13 +62,34 @@ function useOpenApps(on: boolean): BarApp[] {
   return apps.map((a) => ({ ...a, icon: pics[a.key] }));
 }
 
+/** How loud the PC is, asked every two seconds while the bar has a speaker, and the way to change it. One change at a time: a fast
+ *  scroll would queue up and go on after you stop. */
+function useVolume(on: boolean) {
+  const [loud, setLoud] = useState<Loudness | null>(null), busy = useRef(false);
+  const take = (l: Loudness | null) => { if (l) setLoud((p) => (p && p.level === l.level && p.muted === l.muted ? p : l)); };
+  useEffect(() => {
+    if (!on) return;
+    const ask = () => { if (!busy.current) invoke<Loudness>("volume_now").then(take).catch(() => {}); };
+    ask();
+    const timer = setInterval(ask, 2000);
+    return () => clearInterval(timer);
+  }, [on]);
+  const turn = (action: VolumeStep) => {
+    if (busy.current) return;
+    busy.current = true;
+    invoke<Loudness>("volume_act", { action }).then(take).catch(() => {}).finally(() => { busy.current = false; });
+  };
+  return { loud, turn };
+}
+
 /** The page inside the taskbar's window. */
 export function TaskbarWindow() {
   const [t] = useState(savedBar), now = useNow(), b = t && partOf(t, "taskbar");
   const apps = useOpenApps(!!b && taskbarItems(b).includes("apps"));
+  const { loud, turn } = useVolume(!!t && !!b && trayIconsOf(t, b).includes("volume")), stats = usePcStats(useExtras((s) => s.on.some((id) => !EXTRAS.find((e) => e.id === id)!.real)));
   if (!t || !b) return null;
   return (
-    <LiveBarCtx.Provider value={{ press, apps, focus }}>
+    <LiveBarCtx.Provider value={{ press, apps, focus, loud, turn, stats }}>
       <div data-stage style={stage(t)}><Taskbar t={t} b={liveBar(b)} now={now} /></div>
     </LiveBarCtx.Provider>
   );

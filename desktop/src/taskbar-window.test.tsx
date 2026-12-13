@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 const calls = vi.hoisted(() => [] as [string, unknown][]);
-const open = vi.hoisted(() => ({ apps: [] as unknown[] }));
+const open = vi.hoisted(() => ({ apps: [] as unknown[], loud: { level: 40, muted: false }, pc: null as unknown }));
 vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true, invoke: vi.fn(async (cmd: string, args?: unknown) => {
   if (cmd === "open_apps") return open.apps;
+  if (cmd === "volume_now") return open.loud;
+  if (cmd === "pc_stats") return open.pc;
+  if (cmd === "volume_act") { calls.push([cmd, args]); return (open.loud = (args as { action: string }).action === "mute" ? { ...open.loud, muted: !open.loud.muted } : { level: open.loud.level + ((args as { action: string }).action === "up" ? 2 : -2), muted: false }); }
   if (cmd === "open_app_icon") throw new Error("no icon here");
   calls.push([cmd, args]); return null;
 }) }));
@@ -13,8 +16,9 @@ vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, medi
 import { settleVersion } from "./schema/theme";
 import { templateById } from "./theme-state";
 import { showBar, TaskbarWindow } from "./taskbar-window";
+import { useExtras } from "./taskbar-extras";
 
-afterEach(() => { cleanup(); calls.length = 0; open.apps = []; localStorage.clear(); });
+afterEach(() => { cleanup(); calls.length = 0; open.apps = []; open.loud = { level: 40, muted: false }; open.pc = null; useExtras.setState({ on: [] }); localStorage.clear(); });
 
 describe("the taskbar on the real screen", () => {
   it("draws the applied theme's bar, and its two buttons open Windows' own Start and Quick settings", async () => {
@@ -38,12 +42,12 @@ describe("the taskbar on the real screen", () => {
 
   it("keeps the theme's icons, and each opens the part of Windows it stands for", async () => {
     const t = templateById("catppuccin-mocha"), b = t.components.find((c) => c.type === "taskbar");
-    if (b?.type === "taskbar") b.props = { ...b.props, items: ["search", "apps", "tray"], trayIcons: ["wifi", "notifications", "language", "power"] };
+    if (b?.type === "taskbar") b.props = { ...b.props, items: ["search", "apps", "tray"], trayIcons: ["wifi", "bluetooth", "volume", "brightness", "night-light", "focus", "battery", "notifications", "language", "power"] };
     await showBar(settleVersion(t));
     render(<TaskbarWindow />);
     calls.length = 0;
-    for (const name of ["Search", "Wi-Fi", "Notifications", "Language", "Power, in Start"]) fireEvent.click(screen.getByRole("button", { name }));
-    expect(calls.map(([, a]) => (a as { key: string }).key)).toEqual(["search", "tray", "notifications", "language", "start"]);
+    for (const name of ["Search", "Wi-Fi", "Bluetooth", "Volume", "Brightness", "Night light", "Focus", "Battery", "Notifications", "Language", "Power", "Quick settings"]) fireEvent.click(screen.getByRole("button", { name }));
+    expect(calls.map(([, a]) => (a as { key: string }).key)).toEqual(["search", "wifi", "bluetooth", "volume", "brightness", "night-light", "focus", "battery", "notifications", "language", "power", "tray"]);
   });
 
   it("pills with app names on say which app is in front, as the theme's drawing does", async () => {
@@ -56,6 +60,38 @@ describe("the taskbar on the real screen", () => {
     expect(screen.getByRole("button", { name: "Notes" }).textContent).toBe("");
   });
 
+  it("scrolling over the speaker changes the volume and says how loud it is, and a middle click turns the sound off", async () => {
+    const t = templateById("catppuccin-mocha"), b = t.components.find((c) => c.type === "taskbar");
+    if (b?.type === "taskbar") b.props.trayIcons = ["volume"];
+    await showBar(t);
+    render(<TaskbarWindow />);
+    const speaker = screen.getByRole("button", { name: "Volume" });
+    await waitFor(() => expect(speaker.title).toMatch(/^Volume 40%/));
+    calls.length = 0;
+    fireEvent.wheel(speaker, { deltaY: -100 });
+    await waitFor(() => expect(speaker.textContent).toBe("42%"));
+    fireEvent.mouseDown(speaker, { button: 1 });
+    await waitFor(() => expect(speaker.textContent).toBe("Off"));
+    expect(calls).toEqual([["volume_act", { action: "up" }], ["volume_act", { action: "mute" }]]);
+  });
+
+  it("the extras show this PC's own readings, never the example numbers, and one opens Task Manager", async () => {
+    useExtras.setState({ on: ["network", "cpu", "memory"] });
+    await showBar(templateById("catppuccin-mocha"));
+    const { unmount } = render(<TaskbarWindow />);
+    await act(async () => {});
+    expect(document.querySelector("[data-extras]")).toBeNull(); // no reading yet: nothing, not "e.g. 12%"
+    unmount();
+    open.pc = { cpu: 7, memory: 63, down: 1_500_000, up: 20_000 };
+    render(<TaskbarWindow />);
+    await waitFor(() => expect(document.querySelector('[data-extra="cpu"]')?.textContent).toBe("7%"));
+    expect(document.querySelector('[data-extra="memory"]')?.textContent).toBe("63%");
+    expect(document.querySelector('[data-extra="network"]')?.textContent).toBe("↓ 1.5 MB/s  ↑ 20 KB/s");
+    calls.length = 0;
+    fireEvent.click(screen.getByRole("button", { name: "Processor use: 7%. Open Task Manager" }));
+    expect(calls).toEqual([["press_shell", { key: "stats" }]]);
+  });
+
   it("the plain bar's icons work too, one button each", async () => {
     const t = templateById("catppuccin-mocha"), b = t.components.find((c) => c.type === "taskbar");
     if (b?.type === "taskbar") b.props = { ...b.props, look: undefined, trayIcons: ["wifi", "notifications"] };
@@ -64,7 +100,7 @@ describe("the taskbar on the real screen", () => {
     calls.length = 0;
     fireEvent.click(screen.getByRole("button", { name: "Wi-Fi" }));
     fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
-    expect(calls).toEqual([["press_shell", { key: "tray" }], ["press_shell", { key: "notifications" }]]);
+    expect(calls).toEqual([["press_shell", { key: "wifi" }], ["press_shell", { key: "notifications" }]]);
     expect(document.querySelector("[role=button] [role=button]")).toBeNull();
   });
 

@@ -1,0 +1,35 @@
+import { useEffect, useState } from "react";
+import { create } from "zustand";
+import { invoke, isTauri } from "@tauri-apps/api/core";
+
+/*
+ * How the theme's parts behave on this PC (src-tauri/src/desk.rs), apart from how they look: yours to switch in Settings, never set
+ * by a theme file. Starting with Windows isn't kept here: Windows' own start-up list is the only record.
+ */
+const KEY = "crackedui.desk.aside";
+const read = () => { try { return localStorage.getItem(KEY) !== "off"; } catch { return true; } };
+/** The parts hide while something is full screen. The Rust side starts with it on, so it hears the choice at start and on every change. */
+export const tellAside = () => { if (isTauri()) invoke("set_aside", { on: useAside.getState().on }).catch(() => {}); };
+export const useAside = create<{ on: boolean; set: (on: boolean) => void }>((put) => ({
+  on: read(),
+  set: (on) => {
+    put({ on });
+    try { localStorage.setItem(KEY, on ? "on" : "off"); } catch { /* blocked storage: the choice still applies now */ }
+    tellAside();
+  },
+}));
+
+export type PcStats = { cpu: number; memory: number; down: number; up: number };
+/** How busy this PC is, asked every two seconds while the bar shows it. */
+export function usePcStats(on: boolean): PcStats | null {
+  const [v, setV] = useState<PcStats | null>(null);
+  useEffect(() => {
+    if (!on) { setV(null); return; }
+    let live = true;
+    const ask = () => invoke<PcStats | null>("pc_stats").then((s) => { if (live && s) setV(s); }).catch(() => { if (live) setV(null); }); // an old reading shown as a live one would be a lie
+    ask();
+    const timer = setInterval(ask, 2000);
+    return () => { live = false; clearInterval(timer); };
+  }, [on]);
+  return v;
+}

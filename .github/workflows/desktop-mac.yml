@@ -1,0 +1,43 @@
+# Builds the desktop app on a real Mac, runs its native tests, opens it and keeps a picture of it. Nobody on the team has to own a
+# Mac for this. The bar, dock and widgets on the real screen are Windows only so far: here the app must build, start and stay up.
+name: Desktop app (Mac)
+
+on:
+  push:
+    branches: [main, "mac/**"]
+    paths: ["desktop/**", ".github/workflows/desktop-mac.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    defaults: { run: { working-directory: desktop } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: desktop/package-lock.json }
+      - run: npm ci
+      # the app embeds the built web pages, so they must exist before cargo compiles it
+      - run: npm run build
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: "desktop/src-tauri" }
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --lib
+      - run: npx tauri build --bundles app
+      - name: Open it, and check it is still up after 20 seconds
+        run: |
+          open "src-tauri/target/release/bundle/macos/QloudUI.app"
+          sleep 20
+          pgrep -lf QloudUI.app
+          screencapture -x mac.png
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: mac-screenshot, path: desktop/mac.png, if-no-files-found: warn, retention-days: 14 }

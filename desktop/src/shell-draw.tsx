@@ -1,7 +1,9 @@
 import { useBattery, WidgetView, type WidgetPart } from "./widgets-draw";
 import { EXTRAS, extraText, useExtras } from "./taskbar-extras";
 import { IslandView } from "./island-draw";
-import { createContext, Fragment, useContext, type CSSProperties, type ReactNode } from "react";
+import type { Loudness } from "./system-media";
+import type { PcStats } from "./desk-prefs";
+import { createContext, Fragment, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AppWindow as AppsIcon, BatteryMedium, Bell, Bluetooth, ChevronDown, ChevronUp, Clock3, Focus, Globe, Languages, LayoutGrid, Minus, Moon, Pause, Power, Search, SkipBack, SkipForward, SlidersHorizontal, Square, Sun, UserRound, Volume2, VolumeX, Wifi, X } from "lucide-react";
 import { FONT, place, px } from "./frame";
 import { MENU_H, TrafficLights } from "./mac-draw";
@@ -55,23 +57,47 @@ export const TOGGLES_ON: ReadonlySet<Toggle> = new Set<Toggle>(["wifi", "bluetoo
 /** Which switches are on. The full-size view gives its own, so a press shows in the drawing; everywhere else it's TOGGLES_ON. */
 export const TogglesCtx = createContext<ReadonlySet<Toggle>>(TOGGLES_ON);
 /** The parts of Windows a button on the real bar can open (src-tauri/src/taskbar.rs, press_shell). */
-export type ShellKey = "start" | "search" | "tray" | "notifications" | "language";
+export type ShellKey = "start" | "search" | "tray" | "stats" | Toggle;
+export type VolumeStep = "up" | "down" | "mute";
 /** An app that's open on this PC, for the real bar. `icon` is a picture once Windows hands it over. */
 export type BarApp = { id: number; key: string; name: string; front: boolean; icon?: string };
 /** Set for the taskbar as the real screen draws it (src/taskbar-window.tsx, and Apply's picture of it): only true things show.
- *  On the real screen, press opens a part of Windows, apps are the ones really open and focus brings one forward. */
-export const LiveBarCtx = createContext<{ press?: (k: ShellKey) => void; apps?: BarApp[]; focus?: (id: number) => void } | null>(null);
-type LiveBar = { press?: (k: ShellKey) => void } | null;
+ *  On the real screen, press opens a part of Windows, apps are the ones really open and focus brings one forward. The speaker knows
+ *  how loud it is (`loud`) and turn changes it; `stats` are this PC's own readings, for the extras you switched on. */
+export const LiveBarCtx = createContext<{ press?: (k: ShellKey) => void; apps?: BarApp[]; focus?: (id: number) => void; loud?: Loudness | null; turn?: (s: VolumeStep) => void; stats?: PcStats | null } | null>(null);
+type LiveBar = { press?: (k: ShellKey) => void; loud?: Loudness | null; turn?: (s: VolumeStep) => void } | null;
 const button = (label: string, act: () => void) => ({
   role: "button", tabIndex: 0, "aria-label": label, title: label, onClick: act,
   onKeyDown: (e: { key: string; preventDefault(): void }) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(); } },
 });
 const pressable = (live: LiveBar, k: ShellKey, label: string) => (live?.press ? button(label, () => live.press!(k)) : {});
-/** What an icon on the real bar opens: its own part of Windows where it has one, else Quick settings, which holds the rest. */
-const opens = (live: LiveBar, k: Toggle) =>
-  k === "power" ? pressable(live, "start", "Power, in Start") : pressable(live, k === "notifications" || k === "language" ? k : "tray", TOGGLE[k].label);
-/** A switch's icon, the speaker crossed out when the sound is off. */
-const iconOf = (k: Toggle, on: ReadonlySet<Toggle>) => (k === "volume" && !on.has("volume") ? VolumeX : TOGGLE[k].icon);
+/** What an icon on the real bar opens: its own part of Windows, never all of Quick settings (that has its own button). */
+const opens = (live: LiveBar, k: Toggle) => {
+  const at = pressable(live, k, TOGGLE[k].label);
+  if (k !== "volume" || !live?.turn) return at;
+  const turn = live.turn, loud = live.loud;
+  return {
+    ...at, title: `Volume${loud ? (loud.muted ? ": off" : ` ${loud.level}%`) : ""}. Scroll to change it, middle-click to turn the sound off or on.`,
+    onWheel: (e: { deltaY: number }) => { if (e.deltaY) turn(e.deltaY < 0 ? "up" : "down"); },
+    onMouseDown: (e: { button: number; preventDefault(): void }) => { if (e.button === 1) { e.preventDefault(); turn("mute"); } }, // not onAuxClick: a middle press starts scrolling first
+  };
+};
+/** A switch's icon, the speaker crossed out when the sound is off. On the real screen that's the PC's own sound. */
+const iconOf = (k: Toggle, on: ReadonlySet<Toggle>, live?: LiveBar) => (k === "volume" && (live?.loud ? live.loud.muted || live.loud.level === 0 : !on.has("volume")) ? VolumeX : TOGGLE[k].icon);
+/** How loud it is, beside the speaker for a moment after you turn it. */
+function Level({ k }: { k: Toggle }) {
+  const loud = useContext(LiveBarCtx)?.loud, now = loud ? (loud.muted ? "Off" : `${loud.level}%`) : "", was = useRef(now), [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (was.current === now) return;
+    const first = !was.current; // the first reading isn't a change
+    was.current = now;
+    if (first) return;
+    setShown(true);
+    const id = setTimeout(() => setShown(false), 1400);
+    return () => clearTimeout(id);
+  }, [now]);
+  return k === "volume" && shown ? <span data-volume-level style={{ fontVariantNumeric: "tabular-nums" }}>{now}</span> : null;
+}
 
 /** What a taskbar can hold, as the Taskbar page lists them. */
 export const TASKBAR_ITEM: Record<TaskbarItem, { label: string; icon: typeof Wifi }> = {
@@ -168,7 +194,7 @@ function Pills({ t, b, now, open }: { t: Theme; b: TaskbarComponent; now: Date; 
     : k === "search" ? <span key={k} data-item={k} {...pressable(live, "search", "Search")} style={pill()}><Search aria-hidden style={icon(size)} /><span style={bar(px(40), 5, `${text}55`)} /></span>
     : k === "tray" ? <Fragment key={k}>{/* each button is its own pill in the group */}
         <TrayApps b={b} bg={bg} accent={accent} text={text} size={size} open={open} style={pill(tall * 0.32)} />
-        {keys.map((x) => { const I = iconOf(x, ons); return <span key={x} data-toggle={x} {...opens(live, x)} style={pill(tall * 0.32)}><I aria-hidden style={icon(size)} />{x === "language" && <span>{lang()}</span>}</span>; })}
+        {keys.map((x) => { const I = iconOf(x, ons, live); return <span key={x} data-toggle={x} {...opens(live, x)} style={pill(tall * 0.32)}><I aria-hidden style={icon(size)} />{x === "language" && <span>{lang()}</span>}<Level k={x} /></span>; })}
         <span data-item="tray" {...pressable(live, "tray", "Quick settings")} style={{ ...pill(tall * 0.32), background: `${accent}e6`, color: bg }}><SlidersHorizontal aria-hidden style={icon(size)} /></span>
       </Fragment>
     : null;
@@ -201,15 +227,24 @@ function Pills({ t, b, now, open }: { t: Theme; b: TaskbarComponent; now: Date; 
 
 /** Your taskbar extras (taskbar-extras.ts), drawn just before the right-hand items: in one pill of their own, or plain on a bar. */
 function Extras({ color, size, now, style, pills }: { color: string; size: number; now: Date; style: CSSProperties; pills?: boolean }) {
-  const live = !!useContext(LiveBarCtx);
-  // the pills clock already shows the date; the real screen shows only real readouts (taskbar-extras.ts)
-  const on = useExtras((s) => s.on).filter((id) => !(pills && id === "date") && !(live && !EXTRAS.find((x) => x.id === id)!.real));
+  const live = useContext(LiveBarCtx);
+  // the pills clock already shows the date; the real screen shows only real readouts, so nothing until the PC's readings are in
+  const on = useExtras((s) => s.on).filter((id) => !(pills && id === "date"));
   const battery = useBattery(on.includes("battery"));
-  const shown = on.flatMap((id) => { const e = EXTRAS.find((x) => x.id === id)!, say = extraText(id, now, battery); return say ? [{ id, I: e.icon, say: e.real ? say : `e.g. ${say}` }] : []; });
+  const shown = on.flatMap((id) => { const e = EXTRAS.find((x) => x.id === id)!, say = extraText(id, now, battery, live ? live.stats ?? null : undefined); return say ? [{ id, label: e.label, I: e.icon, say: e.real || live ? say : `e.g. ${say}` }] : []; });
+  // a meter beside the processor and memory on the real screen: how full it is shows at a glance, without reading the number
+  const full = (id: string) => (live?.stats ? (id === "cpu" ? live.stats.cpu : id === "memory" ? live.stats.memory : null) : null);
   if (!shown.length) return null;
   return (
     <span data-extras className="flex min-w-0 items-center overflow-hidden" style={{ gap: px(10), color, fontVariantNumeric: "tabular-nums", whiteSpace: "pre", maxWidth: "45%", ...style }}>
-      {shown.map(({ id, I, say }) => <span key={id} data-extra={id} className="flex shrink-0 items-center" style={{ gap: px(4) }}><I aria-hidden style={icon(size)} />{say}</span>)}
+      {shown.map(({ id, label, I, say }) => { const n = full(id); return (
+        <span key={id} data-extra={id} className="flex shrink-0 items-center" style={{ gap: px(4) }}
+          {...(id === "date" ? {} : pressable(live, id === "battery" ? "battery" : "stats", id === "battery" ? `${label}: ${say}` : `${label}: ${say}. Open Task Manager`))}>
+          <I aria-hidden style={icon(size)} />
+          {n !== null && <span aria-hidden style={{ ...bar(px(24), 4, `${color}33`), overflow: "hidden" }}><span style={{ display: "block", width: `${n}%`, height: "100%", borderRadius: 99, background: color }} /></span>}
+          <span style={live && id !== "battery" && id !== "date" ? { minWidth: id === "network" ? "12.5em" : "2.6em" } : undefined}>{say}</span>
+        </span>
+      ); })}
     </span>
   );
 }
@@ -224,7 +259,7 @@ export function Taskbar({ t, b, now, open }: { t: Theme; b: TaskbarComponent; no
     k === "start" ? <span key={k} data-item={k} {...pressable(live, "start", "Start")} className="flex"><LayoutGrid aria-hidden style={icon(size * 0.8, accent)} /></span>
     : k === "search" ? <span key={k} data-item={k} {...pressable(live, "search", "Search")} className="flex items-center" style={{ height: px(h - 16), gap: px(6), padding: `0 ${px(10)}`, borderRadius: 99, background: `${text}14` }}><Search aria-hidden style={icon(h * 0.3)} /><span style={bar(px(48), 5, `${text}55`)} /></span>
     : k === "tray" ? <Fragment key={k}><TrayApps b={b} bg={bg} accent={accent} text={text} size={h * 0.3} open={open} />{/* beside Quick settings, not inside it, so its button doesn't cover them */}
-        <span data-item={k} className="flex items-center" style={{ gap: px(8) }}>{trayIconsOf(t, b).length ? trayIconsOf(t, b).map((x) => { const I = iconOf(x, ons); return <span key={x} data-toggle={x} className="flex" {...opens(live, x)}><I aria-hidden style={icon(h * 0.3)} /></span>; }) : <span className="flex" {...pressable(live, "tray", "Quick settings")}><SlidersHorizontal aria-hidden style={icon(h * 0.3)} /></span>/* none picked: still something that opens Quick settings */}</span></Fragment>
+        <span data-item={k} className="flex items-center" style={{ gap: px(8) }}>{trayIconsOf(t, b).length ? trayIconsOf(t, b).map((x) => { const I = iconOf(x, ons, live); return <span key={x} data-toggle={x} className="flex items-center" style={{ gap: px(5) }} {...opens(live, x)}><I aria-hidden style={icon(h * 0.3)} /><Level k={x} /></span>; }) : <span className="flex" {...pressable(live, "tray", "Quick settings")}><SlidersHorizontal aria-hidden style={icon(h * 0.3)} /></span>/* none picked: still something that opens Quick settings */}</span></Fragment>
     : k === "clock" ? <span key={k} data-item={k} style={{ marginLeft: ks[i - 1] === "tray" ? px(4) : undefined }}>{now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
     : null;
   return (

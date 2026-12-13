@@ -319,7 +319,7 @@ function TaskbarExtras({ t }: { t: Theme }) {
   return (
     <div role="group" aria-labelledby="extras-h" className="mt-4 border-t border-line pt-4">
       <h3 id="extras-h" className="text-[13px] font-semibold text-ink">Add to the taskbar</h3>
-      <p className="mt-1 text-[12px] text-ink-3">Yours on this computer, not part of the theme, so they stay when you switch themes. The date is real, and the battery shows what this computer reports. Network, processor and memory show example numbers, marked "e.g.".</p>
+      <p className="mt-1 text-[12px] text-ink-3">Yours on this computer, not part of the theme, so they stay when you switch themes. On your real taskbar they show this PC's own readings, and a click on one opens Task Manager. In the preview, network, processor and memory are example numbers, marked "e.g.".</p>
       {!partOf(t, "taskbar") && <p data-no-taskbar className="mt-1 text-[12px] text-ink-3">This theme has no taskbar, so they don't show in the preview.</p>}
       {EXTRAS.map((e) => { const name = e.real ? e.label : `${e.label} (example numbers)`; return (
         <Row key={e.id} label={name}>

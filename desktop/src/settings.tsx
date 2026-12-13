@@ -4,7 +4,7 @@ import { Laptop, Moon, RotateCcw, Sun, Undo2 } from "lucide-react";
 import { byId } from "./modules";
 import { Card, Header } from "./pages";
 import { systemCheck, useEffects, usePrefs, type Effects as Fx, type SystemInfo, type ThemeMode } from "./prefs";
-import { Segmented } from "./preview";
+import { Segmented, Switch } from "./preview";
 import { START, useDraft } from "./theme-state";
 import { useLibrary } from "./library";
 import { ShortcutList } from "./shortcuts";
@@ -12,6 +12,8 @@ import { diagnostics } from "./diagnostics";
 import { version } from "../package.json"; // named, so only the version string is bundled
 import { hereOs } from "./computer";
 import { useClicks } from "./click-sounds";
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { useAside } from "./desk-prefs";
 
 /*
  * Settings: appearance, the keyboard shortcuts that really exist, what the app keeps on this computer, and what it's built from.
@@ -81,6 +83,29 @@ function ClickSounds() {
       <Segmented<"on" | "off"> name="Click sounds" value={on ? "on" : "off"} onChange={(v) => set(v === "on")}
         options={[{ v: "on", label: "On" }, { v: "off", label: "Off" }]} />
       <p className="text-[12px] text-ink-3">A soft tap when you press a button, a light tick when you pick something, and a short rise or fall when a switch turns on or off. The app makes them itself and plays them only while you use it.</p>
+    </div>
+  );
+}
+
+/** How the parts you applied behave on the real screen. The app on Windows only: nothing else puts them there. */
+function OnYourDesktop() {
+  const { on, set } = useAside(), [starts, setStarts] = useState<boolean | null>(null), [failed, setFailed] = useState(false);
+  useEffect(() => { invoke<boolean>("starts_with_windows").then(setStarts).catch(() => {}); }, []);
+  const start = (v: boolean) => {
+    setFailed(false);
+    invoke("start_with_windows", { on: v }).then(() => setStarts(v)).catch(() => setFailed(true)); // it moves only once Windows took it
+  };
+  return (
+    <div className="space-y-4 text-[13px]">
+      <div className="flex items-start justify-between gap-4">
+        <div><p className="text-ink">Start with Windows</p><p id="starts-d" className="mt-0.5 text-[12px] text-ink-3">Your taskbar, dock and widgets come back when you sign in. This window stays closed until you open QloudUI.</p></div>
+        <Switch label="Start with Windows" describedBy="starts-d" checked={!!starts} onChange={start} />
+      </div>
+      {failed && <p role="alert" className="text-[12px] text-warn">Windows didn't save that. Try again, or look in Windows' Settings under Apps, Startup.</p>}
+      <div className="flex items-start justify-between gap-4">
+        <div><p className="text-ink">Step aside for full screen</p><p id="aside-d" className="mt-0.5 text-[12px] text-ink-3">They hide while a game, a film or a slide show fills the screen, and come back after.</p></div>
+        <Switch label="Step aside for full screen" describedBy="aside-d" checked={on} onChange={set} />
+      </div>
     </div>
   );
 }
@@ -207,6 +232,7 @@ export function SettingsPage() {
             <Card title="Appearance"><Appearance /></Card>
             <Card title="Effects"><Effects /></Card>
             <Card title="Click sounds"><ClickSounds /></Card>
+            {isTauri() && hereOs() === "windows" && <Card title="On your desktop"><OnYourDesktop /></Card>}
             <Card title="Your data"><YourData /></Card>
             <Card title="About QloudUI"><About /></Card>
           </div>

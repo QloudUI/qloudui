@@ -52,9 +52,11 @@ async function load(user: User | null) {
   if (!user) return useCommunity.setState({ me: null, ready: true });
   if (!isTauri()) backFromGoogle();
   useCommunity.setState({ note: "" }); // a note about a deleted account isn't for whoever signs in next
-  const [p, prem] = await Promise.all([
+  const discord = discordOf(user.identities);
+  const [p, prem, inServer] = await Promise.all([
     client().from("profiles").select("*").eq("id", user.id).maybeSingle(), // * so a server without the newest columns still answers
     client().from("premium").select("until").eq("id", user.id).maybeSingle(),
+    discord ? client().functions.invoke<{ member?: boolean }>("discord-member").catch(() => ({ data: null })) : Promise.resolve({ data: null }),
   ]);
   let row = p.data as Row | null;
   if (!p.error && !row) { // the first sign-in: the server makes a private profile, named after the Google name or the email address
@@ -65,7 +67,7 @@ async function load(user: User | null) {
   const was = useCommunity.getState().me, same = was?.id === user.id; // a failed read keeps what we knew rather than forgetting the name
   useCommunity.setState({ me: {
     ...(p.error ? (same ? was! : { name: null }) : ofRow(row)),
-    id: user.id, email: user.email ?? "", joined: user.created_at, discord: discordOf(user.identities),
+    id: user.id, email: user.email ?? "", joined: user.created_at, discord: discord && { ...discord, member: inServer.data?.member === true },
     premium: prem.error ? same && was!.premium : !!prem.data && new Date(prem.data.until) > new Date(),
   }, ready: true });
   if (made === user.id && copied !== made) { copied = made; void googlePhoto(user.user_metadata?.avatar_url); }
@@ -115,15 +117,17 @@ export async function checkCode(email: string, code: string): Promise<string> {
     return error ? "That code didn't work. It may have expired, so ask for a new one." : "Signed in.";
   } catch { return OFFLINE; }
 }
-/** Google sign-in, on the website only: the desktop app has no address for Google to send people back to yet. */
+/** Google or Discord sign-in, on the website only: the desktop app has no address for them to send people back to yet.
+ * Signing in with Discord also links it: the profile reads Discord from the sign-in's accounts. */
 export const googleReady = () => connected() && !isTauri();
 const AFTER = "qd-after-google";
-export async function signInWithGoogle(): Promise<string> {
-  if (!googleReady()) return "Google sign-in works on qloudui.com for now. Use the email code here.";
+export async function signInWith(provider: "google" | "discord"): Promise<string> {
+  const who = provider === "google" ? "Google" : "Discord";
+  if (!googleReady()) return `${who} sign-in works on qloudui.com for now. Use the email code here.`;
   try {
-    sessionStorage.setItem(AFTER, location.hash); // the page to come back to: Google returns to /app/ and the router lives after the #
-    const { error } = await client().auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } });
-    return error ? "Google sign-in couldn't start. Try again, or use the email code." : "Opening Google...";
+    sessionStorage.setItem(AFTER, location.hash); // the page to come back to: the provider returns to /app/ and the router lives after the #
+    const { error } = await client().auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + location.pathname } });
+    return error ? `${who} sign-in couldn't start. Try again, or use the email code.` : `Opening ${who}...`;
   } catch { return OFFLINE; }
 }
 /** Back from Google, or from linking Discord on the website: return to the page it started on. */

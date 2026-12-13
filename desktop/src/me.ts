@@ -11,6 +11,7 @@ export type Me = { id: string; email: string; name: string | null; premium: bool
 /** public: everyone sees the profile. private: only its card. hidden: only its card, and only with the link, as no list names it. */
 export type Level = "public" | "private" | "hidden";
 export const levelOf = (me: Me): Level => (me.open !== false ? "public" : me.listed === false ? "hidden" : "private");
-export type Discord = { name: string; handle: string; since: string };
+/** member: in the QloudUI Discord server, as Discord says when the profile loads (the discord-member function). Only members show as connected. */
+export type Discord = { name: string; handle: string; since: string; member?: boolean };
 /** note: said once the account section is gone, after deleting the account */
 export const useCommunity = create<{ me: Me | null; ready: boolean; note: string }>(() => ({ me: null, ready: false, note: "" }));

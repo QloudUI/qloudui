@@ -505,7 +505,7 @@ export function ApplyHerePage() {
                 {row(<Search size={16} aria-hidden className="text-ink-2" />, "Launcher", !app ? "Needs the QloudUI app" : launcherWords(t))}
                 {partOf(t, "taskbar") && row(<PanelBottom size={16} aria-hidden className="text-ink-2" />, "Taskbar", !app ? "Needs the QloudUI app" : barWords(partOf(t, "taskbar")!))}
               </ul>
-              <p className="mt-2 text-[12px] text-ink-3">{app ? "These stay on screen while QloudUI is open." : "These need the QloudUI desktop app, which isn't out yet. The button below already sets your wallpaper, light or dark and accent."}</p>
+              <p className="mt-2 text-[12px] text-ink-3">{app ? "These stay on screen when you close this window. QloudUI keeps running next to the clock; quit it there to take them away." : "These need the QloudUI desktop app, which isn't out yet. The button below already sets your wallpaper, light or dark and accent."}</p>
               <button type="button" data-apply-main className="btn btn-primary mt-5 w-full justify-center" disabled={busy} onClick={apply}>
                 <MonitorUp size={16} aria-hidden /> {busy ? "Applying…" : "Apply to my PC"}
               </button>

@@ -25,6 +25,11 @@ pub fn shortcut(key: &str) -> Option<Shortcut> {
     Some(Shortcut::new(Some(m), Code::Space))
 }
 
+/// The launcher waits for its hotkey: it can open at any moment.
+pub fn waiting(app: &AppHandle) -> bool {
+    ["alt+space", "ctrl+space", "ctrl+alt+space", "win+shift+space"].into_iter().filter_map(shortcut).any(|s| app.global_shortcut().is_registered(s))
+}
+
 /// Sets the launcher's hotkey and where its window goes, or takes both away (hotkey None). Called by the main window on Apply.
 #[tauri::command]
 pub async fn set_launcher(app: AppHandle, hot: State<'_, Hot>, hotkey: Option<String>, place: Option<Place>) -> Result<(), String> {

@@ -34,6 +34,45 @@ fn system_check(app: tauri::AppHandle) -> SystemInfo {
     }
 }
 
+fn open_main(app: &tauri::AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.show(); // closed with the theme on the screen, it was only hidden
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+    }
+}
+
+fn quit(app: &tauri::AppHandle) {
+    taskbar::close(app);
+    app.exit(0);
+}
+
+/// Something of the theme is on the screen, or a hotkey away: closing the main window must leave it there.
+fn in_use(app: &tauri::AppHandle) -> bool {
+    [dock::LABEL, "island", "desk", taskbar::LABEL].iter().any(|l| app.get_webview_window(l).is_some_and(|w| w.is_visible().unwrap_or(false))) || launcher::waiting(app)
+}
+
+const TRAY: &str = "qloudui";
+/// The icon by the clock: the way back to the window once it's closed, and the way to quit.
+fn tray(app: &tauri::App) -> tauri::Result<()> {
+    use tauri::menu::{Menu, MenuItem};
+    use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+    let open = MenuItem::with_id(app, "open", "Open QloudUI", true, None::<&str>)?;
+    let end = MenuItem::with_id(app, "quit", "Quit (takes the bar, dock and widgets away)", true, None::<&str>)?;
+    let mut icon = TrayIconBuilder::with_id(TRAY).tooltip("QloudUI").menu(&Menu::with_items(app, &[&open, &end])?).show_menu_on_left_click(false);
+    if let Some(i) = app.default_window_icon() {
+        icon = icon.icon(i.clone());
+    }
+    icon.on_menu_event(|app, e| if e.id() == "quit" { quit(app) } else { open_main(app) })
+        .on_tray_icon_event(|t, e| {
+            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e {
+                open_main(t.app_handle());
+            }
+        })
+        .build(app)?;
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -45,10 +84,7 @@ pub fn run() {
                 }
                 let _ = app.emit("theme-opened", ());
             }
-            if let Some(w) = app.get_webview_window("main") {
-                let _ = w.unminimize();
-                let _ = w.set_focus();
-            }
+            open_main(app);
         }))
         .plugin(tauri_plugin_store::Builder::new().build()) // Settings: theme mode in settings.json
         // the launcher's hotkey, registered on Apply (src/launcher.rs); only the theme's own hotkeys can be registered
@@ -66,11 +102,22 @@ pub fn run() {
         .manage(launcher::Apps(Mutex::new(Vec::new())))
         .manage(helper::Opened(Mutex::new(helper::theme_arg(std::env::args_os()))))
         .invoke_handler(tauri::generate_handler![system_check, helper::opened_theme, helper::opened_theme_bytes, helper::apply_look, helper::apply_lock, helper::has_old_look, helper::restore_look, helper::look_drift, helper::look_fix, helper::look_accept, dock::work_area, dock::show_dock, dock::hide_dock, dock::show_part, dock::hide_part, dock::launch_pin, dock::pin_icon, dock::app_icon, taskbar::show_bar, taskbar::hide_bar, taskbar::press_shell, launcher::set_launcher, launcher::hide_launcher, launcher::find_apps, launcher::start_apps, launcher::taskbar_pins, desk_icons::desktop_state, desk_icons::show_desktop_icons, launcher::open_app, launcher::search_web, keychain::session_get, keychain::session_set, keychain::session_remove, media::media_now, media::media_act, media::volume_now, discord::discord_link, discord::discord_cancel, discord::open_link])
-        // the dock shows while QloudUI runs: closing the main window quits, so the dock never stays behind with no way to close it
+        .setup(|app| {
+            let _ = tray(app); // without its icon the app still works: closing the window quits, as below
+            Ok(())
+        })
+        // the theme's parts are this app's windows, so they need it running: closing the main window hides it while any part is up.
+        // With nothing up, or no icon by the clock to quit from, closing quits.
         .on_window_event(|w, e| {
-            if w.label() == "main" && matches!(e, tauri::WindowEvent::Destroyed) {
-                taskbar::close(w.app_handle());
-                w.app_handle().exit(0);
+            if w.label() == "main" {
+                match e {
+                    tauri::WindowEvent::CloseRequested { api, .. } if w.app_handle().tray_by_id(TRAY).is_some() && in_use(w.app_handle()) => {
+                        api.prevent_close();
+                        let _ = w.hide();
+                    }
+                    tauri::WindowEvent::Destroyed => quit(w.app_handle()),
+                    _ => {}
+                }
             }
             // the launcher goes away when you click anywhere else, as Windows' own search does; done here, it works mid-load too
             if w.label() == launcher::LABEL && matches!(e, tauri::WindowEvent::Focused(false)) {

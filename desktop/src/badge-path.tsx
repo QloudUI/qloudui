@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 import { Link } from "react-router";
 import { Cloud, CloudRain, Crown, Droplet, Gift, Sunrise, Tag, X } from "lucide-react";
 import type { Badge } from "./badges";
+import { useSpin } from "./spin";
 
 /*
  * Badges as the sun's path over one day. The ones you have stand along it in the order you earned them, the sun rests on the newest,
@@ -127,45 +128,15 @@ function Near({ near, own, engraved }: { near: { b: Badge; from: DOMRect; n: num
   );
 }
 
-const STIFF = 90, DAMP = 12; // a spring that swings a little past its side, once
 /** A medal with two sides. Drag it and it follows you, let go and it spins on and settles on a side; a press turns it over. */
 function Coin({ b, engraved, date }: { b: Badge; engraved: string; date: string }) {
-  const disc = useRef<HTMLSpanElement>(null), s = useRef({ a: 0, v: 0, to: 0, raf: 0, dragged: false, trail: [] as { x: number; t: number }[] });
-  const draw = () => { const d = disc.current; if (d) { d.style.transform = `rotateY(${s.current.a}deg)`; d.style.setProperty("--shine", `${50 + s.current.a / 1.8}%`); } };
-  const settle = () => {
-    const c = s.current; cancelAnimationFrame(c.raf);
-    if (still()) { c.a = c.to; c.v = 0; return draw(); }
-    let last = performance.now();
-    const step = (now: number) => {
-      const dt = Math.min(Math.max(now - last, 0), 32) / 1000; last = now;
-      c.v += (-STIFF * (c.a - c.to) - DAMP * c.v) * dt; c.a += c.v * dt;
-      if (Math.abs(c.v) < 4 && Math.abs(c.a - c.to) < 0.2) { c.a = c.to; c.v = 0; return draw(); }
-      draw(); c.raf = requestAnimationFrame(step);
-    };
-    c.raf = requestAnimationFrame(step);
-  };
-  useEffect(() => { const c = s.current; if (!still()) { c.a = -360; draw(); settle(); } return () => cancelAnimationFrame(c.raf); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- one turn as it arrives
-  const down = (e: PointerEvent) => { if (e.button) return; const c = s.current; cancelAnimationFrame(c.raf); c.dragged = false; c.trail = [{ x: e.clientX, t: e.timeStamp }]; };
-  const drag = (e: PointerEvent) => {
-    const c = s.current, was = c.trail[c.trail.length - 1];
-    if (!was) return;
-    if (!c.dragged) { if (Math.abs(e.clientX - c.trail[0].x) < 4) return; c.dragged = true; e.currentTarget.setPointerCapture?.(e.pointerId); }
-    c.a += e.clientX - was.x; // a degree a pixel: its own width is half a turn
-    c.trail = [...c.trail, { x: e.clientX, t: e.timeStamp }].filter((p) => e.timeStamp - p.t < 80); draw();
-  };
-  const up = (e: PointerEvent) => {
-    const c = s.current, a = c.trail[0];
-    if (!a) return;
-    const b = c.trail[c.trail.length - 1]; c.trail = [];
-    if (c.dragged) { // a fling carries on at the speed you let go, to the side it would reach
-      c.v = b.t > a.t && e.timeStamp - b.t < 80 ? Math.max(-1800, Math.min(1800, ((b.x - a.x) / (b.t - a.t)) * 1000)) : 0;
-      c.to = Math.round((c.a + c.v * 0.25) / 180) * 180;
-    }
-    settle(); // also when it was caught mid-spin and let go without moving
-  };
+  const disc = useRef<HTMLSpanElement>(null);
+  const draw = (a: number) => { const d = disc.current; if (d) { d.style.transform = `rotateY(${a}deg)`; d.style.setProperty("--shine", `${50 + a / 1.8}%`); } };
+  const { s, go, hold } = useSpin({ draw, rest: (a) => Math.round(a / 180) * 180 }); // its own width is half a turn
+  useEffect(() => { if (!still()) { s.current.a = -360; draw(-360); go(0); } }, []); // eslint-disable-line react-hooks/exhaustive-deps -- one turn as it arrives
   return (
-    <button type="button" className="coin-hold" aria-label="Turn the medal over" onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up}
-      onClick={(e) => { const c = s.current; if (c.dragged && e.detail) { c.dragged = false; return; } c.to += 180; settle(); }}>
+    <button type="button" className="coin-hold" aria-label="Turn the medal over" {...hold}
+      onClick={(e) => { const c = s.current; if (c.dragged && e.detail) { c.dragged = false; return; } go(c.to + 180); }}>
       <span ref={disc} aria-hidden className="coin" data-tone={b.tone}>
         {[-4, -2, 0, 2, 4].map((z) => <span key={z} className="coin-edge" style={{ transform: `translateZ(${z}px)` }} />)}
         <span className="medal coin-side">{icon(b)}</span>

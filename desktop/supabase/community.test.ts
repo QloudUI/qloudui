@@ -164,7 +164,7 @@ describe("usernames", () => {
     expect(await free("Zoë Müller-Ray")).toBe("zoemullerray");
     expect(await free("Шимул")).toBe("cloud"); // nothing left of it in Latin letters
     expect(await free("x".repeat(60))).toHaveLength(20);
-    for (const ours of ["admin", "QloudUI", "qloudy_agent", "support", "support_qloudui", "Admin_1", "my_crackedui"]) expect(await free(ours)).toBe("cloud");
+    for (const ours of ["admin", "QloudUI", "qloudy_agent", "support", "support_qloudui", "Admin_1", "my_crackedui", "q_loudui", "q1oud_ui", "ql0ud_ui", "cloudui", "supp0rt", "adm1n"]) expect(await free(ours)).toBe("cloud");
     await fails(as(null, "select public.free_username('ada')")); // signed out, no one can go through the list
   });
 

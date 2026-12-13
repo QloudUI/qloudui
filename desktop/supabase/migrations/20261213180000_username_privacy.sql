@@ -9,9 +9,10 @@ alter table public.profiles
   add column show_badges boolean not null default false; -- badges can tell people you have Premium or linked Discord, so it's your choice to show them
 alter table public.profiles alter column open set default false;
 
--- names that could pass for QloudUI itself, also with digits or _ in between
+-- names that could pass for QloudUI itself, also with digits or _ in between (q_loudui) or digits as letters (ql0udui, supp0rt)
 create function public.reserved_username(u text) returns boolean language sql immutable set search_path = '' as $$
-  select u ~ '(qloud|crackedui)' or regexp_replace(u, '[0-9_]', '', 'g') in ('admin', 'administrator', 'anonymous', 'everyone', 'help', 'mod', 'moderator', 'official', 'owner', 'root', 'security', 'staff', 'support', 'system', 'team')
+  select bool_or(n ~ '(qloud|cloudui|crackedui)' or n in ('admin', 'administrator', 'anonymous', 'everyone', 'help', 'mod', 'moderator', 'official', 'owner', 'root', 'security', 'staff', 'support', 'system', 'team'))
+  from (select regexp_replace(t, '[0-9_]', '', 'g') from unnest(array[u, translate(u, '01345', 'oieas'), translate(u, '01345', 'oleas')]) t) s(n)
 $$;
 
 /* The username closest to what was asked for that no one has: the same one back means it's free. It also makes the first one,

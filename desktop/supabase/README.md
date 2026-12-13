@@ -35,7 +35,7 @@ Photos and covers are drawn again in the app before they upload, which drops hid
 In the SQL editor, run `migrations/20261213180000_username_privacy.sql` (after the two files above it), then deploy `export-data` again. Until then the app works as before and doesn't show these settings.
 
 - Profiles made before this stay public and get a username made from their name. New ones are made by the server at the first sign-in, private, with a name and username from the Google name or the start of the email address. People can change both.
-- A username belongs to one person at a time: 3 to 20 letters, digits or `_`. It's free again when its owner changes it or deletes the account. Names that could pass for QloudUI (`admin`, `support_1`, anything with `qloud` or `crackedui` in it) are refused; give one out from the SQL editor, for example `update profiles set username = 'qloudui' where id = '…'`.
+- A username belongs to one person at a time: 3 to 20 letters, digits or `_`. It's free again when its owner changes it or deletes the account. Names that could pass for QloudUI (`admin`, `support_1`, `supp0rt`, anything with `qloud`, `cloudui` or `crackedui` in it) are refused; give one out from the SQL editor, for example `update profiles set username = 'qloudui' where id = '…'`.
 - Someone who signs in with Google starts with a copy of their Google photo in their own folder, so looking at a profile never calls Google.
 - Desktop apps built before this can't show the switch and can count profile numbers wrong, someone who makes a profile in one is private until they open the website or update. Build the app again after running the file.
 

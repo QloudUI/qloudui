@@ -121,9 +121,9 @@ describe("Apply to my PC, applying", () => {
     expect(tauri.calls.filter(([c]) => c === "restore_look")).toHaveLength(1); // Windows' own look was already back
   });
 
-  it("on the website, the picture is the wallpaper and Windows' taskbar only: the rest needs the app", async () => {
+  it("on the website, the picture is the whole theme as the Studio draws it, and says what needs the app", async () => {
     await at("/apply", "Apply to my PC");
-    expect(screen.queryByRole("figure", { name: /^Preview of/ })).toBeNull();
+    expect(screen.getByRole("figure", { name: /^Preview of/ })).toBeTruthy();
     expect(await screen.findByText(/Your screen after Apply/)).toBeTruthy();
   });
 
@@ -309,7 +309,8 @@ describe("Apply to my PC, the dock", () => {
     useDraft.getState().edit((d) => { Object.assign(d, structuredClone(templateById("catppuccin-mocha"))); }); // pills along the top
     await at("/apply", "Apply to my PC");
     const web = screen.getByText(/^Your screen after Apply/).closest("figure")!;
-    expect(web.querySelector('[data-part="dock"]')).toBeNull();
+    expect(web.querySelector('[data-part="dock"]')).toBeTruthy(); // the website draws the whole theme, as the Studio does
+    expect(screen.getByText(/as in the Studio/)).toBeTruthy();
     expect(screen.getAllByText("Needs the QloudUI app")).toHaveLength(5); // the taskbar too, on the website
     cleanup(); tauri.app = true;
     await at("/apply", "Apply to my PC");

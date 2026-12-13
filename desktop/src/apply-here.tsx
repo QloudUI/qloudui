@@ -249,9 +249,10 @@ function AfterApply({ t, urls, lockToo, mac, drawn, screen = USUAL }: { screen?:
   return (
     <figure className="m-0">
       <div className={`relative ${lockUrl ? "pb-6 pr-6" : ""}`}>
-        {drawn ? (
+        {drawn || !mac ? (
           <div className="relative overflow-hidden rounded-[10px] shadow-[var(--edge),0_30px_60px_-30px_rgba(0,0,0,.6)]">
-            <ScreenCtx.Provider value={screen}><LiveBarCtx.Provider value={{}}><Preview t={onScreen(t)} os="windows" below={screen.below} /></LiveBarCtx.Provider></ScreenCtx.Provider>
+            {drawn ? <ScreenCtx.Provider value={screen}><LiveBarCtx.Provider value={{}}><Preview t={onScreen(t)} os="windows" below={screen.below} /></LiveBarCtx.Provider></ScreenCtx.Provider>
+              : <Preview t={t} os="windows" /> /* the website: the whole theme, as the Studio draws it */}
             {missing}
             {screen.below > 0 && <div aria-hidden data-windows-taskbar="" className={`absolute inset-x-0 bottom-0 flex items-center justify-center gap-[0.7%] backdrop-blur-md ${bar}`} style={{ height: `${(screen.below / screen.h) * 100}%` }}>{tiles}</div>}
           </div>
@@ -269,7 +270,7 @@ function AfterApply({ t, urls, lockToo, mac, drawn, screen = USUAL }: { screen?:
           </div>
         )}
       </div>
-      <figcaption className="mt-2 text-[12px] text-ink-3">{mac ? "Your Mac after the steps. The menu bar and Dock are a sketch; your Mac draws its own." : `Your screen after Apply${lockUrl ? ", with the lock screen beside it" : ""}.${drawn && partOf(t, "clock") ? " The clock shows the time now." : ""}${!drawn ? " The taskbar is a sketch; Windows draws its own." : screen.below > 0 ? " The bar at the very bottom is Windows' own taskbar, drawn as a sketch." : ""}`}</figcaption>
+      <figcaption className="mt-2 text-[12px] text-ink-3">{mac ? "Your Mac after the steps. The menu bar and Dock are a sketch; your Mac draws its own." : `Your screen after Apply${lockUrl ? ", with the lock screen beside it" : ""}.${drawn && partOf(t, "clock") ? " The clock shows the time now." : ""}${!drawn ? " The whole theme, as in the Studio: from the website, Apply sets the wallpaper, light or dark, the accent and the lock screen, and the parts marked Needs the QloudUI app come with the app." : screen.below > 0 ? " The bar at the very bottom is Windows' own taskbar, drawn as a sketch." : ""}`}</figcaption>
     </figure>
   );
 }

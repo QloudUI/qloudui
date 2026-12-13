@@ -25,7 +25,8 @@ pub async fn show_bar(app: AppHandle, top: bool, height: f64) -> Result<(), Stri
     let (p, s) = (m.position(), m.size());
     let want = strip([p.x, p.y, p.x + s.width as i32, p.y + s.height as i32], top, height, m.scale_factor());
     let w = match app.get_webview_window(LABEL) {
-        Some(w) => { w.eval("location.reload()").map_err(|e| e.to_string())?; w }
+        // applied again: give the old strip back first, so it can't push the new one away from the edge
+        Some(w) => { release(&w); w.eval("location.reload()").map_err(|e| e.to_string())?; w }
         None => WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App("index.html".into()))
             .title("QloudUI taskbar")
             .transparent(true)
@@ -103,7 +104,10 @@ fn reserve(w: &tauri::WebviewWindow, top: bool, want: [i32; 4]) -> Result<[i32; 
     d.uEdge = if top { ABE_TOP } else { ABE_BOTTOM };
     d.rc.left = want[0]; d.rc.top = want[1]; d.rc.right = want[2]; d.rc.bottom = want[3];
     unsafe { SHAppBarMessage(ABM_QUERYPOS, &mut d) }; // Windows moves the strip clear of other bars, its own taskbar too
-    if top { d.rc.bottom = d.rc.top + h } else { d.rc.top = d.rc.bottom - h }
+    // A top bar stays on the screen's top edge: Windows may still count a strip left behind by a copy of the app that was
+    // closed without giving it back (an update, a crash) and would push the bar down by that much. Left and right keep
+    // Windows' answer, so a Windows taskbar on the side still has its room.
+    if top { d.rc.top = want[1]; d.rc.bottom = want[1] + h } else { d.rc.top = d.rc.bottom - h }
     unsafe { SHAppBarMessage(ABM_SETPOS, &mut d) };
     Ok([d.rc.left, d.rc.top, d.rc.right, d.rc.bottom])
 }

@@ -20,7 +20,7 @@ function fake(log: Log, fail: Partial<Record<"remove" | "delete" | "list", true>
       getUser: async (jwt) => (jwt === "good" ? { data: { user: { id: ME, email: "sam@example.com", created_at: "2026-12-10", identities: [{ provider: "email" }, { provider: "discord", created_at: "2026-12-12", identity_data: { provider_id: "80351110224678912", full_name: "sam" } }] } }, error: null } : { data: { user: null }, error: new Error("bad jwt") }),
       admin: { deleteUser: async (id) => { log.push(`delete account ${id}`); return { error: fail.delete ? new Error("x") : null }; } },
     },
-    from: (table) => ({ select: () => query(table) as never, delete: () => ({ eq: async (c: string, v: string) => { log.push(`take down ${table} where ${c}=${v}`); return { error: null }; } }) }),
+    from: (table) => ({ select: (cols) => { log.push(`columns ${table}: ${cols}`); return query(table) as never; }, delete: () => ({ eq: async (c: string, v: string) => { log.push(`take down ${table} where ${c}=${v}`); return { error: null }; } }) }),
     storage: { from: () => ({
       list: async (folder) => { log.push(`list ${folder}`); return fail.list ? { data: null, error: new Error("x") } : { data: [{ name: "a.crackedui" }, { name: "a.jpg" }], error: null }; },
       remove: async (paths) => { log.push(`remove ${paths.join(" ")}`); return { data: null, error: fail.remove ? new Error("x") : null }; },
@@ -68,6 +68,7 @@ describe("Download my data", () => {
     ] });
     expect(body.rewards).toEqual([{ id: "r1", title: "Early tester" }]);
     expect(body.profile).toEqual({ name: "Sam", created_at: "2026-12-10" });
+    expect(log).toContain("columns profiles: name, created_at, bio, avatar, cover, links"); // everything a person put on their profile
     expect(body.files).toEqual([`${ME}/a.crackedui`, `${ME}/a.jpg`]);
     expect(log.filter((l) => l.startsWith("read"))).toEqual([`read profiles where id=${ME}`, `read themes where owner=${ME}`, `read premium where id=${ME}`, `read rewards where account=${ME}`]);
     expect(log.some((l) => l.startsWith("remove") || l.startsWith("delete"))).toBe(false); // looking changes nothing

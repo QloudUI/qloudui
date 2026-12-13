@@ -1,4 +1,4 @@
-//! Linking Discord from the Profile page (src/community.ts, linkDiscord). Discord's page opens in the default browser, as
+//! Where the Profile page leaves the app: opening someone's link, and linking Discord (src/community.ts, linkDiscord). Discord's page opens in the default browser, as
 //! desktop apps should (RFC 8252: the app never sees the password), and sends the browser back to a listener on this
 //! computer's loopback address. The listener takes that one reply, hands its query (a one-time code) to the page, and closes.
 
@@ -23,7 +23,7 @@ fn page(linked: bool) -> String {
 #[tauri::command]
 pub async fn discord_link(url: String) -> Result<String, String> {
     // only Discord's own sign-in page: the page can't use this to open anything else
-    if !url.starts_with("https://discord.com/") || url.chars().any(|c| c.is_whitespace() || c == '"') {
+    if !url.starts_with("https://discord.com/") || !web(&url) {
         return Err("not Discord's page".into());
     }
     let me = ATTEMPT.fetch_add(1, Ordering::SeqCst) + 1;
@@ -83,6 +83,17 @@ fn has(query: &str, key: &str) -> bool {
     query.split('&').any(|p| p.split_once('=').is_some_and(|(k, v)| k == key && !v.is_empty()))
 }
 
+/// Opens a link from someone's profile in the default browser, never in a window of the app.
+#[tauri::command]
+pub fn open_link(url: String) -> Result<(), String> {
+    if web(&url) { browse(&url) } else { Err("not a web address".into()) }
+}
+
+/// A whole https address and nothing else, so it can't name a file or a program.
+fn web(url: &str) -> bool {
+    url.starts_with("https://") && !url.chars().any(|c| c.is_whitespace() || c.is_control() || c == '"')
+}
+
 #[cfg(windows)]
 fn browse(url: &str) -> Result<(), String> {
     crate::dock::open(url)
@@ -96,7 +107,15 @@ fn browse(url: &str) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{page, query_of};
+    use super::{page, query_of, web};
+
+    #[test]
+    fn opens_web_addresses_and_nothing_else() {
+        assert!(web("https://instagram.com/sam"));
+        for bad in ["http://sam.dev", "file:///C:/x.exe", "C:\\x.exe", "https://sam.dev \"x\"", "https://sam.dev\n", "javascript:alert(1)", ""] {
+            assert!(!web(bad), "{bad}");
+        }
+    }
 
     #[test]
     fn takes_only_the_reply_to_discord() {

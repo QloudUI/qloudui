@@ -200,9 +200,10 @@ function ProfileLink({ wide, close }: { wide: boolean; close?: () => void }) {
         ? `-ml-1.5 flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1.5 ${isActive ? "bg-surface-2" : "hover:bg-surface-2"}`
         : "grid size-11 place-items-center rounded-full"}>
       {({ isActive }) => <>
-        <span aria-hidden className={`grid size-8 shrink-0 place-items-center rounded-full text-[13px] font-semibold
+        <span aria-hidden className={`relative grid size-8 shrink-0 place-items-center rounded-full text-[13px] font-semibold
           ${initial ? "bg-accent-fill text-on-accent" : "glass-mini text-ink-2"} ${isActive ? "outline-2 outline-offset-2 outline-accent" : ""}`}>
           {initial || <UserRound size={16} />}
+          {me?.avatar && <img key={me.avatar} src={me.avatar} alt="" className="absolute inset-0 size-full rounded-full object-cover" onError={(e) => { e.currentTarget.hidden = true; }} />}
         </span>
         {wide && <span className="min-w-0 leading-tight">
           <span className="block truncate text-[13px] font-medium text-ink">{name}</span>{" "/* so the two lines read as two words */}

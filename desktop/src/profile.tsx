@@ -1,21 +1,23 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
-import { isTauri } from "@tauri-apps/api/core";
-import { Cloud, CloudRain, Crown, Droplet, Gift, Palette, PenLine, Sunrise, Tag, UserRound } from "lucide-react";
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { Camera, Cloud, CloudRain, Crown, Droplet, Gift, Globe, ImagePlus, Palette, PenLine, QrCode as QrIcon, Sunrise, Tag, Trash2, UserRound, X } from "lucide-react";
 import { byId } from "./modules";
 import { Empty, Header } from "./pages";
 import { Preview } from "./preview";
 import { useDraft } from "./theme-state";
 import { badgesOf, type Badge } from "./badges";
+import { linksOf, readLink, SITES, type Links, type SiteId } from "./profile-links";
+import { Flip, profileUrl, QrBack } from "./share";
 import {
-  backFromDiscord, cancelDiscord, checkCode, connected, deleteAccount, downloadMyData, fileUrl, googleReady, linkDiscord, listThemes, myRewards, profileOf, sendCode,
-  setName, signInWithGoogle, signOut, unlinkDiscord, useCommunity, type Listed, type Me, type Profile, type Reward,
+  backFromDiscord, BIO_MAX, cancelDiscord, checkCode, connected, deleteAccount, downloadMyData, fileUrl, googleReady, linkDiscord, listThemes, myRewards, profileOf, saveProfile, sendCode,
+  setName, setPicture, signInWithGoogle, signOut, unlinkDiscord, useCommunity, type Listed, type Me, type Profile, type Reward,
 } from "./community";
 import { NotConnected, ThemeGrid } from "./market";
 
 /*
- * A Profile is a patch of sky: tinted with the accent of the theme you're making, with that theme's desktop floating in it.
- * Under it, your badges (worked out from what the server holds, badges.ts), your Discord and your themes.
+ * A Profile is a patch of sky: tinted with the accent of the theme you're making (or your own cover), with that theme's desktop
+ * floating in it. It turns over to a QR code (share.tsx). Under it, your badges (worked out from what the server holds, badges.ts), your Discord and your themes.
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const BRAND = "#2d6bf3";
@@ -26,6 +28,9 @@ const SHORT = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short
 const day = (iso: string, f = SHORT) => { const d = new Date(iso); return Number.isNaN(+d) ? "" : f.format(d); };
 const Said = ({ s }: { s: { text: string; n: number } }) => <p role="status" className={`text-[13px] text-ink [overflow-wrap:anywhere] ${s.text ? "mt-3" : "sr-only"}`}><span key={s.n}>{s.text}</span></p>;
 const useSay = () => { const [s, set] = useState({ text: "", n: 0 }); return [s, (text: string) => set((x) => ({ text, n: x.n + 1 }))] as const; };
+
+type Look = Pick<Profile, "bio" | "avatar" | "cover" | "links">;
+const NO_LOOK: Look = { bio: "", avatar: null, cover: null, links: {} };
 
 /** Someone's themes, by their id. */
 function useThemesOf(id: string | undefined) {
@@ -45,28 +50,72 @@ const ICON: Record<string, ReactNode> = {
   "early-cloud": <Cloud size={26} />, "linked-up": <DiscordMark size={26} />, "silver-lining": <Crown size={26} />,
 };
 
-/** The sky, the desk floating in it, and who this is. */
-function Hero({ name, sky, when, number, desk, chips, children }: { name: string; sky: string; when: string; number: number | null | undefined; desk?: { screen: ReactNode; caption: string }; chips?: ReactNode; children: ReactNode }) {
+type Desk = { screen: ReactNode; caption: string };
+/**
+ * Who this is: their cover (or the sky), the desk floating in it, photo, name, bio and links. The whole card turns over to a QR
+ * code that opens this profile. `edit` swaps in the tools and the form, so you change things where they are.
+ */
+function Hero({ id, name, sky, when, number, look, desk, chips, actions, edit, children }: {
+  id: string | null; name: string; sky: string; when: string; number: number | null | undefined; look: Look; desk?: Desk; chips?: ReactNode; actions?: ReactNode;
+  edit?: { cover: ReactNode; photo: ReactNode }; children: ReactNode;
+}) {
+  const links = linksOf(look.links);
   return (
-    <section aria-labelledby="who-h" className="profile-hero" style={{ "--sky": sky } as CSSProperties}>
-      <div aria-hidden className="profile-sky"><span className="sky-cloud" /><span className="sky-cloud" /><span className="sky-cloud" /></div>
-      {desk && (
-        <figure className="profile-desk hidden @2xl:block">
-          <div className="desk-screen">{desk.screen}</div>
-          <figcaption className="mt-3 truncate text-right text-[12px] text-ink-3">{desk.caption}</figcaption>
-        </figure>
-      )}
-      <div className={`relative px-6 pb-6 ${desk ? "@2xl:pr-[calc(min(34%,300px)+56px)]" : ""}`}>
-        <span aria-hidden className="profile-avatar">{[...name.trim()][0]?.toUpperCase() /* whole even when it's an emoji */}</span>
-        <div className="mt-3">{children}</div>
-        <p className="mt-1 text-[13px] text-ink-2">
-          {when}{number ? <>, profile number <span className="font-semibold text-ink">{number}</span></> : ""}.
-        </p>
-        {chips && <div className="mt-3 flex flex-wrap gap-2">{chips}</div>}
-      </div>
-    </section>
+    <div style={{ "--sky": sky } as CSSProperties}>
+      <Flip className="flip-wide" back={(turn) => <QrBack wide url={profileUrl(id!)} name={name} wall={look.cover && fileUrl(look.cover)} face={look.avatar && fileUrl(look.avatar)} turn={turn} />} front={(turn) => (
+        <section aria-labelledby="who-h" className="profile-hero">
+          <div className="profile-sky" data-cover={!!look.cover || undefined}>
+            {look.cover ? <img key={look.cover} src={fileUrl(look.cover)} alt="" className="block size-full object-cover" /> : <><span className="sky-cloud" /><span className="sky-cloud" /><span className="sky-cloud" /></>}
+            {edit && <div className="sky-tools">{edit.cover}</div>}
+          </div>
+          {desk && (
+            <figure className="profile-desk hidden @2xl:block" data-turns={!!id || undefined} onClick={id ? turn : undefined /* a shortcut for the pointer; the QR code button does the same from the keyboard */}>
+              <div className="desk-screen">{desk.screen}</div>
+              <figcaption className="mt-3 truncate text-right text-[12px] text-ink-3">{desk.caption}</figcaption>
+            </figure>
+          )}
+          <div className={`relative px-6 pb-6 ${desk ? "@2xl:pr-[calc(min(34%,300px)+56px)]" : ""}`}>
+            <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
+              <span aria-hidden className="profile-avatar">
+                {[...name.trim()][0]?.toUpperCase() /* whole even when it's an emoji */}
+                {look.avatar && <img key={look.avatar} src={fileUrl(look.avatar)} alt="" onError={(e) => { e.currentTarget.hidden = true; }} />}
+              </span>
+              {edit ? <div className="flex flex-wrap gap-2">{edit.photo}</div> : (
+                <div className="ml-auto flex flex-wrap gap-2">
+                  {actions}
+                  {id && <button type="button" data-turn="front" className="btn btn-secondary btn-sm" onClick={turn}><QrIcon size={14} aria-hidden /> QR code</button>}
+                </div>
+              )}
+            </div>
+            <div className="mt-3">{children}</div>
+            {!edit && <>
+              {look.bio && <p className="mt-2 max-w-[60ch] text-[14px] leading-relaxed text-ink [overflow-wrap:anywhere]">{look.bio}</p>}
+              <p className="mt-1.5 text-[13px] text-ink-2">
+                {when}{number ? <>, profile number <span className="font-semibold text-ink">{number}</span></> : ""}.
+              </p>
+              {links.length > 0 && (
+                <ul aria-label="Links" className="mt-3 flex flex-wrap gap-2">
+                  {links.map((l) => (
+                    <li key={l.id} className="max-w-full">
+                      <a href={l.href} target="_blank" rel="noopener noreferrer nofollow ugc" onClick={outside} onAuxClick={(e) => { if (e.button === 1) outside(e); }} className="profile-chip profile-link" aria-label={`${l.name}: ${l.text}`} title={l.name}>
+                        {l.mark ? <Mark d={l.mark} /> : <Globe size={14} aria-hidden />} <span className="truncate">{l.text}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {chips && <div className="mt-3 flex flex-wrap gap-2">{chips}</div>}
+            </>}
+          </div>
+        </section>
+      )} />
+    </div>
   );
 }
+
+/** In the app, a link opens in your own browser, not in a window of the app. */
+const outside = (e: MouseEvent<HTMLAnchorElement>) => { if (isTauri()) { e.preventDefault(); void invoke("open_link", { url: e.currentTarget.href }).catch(() => {}); } };
+const Mark = ({ d, size = 14 }: { d: string; size?: number }) => <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden fill="currentColor" className="shrink-0"><path d={d} /></svg>;
 
 const Chip = ({ children, tone }: { children: ReactNode; tone?: "gold" | "discord" }) => (
   <span className="profile-chip" data-tone={tone}>{children}</span>
@@ -135,37 +184,123 @@ function SignIn() {
   );
 }
 
-/** Your name, big, with a pencil to change it. With no name yet, the field is already open. */
-function NameLine({ me, onSaved }: { me: Me; onSaved: () => void }) {
-  const [editing, setEditing] = useState(!me.name), [name, setNameText] = useState(me.name ?? ""), [said, say] = useSay();
-  const pencil = useRef<HTMLButtonElement>(null), opened = useRef(false);
-  // the field and its buttons leave when you're done: put the keyboard back on the pencil
-  useEffect(() => { if (editing) opened.current = true; else if (opened.current) pencil.current?.focus(); }, [editing]);
-  const save = async (e: FormEvent) => {
-    e.preventDefault();
-    const r = await setName(name); say(r);
-    if (r === "Saved.") { setEditing(false); onSaved(); }
-  };
+/** The first thing a new account does: pick a name. The rest of the profile opens up after. */
+function FirstName({ onSaved }: { onSaved: () => void }) {
+  const [name, setNameText] = useState(""), [said, say] = useSay();
+  const save = async (e: FormEvent) => { e.preventDefault(); const r = await setName(name); say(r); if (r === "Saved.") onSaved(); };
+  return (
+    <form onSubmit={save}>
+      <h2 id="who-h" className="sr-only">Your profile</h2>
+      <label className="block text-[12px] text-ink-2" htmlFor="me-name">Pick the name people see on the themes you publish</label>
+      <div className="mt-1 flex max-w-md flex-wrap gap-2">
+        <input id="me-name" type="text" value={name} onChange={(e) => setNameText(e.target.value)} maxLength={40} className={`${field} min-w-0 flex-1`} />
+        <button className="btn btn-primary" disabled={!name.trim()}>Save</button>
+      </div>
+      <Said s={said} />
+    </form>
+  );
+}
+
+/** Pick or take off one picture. It's saved at once, so it has no part in the form's Save. */
+function PictureTools({ kind, has, busy, run }: { kind: "avatar" | "cover"; has: boolean; busy: boolean; run: (f: File | null) => void }) {
+  const file = useRef<HTMLInputElement>(null), what = kind === "avatar" ? "photo" : "cover", Icon = kind === "avatar" ? Camera : ImagePlus;
   return (
     <>
-      {editing ? (
-        <form onSubmit={save}>
-          <h2 id="who-h" className="sr-only">{me.name ?? "Your profile"}</h2>
-          <label className="block text-[12px] text-ink-2" htmlFor="me-name">{me.name ? "Your name on the Marketplace" : "Pick the name people see on the themes you publish"}</label>
-          <div className="mt-1 flex max-w-md flex-wrap gap-2">
-            <input id="me-name" value={name} autoFocus={!!me.name} onChange={(e) => setNameText(e.target.value)} maxLength={40} className={`${field} min-w-0 flex-1`} />
-            <button className="btn btn-primary" disabled={!name.trim() || name.trim() === me.name}>Save</button>
-            {me.name && <button type="button" className="btn btn-secondary" onClick={() => { setEditing(false); setNameText(me.name ?? ""); say(""); }}>Cancel</button>}
-          </div>
-        </form>
-      ) : (
-        <div className="flex items-center gap-1.5">
-          <h2 id="who-h" className="profile-name">{me.name}</h2>
-          <button ref={pencil} type="button" className="btn btn-ghost btn-icon shrink-0" aria-label="Change your name" title="Change your name" onClick={() => setEditing(true)}><PenLine size={16} aria-hidden /></button>
-        </div>
-      )}
-      <Said s={said} />
+      <input ref={file} type="file" hidden accept="image/jpeg,image/png,image/webp" aria-label={`Your ${what}`} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) run(f); }} />
+      <button type="button" className="btn btn-secondary btn-sm" aria-disabled={busy || undefined} onClick={() => { if (!busy) file.current?.click(); }}><Icon size={14} aria-hidden /> {has ? `Change ${what}` : `Add a ${what}`}</button>
+      {has && <button type="button" className="btn btn-secondary btn-sm btn-icon" aria-disabled={busy || undefined} aria-label={`Take off your ${what}`} title={`Take off your ${what}`} onClick={() => { if (!busy) run(null); }}><Trash2 size={14} aria-hidden /></button>}
     </>
+  );
+}
+
+const siteOf = (id: SiteId) => (id === "website" ? { name: "Website", at: "https://", mark: undefined } : SITES.find((s) => s.id === id)!);
+const ALL: SiteId[] = ["website", ...SITES.map((s) => s.id)];
+
+/** Name, bio and links, in one form. Links open one at a time, so eleven empty boxes never greet you. */
+function Editor({ me, look, say, onDone }: { me: Me; look: Look; say: (t: string) => void; onDone: (saved: boolean) => void }) {
+  const [name, setNameText] = useState(me.name ?? ""), [bio, setBio] = useState(look.bio), [links, setLinks] = useState<Links>(look.links), [busy, setBusy] = useState(false);
+  const [bad, setBad] = useState<SiteId | null>(null), [fresh, setFresh] = useState<SiteId | null>(null); // fresh: the box or button that just appeared, so the keyboard follows it
+  const [was] = useState(look); // what the server had when this opened: only what you changed is sent back
+  const open = ALL.filter((id) => links[id] !== undefined), rest = ALL.filter((id) => links[id] === undefined);
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    const keep = Object.fromEntries(Object.entries(was.links).filter(([id]) => !ALL.includes(id as SiteId))) as Links; // a site only a newer version knows stays
+    for (const id of open) {
+      if (!links[id]!.trim()) continue;
+      const v = readLink(id, links[id]!);
+      if (!v) { setBad(id); document.getElementById(`link-${id}`)?.focus(); return say(id === "website" ? "That isn't a website address. It should look like https://example.com." : `That isn't ${siteOf(id).name === "Instagram" ? "an" : "a"} ${siteOf(id).name} name. Type it as it looks after ${siteOf(id).at}`); }
+      keep[id] = v;
+    }
+    const line = bio.trim().replace(/\s+/g, " ").slice(0, BIO_MAX);
+    setBad(null); setBusy(true); const r = await saveProfile(name, { ...(line !== was.bio && { bio: line }), ...(ALL.some((id) => keep[id] !== was.links[id]) && { links: keep }) }); setBusy(false); say(r);
+    if (r === "Saved.") onDone(true);
+  };
+  return (
+    <form onSubmit={save} className="max-w-xl space-y-4">
+      <h2 id="who-h" className="sr-only">{me.name}</h2>
+      <label className="block text-[12px] text-ink-2">Your name on the Marketplace
+        <input type="text" value={name} autoFocus onChange={(e) => setNameText(e.target.value)} maxLength={40} className={`${field} mt-1 block w-full`} />
+      </label>
+      <label className="block text-[12px] text-ink-2"><span className="flex justify-between">Bio <span aria-hidden className="tabular-nums text-ink-3">{bio.length} of {BIO_MAX}</span></span>
+        <textarea value={bio} onChange={(e) => setBio(e.target.value)} maxLength={BIO_MAX} rows={2} placeholder="What you make, or what your desk looks like" className={`${field} mt-1 block w-full resize-y`} />
+      </label>
+      <fieldset className="min-w-0">
+        <legend className="text-[12px] text-ink-2">Where else people can find you</legend>
+        {open.length > 0 && (
+          <ul className="mt-1 space-y-2">
+            {open.map((id) => { const s = siteOf(id); return (
+              <li key={id} className="flex items-center gap-2">
+                <label className={`${field} link-field flex min-w-0 flex-1 items-center gap-2 py-0`} data-bad={bad === id || undefined}>
+                  {s.mark ? <Mark d={s.mark} /> : <Globe size={14} aria-hidden className="shrink-0" />}
+                  <span className="sr-only">{s.name}</span>
+                  {id !== "website" && <span aria-hidden className="-mr-2 shrink-0 text-ink-3">{s.at}</span>}
+                  <input id={`link-${id}`} type="text" autoFocus={fresh === id} value={links[id]} maxLength={200} spellCheck={false} autoCapitalize="none" placeholder={id === "website" ? "https://example.com" : "yourname"} aria-invalid={bad === id || undefined}
+                    onChange={(e) => { setLinks({ ...links, [id]: e.target.value }); if (bad === id) setBad(null); }} className="min-w-0 flex-1 bg-transparent py-1.5 text-[13px] text-ink outline-none" />
+                </label>
+                <button type="button" className="btn btn-ghost btn-icon shrink-0" aria-label={`Take off ${s.name}`} title={`Take off ${s.name}`} onClick={() => { const { [id]: _, ...others } = links; setLinks(others); setFresh(id); }}><X size={16} aria-hidden /></button>
+              </li>
+            ); })}
+          </ul>
+        )}
+        {rest.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {rest.map((id) => { const s = siteOf(id); return (
+              <button key={id} type="button" autoFocus={fresh === id} className="btn btn-secondary btn-icon" aria-label={`Add ${s.name}`} title={`Add ${s.name}`} onClick={() => { setLinks({ ...links, [id]: "" }); setFresh(id); }}>{s.mark ? <Mark d={s.mark} size={15} /> : <Globe size={15} aria-hidden />}</button>
+            ); })}
+          </div>
+        )}
+      </fieldset>
+      <p className="text-[12px] text-ink-3">Anyone can see all of this, like your name. A photo or cover is saved as soon as you pick it.</p>
+      <div className="flex flex-wrap gap-2">
+        <button className="btn btn-primary" disabled={busy || !name.trim()}>{busy ? "Saving…" : "Save"}</button>
+        <button type="button" className="btn btn-secondary" onClick={() => { say(""); onDone(false); }}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+/** Your own card: what others see, plus Edit profile. */
+function MyHero({ me, profile, reload, badges: chips }: { me: Me; profile: Profile | null | undefined | "error"; reload: () => Promise<boolean>; badges: ReactNode }) {
+  const draft = useDraft((s) => s.draft), [editing, setEditing] = useState(false), [busy, setBusy] = useState(false), [said, say] = useSay();
+  const known = profile !== undefined && profile !== "error", look: Look = (known && profile) || NO_LOOK;
+  const pen = useRef<HTMLButtonElement>(null), opened = useRef(false);
+  // the form leaves when you're done: put the keyboard back on the button that opened it
+  useEffect(() => { if (editing) opened.current = true; else if (opened.current) pen.current?.focus(); }, [editing]);
+  // read again first: it may have changed on another computer, and the form would put the old version back
+  const edit = async () => { setBusy(true); say(""); const ok = await reload(); setBusy(false); if (ok) setEditing(true); else say("Your profile couldn't be loaded. Check your connection and try again."); };
+  const picture = (kind: "avatar" | "cover") => async (f: File | null) => { setBusy(true); say(f ? "Uploading…" : ""); say(await setPicture(kind, f)); setBusy(false); void reload(); };
+  const bare = known && !!profile && !look.bio && !look.avatar && !linksOf(look.links).length;
+  return (
+    <Hero id={me.name ? me.id : null} name={me.name ?? me.email} sky={skyOf(draft.designTokens.color.accent)} when={`Joined QloudUI on ${day(me.joined, LONG)}`} number={known ? profile?.number : undefined} look={look}
+      desk={{ screen: <div inert><Preview t={draft} /></div>, caption: `On your desk: ${draft.metadata.name}` }} chips={chips}
+      actions={me.name && <button ref={pen} type="button" className="btn btn-secondary btn-sm" aria-disabled={busy || undefined} onClick={() => { if (!busy) void edit(); }}><PenLine size={14} aria-hidden /> Edit profile</button>}
+      edit={editing ? { cover: <PictureTools kind="cover" has={!!look.cover} busy={busy} run={picture("cover")} />, photo: <PictureTools kind="avatar" has={!!look.avatar} busy={busy} run={picture("avatar")} /> } : undefined}>
+      {!me.name ? <FirstName onSaved={() => void reload()} />
+        : editing ? <Editor me={me} look={look} say={say} onDone={(saved) => { setEditing(false); if (saved) void reload(); }} />
+        : <h2 id="who-h" className="profile-name">{me.name}</h2>}
+      <Said s={said} />
+      {bare && !editing && <p className="mt-1 text-[13px] text-ink-2">Add a photo, a bio and your links, so people know whose desk this is.</p>}
+    </Hero>
   );
 }
 
@@ -231,10 +366,10 @@ function Account() {
         <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => run(downloadMyData)}>Download my data</button>
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => void signOut().then(say)}>Sign out</button>
       </div>
-      <p className="mt-3 text-[12px] text-ink-3">QloudUI's server holds your email, your name, what you've published, your rewards, whether you have premium, and your Discord if you link it. Your themes, pictures and settings stay on this computer.</p>
+      <p className="mt-3 text-[12px] text-ink-3">QloudUI's server holds your email, your profile (name, photo, cover, bio and links), what you've published, your rewards, whether you have premium, and your Discord if you link it. Your themes, pictures and settings stay on this computer.</p>
       <details className="profile-danger mt-4">
         <summary className="cursor-pointer text-[13px] font-medium text-ink-2">Delete my account</summary>
-        <p className="mt-2 text-[12px] text-ink-3">Removes your account, your name, your rewards and every theme you published. People who installed your themes keep their copies. To confirm, type your email.</p>
+        <p className="mt-2 text-[12px] text-ink-3">Removes your account, your profile, your rewards and every theme you published. People who installed your themes keep their copies. To confirm, type your email.</p>
         <div className="mt-2 flex flex-wrap gap-2">
           <input aria-label="Type your email to confirm" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} className={`${field} min-w-0 flex-1`} />
           <button type="button" className="btn btn-secondary" disabled={busy || typed.trim().toLowerCase() !== me.email.toLowerCase()} onClick={() => run(deleteAccount)}>Delete my account</button>
@@ -249,10 +384,10 @@ function Account() {
 const skyOf = (accent: unknown) => (typeof accent === "string" && /^#[0-9a-f]{6}$/i.test(accent) ? accent : BRAND);
 
 function Mine() {
-  const me = useCommunity((s) => s.me)!, draft = useDraft((s) => s.draft), [list, load] = useThemesOf(me.id);
+  const me = useCommunity((s) => s.me)!, [list, load] = useThemesOf(me.id);
   const [profile, setProfile] = useState<Profile | null | undefined | "error">(undefined), [rewards, setRewards] = useState<Reward[] | string | null>(null);
-  const getProfile = useCallback(() => { void profileOf(me.id).then(setProfile, () => setProfile("error")); }, [me.id]);
-  useEffect(getProfile, [getProfile]);
+  const getProfile = useCallback(() => profileOf(me.id).then((p) => { setProfile(p); return true; }, () => { setProfile("error"); return false; }), [me.id]);
+  useEffect(() => { void getProfile(); }, [getProfile]);
   const linked = !!me.discord;
   useEffect(() => { void myRewards().then(setRewards); }, [linked]); // rewards stay after unlinking, so they're read either way
   const themes = Array.isArray(list) ? list : [], lost = profile === "error" || typeof list === "string", known = profile !== undefined && list !== null;
@@ -260,17 +395,13 @@ function Mine() {
   const badges = badgesOf({ joined: me.joined, profile: mine, themes, discord: me.discord, premium: me.premium, rewards: Array.isArray(rewards) ? rewards : [] }, true);
   return (
     <div className="@container space-y-8">
-      <Hero name={me.name ?? me.email} sky={skyOf(draft.designTokens.color.accent)} when={`Joined QloudUI on ${day(me.joined, LONG)}`} number={mine?.number}
-        desk={{ screen: <div inert><Preview t={draft} /></div>, caption: `On your desk: ${draft.metadata.name}` }}
-        chips={(me.premium || me.discord) && <>
-          {me.premium && <Chip tone="gold"><Crown size={13} aria-hidden /> Qloudy Premium</Chip>}
-          {me.discord && <Chip tone="discord"><DiscordMark size={13} /> {me.discord.handle ? `@${me.discord.handle}` : me.discord.name}</Chip>}
-        </>}>
-        <NameLine me={me} onSaved={getProfile} />
-      </Hero>
+      <MyHero me={me} profile={profile} reload={getProfile} badges={(me.premium || me.discord) && <>
+        {me.premium && <Chip tone="gold"><Crown size={13} aria-hidden /> Qloudy Premium</Chip>}
+        {me.discord && <Chip tone="discord"><DiscordMark size={13} /> {me.discord.handle ? `@${me.discord.handle}` : me.discord.name}</Chip>}
+      </>} />
       <div className="grid gap-8 @4xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-10">
-          {lost ? <p role="alert" className="text-[13px] text-ink">Your badges couldn't be loaded. Check your connection. <button type="button" className="text-accent underline" onClick={() => { getProfile(); load(); }}>Try again</button></p>
+          {lost ? <p role="alert" className="text-[13px] text-ink">Your badges couldn't be loaded. Check your connection. <button type="button" className="text-accent underline" onClick={() => { void getProfile(); load(); }}>Try again</button></p>
             : known && <Badges list={badges} own />}
           <section aria-labelledby="mine-h">
             <h2 id="mine-h" className="mb-3 text-[15px] font-semibold text-ink">Your published themes{themes.length ? <span className="ml-2 font-normal text-ink-3">{themes.length}</span> : null}</h2>
@@ -296,7 +427,7 @@ function Someone({ id }: { id: string }) {
   const newest = Array.isArray(list) ? list.find((t) => t.picture) : undefined;
   return (
     <div className="@container space-y-8">
-      <Hero name={p.name} sky={BRAND} when={`On the Marketplace since ${day(p.since, LONG)}`} number={p.number}
+      <Hero id={id} look={p} name={p.name} sky={BRAND} when={`On the Marketplace since ${day(p.since, LONG)}`} number={p.number}
         desk={newest?.picture ? { screen: <img src={fileUrl(newest.picture)} alt="" className="block aspect-video w-full object-cover" />, caption: `Newest theme: ${newest.name}` } : undefined}>
         <h2 id="who-h" className="profile-name">{p.name}</h2>
       </Hero>

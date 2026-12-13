@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import migration from "./migrations/20261210000000_community.sql?raw";
 import discord from "./migrations/20261213000000_discord.sql?raw";
+import details from "./migrations/20261213120000_profile_details.sql?raw";
 
 // The parts of Supabase the migration leans on, cut down to what its rules read: who is signed in, and the storage tables.
 const SUPABASE = `
@@ -37,6 +38,7 @@ beforeAll(async () => {
   await db.exec(SUPABASE);
   await db.exec(migration);
   await db.exec(discord);
+  await db.exec(details);
   await db.exec(`insert into auth.users values ('${A}'), ('${B}');
     insert into public.profiles (id, name) values ('${A}', 'Ada'), ('${B}', 'Bo');
     insert into public.themes (owner, name, file, bytes) values ('${A}', 'Night', '${A}/${T}.crackedui', 100);
@@ -108,6 +110,34 @@ describe("the community tables, with Supabase's rules", () => {
     const up = (n: number) => Array.from({ length: n }, (_, i) => `insert into storage.objects (bucket_id, name) values ('themes', '${B}/f${i}.jpg');`).join("") + "select 1 as ok";
     await expect(as(B, up(40))).resolves.toEqual([{ ok: 1 }]);
     await expect(as(B, up(41))).rejects.toThrow(/row-level security/);
+  });
+});
+
+describe("profile details", () => {
+  const set = (who: string | null, col: string, value: unknown, whose = who) => as(who, `update public.profiles set ${col} = $1 where id = '${whose}' returning ${col}`, [value]);
+
+  it("lets an account fill in only its own, and lets anyone read them", async () => {
+    expect(await set(B, "bio", "Desks and rain.")).toEqual([{ bio: "Desks and rain." }]);
+    expect(await set(B, "bio", "Gotcha", A)).toEqual([]);
+    await fails(set(null, "bio", "Gotcha", A));
+    expect(await as(null, `select bio, avatar, cover, links from public.profiles where id = '${A}'`)).toEqual([{ bio: "", avatar: null, cover: null, links: {} }]);
+    await fails(set(B, "bio", "x".repeat(161)));
+    await fails(set(B, "created_at", "2020-01-01")); // the rest of the row stays out of reach
+  });
+
+  it("takes a photo or cover only from the account's own folder", async () => {
+    for (const col of ["avatar", "cover"]) {
+      expect(await set(B, col, `${B}/${T}.jpg`)).toEqual([{ [col]: `${B}/${T}.jpg` }]);
+      expect(await set(B, col, null)).toEqual([{ [col]: null }]);
+      for (const bad of [`${A}/${T}.jpg`, `${B}/${T}.crackedui`, `${B}/../${A}/${T}.jpg`, "https://evil.example.com/x.jpg"]) await fails(set(B, col, bad));
+    }
+  });
+
+  it("keeps links to names on known sites, and one https website", async () => {
+    const good = { instagram: "sam.desk", youtube: "sam_desk", website: "https://sam.dev/desks?x=1" };
+    expect(await set(B, "links", JSON.stringify(good))).toEqual([{ links: good }]);
+    for (const bad of [{ instagram: "evil.com/login" }, { instagram: "" }, { instagram: 7 }, { bank: "sam" }, { website: "http://sam.dev" }, { website: "javascript:alert(1)" }, { website: "https://sam.dev@evil.com" }, { website: "https://127.0.0.1/" }, { website: 'https://sam.dev/"><b>' }, ["sam"], "sam"])
+      await fails(set(B, "links", JSON.stringify(bad)));
   });
 });
 

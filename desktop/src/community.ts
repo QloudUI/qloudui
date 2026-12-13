@@ -3,6 +3,8 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useCommunity } from "./me";
 import { importBundle, packTheme, zipOf } from "./bundle";
 import { pictureUrl } from "./pictures";
+import { cropped } from "./crop";
+import type { Links } from "./profile-links";
 import type { Theme } from "./schema/theme";
 
 /*
@@ -51,7 +53,7 @@ async function load(user: User | null) {
   if (!isTauri()) backFromGoogle();
   useCommunity.setState({ note: "" }); // a note about a deleted account isn't for whoever signs in next
   const [p, prem] = await Promise.all([
-    client().from("profiles").select("name").eq("id", user.id).maybeSingle(),
+    client().from("profiles").select("*").eq("id", user.id).maybeSingle(), // * so a server without the newest columns still answers
     client().from("premium").select("until").eq("id", user.id).maybeSingle(),
   ]);
   if (mine !== loads) return;
@@ -59,6 +61,7 @@ async function load(user: User | null) {
   useCommunity.setState({ me: {
     id: user.id, email: user.email ?? "", joined: user.created_at, discord: discordOf(user.identities),
     name: p.error ? (same ? was!.name : null) : (p.data?.name ?? null),
+    avatar: p.error ? (same ? was!.avatar : null) : (p.data?.avatar ? fileUrl(p.data.avatar) : null),
     premium: prem.error ? same && was!.premium : !!prem.data && new Date(prem.data.until) > new Date(),
   }, ready: true });
 }
@@ -131,17 +134,66 @@ export async function listThemes(owner?: string): Promise<Listed[] | string> {
     let q = client().from("themes").select(COLUMNS).order("published_at", { ascending: false }).limit(48);
     if (owner) q = q.eq("owner", owner);
     const { data, error } = await q;
-    return error ? "The themes couldn't be loaded. Try again." : (data as unknown as Listed[]);
+    return error ? "The themes couldn't be loaded." : (data as unknown as Listed[]);
   } catch { return OFFLINE; }
 }
-/** A profile's public facts: its name, when it was made, and its number in line (1 is the first profile ever made). null: no such profile. */
-export type Profile = { name: string; since: string; number: number | null };
+/** One theme, for a link or QR code that points at it. null: it was taken down, or never there. */
+export async function themeOf(id: string): Promise<Listed | null | string> {
+  try {
+    const { data, error } = await client().from("themes").select(COLUMNS).eq("id", id).maybeSingle();
+    return error ? "The theme couldn't be loaded." : (data as unknown as Listed | null);
+  } catch { return OFFLINE; }
+}
+/** A profile, as anyone can see it. since: when it was made. number: its place in line (1 is the first profile ever made). null: no such profile. */
+export type Profile = { name: string; since: string; number: number | null; bio: string; avatar: string | null; cover: string | null; links: Links };
 export async function profileOf(id: string): Promise<Profile | null> {
-  const { data, error } = await client().from("profiles").select("name, created_at").eq("id", id).maybeSingle();
+  const { data, error } = await client().from("profiles").select("*").eq("id", id).maybeSingle();
   if (error) throw error;
   if (!data) return null;
   const n = await client().from("profiles").select("id", { count: "exact", head: true }).lte("created_at", data.created_at);
-  return { name: data.name, since: data.created_at, number: n.error ? null : n.count };
+  return { name: data.name, since: data.created_at, number: n.error ? null : n.count, bio: data.bio ?? "", avatar: data.avatar ?? null, cover: data.cover ?? null, links: data.links ?? {} };
+}
+
+export const BIO_MAX = 160;
+/** What went wrong saving a profile's details. PGRST204 and 42703: the server doesn't have those columns yet (supabase/README.md). */
+const unsaved = (error: { code?: string } | null, what: string) =>
+  error && /^(PGRST204|42703)$/.test(error.code ?? "") ? `Saving a ${what} isn't switched on yet on QloudUI's server.` : `Your ${what} couldn't be saved. Try again.`;
+
+/** Your name, then what changed of your bio and links. The name goes first, on its own, so it's saved whatever happens to the rest. */
+export async function saveProfile(name: string, changed: { bio?: string; links?: Links }): Promise<string> {
+  const named = await setName(name), me = useCommunity.getState().me;
+  if (named !== "Saved." || !me || !Object.keys(changed).length) return named;
+  const { data, error } = await client().from("profiles").update(changed).eq("id", me.id).select("id");
+  return error || !data.length ? `Your name is saved. ${unsaved(error, "bio and links")}` : "Saved.";
+}
+
+const SHAPE = { avatar: [400, 400], cover: [1600, 500] } as const;
+/**
+ * Change your photo or cover, or take it off (null). A new one is in place before the old file goes, so a failure never leaves you
+ * with none. Taking one off deletes the file first, so "off" is only said when no one can open it any more.
+ * shortcut: if the connection drops right after the upload, that file stays in your folder until you delete your account; sweep it if people reach 40 files.
+ */
+export async function setPicture(kind: "avatar" | "cover", f: Blob | null): Promise<string> {
+  const me = useCommunity.getState().me, what = kind === "avatar" ? "photo" : "cover";
+  if (!me) return "Sign in first.";
+  const [w, h] = SHAPE[kind], pic = f && (await cropped(f, w, h));
+  if (typeof pic === "string") return pic;
+  const bucket = client().storage.from("themes"), path = pic ? `${me.id}/${crypto.randomUUID()}.jpg` : null;
+  let left = false; // the old file, still there
+  try {
+    const was = await client().from("profiles").select(kind).eq("id", me.id).maybeSingle();
+    if (was.error) return unsaved(was.error, what);
+    const old = (was.data as Record<string, string | null> | null)?.[kind];
+    if (pic && path) {
+      const up = await bucket.upload(path, pic, { contentType: "image/jpeg", upsert: false });
+      if (up.error) return /row-level security/i.test(up.error.message) ? `Your ${what} couldn't be saved. If you have 40 files on QloudUI's server, that's the most: take down a theme first.` : unsaved(null, what);
+    } else if (old && (await bucket.remove([old])).error) return `Your ${what} couldn't be taken off. Try again.`;
+    const { data, error } = await client().from("profiles").update({ [kind]: path }).eq("id", me.id).select("id");
+    if (error || !data.length) { if (path) await bucket.remove([path]).catch(() => {}); return unsaved(error, what); }
+    if (path && old) left = !!(await bucket.remove([old])).error;
+  } catch { return OFFLINE; }
+  if (kind === "avatar") { const now = useCommunity.getState().me; if (now) useCommunity.setState({ me: { ...now, avatar: path && fileUrl(path) } }); }
+  return path ? `Your new ${what} is up.${left ? " The old file couldn't be deleted from QloudUI's server." : ""}` : `Your ${what} is off.`;
 }
 
 /** What the QloudUI Discord gave you (a role, a prize), newest first. Only you can read yours. A string says what went wrong. */

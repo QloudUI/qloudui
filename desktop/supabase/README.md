@@ -24,6 +24,12 @@ In the app, Discord's page opens in the person's own browser and comes back to a
 
 **Giving a reward from Discord:** a bot holding the secret key calls `give_reward(discord_id, title, about)`. It finds whoever linked that Discord account and returns the reward's id, or null when nobody has. Accounts can only read their own rewards; nobody can write them but the secret key.
 
+## Photo, cover, bio and links (Profile page)
+
+In the SQL editor, run `migrations/20261213120000_profile_details.sql`, then deploy `export-data` again. Until then profiles work as before, and saving a bio, a link or a picture says it isn't switched on yet.
+
+Photos and covers are drawn again in the app before they upload, which drops hidden details such as where a photo was taken. They go into the account's own folder in the `themes` bucket.
+
 ## Where the sign-in is kept
 
 In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On the website, the tab's sessionStorage, which empties when the tab closes. Never localStorage.
@@ -34,6 +40,7 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 
 - Anyone, signed in or not, can read profiles and published themes.
 - An account can make and rename only its own profile, and can publish or take down only its own themes.
+- A profile's bio, photo, cover and links are public, and only its owner can change them. Links are names on ten known sites, plus one https website.
 - Files upload only into the account's own folder, with no folders inside it and 40 files at most, and only the owner can remove them. Taking a theme down removes its files before its listing.
 - Each account can publish 10 themes an hour at most.
 - Rewards from the Discord are readable only by their own account, and only the secret key can give one (`give_reward`).

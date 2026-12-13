@@ -35,7 +35,7 @@ export async function handle(req: Request, admin: Admin, job: "delete" | "export
 
   if (job === "export") {
     const [profile, themes, premium, rewards] = await Promise.all([
-      admin.from("profiles").select("name, created_at").eq("id", me.id).maybeSingle(),
+      admin.from("profiles").select("name, created_at, bio, avatar, cover, links").eq("id", me.id).maybeSingle(),
       admin.from("themes").select("id, name, about, file, picture, bytes, published_at").eq("owner", me.id),
       admin.from("premium").select("until").eq("id", me.id).maybeSingle(),
       admin.from("rewards").select("id, title, about, given_at").eq("account", me.id),

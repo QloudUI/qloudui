@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Link } from "react-router";
-import { Image, Store, Upload } from "lucide-react";
+import { Link, useSearchParams } from "react-router";
+import { Image, QrCode, Store, Upload } from "lucide-react";
 import { byId } from "./modules";
 import { Empty, Header } from "./pages";
 import { useDraft } from "./theme-state";
-import { connected, fileUrl, install, listThemes, publish, takeDown, useCommunity, type Listed } from "./community";
+import { Flip, QrBack, themeUrl } from "./share";
+import { connected, fileUrl, install, listThemes, publish, takeDown, themeOf, useCommunity, type Listed } from "./community";
 
 const DAY = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
 
@@ -15,7 +16,7 @@ export const NotConnected = () => (
   </Empty>
 );
 
-/** Published themes as cards: picture, name, who made it, and Install. Your own get Take down. */
+/** Published themes as cards: picture, name, who made it, and Install. Your own get Take down. Pressing the picture turns the card over to its QR code. */
 export function ThemeGrid({ list, empty, onChange }: { list: Listed[] | string | null; empty: ReactNode; onChange: () => void }) {
   const me = useCommunity((s) => s.me), [said, setSaid] = useState({ text: "", n: 0 }), [busy, setBusy] = useState("");
   const act = async (id: string, job: Promise<string>, changes = false) => {
@@ -30,10 +31,12 @@ export function ThemeGrid({ list, empty, onChange }: { list: Listed[] | string |
       {!list.length ? empty : (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-4">
           {list.map((t) => (
-            <li key={t.id} className="overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--edge)]">
-              <div className="grid aspect-[16/10] place-items-center bg-surface-2">
+            <li key={t.id}><Flip className="h-full" back={(turn) => <QrBack url={themeUrl(t.id)} name={t.name} wall={t.picture && fileUrl(t.picture)} turn={turn} />} front={(turn) => (
+            <div className="h-full overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--edge)]">
+              <button type="button" data-turn="front" onClick={turn} aria-label={`Show the QR code for ${t.name}`} title="Turn over for its QR code" className="theme-pic">
                 {t.picture ? <img src={fileUrl(t.picture)} alt="" loading="lazy" className="size-full object-cover" /> : <Image size={20} aria-hidden className="text-ink-3" />}
-              </div>
+                <span aria-hidden className="theme-pic-qr"><QrCode size={15} /></span>
+              </button>
               <div className="p-3">
                 <h3 className="truncate text-[14px] font-semibold text-ink">{t.name}</h3>
                 <p className="truncate text-[12px] text-ink-3">
@@ -52,7 +55,8 @@ export function ThemeGrid({ list, empty, onChange }: { list: Listed[] | string |
                   )}
                 </div>
               </div>
-            </li>
+            </div>
+            )} /></li>
           ))}
         </ul>
       )}
@@ -85,9 +89,23 @@ function PublishBox({ onDone }: { onDone: () => void }) {
   );
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** The theme a QR code or link points at (/market?theme=…), above the rest. `round` goes up when something was published or taken down. */
+function Pointed({ id, round, onChange }: { id: string; round: number; onChange: () => void }) {
+  const [t, setT] = useState<Listed | null | string | undefined>(undefined);
+  useEffect(() => { let here = true; void (UUID.test(id) ? themeOf(id) : Promise.resolve(null)).then((x) => { if (here) setT(x); }); return () => { here = false; }; }, [id, round]);
+  return (
+    <section aria-labelledby="at-h">
+      <h2 id="at-h" className="mb-3 text-[13px] font-semibold text-ink-2">The theme you opened</h2>
+      <ThemeGrid list={t === undefined ? null : typeof t === "string" ? t : t ? [t] : []} onChange={onChange}
+        empty={<Empty icon={Store} title="That theme isn't here any more">Whoever made it may have taken it down. The newest themes are below.</Empty>} />
+    </section>
+  );
+}
+
 export function MarketPage() {
-  const m = byId("market")!, [list, setList] = useState<Listed[] | string | null>(null);
-  const load = useCallback(() => { setList(null); void listThemes().then(setList); }, []);
+  const m = byId("market")!, [q] = useSearchParams(), at = q.get("theme")?.toLowerCase(), [list, setList] = useState<Listed[] | string | null>(null), [round, setRound] = useState(0);
+  const load = useCallback(() => { setList(null); setRound((n) => n + 1); void listThemes().then(setList); }, []);
   useEffect(() => { if (connected()) load(); }, [load]);
   return (
     <>
@@ -95,6 +113,7 @@ export function MarketPage() {
       <div className="max-w-6xl space-y-6 px-8 py-6">
         {!connected() ? <NotConnected /> : (
           <>
+            {at && <Pointed key={at} id={at} round={round} onChange={load} />}
             <PublishBox onDone={load} />
             <section aria-labelledby="market-h">
               <h2 id="market-h" className="mb-3 text-[13px] font-semibold text-ink-2">Newest themes</h2>

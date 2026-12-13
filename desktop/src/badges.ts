@@ -9,7 +9,7 @@ import type { Profile, Reward } from "./community";
 export type Tone = "sky" | "mint" | "rain" | "storm" | "dawn" | "gold" | "discord";
 export type Badge = { id: string; title: string; about: string; tone: Tone; earned: boolean; on?: string; hint?: string; progress?: [number, number]; discord?: true };
 export type Facts = {
-  joined: string; profile: Profile | null; themes: { published_at: string }[];
+  joined: string; profile: Pick<Profile, "name" | "since" | "number"> | null; themes: { published_at: string }[];
   discord?: { since: string } | null; premium?: boolean; rewards?: Reward[];
 };
 

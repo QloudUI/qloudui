@@ -137,6 +137,8 @@ const BUILT_WITH: { name: string; licence: string; href?: string }[] = [
   { name: "Zod", licence: "MIT" },
   { name: "Tailwind CSS", licence: "MIT" },
   { name: "Lucide icons", licence: "ISC" },
+  { name: "Simple Icons, the site marks on profiles", licence: "CC0 1.0" },
+  { name: "uqr, the QR codes", licence: "MIT" },
   { name: "Catppuccin Mocha colours, in the template of that name, by the Catppuccin project", licence: "MIT", href: `${import.meta.env.BASE_URL}licenses/catppuccin-MIT.txt` },
   { name: "Nunito, the Rounded font, by the Nunito Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/nunito-OFL.txt` },
   { name: "Playfair Display, the Display font, by the Playfair Display Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/playfair-display-OFL.txt` },

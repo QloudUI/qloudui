@@ -167,6 +167,75 @@ describe("Discord", () => {
   });
 });
 
+describe("your photo and cover", () => {
+  const OLD = `${ME}/aaaaaaaa-1111-4111-8111-111111111111.jpg`, PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 2, 0, 0, 0, 1, 0]);
+  const drawn: unknown[][] = [];
+  const canDraw = () => { // jsdom can't decode or draw a picture
+    drawn.length = 0;
+    vi.stubGlobal("createImageBitmap", async () => ({ width: 512, height: 256, close() {} }));
+    vi.stubGlobal("OffscreenCanvas", class { constructor(public width: number, public height: number) {} getContext() { return { fillRect() {}, drawImage: (...a: unknown[]) => drawn.push(a.slice(1)) }; } convertToBlob = async () => new Blob(["jpeg"], { type: "image/jpeg" }); });
+  };
+  const server = (c: Call) => (c.url.includes("/rest/v1/profiles") ? json(c.method === "GET" ? [{ avatar: OLD }] : [{ id: ME }]) : undefined);
+  const did = () => calls.filter((c) => c.method !== "GET").map((c) => `${c.method} ${new URL(c.url).pathname.replace(/[0-9a-f-]{36}\.jpg/, "new.jpg")}`);
+
+  it("cuts the middle out of the picture, uploads that to your own folder, then removes the old one", async () => {
+    canDraw(); reply = server;
+    const c = await signedIn();
+    expect(await c.setPicture("avatar", new Blob([PNG]))).toBe("Your new photo is up.");
+    expect(drawn).toEqual([[128, 0, 256, 256, 0, 0, 400, 400]]); // the middle square of a 512 × 256 picture
+    expect(did()).toEqual([`POST /storage/v1/object/themes/${ME}/new.jpg`, "PATCH /rest/v1/profiles", "DELETE /storage/v1/object/themes"]);
+    expect(JSON.stringify(calls.find((x) => x.method === "DELETE")!.body)).toContain(OLD);
+    const sent = calls.find((x) => x.method === "POST")!.body as FormData, file = [...sent.values()].find((v) => v instanceof Blob) as Blob;
+    expect([file.type, file.size]).toEqual(["image/jpeg", 4]); // the redrawn one ("jpeg"), never the file you picked
+    expect(c.useCommunity.getState().me!.avatar).toMatch(new RegExp(`/themes/${ME}/[0-9a-f-]{36}\\.jpg$`));
+  });
+
+  it("takes the new file back when the profile can't be saved, and leaves the old one alone", async () => {
+    canDraw(); reply = (c) => (c.method === "PATCH" ? json({ message: "no" }, 400) : server(c));
+    const c = await signedIn();
+    expect(await c.setPicture("cover", new Blob([PNG]))).toBe("Your cover couldn't be saved. Try again.");
+    const up = new URL(calls.find((x) => x.method === "POST")!.url).pathname.split("/themes/")[1];
+    expect(calls.filter((x) => x.method === "DELETE").map((x) => x.body)).toEqual([{ prefixes: [up] }]);
+  });
+
+  it("says it's off only once the file is gone, and owns up to an old one it couldn't delete", async () => {
+    canDraw(); let stuck = true;
+    reply = (c) => (c.method === "DELETE" && stuck ? json({ message: "no" }, 500) : server(c));
+    const c = await signedIn();
+    expect(await c.setPicture("avatar", null)).toBe("Your photo couldn't be taken off. Try again.");
+    expect(did()).toEqual(["DELETE /storage/v1/object/themes"]); // the profile still shows it, as the file is still there
+    expect(await c.setPicture("avatar", new Blob([PNG]))).toBe("Your new photo is up. The old file couldn't be deleted from QloudUI's server.");
+    stuck = false;
+    expect(await c.setPicture("avatar", null)).toBe("Your photo is off.");
+    expect(c.useCommunity.getState().me!.avatar).toBeNull();
+  });
+
+  it("explains a full folder and a file that can't be read", async () => {
+    canDraw(); reply = (c) => (c.method === "POST" ? json({ statusCode: "403", error: "Unauthorized", message: "new row violates row-level security policy" }, 400) : server(c));
+    const c = await signedIn();
+    expect(await c.setPicture("cover", new Blob([PNG]))).toContain("40 files");
+    const gone = new Blob([PNG]); gone.arrayBuffer = () => Promise.reject(new DOMException("gone", "NotReadableError"));
+    expect(await c.setPicture("cover", gone)).toBe("That picture couldn't be read. It may have moved, or still be online only.");
+  });
+
+  it("uploads nothing that isn't a picture, or while the server isn't ready for pictures", async () => {
+    canDraw(); reply = server;
+    const c = await signedIn();
+    expect(await c.setPicture("avatar", new Blob(["<svg onload=alert(1)>"], { type: "image/png" }))).toBe("That isn't a JPEG, PNG or WebP picture.");
+    reply = (x) => (x.url.includes("/rest/v1/profiles") ? json({ code: "42703", message: "column profiles.avatar does not exist" }, 400) : undefined);
+    expect(await c.setPicture("avatar", new Blob([PNG]))).toBe("Saving a photo isn't switched on yet on QloudUI's server.");
+    expect(did()).toEqual([]);
+  });
+
+  it("still saves a new name when the server isn't ready for bios", async () => {
+    reply = (x) => (x.method === "PATCH" ? ((x.body as object) && "bio" in (x.body as object) ? json({ code: "PGRST204", message: "Could not find the 'bio' column" }, 400) : json([{ id: ME }])) : undefined);
+    const c = await signedIn();
+    expect(await c.saveProfile("Sammy", { bio: "Hi" })).toBe("Your name is saved. Saving a bio and links isn't switched on yet on QloudUI's server.");
+    expect(c.useCommunity.getState().me!.name).toBe("Sammy");
+    expect(await c.saveProfile("Sam", {})).toBe("Saved."); // only the name changed, so the rest isn't asked for
+  });
+});
+
 describe("publishing", () => {
   const theme = () => { const t: Theme = structuredClone(templateById("study-os")); const d = t.components.find((x) => x.type === "dock")!; if (d.type === "dock") d.props.pinned = [{ name: "Paint", path: "C:\\Program Files\\Paint\\paint.exe" }]; return t; };
 

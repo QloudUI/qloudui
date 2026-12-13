@@ -27,8 +27,7 @@ pub async fn show_bar(app: AppHandle, top: bool, height: f64) -> Result<(), Stri
     let (p, s) = (m.position(), m.size());
     let want = strip([p.x, p.y, p.x + s.width as i32, p.y + s.height as i32], top, height, m.scale_factor());
     let w = match app.get_webview_window(LABEL) {
-        // applied again: give the old strip back first, so it can't push the new one away from the edge
-        Some(w) => { release(&w); w.eval("location.reload()").map_err(|e| e.to_string())?; w }
+        Some(w) => { w.eval("location.reload()").map_err(|e| e.to_string())?; w }
         None => WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App("index.html".into()))
             .title("QloudUI taskbar")
             .transparent(true)

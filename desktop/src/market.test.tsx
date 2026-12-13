@@ -101,10 +101,19 @@ describe("Marketplace and Profile", () => {
   it("with Discord linked, shows who it is, earns Linked up, and offers Unlink", async () => {
     await session([{ provider: "discord", created_at: "2026-12-12T10:00:00Z", identity_data: { full_name: "sam.d", custom_claims: { global_name: "Sam D" } } }]);
     await at("/profile", "Profile");
-    expect((await screen.findAllByText("@sam.d", { exact: false })).length).toBe(2); // by your name, and on the Discord card
+    expect((await screen.findAllByText("@sam.d", { exact: false })).length).toBe(1); // on the Discord card; not by your name until you're in the server
+    expect(screen.getByText(/Join the QloudUI Discord server to show as connected/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Unlink Discord" })).toBeTruthy();
     const linked = [...(await screen.findByRole("heading", { name: "Badges" })).closest("section")!.querySelectorAll("li")].find((li) => li.textContent!.startsWith("Linked up"))!;
     expect(linked.textContent).toMatch(/2026/);
+  });
+
+  it("shows Discord as connected by your name only when the discord-member function says you're in the QloudUI server", async () => {
+    vi.stubGlobal("fetch", srv(async (u: RequestInfo | URL) => (String(u).includes("/functions/v1/discord-member") ? json({ member: true }) : json([]))));
+    await session([{ provider: "discord", created_at: "2026-12-12T10:00:00Z", identity_data: { full_name: "sam.d", custom_claims: { global_name: "Sam D" } } }]);
+    await at("/profile", "Profile");
+    expect((await screen.findAllByText("@sam.d", { exact: false })).length).toBe(2); // by your name, and on the Discord card
+    expect(screen.queryByText(/Join the QloudUI Discord server/)).toBeNull();
   });
 
   it("keeps Discord's rewards on the shelf when Discord isn't linked any more", async () => {

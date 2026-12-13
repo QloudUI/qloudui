@@ -13,7 +13,7 @@ import { linksOf, readLink, SITES, type Links, type SiteId } from "./profile-lin
 import { Flip, profileUrl, QrBack } from "./share";
 import {
   backFromDiscord, BIO_MAX, cancelDiscord, checkCode, connected, deleteAccount, downloadMyData, fileUrl, googleReady, linkDiscord, listThemes, myRewards, nearestUsername, profileOf, saveProfile, sendCode,
-  setName, setPicture, setPrivacy, signInWithGoogle, signOut, unlinkDiscord, useCommunity, USERNAME, type Listed, type Me, type Profile, type Reward,
+  setName, setPicture, setPrivacy, signInWith, signOut, unlinkDiscord, useCommunity, USERNAME, type Listed, type Me, type Profile, type Reward,
 } from "./community";
 import { NotConnected, ThemeGrid } from "./market";
 import { Face, FollowButton, FollowSaid, PeopleSky, usePeople } from "./people";
@@ -129,11 +129,16 @@ function SignIn() {
     <section aria-labelledby="in-h" className={`${box} max-w-md`}>
       {note && <p role="status" className="mb-3 text-[13px] text-ink">{note}</p>}
       <h2 id="in-h" className="text-[14px] font-semibold text-ink">Sign in or make an account</h2>
-      <p className="mt-1 text-[12px] text-ink-3">{googleReady() ? "Use your Google account, or get a 6-digit code by email." : "We email you a 6-digit code, so there's no password."} Your email is only for signing in, and nobody else sees it. Your first username is made from {googleReady() ? "your Google name or " : ""}the part before the @; you can change it.</p>
+      <p className="mt-1 text-[12px] text-ink-3">{googleReady() ? "Use your Google or Discord account, or get a 6-digit code by email." : "We email you a 6-digit code, so there's no password."} Your email is only for signing in, and nobody else sees it. Your first username is made from {googleReady() ? "your Google or Discord name or " : ""}the part before the @; you can change it.</p>
       {googleReady() && !sent && (
-        <button type="button" className="btn btn-secondary mt-3 w-full justify-center" disabled={busy} onClick={async () => { setBusy(true); const r = await signInWithGoogle(); say(r); if (!r.startsWith("Opening")) setBusy(false); }}>
+        <button type="button" className="btn btn-secondary mt-3 w-full justify-center" disabled={busy} onClick={async () => { setBusy(true); const r = await signInWith("google"); say(r); if (!r.startsWith("Opening")) setBusy(false); }}>
           <svg aria-hidden="true" viewBox="0 0 48 48" className="size-4"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
           Continue with Google
+        </button>
+      )}
+      {googleReady() && !sent && (
+        <button type="button" className="btn btn-discord mt-2 w-full justify-center" disabled={busy} onClick={async () => { setBusy(true); const r = await signInWith("discord"); say(r); if (!r.startsWith("Opening")) setBusy(false); }}>
+          <DiscordMark size={16} /> Continue with Discord
         </button>
       )}
       {googleReady() && !sent && <p className="mt-3 text-center text-[12px] text-ink-3">or</p>}
@@ -364,6 +369,7 @@ function DiscordCard({ rewards }: { rewards: Reward[] | string | null }) {
               : n ? `${n === 1 ? "One reward" : `${n} rewards`} from the QloudUI Discord ${n === 1 ? "is" : "are"} with your badges.`
               : "No rewards yet. Roles and prizes the QloudUI Discord gives you show up with your badges."}
           </p>
+          {!d.member && <p className="mt-2 text-[13px] text-ink-2">Join the QloudUI Discord server to show as connected on your profile.</p>}
           <button type="button" className="btn btn-secondary btn-sm mt-4" disabled={busy} onClick={unlink}>Unlink Discord</button>
         </>
       ) : waiting ? (
@@ -424,9 +430,9 @@ function Mine() {
   const badges = badgesOf({ joined: me.joined, profile: mine, themes, discord: me.discord, premium: me.premium, rewards: Array.isArray(rewards) ? rewards : [] }, true);
   return (
     <div className="@container space-y-8">
-      <MyHero me={me} profile={profile} reload={getProfile} facts={[["Joined", day(me.joined)], !!mine?.number && ["Profile number", mine.number], Array.isArray(list) && ["Themes", list.length], known && !lost && ["Badges", `${badges.filter((b) => b.earned).length} of ${badges.length}`]]} badges={(me.premium || me.discord) && <>
+      <MyHero me={me} profile={profile} reload={getProfile} facts={[["Joined", day(me.joined)], !!mine?.number && ["Profile number", mine.number], Array.isArray(list) && ["Themes", list.length], known && !lost && ["Badges", `${badges.filter((b) => b.earned).length} of ${badges.length}`]]} badges={(me.premium || me.discord?.member) && <>
         {me.premium && <Chip tone="gold"><Crown size={13} aria-hidden /> Qloudy Premium</Chip>}
-        {me.discord && <Chip tone="discord"><DiscordMark size={13} /> {me.discord.handle ? `@${me.discord.handle}` : me.discord.name}</Chip>}
+        {me.discord?.member && <Chip tone="discord"><DiscordMark size={13} /> {me.discord.handle ? `@${me.discord.handle}` : me.discord.name}</Chip>}
       </>} />
       {known && <PeopleSky state={people} name={me.name ?? ""} onPrivacy={toWhoSees} />}
       {lost ? <p role="alert" className="text-[13px] text-ink">Your badges couldn't be loaded. Check your connection. <button type="button" className="text-accent underline" onClick={() => { void getProfile(); load(); }}>Try again</button></p>

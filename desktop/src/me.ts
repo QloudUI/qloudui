@@ -6,6 +6,7 @@ import { create } from "zustand";
  * username: unique, one person each; null until the server has them (supabase/README.md). open: whether others see more than the basics.
  */
 export type Me = { id: string; email: string; name: string | null; premium: boolean; joined: string; discord: Discord | null; avatar?: string | null; username?: string | null; open?: boolean; showBadges?: boolean };
-export type Discord = { name: string; handle: string; since: string };
+/** member: in the QloudUI Discord server, as Discord says when the profile loads (the discord-member function). Only members show as connected. */
+export type Discord = { name: string; handle: string; since: string; member?: boolean };
 /** note: said once the account section is gone, after deleting the account */
 export const useCommunity = create<{ me: Me | null; ready: boolean; note: string }>(() => ({ me: null, ready: false, note: "" }));

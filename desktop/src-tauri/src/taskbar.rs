@@ -47,7 +47,17 @@ pub async fn show_bar(app: AppHandle, top: bool, height: f64) -> Result<(), Stri
     let up = w.set_position(PhysicalPosition::new(got[0], got[1]))
         .and_then(|_| w.set_size(PhysicalSize::new((got[2] - got[0]).max(1) as u32, (got[3] - got[1]).max(1) as u32)))
         .and_then(|_| w.show());
-    if up.is_ok() { windows_bar(true) } // the theme's bar takes over: Windows' own one hides itself until pointed at
+    if up.is_ok() {
+        windows_bar(true); // the theme's bar takes over: Windows' own one hides itself until pointed at
+        // Windows moves the work area a moment after the strip is reserved, and pushes every window out of it, this bar too
+        // (measured on a 1920x1080 screen at 150%: about 270 ms, the bar then sat one bar height too low). Put it back after.
+        // ponytail: fixed delays; listen for ABN_POSCHANGED from the app bar if a slow PC ever needs longer than 2 s
+        let (w, at) = (w.clone(), PhysicalPosition::new(got[0], got[1]));
+        std::thread::spawn(move || for ms in [400u64, 1000, 2000] {
+            std::thread::sleep(std::time::Duration::from_millis(ms));
+            let _ = w.set_position(at);
+        });
+    }
     up.map_err(|e| {
         release(&w); // no bar, so no empty strip either
         let _ = w.hide();

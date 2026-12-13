@@ -317,7 +317,7 @@ function islandWords(t: Theme) {
 function barWords(b: TaskbarComponent) {
   const has = liveBar(b).props.items!, say = [has.includes("start") && "Start", has.includes("clock") && "the time", has.includes("tray") && "Quick settings"].filter(Boolean) as string[];
   const list = say.length > 1 ? `${say.slice(0, -1).join(", ")} and ${say[say.length - 1]}` : say[0];
-  return list ? `Along the ${b.props.position}, with ${list}. Windows keeps its own too` : "Nothing on it works on a real screen yet, so it stays in previews";
+  return list ? `Along the ${b.props.position}, with ${list}. Windows' own taskbar hides itself while it's up` : "Nothing on it works on a real screen yet, so it stays in previews";
 }
 function launcherWords(t: Theme) {
   const l = t.components.find((c) => c.type === "launcher");

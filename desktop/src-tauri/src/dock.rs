@@ -130,13 +130,14 @@ pub(crate) fn put(app: &AppHandle, hot: &State<Hot>, label: &str, place: Place, 
         w.eval("location.reload()").map_err(|e| e.to_string())?;
         return w.show().map_err(|e| e.to_string());
     }
-    let w = WebviewWindowBuilder::new(app, label, WebviewUrl::App("index.html".into()))
+    let b = WebviewWindowBuilder::new(app, label, WebviewUrl::App("index.html".into()))
         .title(format!("QloudUI {label}"))
         .transparent(true)
         .decorations(false)
-        .shadow(false)
-        .always_on_top(on_top)
-        .always_on_bottom(!on_top)
+        .shadow(false);
+    // only the flag it needs: in tao, always_on_bottom (even set to false) turns always_on_top off again
+    let b = if on_top { b.always_on_top(true) } else { b.always_on_bottom(true) };
+    let w = b
         .skip_taskbar(true)
         .resizable(false)
         .focused(false)

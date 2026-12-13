@@ -320,7 +320,7 @@ describe("Apply to my PC, the dock", () => {
     const bar = app.querySelector('[data-part="taskbar"]')!;
     expect([...bar.querySelectorAll("[data-item]")].map((e) => e.getAttribute("data-item"))).toEqual(["clock", "start", "tray"]); // no made-up apps
     expect(bar.querySelector("[data-toggle], [data-tray-app]")).toBeNull(); // no tray icons that don't show the real state
-    expect(screen.getByText("Along the top, with Start, the time and Quick settings. Windows keeps its own too")).toBeTruthy();
+    expect(screen.getByText("Along the top, with Start, the time and Quick settings. Windows' own taskbar hides itself while it's up")).toBeTruthy();
   });
 
   it("the dock brings the apps pinned to Windows' taskbar, after the theme's own and without doubles", async () => {

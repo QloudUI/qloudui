@@ -128,15 +128,18 @@ pub(crate) fn put(app: &AppHandle, hot: &State<Hot>, label: &str, place: Place, 
         w.set_size(size).map_err(|e| e.to_string())?;
         w.set_position(at).map_err(|e| e.to_string())?;
         w.eval("location.reload()").map_err(|e| e.to_string())?;
-        return w.show().map_err(|e| e.to_string());
+        w.show().map_err(|e| e.to_string())?;
+        if !on_top { to_bottom(&w) }
+        return Ok(());
     }
-    let w = WebviewWindowBuilder::new(app, label, WebviewUrl::App("index.html".into()))
+    let b = WebviewWindowBuilder::new(app, label, WebviewUrl::App("index.html".into()))
         .title(format!("QloudUI {label}"))
         .transparent(true)
         .decorations(false)
-        .shadow(false)
-        .always_on_top(on_top)
-        .always_on_bottom(!on_top)
+        .shadow(false);
+    // only the flag it needs: in tao, always_on_bottom (even set to false) turns always_on_top off again
+    let b = if on_top { b.always_on_top(true) } else { b.always_on_bottom(true) };
+    let w = b
         .skip_taskbar(true)
         .resizable(false)
         .focused(false)
@@ -148,7 +151,32 @@ pub(crate) fn put(app: &AppHandle, hot: &State<Hot>, label: &str, place: Place, 
     // until the watcher's first look, clicks go through wherever the part takes no pointer (the desk: everywhere)
     w.set_ignore_cursor_events(inside.is_none()).map_err(|e| e.to_string())?;
     watch(app.clone(), label.to_string(), inside.is_some()); // after build: the window must exist for the watcher to find it
+    if !on_top { to_bottom(&w) }
     Ok(())
+}
+
+/// A desk part (the clock, widgets) goes under every window. The always-on-bottom flag alone can lose to the app's own window
+/// showing at the same moment at start (seen once in two starts on a test PC), and setting the flag again does nothing in tao
+/// when it hasn't changed, so the window is sent to the bottom now and again once start-up has settled.
+// ponytail: fixed delays; hook the main window's focus event if a slow PC still shows the clock over the app
+fn to_bottom(w: &tauri::WebviewWindow) {
+    #[cfg(windows)]
+    {
+        let Ok(hwnd) = w.hwnd() else { return };
+        let hwnd = hwnd.0 as isize;
+        let down = move || {
+            use windows_sys::Win32::UI::WindowsAndMessaging::{SetWindowPos, HWND_BOTTOM, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE};
+            // SAFETY: the handle is this app's own window; a stale one makes the call fail, nothing more
+            unsafe { SetWindowPos(hwnd as _, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE) };
+        };
+        down();
+        std::thread::spawn(move || for ms in [500u64, 1500] {
+            std::thread::sleep(std::time::Duration::from_millis(ms));
+            down();
+        });
+    }
+    #[cfg(not(windows))]
+    let _ = w;
 }
 
 fn take(app: &AppHandle, hot: &State<Hot>, label: &str) -> Result<(), String> {

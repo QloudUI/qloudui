@@ -8,6 +8,8 @@ use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, Webv
 
 pub const LABEL: &str = "taskbar";
 static REGISTERED: AtomicBool = AtomicBool::new(false);
+/// Windows' own taskbar setting (auto-hide or not) from before the theme's bar went up, so it can be put back exactly.
+static WIN_BAR: std::sync::Mutex<Option<u32>> = std::sync::Mutex::new(None);
 
 /// The bar's strip of the main screen in physical px: `[left, top, right, bottom]`, `height` logical px tall at the top or bottom.
 pub fn strip(screen: [i32; 4], top: bool, height: f64, scale: f64) -> [i32; 4] {
@@ -44,6 +46,17 @@ pub async fn show_bar(app: AppHandle, top: bool, height: f64) -> Result<(), Stri
     let up = w.set_position(PhysicalPosition::new(got[0], got[1]))
         .and_then(|_| w.set_size(PhysicalSize::new((got[2] - got[0]).max(1) as u32, (got[3] - got[1]).max(1) as u32)))
         .and_then(|_| w.show());
+    if up.is_ok() {
+        windows_bar(true); // the theme's bar takes over: Windows' own one hides itself until pointed at
+        // Windows moves the work area a moment after the strip is reserved, and pushes every window out of it, this bar too
+        // (measured on a 1920x1080 screen at 150%: about 270 ms, the bar then sat one bar height too low). Put it back after.
+        // ponytail: fixed delays; listen for ABN_POSCHANGED from the app bar if a slow PC ever needs longer than 2 s
+        let (w, at) = (w.clone(), PhysicalPosition::new(got[0], got[1]));
+        std::thread::spawn(move || for ms in [400u64, 1000, 2000] {
+            std::thread::sleep(std::time::Duration::from_millis(ms));
+            let _ = w.set_position(at);
+        });
+    }
     up.map_err(|e| {
         release(&w); // no bar, so no empty strip either
         let _ = w.hide();
@@ -56,11 +69,13 @@ pub fn close(app: &AppHandle) {
     if let Some(w) = app.get_webview_window(LABEL) {
         release(&w);
     }
+    windows_bar(false);
 }
 
 /// Takes the bar away, for "Put my old look back" or a theme with no taskbar, and gives Windows its space back.
 #[tauri::command]
 pub fn hide_bar(app: AppHandle) -> Result<(), String> {
+    windows_bar(false);
     let Some(w) = app.get_webview_window(LABEL) else { return Ok(()) };
     release(&w);
     w.hide().map_err(|e| e.to_string())
@@ -103,10 +118,38 @@ fn reserve(w: &tauri::WebviewWindow, top: bool, want: [i32; 4]) -> Result<[i32; 
     d.uEdge = if top { ABE_TOP } else { ABE_BOTTOM };
     d.rc.left = want[0]; d.rc.top = want[1]; d.rc.right = want[2]; d.rc.bottom = want[3];
     unsafe { SHAppBarMessage(ABM_QUERYPOS, &mut d) }; // Windows moves the strip clear of other bars, its own taskbar too
-    if top { d.rc.bottom = d.rc.top + h } else { d.rc.top = d.rc.bottom - h }
+    // A top bar stays on the screen's top edge: Windows may still count a strip left behind by a copy of the app that was
+    // closed without giving it back (an update, a crash) and would push the bar down by that much. Left and right keep
+    // Windows' answer, so a Windows taskbar on the side still has its room.
+    if top { d.rc.top = want[1]; d.rc.bottom = want[1] + h } else { d.rc.top = d.rc.bottom - h }
     unsafe { SHAppBarMessage(ABM_SETPOS, &mut d) };
     Ok([d.rc.left, d.rc.top, d.rc.right, d.rc.bottom])
 }
+
+/// Windows' own taskbar: `true` sets it to hide itself (the auto-hide switch in Windows' settings) and remembers how it was,
+/// `false` puts back what it was. Nothing to put back, nothing happens, so a person's own auto-hide is never undone.
+// ponytail: the old setting lives in memory only; if the app is killed, Windows' taskbar stays on auto-hide until switched back
+#[cfg(windows)]
+fn windows_bar(hide: bool) {
+    use windows_sys::Win32::UI::Shell::{SHAppBarMessage, ABM_GETSTATE, ABM_SETSTATE, ABS_AUTOHIDE, APPBARDATA};
+    use windows_sys::Win32::UI::WindowsAndMessaging::FindWindowW;
+    let Ok(mut old) = WIN_BAR.lock() else { return };
+    let class: Vec<u16> = "Shell_TrayWnd\0".encode_utf16().collect();
+    // SAFETY: APPBARDATA is plain data; the class name is a valid null-terminated UTF-16 string
+    let mut d: APPBARDATA = unsafe { std::mem::zeroed() };
+    d.cbSize = std::mem::size_of_val(&d) as u32;
+    d.hWnd = unsafe { FindWindowW(class.as_ptr(), std::ptr::null()) };
+    if hide {
+        let was = old.get_or_insert_with(|| unsafe { SHAppBarMessage(ABM_GETSTATE, &mut d) } as u32);
+        d.lParam = (*was | ABS_AUTOHIDE) as _;
+    } else {
+        let Some(was) = old.take() else { return };
+        d.lParam = was as _;
+    }
+    unsafe { SHAppBarMessage(ABM_SETSTATE, &mut d) };
+}
+#[cfg(not(windows))]
+fn windows_bar(_: bool) {}
 
 #[cfg(windows)]
 fn release(w: &tauri::WebviewWindow) {

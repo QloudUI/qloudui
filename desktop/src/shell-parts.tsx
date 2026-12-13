@@ -333,7 +333,7 @@ const TaskbarSettings = (p: { t: Theme; edit: Edit }) => <><TaskbarInspector {..
 
 export const TaskbarPage = () => (
   <PartPage id="taskbar" title="Taskbar" Inspector={TaskbarSettings} about="A taskbar the app draws itself: its edge, height, icons and colours."
-    notes={["The Windows taskbar stays as it is. To make room, turn on Automatically hide the taskbar in Windows Settings, under Personalization.",
+    notes={["With the desktop app, the Windows taskbar hides itself while yours is up, and comes back when you point at the bottom edge or put your old look back.",
       (isTauri() ? "On your desktop the bar shows Start, the time and Quick settings, and stays in view. Running apps, search and tray icons are in the preview only for now." : "With the desktop app the bar goes on your desktop too, with Start, the time and Quick settings.")]}
     onMac={{ notes: ["On a Mac, this is QloudUI's own bar, under Apple's menu bar. The Start button and the bottom edge are for Windows, so the preview leaves them out."] }} />
 );

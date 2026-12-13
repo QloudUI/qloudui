@@ -24,7 +24,7 @@ export const HOW: Record<string, string> = {
   ai: "Chat with the cloud to change your theme or find a page, in short phrases like \"dock on the left\" or \"make it pink\". Out of the box it runs on this computer and needs no account. Making new wallpapers, icons and themes with AI will come with Qloudy Premium.",
   desktop: "Turn on the icon grid, then pick the corner it starts from, the icon size and spacing, the label colour and a tint over the wallpaper.",
   shortcuts: "Add a shortcut with a name and where it goes: an app, a folder, a web page or a page of QloudUI. Give it an icon and a Ctrl+Alt+Shift hotkey if you want. For now they show in the preview, and opening them " + LATER + ". App, folder and web page shortcuts in a theme someone sends you arrive switched off.",
-  taskbar: "A taskbar the app draws: its edge, height, icons and colours. The Windows taskbar stays as it is.",
+  taskbar: "A taskbar the app draws: its edge, height, icons and colours. While it's on your screen, the Windows taskbar hides itself until you point at the bottom edge.",
   dock: "Where the dock sits, its icon size and gap from the edge, auto-hide and colours.",
   launcher: "The key that will open the search box, its size, how many results it lists and its colours. The preview shows it open." + (isTauri() ? " After Apply to my PC, it finds the apps in your Start menu." : " Searching comes with the desktop app."),
   start: "Apps per row, size, recent files and colours of the app's own start panel. The Windows Start menu stays as it is.",

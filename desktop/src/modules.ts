@@ -72,7 +72,7 @@ export const MODULES: Module[] = [
   { id: "themes", name: "Themes", icon: Palette, section: "Library", reach: "app", milestone: 5, about: "Every theme you save, with its earlier versions. Share one as a file, or open a file someone sent you." },
   { id: "market", name: "Marketplace", icon: Store, section: "Community", reach: "app", milestone: 7, about: "Browse and install themes other people made. Anyone can look; publishing needs a free account." },
   { id: "plugins", name: "Plugins", icon: Puzzle, section: "Community", reach: "app", milestone: 7, about: "Will add widgets and tools made by others. Each plugin will run in a sandbox and ask for the permissions it needs." },
-  { id: "profile", name: "Profile", icon: UserRound, section: "Community", reach: "app", milestone: 7, about: "Your account: your name on the Marketplace, the themes you've published, and whether you have premium. Optional; the rest of the app works without one." },
+  { id: "profile", name: "Profile", icon: UserRound, section: "Community", reach: "app", milestone: 7, about: "Your account: your name on the Marketplace, your badges, the themes you've published, your linked Discord, and whether you have premium. Optional; the rest of the app works without one." },
   { id: "settings", name: "Settings", icon: Settings, section: "System", reach: "app", milestone: 1, about: "Appearance, keyboard shortcuts, what the app keeps on this computer, and what it's built with." },
   { id: "devtools", name: "Developer tools", icon: CodeXml, section: "System", reach: "app", milestone: 8, about: "Read-only views of the theme file, the asset index and the apply log, for debugging themes and plugins. Also a place to test Qloudy Agent with your own Claude key." },
 ];

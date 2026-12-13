@@ -22,7 +22,13 @@ async function at(path: string, heading: string) {
   await screen.findByRole("heading", { level: 1, name: heading });
 }
 const ready = async (me: { premium: boolean; name: string | null } | null) =>
-  (await import("./community")).useCommunity.setState({ ready: true, me: me && { id: ME, email: "sam@example.com", ...me } });
+  (await import("./community")).useCommunity.setState({ ready: true, me: me && { id: ME, email: "sam@example.com", joined: "2026-12-10T09:00:00Z", discord: null, ...me } });
+
+/** Signed in the way the app finds it at start: a saved session, whose user lists its identities (Discord among them, if linked). */
+const session = async (identities: object[] = []) => { sessionStorage.setItem("sb-abcdefghijklmnopqrst-auth-token", JSON.stringify({
+  access_token: "a", refresh_token: "r", token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600,
+  user: { id: ME, aud: "authenticated", email: "sam@example.com", created_at: "2026-12-10T09:00:00Z", app_metadata: {}, user_metadata: {}, identities: [{ provider: "email", created_at: "2026-12-10T09:00:00Z", identity_data: {} }, ...identities] },
+})); (await import("./community")).startCommunity(); };
 
 describe("Marketplace and Profile", () => {
   it("without a server, both pages say so and offer nothing that can't work", async () => {
@@ -56,9 +62,57 @@ describe("Marketplace and Profile", () => {
   it("signed in, shows your name, your email to you alone, and whether you have premium", async () => {
     await ready({ premium: false, name: "Sam" });
     await at("/profile", "Profile");
+    expect(screen.getByRole("heading", { level: 2, name: "Sam" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Change your name" })); // the name opens for editing in place
     expect((screen.getByRole("textbox", { name: "Your name on the Marketplace" }) as HTMLInputElement).value).toBe("Sam");
     expect(screen.getByText("(only you see this)")).toBeTruthy();
     expect(screen.getByText("No. Qloudy Premium adds AI that makes wallpapers, icons and themes.")).toBeTruthy();
+  });
+
+  it("shows your badges: First light from the day you joined, the rest with how to earn them", async () => {
+    await session();
+    await at("/profile", "Profile");
+    const shelf = (await screen.findByRole("heading", { name: "Badges" })).closest("section")!;
+    expect(shelf.textContent).toMatch(/1 of 6 earned/);
+    const first = [...shelf.querySelectorAll("li")].find((li) => li.textContent!.startsWith("First light"))!;
+    expect(first.textContent).toMatch(/Made a QloudUI account\.Earned /);
+    const drop = [...shelf.querySelectorAll("li")].find((li) => li.textContent!.includes("First drop"))!;
+    expect(drop.textContent).toBe("Not earned yet: First dropPublish a theme on the Marketplace.");
+    expect(screen.getByRole("button", { name: "Link Discord" })).toBeTruthy();
+  });
+
+  it("with Discord linked, shows who it is, earns Linked up, and offers Unlink", async () => {
+    await session([{ provider: "discord", created_at: "2026-12-12T10:00:00Z", identity_data: { full_name: "sam.d", custom_claims: { global_name: "Sam D" } } }]);
+    await at("/profile", "Profile");
+    expect((await screen.findAllByText("@sam.d", { exact: false })).length).toBe(2); // by your name, and on the Discord card
+    expect(screen.getByRole("button", { name: "Unlink Discord" })).toBeTruthy();
+    const linked = [...(await screen.findByRole("heading", { name: "Badges" })).closest("section")!.querySelectorAll("li")].find((li) => li.textContent!.startsWith("Linked up"))!;
+    expect(linked.textContent).toMatch(/Linked a Discord account\.Earned /);
+  });
+
+  it("keeps Discord's rewards on the shelf when Discord isn't linked any more", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (u: RequestInfo | URL) => (String(u).includes("/rest/v1/rewards") ? json([{ id: "r1", title: "Contest winner", about: "", given_at: "2026-12-12T10:00:00Z" }]) : json([]))));
+    await session();
+    await at("/profile", "Profile");
+    expect(await screen.findByText("Contest winner")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Link Discord" })).toBeTruthy();
+  });
+
+  it("says the badges couldn't be loaded, rather than calling them not earned", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (u: RequestInfo | URL) => (String(u).includes("/rest/v1/themes") ? json({ message: "down" }, 400) : json([]))));
+    await session();
+    await at("/profile", "Profile");
+    expect(await screen.findByText(/Your badges couldn't be loaded/)).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Badges" })).toBeNull();
+  });
+
+  it("puts the keyboard back on the pencil when you're done with your name", async () => {
+    await ready({ premium: false, name: "Sam" });
+    await at("/profile", "Profile");
+    expect(document.activeElement).toBe(document.body); // never taken just by opening the page
+    fireEvent.click(screen.getByRole("button", { name: "Change your name" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Change your name" }));
   });
 
   it("a profile link that isn't a real id shows no one, without asking the server", async () => {

@@ -2,11 +2,13 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import migration from "./migrations/20261210000000_community.sql?raw";
+import discord from "./migrations/20261213000000_discord.sql?raw";
 
 // The parts of Supabase the migration leans on, cut down to what its rules read: who is signed in, and the storage tables.
 const SUPABASE = `
-  create role anon nologin; create role authenticated nologin;
+  create role anon nologin; create role authenticated nologin; create role service_role nologin;
   create schema auth; create table auth.users (id uuid primary key);
+  create table auth.identities (user_id uuid references auth.users, provider text, provider_id text);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   create schema storage;
   create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
@@ -34,10 +36,13 @@ beforeAll(async () => {
   db = new PGlite();
   await db.exec(SUPABASE);
   await db.exec(migration);
+  await db.exec(discord);
   await db.exec(`insert into auth.users values ('${A}'), ('${B}');
     insert into public.profiles (id, name) values ('${A}', 'Ada'), ('${B}', 'Bo');
     insert into public.themes (owner, name, file, bytes) values ('${A}', 'Night', '${A}/${T}.crackedui', 100);
-    insert into public.premium values ('${A}', now() + interval '30 days');`);
+    insert into public.premium values ('${A}', now() + interval '30 days');
+    insert into auth.identities values ('${A}', 'discord', '80351110224678912');
+    insert into public.rewards (account, title) values ('${A}', 'Early tester'), ('${B}', 'Helper');`);
 }, 60000);
 
 describe("the community tables, with Supabase's rules", () => {
@@ -103,5 +108,36 @@ describe("the community tables, with Supabase's rules", () => {
     const up = (n: number) => Array.from({ length: n }, (_, i) => `insert into storage.objects (bucket_id, name) values ('themes', '${B}/f${i}.jpg');`).join("") + "select 1 as ok";
     await expect(as(B, up(40))).resolves.toEqual([{ ok: 1 }]);
     await expect(as(B, up(41))).rejects.toThrow(/row-level security/);
+  });
+});
+
+describe("rewards from the QloudUI Discord", () => {
+  /** As the Discord bot, which holds the secret key. */
+  async function asBot(sql: string) {
+    await db.exec("begin");
+    try { await db.exec("set local role service_role"); return (await db.exec(sql)).at(-1)!.rows; } finally { await db.exec("rollback"); }
+  }
+
+  it("lets an account see only its own rewards, and signed out none", async () => {
+    expect(await as(A, "select title from public.rewards")).toEqual([{ title: "Early tester" }]);
+    expect(await as(B, "select title from public.rewards")).toEqual([{ title: "Helper" }]);
+    await fails(as(null, "select title from public.rewards"));
+  });
+
+  it("lets the secret key read rewards, for Download my data", async () => {
+    expect(await asBot("select has_table_privilege('public.rewards', 'select') as ok")).toEqual([{ ok: true }]);
+  });
+
+  it("never lets an account give itself a reward, directly or through the bot's function", async () => {
+    await fails(as(B, `insert into public.rewards (account, title) values ('${B}', 'Admin')`));
+    await fails(as(A, "update public.rewards set title = 'Admin'"));
+    await fails(as(B, "select public.give_reward('80351110224678912', 'Admin')"));
+    await fails(as(null, "select public.give_reward('80351110224678912', 'Admin')"));
+  });
+
+  it("gives the bot's reward to whoever linked that Discord account, and to nobody when no one did", async () => {
+    expect(await asBot("select public.give_reward('80351110224678912', 'Winner', 'Won the December contest') is not null as given; reset role; select account, title, about from public.rewards where title = 'Winner'"))
+      .toEqual([{ account: A, title: "Winner", about: "Won the December contest" }]);
+    expect(await asBot("select public.give_reward('999', 'Winner') as given")).toEqual([{ given: null }]);
   });
 });

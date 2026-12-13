@@ -22,7 +22,7 @@ beforeEach(() => {
     return reply(c) ?? (url.includes("/rest/v1/") && method === "GET" ? json([]) : json({}));
   }));
 });
-afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+afterEach(async () => { await new Promise((r) => setTimeout(r, 20)); vi.unstubAllEnvs(); vi.unstubAllGlobals(); }); // signing in reads the profile a moment later: let it finish in its own test
 
 describe("connecting", () => {
   it("knows its server only from a real Supabase address and key", async () => {
@@ -67,9 +67,105 @@ describe("signing in with a code", () => {
 /** Signed in as ME with a name, as the store would be after load(). */
 async function signedIn(name: string | null = "Sam") {
   const c = await import("./community");
-  c.useCommunity.setState({ me: { id: ME, email: "sam@example.com", name, premium: false }, ready: true });
+  c.useCommunity.setState({ me: { id: ME, email: "sam@example.com", name, premium: false, joined: "2026-12-10T09:00:00Z", discord: null }, ready: true });
   return c;
 }
+
+describe("Discord", () => {
+  it("reads the linked Discord from the sign-in's identities: the name people see, the @username, and when it was linked", async () => {
+    const { discordOf } = await import("./community");
+    const discord = { id: "d", user_id: ME, identity_id: "i", provider: "discord", created_at: "2026-12-12T10:00:00Z", identity_data: { full_name: "sam.d", custom_claims: { global_name: "Sam D" } } };
+    expect(discordOf([{ ...discord, provider: "email", identity_data: {} }, discord])).toEqual({ name: "Sam D", handle: "sam.d", since: "2026-12-12T10:00:00Z" });
+    expect(discordOf([{ ...discord, identity_data: { full_name: "sam.d" } }])).toMatchObject({ name: "sam.d", handle: "sam.d" }); // no display name set
+    expect(discordOf([{ ...discord, provider: "email" }])).toBeNull();
+    expect(discordOf(undefined)).toBeNull();
+  });
+
+  it("on the website, says why linking couldn't start, and never leaves for anywhere but Discord's own page", async () => {
+    const c = await signedIn();
+    const at = location.href;
+    expect(await c.linkDiscord()).toBe("Discord couldn't be reached. Try again."); // the server gave no Discord address
+    expect(location.href).toBe(at);
+    reply = (x) => (x.url.includes("/user/identities/authorize") ? json({ code: 404, error_code: "manual_linking_disabled", msg: "Manual linking is disabled" }, 404) : undefined);
+    expect(await c.linkDiscord()).toBe("Linking Discord isn't switched on yet on QloudUI's server.");
+    reply = (x) => (x.url.includes("/user/identities/authorize") ? json({ url: "https://evil.example.com/login" }) : undefined);
+    expect(await c.linkDiscord()).toBe("Discord couldn't be reached. Try again."); // never sent anywhere but Discord
+    expect(location.href).toBe(at);
+  });
+
+  const DISCORD = { id: "d", user_id: ME, identity_id: "i", provider: "discord", created_at: "2026-12-12T10:00:00Z", identity_data: { full_name: "sam.d" } };
+  const KEY = "sb-abcdefghijklmnopqrst-auth-token";
+  const sign = (identities: object[]) => ({ access_token: "a", refresh_token: "r", token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: ME, aud: "authenticated", email: "sam@example.com", created_at: "2026-12-10T09:00:00Z", app_metadata: {}, user_metadata: {}, identities } });
+  /** The server: where to link, and who you are once asked again. `linked` is what it holds. */
+  const server = (linked: () => boolean) => (x: Call) =>
+    x.url.includes("/user/identities/authorize") ? json({ url: "https://discord.com/oauth2/authorize?x=1" })
+      : x.url.includes("/auth/v1/token") ? json(sign(linked() ? [DISCORD] : []))
+      : x.url.includes("/auth/v1/user") && x.method === "GET" ? json(sign(linked() ? [DISCORD] : []).user) : undefined;
+  /** The desktop app, signed in, whose browser trip ends with `trip`. */
+  async function app(trip: (cmd: string) => Promise<string>) {
+    const kept = new Map([[KEY, JSON.stringify(sign([]))]]), invoke = vi.fn(async (cmd: string, a: { key: string; value: string }) =>
+      cmd === "session_get" ? kept.get(a.key) ?? null : cmd === "session_set" ? void kept.set(a.key, a.value) : cmd === "session_remove" ? void kept.delete(a.key) : trip(cmd));
+    vi.stubGlobal("isTauri", true);
+    vi.stubGlobal("__TAURI_INTERNALS__", { invoke });
+    return { c: await signedIn(), opened: () => invoke.mock.calls.filter(([cmd]) => cmd === "discord_link").length };
+  }
+
+  it("in the app, trades the browser's reply for a sign-in with Discord on it", async () => {
+    reply = server(() => true);
+    const { c } = await app(async () => "code=abc");
+    expect(await c.linkDiscord()).toBe("Discord is linked.");
+    expect(calls.find((x) => x.url.includes("/auth/v1/token"))!.body).toMatchObject({ auth_code: "abc" });
+  });
+
+  it("in the app, however the trip ends, says what the server holds", async () => {
+    let linked = false;
+    reply = server(() => linked);
+    let end: () => Promise<string> = async () => "error=access_denied";
+    const { c } = await app(() => end());
+    expect(await c.linkDiscord()).toBe("You said no on Discord's page, so nothing was linked.");
+    end = async () => "error=invalid_request&error_code=identity_already_exists";
+    expect(await c.linkDiscord()).toBe("That Discord account is linked to another QloudUI account.");
+    end = () => Promise.reject("late");
+    expect(await c.linkDiscord()).toMatch(/10 minutes without an answer/);
+    end = () => Promise.reject("busy");
+    expect(await c.linkDiscord()).toMatch(/using the port/);
+    linked = true; // the yes went through on the server, and the reply got lost or Cancel came late
+    for (const lost of ["late", "cancelled"]) { end = () => Promise.reject(lost); expect(await c.linkDiscord()).toBe("Discord is linked."); }
+    end = async () => "error=invalid_request&error_code=identity_already_exists"; // already on this very account
+    expect(await c.linkDiscord()).toBe("Discord is linked.");
+  });
+
+  it("in the app, Cancel before the browser opens keeps it closed", async () => {
+    reply = server(() => false);
+    const { c, opened } = await app(async () => "");
+    const going = c.linkDiscord();
+    void c.cancelDiscord();
+    expect(await going).toBe("");
+    expect(opened()).toBe(0);
+  });
+
+  it("unlinking lasts: the saved sign-in stops listing Discord too", async () => {
+    let linked = true;
+    reply = (x) => { if (x.method === "DELETE" && x.url.includes("/user/identities/")) { linked = false; return json({}); } return server(() => linked)(x); };
+    sessionStorage.setItem(KEY, JSON.stringify(sign([DISCORD])));
+    const c = await signedIn();
+    expect(await c.unlinkDiscord()).toBe("Discord is unlinked. Your rewards stay on your account.");
+    expect(c.useCommunity.getState().me!.discord).toBeNull();
+    expect(JSON.parse(sessionStorage.getItem(KEY)!).user.identities).toEqual([]);
+  });
+
+  it("on the website, back from Discord with a no, says why once and cleans the address", async () => {
+    reply = server(() => false);
+    sessionStorage.setItem(KEY, JSON.stringify(sign([])));
+    sessionStorage.setItem("qd-linking-discord", "1");
+    history.replaceState(null, "", "/app/?error=invalid_request&error_code=identity_already_exists#/profile");
+    const c = await signedIn();
+    expect(await c.backFromDiscord()).toBe("That Discord account is linked to another QloudUI account.");
+    expect(location.search + location.hash).toBe("#/profile");
+    expect(await c.backFromDiscord()).toBe("");
+    history.replaceState(null, "", "/");
+  });
+});
 
 describe("publishing", () => {
   const theme = () => { const t: Theme = structuredClone(templateById("study-os")); const d = t.components.find((x) => x.type === "dock")!; if (d.type === "dock") d.props.pinned = [{ name: "Paint", path: "C:\\Program Files\\Paint\\paint.exe" }]; return t; };

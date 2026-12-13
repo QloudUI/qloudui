@@ -84,7 +84,7 @@ describe("How to use", () => {
     cleanup();
     vi.stubEnv("VITE_SUPABASE_URL", "https://abcdefghijklmnopqrst.supabase.co");
     vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
-    (await import("./community")).useCommunity.setState({ ready: true, me: { id: "u1", email: "sam@example.com", name: "Sam", premium: false } });
+    (await import("./community")).useCommunity.setState({ ready: true, me: { id: "u1", email: "sam@example.com", name: "Sam", premium: false, joined: "2026-12-10T09:00:00Z", discord: null } });
     await open();
     card = screen.getByRole("heading", { name: "What needs an account" }).closest("section")!;
     const { useCommunity } = await import("./community");
@@ -93,7 +93,7 @@ describe("How to use", () => {
     expect(within(card).getByText(/^You/).textContent).toBe("You, where your account is now");
     act(() => useCommunity.setState({ me: null }));
     expect(marked()).toBe("No account");
-    act(() => useCommunity.setState({ me: { id: "u1", email: "sam@example.com", name: "Sam", premium: true } }));
+    act(() => useCommunity.setState({ me: { id: "u1", email: "sam@example.com", name: "Sam", premium: true, joined: "2026-12-10T09:00:00Z", discord: null } }));
     expect(marked()).toBe("Qloudy Premium");
     act(() => useCommunity.setState({ me: null }));
   });

@@ -6,7 +6,7 @@ const ME = "11111111-1111-4111-8111-111111111111";
 type Log = string[];
 /** A stand-in for the secret-key client: one signed-in person (token "good"), two files, and a log of what was done. */
 function fake(log: Log, fail: Partial<Record<"remove" | "delete" | "list", true>> = {}): Admin {
-  const rows: Record<string, unknown> = { profiles: { name: "Sam", created_at: "2026-12-10" }, themes: [{ id: "t1", name: "Night" }], premium: null };
+  const rows: Record<string, unknown> = { profiles: { name: "Sam", created_at: "2026-12-10" }, themes: [{ id: "t1", name: "Night" }], premium: null, rewards: [{ id: "r1", title: "Early tester" }] };
   const query = (table: string) => {
     const q = {
       eq: (c: string, v: string) => { log.push(`read ${table} where ${c}=${v}`); return q; },
@@ -17,7 +17,7 @@ function fake(log: Log, fail: Partial<Record<"remove" | "delete" | "list", true>
   };
   return {
     auth: {
-      getUser: async (jwt) => (jwt === "good" ? { data: { user: { id: ME, email: "sam@example.com", created_at: "2026-12-10" } }, error: null } : { data: { user: null }, error: new Error("bad jwt") }),
+      getUser: async (jwt) => (jwt === "good" ? { data: { user: { id: ME, email: "sam@example.com", created_at: "2026-12-10", identities: [{ provider: "email" }, { provider: "discord", created_at: "2026-12-12", identity_data: { provider_id: "80351110224678912", full_name: "sam" } }] } }, error: null } : { data: { user: null }, error: new Error("bad jwt") }),
       admin: { deleteUser: async (id) => { log.push(`delete account ${id}`); return { error: fail.delete ? new Error("x") : null }; } },
     },
     from: (table) => ({ select: () => query(table) as never, delete: () => ({ eq: async (c: string, v: string) => { log.push(`take down ${table} where ${c}=${v}`); return { error: null }; } }) }),
@@ -62,10 +62,14 @@ describe("Download my data", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-disposition")).toContain("crackedui-my-data.json");
     const body = await res.json();
-    expect(body.account).toEqual({ id: ME, email: "sam@example.com", created_at: "2026-12-10", last_sign_in_at: null, metadata: {}, sign_in_methods: [] });
+    expect(body.account).toEqual({ id: ME, email: "sam@example.com", created_at: "2026-12-10", last_sign_in_at: null, metadata: {}, sign_in_methods: [
+      { provider: "email", created_at: null },
+      { provider: "discord", created_at: "2026-12-12", details: { provider_id: "80351110224678912", full_name: "sam" } }, // a linked Discord's name and ID are held, so they're shown
+    ] });
+    expect(body.rewards).toEqual([{ id: "r1", title: "Early tester" }]);
     expect(body.profile).toEqual({ name: "Sam", created_at: "2026-12-10" });
     expect(body.files).toEqual([`${ME}/a.crackedui`, `${ME}/a.jpg`]);
-    expect(log.filter((l) => l.startsWith("read"))).toEqual([`read profiles where id=${ME}`, `read themes where owner=${ME}`, `read premium where id=${ME}`]);
+    expect(log.filter((l) => l.startsWith("read"))).toEqual([`read profiles where id=${ME}`, `read themes where owner=${ME}`, `read premium where id=${ME}`, `read rewards where account=${ME}`]);
     expect(log.some((l) => l.startsWith("remove") || l.startsWith("delete"))).toBe(false); // looking changes nothing
   });
 });

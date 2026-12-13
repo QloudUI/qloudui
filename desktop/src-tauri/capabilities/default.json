@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main window only: core window basics, the settings store, and the app's own commands (the system check, applying a theme to Windows, showing the dock, listing the Start menu's apps to pin, and keeping the sign-in in the Windows keychain)",
+  "description": "The main window only: core window basics, the settings store, and the app's own commands (the system check, applying a theme to Windows, showing the dock, listing the Start menu's apps to pin, keeping the sign-in in the Windows keychain, and linking Discord from the Profile)",
   "windows": [
     "main"
   ],
@@ -28,6 +28,8 @@
     "allow-start-apps",
     "allow-session-get",
     "allow-session-set",
-    "allow-session-remove"
+    "allow-session-remove",
+    "allow-discord-link",
+    "allow-discord-cancel"
   ]
 }

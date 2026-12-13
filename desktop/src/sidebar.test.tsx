@@ -106,7 +106,7 @@ describe("the profile button", () => {
     expect(link.getAttribute("href")).toBe("/profile");
     expect(link.parentElement!.querySelector('[role="switch"]')).toBeTruthy();
     try {
-      act(() => useCommunity.setState({ me: { id: "x", email: "sam@example.com", name: "Sam Lee", premium: true }, ready: true }));
+      act(() => useCommunity.setState({ me: { id: "x", email: "sam@example.com", name: "Sam Lee", premium: true, joined: "2026-12-10T09:00:00Z", discord: null }, ready: true }));
       expect(screen.getByRole("link", { name: "Sam Lee Premium" }).getAttribute("href")).toBe("/profile");
       fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
       expect(screen.getByRole("link", { name: "Profile, Sam Lee" })).toBeTruthy(); // folded: no words, so the name is in its label

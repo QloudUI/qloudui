@@ -9,7 +9,7 @@ export const CORS = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 type Res<T> = Promise<{ data: T; error: unknown }>;
-type User = { id: string; email?: string; created_at?: string; last_sign_in_at?: string; user_metadata?: unknown; identities?: { provider: string; created_at?: string }[] };
+type User = { id: string; email?: string; created_at?: string; last_sign_in_at?: string; user_metadata?: unknown; identities?: { provider: string; created_at?: string; identity_data?: Record<string, unknown> }[] };
 type Query = { eq(c: string, v: string): Query & { maybeSingle(): Res<unknown> } } & PromiseLike<{ data: unknown; error: unknown }>;
 /** The parts of a supabase-js client made with the secret key that these jobs use. */
 export type Admin = {
@@ -34,18 +34,20 @@ export async function handle(req: Request, admin: Admin, job: "delete" | "export
   const files = (listed.data ?? []).map((f) => `${me.id}/${f.name}`);
 
   if (job === "export") {
-    const [profile, themes, premium] = await Promise.all([
+    const [profile, themes, premium, rewards] = await Promise.all([
       admin.from("profiles").select("name, created_at").eq("id", me.id).maybeSingle(),
       admin.from("themes").select("id, name, about, file, picture, bytes, published_at").eq("owner", me.id),
       admin.from("premium").select("until").eq("id", me.id).maybeSingle(),
+      admin.from("rewards").select("id, title, about, given_at").eq("account", me.id),
     ]);
-    if (profile.error || themes.error || premium.error) return reply({ error: "Couldn't read your data." }, 500);
+    if (profile.error || themes.error || premium.error || rewards.error) return reply({ error: "Couldn't read your data." }, 500);
     return reply({
       about: "Everything QloudUI's server holds about your account. Your themes, pictures and settings stay on your own computer and aren't here.",
       exported_at: new Date().toISOString(),
       account: { id: me.id, email: me.email ?? null, created_at: me.created_at ?? null, last_sign_in_at: me.last_sign_in_at ?? null, metadata: me.user_metadata ?? {},
-        sign_in_methods: (me.identities ?? []).map((i) => ({ provider: i.provider, created_at: i.created_at ?? null })) },
-      profile: profile.data, published_themes: themes.data, premium: premium.data, files,
+        // a linked Discord account's name and ID are held too, so they're in here
+        sign_in_methods: (me.identities ?? []).map((i) => ({ provider: i.provider, created_at: i.created_at ?? null, ...(i.provider === "email" ? {} : { details: i.identity_data ?? {} }) })) },
+      profile: profile.data, published_themes: themes.data, premium: premium.data, rewards: rewards.data, files,
     }, 200, { "content-disposition": 'attachment; filename="crackedui-my-data.json"' });
   }
 

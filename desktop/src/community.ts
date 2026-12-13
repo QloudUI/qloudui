@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient, type User, type UserIdentity } from "@supabase/supabase-js";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useCommunity } from "./me";
 import { importBundle, packTheme, zipOf } from "./bundle";
@@ -17,7 +17,7 @@ const env = () => ({ url: import.meta.env.VITE_SUPABASE_URL as string | undefine
 /** Whether this copy of QloudUI knows where its server is. Without it, the rest of the app works as before. */
 export const connected = () => { const { url, key } = env(); return !!url && !!key && SERVER.test(url); };
 
-export { useCommunity, type Me } from "./me";
+export { useCommunity, type Discord, type Me } from "./me";
 
 /**
  * Where the sign-in session is kept. In the app: the Windows keychain (Credential Manager), which other programs and the page's
@@ -57,10 +57,18 @@ async function load(user: User | null) {
   if (mine !== loads) return;
   const was = useCommunity.getState().me, same = was?.id === user.id; // a failed read keeps what we knew rather than forgetting the name
   useCommunity.setState({ me: {
-    id: user.id, email: user.email ?? "",
+    id: user.id, email: user.email ?? "", joined: user.created_at, discord: discordOf(user.identities),
     name: p.error ? (same ? was!.name : null) : (p.data?.name ?? null),
     premium: prem.error ? same && was!.premium : !!prem.data && new Date(prem.data.until) > new Date(),
   }, ready: true });
+}
+
+/** The linked Discord account as the sign-in lists it: global_name is the name people see, full_name the @username. */
+export function discordOf(ids: UserIdentity[] | undefined) {
+  const d = ids?.find((i) => i.provider === "discord");
+  if (!d) return null;
+  const data = (d.identity_data ?? {}) as { full_name?: string; custom_claims?: { global_name?: string } }, handle = String(data.full_name ?? "");
+  return { name: String(data.custom_claims?.global_name || handle || "Discord"), handle, since: d.created_at ?? "" };
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -93,7 +101,7 @@ export async function signInWithGoogle(): Promise<string> {
     return error ? "Google sign-in couldn't start. Try again, or use the email code." : "Opening Google...";
   } catch { return OFFLINE; }
 }
-/** Back from Google: return to the page sign-in started on. */
+/** Back from Google, or from linking Discord on the website: return to the page it started on. */
 function backFromGoogle() {
   const to = sessionStorage.getItem(AFTER);
   if (to === null) return;
@@ -126,9 +134,92 @@ export async function listThemes(owner?: string): Promise<Listed[] | string> {
     return error ? "The themes couldn't be loaded. Try again." : (data as unknown as Listed[]);
   } catch { return OFFLINE; }
 }
-export async function profileName(id: string): Promise<string | null> {
-  const { data } = await client().from("profiles").select("name").eq("id", id).maybeSingle();
-  return data?.name ?? null;
+/** A profile's public facts: its name, when it was made, and its number in line (1 is the first profile ever made). null: no such profile. */
+export type Profile = { name: string; since: string; number: number | null };
+export async function profileOf(id: string): Promise<Profile | null> {
+  const { data, error } = await client().from("profiles").select("name, created_at").eq("id", id).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const n = await client().from("profiles").select("id", { count: "exact", head: true }).lte("created_at", data.created_at);
+  return { name: data.name, since: data.created_at, number: n.error ? null : n.count };
+}
+
+/** What the QloudUI Discord gave you (a role, a prize), newest first. Only you can read yours. A string says what went wrong. */
+export type Reward = { id: string; title: string; about: string; given_at: string };
+export async function myRewards(): Promise<Reward[] | string> {
+  try {
+    const { data, error } = await client().from("rewards").select("id,title,about,given_at").order("given_at", { ascending: false }).limit(50);
+    return error ? "Your Discord rewards couldn't be loaded. Try again." : (data as Reward[]);
+  } catch { return OFFLINE; }
+}
+
+/*
+ * Linking Discord, in the app: Discord's page opens in your own browser (where you're likely signed in, and where the app
+ * can't see your password), then comes back to a listener the app opens on this computer for that one reply (src-tauri/src/discord.rs).
+ * The server links Discord before the browser comes back, so however the trip ends (a lost reply, Cancel, a stray visit to the
+ * listener) the app asks the server what's linked, and says that.
+ */
+const NOT_ON = "Linking Discord isn't switched on yet on QloudUI's server.";
+const failed = (error: { code?: string; message: string } | null) =>
+  error && /manual_linking_disabled|provider_disabled|validation_failed/.test(`${error.code} ${error.message}`) ? NOT_ON : "Discord couldn't be reached. Try again.";
+const refused = (q: URLSearchParams) => {
+  const why = q.get("error_code") ?? q.get("error");
+  return why === "identity_already_exists" ? "That Discord account is linked to another QloudUI account."
+    : why === "access_denied" ? "You said no on Discord's page, so nothing was linked." : "Discord wasn't linked. Try again.";
+};
+/** Fetches your sign-in again, with the accounts linked to it now, and says whether Discord is one of them; if not, says `otherwise`. */
+async function settle(otherwise: string) {
+  const { data } = await client().auth.refreshSession().catch(() => ({ data: { user: null } }));
+  return data.user && discordOf(data.user.identities) ? "Discord is linked." : otherwise;
+}
+const LINKING = "qd-linking-discord";
+let trip = 0; // Cancel or a new try moves this on, so an older try stops before it opens the browser
+export async function linkDiscord(): Promise<string> {
+  if (!isTauri()) { // the website: Discord comes back to the page's own address, as Google does, and the client trades the code
+    try {
+      const { data, error } = await client().auth.linkIdentity({ provider: "discord", options: { redirectTo: location.origin + location.pathname, skipBrowserRedirect: true } });
+      if (error || !data?.url?.startsWith("https://discord.com/")) return failed(error); // only ever leave for Discord's own page
+      sessionStorage.setItem(AFTER, location.hash);
+      sessionStorage.setItem(LINKING, "1");
+      location.assign(data.url);
+      return "Opening Discord...";
+    } catch { return OFFLINE; }
+  }
+  const mine = ++trip;
+  try {
+    const { data, error } = await client().auth.linkIdentity({ provider: "discord", options: { redirectTo: "http://127.0.0.1:47823/discord", skipBrowserRedirect: true } });
+    if (mine !== trip) return "";
+    if (error || !data?.url) return failed(error);
+    const back = new URLSearchParams(await invoke<string>("discord_link", { url: data.url })), code = back.get("code");
+    if (code && !(await client().auth.exchangeCodeForSession(code)).error) return "Discord is linked.";
+    return await settle(refused(back));
+  } catch (e) {
+    return e === "busy" ? "Something else on this computer is using the port Discord comes back to. Close it, then try again."
+      : await settle(e === "cancelled" ? "" : e === "late" ? "Discord's page went 10 minutes without an answer. Try again when you're ready." : OFFLINE);
+  }
+}
+/** The website, back from Discord's page: how it went, once. "" when that's not where you came from. */
+export async function backFromDiscord(): Promise<string> {
+  if (sessionStorage.getItem(LINKING) === null) return "";
+  sessionStorage.removeItem(LINKING);
+  const q = new URLSearchParams(location.search);
+  if (q.has("error")) history.replaceState(history.state, "", location.pathname + location.hash); // or the next reload would say it again
+  return useCommunity.getState().me?.discord ? "Discord is linked." : settle(refused(q));
+}
+/** Stop waiting for Discord's reply (the browser tab was closed, say). */
+export const cancelDiscord = () => { trip++; return invoke("discord_cancel").catch(() => {}); };
+
+export async function unlinkDiscord(): Promise<string> {
+  try {
+    const { data, error } = await client().auth.getUserIdentities();
+    const d = data?.identities.find((i) => i.provider === "discord");
+    if (error || !d) return "Discord couldn't be unlinked. Try again.";
+    if ((await client().auth.unlinkIdentity(d)).error) return "Discord couldn't be unlinked. Try again.";
+  } catch { return OFFLINE; }
+  const me = useCommunity.getState().me;
+  if (me) useCommunity.setState({ me: { ...me, discord: null } });
+  await settle(""); // the saved sign-in still lists Discord, and would bring it back on the next start
+  return "Discord is unlinked. Your rewards stay on your account.";
 }
 export const fileUrl = (path: string) => `${env().url}/storage/v1/object/public/themes/${path}`;
 

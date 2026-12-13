@@ -375,6 +375,7 @@ describe("who sees what", () => {
     }
     expect(await has(A, "show_themes = false", "select name from public.themes")).toEqual([{ name: "Night" }]);
     expect((await ask(null, "open = true")).themes).toBe(true);
+    expect((await ask(null, "show_themes = false, show_badges = true")).badges).toMatchObject({ first: null, fifth: null }); // nor do the badges tell
   });
 
   it("gives out the Discord name only when its owner shows it on a public profile, and never the ID or email", async () => {

@@ -107,7 +107,22 @@ describe("pinning apps to the dock", () => {
     expect((screen.getByRole("checkbox", { name: "Notes" }) as HTMLInputElement).checked).toBe(false); // one tick puts it back
     fireEvent.click(screen.getByRole("checkbox", { name: "Notes" }));
     expect(pins()).toEqual(["Notes"]);
-    localStorage.clear(); useMyApps.setState({ bar: [], kept: [] });
+    localStorage.clear(); useMyApps.setState({ bar: [], kept: [], off: [] });
+  });
+
+  it("leaves out an app you unticked on another theme, and an undo puts it back", async () => {
+    const { dropApps, ownApps, useMyApps } = await import("./my-apps"), { useDraft } = await import("./theme-state");
+    const notes = { name: "Notes", path: "C:\\a\\Notes.lnk" }, on = () => ownApps(useDraft.getState().draft, useMyApps.getState().off).map((p) => p.name);
+    useDraft.getState().edit((d) => { dockOf(d).props.pinned = [notes]; });
+    dropApps([notes]); // unticked while another theme was open
+    expect(on()).toEqual([]);
+    const { draft } = useDraft.getState();
+    render(<DockPins t={draft} edit={(fn) => useDraft.getState().edit(fn)} />);
+    expect(screen.queryByRole("checkbox", { name: "Notes" })).toBeNull();
+    useDraft.getState().edit((d) => { dockOf(d).props.pinned = []; });
+    act(() => useDraft.getState().back());
+    expect(on()).toEqual(["Notes"]);
+    localStorage.clear(); useMyApps.setState({ bar: [], kept: [], off: [] });
   });
 
   it("in the browser, says pinning needs the desktop app", () => {

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { regained } from "./my-apps";
 import { checkTheme, resolve, settleVersion, TEMPLATES, type ClockComponent, type DockComponent, type Theme } from "./schema/theme";
 
 /*
@@ -80,8 +81,8 @@ export const useDraft = create<DraftState>((set, get) => ({
     edits++;
     return { draft: d, undo: null, ...step(s, merge) };
   }),
-  back: () => { const s = get(), p = s.past[s.past.length - 1]; if (p) { last.key = ""; set({ ...p, past: s.past.slice(0, -1), future: [snap(s), ...s.future], undo: null }); } },
-  forward: () => { const s = get(), f = s.future[0]; if (f) { last.key = ""; set({ ...f, past: [...s.past, snap(s)], future: s.future.slice(1), undo: null }); } },
+  back: () => { const s = get(), p = s.past[s.past.length - 1]; if (p) { last.key = ""; set({ ...p, past: s.past.slice(0, -1), future: [snap(s), ...s.future], undo: null }); regained(s.draft, p.draft); } },
+  forward: () => { const s = get(), f = s.future[0]; if (f) { last.key = ""; set({ ...f, past: [...s.past, snap(s)], future: s.future.slice(1), undo: null }); regained(s.draft, f.draft); } },
   squash: (from) => { const s = get(); if (s.past.length > from + 1) set({ past: s.past.slice(0, from + 1) }); },
   pick: (id) => {
     const s = get(), now = { baseId: s.baseId, draft: s.draft };

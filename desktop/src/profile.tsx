@@ -13,7 +13,7 @@ import { linksOf, readLink, SITES, type Links, type SiteId } from "./profile-lin
 import { Flip, profileUrl, QrBack } from "./share";
 import {
   backFromDiscord, BIO_MAX, cancelDiscord, checkCode, connected, deleteAccount, downloadMyData, fileUrl, googleReady, levelOf, linkDiscord, listThemes, myRewards, nearestUsername, profileOf, saveProfile, sendCode,
-  setName, setPicture, setPrivacy, signInWith, signOut, unlinkDiscord, useCommunity, USERNAME, type Listed, type Me, type Part, type Profile, type Reward,
+  setName, setPicture, setPrivacy, signInWith, signOut, unlinkDiscord, useCommunity, USERNAME, type Level, type Listed, type Me, type Part, type Profile, type Reward,
 } from "./community";
 import { NotConnected, ThemeGrid } from "./market";
 import { Face, FollowButton, FollowSaid, PeopleSky, Puff, Small, usePeople } from "./people";
@@ -256,7 +256,7 @@ function Editor({ me, look, say, onDone, onType }: { me: Me; look: Look; say: (t
                   <input id={`link-${id}`} type="text" autoFocus={fresh === id} value={links[id]} maxLength={200} spellCheck={false} autoCapitalize="none" placeholder={id === "website" ? "https://example.com" : "yourname"} aria-invalid={bad === id || undefined}
                     onChange={(e) => { setLinks({ ...links, [id]: e.target.value }); if (bad === id) setBad(null); }} className="min-w-0 flex-1 bg-transparent py-1.5 text-[13px] text-ink outline-none" />
                 </label>
-                <button type="button" className="btn btn-ghost btn-icon shrink-0" aria-label={`Take off ${s.name}`} title={`Take off ${s.name}`} onClick={() => { const { [id]: _, ...others } = links; setLinks(others); setFresh(id); }}><X size={16} aria-hidden /></button>
+                <button type="button" className="btn btn-ghost btn-icon shrink-0" aria-label={`Take off ${s.name}`} title={`Take off ${s.name}`} onClick={() => { onType(); const { [id]: _, ...others } = links; setLinks(others); setFresh(id); }}><X size={16} aria-hidden /></button>
               </li>
             ); })}
           </ul>
@@ -282,9 +282,16 @@ function Editor({ me, look, say, onDone, onType }: { me: Me; look: Look; say: (t
 function MyHero({ me, profile, reload, badges: chips, facts }: { me: Me; profile: Profile | null | undefined | "error"; reload: () => Promise<boolean>; badges: ReactNode; facts: (Fact | false)[] }) {
   const draft = useDraft((s) => s.draft), [editing, setEditing] = useState<"about" | "privacy" | null>(null), typed = useRef(false), [busy, setBusy] = useState(false), [said, say] = useSay();
   const known = profile !== undefined && profile !== "error", look: Look = (known && profile) || NO_LOOK;
-  const pen = useRef<HTMLButtonElement>(null), opened = useRef(false);
+  const pen = useRef<HTMLButtonElement>(null), tabs = useRef<HTMLDivElement>(null), opened = useRef(false);
   // the form leaves when you're done: put the keyboard back on the button that opened it
-  useEffect(() => { if (editing) opened.current = true; else if (opened.current) pen.current?.focus(); }, [editing]);
+  // opened on Privacy, it starts on the tab, not on a setting the arrow keys would change
+  useEffect(() => {
+    if (!editing) { if (opened.current) pen.current?.focus(); }
+    else if (!opened.current && editing === "privacy") tabs.current?.querySelector<HTMLElement>("input:checked")?.focus();
+    opened.current = !!editing;
+  }, [editing]);
+  /** Something typed isn't saved: go back to it and say so, instead of leaving. */
+  const unsaved = () => { if (typed.current) { setEditing("about"); say("You changed something here that isn't saved yet."); } return typed.current; };
   // read again first: it may have changed on another computer, and the form would put the old version back
   const edit = async (tab: "about" | "privacy") => { if (busy) return; typed.current = false; setBusy(true); say(""); const ok = await reload(); setBusy(false); if (ok) setEditing(tab); else say("Your profile couldn't be loaded. Check your connection and try again."); };
   const picture = (kind: "avatar" | "cover") => async (f: File | null) => { setBusy(true); say(f ? "Uploading…" : ""); say(await setPicture(kind, f)); setBusy(false); void reload(); };
@@ -298,10 +305,10 @@ function MyHero({ me, profile, reload, badges: chips, facts }: { me: Me; profile
       {!me.name ? <FirstName onSaved={() => void reload()} />
         : editing ? <>
           <h2 id="who-h" className="sr-only">{me.name}</h2>
-          {me.username && <div className="mb-4 flex"><Segmented name="Edit" value={editing} onChange={setEditing} options={[{ v: "about", label: "About you", icon: UserRound }, { v: "privacy", label: "Privacy", icon: at.icon }]} /></div>}
+          {me.username && <div ref={tabs} className="mb-4 flex"><Segmented name="Edit" value={editing} onChange={setEditing} options={[{ v: "about", label: "About you", icon: UserRound }, { v: "privacy", label: "Privacy", icon: at.icon }]} /></div>}
           {/* kept while you look at the other tab, so nothing you typed is lost */}
           <div hidden={editing !== "about"}><Editor me={me} look={look} say={say} onType={() => { typed.current = true; }} onDone={(saved) => { setEditing(null); if (saved) void reload(); }} /></div>
-          {editing === "privacy" && <Privacy me={me} onDone={() => { if (typed.current) { setEditing("about"); say("You changed something here that isn't saved yet."); } else { say(""); setEditing(null); } }} />}
+          {editing === "privacy" && <Privacy me={me} unsaved={unsaved} onDone={() => { say(""); setEditing(null); }} />}
         </>
         : <><h2 id="who-h" className="profile-name">{me.name}</h2>
           {me.username && <p className="profile-user">@{me.username} <button type="button" className="profile-chip profile-link" aria-label={`${at.label} profile. Change who can see you`} onClick={() => void edit("privacy")}><at.icon size={13} aria-hidden /> {at.label}</button></p>}</>}
@@ -316,18 +323,25 @@ const Gate = () => <div aria-hidden className="gate"><span className="gate-tile"
 
 const LEVELS = [
   { v: "public", label: "Public", icon: Globe, says: "Everyone sees your profile. You pick the parts below." },
-  { v: "private", label: "Private", icon: Lock, says: "Everyone sees only your card: photo, names, bio and the day you joined." },
-  { v: "hidden", label: "Hidden", icon: EyeOff, says: "Only people with your link or QR code get your card. No list names you." },
+  { v: "private", label: "Private", icon: Lock, says: "Everyone sees only your card: photo, names, bio, join date. Other people's lists can name you." },
+  { v: "hidden", label: "Hidden", icon: EyeOff, says: "Only people with your link or QR code get your card. No public list names you." },
 ] as const;
+const MORE = { hidden: 0, private: 1, public: 2 };
 
 /** Who can see you, and what. Saved as soon as you pick, and kept by the server's own rules, not just left out of the page. */
-function Privacy({ me, onDone }: { me: Me; onDone: () => void }) {
-  const [said, say] = useSay(), busy = useRef(false), level = levelOf(me), all = me.listed !== undefined; // a server from before this knows public, private and badges
-  const set = async (to: Parameters<typeof setPrivacy>[0]) => { if (busy.current) return; busy.current = true; say(await setPrivacy(to)); busy.current = false; };
+function Privacy({ me, unsaved, onDone }: { me: Me; unsaved: () => boolean; onDone: () => void }) {
+  const [said, say] = useSay(), line = useRef(Promise.resolve()), level = levelOf(me), all = me.listed !== undefined; // a server from before this knows public, private and badges
+  const set = (to: Parameters<typeof setPrivacy>[0]) => { line.current = line.current.then(async () => say(await setPrivacy(to))); }; // one after the other, so none is lost on a slow connection
+  // the arrow keys move through these too, so showing more always asks first
+  const pick = (to: Level) => {
+    const seen = ["cover", "links", me.showThemes !== false && "themes", me.showFollowers !== false && "followers", me.showFollowing !== false && "who you follow", me.showDiscord && me.discord && "Discord name"].filter((x) => !!x) as string[];
+    if (MORE[to] > MORE[level] && !confirm(to === "public" ? `Make your profile public? Anyone can then see your ${seen.slice(0, -1).join(", ")} and ${seen.slice(-1)}.` : "Make your profile private? Other people's lists can then name you, with your photo.")) return;
+    set(to);
+  };
   const part = (k: Part, label: string, on: boolean | undefined, hint: string) => (
     <li key={k} className="flex items-start justify-between gap-4 py-3">
       <div><p className="text-[13px] font-medium text-ink">{label}</p><p id={`${k}-d`} className="mt-0.5 text-[12px] text-ink-2">{hint}</p></div>
-      <Switch label={label} describedBy={`${k}-d`} checked={!!on} onChange={(v) => void set({ part: k, on: v })} />
+      <Switch label={label} describedBy={`${k}-d`} checked={!!on} onChange={(v) => set({ part: k, on: v })} />
     </li>
   );
   return (
@@ -337,7 +351,7 @@ function Privacy({ me, onDone }: { me: Me; onDone: () => void }) {
         <div className="reach-row">
           {LEVELS.filter((l) => all || l.v !== "hidden").map(({ v, label, icon: Icon, says }) => (
             <label key={v} className="reach-card">
-              <input type="radio" name="reach" className="sr-only" aria-label={label} aria-describedby={`reach-${v}`} autoFocus={level === v} checked={level === v} onChange={() => void set(v)} />
+              <input type="radio" name="reach" className="sr-only" aria-label={label} aria-describedby={`reach-${v}`} checked={level === v} onChange={() => pick(v)} />
               <span aria-hidden className="reach-sky" data-level={v}><span className="peek"><span className="peek-box"><span className="peek-face"><Small p={{ id: me.id, name: me.name ?? "", avatar: me.avatar ?? null }} /></span><Puff /></span></span></span>
               <span><b><Icon size={14} aria-hidden /> {label}</b><span id={`reach-${v}`}>{says}</span></span>
             </label>
@@ -346,20 +360,20 @@ function Privacy({ me, onDone }: { me: Me; onDone: () => void }) {
       </fieldset>
       {all && <p className="mt-3 text-[12px] text-ink-2">People can follow you in all three, and you can take anyone off. Following you shows them nothing more.{level === "hidden" && " The people you follow still see that you do."}</p>}
       <h3 className="mt-5 text-[13px] font-semibold text-ink">What people see</h3>
-      {level !== "public" && <p className="mt-1 text-[12px] text-ink-2">Your cover, links, themes, followers and following are yours alone while you're {level}.</p>}
+      {level !== "public" && <p className="mt-1 text-[12px] text-ink-2">While you're {level}, people don't see your cover, links, themes or lists.{all && " Choose here what they'll see once you go public."}{all && level === "private" && " Other people's lists can already name you. To stop that, switch off who follows you and who you follow."}</p>}
       <ul className="divide-y divide-line">
-        {all && level === "public" && <>
-          {part("showThemes", "Show my themes", me.showThemes, "Switched off, they leave the Marketplace too.")}
-          {part("showFollowers", "Show who follows me", me.showFollowers, "Switched off, the number goes too, and your followers' profiles don't list you.")}
-          {part("showFollowing", "Show who I follow", me.showFollowing, "Switched off, the number goes too. Only the people you follow see that you do.")}
+        {all && <>
+          {part("showThemes", "Show my themes", me.showThemes, "On your profile and in the Marketplace.")}
+          {part("showFollowers", "Show who follows me", me.showFollowers, "The list and the number. Switched off, your followers' lists don't name you either.")}
+          {part("showFollowing", "Show who I follow", me.showFollowing, "The list and the number. Switched off, only the people you follow see that you do.")}
           {me.discord ? part("showDiscord", "Show my Discord name", me.showDiscord, `People see ${me.discord.handle ? `@${me.discord.handle}` : me.discord.name}, never your Discord ID or email.`)
             : <li className="py-3"><p className="text-[13px] font-medium text-ink">Show my Discord name</p><p className="mt-0.5 text-[12px] text-ink-2">Link Discord on this page first. Until then there's nothing to show.</p></li>}
         </>}
-        {part("showBadges", "Show my badges", me.showBadges, `${level === "public" ? "" : `Also while you're ${level}. `}If you have Premium or linked Discord, people can tell from the badge.`)}
+        {part("showBadges", "Show my badges", me.showBadges, `${level === "public" ? "" : `On your card too, while you're ${level}. `}People can tell from them that you have Premium, linked Discord${me.showThemes === false ? "" : " or published themes"}.`)}
       </ul>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <button type="button" className="btn btn-primary" onClick={onDone}>Done</button>
-        <Link to={`/profile?id=${me.id}&as=visitor`} className="btn btn-secondary">See what others see</Link>
+        <button type="button" className="btn btn-primary" onClick={() => { if (!unsaved()) onDone(); }}>Done</button>
+        <Link to={`/profile?id=${me.id}&as=visitor`} className="btn btn-secondary" onClick={(e) => { if (unsaved()) e.preventDefault(); }}>See what others see</Link>
       </div>
       <Said s={said} />
     </div>

@@ -147,11 +147,14 @@ describe("Discord", () => {
 
   it("unlinking lasts: the saved sign-in stops listing Discord too", async () => {
     let linked = true;
-    reply = (x) => { if (x.method === "DELETE" && x.url.includes("/user/identities/")) { linked = false; return json({}); } return server(() => linked)(x); };
+    const changed: unknown[] = [];
+    reply = (x) => { if (x.method === "PATCH") { changed.push(x.body); return json([{ id: ME }]); } if (x.method === "DELETE" && x.url.includes("/user/identities/")) { linked = false; return json({}); } return server(() => linked)(x); };
     sessionStorage.setItem(KEY, JSON.stringify(sign([DISCORD])));
     const c = await signedIn();
+    c.useCommunity.setState((s) => ({ me: { ...s.me!, showDiscord: true } }));
     expect(await c.unlinkDiscord()).toBe("Discord is unlinked. Your rewards stay on your account.");
     expect(c.useCommunity.getState().me!.discord).toBeNull();
+    expect(changed).toEqual([{ show_discord: false }]); // the next account you link isn't shown by itself
     expect(JSON.parse(sessionStorage.getItem(KEY)!).user.identities).toEqual([]);
   });
 

@@ -3,7 +3,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { AppWindow, Plus } from "lucide-react";
 import { PickList } from "./pick-list";
 import { dockOf } from "./preview";
-import { dropApps, useMyApps } from "./my-apps";
+import { dockApps, dropApps, useMyApps, wantApps } from "./my-apps";
 import { PinnedApp, type Theme } from "./schema/theme";
 import type { Edit } from "./studio";
 
@@ -17,7 +17,7 @@ const MAX = 24; // the theme format's limit (DockComponent)
  * so a slip is one tick away from undone.
  */
 export function DockPins({ t, edit }: { t: Theme; edit: Edit }) {
-  const own = dockOf(t).props.pinned, { bar, kept } = useMyApps(), pinned = [...own, ...kept.filter((k) => !own.some((p) => p.path.toLowerCase() === k.path.toLowerCase()))].slice(0, MAX);
+  const mine = useMyApps(), { bar } = mine, pinned = dockApps(t, true, { ...mine, bar: [] }).apps;
   const inBar = (name: string) => bar.some((b) => b.name === name), fromBar = bar.filter((b) => !pinned.some((p) => p.path.toLowerCase() === b.path.toLowerCase() || p.name === b.name));
   const [gone, setGone] = useState<StartApp[]>([]), [apps, setApps] = useState<StartApp[] | "loading" | null>(null);
   const [q, setQ] = useState(""), [err, setErr] = useState(""), [said, setSaid] = useState({ text: "", n: 0 }), search = useRef<HTMLInputElement>(null);
@@ -27,7 +27,7 @@ export function DockPins({ t, edit }: { t: Theme; edit: Edit }) {
   const byPath = Object.fromEntries(known.map((a) => [a.path, a]));
   const names = Object.fromEntries(known.map((a) => [a.path, { label: a.name, icon: AppWindow }]));
   const set = (next: string[]) => {
-    dropApps(pinned.filter((p) => !next.includes(p.path)));
+    dropApps(pinned.filter((p) => !next.includes(p.path))); wantApps(next.map((p) => byPath[p]));
     setGone((g) => [...g.filter((a) => !next.includes(a.path)), ...pinned.filter((p) => !next.includes(p.path) && !g.some((a) => a.path === p.path))]);
     edit((d) => { dockOf(d).props.pinned = next.map((p) => ({ name: byPath[p].name, path: byPath[p].path })); });
   };
@@ -37,6 +37,7 @@ export function DockPins({ t, edit }: { t: Theme; edit: Edit }) {
     invoke<StartApp[]>("start_apps").then((a) => setApps(a.filter((x) => PinnedApp.safeParse(x).success)), (e) => { setApps(null); setErr(String(e)); });
   };
   const add = (a: StartApp) => {
+    wantApps([a]);
     edit((d) => { dockOf(d).props.pinned = [...pinned.map((p) => ({ name: p.name, path: p.path })), { name: a.name, path: a.path }]; });
     setGone((g) => g.filter((x) => x.path !== a.path));
     setSaid((s) => ({ text: `${a.name} added to the dock, at the end.`, n: s.n + 1 }));
@@ -46,7 +47,7 @@ export function DockPins({ t, edit }: { t: Theme; edit: Edit }) {
   const found = Array.isArray(apps) ? apps.filter((a) => !pinned.some((p) => p.path === a.path) && a.name.toLowerCase().includes(word)) : [];
 
   return (
-    <PickList id="dock-pins" title="Pinned apps" hint="These stay on your dock when you switch themes. Apply to see them there."
+    <PickList id="dock-pins" title="Pinned apps" hint="Press Apply and these stay on your dock when you switch themes."
       all={known.map((a) => a.path)} names={names} on={pinned.map((p) => p.path)} set={set} end="at the end"
       gone={(label) => (inBar(label) ? `${label} is pinned to your Windows taskbar, so it stays on the dock.` : `${label} taken off the dock.`)} empty="No apps yet. Add the ones you open most." max={MAX}>
       {fromBar.length > 0 && <p className="mt-2 text-[12px] text-ink-3">Also on your dock, from your Windows taskbar: {fromBar.map((b) => b.name).join(", ")}. Unpin them there to take them off.</p>}

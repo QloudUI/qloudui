@@ -63,7 +63,7 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 
 - Anyone, signed in or not, can read public profiles, and their themes unless the owner switched those off. Switched off, they leave the Marketplace too.
 - Of a private or hidden profile, others get the photo, name, username, bio and join date, through `profile_of()` and nothing else. Its themes are listed for no one but their owner. The files sit in a public bucket under random names: someone who saw a theme, photo or cover while the profile was public, and kept its web address, can still open that file.
-- Badges reach others only when their owner shows them. That includes that Discord is linked or Premium is on, never which Discord account.
+- Badges reach others only when their owner shows them. That includes that Discord is linked or Premium is on, never which Discord account, and the days of the first and fifth theme unless the themes are switched off.
 - Which Discord account is linked reaches others only when its owner shows the name, on a public profile. The Discord ID and email never do.
 - Others see a follow only when both people show it: someone who doesn't show who they follow isn't in anyone's followers either. A hidden person is named only to the people they follow and to those who follow them. A closed profile's own followers and following are for its owner only.
 - An account can follow only as itself, and never itself. Either side can end a follow.

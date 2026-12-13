@@ -28,27 +28,47 @@ export function keptApps(): Pin[] {
   const last = savedDock(); return last ? dockOf(last)!.props.pinned : []; // a dock put up before this list was
 }
 
+/** Apps you unticked. A theme saved with one still on its dock doesn't bring it back; adding it again does. */
+const OFF_KEY = "crackedui.dock.off";
+function offApps(): Pin[] { try { return good(JSON.parse(localStorage.getItem(OFF_KEY) ?? "[]")); } catch { return []; } }
+function setOff(off: Pin[]) { localStorage.setItem(OFF_KEY, JSON.stringify(off)); useMyApps.setState({ off }); }
+
 /** bar: the apps pinned to Windows' own taskbar (src-tauri/src/launcher.rs). */
-export const useMyApps = create<{ bar: Pin[]; kept: Pin[] }>(() => ({ bar: [], kept: [] }));
+type Mine = { bar: Pin[]; kept: Pin[]; off: Pin[] };
+export const useMyApps = create<Mine>(() => ({ bar: [], kept: [], off: [] }));
 /** Reads them again, for Apply and for every preview. */
 export async function readMyApps() {
-  const next = { bar: good(await invoke("taskbar_pins").catch(() => null)), kept: keptApps() }, { bar, kept } = useMyApps.getState();
-  if (JSON.stringify({ bar, kept }) !== JSON.stringify(next)) useMyApps.setState(next); // the same list again redraws nothing
+  const next = { bar: good(await invoke("taskbar_pins").catch(() => null)), kept: keptApps(), off: offApps() }, { bar, kept, off } = useMyApps.getState();
+  if (JSON.stringify({ bar, kept, off }) !== JSON.stringify(next)) useMyApps.setState(next); // the same list again redraws nothing
   return next;
 }
 const same = (a: Pin, b: Pin) => a.path.toLowerCase() === b.path.toLowerCase() || a.name.toLowerCase() === b.name.toLowerCase();
 const join = (...lists: Pin[][]) => lists.flat().reduce<Pin[]>((to, p) => (to.length < 24 && !to.some((x) => same(x, p)) ? [...to, { name: p.name, path: p.path }] : to), []);
 export function keepApps(kept: Pin[]) { localStorage.setItem(KEPT_KEY, JSON.stringify(kept)); useMyApps.setState({ kept }); }
-/** Apps taken off in Studio don't follow you to the next theme either. */
+/** Apps taken off in Studio don't follow you to the next theme either, nor come back with an older one. */
 export function dropApps(off: Pin[]) {
+  if (!off.length) return;
+  setOff(join(off, offApps())); // shortcut: remembers the last 24, more if anyone unticks that many
   const was = keptApps(), kept = was.filter((p) => !off.some((x) => same(x, p)));
   if (kept.length < was.length) keepApps(kept);
 }
+/** Apps ticked or added again. */
+export function wantApps(on: Pin[]) {
+  const was = offApps(), off = was.filter((p) => !on.some((x) => same(x, p)));
+  if (off.length < was.length) setOff(off);
+}
+/** Undo or redo put an app back on the theme you're editing: it counts as ticked again. */
+export function regained(was: Theme, now: Theme) {
+  const had = dockOf(was)?.props.pinned ?? [];
+  if (was.metadata.id === now.metadata.id) wantApps((dockOf(now)?.props.pinned ?? []).filter((p) => !had.some((x) => same(x, p))));
+}
+/** A theme's own apps, without those you unticked since. */
+export const ownApps = (t: Theme, off: Pin[]) => (dockOf(t)?.props.pinned ?? []).filter((p) => !off.some((x) => same(x, p)));
 
 /** What goes on a theme's dock: its own apps (left out for a theme file someone else made), then yours, then your taskbar's.
  *  kept: yours from here on. */
-export function dockApps(t: Theme, ownPins: boolean, mine: { bar: Pin[]; kept: Pin[] }): { apps: Pin[]; kept: Pin[] } {
-  const kept = join((ownPins && dockOf(t)?.props.pinned) || [], mine.kept);
+export function dockApps(t: Theme, ownPins: boolean, mine: Mine): { apps: Pin[]; kept: Pin[] } {
+  const kept = join(ownPins ? ownApps(t, mine.off) : [], mine.kept);
   return { apps: join(kept, mine.bar), kept };
 }
 /** The theme with those apps on its dock. */

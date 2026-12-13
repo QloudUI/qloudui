@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
-import { Image, QrCode, Store, Upload } from "lucide-react";
+import { Image, Lock, QrCode, Store, Upload } from "lucide-react";
 import { byId } from "./modules";
 import { Empty, Header } from "./pages";
 import { useDraft } from "./theme-state";
 import { Flip, QrBack, themeUrl } from "./share";
-import { connected, fileUrl, install, levelOf, listThemes, publish, takeDown, themeOf, useCommunity, type Listed } from "./community";
+import { connected, fileUrl, install, levelOf, listThemes, publish, takeDown, unseen, themeOf, useCommunity, type Listed } from "./community";
 
 const DAY = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
 
@@ -42,6 +42,7 @@ export function ThemeGrid({ list, empty, onChange, lead, mine = true }: { list: 
                 <p className="truncate text-[12px] text-ink-3">
                   By <Link to={`/profile?id=${t.owner}`} className="text-ink-2 underline-offset-2 hover:underline">{t.profiles?.username ? `@${t.profiles.username}` : t.profiles?.name ?? "someone"}</Link>, {DAY.format(new Date(t.published_at))}
                 </p>
+                {me?.id === t.owner && unseen(me) && <p className="mt-1 flex items-center gap-1 text-[12px] text-ink-2"><Lock size={12} aria-hidden /> Only you see this</p>}
                 {t.about && <p className="mt-1.5 line-clamp-2 text-[13px] text-ink-2 [overflow-wrap:anywhere]">{t.about}</p>}
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button type="button" className="btn btn-secondary btn-sm" disabled={!!busy} onClick={() => act(t.id, install(t))} aria-label={`Install ${t.name}`}>
@@ -70,7 +71,7 @@ function PublishBox({ onDone }: { onDone: () => void }) {
   const [about, setAbout] = useState(""), [busy, setBusy] = useState(false), [said, setSaid] = useState({ text: "", n: 0 });
   if (!me) return <p className="text-[13px] text-ink-2">To publish your own themes, <Link to="/profile" className="text-accent underline">sign in on your Profile</Link>.</p>;
   if (!me.name) return <p className="text-[13px] text-ink-2">To publish, first <Link to="/profile" className="text-accent underline">pick a name on your Profile</Link>, so people know who made it.</p>;
-  const unseen = me.open === false || me.showThemes === false;
+  const mineOnly = unseen(me);
   const go = async () => {
     setBusy(true); const text = await publish(t, about); setBusy(false); setSaid((x) => ({ text, n: x.n + 1 }));
     if (text.startsWith("Published")) { setAbout(""); onDone(); }
@@ -78,8 +79,8 @@ function PublishBox({ onDone }: { onDone: () => void }) {
   return (
     <section aria-labelledby="pub-h" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
       <h2 id="pub-h" className="text-[14px] font-semibold text-ink [overflow-wrap:anywhere]">Publish {t.metadata.name}</h2>
-      {unseen && <p className="mt-1 text-[13px] text-ink">{me.open === false ? `Your profile is ${levelOf(me)}` : "You don't show your themes"}, so only you will see this theme. <Link to="/profile" className="text-accent underline">Change that in Edit profile</Link> to show it to everyone.</p>}
-      <p className="mt-1 text-[12px] text-ink-3">{unseen ? "Once you show it, anyone" : "Anyone"} can see and install it, under your name. Pinned apps are left out, and pictures go without hidden details such as where a photo was taken.</p>
+      {mineOnly && <p className="mt-1 text-[13px] text-ink">{me.open === false ? `Your profile is ${levelOf(me)}` : "You don't show your themes"}, so only you will see this theme. <Link to="/profile" className="text-accent underline">Change that in Edit profile</Link> to show it to everyone.</p>}
+      <p className="mt-1 text-[12px] text-ink-3">{mineOnly ? "Once you show it, anyone" : "Anyone"} can see and install it, under your name. Pinned apps are left out, and pictures go without hidden details such as where a photo was taken.</p>
       <label className="mt-3 block text-[12px] text-ink-2">
         A line about it, if you like
         <textarea value={about} onChange={(e) => setAbout(e.target.value)} maxLength={300} rows={2}

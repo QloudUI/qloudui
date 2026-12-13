@@ -24,7 +24,8 @@ drop policy "follow as yourself, and only a public profile" on public.follows;
 create policy "follow as yourself" on public.follows for insert to authenticated with check (follower = (select auth.uid()));
 
 /* As before (20261213180000_username_privacy.sql), and for a public profile: whether it shows its themes, and the linked Discord
-   account's name when its owner shows it. Never whether a closed profile is private or hidden. */
+   account's name when its owner shows it. The badges don't tell about themes their owner doesn't show. Never whether a closed
+   profile is private or hidden. */
 create or replace function public.profile_of(who uuid, as_visitor boolean default false) returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('name', p.name, 'username', p.username, 'bio', p.bio, 'avatar', p.avatar, 'joined', public.day_of(u.created_at), 'open', p.open)
     || case when p.open or mine then jsonb_build_object('created_at', p.created_at, 'cover', p.cover, 'links', p.links, 'number', place, 'themes', p.show_themes) else '{}' end
@@ -33,8 +34,8 @@ create or replace function public.profile_of(who uuid, as_visitor boolean defaul
         from auth.identities i where i.user_id = p.id and i.provider = 'discord' limit 1)) else '{}' end
     || case when p.show_badges then jsonb_build_object('badges', jsonb_build_object(
         'early', place <= 100,
-        'first', (select public.day_of(published_at) from public.themes where owner = p.id order by published_at limit 1),
-        'fifth', (select public.day_of(published_at) from public.themes where owner = p.id order by published_at offset 4 limit 1),
+        'first', (select public.day_of(published_at) from public.themes where owner = p.id and p.show_themes order by published_at limit 1),
+        'fifth', (select public.day_of(published_at) from public.themes where owner = p.id and p.show_themes order by published_at offset 4 limit 1),
         'premium', exists (select 1 from public.premium where id = p.id and until > now()),
         'discord', (select public.day_of(min(created_at)) from auth.identities where user_id = p.id and provider = 'discord'),
         'rewards', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'title', r.title, 'about', r.about, 'given_at', public.day_of(r.given_at))), '[]') from public.rewards r where r.account = p.id)

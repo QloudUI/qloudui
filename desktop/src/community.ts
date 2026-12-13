@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient, type User, type UserIdentity } from "@supabase/supabase-js";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { useCommunity, type Level, type Me } from "./me";
+import { levelOf, useCommunity, type Level, type Me } from "./me";
 import { importBundle, packTheme, zipOf } from "./bundle";
 import { pictureUrl } from "./pictures";
 import { cropped } from "./crop";
@@ -19,7 +19,7 @@ const env = () => ({ url: import.meta.env.VITE_SUPABASE_URL as string | undefine
 /** Whether this copy of QloudUI knows where its server is. Without it, the rest of the app works as before. */
 export const connected = () => { const { url, key } = env(); return !!url && !!key && SERVER.test(url); };
 
-export { levelOf, useCommunity, type Discord, type Level, type Me } from "./me";
+export { levelOf, unseen, useCommunity, type Discord, type Level, type Me } from "./me";
 
 /**
  * Where the sign-in session is kept. In the app: the Windows keychain (Credential Manager), which other programs and the page's
@@ -238,7 +238,7 @@ const PARTS = { showThemes: ["show_themes", "your themes"], showFollowers: ["sho
 export type Part = keyof typeof PARTS;
 const LEVELS: Record<Level, [change: Partial<Me>, said: string]> = {
   public: [{ open: true }, "Your profile is public."],
-  private: [{ open: false, listed: true }, "Your profile is private. People see only your card, and they can still follow you."],
+  private: [{ open: false, listed: true }, "Your profile is private. People see only your card, other people's lists can name you, and anyone can still follow you."],
   hidden: [{ open: false, listed: false }, "Your profile is hidden. Only people with your link can open it, and they can still follow you."],
 };
 /** Who can see you, or whether others see one part. Shown at once, and put back if the server says no. */
@@ -253,8 +253,8 @@ export async function setPrivacy(to: Level | { part: Part; on: boolean }): Promi
     const { data, error } = await client().from("profiles").update(level ? change : { [PARTS[to.part][0]]: to.on }).eq("id", me.id).select("id");
     if (error || !data.length) { back(); return "That couldn't be saved, so nothing changed. Try again."; }
   } catch { back(); return OFFLINE; }
-  if (level) return LEVELS[to][1];
-  return to.on ? `People can see ${PARTS[to.part][1]} now.` : `Only you see ${PARTS[to.part][1]} now.${to.part === "showThemes" ? " They're off the Marketplace too." : ""}`;
+  if (level) return me.listed === undefined ? `Your profile is ${to}.` : LEVELS[to][1];
+  return to.on ? `People can see ${PARTS[to.part][1]} now.` : `Only you see ${PARTS[to.part][1]} now${to.part === "showThemes" ? ", in the Marketplace too" : ""}.`;
 }
 
 export const BIO_MAX = 160;
@@ -371,6 +371,8 @@ export async function backFromDiscord(): Promise<string> {
 export const cancelDiscord = () => { trip++; return invoke("discord_cancel").catch(() => {}); };
 
 export async function unlinkDiscord(): Promise<string> {
+  if (useCommunity.getState().me?.showDiscord) await setPrivacy({ part: "showDiscord", on: false }); // the next account you link isn't shown unless you say so
+  if (useCommunity.getState().me?.showDiscord) return "Discord couldn't be unlinked. Try again.";
   try {
     const { data, error } = await client().auth.getUserIdentities();
     const d = data?.identities.find((i) => i.provider === "discord");
@@ -417,7 +419,7 @@ export async function publish(theme: Theme, about: string): Promise<string> {
     return /publish limit/.test(String((e as { message?: string })?.message)) ? "You've published 10 themes in the last hour. Try again later." : "The theme couldn't be published. Try again.";
   }
   const left = p.mine ? ` Its pinned app${p.mine === 1 ? " was" : "s were"} left out, as with every published theme.` : "";
-  return `Published ${p.t.metadata.name}.${left}${me.open === false ? " Only you can see it while your profile is private." : ""}`;
+  return `Published ${p.t.metadata.name}.${left}${me.open === false ? ` Only you can see it while your profile is ${levelOf(me)}.` : me.showThemes === false ? " Only you can see it while you don't show your themes." : ""}`;
 }
 
 /** Take a theme down: its files first, so it never stays downloadable after it's gone from the list. */

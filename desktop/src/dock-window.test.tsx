@@ -116,16 +116,16 @@ describe("the dock window's page", () => {
     const { dockApps } = await import("./my-apps");
     const a = withDock((d) => { d.props.pinned = [pin]; }), arena = structuredClone(templateById("arena"));
     const brave = { name: "Brave", path: "C:\\a\\Brave.lnk" }, names = (x: { apps: { name: string }[] }) => x.apps.map((p) => p.name);
-    const first = dockApps(a, true, { bar: [brave], kept: [] });
+    const first = dockApps(a, true, { bar: [brave], kept: [], off: [] });
     expect(names(first)).toEqual(["Notes", "Brave"]);
     expect(first.kept).toEqual([pin]); // the taskbar's are never kept
-    expect(names(dockApps(arena, true, { bar: [], kept: first.kept }))).toEqual(["Notes"]); // another theme, Brave unpinned from the taskbar
-    const friends = dockApps(a, false, { bar: [brave], kept: [] }); // a file someone else made brings none of its own, now or later
+    expect(names(dockApps(arena, true, { bar: [], kept: first.kept, off: [] }))).toEqual(["Notes"]); // another theme, Brave unpinned from the taskbar
+    const friends = dockApps(a, false, { bar: [brave], kept: [], off: [] }); // a file someone else made brings none of its own, now or later
     expect([names(friends), friends.kept]).toEqual([["Brave"], []]);
   });
 
   it("an app taken off doesn't come back with the theme you go back to, and one kept outlives a theme without a dock", async () => {
-    const { showDock } = await import("./dock-window"), { dropApps, useMyApps } = await import("./my-apps");
+    const { showDock } = await import("./dock-window"), { dropApps, useMyApps, wantApps } = await import("./my-apps");
     const arena = withDock((d) => { d.props.pinned = []; }, structuredClone(templateById("arena"))), none = structuredClone(arena);
     none.components = none.components.filter((c) => c.type !== "dock");
     const paint = { name: "Paint", path: "C:\\a\\Paint.lnk" }, lists = () => tauri.calls.filter(([c]) => c === "show_dock").map(([, a]) => (a as { list: string[] }).list);
@@ -134,8 +134,12 @@ describe("the dock window's page", () => {
     await showDock(arena, true);
     dropApps([paint]); // unticked in Studio
     expect(useMyApps.getState().kept).toEqual([pin]); // the previews know at once
-    await showDock(withDock((d) => { d.props.pinned = [pin]; }), true);
+    const first = withDock((d) => { d.props.pinned = [pin, paint]; }); // as it was saved, with Paint still on it
+    await showDock(first, true);
     expect(lists()).toEqual([[pin.path, paint.path], [pin.path, paint.path], [pin.path]]);
+    wantApps([paint]); // added again
+    await showDock(first, true);
+    expect(lists()[3]).toEqual([pin.path, paint.path]);
   });
 
   it("keeps the apps of a dock put up before the list was kept", async () => {

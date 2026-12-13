@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 
 vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });
 const json = (x: unknown, status = 200) => new Response(JSON.stringify(x), { status, headers: { "content-type": "application/json" } });
@@ -289,26 +289,33 @@ describe("usernames and who can see you, on a server that has them", () => {
     const sent: unknown[] = []; let down = false;
     await signedIn(sent, () => (down ? json({ message: "no" }, 500) : undefined));
     await privacy("Hidden");
-    expect(screen.queryByRole("switch", { name: "Show my themes" })).toBeNull(); // nothing to switch while only the card shows
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "Privacy" })); // the tab, so an arrow key changes no setting
+    const ask = vi.fn(() => false); vi.stubGlobal("confirm", ask);
+    fireEvent.click(screen.getByRole("switch", { name: "Show who follows me" })); // set up first, while no one sees it
+    expect(await screen.findByText("Only you see who follows you now.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "Public" }));
+    expect(ask).toHaveBeenCalledWith("Make your profile public? Anyone can then see your cover, links, themes and who you follow.");
+    expect((screen.getByRole("radio", { name: "Hidden" }) as HTMLInputElement).checked).toBe(true); // said no
+    ask.mockReturnValue(true);
     fireEvent.click(screen.getByRole("radio", { name: "Public" }));
     expect(await screen.findByText("Your profile is public.")).toBeTruthy();
     fireEvent.click(screen.getByRole("switch", { name: "Show my badges" }));
     expect(await screen.findByText("People can see your badges now.")).toBeTruthy();
-    expect(sent).toEqual([{ open: true }, { show_badges: true }]);
-    down = true;
+    expect(sent).toEqual([{ show_followers: false }, { open: true }, { show_badges: true }]);
+    down = true; ask.mockClear();
     fireEvent.click(screen.getByRole("radio", { name: "Private" }));
+    expect(ask).not.toHaveBeenCalled(); // showing less never asks
     expect(await screen.findByText("That couldn't be saved, so nothing changed. Try again.")).toBeTruthy();
     expect((screen.getByRole("radio", { name: "Public" }) as HTMLInputElement).checked).toBe(true);
   });
 
   it("goes private or hidden, and switches off one part at a time", async () => {
     const sent: unknown[] = [];
-    await signedIn(sent);
+    await signedIn(sent); vi.stubGlobal("confirm", () => true);
     await privacy("Hidden");
     for (const to of ["Private", "Hidden", "Public"]) { fireEvent.click(screen.getByRole("radio", { name: to })); await screen.findByText(new RegExp(`^Your profile is ${to.toLowerCase()}\\.`)); }
     fireEvent.click(screen.getByRole("switch", { name: "Show my themes" }));
-    expect(await screen.findByText("Only you see your themes now. They're off the Marketplace too.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("switch", { name: "Show who follows me" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Show who follows me" })); // before the first one is saved: neither is lost
     expect(await screen.findByText("Only you see who follows you now.")).toBeTruthy();
     expect(sent).toEqual([{ open: false, listed: true }, { open: false, listed: false }, { open: true }, { show_themes: false }, { show_followers: false }]);
     expect(screen.queryByRole("switch", { name: "Show my Discord name" })).toBeNull(); // no Discord linked, nothing to show
@@ -325,11 +332,26 @@ describe("usernames and who can see you, on a server that has them", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Done" }));
     expect(screen.getByText("You changed something here that isn't saved yet.")).toBeTruthy();
     expect((screen.getByRole("textbox", { name: /^Bio/ }) as HTMLTextAreaElement).value).toBe("Rain and ink.");
+    fireEvent.click(screen.getByRole("radio", { name: "Privacy" }));
+    fireEvent.click(await screen.findByRole("link", { name: "See what others see" }));
+    expect((screen.getByRole("textbox", { name: /^Bio/ }) as HTMLTextAreaElement).value).toBe("Rain and ink.");
+    expect(screen.queryByText("This is what other people see.")).toBeNull();
+  });
+
+  it("marks your own themes on the Marketplace when only you see them", async () => {
+    vi.stubGlobal("fetch", srv(async (u) => json(String(u).includes("/rest/v1/themes") ? [{ id: "t1", owner: ME, name: "Night", about: "", file: "f", picture: null, bytes: 1, installs: 0, published_at: "2026-12-12T10:00:00Z", profiles: { name: "Sam", username: "sam" } }] : [])));
+    const { useCommunity } = await import("./community"), me = { id: ME, email: "sam@example.com", joined: "2026-12-10T09:00:00Z", discord: null, premium: false, name: "Sam", username: "sam", open: true, listed: false, showThemes: false };
+    await at("/market", "Marketplace");
+    await screen.findByText("Night");
+    act(() => useCommunity.setState({ ready: true, me })); // after the page's own look at who's signed in
+    expect(screen.getByText("Only you see this")).toBeTruthy();
+    act(() => useCommunity.setState({ me: { ...me, showThemes: true } }));
+    expect(screen.queryByText("Only you see this")).toBeNull();
   });
 
   it("offers only public, private and badges on a server that doesn't have the rest yet", async () => {
     const { listed: _l, show_themes: _t, show_followers: _f, show_following: _g, show_discord: _d, ...old } = row, sent: unknown[] = [];
-    await signedIn(sent, undefined, old);
+    await signedIn(sent, undefined, old); vi.stubGlobal("confirm", () => true);
     await privacy("Private");
     expect(screen.queryByRole("radio", { name: "Hidden" })).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: "Public" }));

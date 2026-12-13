@@ -302,7 +302,7 @@ function MyHero({ me, profile, reload, badges: chips, facts }: { me: Me; profile
     opened.current = !!editing;
   }, [editing]);
   /** Something typed isn't saved: go back to it and say so, instead of leaving. */
-  const unsaved = () => { if (typed.current) { setEditing("about"); say("You changed something here that isn't saved yet."); } return typed.current; };
+  const unsaved = () => { if (typed.current) { tabs.current?.querySelector("input")?.focus(); setEditing("about"); say("You changed something here that isn't saved yet."); } return typed.current; };
   // read again first: it may have changed on another computer, and the form would put the old version back
   const edit = async (tab: "about" | "privacy") => { if (busy) return; typed.current = false; setBusy(true); say(""); const ok = await reload(); setBusy(false); if (ok) setEditing(tab); else say("Your profile couldn't be loaded. Check your connection and try again."); };
   const picture = (kind: "avatar" | "cover") => async (f: File | null) => { setBusy(true); say(f ? "Uploading…" : ""); say(await setPicture(kind, f)); setBusy(false); void reload(); };
@@ -404,10 +404,10 @@ function DiscordCard({ rewards, state, check }: { rewards: Reward[] | string | n
   useEffect(() => { void backFromDiscord().then((r) => { if (r) say(r); }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // in the app the invite opens by itself right after linking; a browser would block that as a pop-up, so there it's the button
   useEffect(() => {
-    if (!there || !inviting.current) return;
-    inviting.current = false;
-    if (!there.member) void invoke("open_link", { url: there.invite }).catch(() => {});
-  }, [there]);
+    if (!d || !state || !inviting.current) return;
+    inviting.current = false; // also when the check failed: a later one mustn't open it out of nowhere
+    if (there && !there.member) void invoke("open_link", { url: there.invite }).catch(() => {});
+  }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
   // joining and leaving happen on Discord's side: look again when you come back from it
   useEffect(() => { if (!linked) return; window.addEventListener("focus", check); return () => window.removeEventListener("focus", check); }, [linked, check]);
   // the website leaves for Discord's page instead of waiting for it

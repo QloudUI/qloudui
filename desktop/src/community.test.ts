@@ -161,12 +161,14 @@ describe("Discord", () => {
   });
 
   it("says why when Discord is the account's only sign-in and can't be unlinked", async () => {
-    reply = (x) => (x.method === "DELETE" && x.url.includes("/user/identities/") ? json({ error_code: "single_identity_not_deletable", msg: "no" }, 422) : server(() => true)(x));
+    reply = (x) => (x.method === "DELETE" && x.url.includes("/user/identities/") ? json({ error_code: "single_identity_not_deletable", msg: "no" }, 422) : x.method === "PATCH" ? json([{ id: ME }]) : server(() => true)(x));
     sessionStorage.setItem(KEY, JSON.stringify(sign([DISCORD])));
     const c = await signedIn();
-    c.useCommunity.setState((x) => ({ me: { ...x.me!, discord: { name: "Sam D", handle: "sam.d", since: "" } } }));
+    c.useCommunity.setState((x) => ({ me: { ...x.me!, showDiscord: true, discord: { name: "Sam D", handle: "sam.d", since: "" } } }));
     expect(await c.unlinkDiscord()).toBe("This account was made with Discord, so Discord can't be unlinked from it.");
-    expect(c.useCommunity.getState().me!.discord).not.toBeNull();
+    expect(c.useCommunity.getState().me).toMatchObject({ discord: { name: "Sam D" }, showDiscord: true }); // still shown, as before
+    reply = (x) => (x.method === "DELETE" ? json({ msg: "down" }, 500) : x.method === "PATCH" ? json([{ id: ME }]) : server(() => true)(x));
+    expect(await c.unlinkDiscord()).toBe("Discord couldn't be unlinked. Try again. Your Discord name is switched off now.");
   });
 
   it("unlinking lasts: the saved sign-in stops listing Discord too", async () => {

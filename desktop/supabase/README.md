@@ -66,7 +66,7 @@ In the SQL editor, run `migrations/20261213210000_follows.sql` (after the files 
 
 ## Who sees what (Edit profile, Privacy)
 
-In the SQL editor, run `migrations/20261213235000_who_sees_what.sql` (after the files above, `discord_members` included: both change `profile_of`, and this one has the latest), then deploy `export-data` again: it reads the new columns, so deploying it before the file breaks Download my data. Until then the app shows only public, private and the badge switch.
+In the SQL editor, run `migrations/20261213235000_who_sees_what.sql` (after the files above, `discord_members` included: both change `profile_of`, and this one has the latest), then deploy `export-data` again: it reads the new columns, so deploying it before the file breaks Download my data. Run it before the app and the website that come with it go live: until then they show only public, private and the badge switch, and following a private profile is refused although the page offers it.
 
 - Three levels. Public: everyone sees the profile. Private: everyone sees only the card, also in other people's lists. Hidden: the card too, but only with the link, and no list names the person. Anyone with a profile can follow all three.
 - Profiles that were private become hidden, because no list named them before. New profiles start hidden.

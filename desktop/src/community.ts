@@ -265,6 +265,7 @@ export async function setPrivacy(to: Level | { part: Part; on: boolean }): Promi
     if (error || !data.length) { back(); return "That couldn't be saved, so nothing changed. Try again."; }
   } catch { back(); return OFFLINE; }
   if (level) return me.listed === undefined ? `Your profile is ${to}.` : LEVELS[to][1];
+  if (to.on && me.open === false && to.part !== "showBadges") return `People will see ${PARTS[to.part][1]} once your profile is public.`; // the card shows only badges
   return to.on ? `People can see ${PARTS[to.part][1]} now.` : `Only you see ${PARTS[to.part][1]} now${to.part === "showThemes" ? ", in the Marketplace too" : ""}.`;
 }
 
@@ -396,15 +397,21 @@ export async function backFromDiscord(): Promise<string> {
 export const cancelDiscord = () => { trip++; return invoke("discord_cancel").catch(() => {}); };
 
 export async function unlinkDiscord(): Promise<string> {
-  if (useCommunity.getState().me?.showDiscord) await setPrivacy({ part: "showDiscord", on: false }); // the next account you link isn't shown unless you say so
-  if (useCommunity.getState().me?.showDiscord) return "Discord couldn't be unlinked. Try again.";
+  const shows = () => useCommunity.getState().me?.showDiscord, was = shows();
+  if (was) await setPrivacy({ part: "showDiscord", on: false }); // the next account you link isn't shown unless you say so
+  const off = () => (was && !shows() ? " Your Discord name is switched off now." : "");
+  if (shows()) return "Discord couldn't be unlinked. Try again.";
   try {
     const { data, error } = await client().auth.getUserIdentities();
     const d = data?.identities.find((i) => i.provider === "discord");
-    if (error || !d) return "Discord couldn't be unlinked. Try again.";
+    if (error || !d) return `Discord couldn't be unlinked. Try again.${off()}`;
     const no = (await client().auth.unlinkIdentity(d)).error;
-    if (no) return no.code === "single_identity_not_deletable" ? "This account was made with Discord, so Discord can't be unlinked from it." : "Discord couldn't be unlinked. Try again.";
-  } catch { return OFFLINE; }
+    if (no?.code === "single_identity_not_deletable") {
+      if (was) await setPrivacy({ part: "showDiscord", on: true }); // it stays linked, so it stays shown
+      return `This account was made with Discord, so Discord can't be unlinked from it.${off()}`;
+    }
+    if (no) return `Discord couldn't be unlinked. Try again.${off()}`;
+  } catch { return OFFLINE + off(); }
   const me = useCommunity.getState().me;
   if (me) useCommunity.setState({ me: { ...me, discord: null } });
   await settle(""); // the saved sign-in still lists Discord, and would bring it back on the next start

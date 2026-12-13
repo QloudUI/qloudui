@@ -27,9 +27,9 @@ export function DockPins({ t, edit }: { t: Theme; edit: Edit }) {
   const byPath = Object.fromEntries(known.map((a) => [a.path, a]));
   const names = Object.fromEntries(known.map((a) => [a.path, { label: a.name, icon: AppWindow }]));
   const set = (next: string[]) => {
-    dropApps(pinned.filter((p) => !next.includes(p.path))); wantApps(next.map((p) => byPath[p]));
     setGone((g) => [...g.filter((a) => !next.includes(a.path)), ...pinned.filter((p) => !next.includes(p.path) && !g.some((a) => a.path === p.path))]);
     edit((d) => { dockOf(d).props.pinned = next.map((p) => ({ name: byPath[p].name, path: byPath[p].path })); });
+    dropApps(pinned.filter((p) => !next.includes(p.path))); wantApps(next.map((p) => byPath[p])); // after the edit: its undo step keeps how they were
   };
   const load = () => {
     setApps("loading"); setErr("");
@@ -37,8 +37,8 @@ export function DockPins({ t, edit }: { t: Theme; edit: Edit }) {
     invoke<StartApp[]>("start_apps").then((a) => setApps(a.filter((x) => PinnedApp.safeParse(x).success)), (e) => { setApps(null); setErr(String(e)); });
   };
   const add = (a: StartApp) => {
-    wantApps([a]);
     edit((d) => { dockOf(d).props.pinned = [...pinned.map((p) => ({ name: p.name, path: p.path })), { name: a.name, path: a.path }]; });
+    wantApps([a]);
     setGone((g) => g.filter((x) => x.path !== a.path));
     setSaid((s) => ({ text: `${a.name} added to the dock, at the end.`, n: s.n + 1 }));
     search.current?.focus(); // the button pressed leaves the list, so focus goes back to the search, not the top of the page

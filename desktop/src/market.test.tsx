@@ -357,6 +357,10 @@ describe("usernames and who can see you, on a server that has them", () => {
     const ask = vi.fn(() => false); vi.stubGlobal("confirm", ask);
     fireEvent.click(screen.getByRole("switch", { name: "Show who follows me" })); // set up first, while no one sees it
     expect(await screen.findByText("Only you see who follows you now.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("switch", { name: "Show who follows me" }));
+    expect(await screen.findByText("People will see who follows you once your profile is public.")).toBeTruthy(); // not "now": it's hidden
+    fireEvent.click(screen.getByRole("switch", { name: "Show who follows me" }));
+    expect(await screen.findByText("Only you see who follows you now.")).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "Public" }));
     expect(ask).toHaveBeenCalledWith("Make your profile public? Anyone can then see your cover, links, themes and who you follow.");
     expect((screen.getByRole("radio", { name: "Hidden" }) as HTMLInputElement).checked).toBe(true); // said no
@@ -365,7 +369,7 @@ describe("usernames and who can see you, on a server that has them", () => {
     expect(await screen.findByText("Your profile is public.")).toBeTruthy();
     fireEvent.click(screen.getByRole("switch", { name: "Show my badges" }));
     expect(await screen.findByText("People can see your badges now.")).toBeTruthy();
-    expect(sent).toEqual([{ show_followers: false }, { open: true }, { show_badges: true }]);
+    expect(sent).toEqual([{ show_followers: false }, { show_followers: true }, { show_followers: false }, { open: true }, { show_badges: true }]);
     down = true; ask.mockClear();
     fireEvent.click(screen.getByRole("radio", { name: "Private" }));
     expect(ask).not.toHaveBeenCalled(); // showing less never asks
@@ -395,6 +399,7 @@ describe("usernames and who can see you, on a server that has them", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Privacy" }));
     fireEvent.click(await screen.findByRole("button", { name: "Done" }));
     expect(screen.getByText("You changed something here that isn't saved yet.")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "About you" })); // the button you pressed is gone
     expect((screen.getByRole("textbox", { name: /^Bio/ }) as HTMLTextAreaElement).value).toBe("Rain and ink.");
     fireEvent.click(screen.getByRole("radio", { name: "Privacy" }));
     fireEvent.click(await screen.findByRole("link", { name: "See what others see" }));

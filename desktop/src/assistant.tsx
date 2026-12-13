@@ -7,7 +7,7 @@ import { Cloud } from "./cloud";
 import { lite } from "./prefs";
 import { CLOCK, dockOf, clockOf, moveDock, setDock, type DockAt } from "./preview";
 import { TEMPLATES, UiFont } from "./schema/theme";
-import { templateById, useDraft } from "./theme-state";
+import { snap, templateById, useDraft } from "./theme-state";
 import { matchNow, useMatchWall } from "./match-wall";
 import { modelName, think, useAgent } from "./agent";
 import { isTauri } from "@tauri-apps/api/core";
@@ -377,7 +377,7 @@ export function Assistant() {
     if (!m.undo) return;
     const s = useDraft.getState(), top = s.past[s.past.length - 1];
     if (top?.draft === m.undo.draft) { s.back(); useDraft.setState({ undo: m.undo.undo }); } // the usual case: the reply is the last step
-    else useDraft.setState({ ...m.undo, past: [...s.past, { baseId: s.baseId, draft: s.draft, parkedClock: s.parkedClock }], future: [] }); // history was trimmed: undo as a new step
+    else useDraft.setState({ ...m.undo, past: [...s.past, snap(s)], future: [] }); // history was trimmed: undo as a new step
     setMsgs((all) => all.map((x) => (x.id === m.id ? { ...x, undo: undefined, undone: true } : x)));
     input.current?.focus();
   };

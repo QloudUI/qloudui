@@ -108,7 +108,7 @@ export function Preview({ t, canvas, open, layer, dashboard, os, below }: { t: T
   const strip = real && bar ? barHeight(t, bar) : 0, above = strip && bar!.props.position === "top" ? strip : 0, under = real ? below + strip - above : 0;
   const tv = (mac || real) && bar ? { ...t, components: t.components.filter((c) => c !== bar) } : t, area = { w: screen.w, h: screen.h - (mac ? inset : above + under) };
   // in the app, the dock holds your own apps, as Apply puts it up, and no empty slots (my-apps.ts)
-  const mine = useMyApps(), all = real || mac ? dock.props.pinned : dockApps(t, true, mine).apps, yours = !mac && all.length > 0 && (real || mine.bar.length > 0 || mine.kept.length > 0), apps = yours ? all : dock.props.pinned;
+  const mine = useMyApps(), apps = real || mac ? dock.props.pinned : dockApps(t, true, mine).apps, yours = !mac && apps.length > 0 && (real || mine.bar.length > 0 || mine.kept.length > 0);
   const pics = usePinIcons(yours ? apps.map((p) => p.path) : []);
   const { side, icon, slots, shift } = dockIcons(own1 ? withApps(tv, apps) : { ...tv, components: [...tv.components, dock] }, area, yours ? 1 : 5); // a side dock's icons shrink to fit the screen's height, clear of a taskbar
   const lift = dock.frame.anchor.startsWith("bottom") ? taskbarLift(tv) : 0; // a bottom dock sits above a bottom taskbar (a Mac's bar is at the top)

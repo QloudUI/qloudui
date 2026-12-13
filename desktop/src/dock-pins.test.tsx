@@ -110,18 +110,26 @@ describe("pinning apps to the dock", () => {
     localStorage.clear(); useMyApps.setState({ bar: [], kept: [], off: [] });
   });
 
-  it("leaves out an app you unticked on another theme, and an undo puts it back", async () => {
-    const { dropApps, ownApps, useMyApps } = await import("./my-apps"), { useDraft } = await import("./theme-state");
-    const notes = { name: "Notes", path: "C:\\a\\Notes.lnk" }, on = () => ownApps(useDraft.getState().draft, useMyApps.getState().off).map((p) => p.name);
-    useDraft.getState().edit((d) => { dockOf(d).props.pinned = [notes]; });
-    dropApps([notes]); // unticked while another theme was open
+  it("unticked apps stay off other themes through undo and redo, unless undo brings back the tick itself", async () => {
+    const { ownApps, useMyApps } = await import("./my-apps"), { useDraft } = await import("./theme-state");
+    const notes = { name: "Notes", path: "C:\\a\\Notes.lnk" }, draft = useDraft.getState, on = () => ownApps(draft().draft, useMyApps.getState().off).map((p) => p.name);
+    const Live = () => <DockPins t={useDraft((s) => s.draft)} edit={draft().edit} />;
+    draft().edit((d) => { dockOf(d).props.pinned = [notes]; });
+    const b = draft().draft, a = { ...structuredClone(b), metadata: { ...b.metadata, id: "saved-a", name: "Saved A" } };
+    render(<Live />);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Notes" }));
     expect(on()).toEqual([]);
-    const { draft } = useDraft.getState();
-    render(<DockPins t={draft} edit={(fn) => useDraft.getState().edit(fn)} />);
-    expect(screen.queryByRole("checkbox", { name: "Notes" })).toBeNull();
-    useDraft.getState().edit((d) => { dockOf(d).props.pinned = []; });
-    act(() => useDraft.getState().back());
+    act(() => draft().back());
     expect(on()).toEqual(["Notes"]);
+    act(() => draft().forward());
+    act(() => draft().open(draft().baseId, a)); // another theme, saved with Notes on its dock
+    expect(on()).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Add an app" }));
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Spotify" }));
+    expect(on()).toEqual(["Spotify"]);
+    act(() => draft().back());
+    expect(on()).toEqual([]); // only Spotify was undone
     localStorage.clear(); useMyApps.setState({ bar: [], kept: [], off: [] });
   });
 

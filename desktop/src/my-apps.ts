@@ -30,7 +30,7 @@ export function keptApps(): Pin[] {
 
 /** Apps you unticked. A theme saved with one still on its dock doesn't bring it back; adding it again does. */
 const OFF_KEY = "crackedui.dock.off";
-function offApps(): Pin[] { try { return good(JSON.parse(localStorage.getItem(OFF_KEY) ?? "[]")); } catch { return []; } }
+export function offApps(): Pin[] { try { return good(JSON.parse(localStorage.getItem(OFF_KEY) ?? "[]")); } catch { return []; } }
 function setOff(off: Pin[]) { localStorage.setItem(OFF_KEY, JSON.stringify(off)); useMyApps.setState({ off }); }
 
 /** bar: the apps pinned to Windows' own taskbar (src-tauri/src/launcher.rs). */
@@ -57,10 +57,12 @@ export function wantApps(on: Pin[]) {
   const was = offApps(), off = was.filter((p) => !on.some((x) => same(x, p)));
   if (off.length < was.length) setOff(off);
 }
-/** Undo or redo put an app back on the theme you're editing: it counts as ticked again. */
-export function regained(was: Theme, now: Theme) {
-  const had = dockOf(was)?.props.pinned ?? [];
-  if (was.metadata.id === now.metadata.id) wantApps((dockOf(now)?.props.pinned ?? []).filter((p) => !had.some((x) => same(x, p))));
+/** Undo or redo changed the apps of the theme you're editing: each of those is ticked or unticked again, as it was at that step (off). */
+export function retick(was: Theme, now: Theme, off: Pin[]) {
+  if (was.metadata.id !== now.metadata.id) return;
+  const pins = (t: Theme) => dockOf(t)?.props.pinned ?? [], without = (a: Pin[], b: Pin[]) => a.filter((p) => !b.some((x) => same(x, p)));
+  const lost = without(pins(was), pins(now)), back = without(pins(now), pins(was));
+  dropApps(lost.filter((p) => off.some((x) => same(x, p)))); wantApps(without(back, off));
 }
 /** A theme's own apps, without those you unticked since. */
 export const ownApps = (t: Theme, off: Pin[]) => (dockOf(t)?.props.pinned ?? []).filter((p) => !off.some((x) => same(x, p)));

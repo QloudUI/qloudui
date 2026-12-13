@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { regained } from "./my-apps";
+import { offApps, retick } from "./my-apps";
 import { checkTheme, resolve, settleVersion, TEMPLATES, type ClockComponent, type DockComponent, type Theme } from "./schema/theme";
 
 /*
@@ -33,8 +33,8 @@ export function loadDraft(): { baseId: string; draft: Theme } {
 }
 
 type Snapshot = { baseId: string; draft: Theme };
-/** One undo step: the theme plus a switched-off clock's settings, so undo brings both back together. */
-type Step = Snapshot & { parkedClock: ClockComponent | null };
+/** One undo step: the theme, a switched-off clock's settings and the dock apps you had unticked (my-apps.ts), so undo brings them back together. */
+type Step = Snapshot & { parkedClock: ClockComponent | null; off: ReturnType<typeof offApps> };
 type DraftState = Snapshot & {
   undo: Snapshot | null; // what a template switch replaced, so it can be brought back
   parkedClock: ClockComponent | null; // a switched-off clock, so switching it back on restores its settings
@@ -62,8 +62,8 @@ let last = { key: "", at: 0 }, edits = 0;
 /** How many edits so far: lets a listener tell an edit from Undo, Redo, a template pick or an opened theme, which all replace the draft too. */
 export const editCount = () => edits;
 /** The history fields for a change away from s: the current state goes on the undo pile, the redo pile empties. */
-const snap = (s: Step): Step => ({ baseId: s.baseId, draft: s.draft, parkedClock: s.parkedClock });
-function step(s: Step & { past: Step[] }, merge?: string) {
+export const snap = (s: Omit<Step, "off">): Step => ({ baseId: s.baseId, draft: s.draft, parkedClock: s.parkedClock, off: offApps() });
+function step(s: Omit<Step, "off"> & { past: Step[] }, merge?: string) {
   const now = Date.now(), same = !!merge && merge === last.key && (merge.startsWith("gesture:") || now - last.at < 1000);
   last = { key: merge ?? "", at: now };
   return same ? { future: [] } : { past: [...s.past.slice(1 - HISTORY), snap(s)], future: [] };
@@ -81,8 +81,8 @@ export const useDraft = create<DraftState>((set, get) => ({
     edits++;
     return { draft: d, undo: null, ...step(s, merge) };
   }),
-  back: () => { const s = get(), p = s.past[s.past.length - 1]; if (p) { last.key = ""; set({ ...p, past: s.past.slice(0, -1), future: [snap(s), ...s.future], undo: null }); regained(s.draft, p.draft); } },
-  forward: () => { const s = get(), f = s.future[0]; if (f) { last.key = ""; set({ ...f, past: [...s.past, snap(s)], future: s.future.slice(1), undo: null }); regained(s.draft, f.draft); } },
+  back: () => { const s = get(), p = s.past[s.past.length - 1]; if (p) { const { off, ...at } = p; last.key = ""; set({ ...at, past: s.past.slice(0, -1), future: [snap(s), ...s.future], undo: null }); retick(s.draft, p.draft, off); } },
+  forward: () => { const s = get(), f = s.future[0]; if (f) { const { off, ...at } = f; last.key = ""; set({ ...at, past: [...s.past, snap(s)], future: s.future.slice(1), undo: null }); retick(s.draft, f.draft, off); } },
   squash: (from) => { const s = get(); if (s.past.length > from + 1) set({ past: s.past.slice(0, from + 1) }); },
   pick: (id) => {
     const s = get(), now = { baseId: s.baseId, draft: s.draft };

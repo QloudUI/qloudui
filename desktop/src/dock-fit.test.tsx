@@ -132,7 +132,7 @@ describe("the dock check against the real wallpaper", () => {
 
     under = [255, 255, 255]; // the same icons over a bright picture
     act(() => useDraft.getState().edit((d) => { d.displays[0].wallpaper.fit = "contain"; }));
-    expect(await screen.findByText("Dock icons 2.2:1, they need 3:1")).toBeTruthy();
+    expect((await screen.findByText("Passes. Dock icons adjust on Apply")).title).toMatch(/^The dock icons stand out 2\.2:1 against this wallpaper/); // fixed on Apply, not a problem
     expect(screen.queryByText("Passes the theme check")).toBeNull();
 
     act(() => useDraft.getState().edit((d) => { d.designTokens.color.accent = "#ffd36e"; }));
@@ -147,7 +147,7 @@ describe("the dock check against the real wallpaper", () => {
     act(() => useDraft.getState().edit((d) => { d.assets[0].sha256 = "0".repeat(64); d.designTokens.color.accent = "#747474"; }));
     const { routes } = await import("./App");
     render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/studio"] })} />);
-    expect(await screen.findByText(/^Dock icons 2\.\d:1/)).toBeTruthy();
+    expect(await screen.findByText("Passes. Dock icons adjust on Apply")).toBeTruthy();
     readable = false; // a picture from another site
     act(() => useDraft.getState().edit((d) => { d.displays[0].wallpaper.fit = "contain"; }));
     expect(await screen.findByText("Passes the theme check")).toBeTruthy(); // nothing measured, nothing claimed

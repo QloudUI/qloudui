@@ -1,0 +1,142 @@
+//! The theme's taskbar on the real screen (src/taskbar-window.tsx draws it). Its window spans the main screen's top or bottom edge
+//! and is registered as an app bar, the same Windows feature its own taskbar and bars like it use, so maximised windows stop at
+//! its edge instead of sliding under it. Windows takes the space back when the bar is hidden or the app closes.
+//! The bar's page can do one thing: open Windows' own Start or Quick settings, by pressing the keys a person would.
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindowBuilder};
+
+pub const LABEL: &str = "taskbar";
+static REGISTERED: AtomicBool = AtomicBool::new(false);
+
+/// The bar's strip of the main screen in physical px: `[left, top, right, bottom]`, `height` logical px tall at the top or bottom.
+pub fn strip(screen: [i32; 4], top: bool, height: f64, scale: f64) -> [i32; 4] {
+    let h = (height * scale).round() as i32;
+    let [l, t, r, b] = screen;
+    if top { [l, t, r, t + h] } else { [l, b - h, r, b] }
+}
+
+#[tauri::command]
+pub async fn show_bar(app: AppHandle, top: bool, height: f64) -> Result<(), String> {
+    if !height.is_finite() || !(24.0..=96.0).contains(&height) {
+        return Err("the taskbar's height doesn't fit".into());
+    }
+    let m = app.primary_monitor().map_err(|e| e.to_string())?.ok_or("no screen found")?;
+    let (p, s) = (m.position(), m.size());
+    let want = strip([p.x, p.y, p.x + s.width as i32, p.y + s.height as i32], top, height, m.scale_factor());
+    let w = match app.get_webview_window(LABEL) {
+        Some(w) => { w.eval("location.reload()").map_err(|e| e.to_string())?; w }
+        None => WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App("index.html".into()))
+            .title("QloudUI taskbar")
+            .transparent(true)
+            .decorations(false)
+            .shadow(false)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .resizable(false)
+            .focused(false)
+            .visible(false)
+            .additional_browser_args(crate::dock::BROWSER_ARGS)
+            .build()
+            .map_err(|e| e.to_string())?,
+    };
+    let got = reserve(&w, top, want)?;
+    w.set_position(PhysicalPosition::new(got[0], got[1])).map_err(|e| e.to_string())?;
+    w.set_size(PhysicalSize::new((got[2] - got[0]).max(1) as u32, (got[3] - got[1]).max(1) as u32)).map_err(|e| e.to_string())?;
+    w.show().map_err(|e| e.to_string())
+}
+
+/// Takes the bar away, for "Put my old look back" or a theme with no taskbar, and gives Windows its space back.
+#[tauri::command]
+pub fn hide_bar(app: AppHandle) -> Result<(), String> {
+    let Some(w) = app.get_webview_window(LABEL) else { return Ok(()) };
+    release(&w);
+    w.hide().map_err(|e| e.to_string())
+}
+
+/// Opens Windows' own Start ("start") or Quick settings ("tray"), as the Windows key, or Windows + A, would.
+#[tauri::command]
+pub fn press_shell(key: String) -> Result<(), String> {
+    const WIN: u16 = 0x5B;
+    match key.as_str() {
+        "start" => keys(&[WIN]),
+        "tray" => keys(&[WIN, b'A' as u16]),
+        _ => Err("no such button".into()),
+    }
+}
+
+#[cfg(windows)]
+fn bar_data(w: &tauri::WebviewWindow) -> Result<windows_sys::Win32::UI::Shell::APPBARDATA, String> {
+    let hwnd = w.hwnd().map_err(|e| e.to_string())?;
+    // SAFETY: APPBARDATA is plain data; all zeros is a valid start
+    let mut d: windows_sys::Win32::UI::Shell::APPBARDATA = unsafe { std::mem::zeroed() };
+    d.cbSize = std::mem::size_of_val(&d) as u32;
+    d.hWnd = hwnd.0 as _;
+    Ok(d)
+}
+
+/// Registers the window as an app bar on the edge and asks Windows for the strip; returns the strip Windows gave.
+#[cfg(windows)]
+fn reserve(w: &tauri::WebviewWindow, top: bool, want: [i32; 4]) -> Result<[i32; 4], String> {
+    use windows_sys::Win32::UI::Shell::{SHAppBarMessage, ABE_BOTTOM, ABE_TOP, ABM_NEW, ABM_QUERYPOS, ABM_SETPOS};
+    let mut d = bar_data(w)?;
+    // SAFETY: d is a valid APPBARDATA for this window for every call below
+    if !REGISTERED.load(Ordering::SeqCst) {
+        if unsafe { SHAppBarMessage(ABM_NEW, &mut d) } == 0 {
+            return Err("Windows didn't make room for the taskbar".into());
+        }
+        REGISTERED.store(true, Ordering::SeqCst);
+    }
+    let h = want[3] - want[1];
+    d.uEdge = if top { ABE_TOP } else { ABE_BOTTOM };
+    d.rc.left = want[0]; d.rc.top = want[1]; d.rc.right = want[2]; d.rc.bottom = want[3];
+    unsafe { SHAppBarMessage(ABM_QUERYPOS, &mut d) }; // Windows moves the strip clear of other bars, its own taskbar too
+    if top { d.rc.bottom = d.rc.top + h } else { d.rc.top = d.rc.bottom - h }
+    unsafe { SHAppBarMessage(ABM_SETPOS, &mut d) };
+    Ok([d.rc.left, d.rc.top, d.rc.right, d.rc.bottom])
+}
+
+#[cfg(windows)]
+fn release(w: &tauri::WebviewWindow) {
+    use windows_sys::Win32::UI::Shell::{SHAppBarMessage, ABM_REMOVE};
+    if REGISTERED.swap(false, Ordering::SeqCst) {
+        if let Ok(mut d) = bar_data(w) {
+            // SAFETY: d is a valid APPBARDATA for this window
+            unsafe { SHAppBarMessage(ABM_REMOVE, &mut d) };
+        }
+    }
+}
+
+/// Presses the keys in order, then lets them go in reverse, as one input Windows can't split.
+#[cfg(windows)]
+fn keys(vks: &[u16]) -> Result<(), String> {
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP};
+    let key = |vk: u16, up: bool| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: vk, wScan: 0, dwFlags: if up { KEYEVENTF_KEYUP } else { 0 }, time: 0, dwExtraInfo: 0 } } };
+    let all: Vec<INPUT> = vks.iter().map(|&k| key(k, false)).chain(vks.iter().rev().map(|&k| key(k, true))).collect();
+    // SAFETY: the slice is valid for its length and INPUT's size is the one Windows expects
+    let sent = unsafe { SendInput(all.len() as u32, all.as_ptr(), std::mem::size_of::<INPUT>() as i32) };
+    if sent as usize == all.len() { Ok(()) } else { Err("Windows didn't take the key press".into()) }
+}
+
+#[cfg(not(windows))]
+fn reserve(_: &tauri::WebviewWindow, _: bool, want: [i32; 4]) -> Result<[i32; 4], String> { Ok(want) }
+#[cfg(not(windows))]
+fn release(_: &tauri::WebviewWindow) {}
+#[cfg(not(windows))]
+fn keys(_: &[u16]) -> Result<(), String> { Err("the taskbar's buttons work on Windows only".into()) }
+
+#[cfg(test)]
+mod tests {
+    use super::strip;
+
+    #[test]
+    fn the_strip_sits_on_the_chosen_edge_at_the_screens_scale() {
+        assert_eq!(strip([0, 0, 1920, 1080], true, 40.0, 1.0), [0, 0, 1920, 40]);
+        assert_eq!(strip([0, 0, 2880, 1620], false, 40.0, 1.5), [0, 1560, 2880, 1620]);
+    }
+
+    #[test]
+    fn only_start_and_quick_settings_can_be_pressed() {
+        assert!(super::press_shell("delete".into()).is_err());
+    }
+}

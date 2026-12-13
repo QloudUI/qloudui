@@ -16,8 +16,8 @@ const onSide = (t: Theme) => /(left|right)$/.test(dockOf(t).frame.anchor);
 
 /** The icon size the dock is drawn at, how many slots it shows, and (for a side dock) how far it moves off a taskbar's way.
  *  A side dock keeps 16 px clear of the screen's ends and of a taskbar, wherever its y puts it; the theme's icon size is kept. */
-export function dockIcons(t: Theme, s: Screen = SCREEN) {
-  const d = dockOf(t), slots = Math.max(d.props.pinned.length, 5), side = onSide(t); // the format allows 24 pinned apps at most
+export function dockIcons(t: Theme, s: Screen = SCREEN, least = 5) { // least: previews keep 5 slots so the dock has its shape; the real screen draws only real apps
+  const d = dockOf(t), slots = Math.max(d.props.pinned.length, least), side = onSide(t); // the format allows 24 pinned apps at most
   if (!side) return { side, slots, icon: d.props.iconSize, shift: 0 };
   const bar = partOf(t, "taskbar"), h = bar && !bar.props.autoHide ? bar.props.height : 0, top = 16 + (bar?.props.position === "top" ? h : 0), bottom = s.h - 16 - (bar?.props.position === "bottom" ? h : 0);
   const icon = Math.max(8, Math.min(d.props.iconSize, Math.floor((bottom - top - 22 - (slots - 1) * 10) / slots))); // 10 px padding and gaps, 1 px border
@@ -26,8 +26,8 @@ export function dockIcons(t: Theme, s: Screen = SCREEN) {
 }
 
 /** The dock's box on the screen, as the preview draws it. */
-export function dockRect(t: Theme, s: Screen = SCREEN): Rect {
-  const f = dockOf(t).frame, { side, slots, icon, shift } = dockIcons(t, s), long = slots * icon + (slots - 1) * 10 + 22;
+export function dockRect(t: Theme, s: Screen = SCREEN, least = 5): Rect {
+  const f = dockOf(t).frame, { side, slots, icon, shift } = dockIcons(t, s, least), long = slots * icon + (slots - 1) * 10 + 22;
   if (!side) {
     const h = f.height === "auto" ? icon + 24 : f.height;
     const y = f.anchor.startsWith("top") ? f.y : f.anchor === "center" ? s.h / 2 + f.y - h / 2 : s.h + f.y - taskbarLift(t) - h;

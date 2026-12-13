@@ -24,13 +24,13 @@ describe("where the dock window goes", () => {
     const { dockWindow } = await import("./dock-window");
     const t = withDock((d) => { delete d.props.magnify; d.frame.anchor = "bottom-center"; });
     const bare = { ...t, components: t.components.filter((c) => c.type !== "taskbar") };
-    expect(dockWindow(t, AREA)).toEqual(dockRect(bare, AREA));
+    expect(dockWindow(t, AREA)).toEqual(dockRect(bare, AREA, 1));
   });
 
   it("leaves room above a bottom dock and at both ends for icons that grow", async () => {
     const { dockWindow } = await import("./dock-window");
     const t = withDock((d) => { d.props.magnify = 200; d.frame.anchor = "bottom-center"; });
-    const r = dockRect({ ...t, components: t.components.filter((c) => c.type !== "taskbar") }, AREA), w = dockWindow(t, AREA), icon = t.components.find((c): c is DockComponent => c.type === "dock")!.props.iconSize;
+    const r = dockRect({ ...t, components: t.components.filter((c) => c.type !== "taskbar") }, AREA, 1), w = dockWindow(t, AREA), icon = t.components.find((c): c is DockComponent => c.type === "dock")!.props.iconSize;
     expect(w.y + w.h).toBe(Math.round(r.y + r.h)); // its bottom stays where the dock's is
     expect(w.h - r.h).toBeGreaterThanOrEqual(icon); // a 200% icon grows by one icon
     expect(w.w).toBeGreaterThan(r.w);
@@ -39,7 +39,7 @@ describe("where the dock window goes", () => {
   it("leaves the room beside a side dock, on the side away from the screen edge", async () => {
     const { dockWindow } = await import("./dock-window");
     const t = withDock((d) => { d.props.magnify = 150; d.frame = { ...d.frame, anchor: "center-right", x: -12, y: 0 }; });
-    const r = dockRect({ ...t, components: t.components.filter((c) => c.type !== "taskbar") }, AREA), w = dockWindow(t, AREA);
+    const r = dockRect({ ...t, components: t.components.filter((c) => c.type !== "taskbar") }, AREA, 1), w = dockWindow(t, AREA);
     expect(w.x + w.w).toBe(Math.round(r.x + r.w));
     expect(w.x).toBeLessThan(r.x);
   });
@@ -49,7 +49,7 @@ describe("where the dock takes the pointer", () => {
   it("is the dock and the room above it, never the room at its ends: clicks there reach the window underneath", async () => {
     const { dockHot, dockWindow } = await import("./dock-window");
     const t = withDock((d) => { d.props.magnify = 200; d.frame.anchor = "bottom-center"; });
-    const r = dockRect({ ...t, components: t.components.filter((c) => c.type !== "taskbar") }, AREA), win = dockWindow(t, AREA), hot = dockHot(t, AREA);
+    const r = dockRect({ ...t, components: t.components.filter((c) => c.type !== "taskbar") }, AREA, 1), win = dockWindow(t, AREA), hot = dockHot(t, AREA);
     expect(hot).toEqual({ x: Math.round(r.x - win.x), y: 0, w: Math.round(r.w), h: win.h });
     expect(hot.w).toBeLessThan(win.w);
   });
@@ -62,16 +62,19 @@ describe("where the dock takes the pointer", () => {
 });
 
 describe("the dock window's page", () => {
-  it("draws a tile per pinned app that opens it, and empty slots that do nothing", async () => {
+  it("draws a tile per pinned app that opens it, and no empty slots on the real screen", async () => {
     localStorage.setItem("crackedui.dock", JSON.stringify(withDock((d) => { d.props.pinned = [pin]; })));
     const { DockWindow } = await import("./dock-window");
     render(<DockWindow />);
     const tile = screen.getByRole("button", { name: "Open Notes" });
     expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(document.querySelector('[data-part="dock"]')!.children).toHaveLength(1); // previews keep 5 slots for the shape; the screen shows only real apps
+    const launches = () => tauri.calls.filter(([c]) => c === "launch_pin");
     fireEvent.click(tile);
-    await waitFor(() => expect(tauri.calls).toEqual([["launch_pin", { i: 0 }]]));
+    await waitFor(() => expect(launches()).toEqual([["launch_pin", { i: 0 }]]));
     fireEvent.keyDown(tile, { key: "Enter" });
-    await waitFor(() => expect(tauri.calls).toHaveLength(2));
+    await waitFor(() => expect(launches()).toHaveLength(2));
+    expect(tauri.calls).toContainEqual(["pin_icon", { i: 0, size: 64 }]); // its own icon, asked for once
   });
 
   it("says when an app couldn't be opened", async () => {
@@ -80,7 +83,8 @@ describe("the dock window's page", () => {
     const { DockWindow } = await import("./dock-window");
     render(<DockWindow />);
     fireEvent.click(screen.getByRole("button", { name: "Open Notes" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Open Notes" }).getAttribute("title")).toBe("Notes couldn't be opened"));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Open Notes" }).getAttribute("title")).toBe(`Notes couldn't be opened: ${tauri.fail}`));
+    expect(screen.getByRole("button", { name: "Open Notes" }).textContent).toContain("!"); // marked where it can be seen
     expect(screen.getByRole("status").textContent).toBe(`Notes couldn't be opened: ${tauri.fail}`); // said out loud too
   });
 
@@ -99,6 +103,13 @@ describe("the dock window's page", () => {
     expect(savedDock()).toBeNull();
     const { container } = render(<DockWindow />);
     expect(container.innerHTML).toBe("");
+  });
+
+  it("a new theme's dock keeps the apps of the dock you had, then adds the taskbar's, without doubles", async () => {
+    const { showDock } = await import("./dock-window");
+    await showDock(withDock((d) => { d.props.pinned = [pin]; }), true);
+    await showDock(withDock((d) => { d.props.pinned = []; }), true); // the next theme has no apps of its own
+    expect(tauri.calls.filter(([c]) => c === "show_dock").map(([, a]) => (a as { list: string[] }).list)).toEqual([[pin.path], [pin.path]]);
   });
 
   it("a theme without a dock takes the last one away", async () => {

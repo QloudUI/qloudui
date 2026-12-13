@@ -14,12 +14,13 @@ import { startCloudCursor } from "./cloud-cursor";
 
 const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
 const label = isTauri() ? getCurrentWindow().label : "main";
-if (label === "dock" || label === "island" || label === "desk" || label === "launcher") {
+if (label === "dock" || label === "island" || label === "desk" || label === "launcher" || label === "taskbar") {
   // a part's own see-through window (src-tauri/src/dock.rs): just that part, none of the app around it
   // App.css paints the page's background, and App is imported above, so the window is made see-through here
   document.documentElement.style.background = document.body.style.background = "transparent";
   const page = label === "dock" ? import("./dock-window").then((m) => m.DockWindow)
     : label === "launcher" ? import("./launcher-window").then((m) => m.LauncherWindow)
+    : label === "taskbar" ? import("./taskbar-window").then((m) => m.TaskbarWindow)
     : import("./part-windows").then((m) => (label === "island" ? m.IslandWindow : m.DeskWindow));
   page.then((Page) => root.render(<React.StrictMode><Page /></React.StrictMode>));
 } else {
@@ -27,8 +28,11 @@ if (label === "dock" || label === "island" || label === "desk" || label === "lau
   if (isTauri()) {
     // a theme file Windows opened the app with goes straight to Apply to this PC; the dock, island, clock and widgets you applied last come back
     import("./apply-here").then((m) => m.goIfOpened()).catch(() => {});
-    import("./dock-window").then((m) => m.restoreDock()).catch(() => {});
-    import("./part-windows").then((m) => m.restoreParts()).catch(() => {});
+    // the taskbar first: the dock and the other parts measure the room it leaves
+    import("./taskbar-window").then((m) => m.restoreBar()).catch(() => {}).finally(() => {
+      import("./dock-window").then((m) => m.restoreDock()).catch(() => {});
+      import("./part-windows").then((m) => m.restoreParts()).catch(() => {});
+    });
   }
   import("./community").then((m) => m.startCommunity()).catch(() => {}); // who is signed in, on the website and in the app
   root.render(

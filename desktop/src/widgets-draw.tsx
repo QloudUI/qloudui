@@ -17,17 +17,17 @@ const SKY: Record<Sky, typeof Sun> = { clear: Sun, partly: CloudSun, cloudy: Clo
 const i = (n: number, color?: string): CSSProperties => ({ width: px(n), height: px(n), flex: "none", color });
 const dayName = (iso: string, long = false) => new Date(`${iso}T12:00:00`).toLocaleDateString([], { weekday: long ? "long" : "short" });
 
-export function useBattery() { // the island reads it too
+export function useBattery(ask = true) { // the island reads it too; ask = false skips it (a taskbar with no battery readout)
   const [b, setB] = useState<{ level: number; charging: boolean } | null>(null);
   useEffect(() => {
     type Bat = EventTarget & { level: number; charging: boolean };
     const get = (navigator as { getBattery?: () => Promise<Bat> }).getBattery;
-    if (!get) return; // Firefox and Safari don't say
+    if (!get || !ask) return; // Firefox and Safari don't say
     let bat: Bat | undefined, on = true;
     const read = () => bat && on && setB({ level: Math.round(bat.level * 100), charging: bat.charging });
     get.call(navigator).then((x) => { bat = x; read(); x.addEventListener("levelchange", read); x.addEventListener("chargingchange", read); }).catch(() => {});
     return () => { on = false; bat?.removeEventListener("levelchange", read); bat?.removeEventListener("chargingchange", read); };
-  }, []);
+  }, [ask]);
   return b;
 }
 

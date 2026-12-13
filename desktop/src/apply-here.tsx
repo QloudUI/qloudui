@@ -1,19 +1,25 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { LOOK_CHANGED } from "./look-guard";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { MAX_BUNDLE, ownAssets, readBundle, writeZip, type Read } from "./bundle";
-import { Check, Clock, Dock, Image, Pill, Search, LockKeyhole, MonitorUp, Palette, SunMoon } from "lucide-react";
+import { Check, Clock, Dock, Image, PanelBottom, Pill, Search, LockKeyhole, MonitorUp, Palette, SunMoon } from "lucide-react";
 import { useOs } from "./computer";
 import { byId, forOs } from "./modules";
 import { Card, Header } from "./pages";
 import { useDraft } from "./theme-state";
-import { pictureUrl, usePictures } from "./pictures";
-import { resolve, settleVersion, type Theme } from "./schema/theme";
+import { pictureUrl, usePictures, useWallUrl } from "./pictures";
+import { screenPixels } from "./dock-fit";
+import { readable } from "./mix";
+import { resolve, settleVersion, type TaskbarComponent, type Theme } from "./schema/theme";
 import { toJpeg, windowsThemePack } from "./windows-theme";
-import { hideDock, showDock } from "./dock-window";
+import { hideDock, showDock, taskbarPins, withPins } from "./dock-window";
 import { hideParts, showParts } from "./part-windows";
-import { HOTKEY, themeAccent, themeMode } from "./shell-draw";
+import { hideBar, liveBar, showBar } from "./taskbar-window";
+import { HOTKEY, LiveBarCtx, partOf, themeAccent, themeMode } from "./shell-draw";
 import { usePast } from "./past";
+import { ScreenCtx } from "./frame";
+import { Preview } from "./preview";
 
 /*
  * Apply to this PC (docs/plans/native-apply.md, "How the website hands a theme to the app").
@@ -68,7 +74,9 @@ async function applyNow(t: Theme, files?: Files): Promise<string> {
     const accent = accentOf(t) ? " If the accent hasn't changed everywhere, sign out and back in." : "";
     // the dock before the lock screen, so a lock screen failure can't leave the last theme's dock up
     // a theme file someone else made brings no pinned apps, the same rule as importing one
-    const dockSay = await showDock(t, files === undefined).then(() => "", (e) => ` The dock didn't show: ${String(e)}.`)
+    // the taskbar first: it takes its strip of the screen, and the dock and the other parts measure the room left
+    const barSay = await showBar(t).then(() => "", (e) => ` The taskbar didn't show: ${String(e)}.`);
+    const dockSay = barSay + await showDock(t, files === undefined).then(() => "", (e) => ` The dock didn't show: ${String(e)}.`)
       + await showParts(t).catch((e) => ` The island, clock and widgets didn't show: ${String(e)}.`);
     let lockSay = "";
     if (lockPic) {
@@ -96,9 +104,49 @@ export async function handToWindows(t: Theme): Promise<{ ok: boolean; text: stri
 
 export const hasOldLook = () => (isTauri() ? invoke<boolean>("has_old_look").catch(() => false) : Promise.resolve(false));
 export async function restoreHere(): Promise<string> {
-  await Promise.all([hideDock().catch(() => {}), hideParts().catch(() => {})]); // these go first: they aren't part of what Windows had, so nothing of yours is lost if they fail
+  await Promise.all([hideBar().catch(() => {}), hideDock().catch(() => {}), hideParts().catch(() => {}), showIconsAgain()]); // these go first: they aren't part of what Windows had, so nothing of yours is lost if they fail
   try { const note = await invoke<string | null>("restore_look"); usePast.getState().ownBack(); return note ? `Your old look is back. ${note}` : "Your old look is back."; } catch (e) { return `Your old look couldn't be put back: ${String(e)}.`; }
   finally { window.dispatchEvent(new Event(LOOK_CHANGED)); }
+}
+
+/** Desktop icons Apply hid ("Hide them" in KeepIcons): only the icons, the files stay put. Put my old look back shows them again. */
+const ICONS_KEY = "crackedui.icons.hidden";
+type Desk = { files: number; shown: boolean };
+const deskState = () => invoke<Desk | null>("desktop_state").catch(() => null);
+async function hideIcons(): Promise<string> {
+  try { await invoke("show_desktop_icons", { show: false }); localStorage.setItem(ICONS_KEY, "1"); return " Your desktop icons are hidden. The files are still in your Desktop folder."; }
+  catch (e) { return ` The desktop icons didn't hide: ${String(e)}.`; }
+}
+async function showIconsAgain() {
+  if (!localStorage.getItem(ICONS_KEY)) return;
+  try { await invoke("show_desktop_icons", { show: true }); localStorage.removeItem(ICONS_KEY); } catch { /* kept, so the next undo tries again */ }
+}
+
+/** Asked before Apply when the desktop has files on it: keep their icons, or hide them for a clean screen. */
+function KeepIcons({ n, pick }: { n: number; pick: (hide: boolean | null) => void }) {
+  useEffect(() => {
+    const page = document.getElementById("root"), key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); pick(null); } };
+    page?.setAttribute("inert", ""); addEventListener("keydown", key, true);
+    return () => { page?.removeAttribute("inert"); removeEventListener("keydown", key, true); };
+  }, [pick]);
+  return createPortal(
+    <div className="palette scrim fixed inset-0 z-50 grid place-items-center p-4" onClick={(e) => { if (e.target === e.currentTarget) pick(null); }}>
+      <div role="alertdialog" aria-modal="true" aria-labelledby="keep-h" aria-describedby="keep-about"
+        className="palette-panel w-full max-w-[440px] rounded-2xl border border-line bg-surface p-5 shadow-[var(--edge),0_40px_100px_-20px_rgba(0,0,0,.6)] backdrop-blur-2xl">
+        <h2 id="keep-h" className="font-display text-[18px] font-semibold leading-tight text-ink">Keep your desktop icons?</h2>
+        <p id="keep-about" className="mt-1.5 text-[13px] text-ink-2">
+          Your desktop has {n === 1 ? "1 file or shortcut" : `${n} files and shortcuts`} on it. Hide them for a clean screen, or keep them with the new theme.
+          Hiding moves and deletes nothing, and Put my old look back shows them again.
+        </p>
+        <div className="mt-4 flex flex-wrap justify-end gap-2">
+          <button type="button" className="btn btn-ghost" onClick={() => pick(null)}>Cancel</button>
+          <button type="button" className="btn btn-secondary" onClick={() => pick(true)}>Hide them</button>
+          <button type="button" autoFocus className="btn btn-primary" onClick={() => pick(false)}>Keep them</button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
 }
 
 /** On the website: the theme as a .crackedui file for the app to open, with its own wallpaper inside. */
@@ -149,8 +197,14 @@ const MODE = (t: Theme) => {
 const FIT = { cover: "fills the screen", contain: "fits inside the screen", center: "centred", tile: "tiled" } as const;
 const BG = { cover: "center/cover no-repeat", contain: "center/contain no-repeat", center: "center/auto no-repeat", tile: "0 0/auto repeat" } as const;
 
-/** The screen after Apply: the theme's own wallpaper, a sketch of the taskbar in light or dark with the accent, and the lock screen beside it. */
-function AfterApply({ t, urls, lockToo, mac }: { t: Theme; urls: Record<string, string>; lockToo: boolean; mac?: boolean }) {
+/** What the app keeps on the real screen (src/dock-window.tsx, src/part-windows.tsx, src/taskbar-window.tsx). Windows keeps its own taskbar too. */
+const ON_SCREEN = new Set(["dock", "clock", "island", "widget", "taskbar"]);
+const TASKBAR_PX = 48; // Windows 11's taskbar at 100% scale
+
+/** The screen after Apply: the theme's own wallpaper, a sketch of the taskbar in light or dark with the accent, and the lock screen beside it.
+ *  In the app, also the dock, island, clock and widgets, drawn in the space above the taskbar, where the app puts them. */
+function AfterApply({ t, urls, lockToo, mac, parts }: { t: Theme; urls: Record<string, string>; lockToo: boolean; mac?: boolean; parts?: boolean }) {
+  const screen = useContext(ScreenCtx), barH = `${(TASKBAR_PX / screen.h) * 100}%`;
   const wall = pictureUrl(wallOf(t), urls), lock = lockToo ? lockOf(t) : undefined, lockUrl = lock ? pictureUrl(lock, urls, true) : null;
   // left as it is: a grey taskbar and an empty tile, so the sketch never shows a change that won't happen
   const mode = t.system?.appearance?.windows, accent = accentOf(t);
@@ -158,11 +212,18 @@ function AfterApply({ t, urls, lockToo, mac }: { t: Theme; urls: Record<string, 
   return (
     <figure className="m-0">
       <div className={`relative ${lockUrl ? "pb-6 pr-6" : ""}`}>
-        <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-line bg-black shadow-[var(--edge),0_30px_60px_-30px_rgba(0,0,0,.6)]"
-          style={wall ? { background: `#000 url(${JSON.stringify(wall)}) ${BG[t.displays[0].wallpaper.fit]}` } : undefined}>
+        <div className={`relative ${parts ? "" : "aspect-[16/10]"} overflow-hidden rounded-xl border border-line bg-black shadow-[var(--edge),0_30px_60px_-30px_rgba(0,0,0,.6)]`}
+          style={{ ...(wall && { background: `#000 url(${JSON.stringify(wall)}) ${BG[t.displays[0].wallpaper.fit]}` }), ...(parts && { aspectRatio: `${screen.w} / ${screen.h}` }) }}>
+          {parts && (
+            <ScreenCtx.Provider value={{ ...screen, h: screen.h - TASKBAR_PX }}>
+              <div className="absolute inset-x-0 top-0 [&>figure]:rounded-none [&>figure]:border-0 [&>figure]:![background:none]" style={{ bottom: barH }}>{/* the wallpaper is the frame's, drawn full screen behind the taskbar */}
+                <LiveBarCtx.Provider value={{}}><Preview t={{ ...t, components: t.components.filter((c) => ON_SCREEN.has(c.type)).map((c) => (c.type === "taskbar" ? liveBar(c) : c)), desktop: undefined, shortcuts: undefined, edge: undefined }} os="windows" /></LiveBarCtx.Provider>
+              </div>
+            </ScreenCtx.Provider>
+          )}
           {!wall && <p className="absolute inset-0 grid place-items-center px-6 text-center text-[13px] text-white/70">This theme's wallpaper isn't on this computer.</p>}
           {mac && <div aria-hidden className={`absolute inset-x-0 top-0 h-[4%] backdrop-blur-md ${bar}`} />}
-          <div aria-hidden className={`absolute bottom-0 flex h-[9%] items-center justify-center gap-[1.4%] backdrop-blur-md ${bar} ${mac ? "inset-x-[30%] bottom-[2%] rounded-[1.2vw] px-[1%]" : "inset-x-0"}`}>
+          <div aria-hidden className={`absolute bottom-0 flex ${parts ? "" : "h-[9%]"} items-center justify-center gap-[1.4%] backdrop-blur-md ${bar} ${mac ? "inset-x-[30%] bottom-[2%] rounded-[1.2vw] px-[1%]" : "inset-x-0"}`} style={parts ? { height: barH } : undefined}>
             <span className={`aspect-square h-[48%] rounded-[24%] ${accent ? "" : `border border-dashed border-white/50`}`} style={accent ? { background: mac ? MAC_ACCENT[macAccent(accent)] : accent } : undefined} />
             {[0, 1, 2, 3].map((i) => <span key={i} className={`aspect-square h-[42%] rounded-[24%] ${dim}`} />)}
           </div>
@@ -173,7 +234,7 @@ function AfterApply({ t, urls, lockToo, mac }: { t: Theme; urls: Record<string, 
           </div>
         )}
       </div>
-      <figcaption className="mt-2 text-[12px] text-ink-3">{mac ? "Your Mac after the steps. The menu bar and Dock are a sketch; your Mac draws its own." : `Your screen after Apply${lockUrl ? ", with the lock screen beside it" : ""}. The taskbar is a sketch; Windows draws its own.`}</figcaption>
+      <figcaption className="mt-2 text-[12px] text-ink-3">{mac ? "Your Mac after the steps. The menu bar and Dock are a sketch; your Mac draws its own." : `Your screen after Apply${lockUrl ? ", with the lock screen beside it" : ""}.${parts && partOf(t, "clock") ? " The clock shows the time now." : ""} The taskbar is a sketch; Windows draws its own.`}</figcaption>
     </figure>
   );
 }
@@ -200,11 +261,12 @@ const macMode = (t: Theme) => { const m = t.system?.appearance?.windows; return 
 const STEPS = ["Download the theme file", "Open it from your downloads", "Windows switches to your theme"];
 
 /** What the dock row says: where it goes and which apps it opens. A file someone else made brings none of its apps. */
-function dockWords(t: Theme, opened: boolean) {
-  const d = t.components.find((c) => c.type === "dock");
-  if (d?.type !== "dock") return "This theme has none";
-  const n = opened ? 0 : d.props.pinned.length;
-  return `On top of your windows, ${opened && d.props.pinned.length ? "without the file's pinned apps" : n === 0 ? "no pinned apps yet" : n === 1 ? "opens 1 app" : `opens ${n} apps`}${d.props.magnify ? ", grows under the pointer" : ""}`;
+/** What the dock row says, from the dock as Apply puts it up (withPins), so your taskbar's apps count too. */
+function dockWords(t: Theme, shown: Theme, opened: boolean) {
+  const d = t.components.find((c) => c.type === "dock"), s = shown.components.find((c) => c.type === "dock");
+  if (d?.type !== "dock" || s?.type !== "dock") return "This theme has none";
+  const n = s.props.pinned.length, apps = n === 0 ? "no pinned apps yet" : n === 1 ? "opens 1 app" : `opens ${n} apps`;
+  return `On top of your windows, ${apps}${opened && d.props.pinned.length ? ", not the file's own" : ""}${d.props.magnify ? ", grows under the pointer" : ""}`;
 }
 
 /** What the island row says. On your PC it shows the battery, what's playing and the volume as Windows reports them. */
@@ -215,6 +277,12 @@ function islandWords(t: Theme) {
 }
 
 /** What the launcher row says: its hotkey, and where its web search goes. */
+/** What the taskbar row says: where the bar goes and what on it works (taskbar-window.tsx keeps only those). */
+function barWords(b: TaskbarComponent) {
+  const has = liveBar(b).props.items!, say = [has.includes("start") && "Start", has.includes("clock") && "the time", has.includes("tray") && "Quick settings"].filter(Boolean) as string[];
+  const list = say.length > 1 ? `${say.slice(0, -1).join(", ")} and ${say[say.length - 1]}` : say[0];
+  return list ? `Along the ${b.props.position}, with ${list}. Windows keeps its own too` : "Nothing on it works on a real screen yet, so it stays in previews";
+}
 function launcherWords(t: Theme) {
   const l = t.components.find((c) => c.type === "launcher");
   if (l?.type !== "launcher") return "This theme has none";
@@ -312,6 +380,18 @@ export function ApplyHerePage() {
   const app = isTauri(), mac = !app && useOs() === "mac", draft = useDraft((s) => s.draft), urls = usePictures((s) => s.urls);
   const [file, setFile] = useState<{ name: string; read: Read } | null | undefined>(app ? undefined : null);
   const [said, setSaid] = useState({ text: "", n: 0 }), [saved, setSaved] = useState(false), [busy, setBusy] = useState(false), [canUndo, setCanUndo] = useState(false);
+  const [pins, setPins] = useState<{ name: string; path: string }[]>([]), [ask, setAsk] = useState(0);
+  useEffect(() => { if (app) taskbarPins().then(setPins); }, [app]);
+  // the wallpaper at a tenth of the size, so anything hard to read on it is fixed before it reaches the screen (readable, the Mix page's fix)
+  const raw = file ? (file.read?.ok ? file.read.theme : null) : draft, wallUrl = useWallUrl(raw ?? draft), [seen, setSeen] = useState<{ key: string; px: ImageData | null } | null>(null);
+  const pxKey = raw && JSON.stringify([wallUrl, raw.displays[0].wallpaper.fit, raw.designTokens.color.background]);
+  useEffect(() => {
+    if (!app || !raw) return;
+    let live = true;
+    // the picture itself or nothing: measured against a stand-in colour, a fix would be a guess
+    screenPixels(raw, wallUrl, true).then((p) => live && setSeen({ key: pxKey!, px: p }), () => {});
+    return () => { live = false; };
+  }, [app, pxKey]); // eslint-disable-line react-hooks/exhaustive-deps -- pxKey holds everything the pixels depend on
   useEffect(() => {
     if (!app) return;
     const load = () => { setSaid({ text: "", n: 0 }); openedTheme().then(setFile, () => setFile(null)); hasOldLook().then(setCanUndo); };
@@ -322,12 +402,30 @@ export function ApplyHerePage() {
   useEffect(() => setSaved(false), [draft]); // a changed theme hasn't been saved yet
   const act = async (fn: () => Promise<string>) => { setBusy(true); const text = await fn(); setSaid((x) => ({ text, n: x.n + 1 })); if (app) setCanUndo(await hasOldLook()); setBusy(false); };
   const r = file?.read, t = file ? (r?.ok ? r.theme : null) : draft;
-  const apply = () => act(async () => {
-    if (app) return applyHere(t!, r?.ok ? r.files : undefined);
+  const px = seen?.key === pxKey ? seen.px : null; // never an older wallpaper's pixels for this theme
+  const fixedT = useMemo(() => (t && px ? readable(t, px) : null), [t, px]); // in the app only: nothing is read on the website
+  const go = (hide: boolean) => act(async () => {
+    if (app) {
+      // every Apply fixes what would be hard to read on this wallpaper, so nobody has to fix it by hand: only those parts' own colours change
+      const now = fixedT ? null : await screenPixels(t!, wallUrl, true).catch(() => null);
+      const fix = fixedT ?? (now ? readable(t!, now) : { t: t!, fixed: [] as string[] });
+      const say = await applyHere(fix.t, r?.ok ? r.files : undefined), ok = say.startsWith("Applied");
+      const tuned = ok && fix.fixed.length ? ` So it reads well on this wallpaper: ${fix.fixed.map((d) => d[0].toLowerCase() + d.slice(1)).join(", ")}.` : "";
+      return say + tuned + (hide && ok ? await hideIcons() : ""); // a failed apply leaves the icons alone
+    }
     const say = await handToWindows(t!);
     setSaved(say.ok); return say.text;
   });
-  const lock = t && lockOf(t), accent = t && accentOf(t);
+  // in the app, a desktop with files on it asks first: keep their icons, or hide them for a clean screen
+  const apply = async () => {
+    const d = app ? await deskState() : null;
+    if (d?.shown && d.files > 0) setAsk(d.files); else go(false);
+  };
+  const picked = (hide: boolean | null) => {
+    setAsk(0); requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-apply-main]")?.focus()); // back where the question came from
+    if (hide !== null) go(hide);
+  };
+  const lock = t && lockOf(t), accent = t && accentOf(t), shown = t && app ? withPins(fixedT?.t ?? t, !file, pins) : t; // the dock as Apply puts it up, colours fixed
   const row = (icon: ReactNode, label: string, value: ReactNode, offer?: ReactNode) => (
     <li className="flex items-center gap-3 border-t border-line py-2.5 first:border-t-0">
       <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-surface-2">{icon}</span>
@@ -350,7 +448,7 @@ export function ApplyHerePage() {
           </Card>
         ) : (
           <div className="grid items-start gap-8 min-[900px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-            <AfterApply t={t} urls={urls} lockToo={app} />
+            <AfterApply t={shown!} urls={urls} lockToo={app} parts={app} />
             <section aria-labelledby="apply-name">
               <h2 id="apply-name" className="font-display text-[22px] font-semibold leading-tight tracking-[-0.01em] text-ink [overflow-wrap:anywhere]">{t.metadata.name}</h2>
               {file && (
@@ -364,15 +462,17 @@ export function ApplyHerePage() {
                 {row(<SunMoon size={16} aria-hidden className="text-ink-2" />, "Light or dark", MODE(t), file ? undefined : modeOffer(t))}
                 {row(accent ? <span aria-hidden className="size-4 rounded-full" style={{ background: accent }} /> : <Palette size={16} aria-hidden className="text-ink-3" />, "Accent", accent ?? "Left as it is", file ? undefined : accentOffer(t))}
                 {row(lock ? thumb(lock) : <LockKeyhole size={16} aria-hidden className="text-ink-3" />, "Lock screen", !lock ? "Left as it is" : app ? lock.file : "Needs the QloudUI app, so it stays as it is")}
-                {row(<Dock size={16} aria-hidden className="text-ink-2" />, "Dock", !app ? "Needs the QloudUI app" : dockWords(t, !!file))}
+                {row(<Dock size={16} aria-hidden className="text-ink-2" />, "Dock", !app ? "Needs the QloudUI app" : dockWords(t, shown!, !!file))}
                 {row(<Pill size={16} aria-hidden className="text-ink-2" />, "Island", !app ? "Needs the QloudUI app" : islandWords(t))}
                 {row(<Clock size={16} aria-hidden className="text-ink-2" />, "Clock and widgets", !app ? "Needs the QloudUI app" : deskWords(t))}
                 {row(<Search size={16} aria-hidden className="text-ink-2" />, "Launcher", !app ? "Needs the QloudUI app" : launcherWords(t))}
+                {partOf(t, "taskbar") && row(<PanelBottom size={16} aria-hidden className="text-ink-2" />, "Taskbar", !app ? "Needs the QloudUI app" : barWords(partOf(t, "taskbar")!))}
               </ul>
               <p className="mt-2 text-[12px] text-ink-3">{app ? "These stay on screen while QloudUI is open." : "These need the QloudUI desktop app, which isn't out yet. The button below already sets your wallpaper, light or dark and accent."}</p>
               <button type="button" data-apply-main className="btn btn-primary mt-5 w-full justify-center" disabled={busy} onClick={apply}>
                 <MonitorUp size={16} aria-hidden /> {busy ? "Applying…" : "Apply to my PC"}
               </button>
+              {ask > 0 && <KeepIcons n={ask} pick={picked} />}
               <p role="status" className={`text-[13px] text-ink [overflow-wrap:anywhere] ${said.text ? "mt-3" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
               {!app && (
                 <ol className="mt-5 space-y-2" aria-label="How it reaches Windows">

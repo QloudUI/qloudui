@@ -15,6 +15,7 @@ import { WhatsInside } from "./whats-inside";
 import { PART_NAME } from "./inside";
 import { loneTile } from "./lone-tile";
 import { ComputerPicker } from "./computer-picker";
+import { RecentChanges, TodaysDesktop } from "./dash-extras";
 import { useOs } from "./computer";
 const Battery = lazy(() => import("./battery-line")); // it reads the living wallpaper code, which loads after the first paint
 
@@ -243,6 +244,7 @@ export function Dashboard() {
 
         {/* the same words while previewing, so it's said once when a preview starts, not on every arrow */}
         <p role="status" className="sr-only">{looking ? "Previewing at the top of the page. Enter tries it full size for 15 seconds, Space switches to it, Escape stops." : ""}</p>
+        {!looking && <div className="grid gap-4 @4xl:grid-cols-2 @4xl:[&>:only-child]:col-span-2"><TodaysDesktop /><RecentChanges /></div>}
         <Templates setPeek={setPeek} />
 
         <section aria-labelledby="details-h" className="grid gap-6 rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] @4xl:grid-cols-2">

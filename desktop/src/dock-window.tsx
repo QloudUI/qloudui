@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { dockIcons, dockRect, type Rect } from "./dock-fit";
 import { REACH, useDockMagnify } from "./dock-magnify";
 import { dockTile } from "./preview";
-import { checkTheme, resolve, type DockComponent, type Theme } from "./schema/theme";
+import { checkTheme, PinnedApp, resolve, type DockComponent, type Theme } from "./schema/theme";
 
 /*
  * The dock on the real screen (docs/plans/native-apply.md, order of work, step 2). Apply in the app saves the theme here and asks
@@ -20,7 +20,7 @@ const onWindows = (t: Theme): Theme => ({ ...t, components: t.components.filter(
 
 /** The dock window's box in the work area, in logical px: the dock, plus room for icons to grow into when magnification is on. */
 export function dockWindow(t: Theme, area: Area): Rect {
-  const w = onWindows(t), r = dockRect(w, area), { icon, side } = dockIcons(w, area), d = dockOf(t), grow = (d.props.magnify ?? 100) / 100 - 1;
+  const w = onWindows(t), r = dockRect(w, area, 1), { icon, side } = dockIcons(w, area, 1), d = dockOf(t), grow = (d.props.magnify ?? 100) / 100 - 1;
   const out = grow > 0 ? Math.ceil(icon * grow + 8) : 0, along = grow > 0 ? Math.ceil(icon * grow * REACH) : 0, a = d.frame.anchor;
   const box = side
     ? { x: r.x - (a.endsWith("right") ? out : 0), y: r.y - along, w: r.w + out, h: r.h + 2 * along }
@@ -30,15 +30,57 @@ export function dockWindow(t: Theme, area: Area): Rect {
 
 /** Where in its window the dock takes the pointer: the dock and the room its icons grow into, not the room at its ends. */
 export function dockHot(t: Theme, area: Area): Rect {
-  const win = dockWindow(t, area), r = dockRect(onWindows(t), area), { side } = dockIcons(onWindows(t), area);
+  const win = dockWindow(t, area), r = dockRect(onWindows(t), area, 1), { side } = dockIcons(onWindows(t), area, 1);
   return side ? { x: 0, y: Math.round(r.y - win.y), w: win.w, h: Math.round(r.h) } : { x: Math.round(r.x - win.x), y: 0, w: Math.round(r.w), h: win.h };
 }
 
-/** Puts the theme's dock on the screen. `ownPins` is false for a theme file someone else made: its apps are left out. */
+type Pin = { name: string; path: string };
+/** The apps the dock brings along: the dock you had on screen until now, then the apps pinned to Windows' own taskbar
+ *  (src-tauri/src/launcher.rs). Switching themes keeps your apps; none when neither can be read. */
+export async function taskbarPins(): Promise<Pin[]> {
+  const last = savedDock(), had = last ? dockOf(last).props.pinned : [];
+  try { return [...had, ...((await invoke<Pin[] | null>("taskbar_pins")) ?? [])]; } catch { return had; }
+}
+
+/** The icon of the app in place `i` of the dock, as a picture the page can show (src-tauri/src/dock.rs, pin_icon), or null where Windows has none. */
+const icons = new Map<string, Promise<string | null>>();
+export function pinIcon(i: number, path: string, size = 64): Promise<string | null> {
+  const key = `${size}:${path.toLowerCase()}`;
+  if (!icons.has(key)) icons.set(key, invoke<ArrayBuffer>("pin_icon", { i, size }).then((buf) => {
+    const v = new DataView(buf), w = v.getUint32(0, true), h = v.getUint32(4, true), c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    const g = c.getContext("2d");
+    if (!g || buf.byteLength !== 8 + w * h * 4) return null;
+    g.putImageData(new ImageData(new Uint8ClampedArray(buf, 8), w, h), 0, 0);
+    return c.toDataURL();
+  }).catch(() => { icons.delete(key); return null; })); // a failed read is tried again next time
+  return icons.get(key)!;
+}
+/** The icons for a list of apps, by path, filled in as Windows hands them over. */
+export function usePinIcons(paths: string[]): Record<string, string> {
+  const [got, setGot] = useState<Record<string, string>>({}), key = paths.join("|");
+  useEffect(() => {
+    let live = true;
+    paths.forEach((p, i) => pinIcon(i, p).then((u) => { if (u && live) setGot((g) => ({ ...g, [p]: u })); }));
+    return () => { live = false; };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps -- key is the list
+  return got;
+}
+/** The dock as Apply puts it up: the theme's own apps (left out for a theme file someone else made), then your taskbar's apps it doesn't have yet. */
+export function withPins(t: Theme, ownPins: boolean, more: Pin[]): Theme {
+  const kept: Theme = structuredClone(t), d = dockOf(kept);
+  if (!d) return kept;
+  if (!ownPins) d.props.pinned = [];
+  const has = (p: Pin) => d.props.pinned.some((x) => x.path.toLowerCase() === p.path.toLowerCase() || x.name.toLowerCase() === p.name.toLowerCase());
+  for (const p of more) if (d.props.pinned.length < 24 && PinnedApp.safeParse(p).success && !has(p)) d.props.pinned.push({ name: p.name, path: p.path });
+  return kept;
+}
+
+/** Puts the theme's dock on the screen, with your taskbar's apps added (withPins). */
 export async function showDock(t: Theme, ownPins: boolean) {
   if (!dockOf(t)) return hideDock(); // a theme without a dock takes the last one away
-  const kept: Theme = structuredClone(t);
-  if (!ownPins) dockOf(kept).props.pinned = [];
+  const kept = withPins(t, ownPins, await taskbarPins());
+  if (!dockOf(kept).props.pinned.length) return hideDock(); // no apps, nothing to click: an empty dock on the screen only looks broken
   const area = await invoke<Area>("work_area");
   localStorage.setItem(DOCK_KEY, JSON.stringify(kept));
   localStorage.setItem(AREA_KEY, JSON.stringify(area));
@@ -63,11 +105,12 @@ export const restoreDock = () => { const t = savedDock(); return t ? showDock(t,
 /** The page inside the dock window. */
 export function DockWindow() {
   const [t] = useState(savedDock), stage = useRef<HTMLDivElement>(null), [failed, setFailed] = useState<{ i: number; why: string } | null>(null), timer = useRef(0);
+  const pics = usePinIcons(t ? dockOf(t).props.pinned.map((p) => p.path) : []);
   useDockMagnify(stage, t ?? ({ components: [] } as unknown as Theme), !!t);
   useEffect(() => () => clearTimeout(timer.current), []);
   if (!t) return null;
   const area = savedArea(), w = onWindows(t);
-  const d = dockOf(t), r = dockRect(w, area), { icon, slots, side } = dockIcons(w, area), a = d.frame.anchor;
+  const d = dockOf(t), r = dockRect(w, area, 1), { icon, slots, side } = dockIcons(w, area, 1), a = d.frame.anchor;
   const accent = resolve(t, d.style.accent), surface = resolve(t, d.style.background), radius = Number(resolve(t, d.style.radius));
   const text = t.designTokens.color.text ?? "#ffffff";
   // pinned to the window's edge the dock grows away from: the window was sized around it with room on that side (dockWindow)
@@ -89,11 +132,13 @@ export function DockWindow() {
           const app = d.props.pinned[i];
           const tile: CSSProperties = { flex: "none", width: icon, height: icon, borderRadius: Math.min(radius, icon / 2), ...dockTile(!!app, { accent, text }) };
           return app ? (
-            <span key={i} role="button" tabIndex={0} aria-label={`Open ${app.name}`} title={failed?.i === i ? `${app.name} couldn't be opened` : app.name}
+            <span key={i} role="button" tabIndex={0} aria-label={`Open ${app.name}`} title={failed?.i === i ? `${app.name} couldn't be opened: ${failed.why}` : app.name}
               onClick={() => open(i)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(i); } }}
-              style={{ ...tile, display: "grid", placeItems: "center", cursor: "pointer", color: surface, fontWeight: 600, fontSize: Math.round(icon * 0.42),
+              style={{ ...tile, position: "relative", display: "grid", placeItems: "center", cursor: "pointer", color: surface, fontWeight: 600, fontSize: Math.round(icon * 0.42),
                 outline: failed?.i === i ? "2px solid #ff6b6b" : undefined, outlineOffset: 2 }}>
-              {[...app.name][0].toUpperCase()}
+              {/* the window is only as big as the dock, so a click that opened nothing is marked on the app itself; the reason is in its tooltip */}
+              {failed?.i === i && <span aria-hidden style={{ position: "absolute", top: -4, right: -4, width: 16, height: 16, borderRadius: 8, background: "#e5484d", color: "#fff", font: "700 11px/16px system-ui", textAlign: "center" }}>!</span>}
+              {pics[app.path] ? <img src={pics[app.path]} alt="" draggable={false} style={{ width: "70%", height: "70%", objectFit: "contain", pointerEvents: "none" }} /> : [...app.name][0].toUpperCase()}
             </span>
           ) : <span key={i} style={tile} />;
         })}

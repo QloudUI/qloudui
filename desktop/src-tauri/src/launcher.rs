@@ -99,6 +99,15 @@ pub async fn start_apps() -> Result<Vec<StartApp>, String> {
         .collect())
 }
 
+/// The apps pinned to Windows' own taskbar, so Apply can put them on the dock too. Same checks as start_apps.
+#[tauri::command]
+pub async fn taskbar_pins(app: AppHandle) -> Result<Vec<StartApp>, String> {
+    let dir = app.path().data_dir().map_err(|e| e.to_string())?.join(r"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar");
+    let mut found = Vec::new();
+    walk(&dir, 3, &mut found); // the pins sit right in the folder; nothing below it
+    Ok(found.into_iter().map(|(name, p)| StartApp { name, path: p.to_string_lossy().into_owned() }).filter(|a| dock::pin_ok(&a.path)).collect())
+}
+
 fn walk(dir: &Path, depth: u8, found: &mut Vec<(String, PathBuf)>) {
     let Ok(items) = std::fs::read_dir(dir) else { return };
     for item in items.flatten() {

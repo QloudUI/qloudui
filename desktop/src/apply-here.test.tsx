@@ -3,7 +3,10 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { templateById, useDraft } from "./theme-state";
 
 // the Rust side, faked: which commands the pages call, and with what
-const tauri = vi.hoisted(() => ({ app: false, calls: [] as [string, unknown, unknown][], opened: null as [string, number[]] | null, refuse: "", saved: false, fail: {} as Record<string, string>, onOpened: null as null | (() => void) }));
+const tauri = vi.hoisted(() => ({ app: false, calls: [] as [string, unknown, unknown][], opened: null as [string, number[]] | null, refuse: "", saved: false, fail: {} as Record<string, string>, onOpened: null as null | (() => void),
+  pins: [] as { name: string; path: string }[], desk: null as null | { files: number; shown: boolean }, px: null as null | ImageData }));
+// the wallpaper as the look check reads it; none by default, so nothing is retuned
+vi.mock("./dock-fit", async (orig) => ({ ...(await orig<typeof import("./dock-fit")>()), screenPixels: vi.fn(async () => tauri.px) }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async (_: string, cb: () => void) => { tauri.onOpened = cb; return () => {}; }) }));
 vi.mock("@tauri-apps/api/core", () => ({
   isTauri: () => tauri.app,
@@ -16,15 +19,18 @@ vi.mock("@tauri-apps/api/core", () => ({
     if (cmd === "apply_look") { tauri.saved = true; return null; }
     if (cmd === "restore_look") { tauri.saved = false; return null; }
     if (cmd === "work_area") return { w: 1280, h: 672 };
+    if (cmd === "taskbar_pins") return tauri.pins;
+    if (cmd === "desktop_state") return tauri.desk;
     return null;
   }),
 }));
 
 vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });
 URL.createObjectURL ||= (() => "blob:test") as never;
+const PAINT = { name: "Paint", path: "C:\\Windows\\System32\\mspaint.exe" };
 const JPEG = [0xff, 0xd8, 0xff, 0xe0, 1, 2, 3];
 beforeEach(() => {
-  Object.assign(tauri, { app: false, calls: [], opened: null, refuse: "", saved: false, fail: {}, onOpened: null });
+  Object.assign(tauri, { app: false, calls: [], opened: null, refuse: "", saved: false, fail: {}, onOpened: null, pins: [PAINT], desk: null, px: null }); // one app on the taskbar, so the dock has something to show
   localStorage.clear(); localStorage.setItem("crackedui.welcome", "done");
   useDraft.setState({ baseId: "midnight-city", draft: structuredClone(templateById("midnight-city")), undo: null, parkedClock: null, past: [], future: [] });
   vi.stubGlobal("fetch", vi.fn(async () => new Response(new Uint8Array(JPEG))));
@@ -175,7 +181,7 @@ describe("Apply to my PC, the dock", () => {
   const dockCalls = () => tauri.calls.filter(([c]) => c === "show_dock").map(([, a]) => a as { list: string[]; place: { x: number; y: number; w: number; h: number } });
 
   it("in the app, puts your dock on screen with your pinned apps, and the old look takes it away", async () => {
-    tauri.app = true;
+    tauri.app = true; tauri.pins = []; // only the theme's own app
     (await import("./theme-state")).useDraft.getState().edit((d) => { const k = d.components.find((c) => c.type === "dock"); if (k?.type === "dock") k.props.pinned = [pin]; });
     await at("/apply", "Apply to my PC");
     expect(await screen.findByText(/^On top of your windows, opens 1 app/)).toBeTruthy();
@@ -207,10 +213,10 @@ describe("Apply to my PC, the dock", () => {
     if ("say" in f) throw new Error(f.say);
     tauri.app = true; tauri.opened = ["midnight-city.crackedui", Array.from(new Uint8Array(await f.blob.arrayBuffer()))];
     await at("/apply", "Apply to my PC");
-    expect(await screen.findByText(/^On top of your windows, without the file's pinned apps/)).toBeTruthy();
+    expect(await screen.findByText(/^On top of your windows, opens 1 app, not the file's own/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Apply to my PC" }));
     expect(await screen.findByText(/^Applied Midnight City to Windows/)).toBeTruthy();
-    expect(dockCalls().map((c) => c.list)).toEqual([[]]);
+    expect(dockCalls().map((c) => c.list)).toEqual([[PAINT.path]]); // your taskbar's app, none of the file's
     expect(JSON.stringify(localStorage.getItem("crackedui.dock"))).not.toContain("notepad");
   });
 
@@ -226,6 +232,102 @@ describe("Apply to my PC, the dock", () => {
   it("on the website, the dock needs the app", async () => {
     await at("/apply", "Apply to my PC");
     expect(screen.getAllByText("Needs the QloudUI app")).toHaveLength(4); // the dock, island, clock and widgets, launcher
+  });
+
+  it("the screen after Apply shows only what the app puts there, the taskbar with only what works on it", async () => {
+    useDraft.getState().edit((d) => { Object.assign(d, structuredClone(templateById("catppuccin-mocha"))); }); // pills along the top
+    await at("/apply", "Apply to my PC");
+    const web = screen.getByText(/^Your screen after Apply/).closest("figure")!;
+    expect(web.querySelector('[data-part="dock"]')).toBeNull();
+    expect(screen.getAllByText("Needs the QloudUI app")).toHaveLength(5); // the taskbar too, on the website
+    cleanup(); tauri.app = true;
+    await at("/apply", "Apply to my PC");
+    const app = (await screen.findByText(/^Your screen after Apply/)).closest("figure")!;
+    expect(app.querySelector('[data-part="dock"]')).toBeTruthy();
+    expect(app.querySelector('[data-part="clock"]')).toBeTruthy();
+    const bar = app.querySelector('[data-part="taskbar"]')!;
+    expect([...bar.querySelectorAll("[data-item]")].map((e) => e.getAttribute("data-item"))).toEqual(["clock", "start", "tray"]); // no made-up apps
+    expect(bar.querySelector("[data-toggle], [data-tray-app]")).toBeNull(); // no tray icons that don't show the real state
+    expect(screen.getByText("Along the top, with Start, the time and Quick settings. Windows keeps its own too")).toBeTruthy();
+  });
+
+  it("the dock brings the apps pinned to Windows' taskbar, after the theme's own and without doubles", async () => {
+    tauri.app = true;
+    tauri.pins = [{ name: "Notepad", path: "C:\\Windows\\notepad.exe" }, { name: "Brave", path: "C:\\Users\\me\\Brave.lnk" }, { name: "Bad", path: "notepad.exe" }];
+    useDraft.getState().edit((d) => { const k = d.components.find((c) => c.type === "dock"); if (k?.type === "dock") k.props.pinned = [pin]; });
+    await at("/apply", "Apply to my PC");
+    expect(await screen.findByText(/^On top of your windows, opens 2 apps/)).toBeTruthy(); // the theme's Notepad, then Brave; a bad path is left out
+    fireEvent.click(screen.getByRole("button", { name: "Apply to my PC" }));
+    await screen.findByText(/^Applied Midnight City to Windows/);
+    expect(dockCalls().map((c) => c.list)).toEqual([[pin.path, "C:\\Users\\me\\Brave.lnk"]]);
+  });
+
+  it("with files on the desktop, asks first: Keep applies as it is, Hide hides the icons until the old look comes back", async () => {
+    tauri.app = true; tauri.desk = { files: 7, shown: true };
+    await at("/apply", "Apply to my PC");
+    fireEvent.click(await screen.findByRole("button", { name: "Apply to my PC" }));
+    const ask = await screen.findByRole("alertdialog", { name: "Keep your desktop icons?" });
+    expect(within(ask).getByText(/7 files and shortcuts/)).toBeTruthy();
+    expect(tauri.calls.some(([c]) => c === "apply_look")).toBe(false); // nothing changes before the answer
+    fireEvent.click(within(ask).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(tauri.calls.some(([c]) => c === "apply_look")).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Apply to my PC" }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Keep them" }));
+    await screen.findByText(/^Applied Midnight City to Windows/);
+    expect(tauri.calls.some(([c]) => c === "show_desktop_icons")).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Apply to my PC" }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Hide them" }));
+    expect(await screen.findByText(/Your desktop icons are hidden\. The files are still in your Desktop folder\.$/)).toBeTruthy();
+    expect(tauri.calls.filter(([c]) => c === "show_desktop_icons").map(([, a]) => a)).toEqual([{ show: false }]);
+    fireEvent.click(await screen.findByRole("button", { name: "Put my old look back" }));
+    await screen.findByText("Your old look is back.");
+    expect(tauri.calls.filter(([c]) => c === "show_desktop_icons").map(([, a]) => a)).toEqual([{ show: false }, { show: true }]);
+  });
+
+  it("a failed apply leaves the desktop icons alone, even after Hide them", async () => {
+    tauri.app = true; tauri.desk = { files: 2, shown: true }; tauri.fail = { apply_look: "no access" };
+    await at("/apply", "Apply to my PC");
+    fireEvent.click(await screen.findByRole("button", { name: "Apply to my PC" }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Hide them" }));
+    await screen.findByText(/^Windows didn't take the theme/);
+    expect(tauri.calls.some(([c]) => c === "show_desktop_icons")).toBe(false);
+  });
+
+  it("fixes dock icons too faint for the wallpaper on every Apply, and says so", async () => {
+    tauri.app = true;
+    tauri.px = { width: 128, height: 72, data: new Uint8ClampedArray(128 * 72 * 4).fill(255) } as unknown as ImageData; // a white picture
+    useDraft.getState().edit((d) => { const k = d.components.find((c) => c.type === "dock"); if (k?.type === "dock") { k.style.accent = "#d8d8d8"; k.style.background = "#ffffff"; } });
+    await at("/apply", "Apply to my PC");
+    fireEvent.click(await screen.findByRole("button", { name: "Apply to my PC" }));
+    expect(await screen.findByText(/So it reads well on this wallpaper: .*made the dock icons stand out/)).toBeTruthy();
+    const dock = JSON.parse(localStorage.getItem("crackedui.dock")!).components.find((c: { type: string }) => c.type === "dock");
+    expect(dock.style.accent).not.toBe("#d8d8d8");
+    expect(useDraft.getState().draft.components.find((c) => c.type === "dock")!.style.accent).toBe("#d8d8d8"); // your theme keeps its colour
+  });
+
+  it("an empty desktop, or one with its icons already hidden, applies straight away", async () => {
+    tauri.app = true; tauri.desk = { files: 3, shown: false };
+    await at("/apply", "Apply to my PC");
+    fireEvent.click(await screen.findByRole("button", { name: "Apply to my PC" }));
+    await screen.findByText(/^Applied Midnight City to Windows/);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("in the app, puts the taskbar up before the dock, and the old look takes it away", async () => {
+    tauri.app = true;
+    useDraft.getState().edit((d) => { Object.assign(d, structuredClone(templateById("catppuccin-mocha"))); });
+    await at("/apply", "Apply to my PC");
+    fireEvent.click(await screen.findByRole("button", { name: "Apply to my PC" }));
+    await screen.findByText(/^Applied Catppuccin Mocha to Windows/);
+    const order = tauri.calls.map(([c]) => c).filter((c) => c === "show_bar" || c === "show_dock");
+    expect(order).toEqual(["show_bar", "show_dock"]);
+    expect(tauri.calls.find(([c]) => c === "show_bar")![1]).toEqual({ top: true, height: 48 }); // 36 px pills, 6 px from the edge either side
+    fireEvent.click(await screen.findByRole("button", { name: "Put my old look back" }));
+    await screen.findByText("Your old look is back.");
+    expect(tauri.calls.some(([c]) => c === "hide_bar")).toBe(true);
   });
 });
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Check, Lock, LockOpen, Shuffle } from "lucide-react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { FOLLOW, MOODS, mix, nameFits, PARTS, readable, startPicks, surprise, tidy, type Part, type Picks } from "./mix";
 import { screenPixels } from "./dock-fit";
 import { byId } from "./modules";
@@ -18,7 +18,8 @@ const FONTS = TEMPLATES.filter((t, i) => TEMPLATES.findIndex((x) => fontOf(x) ==
 
 export function MixPage() {
   const m = byId("mix")!, urls = usePictures((s) => s.urls), go = useNavigate();
-  const [p, setP] = useState<Picks>(() => startPicks(useDraft.getState().baseId));
+  const sent = (useLocation().state as { picks?: Picks } | null)?.picks; // from the Dashboard's Today's desktop; tidy checks every id
+  const [p, setP] = useState<Picks>(() => (sent ? tidy({ ...startPicks(), ...sent }) : startPicks(useDraft.getState().baseId)));
   const raw = useMemo(() => mix(p), [p]), url = useWallUrl(raw), bg = raw.designTokens.color.background;
   // the wallpaper's pixels, read again only when the picture or the colour behind it changes
   const key = `${url}|${bg}`, [read, setRead] = useState<{ key: string; px: ImageData | null }>(), [keep, setKeep] = useState(true);

@@ -9,6 +9,7 @@ import { Slider } from "./scrub";
 import { edge, moveTaskbar, onEdge, SIDE_X, sync } from "./taskbar-edge";
 import { useOs } from "./computer";
 import { PLACES, TRAY_APPS, useTrayApps, type Place } from "./tray-apps";
+import { EXTRAS, useExtras } from "./taskbar-extras";
 
 /*
  * Pages for the theme format 2 parts the app draws itself (Taskbar, Launcher, Start, Tray) and the frame of its own windows.
@@ -311,8 +312,26 @@ function WindowsInspector({ t, edit }: { t: Theme; edit: Edit }) {
   );
 }
 
+/** Readouts you can add to the taskbar. An app setting on this computer, not part of the theme, so they stay under every theme. */
+function TaskbarExtras({ t }: { t: Theme }) {
+  const on = useExtras((s) => s.on), set = useExtras((s) => s.set);
+  return (
+    <div role="group" aria-labelledby="extras-h" className="mt-4 border-t border-line pt-4">
+      <h3 id="extras-h" className="text-[13px] font-semibold text-ink">Add to the taskbar</h3>
+      <p className="mt-1 text-[12px] text-ink-3">Yours on this computer, not part of the theme, so they stay when you switch themes. The date is real, and the battery shows what this computer reports. Network, processor and memory show example numbers, marked "e.g.", until the desktop app can read them from Windows.</p>
+      {!partOf(t, "taskbar") && <p data-no-taskbar className="mt-1 text-[12px] text-ink-3">This theme has no taskbar, so they don't show in the preview.</p>}
+      {EXTRAS.map((e) => { const name = e.real ? e.label : `${e.label} (example numbers)`; return (
+        <Row key={e.id} label={name}>
+          <Switch label={name} checked={on.includes(e.id)} onChange={(v) => set(e.id, v)} />
+        </Row>
+      ); })}
+    </div>
+  );
+}
+const TaskbarSettings = (p: { t: Theme; edit: Edit }) => <><TaskbarInspector {...p} /><TaskbarExtras t={p.t} /></>;
+
 export const TaskbarPage = () => (
-  <PartPage id="taskbar" title="Taskbar" Inspector={TaskbarInspector} about="A taskbar the app draws itself: its edge, height, icons and colours."
+  <PartPage id="taskbar" title="Taskbar" Inspector={TaskbarSettings} about="A taskbar the app draws itself: its edge, height, icons and colours."
     notes={["The Windows taskbar stays as it is. To make room, turn on Automatically hide the taskbar in Windows Settings, under Personalization."]}
     onMac={{ notes: ["On a Mac, this is QloudUI's own bar, under Apple's menu bar. The Start button and the bottom edge are for Windows, so the preview leaves them out."] }} />
 );

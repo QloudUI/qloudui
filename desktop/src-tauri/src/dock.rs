@@ -182,6 +182,76 @@ fn watch(app: AppHandle, label: String, taking: bool) {
     });
 }
 
+/// The icon of the app in place `i` of the dock, as Explorer shows it, `size` px square at most: 8 bytes of width and height
+/// (u32, little-endian), then the pixels as straight RGBA. Only apps the main window handed over (as launch_pin); reading an icon
+/// starts nothing, and runs off the main thread so a slow drive can't freeze the app.
+#[tauri::command]
+pub async fn pin_icon(pins: State<'_, Pins>, i: usize, size: u32) -> Result<tauri::ipc::Response, String> {
+    let path = pins.0.lock().map_err(|e| e.to_string())?.get(i).cloned().ok_or("no app pinned there")?;
+    if !pin_ok(&path) || !(16..=256).contains(&size) {
+        return Err("not an app the dock can show".into());
+    }
+    let px = tauri::async_runtime::spawn_blocking(move || icon_px(&path, size as i32)).await.map_err(|e| e.to_string())??;
+    Ok(tauri::ipc::Response::new(px))
+}
+
+#[cfg(windows)]
+fn icon_px(path: &str, size: i32) -> Result<Vec<u8>, String> {
+    use windows::core::HSTRING;
+    use windows::Win32::Foundation::{HWND, SIZE};
+    use windows::Win32::Graphics::Gdi::{DeleteObject, GetDC, GetDIBits, GetObjectW, ReleaseDC, BITMAP, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS};
+    use windows::Win32::System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED};
+    use windows::Win32::UI::Shell::{IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF_BIGGERSIZEOK, SIIGBF_ICONONLY};
+    // SAFETY: COM is started on this thread first; every pointer handed to GDI points at a live local of the size it says
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED); // already started on this thread is fine
+        let f: IShellItemImageFactory = SHCreateItemFromParsingName(&HSTRING::from(path), None).map_err(|e| e.to_string())?;
+        let hb = f.GetImage(SIZE { cx: size, cy: size }, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK).map_err(|e| e.to_string())?;
+        let mut bm = BITMAP::default();
+        GetObjectW(windows::Win32::Graphics::Gdi::HGDIOBJ::from(hb), std::mem::size_of::<BITMAP>() as i32, Some(&mut bm as *mut BITMAP as *mut _));
+        let (w, h) = (bm.bmWidth, bm.bmHeight);
+        let mut info = BITMAPINFO {
+            bmiHeader: BITMAPINFOHEADER { biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32, biWidth: w, biHeight: -h, biPlanes: 1, biBitCount: 32, biCompression: BI_RGB.0, ..Default::default() },
+            ..Default::default()
+        };
+        let mut px = vec![0u8; (w.max(0) * h.max(0) * 4) as usize];
+        let dc = GetDC(HWND::default());
+        let lines = GetDIBits(dc, hb, 0, h as u32, Some(px.as_mut_ptr() as *mut _), &mut info, DIB_RGB_COLORS);
+        ReleaseDC(HWND::default(), dc);
+        let _ = DeleteObject(windows::Win32::Graphics::Gdi::HGDIOBJ::from(hb));
+        if lines == 0 || px.is_empty() {
+            return Err("Windows gave no icon".into());
+        }
+        let solid = px.chunks_exact(4).all(|p| p[3] == 0); // an icon without see-through parts comes with every alpha at 0
+        for p in px.chunks_exact_mut(4) {
+            let a = if solid { 255 } else { p[3] as u32 };
+            let un = |c: u8| if a == 0 { 0 } else { ((c as u32 * 255 + a / 2) / a).min(255) as u8 }; // Windows gives premultiplied colour
+            let (b, g, r) = (p[0], p[1], p[2]);
+            p[0] = if solid { r } else { un(r) };
+            p[1] = if solid { g } else { un(g) };
+            p[2] = if solid { b } else { un(b) };
+            p[3] = a as u8;
+        }
+        let mut out = Vec::with_capacity(8 + px.len());
+        out.extend((w as u32).to_le_bytes());
+        out.extend((h as u32).to_le_bytes());
+        out.extend(px);
+        Ok(out)
+    }
+}
+#[cfg(all(test, windows))]
+#[test]
+fn reads_a_real_apps_icon_as_rgba() {
+    let px = icon_px(r"C:\Windows\notepad.exe", 64).expect("notepad has an icon");
+    let (w, h) = (u32::from_le_bytes(px[0..4].try_into().unwrap()), u32::from_le_bytes(px[4..8].try_into().unwrap()));
+    assert!(w >= 32 && h >= 32 && px.len() == 8 + (w * h * 4) as usize);
+    assert!(px[8..].chunks_exact(4).any(|p| p[3] > 200), "some pixels are solid");
+    assert!(px[8..].chunks_exact(4).any(|p| p[3] < 20), "the corners are see-through");
+}
+
+#[cfg(not(windows))]
+fn icon_px(_: &str, _: i32) -> Result<Vec<u8>, String> { Err("app icons are read on Windows only".into()) }
+
 /// Opens the pinned app in place `i` of the dock, as a double-click in Explorer would.
 #[tauri::command]
 pub fn launch_pin(pins: State<Pins>, i: usize) -> Result<(), String> {

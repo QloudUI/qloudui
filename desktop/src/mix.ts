@@ -72,6 +72,13 @@ export function surprise(now?: Picks, locked: Part[] = [], rand = Math.random): 
 const SAMPLE = mix(startPicks());
 export const nameFits = (name: string) => checkTheme({ ...SAMPLE, metadata: { ...SAMPLE.metadata, name } }).ok;
 
+/** Today's mix: the same for everyone all day, new each day. Colours follow the wallpaper, so it always fits together. */
+export function dayPicks(d = new Date()): Picks {
+  let a = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  const rand = () => { a = (a + 0x6d2b79f5) | 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; // mulberry32
+  return tidy({ ...surprise(undefined, [], rand), colours: FOLLOW });
+}
+
 /** Mixes picked by hand for a feeling, as a place to start. */
 export const MOODS: { id: string; name: string; feel: string; picks: Picks }[] = [
   { id: "morning", name: "Quiet morning", feel: "Pale paper and a serif clock, for a slow start.", picks: { wallpaper: "ink-paper", colours: FOLLOW, font: "ink-paper", dock: "ink-paper", clock: "cloud-nine" } },

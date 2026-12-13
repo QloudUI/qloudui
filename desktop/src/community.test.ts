@@ -145,6 +145,30 @@ describe("Discord", () => {
     expect(opened()).toBe(0);
   });
 
+  it("in the app, signs in with Google or Discord through the same trip, and only once the code checks out", async () => {
+    reply = server(() => true);
+    let end: () => Promise<string> = async () => "code=abc";
+    const { c, opened } = await app(() => end());
+    for (const who of ["google", "discord"] as const) expect(await c.signInWith(who)).toBe("Signed in.");
+    expect(opened()).toBe(2);
+    expect(calls.filter((x) => x.url.includes("/auth/v1/token")).map((x) => (x.body as { auth_code: string }).auth_code)).toEqual(["abc", "abc"]);
+    end = async () => "error=access_denied";
+    expect(await c.signInWith("discord")).toBe("You weren't signed in with Discord. Try again, or use the email code.");
+    end = () => Promise.reject("cancelled");
+    expect(await c.signInWith("google")).toBe("");
+    end = () => Promise.reject("busy");
+    expect(await c.signInWith("google")).toMatch(/using the port/);
+  });
+
+  it("says why when Discord is the account's only sign-in and can't be unlinked", async () => {
+    reply = (x) => (x.method === "DELETE" && x.url.includes("/user/identities/") ? json({ error_code: "single_identity_not_deletable", msg: "no" }, 422) : server(() => true)(x));
+    sessionStorage.setItem(KEY, JSON.stringify(sign([DISCORD])));
+    const c = await signedIn();
+    c.useCommunity.setState((x) => ({ me: { ...x.me!, discord: { name: "Sam D", handle: "sam.d", since: "" } } }));
+    expect(await c.unlinkDiscord()).toBe("This account was made with Discord, so Discord can't be unlinked from it.");
+    expect(c.useCommunity.getState().me!.discord).not.toBeNull();
+  });
+
   it("unlinking lasts: the saved sign-in stops listing Discord too", async () => {
     let linked = true;
     const changed: unknown[] = [];

@@ -52,11 +52,9 @@ async function load(user: User | null) {
   if (!user) return useCommunity.setState({ me: null, ready: true });
   if (!isTauri()) backFromGoogle();
   useCommunity.setState({ note: "" }); // a note about a deleted account isn't for whoever signs in next
-  const discord = discordOf(user.identities);
-  const [p, prem, inServer] = await Promise.all([
+  const [p, prem] = await Promise.all([
     client().from("profiles").select("*").eq("id", user.id).maybeSingle(), // * so a server without the newest columns still answers
     client().from("premium").select("until").eq("id", user.id).maybeSingle(),
-    discord ? client().functions.invoke<{ member?: boolean }>("discord-member").catch(() => ({ data: null })) : Promise.resolve({ data: null }),
   ]);
   let row = p.data as Row | null;
   if (!p.error && !row) { // the first sign-in: the server makes a private profile, named after the Google name or the email address
@@ -67,7 +65,7 @@ async function load(user: User | null) {
   const was = useCommunity.getState().me, same = was?.id === user.id; // a failed read keeps what we knew rather than forgetting the name
   useCommunity.setState({ me: {
     ...(p.error ? (same ? was! : { name: null }) : ofRow(row)),
-    id: user.id, email: user.email ?? "", joined: user.created_at, discord: discord && { ...discord, member: inServer.data?.member === true },
+    id: user.id, email: user.email ?? "", joined: user.created_at, discord: discordOf(user.identities),
     premium: prem.error ? same && was!.premium : !!prem.data && new Date(prem.data.until) > new Date(),
   }, ready: true });
   if (made === user.id && copied !== made) { copied = made; void googlePhoto(user.user_metadata?.avatar_url); }
@@ -117,18 +115,31 @@ export async function checkCode(email: string, code: string): Promise<string> {
     return error ? "That code didn't work. It may have expired, so ask for a new one." : "Signed in.";
   } catch { return OFFLINE; }
 }
-/** Google or Discord sign-in, on the website only: the desktop app has no address for them to send people back to yet.
- * Signing in with Discord also links it: the profile reads Discord from the sign-in's accounts. */
-export const googleReady = () => connected() && !isTauri();
-const AFTER = "qd-after-google";
+/**
+ * Sign in with Google or Discord. An account with the same confirmed email is the same account, however you sign in, and Discord is
+ * linked from then on. On the website their page comes back to this one; in the app it opens in your browser and comes back to the
+ * listener linking Discord uses (below). Cancel: cancelDiscord.
+ */
+const AFTER = "qd-after-google", HERE = "http://127.0.0.1:47823/discord";
 export async function signInWith(provider: "google" | "discord"): Promise<string> {
-  const who = provider === "google" ? "Google" : "Discord";
-  if (!googleReady()) return `${who} sign-in works on qloudui.com for now. Use the email code here.`;
+  const who = provider === "google" ? "Google" : "Discord", not = `You weren't signed in with ${who}. Try again, or use the email code.`;
+  if (!isTauri()) {
+    try {
+      sessionStorage.setItem(AFTER, location.hash); // the page to come back to: they return to /app/ and the router lives after the #
+      const { error } = await client().auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + location.pathname } });
+      return error ? not : `Opening ${who}...`;
+    } catch { return OFFLINE; }
+  }
+  const mine = ++trip;
   try {
-    sessionStorage.setItem(AFTER, location.hash); // the page to come back to: the provider returns to /app/ and the router lives after the #
-    const { error } = await client().auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + location.pathname } });
-    return error ? `${who} sign-in couldn't start. Try again, or use the email code.` : `Opening ${who}...`;
-  } catch { return OFFLINE; }
+    const { data, error } = await client().auth.signInWithOAuth({ provider, options: { redirectTo: HERE, skipBrowserRedirect: true } });
+    if (mine !== trip) return "";
+    if (error || !data.url) return not;
+    const code = new URLSearchParams(await invoke<string>("discord_link", { url: data.url })).get("code");
+    return code && !(await client().auth.exchangeCodeForSession(code)).error ? "Signed in." : not;
+  } catch (e) {
+    return e === "cancelled" ? "" : e === "busy" ? BUSY : e === "late" ? `${who}'s page went 10 minutes without an answer. Try again when you're ready.` : OFFLINE;
+  }
 }
 /** Back from Google, or from linking Discord on the website: return to the page it started on. */
 function backFromGoogle() {
@@ -331,9 +342,10 @@ const refused = (q: URLSearchParams) => {
 /** Fetches your sign-in again, with the accounts linked to it now, and says whether Discord is one of them; if not, says `otherwise`. */
 async function settle(otherwise: string) {
   const { data } = await client().auth.refreshSession().catch(() => ({ data: { user: null } }));
-  return data.user && discordOf(data.user.identities) ? "Discord is linked." : otherwise;
+  return data.user && discordOf(data.user.identities) ? LINKED : otherwise;
 }
-const LINKING = "qd-linking-discord";
+export const LINKED = "Discord is linked.";
+const LINKING = "qd-linking-discord", BUSY = "Something else on this computer is using the port QloudUI waits on. Close it, then try again.";
 let trip = 0; // Cancel or a new try moves this on, so an older try stops before it opens the browser
 export async function linkDiscord(): Promise<string> {
   if (!isTauri()) { // the website: Discord comes back to the page's own address, as Google does, and the client trades the code
@@ -348,16 +360,29 @@ export async function linkDiscord(): Promise<string> {
   }
   const mine = ++trip;
   try {
-    const { data, error } = await client().auth.linkIdentity({ provider: "discord", options: { redirectTo: "http://127.0.0.1:47823/discord", skipBrowserRedirect: true } });
+    const { data, error } = await client().auth.linkIdentity({ provider: "discord", options: { redirectTo: HERE, skipBrowserRedirect: true } });
     if (mine !== trip) return "";
     if (error || !data?.url) return failed(error);
     const back = new URLSearchParams(await invoke<string>("discord_link", { url: data.url })), code = back.get("code");
-    if (code && !(await client().auth.exchangeCodeForSession(code)).error) return "Discord is linked.";
+    if (code && !(await client().auth.exchangeCodeForSession(code)).error) return LINKED;
     return await settle(refused(back));
   } catch (e) {
-    return e === "busy" ? "Something else on this computer is using the port Discord comes back to. Close it, then try again."
+    return e === "busy" ? BUSY
       : await settle(e === "cancelled" ? "" : e === "late" ? "Discord's page went 10 minutes without an answer. Try again when you're ready." : OFFLINE);
   }
+}
+/** The way in, made on 13 Dec 2026 from the server's own account: never expires, no limit on uses. The server can name a newer one (DISCORD_INVITE). */
+export const INVITE = "https://discord.gg/2yVZHESvrr";
+/** Whether your linked Discord is in the QloudUI server right now, asked of Discord itself (supabase/functions/discord-community), and the invite to it. A string says what went wrong. */
+export type Community = { member: boolean; joined: string | null; invite: string };
+export async function community(): Promise<Community | string> {
+  try {
+    const { data, error } = await client().functions.invoke("discord-community", { method: "POST", timeout: 10000 });
+    const status = (error as { context?: { status?: number } } | null)?.context?.status;
+    if (status === 404 || status === 503) return "QloudUI's server can't check yet whether you're in the community."; // not deployed, or no bot yet
+    if (error || typeof data?.member !== "boolean") return "We couldn't check whether you're in the community.";
+    return { ...data, invite: /^https:\/\/(discord\.gg|discord\.com\/invite)\/[\w-]+$/.test(data.invite) ? data.invite : INVITE } as Community;
+  } catch { return OFFLINE; }
 }
 /** The website, back from Discord's page: how it went, once. "" when that's not where you came from. */
 export async function backFromDiscord(): Promise<string> {
@@ -365,7 +390,7 @@ export async function backFromDiscord(): Promise<string> {
   sessionStorage.removeItem(LINKING);
   const q = new URLSearchParams(location.search);
   if (q.has("error")) history.replaceState(history.state, "", location.pathname + location.hash); // or the next reload would say it again
-  return useCommunity.getState().me?.discord ? "Discord is linked." : settle(refused(q));
+  return useCommunity.getState().me?.discord ? LINKED : settle(refused(q));
 }
 /** Stop waiting for Discord's reply (the browser tab was closed, say). */
 export const cancelDiscord = () => { trip++; return invoke("discord_cancel").catch(() => {}); };
@@ -377,11 +402,13 @@ export async function unlinkDiscord(): Promise<string> {
     const { data, error } = await client().auth.getUserIdentities();
     const d = data?.identities.find((i) => i.provider === "discord");
     if (error || !d) return "Discord couldn't be unlinked. Try again.";
-    if ((await client().auth.unlinkIdentity(d)).error) return "Discord couldn't be unlinked. Try again.";
+    const no = (await client().auth.unlinkIdentity(d)).error;
+    if (no) return no.code === "single_identity_not_deletable" ? "This account was made with Discord, so Discord can't be unlinked from it." : "Discord couldn't be unlinked. Try again.";
   } catch { return OFFLINE; }
   const me = useCommunity.getState().me;
   if (me) useCommunity.setState({ me: { ...me, discord: null } });
   await settle(""); // the saved sign-in still lists Discord, and would bring it back on the next start
+  void community(); // with Discord gone, the server forgets when you joined
   return "Discord is unlinked. Your rewards stay on your account.";
 }
 export const fileUrl = (path: string) => `${env().url}/storage/v1/object/public/themes/${path}`;

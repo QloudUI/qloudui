@@ -24,6 +24,25 @@ In the app, Discord's page opens in the person's own browser and comes back to a
 
 **Giving a reward from Discord:** a bot holding the secret key calls `give_reward(discord_id, title, about)`. It finds whoever linked that Discord account and returns the reward's id, or null when nobody has. Accounts can only read their own rewards; nobody can write them but the secret key.
 
+## Connected with the community (Profile page)
+
+The Community card and the Linked up badge show who is in the QloudUI Discord server right now. The `discord-community` function asks Discord each time someone opens their own Profile, so leaving the server shows too. Until these steps are done, the card says the server can't check yet, with the invite next to it, and no one has the badge.
+
+1. At discord.com/developers, open the **QloudUI** application, then **Bot**. Press Reset Token and copy the token straight into step 4. Keep it out of git and out of chats.
+2. Under OAuth2, then URL Generator, tick only **bot**, with no permissions. Open the address it makes and add the bot to the QloudUI server.
+3. The invite is `INVITE` in `src/community.ts`: it never expires. If it ever has to change, the secret `DISCORD_INVITE` (`https://discord.gg/…`) replaces it without a new version of the app.
+4. In Supabase, under Edge Functions, then Secrets, add `DISCORD_BOT_TOKEN`. The server's ID is `GUILD` in `functions/_shared/discord.ts`.
+5. In the SQL editor, run `migrations/20261213230000_discord_members.sql` (after the follows file).
+6. Deploy: `supabase functions deploy discord-community --no-verify-jwt`, then `export-data` again.
+
+`discord-member`, the first version of this check, stays deployed for copies of the app from before 13 December 2026.
+
+Other people's view of the badge uses the last answer: someone who leaves the server keeps it there until they next open their own Profile.
+
+## Signing in with Google or Discord
+
+Both are on the website and in the app. Turn each on under Authentication, then Sign In / Providers. The app comes back through `http://127.0.0.1:47823/discord`, the redirect URL Discord linking already uses, so that one has to be on the list. Supabase joins accounts with the same confirmed email, so someone who used the email code before keeps their profile.
+
 ## Photo, cover, bio and links (Profile page)
 
 In the SQL editor, run `migrations/20261213120000_profile_details.sql`, then deploy `export-data` again. Until then profiles work as before, and saving a bio, a link or a picture says it isn't switched on yet.
@@ -34,7 +53,7 @@ Photos and covers are drawn again in the app before they upload, which drops hid
 
 In the SQL editor, run `migrations/20261213180000_username_privacy.sql` (after the two files above it), then deploy `export-data` again. Until then the app works as before and doesn't show these settings.
 
-- Profiles made before this stay public and get a username made from their name. New ones are made by the server at the first sign-in, private, with a name and username from the Google name or the start of the email address. People can change both.
+- Profiles made before this stay public and get a username made from their name. New ones are made by the server at the first sign-in, private, with a name and username from the Google or Discord name, or the start of the email address. People can change both.
 - A username belongs to one person at a time: 3 to 20 letters, digits or `_`. It's free again when its owner changes it or deletes the account. Names that could pass for QloudUI (`admin`, `support_1`, `supp0rt`, anything with `qloud`, `cloudui` or `crackedui` in it) are refused; give one out from the SQL editor, for example `update profiles set username = 'qloudui' where id = '…'`.
 - Someone who signs in with Google starts with a copy of their Google photo in their own folder, so looking at a profile never calls Google.
 - Desktop apps built before this can't show the switch and can count profile numbers wrong, someone who makes a profile in one is private until they open the website or update. Build the app again after running the file.
@@ -47,7 +66,7 @@ In the SQL editor, run `migrations/20261213210000_follows.sql` (after the files 
 
 ## Who sees what (Edit profile, Privacy)
 
-In the SQL editor, run `migrations/20261213230000_who_sees_what.sql` (after the files above), then deploy `export-data` again: it reads the new columns, so deploying it before the file breaks Download my data. Until then the app shows only public, private and the badge switch.
+In the SQL editor, run `migrations/20261213235000_who_sees_what.sql` (after the files above, `discord_members` included: both change `profile_of`, and this one has the latest), then deploy `export-data` again: it reads the new columns, so deploying it before the file breaks Download my data. Until then the app shows only public, private and the badge switch.
 
 - Three levels. Public: everyone sees the profile. Private: everyone sees only the card, also in other people's lists. Hidden: the card too, but only with the link, and no list names the person. Anyone with a profile can follow all three.
 - Profiles that were private become hidden, because no list named them before. New profiles start hidden.

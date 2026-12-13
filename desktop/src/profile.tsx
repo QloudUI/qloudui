@@ -12,8 +12,8 @@ import { Cloud } from "./cloud";
 import { linksOf, readLink, SITES, type Links, type SiteId } from "./profile-links";
 import { Flip, profileUrl, QrBack } from "./share";
 import {
-  backFromDiscord, BIO_MAX, cancelDiscord, checkCode, connected, deleteAccount, downloadMyData, fileUrl, googleReady, levelOf, linkDiscord, listThemes, myRewards, nearestUsername, profileOf, saveProfile, sendCode,
-  setName, setPicture, setPrivacy, signInWith, signOut, unlinkDiscord, useCommunity, USERNAME, type Level, type Listed, type Me, type Part, type Profile, type Reward,
+  backFromDiscord, BIO_MAX, cancelDiscord, checkCode, community, connected, deleteAccount, downloadMyData, fileUrl, INVITE, levelOf, linkDiscord, LINKED, listThemes, myRewards, nearestUsername, profileOf, saveProfile, sendCode,
+  setName, setPicture, setPrivacy, signInWith, signOut, unlinkDiscord, useCommunity, USERNAME, type Community, type Level, type Listed, type Me, type Part, type Profile, type Reward,
 } from "./community";
 import { NotConnected, ThemeGrid } from "./market";
 import { Face, FollowButton, FollowSaid, PeopleSky, Puff, Small, usePeople } from "./people";
@@ -119,29 +119,40 @@ const Chip = ({ children, tone }: { children: ReactNode; tone?: "gold" | "discor
   <span className="profile-chip" data-tone={tone}>{children}</span>
 );
 
-/** Sign in with a code sent by email: no password to keep. */
+/** Sign in with Google, Discord or a code sent by email: no password to keep. */
 function SignIn() {
   const note = useCommunity((s) => s.note);
   const [email, setEmail] = useState(""), [sent, setSent] = useState(false), [code, setCode] = useState(""), [busy, setBusy] = useState(false), [said, say] = useSay();
   const ask = async (e: FormEvent) => { e.preventDefault(); setBusy(true); const r = await sendCode(email); setBusy(false); say(r.say); if (r.ok) setSent(true); };
   const check = async (e: FormEvent) => { e.preventDefault(); setBusy(true); say(await checkCode(email, code)); setBusy(false); };
+  const [waiting, setWaiting] = useState(""); // in the app: whose page is open in the browser
+  const by = async (p: "google" | "discord") => {
+    setBusy(true); say(""); if (isTauri()) setWaiting(p === "google" ? "Google" : "Discord");
+    const r = await signInWith(p); if (r) say(r);
+    if (!r.startsWith("Opening")) { setWaiting(""); setBusy(false); }
+  };
   return (
     <section aria-labelledby="in-h" className={`${box} max-w-md`}>
       {note && <p role="status" className="mb-3 text-[13px] text-ink">{note}</p>}
       <h2 id="in-h" className="text-[14px] font-semibold text-ink">Sign in or make an account</h2>
-      <p className="mt-1 text-[12px] text-ink-3">{googleReady() ? "Use your Google or Discord account, or get a 6-digit code by email." : "We email you a 6-digit code, so there's no password."} Your email is only for signing in, and nobody else sees it. Your first username is made from {googleReady() ? "your Google or Discord name or " : ""}the part before the @; you can change it.</p>
-      {googleReady() && !sent && (
-        <button type="button" className="btn btn-secondary mt-3 w-full justify-center" disabled={busy} onClick={async () => { setBusy(true); const r = await signInWith("google"); say(r); if (!r.startsWith("Opening")) setBusy(false); }}>
-          <svg aria-hidden="true" viewBox="0 0 48 48" className="size-4"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
-          Continue with Google
-        </button>
-      )}
-      {googleReady() && !sent && (
-        <button type="button" className="btn btn-discord mt-2 w-full justify-center" disabled={busy} onClick={async () => { setBusy(true); const r = await signInWith("discord"); say(r); if (!r.startsWith("Opening")) setBusy(false); }}>
-          <DiscordMark size={16} /> Continue with Discord
-        </button>
-      )}
-      {googleReady() && !sent && <p className="mt-3 text-center text-[12px] text-ink-3">or</p>}
+      <p className="mt-1 text-[12px] text-ink-3">Use your Google or Discord account, or get a 6-digit code by email. Your email is only for signing in, and nobody else sees it. Your first username is made from your Google or Discord name, or the part before the @; you can change it.</p>
+      {!sent && (waiting ? (
+        <div className="mt-3">
+          <p role="status" className="text-[13px] text-ink-2">{waiting}'s page opens in your browser. Say yes there, then come back here.</p>
+          <button type="button" autoFocus className="btn btn-secondary btn-sm mt-3" onClick={() => { setWaiting(""); setBusy(false); void cancelDiscord(); }}>Cancel</button>
+        </div>
+      ) : (
+        <div className="mt-3 grid gap-2">
+          <button type="button" className="btn btn-secondary w-full justify-center" disabled={busy} onClick={() => void by("google")}>
+            <svg aria-hidden="true" viewBox="0 0 48 48" className="size-4"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+            Continue with Google
+          </button>
+          <button type="button" className="btn btn-discord w-full justify-center" disabled={busy} onClick={() => void by("discord")}>
+            <DiscordMark size={16} /> Continue with Discord
+          </button>
+        </div>
+      ))}
+      {!sent && <p className="mt-3 text-center text-[12px] text-ink-3">or</p>}
       {!sent ? (
         <form onSubmit={ask} className="mt-3 flex flex-wrap gap-2">
           <input type="email" required autoComplete="email" aria-label="Email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} className={`${field} min-w-0 flex-1`} />
@@ -369,7 +380,7 @@ function Privacy({ me, unsaved, onDone }: { me: Me; unsaved: () => boolean; onDo
           {me.discord ? part("showDiscord", "Show my Discord name", me.showDiscord, `People see ${me.discord.handle ? `@${me.discord.handle}` : me.discord.name}, never your Discord ID or email.`)
             : <li className="py-3"><p className="text-[13px] font-medium text-ink">Show my Discord name</p><p className="mt-0.5 text-[12px] text-ink-2">Link Discord on this page first. Until then there's nothing to show.</p></li>}
         </>}
-        {part("showBadges", "Show my badges", me.showBadges, `${level === "public" ? "" : `On your card too, while you're ${level}. `}People can tell from them that you have Premium, linked Discord${me.showThemes === false ? "" : " or published themes"}.`)}
+        {part("showBadges", "Show my badges", me.showBadges, `${level === "public" ? "" : `On your card too, while you're ${level}. `}People can tell from them that you have Premium, joined our Discord${me.showThemes === false ? "" : " or published themes"}.`)}
       </ul>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button type="button" className="btn btn-primary" onClick={() => { if (!unsaved()) onDone(); }}>Done</button>
@@ -380,15 +391,31 @@ function Privacy({ me, unsaved, onDone }: { me: Me; unsaved: () => boolean; onDo
   );
 }
 
-/** Link Discord, so what the QloudUI Discord gives you shows up here. */
-function DiscordCard({ rewards }: { rewards: Reward[] | string | null }) {
+/**
+ * The QloudUI community on Discord: connected, not connected (you never joined, or you left), or not linked yet. One button gets you
+ * there: Discord says who you are, then the invite opens. `state` is what Discord itself answers; null while it's asked.
+ */
+function DiscordCard({ rewards, state, check }: { rewards: Reward[] | string | null; state: Community | string | null; check: () => void }) {
   const d = useCommunity((s) => s.me)!.discord, [waiting, setWaiting] = useState(false), [busy, setBusy] = useState(false), [said, say] = useSay();
-  const card = useRef<HTMLElement>(null), pressed = useRef(false), linked = !!d;
+  const card = useRef<HTMLElement>(null), pressed = useRef(false), inviting = useRef(false), linked = !!d;
+  const there = d && state && typeof state === "object" ? state : null;
   // the button you pressed leaves when the card changes: put the keyboard on the one that took its place
-  useEffect(() => { if (pressed.current && document.activeElement === document.body) card.current?.querySelector<HTMLElement>("button:enabled")?.focus(); }, [waiting, busy, linked]);
+  useEffect(() => { if (linked && !state) return; if (pressed.current && document.activeElement === document.body) card.current?.querySelector<HTMLElement>("button:enabled, a[href]")?.focus(); }, [waiting, busy, linked, state]);
   useEffect(() => { void backFromDiscord().then((r) => { if (r) say(r); }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // in the app the invite opens by itself right after linking; a browser would block that as a pop-up, so there it's the button
+  useEffect(() => {
+    if (!there || !inviting.current) return;
+    inviting.current = false;
+    if (!there.member) void invoke("open_link", { url: there.invite }).catch(() => {});
+  }, [there]);
+  // joining and leaving happen on Discord's side: look again when you come back from it
+  useEffect(() => { if (!linked) return; window.addEventListener("focus", check); return () => window.removeEventListener("focus", check); }, [linked, check]);
   // the website leaves for Discord's page instead of waiting for it
-  const link = async () => { pressed.current = true; setWaiting(isTauri()); say(""); const r = await linkDiscord(); setWaiting(false); if (r) say(r); };
+  const link = async () => {
+    pressed.current = true; inviting.current = isTauri(); setWaiting(isTauri()); say("");
+    const r = await linkDiscord(); setWaiting(false); if (r) say(r);
+    if (r !== LINKED) inviting.current = false;
+  };
   const unlink = async () => {
     if (!confirm("Unlink your Discord? The QloudUI Discord can't send you new rewards until you link it again. The ones you have stay.")) return;
     pressed.current = true; setBusy(true); say(await unlinkDiscord()); setBusy(false);
@@ -398,29 +425,36 @@ function DiscordCard({ rewards }: { rewards: Reward[] | string | null }) {
     <section ref={card} aria-labelledby="dc-h" className="discord-card">
       <div className="flex items-center gap-3">
         <span className="discord-tile"><DiscordMark size={20} /></span>
-        <h2 id="dc-h" className="text-[15px] font-semibold text-ink">Discord</h2>
-        {d && <span className="ml-auto text-[12px] text-ink-3">Linked {day(d.since)}</span>}
+        <h2 id="dc-h" className="text-[15px] font-semibold text-ink">Community</h2>
+        <span role="status" className="ml-auto">{there && <span className="discord-state" data-on={there.member || undefined}>{there.member ? "Connected" : "Not connected"}</span>}</span>
       </div>
       <div role="status">{waiting && <p className="mt-4 text-[13px] text-ink-2">Discord's page opens in your browser. Say yes there, then come back here.</p>}</div>
       {d ? (
         <>
           <p className="mt-4 text-[14px] font-semibold text-ink [overflow-wrap:anywhere]">{d.name}{d.handle && d.handle !== d.name && <span className="ml-1.5 font-normal text-ink-3">@{d.handle}</span>}</p>
-          <p className="mt-1 text-[13px] text-ink-2">
-            {rewards === null ? "Looking for your rewards…"
-              : typeof rewards === "string" ? rewards
-              : n ? `${n === 1 ? "One reward" : `${n} rewards`} from the QloudUI Discord ${n === 1 ? "is" : "are"} with your badges.`
-              : "No rewards yet. Roles and prizes the QloudUI Discord gives you show up with your badges."}
-          </p>
-          {!d.member && <p className="mt-2 text-[13px] text-ink-2">Join the QloudUI Discord server to show as connected on your profile.</p>}
-          <button type="button" className="btn btn-secondary btn-sm mt-4" disabled={busy} onClick={unlink}>Unlink Discord</button>
+          {!state ? <p className="mt-1 text-[13px] text-ink-2">Checking with Discord…</p>
+            : typeof state === "string" ? <p className="mt-1 text-[13px] text-ink-2">{state} <button type="button" className="text-accent underline" onClick={check}>Try again</button></p>
+            : state.member ? (
+              <p className="mt-1 text-[13px] text-ink-2">
+                You've been in the QloudUI Discord since {day(state.joined!)}.{" "}
+                {rewards === null ? "Looking for your rewards…"
+                  : typeof rewards === "string" ? rewards
+                  : n ? `${n === 1 ? "One reward" : `${n} rewards`} from it ${n === 1 ? "is" : "are"} with your badges.`
+                  : "Roles and prizes you get there show up with your badges."}
+              </p>
+            ) : <p className="mt-1 text-[13px] text-ink-2">You aren't connected with the community. Join the QloudUI Discord with this account, then come back here.</p>}
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {state && !there?.member && <a href={there?.invite ?? INVITE} target="_blank" rel="noopener noreferrer" onClick={outside} className="btn btn-discord btn-sm"><DiscordMark size={15} /> Join the community</a>}
+            <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={unlink}>Unlink Discord</button>
+          </div>
         </>
       ) : waiting ? (
         <button type="button" className="btn btn-secondary btn-sm mt-4" onClick={() => { setWaiting(false); void cancelDiscord(); }}>Cancel</button>
       ) : (
         <>
-          <p className="mt-3 text-[13px] text-ink-2">Link your Discord, and the roles and prizes you get on the QloudUI Discord show up here with your badges.</p>
-          <button type="button" className="btn btn-discord mt-4" onClick={link}><DiscordMark size={16} /> Link Discord</button>
-          <p className="mt-3 text-[12px] text-ink-3">Your Discord name, ID and email are kept with your account. Other people see the name only if you show it, in Edit profile, and never the ID or email.</p>
+          <p className="mt-3 text-[13px] text-ink-2">Join the QloudUI Discord. You get the Linked up badge, and the roles and prizes you earn there show up here.</p>
+          <button type="button" className="btn btn-discord mt-4" onClick={link}><DiscordMark size={16} /> Get connected with the community</button>
+          <p className="mt-3 text-[12px] text-ink-3">Discord asks for your OK first, then you get the invite. Your Discord name, ID and email are kept with your account. Other people see the name only if you show it, in Edit profile, and never the ID or email.</p>
         </>
       )}
       <Said s={said} />
@@ -443,7 +477,7 @@ function Account() {
         <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => run(downloadMyData)}>Download my data</button>
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => void signOut().then(say)}>Sign out</button>
       </div>
-      <p className="mt-3 text-[12px] text-ink-3">QloudUI's server holds your email, your profile (name, username, photo, cover, bio and links), what you've published, who you follow and who follows you, your rewards, whether you have premium, and your Discord if you link it. Your themes, pictures and settings stay on this computer.</p>
+      <p className="mt-3 text-[12px] text-ink-3">QloudUI's server holds your email, your profile (name, username, photo, cover, bio and links), what you've published, who you follow and who follows you, your rewards, whether you have premium, and, if you link it, your Discord and when you joined our server. Your themes, pictures and settings stay on this computer.</p>
       <details className="profile-danger mt-4">
         <summary className="cursor-pointer text-[13px] font-medium text-ink-2">Delete my account</summary>
         <p className="mt-2 text-[12px] text-ink-3">Removes your account, your profile, your follows and followers, your rewards and every theme you published. People who installed your themes keep their copies. To confirm, type your email.</p>
@@ -465,11 +499,20 @@ function Mine() {
   const [profile, setProfile] = useState<Profile | null | undefined | "error">(undefined), [rewards, setRewards] = useState<Reward[] | string | null>(null);
   const getProfile = useCallback(() => profileOf(me.id).then((p) => { setProfile(p); return true; }, () => { setProfile("error"); return false; }), [me.id]);
   useEffect(() => { void getProfile(); }, [getProfile, me.avatar]); // again when your Google photo arrives, a moment after the first sign-in
-  const linked = !!me.discord, onCard = me.discord && (me.discord.member || (me.open && me.showDiscord)); // in the server, or shown to others
+  const linked = !!me.discord;
   useEffect(() => { void myRewards().then(setRewards); }, [linked]); // rewards stay after unlinking, so they're read either way
-  const themes = Array.isArray(list) ? list : [], lost = profile === "error" || typeof list === "string", known = profile !== undefined && list !== null && rewards !== null && people.people !== undefined; // all of it first, so nothing turns up late and moves the rest
+  const [there, setThere] = useState<Community | string | null>(linked ? null : ""), asking = useRef(false); // "" while Discord isn't linked: nothing to ask
+  const check = useCallback(() => {
+    if (asking.current) return;
+    asking.current = true;
+    void community().then((r) => { asking.current = false; setThere((was) => !useCommunity.getState().me?.discord ? "" : typeof r === "string" && typeof was === "object" && was ? was : r); }); // a check that failed doesn't undo the last real answer
+  }, []);
+  useEffect(() => { if (linked) { setThere((t) => t || null); check(); } else setThere(""); }, [linked, check]);
+  const inServer = linked && there && typeof there === "object" && there.member ? { since: there.joined! } : null;
+  const onCard = inServer || (me.open && me.showDiscord); // in the server, or shown to others
+  const themes = Array.isArray(list) ? list : [], lost = profile === "error" || typeof list === "string", known = profile !== undefined && list !== null && rewards !== null && there !== null && people.people !== undefined; // all of it first, so nothing turns up late and moves the rest
   const mine = profile === "error" ? null : profile ?? null;
-  const badges = badgesOf({ joined: me.joined, profile: mine, themes, discord: me.discord, premium: me.premium, rewards: Array.isArray(rewards) ? rewards : [] }, true);
+  const badges = badgesOf({ joined: me.joined, profile: mine, themes, discord: inServer, premium: me.premium, rewards: Array.isArray(rewards) ? rewards : [] }, true);
   return (
     <div className="@container space-y-8">
       <MyHero me={me} profile={profile} reload={getProfile} facts={[["Joined", day(me.joined)], !!mine?.number && ["Profile number", mine.number], Array.isArray(list) && ["Themes", list.length], known && !lost && ["Badges", `${badges.filter((b) => b.earned).length} of ${badges.length}`]]} badges={(me.premium || onCard) && <>
@@ -486,7 +529,7 @@ function Mine() {
           <ThemeGrid lead list={list} onChange={load} empty={<Empty icon={Palette} title="Nothing published yet" action={<Link to="/market" className="btn btn-secondary btn-sm">Go to the Marketplace</Link>}>Themes you publish show up here and on the Marketplace, and earn you First drop.</Empty>} />
         </section>
         <div className="space-y-8">
-          <DiscordCard rewards={rewards} />
+          <DiscordCard rewards={rewards} state={there} check={check} />
           <Account />
         </div>
       </div>

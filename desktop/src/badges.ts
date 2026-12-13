@@ -24,7 +24,7 @@ export function badgesOf(f: Facts, own: boolean): Badge[] {
     { id: "first-drop", title: "First drop", about: "Published a first theme", tone: "rain", earned: n >= 1, on: dates[0], hint: "Publish a theme on the Marketplace" },
     { id: "downpour", title: "Downpour", about: `Published ${MANY} themes`, tone: "storm", earned: n >= MANY, on: dates[MANY - 1], hint: `Publish ${MANY} themes`, progress: [Math.min(n, MANY), MANY] },
     { id: "early-cloud", title: "Early cloud", about: `One of the first ${EARLY} profiles`, tone: "mint", earned: !!f.profile?.number && f.profile.number <= EARLY, on: f.profile?.since, secret: true },
-    { id: "linked-up", title: "Linked up", about: "Linked a Discord account", tone: "discord", earned: !!f.discord, on: f.discord?.since, hint: "Link Discord on this page" },
+    { id: "linked-up", title: "Linked up", about: "Joined the QloudUI community on Discord", tone: "discord", earned: !!f.discord, on: f.discord?.since, hint: "Get connected with the community on this page" },
     { id: "silver-lining", title: "Silver lining", about: "Has Qloudy Premium", tone: "gold", earned: !!f.premium, hint: "Comes with Qloudy Premium" },
   ];
   const rewards: Badge[] = (f.rewards ?? []).map((r) => ({ id: `reward-${r.id}`, title: r.title, about: r.about || "Given by the QloudUI Discord", tone: "discord", earned: true, on: r.given_at, discord: true }));

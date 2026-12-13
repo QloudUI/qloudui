@@ -1,5 +1,5 @@
 /*
- * Who sees what (Profile page, Edit profile, Privacy). Run after 20261213210000_follows.sql. Safe to run before or after the app is updated.
+ * Who sees what (Profile page, Edit profile, Privacy). Run after 20261213230000_discord_members.sql. Safe to run before or after the app is updated.
  *   public   open              everyone sees the profile, less the parts you switch off here
  *   private  listed, not open  everyone sees only your card, also in the lists of people you follow or who follow you
  *   hidden   neither           no list names you; someone who has your link gets the card
@@ -23,7 +23,7 @@ create policy "look at themes their maker shows and your own" on public.themes f
 drop policy "follow as yourself, and only a public profile" on public.follows;
 create policy "follow as yourself" on public.follows for insert to authenticated with check (follower = (select auth.uid()));
 
-/* As before (20261213180000_username_privacy.sql), and for a public profile: whether it shows its themes, and the linked Discord
+/* As before (20261213230000_discord_members.sql), and for a public profile: whether it shows its themes, and the linked Discord
    account's name when its owner shows it. The badges don't tell about themes their owner doesn't show. Never whether a closed
    profile is private or hidden. */
 create or replace function public.profile_of(who uuid, as_visitor boolean default false) returns jsonb language sql stable security definer set search_path = '' as $$
@@ -37,7 +37,7 @@ create or replace function public.profile_of(who uuid, as_visitor boolean defaul
         'first', (select public.day_of(published_at) from public.themes where owner = p.id and p.show_themes order by published_at limit 1),
         'fifth', (select public.day_of(published_at) from public.themes where owner = p.id and p.show_themes order by published_at offset 4 limit 1),
         'premium', exists (select 1 from public.premium where id = p.id and until > now()),
-        'discord', (select public.day_of(min(created_at)) from auth.identities where user_id = p.id and provider = 'discord'),
+        'discord', (select public.day_of(m.joined_at) from public.discord_members m where m.account = p.id and exists (select 1 from auth.identities where user_id = p.id and provider = 'discord')),
         'rewards', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'title', r.title, 'about', r.about, 'given_at', public.day_of(r.given_at))), '[]') from public.rewards r where r.account = p.id)
       )) else '{}' end
   from public.profiles p

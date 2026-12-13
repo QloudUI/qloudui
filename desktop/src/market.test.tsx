@@ -95,25 +95,89 @@ describe("Marketplace and Profile", () => {
     expect(first.textContent).toMatch(/2026/);
     const drop = [...shelf.querySelectorAll("li")].find((li) => li.textContent!.includes("First drop"))!;
     expect(drop.textContent).toBe("Not earned yet: First dropPublish a theme on the Marketplace");
-    expect(screen.getByRole("button", { name: "Link Discord" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Get connected with the community" })).toBeTruthy();
   });
 
-  it("with Discord linked, shows who it is, earns Linked up, and offers Unlink", async () => {
-    await session([{ provider: "discord", created_at: "2026-12-12T10:00:00Z", identity_data: { full_name: "sam.d", custom_claims: { global_name: "Sam D" } } }]);
+  const DISCORD = { provider: "discord", created_at: "2026-12-12T10:00:00Z", identity_data: { full_name: "sam.d", custom_claims: { global_name: "Sam D" } } };
+  const INVITE = "https://discord.gg/qloudui";
+  /** Sam, with Discord linked, on a server that answers `now()` about the community. */
+  const withDiscord = async (now: () => Response) => {
+    vi.stubGlobal("fetch", srv(async (u: RequestInfo | URL) => (String(u).includes("/functions/v1/discord-community") ? now() : json([]))));
+    await session([DISCORD]);
     await at("/profile", "Profile");
-    expect((await screen.findAllByText("@sam.d", { exact: false })).length).toBe(1); // on the Discord card; not by your name until you're in the server
-    expect(screen.getByText(/Join the QloudUI Discord server to show as connected/)).toBeTruthy();
+  };
+  const linkedUp = async () => [...(await screen.findByRole("heading", { name: "Badges" })).closest("section")!.querySelectorAll("li")].find((li) => li.textContent!.includes("Linked up"))!.textContent!;
+
+  it("in our Discord: says Connected, shows who it is, and earns Linked up from the day they joined", async () => {
+    await withDiscord(() => json({ member: true, joined: "2026-12-13T12:00:00Z", invite: INVITE }));
+    expect(await screen.findByText("Connected")).toBeTruthy();
+    expect((await screen.findAllByText("@sam.d", { exact: false })).length).toBe(2); // by your name, and on the Community card
+    expect(await linkedUp()).toMatch(/^Linked up.*13.*2026/);
+    expect(screen.queryByRole("link", { name: "Get connected with the community" })).toBeNull();
     expect(screen.getByRole("button", { name: "Unlink Discord" })).toBeTruthy();
-    const linked = [...(await screen.findByRole("heading", { name: "Badges" })).closest("section")!.querySelectorAll("li")].find((li) => li.textContent!.startsWith("Linked up"))!;
-    expect(linked.textContent).toMatch(/2026/);
   });
 
-  it("shows Discord as connected by your name only when the discord-member function says you're in the QloudUI server", async () => {
-    vi.stubGlobal("fetch", srv(async (u: RequestInfo | URL) => (String(u).includes("/functions/v1/discord-member") ? json({ member: true }) : json([]))));
-    await session([{ provider: "discord", created_at: "2026-12-12T10:00:00Z", identity_data: { full_name: "sam.d", custom_claims: { global_name: "Sam D" } } }]);
+  it("linked but not in our Discord: says Not connected, offers the invite, and connects by itself once they've joined", async () => {
+    let member = false;
+    await withDiscord(() => json({ member, joined: member ? "2026-12-13T12:00:00Z" : null, invite: INVITE }));
+    expect(await screen.findByText("Not connected")).toBeTruthy();
+    expect((await screen.findByRole("link", { name: "Join the community" })).getAttribute("href")).toBe(INVITE);
+    expect(await linkedUp()).toContain("Not earned yet");
+    member = true;
+    fireEvent.focus(window); // back from Discord
+    expect(await screen.findByText("Connected")).toBeTruthy();
+    expect(await linkedUp()).not.toContain("Not earned yet");
+    member = false;
+    fireEvent.focus(window); // left the server since
+    expect(await screen.findByText("Not connected")).toBeTruthy();
+    expect(await linkedUp()).toContain("Not earned yet");
+  });
+
+  it("when Discord can't be asked, claims neither, and never shows an invite that isn't Discord's", async () => {
+    let now = () => json({ error: "The Discord bot isn't set up." }, 503);
+    await withDiscord(() => now());
+    expect(await screen.findByText(/server can't check yet whether you're in the community/)).toBeTruthy();
+    expect(screen.queryByText("Connected")).toBeNull(); expect(screen.queryByText("Not connected")).toBeNull();
+    now = () => json({ member: false, joined: null, invite: "https://evil.example.com/discord.gg/x" });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByText("Not connected");
+    expect(screen.getByRole("link", { name: "Join the community" }).getAttribute("href")).toBe("https://discord.gg/2yVZHESvrr"); // ours instead
+    expect(screen.queryByRole("link", { name: "Get connected with the community" })).toBeNull();
+  });
+
+  it("in the app, one press links Discord and then opens the invite by itself", async () => {
+    const user = (ids: object[]) => ({ id: ME, aud: "authenticated", email: "sam@example.com", created_at: "2026-12-10T09:00:00Z", app_metadata: {}, user_metadata: {}, identities: ids });
+    const signed = (ids: object[]) => ({ access_token: "a", refresh_token: "r", token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: user(ids) });
+    const kept = new Map([["sb-abcdefghijklmnopqrst-auth-token", JSON.stringify(signed([]))]]), opened: string[] = [];
+    vi.stubGlobal("isTauri", true);
+    vi.stubGlobal("__TAURI_INTERNALS__", { transformCallback: () => 0, metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main", windowLabel: "main" } }, invoke: async (cmd: string, a: { key: string; value: string; url: string }) => {
+      if (cmd === "session_get") return kept.get(a.key) ?? null;
+      if (cmd === "session_set") return void kept.set(a.key, a.value);
+      if (cmd === "session_remove") return void kept.delete(a.key);
+      if (cmd === "discord_link") return "code=abc";
+      if (cmd === "open_link") return void opened.push(a.url);
+      return null;
+    } });
+    vi.stubGlobal("fetch", srv(async (u: RequestInfo | URL) => {
+      const url = String(u);
+      return url.includes("/functions/v1/discord-community") ? json({ member: false, joined: null, invite: INVITE })
+        : url.includes("/user/identities/authorize") ? json({ url: "https://discord.com/oauth2/authorize?x=1" })
+        : url.includes("/auth/v1/token") ? json(signed([DISCORD]))
+        : url.includes("/rest/v1/profiles") ? json([{ id: ME, name: "Sam", created_at: "2026-12-10T09:20:00Z" }]) : json([]);
+    }));
+    (await import("./community")).startCommunity();
     await at("/profile", "Profile");
-    expect((await screen.findAllByText("@sam.d", { exact: false })).length).toBe(2); // by your name, and on the Discord card
-    expect(screen.queryByText(/Join the QloudUI Discord server/)).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Get connected with the community" }));
+    await vi.waitFor(() => expect(opened).toEqual([INVITE]), { timeout: 4000 });
+    expect(await screen.findByText("Not connected")).toBeTruthy();
+  });
+
+  it("signed out, offers Google, Discord and an email code", async () => {
+    await ready(null);
+    await at("/profile", "Profile");
+    expect(screen.getByRole("button", { name: "Continue with Google" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Continue with Discord" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Send code" })).toBeTruthy();
   });
 
   it("keeps Discord's rewards on the shelf when Discord isn't linked any more", async () => {
@@ -121,7 +185,7 @@ describe("Marketplace and Profile", () => {
     await session();
     await at("/profile", "Profile");
     expect(await screen.findByText("Contest winner")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Link Discord" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Get connected with the community" })).toBeTruthy();
   });
 
   it("says the badges couldn't be loaded, rather than calling them not earned", async () => {

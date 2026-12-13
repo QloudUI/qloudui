@@ -16,8 +16,8 @@ export const NotConnected = () => (
   </Empty>
 );
 
-/** Published themes as cards: picture, name, who made it, and Install. Your own get Take down. Pressing the picture turns the card over to its QR code. */
-export function ThemeGrid({ list, empty, onChange }: { list: Listed[] | string | null; empty: ReactNode; onChange: () => void }) {
+/** Published themes as cards: picture, name, who made it, and Install. Your own get Take down. Pressing the picture turns the card over to its QR code. `lead` makes the first one big, `mine={false}` leaves out Take down. */
+export function ThemeGrid({ list, empty, onChange, lead, mine = true }: { list: Listed[] | string | null; empty: ReactNode; onChange: () => void; lead?: boolean; mine?: boolean }) {
   const me = useCommunity((s) => s.me), [said, setSaid] = useState({ text: "", n: 0 }), [busy, setBusy] = useState("");
   const act = async (id: string, job: Promise<string>, changes = false) => {
     setBusy(id); const text = await job; setBusy(""); setSaid((x) => ({ text, n: x.n + 1 }));
@@ -29,10 +29,10 @@ export function ThemeGrid({ list, empty, onChange }: { list: Listed[] | string |
     <>
       <p role="status" className={`text-[13px] text-ink [overflow-wrap:anywhere] ${said.text ? "mb-3" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
       {!list.length ? empty : (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-4">
+        <ul className="theme-grid" data-lead={(lead && list.length > 2) || undefined}>
           {list.map((t) => (
             <li key={t.id}><Flip className="h-full" back={(turn) => <QrBack url={themeUrl(t.id)} name={t.name} wall={t.picture && fileUrl(t.picture)} turn={turn} />} front={(turn) => (
-            <div className="h-full overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--edge)]">
+            <div className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--edge)]">
               <button type="button" data-turn="front" onClick={turn} aria-label={`Show the QR code for ${t.name}`} title="Turn over for its QR code" className="theme-pic">
                 {t.picture ? <img src={fileUrl(t.picture)} alt="" loading="lazy" className="size-full object-cover" /> : <Image size={20} aria-hidden className="text-ink-3" />}
                 <span aria-hidden className="theme-pic-qr"><QrCode size={15} /></span>
@@ -40,14 +40,14 @@ export function ThemeGrid({ list, empty, onChange }: { list: Listed[] | string |
               <div className="p-3">
                 <h3 className="truncate text-[14px] font-semibold text-ink">{t.name}</h3>
                 <p className="truncate text-[12px] text-ink-3">
-                  By <Link to={`/profile?id=${t.owner}`} className="text-ink-2 underline-offset-2 hover:underline">{t.profiles?.name ?? "someone"}</Link>, {DAY.format(new Date(t.published_at))}
+                  By <Link to={`/profile?id=${t.owner}`} className="text-ink-2 underline-offset-2 hover:underline">{t.profiles?.username ? `@${t.profiles.username}` : t.profiles?.name ?? "someone"}</Link>, {DAY.format(new Date(t.published_at))}
                 </p>
                 {t.about && <p className="mt-1.5 line-clamp-2 text-[13px] text-ink-2 [overflow-wrap:anywhere]">{t.about}</p>}
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button type="button" className="btn btn-secondary btn-sm" disabled={!!busy} onClick={() => act(t.id, install(t))} aria-label={`Install ${t.name}`}>
                     {busy === t.id ? "Working…" : "Install"}
                   </button>
-                  {me?.id === t.owner && (
+                  {mine && me?.id === t.owner && (
                     <button type="button" className="btn btn-secondary btn-sm" disabled={!!busy} aria-label={`Take down ${t.name}`}
                       onClick={() => { if (confirm(`Take ${t.name} off the Marketplace? People who installed it keep their copy.`)) void act(t.id, takeDown(t), true); }}>
                       Take down
@@ -77,7 +77,8 @@ function PublishBox({ onDone }: { onDone: () => void }) {
   return (
     <section aria-labelledby="pub-h" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
       <h2 id="pub-h" className="text-[14px] font-semibold text-ink [overflow-wrap:anywhere]">Publish {t.metadata.name}</h2>
-      <p className="mt-1 text-[12px] text-ink-3">Anyone can see and install it, under your name. Pinned apps are left out, and pictures go without hidden details such as where a photo was taken.</p>
+      {me.open === false && <p className="mt-1 text-[13px] text-ink">Your profile is private, so only you will see this theme. <Link to="/profile" className="text-accent underline">Make your profile public</Link> to show it to everyone.</p>}
+      <p className="mt-1 text-[12px] text-ink-3">{me.open === false ? "Once you're public, anyone" : "Anyone"} can see and install it, under your name. Pinned apps are left out, and pictures go without hidden details such as where a photo was taken.</p>
       <label className="mt-3 block text-[12px] text-ink-2">
         A line about it, if you like
         <textarea value={about} onChange={(e) => setAbout(e.target.value)} maxLength={300} rows={2}
@@ -98,7 +99,7 @@ function Pointed({ id, round, onChange }: { id: string; round: number; onChange:
     <section aria-labelledby="at-h">
       <h2 id="at-h" className="mb-3 text-[13px] font-semibold text-ink-2">The theme you opened</h2>
       <ThemeGrid list={t === undefined ? null : typeof t === "string" ? t : t ? [t] : []} onChange={onChange}
-        empty={<Empty icon={Store} title="That theme isn't here any more">Whoever made it may have taken it down. The newest themes are below.</Empty>} />
+        empty={<Empty icon={Store} title="That theme isn't here any more">Whoever made it may have taken it down or made their profile private. The newest themes are below.</Empty>} />
     </section>
   );
 }

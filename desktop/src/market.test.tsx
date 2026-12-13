@@ -4,14 +4,21 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });
 const json = (x: unknown, status = 200) => new Response(JSON.stringify(x), { status, headers: { "content-type": "application/json" } });
 const ME = "11111111-1111-4111-8111-111111111111";
+/** The server's own functions. A server from before usernames has none of them, and says so; a test can put them in `rpc`. */
+let rpc: Record<string, (args: Record<string, unknown>) => unknown> = {};
+const srv = (f: (u: RequestInfo | URL, i?: RequestInit) => Promise<Response>) => vi.fn(async (u: RequestInfo | URL, i?: RequestInit) => {
+  const name = String(u).match(/\/rpc\/(\w+)/)?.[1];
+  return !name ? f(u, i) : rpc[name] ? json(rpc[name](JSON.parse(String(i?.body)))) : json({ code: "PGRST202", message: "no such function" }, 404);
+});
 
 beforeEach(() => {
-  vi.resetModules();
+  vi.resetModules(); rpc = {};
   sessionStorage.clear();
   localStorage.clear(); localStorage.setItem("crackedui.welcome", "done");
+  vi.stubGlobal("BroadcastChannel", undefined); // or the clients of earlier tests hear this one's sign-in, as other tabs would
   vi.stubEnv("VITE_SUPABASE_URL", "https://abcdefghijklmnopqrst.supabase.co");
   vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
-  vi.stubGlobal("fetch", vi.fn(async (u: RequestInfo | URL) => (String(u).includes("/rest/v1/") ? json([]) : json({}))));
+  vi.stubGlobal("fetch", srv(async (u: RequestInfo | URL) => (String(u).includes("/rest/v1/") ? json([]) : json({}))));
 });
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
@@ -26,7 +33,7 @@ const ready = async (me: { premium: boolean; name: string | null } | null) =>
 
 /** Signed in with a name, on a server that also takes changes; what's saved lands in `sent`. */
 const asSam = async (sent: unknown[] = [], more: () => object = () => ({})) => {
-  vi.stubGlobal("fetch", vi.fn(async (u: RequestInfo | URL, i?: RequestInit) => {
+  vi.stubGlobal("fetch", srv(async (u: RequestInfo | URL, i?: RequestInit) => {
     if (i?.method === "PATCH") { sent.push(JSON.parse(String(i.body))); return json([{ id: ME }]); }
     return json(String(u).includes("/rest/v1/profiles") ? [{ id: ME, name: "Sam", created_at: "2026-12-10T09:20:00Z", ...more() }] : []);
   }));
@@ -84,9 +91,9 @@ describe("Marketplace and Profile", () => {
     const shelf = (await screen.findByRole("heading", { name: "Badges" })).closest("section")!;
     expect(shelf.textContent).toMatch(/1 of 6 earned/);
     const first = [...shelf.querySelectorAll("li")].find((li) => li.textContent!.startsWith("First light"))!;
-    expect(first.textContent).toMatch(/Made a QloudUI account\.Earned /);
+    expect(first.textContent).toMatch(/2026/);
     const drop = [...shelf.querySelectorAll("li")].find((li) => li.textContent!.includes("First drop"))!;
-    expect(drop.textContent).toBe("Not earned yet: First dropPublish a theme on the Marketplace.");
+    expect(drop.textContent).toBe("Not earned yet: First dropPublish a theme on the Marketplace");
     expect(screen.getByRole("button", { name: "Link Discord" })).toBeTruthy();
   });
 
@@ -96,11 +103,11 @@ describe("Marketplace and Profile", () => {
     expect((await screen.findAllByText("@sam.d", { exact: false })).length).toBe(2); // by your name, and on the Discord card
     expect(screen.getByRole("button", { name: "Unlink Discord" })).toBeTruthy();
     const linked = [...(await screen.findByRole("heading", { name: "Badges" })).closest("section")!.querySelectorAll("li")].find((li) => li.textContent!.startsWith("Linked up"))!;
-    expect(linked.textContent).toMatch(/Linked a Discord account\.Earned /);
+    expect(linked.textContent).toMatch(/2026/);
   });
 
   it("keeps Discord's rewards on the shelf when Discord isn't linked any more", async () => {
-    vi.stubGlobal("fetch", vi.fn(async (u: RequestInfo | URL) => (String(u).includes("/rest/v1/rewards") ? json([{ id: "r1", title: "Contest winner", about: "", given_at: "2026-12-12T10:00:00Z" }]) : json([]))));
+    vi.stubGlobal("fetch", srv(async (u: RequestInfo | URL) => (String(u).includes("/rest/v1/rewards") ? json([{ id: "r1", title: "Contest winner", about: "", given_at: "2026-12-12T10:00:00Z" }]) : json([]))));
     await session();
     await at("/profile", "Profile");
     expect(await screen.findByText("Contest winner")).toBeTruthy();
@@ -108,7 +115,7 @@ describe("Marketplace and Profile", () => {
   });
 
   it("says the badges couldn't be loaded, rather than calling them not earned", async () => {
-    vi.stubGlobal("fetch", vi.fn(async (u: RequestInfo | URL) => (String(u).includes("/rest/v1/themes") ? json({ message: "down" }, 400) : json([]))));
+    vi.stubGlobal("fetch", srv(async (u: RequestInfo | URL) => (String(u).includes("/rest/v1/themes") ? json({ message: "down" }, 400) : json([]))));
     await session();
     await at("/profile", "Profile");
     expect(await screen.findByText(/Your badges couldn't be loaded/)).toBeTruthy();
@@ -175,7 +182,7 @@ describe("Marketplace and Profile", () => {
 
   const THEME = { id: "33333333-3333-4333-8333-333333333333", name: "Night", about: "", file: `${ME}/x.crackedui`, picture: null, bytes: 10, published_at: "2026-12-10T10:00:00Z", owner: ME, profiles: { name: "Sam" } };
   it("turns a theme over to its QR code and back, with the keyboard following and the far side out of reach", async () => {
-    vi.stubGlobal("fetch", vi.fn(async (u: RequestInfo | URL) => json(String(u).includes("/rest/v1/themes") ? [THEME] : [])));
+    vi.stubGlobal("fetch", srv(async (u: RequestInfo | URL) => json(String(u).includes("/rest/v1/themes") ? [THEME] : [])));
     await ready(null);
     await at("/market", "Marketplace");
     const pic = await screen.findByRole("button", { name: "Show the QR code for Night" }), front = pic.closest("[class*=flip-side]")!;
@@ -193,7 +200,7 @@ describe("Marketplace and Profile", () => {
   it("a theme's link opens it above the rest, and says so when it was taken down", async () => {
     let there = true;
     const other = { ...THEME, id: "44444444-4444-4444-8444-444444444444", name: "Newest" };
-    vi.stubGlobal("fetch", vi.fn(async (u: RequestInfo | URL) => json(String(u).includes(`id=eq.${THEME.id}`) ? (there ? [THEME] : []) : String(u).includes("/rest/v1/themes") ? [other] : [])));
+    vi.stubGlobal("fetch", srv(async (u: RequestInfo | URL) => json(String(u).includes(`id=eq.${THEME.id}`) ? (there ? [THEME] : []) : String(u).includes("/rest/v1/themes") ? [other] : [])));
     await ready(null);
     await at(`/market?theme=${THEME.id.toUpperCase()}`, "Marketplace");
     const opened = (await screen.findByRole("heading", { name: "The theme you opened" })).closest("section")!;
@@ -207,7 +214,7 @@ describe("Marketplace and Profile", () => {
 
   it("shows someone's bio and links, opened outside the app and without passing on where you came from", async () => {
     const them = "22222222-2222-4222-8222-222222222222";
-    vi.stubGlobal("fetch", vi.fn(async (u: RequestInfo | URL) => json(String(u).includes("/rest/v1/profiles") ? [{ id: them, name: "Ada", created_at: "2026-12-10T10:00:00Z", bio: "Ink and fog.", avatar: null, cover: null, links: { github: "ada", bank: "x" } }] : [])));
+    vi.stubGlobal("fetch", srv(async (u: RequestInfo | URL) => json(String(u).includes("/rest/v1/profiles") ? [{ id: them, name: "Ada", created_at: "2026-12-10T10:00:00Z", bio: "Ink and fog.", avatar: null, cover: null, links: { github: "ada", bank: "x" } }] : [])));
     await ready(null);
     await at(`/profile?id=${them}`, "Profile");
     expect(await screen.findByText("Ink and fog.")).toBeTruthy();
@@ -218,10 +225,142 @@ describe("Marketplace and Profile", () => {
     expect(screen.getByRole("img", { name: "QR code that opens Ada" })).toBeTruthy();
   });
 
+  it("a badge opens up close, turns over, and closes back to where you were", async () => {
+    Object.assign(HTMLDialogElement.prototype, { showModal(this: HTMLDialogElement) { this.setAttribute("open", ""); } }); // jsdom has no modal dialogs
+    await session();
+    await at("/profile", "Profile");
+    fireEvent.click(await screen.findByRole("button", { name: /^First light/ }));
+    const near = await screen.findByRole("dialog", { name: "First light" });
+    expect(near.textContent).toContain("Made a QloudUI account.");
+    expect(near.textContent).toMatch(/Earned on .*2026/);
+    const coin = near.querySelector<HTMLElement>(".coin")!;
+    fireEvent.click(screen.getByRole("button", { name: "Turn the medal over" }));
+    await vi.waitFor(() => expect(coin.style.transform).toBe("rotateY(180deg)"), 4000);
+    fireEvent.click(screen.getByRole("button", { name: /^Not earned yet: ?First drop/ }));
+    expect(screen.getByRole("dialog", { name: "First drop" }).querySelector("a")!.getAttribute("href")).toBe("/market");
+  });
+
   it("a profile link that isn't a real id shows no one, without asking the server", async () => {
     await ready(null);
     await at("/profile?id=../../etc", "Profile");
     expect(screen.getByText("No one has this profile")).toBeTruthy();
+  });
+});
+
+describe("usernames and who can see you, on a server that has them", () => {
+  const row = { id: ME, name: "Sam", username: "sam", created_at: "2026-12-10T09:20:00Z", bio: "Ink.", avatar: null, cover: null, links: {}, open: false, show_badges: false };
+  const them = "22222222-2222-4222-8222-222222222222";
+  const card = (more: object = {}) => ({ name: "Ada", username: "ada", bio: "Fog.", avatar: null, joined: "2026-12-01T12:00:00Z", open: false, ...more });
+  /** Signed in there. `sent` gets what's saved; `no` answers a change the server refuses. */
+  const signedIn = async (sent: unknown[] = [], no?: (body: Record<string, unknown>) => Response | undefined) => {
+    rpc = { profile_of: () => ({ ...row, joined: "2026-12-10T09:00:00Z", number: 3 }), free_username: (a) => (a.want === "ada" ? "ada2" : a.want), ...rpc };
+    vi.stubGlobal("fetch", srv(async (u, i) => {
+      if (i?.method === "PATCH") { const b = JSON.parse(String(i.body)); const r = no?.(b); if (r) return r; sent.push(b); return json([{ id: ME }]); }
+      return json(String(u).includes("/rest/v1/profiles") ? [row] : []);
+    }));
+    await session();
+    await at("/profile", "Profile");
+    await screen.findByText("@sam");
+  };
+
+  it("makes the profile itself at the first sign-in, so there's no form to fill in first", async () => {
+    rpc = { start_profile: () => [{ ...row, name: "sam", bio: "" }], profile_of: () => ({ ...row, name: "sam", bio: "", joined: "2026-12-10T09:00:00Z" }) };
+    vi.stubGlobal("fetch", srv(async () => json([])));
+    await session();
+    await at("/profile", "Profile");
+    expect(await screen.findByRole("heading", { level: 2, name: "sam" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Private profile/ })).toBeTruthy();
+    expect(screen.getByText(/Pick a username you like/)).toBeTruthy();
+  });
+
+  it("goes public, shows badges, and goes back to how it was when the server says no", async () => {
+    const sent: unknown[] = []; let down = false;
+    await signedIn(sent, () => (down ? json({ message: "no" }, 500) : undefined));
+    fireEvent.click(screen.getByRole("radio", { name: "Public" }));
+    expect(await screen.findByText("Your profile is public. Your showcase is open to everyone.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("switch", { name: "Show my badges" }));
+    expect(await screen.findByText("People can see your badges now.")).toBeTruthy();
+    expect(sent).toEqual([{ open: true }, { show_badges: true }]);
+    down = true;
+    fireEvent.click(screen.getByRole("radio", { name: "Private" }));
+    expect(await screen.findByText("That couldn't be saved, so nothing changed. Try again.")).toBeTruthy();
+    expect((screen.getByRole("radio", { name: "Public" }) as HTMLInputElement).checked).toBe(true);
+  });
+
+  it("keeps a switch you flipped while the form was saving, and shows a photo that arrives late", async () => {
+    await signedIn();
+    const c = await import("./community");
+    const saving = c.saveProfile("Sammy", {}, "sammy"); // answers come after the next line
+    c.useCommunity.setState((s) => ({ me: { ...s.me!, open: true } }));
+    await saving;
+    expect(c.useCommunity.getState().me).toMatchObject({ name: "Sammy", username: "sammy", open: true });
+    rpc.profile_of = () => ({ ...row, avatar: `${ME}/google.jpg`, joined: "2026-12-10T09:00:00Z", number: 3 });
+    c.useCommunity.setState((s) => ({ me: { ...s.me!, avatar: "https://x.test/google.jpg" } }));
+    await vi.waitFor(() => expect(document.querySelector(".profile-avatar img")?.getAttribute("src")).toContain("google.jpg"));
+  });
+
+  it("checks a username as you type, offers a free one, and saves nothing when someone was faster", async () => {
+    const sent: unknown[] = []; let taken = false;
+    await signedIn(sent, (b) => ("username" in b && taken ? json({ code: "23505", message: "duplicate key" }, 409) : undefined));
+    await edit();
+    const box = screen.getByRole("textbox", { name: "Username" }) as HTMLInputElement, type = (value: string) => fireEvent.change(box, { target: { value } });
+    type("A b!"); expect(box.value).toBe("ab"); // only what a username can hold
+    expect(screen.getByText("Use 3 to 20 letters, digits or _.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByText("A username is 3 to 20 letters, digits or _.")).toBeTruthy();
+    expect(document.activeElement).toBe(box);
+    type("ada");
+    fireEvent.click(await screen.findByRole("button", { name: "Use @ada2" }));
+    expect(box.value).toBe("ada2");
+    expect(await screen.findByText("@ada2 is free.")).toBeTruthy();
+    taken = true;
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("@ada2 is taken. Pick another one.")).toBeTruthy();
+    expect(sent).toEqual([]);
+    taken = false;
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("@ada2")).toBeTruthy();
+    expect(sent).toEqual([{ username: "ada2" }, { name: "Sam" }]);
+  });
+
+  it("shows others only the card of a private profile", async () => {
+    rpc = { profile_of: () => card() };
+    vi.stubGlobal("fetch", srv(async () => json([])));
+    await ready(null);
+    await at(`/profile?id=${them}`, "Profile");
+    expect(await screen.findByRole("heading", { name: "Ada keeps this profile private" })).toBeTruthy();
+    for (const t of ["@ada", "Fog.", "Joined"]) expect(screen.getByText(t)).toBeTruthy();
+    for (const h of ["Badges", "Ada's showcase"]) expect(screen.queryByRole("heading", { name: h })).toBeNull();
+    expect(document.querySelector(".profile-facts")!.textContent).toMatch(/^Joined.*2026$/); // no theme count, no profile number
+  });
+
+  it("shows badges with a private profile when their owner wants that, up to what the server handed out", async () => {
+    rpc = { profile_of: () => card({ show_badges: true, badges: { early: false, first: "2026-12-05T12:00:00Z", fifth: null, premium: false, discord: "2026-12-06T10:00:00Z", rewards: [{ id: "r", title: "Contest winner", about: "", given_at: "2026-12-07T10:00:00Z" }] } }) };
+    vi.stubGlobal("fetch", srv(async () => json([])));
+    await ready(null);
+    await at(`/profile?id=${them}`, "Profile");
+    const shelf = (await screen.findByRole("heading", { name: "Badges" })).closest("section")!;
+    expect([...shelf.querySelectorAll(".badge-title")].map((b) => b.textContent)).toEqual(["First light", "Name tag", "First drop", "Linked up", "Contest winner"]); // in the order they were earned
+  });
+
+  it("lets you see your own the way others do, asking the server for exactly that", async () => {
+    const asked: unknown[] = [];
+    rpc = { profile_of: (a) => { asked.push(a.as_visitor); return card({ name: "Sam", username: "sam" }); } };
+    vi.stubGlobal("fetch", srv(async (u) => json(String(u).includes("/rest/v1/profiles") ? [row] : [])));
+    await session();
+    await at(`/profile?id=${ME}&as=visitor`, "Profile");
+    expect(await screen.findByText("This is what other people see.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Edit profile" })).toBeNull();
+    expect(asked[asked.length - 1]).toBe(true);
+    fireEvent.click(screen.getByRole("link", { name: "Back to your profile" }));
+    expect(await screen.findByRole("button", { name: "Edit profile" })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 })); // not lost with the link
+  });
+
+  it("says before publishing that a private person's theme stays out of sight", async () => {
+    await (await import("./community")).useCommunity.setState({ ready: true, me: { id: ME, email: "sam@example.com", joined: "2026-12-10T09:00:00Z", discord: null, premium: false, name: "Sam", username: "sam", open: false } });
+    await at("/market", "Marketplace");
+    expect(screen.getByText(/Your profile is private, so only you will see this theme/)).toBeTruthy();
   });
 });
 

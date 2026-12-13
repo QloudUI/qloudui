@@ -30,6 +30,15 @@ In the SQL editor, run `migrations/20261213120000_profile_details.sql`, then dep
 
 Photos and covers are drawn again in the app before they upload, which drops hidden details such as where a photo was taken. They go into the account's own folder in the `themes` bucket.
 
+## Usernames, private profiles and the badge switch (Profile page)
+
+In the SQL editor, run `migrations/20261213180000_username_privacy.sql` (after the two files above it), then deploy `export-data` again. Until then the app works as before and doesn't show these settings.
+
+- Profiles made before this stay public and get a username made from their name. New ones are made by the server at the first sign-in, private, with a name and username from the Google name or the start of the email address. People can change both.
+- A username belongs to one person at a time: 3 to 20 letters, digits or `_`. It's free again when its owner changes it or deletes the account. Names that could pass for QloudUI (`admin`, `support_1`, anything with `qloud` or `crackedui` in it) are refused; give one out from the SQL editor, for example `update profiles set username = 'qloudui' where id = '…'`.
+- Someone who signs in with Google starts with a copy of their Google photo in their own folder, so looking at a profile never calls Google.
+- Desktop apps built before this can't show the switch and can count profile numbers wrong, someone who makes a profile in one is private until they open the website or update. Build the app again after running the file.
+
 ## Where the sign-in is kept
 
 In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On the website, the tab's sessionStorage, which empties when the tab closes. Never localStorage.
@@ -38,9 +47,12 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 
 `community.test.ts` runs every rule below in a real Postgres (PGlite) with each `npm test`.
 
-- Anyone, signed in or not, can read profiles and published themes.
+- Anyone, signed in or not, can read public profiles and the themes of public profiles.
+- Of a private profile, others get the photo, name, username, bio and join date, through `profile_of()` and nothing else. Its themes are listed for no one but their owner. The files sit in a public bucket under random names: someone who saw a theme, photo or cover while the profile was public, and kept its web address, can still open that file.
+- Badges reach others only when their owner shows them. That includes that Discord is linked or Premium is on, never which Discord account.
+- A username has one owner, and only signed-in people can ask whether one is free.
 - An account can make and rename only its own profile, and can publish or take down only its own themes.
-- A profile's bio, photo, cover and links are public, and only its owner can change them. Links are names on ten known sites, plus one https website.
+- Only its owner can change a profile's name, username, bio, photo, cover, links and who can see it. Links are names on ten known sites, plus one https website.
 - Files upload only into the account's own folder, with no folders inside it and 40 files at most, and only the owner can remove them. Taking a theme down removes its files before its listing.
 - Each account can publish 10 themes an hour at most.
 - Rewards from the Discord are readable only by their own account, and only the secret key can give one (`give_reward`).

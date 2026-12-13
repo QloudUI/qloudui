@@ -11,6 +11,7 @@ beforeEach(() => {
   vi.resetModules();
   sessionStorage.clear();
   calls = []; reply = () => undefined;
+  vi.stubGlobal("BroadcastChannel", undefined); // or the clients of earlier tests hear this one's sign-in, as other tabs would
   vi.stubEnv("VITE_SUPABASE_URL", URL_);
   vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
   // a stand-in for QloudUI's server: it records each request, and answers what the test asks or a plain empty yes
@@ -227,12 +228,41 @@ describe("your photo and cover", () => {
     expect(did()).toEqual([]);
   });
 
+  it("starts a new account with a copy of its Google photo, once, and only from Google", async () => {
+    canDraw(); const GOOGLE = "https://lh3.googleusercontent.com/a/sam=s96-c"; let exists = false;
+    reply = (c) => (c.url.includes("rpc/start_profile") ? json([{ id: ME, name: "Sam", username: "sam", created_at: "2026-12-10T10:00:00Z", open: false }])
+      : c.url.startsWith("https://lh3.") ? new Response(PNG)
+      : c.url.includes("/rest/v1/profiles") && c.method === "GET" ? json(exists ? [{ id: ME, name: "Sam", username: "sam", avatar: null }] : []) : server(c));
+    const start = async (avatar_url: string) => {
+      vi.resetModules(); calls = [];
+      sessionStorage.setItem("sb-abcdefghijklmnopqrst-auth-token", JSON.stringify({ access_token: "a", refresh_token: "r", token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600,
+        user: { id: ME, aud: "authenticated", email: "sam@example.com", created_at: "2026-12-10T09:00:00Z", app_metadata: {}, user_metadata: { avatar_url }, identities: [] } }));
+      const c = await import("./community"); c.startCommunity();
+      await vi.waitFor(() => expect(c.useCommunity.getState().me?.username).toBe("sam"));
+      await new Promise((r) => setTimeout(r, 60));
+      return calls.filter((x) => x.url.includes("googleusercontent") || x.url.includes("evil") || (x.method === "POST" && x.url.includes("/storage/"))).map((x) => new URL(x.url).hostname + (x.url.includes("=s400-c") ? " large" : ""));
+    };
+    expect(await start(GOOGLE)).toEqual(["lh3.googleusercontent.com large", "abcdefghijklmnopqrst.supabase.co"]);
+    expect(await start("https://evil.example.com/lh3.googleusercontent.com/x=s96-c")).toEqual([]);
+    exists = true; // a later sign-in, after taking the photo off
+    expect(await start(GOOGLE)).toEqual([]);
+  });
+
   it("still saves a new name when the server isn't ready for bios", async () => {
     reply = (x) => (x.method === "PATCH" ? ((x.body as object) && "bio" in (x.body as object) ? json({ code: "PGRST204", message: "Could not find the 'bio' column" }, 400) : json([{ id: ME }])) : undefined);
     const c = await signedIn();
     expect(await c.saveProfile("Sammy", { bio: "Hi" })).toBe("Your name is saved. Saving a bio and links isn't switched on yet on QloudUI's server.");
     expect(c.useCommunity.getState().me!.name).toBe("Sammy");
     expect(await c.saveProfile("Sam", {})).toBe("Saved."); // only the name changed, so the rest isn't asked for
+  });
+});
+
+describe("a first name on a server that has usernames", () => {
+  it("learns from the new profile that it's private, instead of taking it for public", async () => {
+    reply = (x) => (x.method === "PATCH" ? json([]) : x.method === "POST" && x.url.includes("/rest/v1/profiles") ? json([{ id: ME, name: "Sam", username: "sam", open: false, show_badges: false }]) : undefined);
+    const c = await signedIn(null);
+    expect(await c.setName("Sam")).toBe("Saved.");
+    expect(c.useCommunity.getState().me).toMatchObject({ name: "Sam", username: "sam", open: false });
   });
 });
 
@@ -274,7 +304,7 @@ describe("browsing and installing", () => {
     expect(await (await import("./community")).listThemes()).toEqual([row]);
     const q = new URL(calls[0].url);
     expect(q.searchParams.get("order")).toBe("published_at.desc");
-    expect(q.searchParams.get("select")).toContain("profiles(name)");
+    expect(q.searchParams.get("select")).toContain("profiles(*)");
   });
 
   it("says so when the server can't be reached", async () => {

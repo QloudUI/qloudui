@@ -68,7 +68,7 @@ describe("Download my data", () => {
     ] });
     expect(body.rewards).toEqual([{ id: "r1", title: "Early tester" }]);
     expect(body.profile).toEqual({ name: "Sam", created_at: "2026-12-10" });
-    expect(log).toContain("columns profiles: name, created_at, bio, avatar, cover, links"); // everything a person put on their profile
+    expect(log).toContain("columns profiles: name, username, open, show_badges, created_at, bio, avatar, cover, links"); // everything a person put on their profile
     expect(body.files).toEqual([`${ME}/a.crackedui`, `${ME}/a.jpg`]);
     expect(log.filter((l) => l.startsWith("read"))).toEqual([`read profiles where id=${ME}`, `read themes where owner=${ME}`, `read premium where id=${ME}`, `read rewards where account=${ME}`]);
     expect(log.some((l) => l.startsWith("remove") || l.startsWith("delete"))).toBe(false); // looking changes nothing

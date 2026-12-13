@@ -4,12 +4,13 @@ import { PGlite } from "@electric-sql/pglite";
 import migration from "./migrations/20261210000000_community.sql?raw";
 import discord from "./migrations/20261213000000_discord.sql?raw";
 import details from "./migrations/20261213120000_profile_details.sql?raw";
+import privacy from "./migrations/20261213180000_username_privacy.sql?raw";
 
 // The parts of Supabase the migration leans on, cut down to what its rules read: who is signed in, and the storage tables.
 const SUPABASE = `
   create role anon nologin; create role authenticated nologin; create role service_role nologin;
-  create schema auth; create table auth.users (id uuid primary key);
-  create table auth.identities (user_id uuid references auth.users, provider text, provider_id text);
+  create schema auth; create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}', created_at timestamptz default '2026-12-01');
+  create table auth.identities (user_id uuid references auth.users, provider text, provider_id text, created_at timestamptz default '2026-12-02');
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   create schema storage;
   create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
@@ -45,6 +46,7 @@ beforeAll(async () => {
     insert into public.premium values ('${A}', now() + interval '30 days');
     insert into auth.identities values ('${A}', 'discord', '80351110224678912');
     insert into public.rewards (account, title) values ('${A}', 'Early tester'), ('${B}', 'Helper');`);
+  await db.exec(privacy); // last, as on the real server: these two profiles were there before usernames
 }, 60000);
 
 describe("the community tables, with Supabase's rules", () => {
@@ -138,6 +140,104 @@ describe("profile details", () => {
     expect(await set(B, "links", JSON.stringify(good))).toEqual([{ links: good }]);
     for (const bad of [{ instagram: "evil.com/login" }, { instagram: "" }, { instagram: 7 }, { bank: "sam" }, { website: "http://sam.dev" }, { website: "javascript:alert(1)" }, { website: "https://sam.dev@evil.com" }, { website: "https://127.0.0.1/" }, { website: 'https://sam.dev/"><b>' }, ["sam"], "sam"])
       await fails(set(B, "links", JSON.stringify(bad)));
+  });
+});
+
+describe("usernames", () => {
+  const C = "55555555-5555-4555-8555-555555555555";
+  const free = async (want: string) => ((await as(B, "select public.free_username($1) as u", [want])) as { u: string }[])[0].u;
+  const rename = (who: string, to: string | null) => as(who, `update public.profiles set username = $1 where id = '${who}' returning username`, [to]);
+  /** Someone's first sign-in, undone after. */
+  const first = async (email: string, meta: object) => {
+    await db.query("insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)", [C, email, JSON.stringify(meta)]);
+    try { return (await as(C, "select name, username, open, show_badges from public.start_profile()"))[0]; } finally { await db.exec(`delete from auth.users where id = '${C}'`); }
+  };
+
+  it("gave the profiles from before one each, and left them public with badges off", async () => {
+    expect(await as(null, "select username, open, show_badges from public.profiles order by name")).toEqual([
+      { username: "ada", open: true, show_badges: false }, { username: "bocloud", open: true, show_badges: false }]);
+  });
+
+  it("says the same name back when it's free, and the nearest free one when it isn't", async () => {
+    expect(await free("rain_desk")).toBe("rain_desk");
+    expect(await free("ada")).toBe("ada2");
+    expect(await free("Zoë Müller-Ray")).toBe("zoemullerray");
+    expect(await free("Шимул")).toBe("cloud"); // nothing left of it in Latin letters
+    expect(await free("x".repeat(60))).toHaveLength(20);
+    for (const ours of ["admin", "QloudUI", "qloudy_agent", "support", "support_qloudui", "Admin_1", "my_crackedui"]) expect(await free(ours)).toBe("cloud");
+    await fails(as(null, "select public.free_username('ada')")); // signed out, no one can go through the list
+  });
+
+  it("is one person's only: a taken, reserved or odd one is refused, whatever the app asks", async () => {
+    expect(await rename(B, "rain_desk")).toEqual([{ username: "rain_desk" }]);
+    for (const bad of ["ada", "admin", "qloudui", "Ada", "ab", "a b c", "аda", "x".repeat(21), ""]) await fails(rename(B, bad));
+    expect(await as(B, `update public.profiles set username = 'mine_now' where id = '${A}' returning username`)).toEqual([]);
+    expect(await rename(B, null)).toEqual([{ username: "bocloud2" }]); // never without one
+  });
+
+  it("is free again once its owner lets go of it", async () => {
+    expect(await as(A, `update public.profiles set username = 'adanew' where id = '${A}'; select public.free_username('ada') as u`)).toEqual([{ u: "ada" }]);
+  });
+
+  it("makes a private profile at the first sign-in, from the Google name or the start of the email", async () => {
+    expect(await first("li.wei+desk@example.com", { full_name: "Ada Lovelace" })).toEqual({ name: "Ada Lovelace", username: "adalovelace", open: false, show_badges: false });
+    expect(await first("li.wei+desk@example.com", {})).toEqual({ name: "liwei", username: "liwei", open: false, show_badges: false });
+    expect(await first("ada@example.com", {})).toEqual({ name: "ada2", username: "ada2", open: false, show_badges: false });
+    expect(await first("x@example.com", { full_name: "   " })).toMatchObject({ username: "xcloud" });
+    expect(await as(A, "select name from public.start_profile()")).toEqual([{ name: "Ada" }]); // a second call changes nothing
+    await fails(as(null, "select * from public.start_profile()"));
+  });
+});
+
+describe("a private profile", () => {
+  /** What someone gets, while Ada's profile is set as `state` says. */
+  const seen = async (who: string | null, state: string, sql: string) => {
+    const was = (await db.query(`select bio, cover, links, open, show_badges from public.profiles where id = '${A}'`)).rows[0] as Record<string, unknown>;
+    await db.exec(`update public.profiles set bio = 'Ink.', cover = '${A}/${T}.jpg', links = '{"github":"ada"}', ${state} where id = '${A}'`);
+    try { return await as(who, sql); } finally { await db.query(`update public.profiles set bio = $1, cover = $2, links = $3, open = $4, show_badges = $5 where id = '${A}'`, [was.bio, was.cover, JSON.stringify(was.links), was.open, was.show_badges]); }
+  };
+  const ask = async (who: string | null, state: string, visitor = false) => ((await seen(who, state, `select public.profile_of('${A}', ${visitor}) as p`))[0] as { p: Record<string, unknown> }).p;
+  const CARD = ["avatar", "bio", "joined", "name", "open", "username"];
+
+  it("shows others the photo, names, bio and join date, and nothing else, not even that there's more", async () => {
+    for (const who of [null, B]) {
+      const p = await ask(who, "open = false, show_badges = false");
+      expect(Object.keys(p).sort()).toEqual(CARD);
+      expect(p).toMatchObject({ name: "Ada", username: "ada", bio: "Ink.", open: false });
+      expect(p.joined).toBe("2026-12-01T12:00:00Z"); // the day, not the hour
+    }
+  });
+
+  it("can't be read around: not the row, not its themes, not through a theme", async () => {
+    for (const who of [null, B]) {
+      expect(await seen(who, "open = false", `select * from public.profiles where id = '${A}'`)).toEqual([]);
+      expect(await seen(who, "open = false", "select name from public.themes")).toEqual([]);
+      expect(await seen(who, "open = true", "select name from public.themes")).toEqual([{ name: "Night" }]);
+    }
+    expect(await seen(A, "open = false", "select name from public.themes")).toEqual([{ name: "Night" }]); // its owner still sees them
+  });
+
+  it("gives its owner everything, and on request exactly what a visitor gets", async () => {
+    expect(await ask(A, "open = false, show_badges = false")).toMatchObject({ cover: `${A}/${T}.jpg`, links: { github: "ada" }, number: 2 });
+    expect(Object.keys(await ask(A, "open = false, show_badges = false", true)).sort()).toEqual(CARD);
+  });
+
+  it("hands out badges only when their owner shows them, public or private", async () => {
+    expect((await ask(null, "open = true, show_badges = false"))).not.toHaveProperty("badges");
+    for (const open of [true, false]) {
+      const { badges } = await ask(null, `open = ${open}, show_badges = true`) as { badges: { first: string; rewards: { title: string }[] } };
+      expect(badges).toMatchObject({ premium: true, early: true, fifth: null, discord: "2026-12-02T12:00:00Z" }); // not its place in line, nor how many themes
+      expect(badges.first).toMatch(/T12:00:00Z$/);
+      expect(Object.keys(badges).sort()).toEqual(["discord", "early", "fifth", "first", "premium", "rewards"]);
+      expect(badges.rewards.map((r) => r.title)).toEqual(["Early tester"]);
+      expect(JSON.stringify(badges)).not.toContain("80351110224678912"); // that Discord is linked, never which one
+    }
+  });
+
+  it("is switched only by its owner", async () => {
+    expect(await as(A, `update public.profiles set open = false, show_badges = true where id = '${A}' returning open, show_badges`)).toEqual([{ open: false, show_badges: true }]);
+    expect(await as(B, `update public.profiles set open = false where id = '${A}' returning open`)).toEqual([]);
+    expect(await as(null, "select public.profile_of('99999999-9999-4999-8999-999999999999') as p")).toEqual([{ p: null }]);
   });
 });
 

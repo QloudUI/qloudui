@@ -537,6 +537,12 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
   .sky-cloud:nth-child(2) { animation-duration: 130s; animation-delay: -60s; } .sky-cloud:nth-child(3) { animation-delay: -35s; }
   @keyframes sky-drift { from { translate: -200px 0; } to { translate: 100cqw 0; } }
   .profile-sky { container-type: inline-size; }
+  .sky-cloud { transition: transform 900ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  /* on arrival the desk swings round into the sky and your photo lands on it, once */
+  .desk-screen { animation: desk-in 1100ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  @keyframes desk-in { from { opacity: 0; transform: translateY(36px) rotateY(-52deg) rotateX(16deg); } 40% { opacity: 1; } }
+  .profile-avatar { animation: avatar-in 620ms var(--spring) 220ms backwards; }
+  @keyframes avatar-in { from { opacity: 0; transform: translateY(10px) scale(0.86); } 50% { opacity: 1; } }
 }
 .profile-desk { position: absolute; z-index: 1; top: 26px; right: 28px; width: min(34%, 300px); margin: 0; perspective: 1100px; }
 .desk-screen { padding: 6px; border-radius: 13px; background: #0b1020; transform: rotateY(-13deg) rotateX(4deg); transform-origin: right center;
@@ -550,6 +556,11 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
   background: linear-gradient(150deg, color-mix(in oklab, var(--sky) 45%, #0b1638), color-mix(in oklab, var(--sky) 28%, #0b1638)); /* dark enough for white text whatever the accent */
   box-shadow: 0 0 0 4px var(--bg), inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 12px 24px -12px rgba(4, 10, 30, 0.6); }
 .profile-avatar > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.profile-user { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 4px; font-size: 14px; color: var(--text-2); overflow-wrap: anywhere; }
+.profile-user .profile-link { height: 26px; cursor: pointer; }
+/* the small print of the card, like the stub of a ticket */
+.profile-facts { display: flex; flex-wrap: wrap; gap: 14px 40px; padding: 14px 24px 18px; border-top: 1px dashed var(--control); }
+.profile-facts dt { font-size: 12px; color: var(--text-3); } .profile-facts dd { font: 650 17px/1.3 var(--font-display); letter-spacing: -0.01em; color: var(--text); font-variant-numeric: tabular-nums; }
 .profile-name { font: 650 30px/1.15 var(--font-display); letter-spacing: -0.02em; color: var(--text); overflow-wrap: anywhere; }
 .profile-chip { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 500;
   color: var(--text); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
@@ -560,6 +571,22 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 @media (hover: hover) and (pointer: fine) { .profile-link:hover { color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); } }
 .link-field { padding-block: 0; }
 .link-field[data-bad] { border-color: #e5484d; }
+
+/* who can see you: the QloudUI cloud stands in front of the showcase while it's private, and drifts off when it opens */
+.gate { position: relative; container-type: inline-size; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; padding: 14px; overflow: hidden; border-radius: 14px;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 16%, var(--surface-2)), var(--surface-2)); }
+.gate-tile { height: 52px; border-radius: 9px; background: linear-gradient(150deg, #78bcff, #2d5fe0); opacity: 0.3; filter: blur(3px); transition: opacity 500ms ease-out, filter 500ms ease-out; }
+.gate-tile:nth-child(1) { background: linear-gradient(150deg, #ffbe6e, #d94f7c); } .gate-tile:nth-child(3) { background: linear-gradient(150deg, #72e3b4, #178a70); }
+.gate[data-open] .gate-tile { opacity: 1; filter: none; }
+.gate .gate-cloud { position: absolute; left: 50%; top: 50%; width: 108px; height: 108px; margin: -60px 0 0 -54px; transition: transform 900ms var(--spring); }
+.gate[data-open] .gate-cloud { transform: translateX(calc(50cqw + 84px)); } /* past the edge, however wide the card is */
+.gate[data-big] { max-width: 420px; margin: 0 auto 18px; background: none; } .gate[data-big] .gate-tile { height: 84px; } .gate[data-big] .gate-cloud { width: 170px; height: 170px; margin: -95px 0 0 -85px; }
+.closed-sky { padding: 28px 24px 34px; border: 1px solid var(--line); border-radius: 20px; text-align: center; box-shadow: var(--edge);
+  background: radial-gradient(70% 90% at 50% 0%, color-mix(in oklab, var(--accent) 14%, transparent), transparent), var(--surface); }
+
+/* published themes; on a profile the newest one leads */
+.theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+@container (min-width: 42rem) { .theme-grid[data-lead] > :first-child { grid-area: span 2 / span 2; } .theme-grid[data-lead] > :first-child .theme-pic { flex: 1 1 auto; } }
 
 /* ---------- Cards that turn over (share.tsx): the back is a QR code. With reduced motion the sides swap at once ---------- */
 .flip { perspective: 1400px; }
@@ -597,22 +624,74 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 @container (min-width: 42rem) { .qr-back[data-wide] { flex-direction: row; } .qr-back[data-wide] .qr-tile { height: 100%; max-height: 320px; } .qr-back[data-wide] .qr-words { justify-items: start; max-width: 320px; text-align: left; } }
 @media (forced-colors: active) { .qr-tile { forced-color-adjust: none; } .qr-back, .qr-btn { border: 1px solid CanvasText; } }
 
-.badge-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 22px 12px; }
-.badge { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
-.medal { display: grid; place-items: center; width: 66px; height: 66px; margin-bottom: 10px; border-radius: 50%; color: #fff;
-  background: radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 44%), linear-gradient(150deg, var(--m1), var(--m2));
-  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.3), inset 0 -7px 12px rgba(0, 0, 0, 0.2), 0 10px 20px -10px var(--m2);
-  transition: rotate 600ms var(--spring), scale 600ms var(--spring); }
-.medal > svg { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3)); }
-.badge[data-earned]:hover .medal { rotate: -10deg; scale: 1.06; }
-.medal[data-tone="dawn"] { --m1: #ffbe6e; --m2: #d94f7c; } .medal[data-tone="sky"] { --m1: #78bcff; --m2: #2d5fe0; }
-.medal[data-tone="rain"] { --m1: #5fd6ea; --m2: #1f6fc4; } .medal[data-tone="storm"] { --m1: #9a9cff; --m2: #4a3bb5; }
-.medal[data-tone="mint"] { --m1: #72e3b4; --m2: #178a70; } .medal[data-tone="gold"] { --m1: #ffd66b; --m2: #b97806; }
-.medal[data-tone="discord"] { --m1: #8a93ff; --m2: #4752c4; }
-.badge:not([data-earned]) .medal { color: var(--text-3); background: var(--surface-2); box-shadow: inset 0 0 0 1.5px var(--line); outline: 1.5px dashed var(--control); outline-offset: -7px; }
+:root { --puff: polygon(94.5% 50.0%, 96.7% 53.3%, 97.9% 56.7%, 98.3% 60.3%, 98.0% 63.8%, 96.9% 67.1%, 95.1% 70.1%, 92.7% 72.7%, 89.7% 74.8%, 86.0% 76.2%, 85.9% 80.1%, 84.8% 83.6%, 83.1% 86.7%, 80.7% 89.3%, 77.9% 91.4%, 74.7% 92.8%, 71.2% 93.5%, 67.5% 93.4%, 63.8% 92.3%, 61.3% 95.4%, 58.4% 97.6%, 55.2% 99.1%, 51.7% 99.9%, 48.3% 99.9%, 44.8% 99.1%, 41.6% 97.6%, 38.7% 95.4%, 36.2% 92.3%, 32.5% 93.4%, 28.8% 93.5%, 25.3% 92.8%, 22.1% 91.4%, 19.3% 89.3%, 16.9% 86.7%, 15.2% 83.6%, 14.1% 80.1%, 14.0% 76.2%, 10.3% 74.8%, 7.3% 72.7%, 4.9% 70.1%, 3.1% 67.1%, 2.0% 63.8%, 1.7% 60.3%, 2.1% 56.7%, 3.3% 53.3%, 5.5% 50.0%, 3.3% 46.7%, 2.1% 43.3%, 1.7% 39.7%, 2.0% 36.2%, 3.1% 32.9%, 4.9% 29.9%, 7.3% 27.3%, 10.3% 25.2%, 14.0% 23.8%, 14.1% 19.9%, 15.2% 16.4%, 16.9% 13.3%, 19.3% 10.7%, 22.1% 8.6%, 25.3% 7.2%, 28.8% 6.5%, 32.5% 6.6%, 36.2% 7.7%, 38.7% 4.6%, 41.6% 2.4%, 44.8% 0.9%, 48.3% 0.1%, 51.7% 0.1%, 55.2% 0.9%, 58.4% 2.4%, 61.3% 4.6%, 63.8% 7.7%, 67.5% 6.6%, 71.2% 6.5%, 74.7% 7.2%, 77.9% 8.6%, 80.7% 10.7%, 83.1% 13.3%, 84.8% 16.4%, 85.9% 19.9%, 86.0% 23.8%, 89.7% 25.2%, 92.7% 27.3%, 95.1% 29.9%, 96.9% 32.9%, 98.0% 36.2%, 98.3% 39.7%, 97.9% 43.3%, 96.7% 46.7%);
+  --burst: polygon(100.0% 50.0%, 98.7% 52.8%, 95.9% 55.4%, 94.3% 57.8%, 95.0% 60.7%, 96.7% 64.0%, 97.0% 67.1%, 94.8% 69.3%, 91.3% 70.8%, 89.0% 72.5%, 88.6% 75.4%, 89.1% 79.1%, 88.3% 82.1%, 85.5% 83.5%, 81.7% 83.6%, 78.9% 84.5%, 77.6% 87.1%, 76.8% 90.7%, 75.0% 93.3%, 71.9% 93.6%, 68.3% 92.5%, 65.4% 92.3%, 63.3% 94.3%, 61.2% 97.4%, 58.7% 99.2%, 55.7% 98.4%, 52.7% 96.2%, 50.0% 95.0%, 47.3% 96.2%, 44.3% 98.4%, 41.3% 99.2%, 38.8% 97.4%, 36.7% 94.3%, 34.6% 92.3%, 31.7% 92.5%, 28.1% 93.6%, 25.0% 93.3%, 23.2% 90.7%, 22.4% 87.1%, 21.1% 84.5%, 18.3% 83.6%, 14.5% 83.5%, 11.7% 82.1%, 10.9% 79.1%, 11.4% 75.4%, 11.0% 72.5%, 8.7% 70.8%, 5.2% 69.3%, 3.0% 67.1%, 3.3% 64.0%, 5.0% 60.7%, 5.7% 57.8%, 4.1% 55.4%, 1.3% 52.8%, 0.0% 50.0%, 1.3% 47.2%, 4.1% 44.6%, 5.7% 42.2%, 5.0% 39.3%, 3.3% 36.0%, 3.0% 32.9%, 5.2% 30.7%, 8.7% 29.2%, 11.0% 27.5%, 11.4% 24.6%, 10.9% 20.9%, 11.7% 17.9%, 14.5% 16.5%, 18.3% 16.4%, 21.1% 15.5%, 22.4% 12.9%, 23.2% 9.3%, 25.0% 6.7%, 28.1% 6.4%, 31.7% 7.5%, 34.6% 7.7%, 36.7% 5.7%, 38.8% 2.6%, 41.3% 0.8%, 44.3% 1.6%, 47.3% 3.8%, 50.0% 5.0%, 52.7% 3.8%, 55.7% 1.6%, 58.7% 0.8%, 61.2% 2.6%, 63.3% 5.7%, 65.4% 7.7%, 68.3% 7.5%, 71.9% 6.4%, 75.0% 6.7%, 76.8% 9.3%, 77.6% 12.9%, 78.9% 15.5%, 81.7% 16.4%, 85.5% 16.5%, 88.3% 17.9%, 89.1% 20.9%, 88.6% 24.6%, 89.0% 27.5%, 91.3% 29.2%, 94.8% 30.7%, 97.0% 32.9%, 96.7% 36.0%, 95.0% 39.3%, 94.3% 42.2%, 95.9% 44.6%, 98.7% 47.2%); } /* the medals' two outlines: a cloud's, and the sun's for First light and Silver lining */
+.sky-path { overflow: clip; /* the sun's box is as wide as the sky it moves in, so it would widen the page */ padding: 20px 24px 24px; border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--edge);
+  background: radial-gradient(60% 70% at 0% 100%, color-mix(in oklab, #ff9b6b 16%, transparent), transparent), radial-gradient(70% 80% at 100% 100%, color-mix(in oklab, #6f8bff 16%, transparent), transparent), var(--surface); }
+.path-box { position: relative; margin-top: 20px; }
+.path-sky { display: none; }
+.badge-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 18px 8px; }
+.badge { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; padding: 4px; border-radius: 14px; text-align: center; cursor: pointer; }
+.badge-title { max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 13px; font-weight: 600; line-height: 1.25; color: var(--text); overflow-wrap: anywhere; }
+@container (max-width: 24rem) { .sky-path { padding-inline: 14px; } }
+@container (min-width: 32rem) { .badge-shelf { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 22px 12px; } }
+@container (min-width: 46rem) {
+  .path-box[data-arc] { margin: 56px 0 0; }
+  .path-box[data-arc] .path-sky { position: absolute; inset: 0; display: block; }
+  .path-box[data-arc] .badge-shelf { display: block; height: 124px; margin-bottom: 80px; }
+  .path-box[data-arc] li { position: absolute; left: var(--x); top: var(--y); width: min(136px, calc(84% / var(--n))); translate: -50% -37px; }
+}
+.path-sky { height: 124px; }
+.path-sky > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; }
+.path-sky path { vector-effect: non-scaling-stroke; stroke-width: 4px; stroke-linecap: round; }
+.path-sky .path-ahead { stroke: var(--control); stroke-width: 1.5px; stroke-dasharray: 2 7; }
+.path-sun { position: absolute; inset: 0; transition: transform 900ms var(--spring); }
+.path-sun > span { position: absolute; top: -80px; left: -80px; width: 160px; height: 160px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 205, 110, 0.95) 0 24%, rgba(255, 190, 90, 0.42) 40%, rgba(255, 180, 80, 0) 70%); }
+
+.medal { position: relative; display: grid; place-items: center; width: 66px; height: 66px; margin-bottom: 8px; color: #fff; clip-path: var(--puff); isolation: isolate;
+  background: linear-gradient(150deg, color-mix(in oklab, var(--m1) 70%, #fff), var(--m1) 45%, var(--m2)); transition: rotate 600ms var(--spring), scale 600ms var(--spring); }
+/* the face sits a step down inside the rim: the same shape, lit from the other side */
+.medal::before { content: ""; position: absolute; inset: 8%; z-index: -1; clip-path: inherit; background: radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 46%), linear-gradient(330deg, var(--m1), var(--m2)); }
+.medal > svg { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); }
+.medal[data-tone="dawn"], .medal[data-tone="gold"], [data-tone="dawn"] > .medal, [data-tone="gold"] > .medal, [data-tone="dawn"] > .coin-edge, [data-tone="gold"] > .coin-edge { clip-path: var(--burst); }
+@media (hover: hover) and (pointer: fine) { .badge[data-earned]:hover .medal { rotate: -12deg; scale: 1.08; } }
+[data-tone="dawn"] { --m1: #ffbe6e; --m2: #d94f7c; } [data-tone="sky"] { --m1: #78bcff; --m2: #2d5fe0; }
+[data-tone="rain"] { --m1: #5fd6ea; --m2: #1f6fc4; } [data-tone="storm"] { --m1: #9a9cff; --m2: #4a3bb5; }
+[data-tone="mint"] { --m1: #72e3b4; --m2: #178a70; } .medal[data-tone="gold"], .coin[data-tone="gold"], .near-in[data-tone="gold"] { --m1: #ffd66b; --m2: #b97806; }
+.medal[data-tone="discord"], .coin[data-tone="discord"], .near-in[data-tone="discord"] { --m1: #8a93ff; --m2: #4752c4; }
+.badge:not([data-earned]) .medal { color: var(--text-3); background: var(--control); }
+.badge:not([data-earned]) .medal::before { inset: 2px; background: color-mix(in oklab, var(--bg) 92%, var(--text)); }
 .badge:not([data-earned]) .medal > svg { filter: none; }
-.mini-meter { display: block; width: 64px; height: 4px; margin: 6px auto 2px; overflow: hidden; border-radius: 99px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
+.mini-meter { display: block; width: 64px; height: 4px; margin: 5px auto 3px; overflow: hidden; border-radius: 99px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
 .mini-meter > span { display: block; height: 100%; border-radius: inherit; background: var(--accent-fill); }
+
+/* one badge up close */
+.near { margin: auto; padding: 0; width: min(360px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: 26px; background: var(--bg); color: var(--text); overflow: visible; box-shadow: 0 40px 80px -30px rgba(4, 10, 30, 0.6);
+  opacity: 0; scale: 0.96; transition: opacity 180ms ease-out, scale 180ms ease-out, overlay 180ms allow-discrete, display 180ms allow-discrete; }
+.near[open] { opacity: 1; scale: 1; }
+@starting-style { .near[open] { opacity: 0; scale: 0.96; } }
+.near::backdrop { background: rgba(4, 10, 30, 0); transition: background-color 180ms ease-out, overlay 180ms allow-discrete, display 180ms allow-discrete; }
+.near[open]::backdrop { background: rgba(4, 10, 30, 0.6); }
+@starting-style { .near[open]::backdrop { background: rgba(4, 10, 30, 0); } }
+.near-in { position: relative; display: flex; flex-direction: column; align-items: center; padding: 44px 28px 28px; border-radius: 25px; text-align: center;
+  background: radial-gradient(90% 60% at 50% 26%, color-mix(in oklab, var(--m1, var(--control)) 26%, transparent), transparent); }
+.near-in:not([data-earned]) { background: none; }
+.near-x { position: absolute; top: 10px; right: 10px; }
+.near-medal { width: 190px; height: 190px; margin-bottom: 20px; }
+.near-medal .badge { padding: 0; cursor: default; } .near-medal .medal { width: 190px; height: 190px; margin: 0; } .near-medal .medal > svg { width: 74px; height: 74px; }
+.near-title { font: 650 22px/1.2 var(--font-display); letter-spacing: -0.015em; overflow-wrap: anywhere; }
+.coin-hold { display: block; width: 100%; height: 100%; border-radius: 50%; perspective: 900px; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.coin-hold:active { cursor: grabbing; }
+.coin { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; }
+.coin > * { position: absolute; inset: 0; }
+.coin-edge { clip-path: var(--puff); background: color-mix(in oklab, var(--m2) 72%, #000); }
+.coin .coin-side { backface-visibility: hidden; transform: translateZ(6px); transition: none; }
+.coin .coin-back { transform: rotateY(180deg) translateZ(6px); }
+.coin .coin-back::before { background: linear-gradient(150deg, color-mix(in oklab, var(--m2) 78%, #000), color-mix(in oklab, var(--m2) 52%, #000)); }
+.coin .coin-side::after { content: ""; position: absolute; inset: 0; clip-path: inherit; background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, 0.5) 50%, transparent 58%) var(--shine, 50%) 0 / 320% 100%; mix-blend-mode: soft-light; } /* light that slides across as it turns */
+.coin-words { display: grid; gap: 3px; width: 66%; font-size: 12px; line-height: 1.3; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45); overflow-wrap: anywhere; }
+.coin-words b { font: 650 15px/1.2 var(--font-display); }
 
 .discord-card { padding: 20px; border: 1px solid color-mix(in oklab, #5865f2 32%, var(--line)); border-radius: 16px; box-shadow: var(--edge);
   background: linear-gradient(180deg, color-mix(in oklab, #5865f2 13%, var(--surface)) 0%, var(--surface) 60%); }
@@ -621,4 +700,4 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 @media (hover: hover) and (pointer: fine) { .btn.btn-discord:hover { color: #fff; filter: brightness(0.92); } }
 .profile-danger > summary::marker { color: var(--text-3); }
 @media (prefers-reduced-motion: reduce) { .desk-screen, .medal { transition: none; } }
-@media (forced-colors: active) { .medal { forced-color-adjust: none; border: 2px solid CanvasText; } .profile-chip, .discord-card, .profile-hero { border: 1px solid CanvasText; } }
+@media (forced-colors: active) { .medal { forced-color-adjust: none; } .profile-chip, .discord-card, .profile-hero { border: 1px solid CanvasText; } }

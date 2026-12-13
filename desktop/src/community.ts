@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient, type User, type UserIdentity } from "@supabase/supabase-js";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { useCommunity } from "./me";
+import { useCommunity, type Me } from "./me";
 import { importBundle, packTheme, zipOf } from "./bundle";
 import { pictureUrl } from "./pictures";
 import { cropped } from "./crop";
@@ -56,14 +56,32 @@ async function load(user: User | null) {
     client().from("profiles").select("*").eq("id", user.id).maybeSingle(), // * so a server without the newest columns still answers
     client().from("premium").select("until").eq("id", user.id).maybeSingle(),
   ]);
+  let row = p.data as Row | null;
+  if (!p.error && !row) { // the first sign-in: the server makes a private profile, named after the Google name or the email address
+    const s = await client().rpc("start_profile").maybeSingle();
+    if (!s.error && (s.data as Row | null)?.username) { row = s.data as Row; made = user.id; }
+  }
   if (mine !== loads) return;
   const was = useCommunity.getState().me, same = was?.id === user.id; // a failed read keeps what we knew rather than forgetting the name
   useCommunity.setState({ me: {
     id: user.id, email: user.email ?? "", joined: user.created_at, discord: discordOf(user.identities),
-    name: p.error ? (same ? was!.name : null) : (p.data?.name ?? null),
-    avatar: p.error ? (same ? was!.avatar : null) : (p.data?.avatar ? fileUrl(p.data.avatar) : null),
+    ...(p.error ? (same ? { name: was!.name, avatar: was!.avatar, username: was!.username, open: was!.open, showBadges: was!.showBadges } : { name: null })
+      : { name: row?.name ?? null, avatar: row?.avatar ? fileUrl(row.avatar) : null, username: row?.username ?? null, open: row?.open ?? true, showBadges: row?.show_badges ?? false }),
     premium: prem.error ? same && was!.premium : !!prem.data && new Date(prem.data.until) > new Date(),
   }, ready: true });
+  if (made === user.id && copied !== made) { copied = made; void googlePhoto(user.user_metadata?.avatar_url); }
+}
+/** A profile as the server keeps it. The last three are missing on a server that doesn't have usernames yet. */
+type Row = { name: string; created_at: string; bio?: string; avatar?: string | null; cover?: string | null; links?: Links; username?: string; open?: boolean; show_badges?: boolean };
+let made = "", copied = ""; // whose profile was just made and whose photo was copied: once, so it never comes back after you take it off
+
+/** Start with the photo of the Google account you signed in with: a copy in your own folder, so no one who looks at you calls Google. */
+async function googlePhoto(at: unknown) {
+  if (typeof at !== "string" || !/^https:\/\/lh\d\.googleusercontent\.com\//.test(at)) return;
+  try {
+    const r = await fetch(at.replace(/=s\d+-c$/, "=s400-c"), { referrerPolicy: "no-referrer" });
+    if (r.ok) await setPicture("avatar", await r.blob());
+  } catch { /* then it's your first letter, until you add one */ }
 }
 
 /** The linked Discord account as the sign-in lists it: global_name is the name people see, full_name the @username. */
@@ -114,20 +132,24 @@ function backFromGoogle() {
 export async function signOut() { await client().auth.signOut(); return "Signed out."; }
 
 /** Your name on the Marketplace. Made on first use, renamed after. */
+/** Change what the app knows of you, from what it knows now: something else may have been saved while the server was answering. */
+const patchMe = (id: string, c: Partial<Me>) => { const now = useCommunity.getState().me; if (now?.id === id) useCommunity.setState({ me: { ...now, ...c } }); };
+
 export async function setName(name: string): Promise<string> {
   const me = useCommunity.getState().me, n = name.trim().replace(/\s+/g, " ");
   if (!me) return "Sign in first.";
   if (n.length < 1 || n.length > 40) return "A name is 1 to 40 characters.";
   // rename if the profile exists, else make it: asking the server, not trusting what the app last read
   const u = await client().from("profiles").update({ name: n }).eq("id", me.id).select("id");
-  const error = u.error ?? (u.data?.length ? null : (await client().from("profiles").insert({ id: me.id, name: n })).error);
-  if (error) return "Your name couldn't be saved. Try again.";
-  useCommunity.setState({ me: { ...me, name: n } });
+  const added = u.error || u.data?.length ? null : await client().from("profiles").insert({ id: me.id, name: n }).select("*");
+  if (u.error ?? added?.error) return "Your name couldn't be saved. Try again.";
+  const row = added?.data?.[0] as Row | undefined; // a new one is private on a server with usernames: the app has to know
+  patchMe(me.id, { name: n, ...(row && { username: row.username ?? null, open: row.open ?? true, showBadges: row.show_badges ?? false }) });
   return "Saved.";
 }
 
-export type Listed = { id: string; name: string; about: string; file: string; picture: string | null; bytes: number; published_at: string; owner: string; profiles: { name: string } | null };
-const COLUMNS = "id,name,about,file,picture,bytes,published_at,owner,profiles(name)";
+export type Listed = { id: string; name: string; about: string; file: string; picture: string | null; bytes: number; published_at: string; owner: string; profiles: { name: string; username?: string } | null };
+const COLUMNS = "id,name,about,file,picture,bytes,published_at,owner,profiles(*)"; // * so a server without usernames still answers
 /** The newest themes, everyone's or one person's. A string means it didn't work, and says why. */
 export async function listThemes(owner?: string): Promise<Listed[] | string> {
   try {
@@ -144,14 +166,46 @@ export async function themeOf(id: string): Promise<Listed | null | string> {
     return error ? "The theme couldn't be loaded." : (data as unknown as Listed | null);
   } catch { return OFFLINE; }
 }
-/** A profile, as anyone can see it. since: when it was made. number: its place in line (1 is the first profile ever made). null: no such profile. */
-export type Profile = { name: string; since: string; number: number | null; bio: string; avatar: string | null; cover: string | null; links: Links };
-export async function profileOf(id: string): Promise<Profile | null> {
+/**
+ * A profile, as far as you may see it: the server decides, not this page (profile_of in supabase/migrations). joined: when the account
+ * was made; since: when the profile was. number: its place in line (1 is the first ever made). open: false means private, and cover,
+ * links, number and since come only to its owner. badges: what others may see of them, null when their owner doesn't show them.
+ */
+export type Profile = { name: string; username: string | null; joined: string | null; since: string; number: number | null; bio: string; avatar: string | null; cover: string | null; links: Links; open: boolean; badges: Shown | null };
+export type Shown = { early: boolean; first: string | null; fifth: string | null; premium: boolean; discord: string | null; rewards: Reward[] };
+/** null: no such profile. asVisitor: your own, the way others get it. */
+export async function profileOf(id: string, asVisitor = false): Promise<Profile | null> {
+  const r = await client().rpc("profile_of", { who: id, as_visitor: asVisitor });
+  if (!r.error) {
+    const d = r.data as (Row & { joined: string; number?: number; badges?: Shown }) | null;
+    return d && { name: d.name, username: d.username!, joined: d.joined, since: d.created_at ?? d.joined, number: d.number ?? null, bio: d.bio!, avatar: d.avatar ?? null, cover: d.cover ?? null, links: d.links ?? {}, open: d.open!, badges: d.badges ?? null };
+  }
+  if (r.error.code !== "PGRST202") throw r.error; // PGRST202: the server doesn't have usernames yet, so read it the older way
   const { data, error } = await client().from("profiles").select("*").eq("id", id).maybeSingle();
   if (error) throw error;
   if (!data) return null;
   const n = await client().from("profiles").select("id", { count: "exact", head: true }).lte("created_at", data.created_at);
-  return { name: data.name, since: data.created_at, number: n.error ? null : n.count, bio: data.bio ?? "", avatar: data.avatar ?? null, cover: data.cover ?? null, links: data.links ?? {} };
+  return { name: data.name, username: null, joined: null, since: data.created_at, number: n.error ? null : n.count, bio: data.bio ?? "", avatar: data.avatar ?? null, cover: data.cover ?? null, links: data.links ?? {}, open: true, badges: null };
+}
+
+export const USERNAME = /^[a-z0-9_]{3,20}$/; // as the server checks it
+/** The free username closest to this one: the same one back means it's free. null: couldn't ask. */
+export async function nearestUsername(u: string): Promise<string | null> {
+  try { const { data, error } = await client().rpc("free_username", { want: u }); return error ? null : (data as string); } catch { return null; }
+}
+
+/** Public or private, and whether others see your badges. Shown at once, and put back if the server says no. */
+export async function setPrivacy(change: { open: boolean } | { showBadges: boolean }): Promise<string> {
+  const me = useCommunity.getState().me;
+  if (!me) return "Sign in first.";
+  const back = () => patchMe(me.id, "open" in change ? { open: me.open } : { showBadges: me.showBadges });
+  patchMe(me.id, change);
+  try {
+    const { data, error } = await client().from("profiles").update("open" in change ? change : { show_badges: change.showBadges }).eq("id", me.id).select("id");
+    if (error || !data.length) { back(); return "That couldn't be saved, so nothing changed. Try again."; }
+  } catch { back(); return OFFLINE; }
+  if ("open" in change) return change.open ? "Your profile is public. Your showcase is open to everyone." : "Your profile is private. Your themes are off the Marketplace for now.";
+  return change.showBadges ? "People can see your badges now." : "Only you see your badges now.";
 }
 
 export const BIO_MAX = 160;
@@ -159,8 +213,14 @@ export const BIO_MAX = 160;
 const unsaved = (error: { code?: string } | null, what: string) =>
   error && /^(PGRST204|42703)$/.test(error.code ?? "") ? `Saving a ${what} isn't switched on yet on QloudUI's server.` : `Your ${what} couldn't be saved. Try again.`;
 
-/** Your name, then what changed of your bio and links. The name goes first, on its own, so it's saved whatever happens to the rest. */
-export async function saveProfile(name: string, changed: { bio?: string; links?: Links }): Promise<string> {
+/** A new username first, since it can be refused, and then nothing else is saved. Then your name, then what changed of your bio and links. */
+export async function saveProfile(name: string, changed: { bio?: string; links?: Links }, username?: string): Promise<string> {
+  const who = useCommunity.getState().me;
+  if (username && who) {
+    const u = await client().from("profiles").update({ username }).eq("id", who.id).select("id");
+    if (u.error || !u.data.length) return u.error?.code === "23505" ? `@${username} is taken. Pick another one.` : unsaved(u.error, "username");
+    patchMe(who.id, { username });
+  }
   const named = await setName(name), me = useCommunity.getState().me;
   if (named !== "Saved." || !me || !Object.keys(changed).length) return named;
   const { data, error } = await client().from("profiles").update(changed).eq("id", me.id).select("id");
@@ -192,7 +252,7 @@ export async function setPicture(kind: "avatar" | "cover", f: Blob | null): Prom
     if (error || !data.length) { if (path) await bucket.remove([path]).catch(() => {}); return unsaved(error, what); }
     if (path && old) left = !!(await bucket.remove([old])).error;
   } catch { return OFFLINE; }
-  if (kind === "avatar") { const now = useCommunity.getState().me; if (now) useCommunity.setState({ me: { ...now, avatar: path && fileUrl(path) } }); }
+  if (kind === "avatar") patchMe(me.id, { avatar: path && fileUrl(path) });
   return path ? `Your new ${what} is up.${left ? " The old file couldn't be deleted from QloudUI's server." : ""}` : `Your ${what} is off.`;
 }
 
@@ -308,7 +368,7 @@ export async function publish(theme: Theme, about: string): Promise<string> {
     return /publish limit/.test(String((e as { message?: string })?.message)) ? "You've published 10 themes in the last hour. Try again later." : "The theme couldn't be published. Try again.";
   }
   const left = p.mine ? ` Its pinned app${p.mine === 1 ? " was" : "s were"} left out, as with every published theme.` : "";
-  return `Published ${p.t.metadata.name}.${left}`;
+  return `Published ${p.t.metadata.name}.${left}${me.open === false ? " Only you can see it while your profile is private." : ""}`;
 }
 
 /** Take a theme down: its files first, so it never stays downloadable after it's gone from the list. */

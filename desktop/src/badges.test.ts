@@ -14,15 +14,15 @@ describe("badges", () => {
   });
 
   it("dates First drop and Downpour by the first and fifth themes published, whatever order they're listed in", () => {
-    const b = badgesOf({ ...base, profile: { name: "Ada", since: "2026-12-10T10:00:00Z", number: 300 }, themes: themes(6) }, true);
+    const b = badgesOf({ ...base, profile: { bio: "", since: "2026-12-10T10:00:00Z", number: 300 }, themes: themes(6) }, true);
     expect(b.find((x) => x.id === "first-drop")).toMatchObject({ earned: true, on: "2026-12-11T10:00:00Z" });
     expect(b.find((x) => x.id === "downpour")).toMatchObject({ earned: true, on: "2026-12-15T10:00:00Z", progress: undefined, hint: undefined });
   });
 
   it("shows Early cloud only once earned, by one of the first 100 profiles", () => {
-    expect(ids({ ...base, profile: { name: "Ada", since: "x", number: 101 } })).not.toContain("early-cloud-");
-    expect(ids({ ...base, profile: { name: "Ada", since: "x", number: 100 } })).toContain("early-cloud+");
-    expect(ids({ ...base, profile: { name: "Ada", since: "x", number: null } })).not.toContain("early-cloud+");
+    expect(ids({ ...base, profile: { bio: "Ink.", since: "x", number: 101 } })).not.toContain("early-cloud-");
+    expect(ids({ ...base, profile: { bio: "Ink.", since: "x", number: 100 } })).toContain("early-cloud+");
+    expect(ids({ ...base, profile: { bio: "Ink.", since: "x", number: null } })).not.toContain("early-cloud+");
   });
 
   it("adds what the Discord gave, as earned badges, after the rest", () => {
@@ -31,8 +31,14 @@ describe("badges", () => {
     expect(b.find((x) => x.id === "linked-up")).toMatchObject({ earned: true, on: "2026-12-12" });
   });
 
-  it("on someone else's profile shows only earned public badges: no account date, premium or Discord", () => {
-    const f: Facts = { ...base, profile: { name: "Ada", since: "x", number: 7 }, themes: themes(1), premium: true, discord: { since: "y" }, rewards: [{ id: "r", title: "R", about: "", given_at: "z" }] };
-    expect(ids(f, false)).toEqual(["name-tag+", "first-drop+", "early-cloud+"]);
+  it("gives Name tag for a bio, not just for having a profile", () => {
+    expect(ids({ ...base, profile: { bio: "", since: "x", number: 300 } })).toContain("name-tag-");
+    expect(ids({ ...base, profile: { bio: "Ink.", since: "x", number: 300 } })).toContain("name-tag+");
+  });
+
+  it("on someone else's profile shows only earned ones, from whatever the server handed out", () => {
+    const f: Facts = { ...base, profile: { bio: "Ink.", since: "x", number: 7 }, themes: themes(1), premium: true, discord: { since: "y" }, rewards: [{ id: "r", title: "R", about: "", given_at: "z" }] };
+    expect(ids(f, false)).toEqual(["first-light+", "name-tag+", "first-drop+", "early-cloud+", "linked-up+", "silver-lining+", "reward-r+"]);
+    expect(ids({ joined: null, profile: f.profile, themes: f.themes }, false)).toEqual(["name-tag+", "first-drop+", "early-cloud+"]); // a server from before the badge switch
   });
 });

@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient, type User, type UserIdentity } from "@supabase/supabase-js";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { useCommunity, type Me } from "./me";
+import { useCommunity, type Level, type Me } from "./me";
 import { importBundle, packTheme, zipOf } from "./bundle";
 import { pictureUrl } from "./pictures";
 import { cropped } from "./crop";
@@ -19,7 +19,7 @@ const env = () => ({ url: import.meta.env.VITE_SUPABASE_URL as string | undefine
 /** Whether this copy of QloudUI knows where its server is. Without it, the rest of the app works as before. */
 export const connected = () => { const { url, key } = env(); return !!url && !!key && SERVER.test(url); };
 
-export { useCommunity, type Discord, type Me } from "./me";
+export { levelOf, useCommunity, type Discord, type Level, type Me } from "./me";
 
 /**
  * Where the sign-in session is kept. In the app: the Windows keychain (Credential Manager), which other programs and the page's
@@ -64,15 +64,19 @@ async function load(user: User | null) {
   if (mine !== loads) return;
   const was = useCommunity.getState().me, same = was?.id === user.id; // a failed read keeps what we knew rather than forgetting the name
   useCommunity.setState({ me: {
+    ...(p.error ? (same ? was! : { name: null }) : ofRow(row)),
     id: user.id, email: user.email ?? "", joined: user.created_at, discord: discordOf(user.identities),
-    ...(p.error ? (same ? { name: was!.name, avatar: was!.avatar, username: was!.username, open: was!.open, showBadges: was!.showBadges } : { name: null })
-      : { name: row?.name ?? null, avatar: row?.avatar ? fileUrl(row.avatar) : null, username: row?.username ?? null, open: row?.open ?? true, showBadges: row?.show_badges ?? false }),
     premium: prem.error ? same && was!.premium : !!prem.data && new Date(prem.data.until) > new Date(),
   }, ready: true });
   if (made === user.id && copied !== made) { copied = made; void googlePhoto(user.user_metadata?.avatar_url); }
 }
-/** A profile as the server keeps it. The last three are missing on a server that doesn't have usernames yet. */
-type Row = { name: string; created_at: string; bio?: string; avatar?: string | null; cover?: string | null; links?: Links; username?: string; open?: boolean; show_badges?: boolean };
+/** What your own row says about you. */
+const ofRow = (row: Row | null) => ({
+  name: row?.name ?? null, avatar: row?.avatar ? fileUrl(row.avatar) : null, username: row?.username ?? null, open: row?.open ?? true, showBadges: row?.show_badges ?? false,
+  listed: row?.listed, showThemes: row?.show_themes, showFollowers: row?.show_followers, showFollowing: row?.show_following, showDiscord: row?.show_discord,
+});
+/** A profile as the server keeps it. username and what follows are missing on a server that doesn't have them yet. */
+type Row = { name: string; created_at: string; bio?: string; avatar?: string | null; cover?: string | null; links?: Links; username?: string; open?: boolean; show_badges?: boolean; listed?: boolean; show_themes?: boolean; show_followers?: boolean; show_following?: boolean; show_discord?: boolean };
 let made = "", copied = ""; // whose profile was just made and whose photo was copied: once, so it never comes back after you take it off
 
 /** Start with the photo of the Google account you signed in with: a copy in your own folder, so no one who looks at you calls Google. */
@@ -144,7 +148,7 @@ export async function setName(name: string): Promise<string> {
   const added = u.error || u.data?.length ? null : await client().from("profiles").insert({ id: me.id, name: n }).select("*");
   if (u.error ?? added?.error) return "Your name couldn't be saved. Try again.";
   const row = added?.data?.[0] as Row | undefined; // a new one is private on a server with usernames: the app has to know
-  patchMe(me.id, { name: n, ...(row && { username: row.username ?? null, open: row.open ?? true, showBadges: row.show_badges ?? false }) });
+  patchMe(me.id, { ...(row && ofRow(row)), name: n });
   return "Saved.";
 }
 
@@ -170,28 +174,29 @@ export async function themeOf(id: string): Promise<Listed | null | string> {
  * A profile, as far as you may see it: the server decides, not this page (profile_of in supabase/migrations). joined: when the account
  * was made; since: when the profile was. number: its place in line (1 is the first ever made). open: false means private, and cover,
  * links, number and since come only to its owner. badges: what others may see of them, null when their owner doesn't show them.
+ * themes: whether they show the themes they publish. discordName: only when they show it.
  */
-export type Profile = { name: string; username: string | null; joined: string | null; since: string; number: number | null; bio: string; avatar: string | null; cover: string | null; links: Links; open: boolean; badges: Shown | null };
+export type Profile = { name: string; username: string | null; joined: string | null; since: string; number: number | null; bio: string; avatar: string | null; cover: string | null; links: Links; open: boolean; badges: Shown | null; themes: boolean; discordName: string | null };
 export type Shown = { early: boolean; first: string | null; fifth: string | null; premium: boolean; discord: string | null; rewards: Reward[] };
 /** null: no such profile. asVisitor: your own, the way others get it. */
 export async function profileOf(id: string, asVisitor = false): Promise<Profile | null> {
   const r = await client().rpc("profile_of", { who: id, as_visitor: asVisitor });
   if (!r.error) {
-    const d = r.data as (Row & { joined: string; number?: number; badges?: Shown }) | null;
-    return d && { name: d.name, username: d.username!, joined: d.joined, since: d.created_at ?? d.joined, number: d.number ?? null, bio: d.bio!, avatar: d.avatar ?? null, cover: d.cover ?? null, links: d.links ?? {}, open: d.open!, badges: d.badges ?? null };
+    const d = r.data as (Row & { joined: string; number?: number; badges?: Shown; themes?: boolean; discord_name?: string | null }) | null;
+    return d && { name: d.name, username: d.username!, joined: d.joined, since: d.created_at ?? d.joined, number: d.number ?? null, bio: d.bio!, avatar: d.avatar ?? null, cover: d.cover ?? null, links: d.links ?? {}, open: d.open!, badges: d.badges ?? null, themes: d.themes ?? true, discordName: d.discord_name ?? null };
   }
   if (r.error.code !== "PGRST202") throw r.error; // PGRST202: the server doesn't have usernames yet, so read it the older way
   const { data, error } = await client().from("profiles").select("*").eq("id", id).maybeSingle();
   if (error) throw error;
   if (!data) return null;
   const n = await client().from("profiles").select("id", { count: "exact", head: true }).lte("created_at", data.created_at);
-  return { name: data.name, username: null, joined: null, since: data.created_at, number: n.error ? null : n.count, bio: data.bio ?? "", avatar: data.avatar ?? null, cover: data.cover ?? null, links: data.links ?? {}, open: true, badges: null };
+  return { name: data.name, username: null, joined: null, since: data.created_at, number: n.error ? null : n.count, bio: data.bio ?? "", avatar: data.avatar ?? null, cover: data.cover ?? null, links: data.links ?? {}, open: true, badges: null, themes: true, discordName: null };
 }
 
 /** Someone who follows or is followed. avatar: a web address. yours: you follow them. */
 export type Person = { id: string; name: string; username: string; avatar: string | null; open: boolean; yours: boolean };
 export type Side = { n: number; list: Person[] }; // how many in all, and the newest 100
-/** Who follows a profile and who it follows. Only `yours` (whether you follow it) when it's private and not your own. */
+/** Who follows a profile and who it follows. Only `yours` (whether you follow it) when it's closed and not your own; a list its owner doesn't show isn't there. */
 export type People = { yours: boolean; followers?: Side; following?: Side };
 /** null: no such profile, or a server that doesn't have following yet. A string says what went wrong. asVisitor: your own, the way others get it. */
 export async function peopleOf(id: string, asVisitor = false): Promise<People | null | string> {
@@ -209,7 +214,7 @@ export async function setFollow(id: string, on: boolean): Promise<string> {
   try {
     const { error } = on ? await t().insert({ follower: me.id, followed: id }) : await t().delete().eq("follower", me.id).eq("followed", id);
     if (!error || error.code === "23505") return ""; // 23505: you already did, on another computer
-    return error.code === "42501" ? "They can't be followed any more. The profile is private or gone." : "That couldn't be saved. Try again."; // 42501: the server's rule said no
+    return /^(42501|23503)$/.test(error.code) ? "They can't be followed any more. The profile may be gone." : "That couldn't be saved. Try again."; // 23503: no such profile; 42501: the server's rule said no
   } catch { return OFFLINE; }
 }
 /** Take someone off your followers. "" when it worked. */
@@ -225,18 +230,27 @@ export async function nearestUsername(u: string): Promise<string | null> {
   try { const { data, error } = await client().rpc("free_username", { want: u }); return error ? null : (data as string); } catch { return null; }
 }
 
-/** Public or private, and whether others see your badges. Shown at once, and put back if the server says no. */
-export async function setPrivacy(change: { open: boolean } | { showBadges: boolean }): Promise<string> {
+const PARTS = { showThemes: ["show_themes", "your themes"], showFollowers: ["show_followers", "who follows you"], showFollowing: ["show_following", "who you follow"], showDiscord: ["show_discord", "your Discord name"], showBadges: ["show_badges", "your badges"] } as const;
+export type Part = keyof typeof PARTS;
+const LEVELS: Record<Level, [change: Partial<Me>, said: string]> = {
+  public: [{ open: true }, "Your profile is public."],
+  private: [{ open: false, listed: true }, "Your profile is private. People see only your card, and they can still follow you."],
+  hidden: [{ open: false, listed: false }, "Your profile is hidden. Only people with your link can open it, and they can still follow you."],
+};
+/** Who can see you, or whether others see one part. Shown at once, and put back if the server says no. */
+export async function setPrivacy(to: Level | { part: Part; on: boolean }): Promise<string> {
   const me = useCommunity.getState().me;
   if (!me) return "Sign in first.";
-  const back = () => patchMe(me.id, "open" in change ? { open: me.open } : { showBadges: me.showBadges });
+  const level = typeof to === "string", change: Partial<Me> = level ? { ...LEVELS[to][0] } : { [to.part]: to.on };
+  if (me.listed === undefined) delete change.listed; // a server that only knows public and private
+  const back = () => patchMe(me.id, Object.fromEntries(Object.keys(change).map((k) => [k, me[k as keyof Me]])));
   patchMe(me.id, change);
   try {
-    const { data, error } = await client().from("profiles").update("open" in change ? change : { show_badges: change.showBadges }).eq("id", me.id).select("id");
+    const { data, error } = await client().from("profiles").update(level ? change : { [PARTS[to.part][0]]: to.on }).eq("id", me.id).select("id");
     if (error || !data.length) { back(); return "That couldn't be saved, so nothing changed. Try again."; }
   } catch { back(); return OFFLINE; }
-  if ("open" in change) return change.open ? "Your profile is public. Your showcase is open to everyone." : "Your profile is private. Your themes are off the Marketplace for now.";
-  return change.showBadges ? "People can see your badges now." : "Only you see your badges now.";
+  if (level) return LEVELS[to][1];
+  return to.on ? `People can see ${PARTS[to.part][1]} now.` : `Only you see ${PARTS[to.part][1]} now.${to.part === "showThemes" ? " They're off the Marketplace too." : ""}`;
 }
 
 export const BIO_MAX = 160;

@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Check, Lock, Plus, UserMinus, X } from "lucide-react";
 import { Segmented } from "./preview";
 import { beside } from "./badge-path";
-import { peopleOf, removeFollower, setFollow, useCommunity, type People, type Person, type Side } from "./community";
+import { levelOf, peopleOf, removeFollower, setFollow, useCommunity, type People, type Person, type Side } from "./community";
 
 /*
  * Followers and following, as a patch of sky: each person looks out from behind a small cloud of their own. Follow someone and the
@@ -25,7 +25,6 @@ export function usePeople(id: string, visitor = false) {
   /** Follow or stop: the person whose profile this is, or someone in their lists. */
   const follow = async (who: Person, on: boolean) => {
     if (!me || busy.current.has(who.id)) return;
-    if (!on && !who.open && !confirm(`${who.name}'s profile is private, so you can't follow them again until they make it public. Stop following?`)) return;
     const mine: Person = { id: me.id, name: me.name ?? "", username: me.username ?? "", avatar: me.avatar ?? null, open: !!me.open, yours: false };
     const apply = (on: boolean) => change((p) => {
       const mark = (s: Side | undefined): Side | undefined => s && { ...s, list: s.list.map((x) => (x.id === who.id ? { ...x, yours: on } : x)) };
@@ -40,10 +39,10 @@ export function usePeople(id: string, visitor = false) {
     const wrong = await setFollow(who.id, on);
     busy.current.delete(who.id);
     if (wrong) { apply(!on); if (!listed.current) tidy(); setSaid({ text: wrong, quiet: false }); }
-    else setSaid(on && !me.open ? { text: `You follow ${who.name}. Your profile is private, so only they can see that you follow them.`, quiet: false } : { text: on ? `You follow ${who.name}.` : `You don't follow ${who.name} any more.`, quiet: true });
+    else setSaid(on && (levelOf(me) === "hidden" || me.showFollowing === false) ? { text: `You follow ${who.name}. Only they can see that you do.`, quiet: false } : { text: on ? `You follow ${who.name}.` : `You don't follow ${who.name} any more.`, quiet: true });
   };
   const remove = async (who: Person) => {
-    if (busy.current.has(who.id) || !confirm(`Take ${who.name} off your followers? They aren't told. They can follow you again while your profile is public.`)) return;
+    if (busy.current.has(who.id) || !confirm(`Take ${who.name} off your followers? They aren't told. They can follow you again.`)) return;
     const at = people && typeof people === "object" ? people.followers!.list.findIndex((x) => x.id === who.id) : 0;
     const put = (n: 1 | -1) => change((p) => { const s = p.followers!, rest = s.list.filter((x) => x.id !== who.id); return { ...p, followers: { n: s.n + n, list: n < 0 ? rest : [...rest.slice(0, at), who, ...rest.slice(at)] } }; });
     busy.current.add(who.id); put(-1); setSaid({ text: "", quiet: true });
@@ -74,26 +73,28 @@ export const Face = ({ name, avatar, className, tone }: { name: string; avatar: 
     {avatar && <img key={avatar} src={avatar} alt="" onError={(e) => { e.currentTarget.hidden = true; }} />}
   </span>
 );
-const Small = ({ p }: { p: Person }) => <Face name={p.name} avatar={p.avatar} className="face" tone={TONES[parseInt(p.id.slice(0, 4), 16) % TONES.length]} />;
+export const Small = ({ p }: { p: Pick<Person, "id" | "name" | "avatar"> }) => <Face name={p.name} avatar={p.avatar} className="face" tone={TONES[parseInt(p.id.slice(0, 4), 16) % TONES.length]} />;
 
-/** The section on a profile. `onPrivacy` goes to who can see you, on your own. */
-export function PeopleSky({ state, name, onPrivacy }: { state: State; name: string; onPrivacy?: () => void }) {
-  const { people, side, setSide, own, me } = state, all = useRef<HTMLDialogElement>(null), head = useRef<HTMLDivElement>(null);
+/** The section on a profile. Someone can show only one of the two lists, or neither: the server leaves out the other. */
+export function PeopleSky({ state, name }: { state: State; name: string }) {
+  const { people, setSide, own, me } = state, all = useRef<HTMLDialogElement>(null), head = useRef<HTMLDivElement>(null);
   if (typeof people === "string") return <p role="alert" className="text-[13px] text-ink">{people} <button type="button" className="text-accent underline" onClick={state.load}>Try again</button></p>;
-  if (!people?.followers || !people.following) return null; // private, or a server that doesn't have following yet
-  const sides = { followers: people.followers, following: people.following }, now = sides[side], any = sides.followers.n + sides.following.n > 0;
-  const tabs = (label: string) => <Segmented name={label} value={side} onChange={setSide} options={[{ v: "followers", label: `Followers ${sides.followers.n.toLocaleString()}` }, { v: "following", label: `Following ${sides.following.n.toLocaleString()}` }]} />;
+  const shown = (["followers", "following"] as const).filter((w) => people?.[w]);
+  if (!people || !shown.length) return null; // private, switched off, or a server that doesn't have following yet
+  const side = people[state.side] ? state.side : shown[0], now = people[side]!, any = shown.some((w) => people[w]!.n > 0);
+  const options = shown.map((v) => ({ v, label: `${v === "followers" ? "Followers" : "Following"} ${people[v]!.n.toLocaleString()}` }));
+  const tabs = (label: string) => (options.length > 1 ? <Segmented name={label} value={side} onChange={setSide} options={options} /> : <p className="text-[13px] font-medium text-ink-2">{options[0].label}</p>);
+  const onlyYou = own && me && !(me.open && (side === "followers" ? me.showFollowers : me.showFollowing) !== false);
   const empty: Record<Which, ReactNode> = { // others only get the public people, so this can't say there's no one
-    followers: !own ? `${name} has no public followers yet.` : me?.open ? "No followers yet. The QR code on your card is a quick way to share your profile."
-      : <>Your profile is private, so no one new can follow you. <button type="button" className="text-accent underline" onClick={onPrivacy}>Change who can see you</button></>,
+    followers: !own ? `${name} has no public followers yet.` : "No followers yet. The QR code on your card is a quick way to share your profile.",
     following: !own ? `${name} isn't following any public profiles.` : <>You don't follow anyone yet. <Link to="/market" className="text-accent underline">Find people on the Marketplace</Link></>,
   };
   return (
     <section aria-labelledby="people-h" className="people-sky">
-      <svg aria-hidden className="absolute size-0"><linearGradient id="puff" x1=".2" x2=".5" y1="0" y2="1"><stop offset=".1" className="puff-top" /><stop offset="1" className="puff-low" /></linearGradient></svg>
       <div ref={head} className="people-head">
         <h2 id="people-h" className="text-[15px] font-semibold text-ink">People</h2>
         {tabs("People shown")}
+        {onlyYou && <span className="profile-chip"><Lock size={13} aria-hidden /> Only you see this</span>}
         {any && <button type="button" className="btn btn-secondary btn-sm" aria-haspopup="dialog" onClick={() => { state.listed.current = true; all.current?.showModal?.(); }}>See all</button>}
       </div>
       {own && <FollowSaid said={state.said} />}
@@ -142,7 +143,7 @@ function Clouds({ list }: { list: Person[] }) {
 }
 
 /** A low cloud with a dip in the middle, so whoever looks out from behind it keeps their face. One outline: overlapping puffs would show their own shading. */
-const Puff = () => <svg viewBox="0 0 120 50" aria-hidden className="puff"><path fill="url(#puff)" d="M18 49 A16 16 0 0 1 11 19 A18 18 0 0 1 43 14 A15 15 0 0 1 72 19 A17 17 0 0 1 104 17 A16.5 16.5 0 0 1 103 49 Z" /></svg>;
+export const Puff = () => { const shade = useId(); return <svg viewBox="0 0 120 50" aria-hidden className="puff"><linearGradient id={shade} x1=".2" x2=".5" y1="0" y2="1"><stop offset=".1" className="puff-top" /><stop offset="1" className="puff-low" /></linearGradient><path fill={`url(#${shade})`} d="M18 49 A16 16 0 0 1 11 19 A18 18 0 0 1 43 14 A15 15 0 0 1 72 19 A17 17 0 0 1 104 17 A16.5 16.5 0 0 1 103 49 Z" /></svg>; };
 
 function List({ state, now, which, empty, close }: { state: State; now: Side; which: Which; empty: ReactNode; close: () => void }) {
   const { me, own, follow, remove, said } = state, box = useRef<HTMLDivElement>(null);
@@ -158,7 +159,7 @@ function List({ state, now, which, empty, close }: { state: State; now: Side; wh
               <Link to={`/profile?id=${p.id}`} className="people-who"><Small p={p} />
                 <span className="min-w-0"><b className="block truncate text-[14px] font-semibold text-ink">{p.name}</b><span className="flex items-center gap-1 text-[12px] text-ink-2"><span className="truncate">@{p.username}</span>{!p.open && <Lock size={12} role="img" aria-label="Private" className="shrink-0" />}</span></span>
               </Link>
-              {me && p.id !== me.id && (p.yours || p.open) && <FollowButton name={p.name} on={p.yours} press={() => void follow(p, !p.yours)} />}
+              {me && p.id !== me.id && <FollowButton name={p.name} on={p.yours} press={() => void follow(p, !p.yours)} />}
               {own && which === "followers" && <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label={`Take ${p.name} off your followers`} title="Take off your followers" onClick={() => void remove(p)}><UserMinus size={15} aria-hidden /></button>}
             </li>
           ))}

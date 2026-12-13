@@ -6,12 +6,13 @@ import discord from "./migrations/20261213000000_discord.sql?raw";
 import details from "./migrations/20261213120000_profile_details.sql?raw";
 import privacy from "./migrations/20261213180000_username_privacy.sql?raw";
 import follows from "./migrations/20261213210000_follows.sql?raw";
+import sees from "./migrations/20261213230000_who_sees_what.sql?raw";
 
 // The parts of Supabase the migration leans on, cut down to what its rules read: who is signed in, and the storage tables.
 const SUPABASE = `
   create role anon nologin; create role authenticated nologin; create role service_role nologin;
   create schema auth; create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}', created_at timestamptz default '2026-12-01');
-  create table auth.identities (user_id uuid references auth.users, provider text, provider_id text, created_at timestamptz default '2026-12-02');
+  create table auth.identities (user_id uuid references auth.users, provider text, provider_id text, created_at timestamptz default '2026-12-02', identity_data jsonb default '{}');
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   create schema storage;
   create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
@@ -23,7 +24,7 @@ const SUPABASE = `
 `;
 const A = "11111111-1111-4111-8111-111111111111", B = "22222222-2222-4222-8222-222222222222";
 const T = "33333333-3333-4333-8333-333333333333";
-let db: PGlite;
+let db: PGlite, before: unknown[];
 
 /** Run as someone: signed out (anon) or signed in as an account. Every statement runs in a transaction rolled back after. */
 async function as(who: string | null, sql: string, params: unknown[] = []) {
@@ -45,10 +46,14 @@ beforeAll(async () => {
     insert into public.profiles (id, name) values ('${A}', 'Ada'), ('${B}', 'Bo');
     insert into public.themes (owner, name, file, bytes) values ('${A}', 'Night', '${A}/${T}.crackedui', 100);
     insert into public.premium values ('${A}', now() + interval '30 days');
-    insert into auth.identities values ('${A}', 'discord', '80351110224678912');
+    insert into auth.identities (user_id, provider, provider_id, identity_data) values ('${A}', 'discord', '80351110224678912', '{"full_name":"ada.draws","email":"ada@example.com","custom_claims":{"global_name":"Ada D"}}');
     insert into public.rewards (account, title) values ('${A}', 'Early tester'), ('${B}', 'Helper');`);
   await db.exec(privacy); // after the people, as on the real server: these two profiles were there before usernames
   await db.exec(follows);
+  await db.exec(`update public.profiles set open = false where id = '${B}'`); // private before there were three levels
+  await db.exec(sees);
+  before = (await db.query("select name, open, listed from public.profiles order by name")).rows;
+  await db.exec(`update public.profiles set open = true where id = '${B}'`);
 }, 60000);
 
 describe("the community tables, with Supabase's rules", () => {
@@ -261,7 +266,8 @@ describe("followers and following", () => {
     await follow(CY, CY, B); // a private profile can follow too
     await fails(follow(B, A, B)); // as someone else
     await fails(follow(null, A, B));
-    await fails(follow(A, A, CY)); // private: no one new can follow
+    await follow(A, A, CY); // a closed profile can be followed too
+    await fails(follow(A, A, "99999999-9999-4999-8999-999999999999"));
     await fails(follow(A, A, A));
     await fails(follow(A, A, B)); // twice
     await fails(as(CY, `insert into public.follows values ('${CY}', '${B}', '2020-01-01')`)); // the date is the server's
@@ -284,7 +290,7 @@ describe("followers and following", () => {
     await fails(as(null, "select follower from public.follows"));
   });
 
-  it("shows everyone who follows a public profile, newest first, without the private people", async () => {
+  it("shows everyone who follows a public profile, newest first, without the hidden people", async () => {
     for (const who of [null, B]) {
       const p = await ask(who, A);
       expect(p.yours).toBe(who === B);
@@ -306,6 +312,30 @@ describe("followers and following", () => {
     expect(await ask(null, CY)).toEqual({ yours: false });
   });
 
+  const set = (who: string, how: string) => `update public.profiles set ${how} where id = '${who}';`;
+  it("names a private person in the lists, and a hidden one only to who's on the other end", async () => {
+    const shown = (await ask(null, A, false, set(CY, "listed = true"))).followers;
+    expect([shown.n, names(shown), shown.list[0]]).toMatchObject([2, ["Cy", "Bo"], { open: false }]);
+    expect(names((await ask(null, A)).followers)).toEqual(["Bo"]);
+    expect(names((await ask(A, A)).followers)).toEqual(["Cy", "Bo"]); // Ada can still take Cy off
+  });
+
+  it("leaves out a list its owner switched off, count and all, for everyone but the owner", async () => {
+    for (const who of [null, B]) {
+      expect(Object.keys(await ask(who, A, false, set(A, "show_followers = false"))).sort()).toEqual(["following", "yours"]);
+      expect(Object.keys(await ask(who, A, false, set(A, "show_followers = false, show_following = false")))).toEqual(["yours"]);
+    }
+    expect((await ask(A, A, false, set(A, "show_followers = false"))).followers.n).toBe(2);
+    expect(await ask(A, A, true, set(A, "show_followers = false"))).not.toHaveProperty("followers"); // looking the way others do
+  });
+
+  it("can't be put together from the other side: a follow shows only when both people show it", async () => {
+    expect((await ask(null, A, false, set(B, "show_following = false"))).followers).toEqual({ n: 0, list: [] });
+    expect((await ask(null, A, false, set(B, "show_following = false"))).following.n).toBe(1);
+    expect((await ask(null, A, false, set(B, "show_followers = false"))).following).toEqual({ n: 0, list: [] });
+    expect((await ask(B, A, false, set(B, "show_following = false"))).followers.n).toBe(1); // Bo still sees that Bo is there
+  });
+
   it("answers for a profile with no one, and for no profile", async () => {
     expect(await ask(CY, CY)).toMatchObject({ followers: { n: 0, list: [] }, following: { n: 1 } });
     expect(await ask(null, "99999999-9999-4999-8999-999999999999")).toBeNull();
@@ -324,6 +354,47 @@ describe("followers and following", () => {
     expect(await as(null, `reset role; delete from public.profiles where id = '${A}'; select count(*)::int as n from public.follows`)).toEqual([{ n: 0 }]);
     expect((await db.query("select conname from pg_constraint where conrelid = 'public.follows'::regclass and contype = 'f' order by 1")).rows).toEqual([{ conname: "follows_followed_fkey" }, { conname: "follows_follower_fkey" }]);
     expect((await db.query("select has_table_privilege('service_role', 'public.follows', 'select') as ok")).rows).toEqual([{ ok: true }]);
+  });
+});
+
+describe("who sees what", () => {
+  const has = async (who: string | null, how: string, sql: string) => {
+    await db.exec("begin");
+    try { await db.exec(`update public.profiles set ${how} where id = '${A}'; set local role ${who ? "authenticated" : "anon"}; select set_config('request.jwt.claim.sub', '${who ?? ""}', true);`); return (await db.query(sql)).rows as Record<string, any>[]; } finally { await db.exec("rollback"); }
+  };
+  const ask = async (who: string | null, how: string, visitor = false) => (await has(who, how, `select public.profile_of('${A}', ${visitor}) as p`))[0].p;
+
+  it("kept public profiles public, and made private ones hidden, so no list names them without their say", () => {
+    expect(before).toEqual([{ name: "Ada", open: true, listed: false }, { name: "Bo", open: false, listed: false }]);
+  });
+
+  it("takes themes switched off away from everyone but their maker, the Marketplace included", async () => {
+    for (const who of [null, B]) {
+      expect(await has(who, "show_themes = false", "select name from public.themes")).toEqual([]);
+      expect(await ask(who, "show_themes = false")).toMatchObject({ open: true, themes: false });
+    }
+    expect(await has(A, "show_themes = false", "select name from public.themes")).toEqual([{ name: "Night" }]);
+    expect((await ask(null, "open = true")).themes).toBe(true);
+  });
+
+  it("gives out the Discord name only when its owner shows it on a public profile, and never the ID or email", async () => {
+    expect(await ask(null, "open = true")).not.toHaveProperty("discord_name");
+    const p = await ask(null, "show_discord = true");
+    expect(p.discord_name).toBe("@ada.draws");
+    expect(JSON.stringify(p)).not.toMatch(/80351110224678912|example\.com/);
+    for (const listed of [true, false]) expect(await ask(null, `open = false, listed = ${listed}, show_discord = true`)).not.toHaveProperty("discord_name");
+  });
+
+  it("doesn't tell others whether a closed profile is private or hidden", async () => {
+    expect(await ask(B, "open = false, listed = true")).toEqual(await ask(B, "open = false, listed = false"));
+    expect(await has(B, "open = false, listed = true", `select * from public.profiles where id = '${A}'`)).toEqual([]);
+  });
+
+  it("is switched only by its owner", async () => {
+    const all = "listed = true, show_themes = false, show_followers = false, show_following = false, show_discord = true";
+    expect(await as(A, `update public.profiles set ${all} where id = '${A}' returning name`)).toEqual([{ name: "Ada" }]);
+    expect(await as(B, `update public.profiles set ${all} where id = '${A}' returning name`)).toEqual([]);
+    await fails(as(null, `update public.profiles set ${all}`));
   });
 });
 

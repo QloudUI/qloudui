@@ -249,20 +249,22 @@ describe("Marketplace and Profile", () => {
 });
 
 describe("usernames and who can see you, on a server that has them", () => {
-  const row = { id: ME, name: "Sam", username: "sam", created_at: "2026-12-10T09:20:00Z", bio: "Ink.", avatar: null, cover: null, links: {}, open: false, show_badges: false };
+  const row = { id: ME, name: "Sam", username: "sam", created_at: "2026-12-10T09:20:00Z", bio: "Ink.", avatar: null, cover: null, links: {}, open: false, listed: false, show_themes: true, show_followers: true, show_following: true, show_discord: false, show_badges: false };
   const them = "22222222-2222-4222-8222-222222222222";
   const card = (more: object = {}) => ({ name: "Ada", username: "ada", bio: "Fog.", avatar: null, joined: "2026-12-01T12:00:00Z", open: false, ...more });
   /** Signed in there. `sent` gets what's saved; `no` answers a change the server refuses. */
-  const signedIn = async (sent: unknown[] = [], no?: (body: Record<string, unknown>) => Response | undefined) => {
+  const signedIn = async (sent: unknown[] = [], no?: (body: Record<string, unknown>) => Response | undefined, kept: object = row) => {
     rpc = { profile_of: () => ({ ...row, joined: "2026-12-10T09:00:00Z", number: 3 }), free_username: (a) => (a.want === "ada" ? "ada2" : a.want), ...rpc };
     vi.stubGlobal("fetch", srv(async (u, i) => {
       if (i?.method === "PATCH") { const b = JSON.parse(String(i.body)); const r = no?.(b); if (r) return r; sent.push(b); return json([{ id: ME }]); }
-      return json(String(u).includes("/rest/v1/profiles") ? [row] : []);
+      return json(String(u).includes("/rest/v1/profiles") ? [kept] : []);
     }));
     await session();
     await at("/profile", "Profile");
     await screen.findByText("@sam");
   };
+  /** Opens Edit profile on Privacy, from the level shown on the card. */
+  const privacy = async (now: string) => { fireEvent.click(screen.getByRole("button", { name: `${now} profile. Change who can see you` })); await screen.findByRole("radio", { name: now }); };
 
   it("makes the profile itself at the first sign-in, so there's no form to fill in first", async () => {
     rpc = { start_profile: () => [{ ...row, name: "sam", bio: "" }], profile_of: () => ({ ...row, name: "sam", bio: "", joined: "2026-12-10T09:00:00Z" }) };
@@ -270,15 +272,17 @@ describe("usernames and who can see you, on a server that has them", () => {
     await session();
     await at("/profile", "Profile");
     expect(await screen.findByRole("heading", { level: 2, name: "sam" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^Private profile/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Hidden profile/ })).toBeTruthy();
     expect(screen.getByText(/Pick a username you like/)).toBeTruthy();
   });
 
   it("goes public, shows badges, and goes back to how it was when the server says no", async () => {
     const sent: unknown[] = []; let down = false;
     await signedIn(sent, () => (down ? json({ message: "no" }, 500) : undefined));
+    await privacy("Hidden");
+    expect(screen.queryByRole("switch", { name: "Show my themes" })).toBeNull(); // nothing to switch while only the card shows
     fireEvent.click(screen.getByRole("radio", { name: "Public" }));
-    expect(await screen.findByText("Your profile is public. Your showcase is open to everyone.")).toBeTruthy();
+    expect(await screen.findByText("Your profile is public.")).toBeTruthy();
     fireEvent.click(screen.getByRole("switch", { name: "Show my badges" }));
     expect(await screen.findByText("People can see your badges now.")).toBeTruthy();
     expect(sent).toEqual([{ open: true }, { show_badges: true }]);
@@ -286,6 +290,44 @@ describe("usernames and who can see you, on a server that has them", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Private" }));
     expect(await screen.findByText("That couldn't be saved, so nothing changed. Try again.")).toBeTruthy();
     expect((screen.getByRole("radio", { name: "Public" }) as HTMLInputElement).checked).toBe(true);
+  });
+
+  it("goes private or hidden, and switches off one part at a time", async () => {
+    const sent: unknown[] = [];
+    await signedIn(sent);
+    await privacy("Hidden");
+    for (const to of ["Private", "Hidden", "Public"]) { fireEvent.click(screen.getByRole("radio", { name: to })); await screen.findByText(new RegExp(`^Your profile is ${to.toLowerCase()}\\.`)); }
+    fireEvent.click(screen.getByRole("switch", { name: "Show my themes" }));
+    expect(await screen.findByText("Only you see your themes now. They're off the Marketplace too.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("switch", { name: "Show who follows me" }));
+    expect(await screen.findByText("Only you see who follows you now.")).toBeTruthy();
+    expect(sent).toEqual([{ open: false, listed: true }, { open: false, listed: false }, { open: true }, { show_themes: false }, { show_followers: false }]);
+    expect(screen.queryByRole("switch", { name: "Show my Discord name" })).toBeNull(); // no Discord linked, nothing to show
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.getByText("The themes you publish. You don't show them, so only you see them.")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit profile" }));
+  });
+
+  it("keeps what you typed while you look at Privacy, and says so instead of closing", async () => {
+    await signedIn();
+    fireEvent.click(screen.getByRole("button", { name: "Edit profile" }));
+    fireEvent.change(await screen.findByRole("textbox", { name: /^Bio/ }), { target: { value: "Rain and ink." } });
+    fireEvent.click(screen.getByRole("radio", { name: "Privacy" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Done" }));
+    expect(screen.getByText("You changed something here that isn't saved yet.")).toBeTruthy();
+    expect((screen.getByRole("textbox", { name: /^Bio/ }) as HTMLTextAreaElement).value).toBe("Rain and ink.");
+  });
+
+  it("offers only public, private and badges on a server that doesn't have the rest yet", async () => {
+    const { listed: _l, show_themes: _t, show_followers: _f, show_following: _g, show_discord: _d, ...old } = row, sent: unknown[] = [];
+    await signedIn(sent, undefined, old);
+    await privacy("Private");
+    expect(screen.queryByRole("radio", { name: "Hidden" })).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Public" }));
+    await screen.findByText("Your profile is public.");
+    expect(screen.getAllByRole("switch", { name: /^Show/ }).map((s) => s.getAttribute("aria-label"))).toEqual(["Show my badges"]);
+    fireEvent.click(screen.getByRole("radio", { name: "Private" }));
+    await vi.waitFor(() => expect(sent).toEqual([{ open: true }, { open: false }]));
   });
 
   it("keeps a switch you flipped while the form was saving, and shows a photo that arrives late", async () => {
@@ -335,6 +377,19 @@ describe("usernames and who can see you, on a server that has them", () => {
     expect(document.querySelector(".profile-facts")!.textContent).toMatch(/^Joined.*2026$/); // no theme count, no profile number
   });
 
+  it("leaves out what someone public doesn't show, and says so about their themes", async () => {
+    rpc = { profile_of: () => card({ open: true, themes: false, discord_name: "@ada.draws" }), follows_of: () => ({ yours: false, following: { n: 0, list: [] } }) };
+    vi.stubGlobal("fetch", srv(async () => json([])));
+    await ready(null);
+    await at(`/profile?id=${them}`, "Profile");
+    expect(await screen.findByText("Ada doesn't show their themes.")).toBeTruthy();
+    expect(screen.queryByText("Nothing published yet")).toBeNull();
+    expect(document.querySelector(".profile-facts")!.textContent).not.toContain("Themes");
+    expect(screen.getByText("@ada.draws")).toBeTruthy();
+    const people = screen.getByRole("heading", { name: "People" }).closest("section")!;
+    expect(people.textContent).toContain("Following 0"); expect(people.textContent).not.toContain("Followers");
+  });
+
   it("shows badges with a private profile when their owner wants that, up to what the server handed out", async () => {
     rpc = { profile_of: () => card({ show_badges: true, badges: { early: false, first: "2026-12-05T12:00:00Z", fifth: null, premium: false, discord: "2026-12-06T10:00:00Z", rewards: [{ id: "r", title: "Contest winner", about: "", given_at: "2026-12-07T10:00:00Z" }] } }) };
     vi.stubGlobal("fetch", srv(async () => json([])));
@@ -376,15 +431,15 @@ describe("usernames and who can see you, on a server that has them", () => {
     it("goes back to how it was when the server says no, and says why", async () => {
       await on(`/profile?id=${them}`, { yours: false, followers: side(bo), following: side() }, { no: () => json({ code: "42501", message: "new row violates row-level security policy" }, 403) });
       fireEvent.click(await screen.findByRole("button", { name: "Follow Ada" }));
-      expect((await screen.findAllByText("They can't be followed any more. The profile is private or gone."))[0].className).not.toContain("sr-only");
+      expect((await screen.findAllByText("They can't be followed any more. The profile may be gone."))[0].className).not.toContain("sr-only");
       expect(screen.getByRole("button", { name: "Follow Ada" })).toBeTruthy();
       expect(faces()).toEqual(["Bo"]);
     });
 
-    it("tells you who can see it while your own profile is private", async () => {
+    it("tells you who can see it while your own profile is hidden", async () => {
       await on(`/profile?id=${them}`, { yours: false, followers: side(), following: side() }, { me: { open: false } });
       fireEvent.click(await screen.findByRole("button", { name: "Follow Ada" }));
-      expect((await screen.findAllByText("You follow Ada. Your profile is private, so only they can see that you follow them."))[0].className).not.toContain("sr-only");
+      expect((await screen.findAllByText("You follow Ada. Only they can see that you do."))[0].className).not.toContain("sr-only");
     });
 
     it("signed out, following leads through signing in and back to them", async () => {
@@ -395,17 +450,23 @@ describe("usernames and who can see you, on a server that has them", () => {
       expect(await screen.findByRole("button", { name: "Follow Ada" })).toBeTruthy();
     });
 
-    it("a private profile shows no one's names, and can be left but not joined", async () => {
-      const ask = vi.fn(() => false); vi.stubGlobal("confirm", ask);
-      await on(`/profile?id=${them}`, { yours: true }, { more: {} });
-      const stop = await screen.findByRole("button", { name: "Following Ada. Press to stop" });
+    it("a closed profile shows no one's names, and can be followed and left like any other", async () => {
+      const sent: string[] = [];
+      await on(`/profile?id=${them}`, { yours: false }, { more: {}, sent });
+      const press = await screen.findByRole("button", { name: "Follow Ada" });
       expect(screen.queryByRole("heading", { name: "People" })).toBeNull();
-      fireEvent.click(stop);
-      expect(ask).toHaveBeenCalledOnce(); // there's no way back while it's private
-      expect(stop.isConnected).toBe(true);
-      ask.mockReturnValue(true); stop.focus(); fireEvent.click(stop);
-      await vi.waitFor(() => expect(screen.queryByRole("button", { name: /Ada/ })).toBeNull());
-      expect(document.activeElement).toBe(screen.getByRole("button", { name: "QR code" }));
+      press.focus(); fireEvent.click(press);
+      fireEvent.click(await screen.findByRole("button", { name: "Following Ada. Press to stop" }));
+      expect(await screen.findByRole("button", { name: "Follow Ada" })).toBe(document.activeElement); // the same button, so the keyboard stays
+      await vi.waitFor(() => expect(sent.map((x) => x.split(" ")[0])).toEqual(["POST", "DELETE"]));
+    });
+
+    it("says on your own which list only you see", async () => {
+      await on("/profile", { yours: false, followers: side(bo), following: side(cy) }, { me: { show_following: false } });
+      await screen.findByRole("heading", { name: "People" });
+      expect(sky().textContent).not.toContain("Only you see this");
+      fireEvent.click(within(sky().querySelector(".people-head")!).getByRole("radio", { name: "Following 1" }));
+      expect(sky().textContent).toContain("Only you see this");
     });
 
     it("your own: follow back, undo it, and take someone off", async () => {
@@ -499,6 +560,12 @@ describe("usernames and who can see you, on a server that has them", () => {
     fireEvent.click(screen.getByRole("link", { name: "Back to your profile" }));
     expect(await screen.findByRole("button", { name: "Edit profile" })).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 })); // not lost with the link
+  });
+
+  it("says before publishing that the theme stays out of sight while you don't show your themes", async () => {
+    await (await import("./community")).useCommunity.setState({ ready: true, me: { id: ME, email: "sam@example.com", joined: "2026-12-10T09:00:00Z", discord: null, premium: false, name: "Sam", username: "sam", open: true, listed: false, showThemes: false } });
+    await at("/market", "Marketplace");
+    expect(screen.getByText(/You don't show your themes, so only you will see this theme/)).toBeTruthy();
   });
 
   it("says before publishing that a private person's theme stays out of sight", async () => {

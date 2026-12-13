@@ -70,7 +70,7 @@ describe("Download my data", () => {
     expect(log).toContain("columns follows: profile:profiles!follows_follower_fkey(name, username)"); // who follows you, not when they did: the app never says that either
     expect([body.followers, body.following]).toEqual([[{ created_at: "2026-12-12", profile: { name: "Bo", username: "bo" } }], [{ created_at: "2026-12-12", profile: { name: "Bo", username: "bo" } }]]);
     expect(body.profile).toEqual({ name: "Sam", created_at: "2026-12-10" });
-    expect(log).toContain("columns profiles: name, username, open, show_badges, created_at, bio, avatar, cover, links"); // everything a person put on their profile
+    expect(log).toContain("columns profiles: name, username, open, listed, show_themes, show_followers, show_following, show_discord, show_badges, created_at, bio, avatar, cover, links"); // everything a person put on their profile
     expect(body.files).toEqual([`${ME}/a.crackedui`, `${ME}/a.jpg`]);
     expect(log.filter((l) => l.startsWith("read"))).toEqual([`read profiles where id=${ME}`, `read themes where owner=${ME}`, `read premium where id=${ME}`, `read rewards where account=${ME}`, `read follows where followed=${ME}`, `read follows where follower=${ME}`]);
     expect(log.some((l) => l.startsWith("remove") || l.startsWith("delete"))).toBe(false); // looking changes nothing

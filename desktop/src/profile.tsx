@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { Camera, Crown, Globe, ImagePlus, Lock, Palette, PenLine, QrCode as QrIcon, Trash2, UserRound, X } from "lucide-react";
+import { Camera, Crown, EyeOff, Globe, ImagePlus, Lock, Palette, PenLine, QrCode as QrIcon, Trash2, UserRound, X } from "lucide-react";
 import { byId } from "./modules";
 import { Empty, Header } from "./pages";
 import { Preview, Segmented, Switch } from "./preview";
@@ -12,16 +12,16 @@ import { Cloud } from "./cloud";
 import { linksOf, readLink, SITES, type Links, type SiteId } from "./profile-links";
 import { Flip, profileUrl, QrBack } from "./share";
 import {
-  backFromDiscord, BIO_MAX, cancelDiscord, checkCode, connected, deleteAccount, downloadMyData, fileUrl, googleReady, linkDiscord, listThemes, myRewards, nearestUsername, profileOf, saveProfile, sendCode,
-  setName, setPicture, setPrivacy, signInWithGoogle, signOut, unlinkDiscord, useCommunity, USERNAME, type Listed, type Me, type Profile, type Reward,
+  backFromDiscord, BIO_MAX, cancelDiscord, checkCode, connected, deleteAccount, downloadMyData, fileUrl, googleReady, levelOf, linkDiscord, listThemes, myRewards, nearestUsername, profileOf, saveProfile, sendCode,
+  setName, setPicture, setPrivacy, signInWithGoogle, signOut, unlinkDiscord, useCommunity, USERNAME, type Listed, type Me, type Part, type Profile, type Reward,
 } from "./community";
 import { NotConnected, ThemeGrid } from "./market";
-import { Face, FollowButton, FollowSaid, PeopleSky, usePeople } from "./people";
+import { Face, FollowButton, FollowSaid, PeopleSky, Puff, Small, usePeople } from "./people";
 
 /*
  * A Profile is a patch of sky: tinted with the accent of the theme you're making (or your own cover), with that theme's desktop
  * floating in it. It turns over to a QR code (share.tsx). Under it, the people around you (people.tsx), your badges (badge-path.tsx), your showcase,
- * who can see you, and your Discord.
+ * and your Discord. Who can see you, and what, is in Edit profile (Privacy).
  * A private profile keeps the sky's clouds in front of the showcase: the server only hands others the photo, names, bio and join date.
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -187,7 +187,7 @@ const siteOf = (id: SiteId) => (id === "website" ? { name: "Website", at: "https
 const ALL: SiteId[] = ["website", ...SITES.map((s) => s.id)];
 
 /** Name, bio and links, in one form. Links open one at a time, so eleven empty boxes never greet you. */
-function Editor({ me, look, say, onDone }: { me: Me; look: Look; say: (t: string) => void; onDone: (saved: boolean) => void }) {
+function Editor({ me, look, say, onDone, onType }: { me: Me; look: Look; say: (t: string) => void; onDone: (saved: boolean) => void; onType: () => void }) {
   const [name, setNameText] = useState(me.name ?? ""), [bio, setBio] = useState(look.bio), [links, setLinks] = useState<Links>(look.links), [busy, setBusy] = useState(false);
   const [bad, setBad] = useState<SiteId | null>(null), [fresh, setFresh] = useState<SiteId | null>(null); // fresh: the box or button that just appeared, so the keyboard follows it
   const [was] = useState(look); // what the server had when this opened: only what you changed is sent back
@@ -215,8 +215,7 @@ function Editor({ me, look, say, onDone }: { me: Me; look: Look; say: (t: string
     if (r === "Saved.") onDone(true);
   };
   return (
-    <form onSubmit={save} className="max-w-xl space-y-4">
-      <h2 id="who-h" className="sr-only">{me.name}</h2>
+    <form onSubmit={save} onChange={onType} className="max-w-xl space-y-4">
       <label className="block text-[12px] text-ink-2">Your name on the Marketplace
         <input type="text" value={name} autoFocus onChange={(e) => setNameText(e.target.value)} maxLength={40} className={`${field} mt-1 block w-full`} />
       </label>
@@ -265,7 +264,7 @@ function Editor({ me, look, say, onDone }: { me: Me; look: Look; say: (t: string
           </div>
         )}
       </fieldset>
-      <p className="text-[12px] text-ink-3">{me.open === false ? "Your profile is private: people see your photo, name, username and bio, but not your cover or links." : "Anyone can see all of this."} A photo or cover is saved as soon as you pick it.</p>
+      <p className="text-[12px] text-ink-3">{me.open === false ? `Your profile is ${levelOf(me)}: people see your photo, name, username and bio, but not your cover or links.` : "Anyone can see all of this."} A photo or cover is saved as soon as you pick it.</p>
       <div className="flex flex-wrap gap-2">
         <button className="btn btn-primary" disabled={busy || !name.trim()}>{busy ? "Saving…" : "Save"}</button>
         <button type="button" className="btn btn-secondary" onClick={() => { say(""); onDone(false); }}>Cancel</button>
@@ -276,60 +275,89 @@ function Editor({ me, look, say, onDone }: { me: Me; look: Look; say: (t: string
 
 /** Your own card: what others see, plus Edit profile. */
 function MyHero({ me, profile, reload, badges: chips, facts }: { me: Me; profile: Profile | null | undefined | "error"; reload: () => Promise<boolean>; badges: ReactNode; facts: (Fact | false)[] }) {
-  const draft = useDraft((s) => s.draft), [editing, setEditing] = useState(false), [busy, setBusy] = useState(false), [said, say] = useSay();
+  const draft = useDraft((s) => s.draft), [editing, setEditing] = useState<"about" | "privacy" | null>(null), typed = useRef(false), [busy, setBusy] = useState(false), [said, say] = useSay();
   const known = profile !== undefined && profile !== "error", look: Look = (known && profile) || NO_LOOK;
   const pen = useRef<HTMLButtonElement>(null), opened = useRef(false);
   // the form leaves when you're done: put the keyboard back on the button that opened it
   useEffect(() => { if (editing) opened.current = true; else if (opened.current) pen.current?.focus(); }, [editing]);
   // read again first: it may have changed on another computer, and the form would put the old version back
-  const edit = async () => { setBusy(true); say(""); const ok = await reload(); setBusy(false); if (ok) setEditing(true); else say("Your profile couldn't be loaded. Check your connection and try again."); };
+  const edit = async (tab: "about" | "privacy") => { if (busy) return; typed.current = false; setBusy(true); say(""); const ok = await reload(); setBusy(false); if (ok) setEditing(tab); else say("Your profile couldn't be loaded. Check your connection and try again."); };
   const picture = (kind: "avatar" | "cover") => async (f: File | null) => { setBusy(true); say(f ? "Uploading…" : ""); say(await setPicture(kind, f)); setBusy(false); void reload(); };
+  const at = LEVELS.find((l) => l.v === levelOf(me))!;
   const bare = known && !!profile && !look.bio && !linksOf(look.links).length;
   return (
     <Hero id={me.name ? me.id : null} name={me.name ?? me.email} sky={skyOf(draft.designTokens.color.accent)} facts={facts} look={look}
       desk={{ screen: <div inert><Preview t={draft} /></div>, caption: `On your desk: ${draft.metadata.name}` }} chips={chips}
-      actions={me.name && <button ref={pen} type="button" className="btn btn-secondary btn-sm" aria-disabled={busy || undefined} onClick={() => { if (!busy) void edit(); }}><PenLine size={14} aria-hidden /> Edit profile</button>}
+      actions={me.name && <button ref={pen} type="button" className="btn btn-secondary btn-sm" aria-disabled={busy || undefined} onClick={() => void edit("about")}><PenLine size={14} aria-hidden /> Edit profile</button>}
       edit={editing ? { cover: <PictureTools kind="cover" has={!!look.cover} busy={busy} run={picture("cover")} />, photo: <PictureTools kind="avatar" has={!!look.avatar} busy={busy} run={picture("avatar")} /> } : undefined}>
       {!me.name ? <FirstName onSaved={() => void reload()} />
-        : editing ? <Editor me={me} look={look} say={say} onDone={(saved) => { setEditing(false); if (saved) void reload(); }} />
+        : editing ? <>
+          <h2 id="who-h" className="sr-only">{me.name}</h2>
+          {me.username && <div className="mb-4 flex"><Segmented name="Edit" value={editing} onChange={setEditing} options={[{ v: "about", label: "About you", icon: UserRound }, { v: "privacy", label: "Privacy", icon: at.icon }]} /></div>}
+          {/* kept while you look at the other tab, so nothing you typed is lost */}
+          <div hidden={editing !== "about"}><Editor me={me} look={look} say={say} onType={() => { typed.current = true; }} onDone={(saved) => { setEditing(null); if (saved) void reload(); }} /></div>
+          {editing === "privacy" && <Privacy me={me} onDone={() => { if (typed.current) { setEditing("about"); say("You changed something here that isn't saved yet."); } else { say(""); setEditing(null); } }} />}
+        </>
         : <><h2 id="who-h" className="profile-name">{me.name}</h2>
-          {me.username && <p className="profile-user">@{me.username} <button type="button" className="profile-chip profile-link" aria-label={`${me.open ? "Public" : "Private"} profile. Change who can see you`} onClick={toWhoSees}>{me.open ? <Globe size={13} aria-hidden /> : <Lock size={13} aria-hidden />} {me.open ? "Public" : "Private"}</button></p>}</>}
+          {me.username && <p className="profile-user">@{me.username} <button type="button" className="profile-chip profile-link" aria-label={`${at.label} profile. Change who can see you`} onClick={() => void edit("privacy")}><at.icon size={13} aria-hidden /> {at.label}</button></p>}</>}
       <Said s={said} />
       {bare && !editing && <p className="mt-2 max-w-[60ch] text-[13px] text-ink-2">{me.username ? "Pick a username you like, and add a bio and your links, in Edit profile." : "Add a photo, a bio and your links, so people know whose desk this is."}</p>}
     </Hero>
   );
 }
 
-const toWhoSees = () => { const h = document.getElementById("sees-h"); h?.scrollIntoView?.({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); h?.focus({ preventScroll: true }); };
+/** A closed profile's showcase: a row of tiles with the QloudUI cloud in front of it. */
+const Gate = () => <div aria-hidden className="gate"><span className="gate-tile" /><span className="gate-tile" /><span className="gate-tile" /><Cloud className="gate-cloud" /></div>;
 
-/** The showcase as a row of tiles, with the QloudUI cloud in front of it while it's private. It drifts off when the sky clears. */
-const Gate = ({ open, big }: { open: boolean; big?: boolean }) => (
-  <div aria-hidden className="gate" data-open={open || undefined} data-big={big || undefined}>
-    <span className="gate-tile" /><span className="gate-tile" /><span className="gate-tile" />
-    <Cloud className="gate-cloud" />
-  </div>
-);
+const LEVELS = [
+  { v: "public", label: "Public", icon: Globe, says: "Everyone sees your profile. You pick the parts below." },
+  { v: "private", label: "Private", icon: Lock, says: "Everyone sees only your card: photo, names, bio and the day you joined." },
+  { v: "hidden", label: "Hidden", icon: EyeOff, says: "Only people with your link or QR code get your card. No list names you." },
+] as const;
 
-/** Public or private, and whether your badges show. Saved as soon as you pick. */
-function WhoSees({ me }: { me: Me }) {
-  const [said, say] = useSay(), [busy, setBusy] = useState(false), open = !!me.open;
-  const set = async (c: Parameters<typeof setPrivacy>[0]) => { if (busy) return; setBusy(true); say(await setPrivacy(c)); setBusy(false); };
+/** Who can see you, and what. Saved as soon as you pick, and kept by the server's own rules, not just left out of the page. */
+function Privacy({ me, onDone }: { me: Me; onDone: () => void }) {
+  const [said, say] = useSay(), busy = useRef(false), level = levelOf(me), all = me.listed !== undefined; // a server from before this knows public, private and badges
+  const set = async (to: Parameters<typeof setPrivacy>[0]) => { if (busy.current) return; busy.current = true; say(await setPrivacy(to)); busy.current = false; };
+  const part = (k: Part, label: string, on: boolean | undefined, hint: string) => (
+    <li key={k} className="flex items-start justify-between gap-4 py-3">
+      <div><p className="text-[13px] font-medium text-ink">{label}</p><p id={`${k}-d`} className="mt-0.5 text-[12px] text-ink-2">{hint}</p></div>
+      <Switch label={label} describedBy={`${k}-d`} checked={!!on} onChange={(v) => void set({ part: k, on: v })} />
+    </li>
+  );
   return (
-    <section aria-labelledby="sees-h" className={box}>
-      <h2 id="sees-h" tabIndex={-1} className="text-[15px] font-semibold text-ink outline-none">Who can see you</h2>
-      <Gate open={open} />
-      <div className="flex"><Segmented name="Who can see your profile" value={open ? "public" : "private"} onChange={(v) => void set({ open: v === "public" })} options={[{ v: "public", label: "Public", icon: Globe }, { v: "private", label: "Private", icon: Lock }]} /></div>
-      <p className="mt-3 text-[13px] text-ink-2">{open ? "Everyone can see your whole profile: your cover, links and showcase, and the public people you follow or who follow you." : `People only see your photo, name, username, bio${me.showBadges ? ", badges" : ""} and the day you joined. No one new can follow you, and your themes stay off the Marketplace, until you go public. The people you follow still see that you follow them.`}</p>
-      <div className="mt-4 flex items-start justify-between gap-4 border-t border-line pt-4">
-        <div>
-          <p className="text-[13px] font-medium text-ink">Show my badges</p>
-          <p id="badges-d" className="mt-0.5 text-[12px] text-ink-3">Also while you're private. If you have Premium or linked Discord, people can tell from the badge.</p>
+    <div className="max-w-xl">
+      <fieldset className="reach min-w-0">
+        <legend className="text-[12px] text-ink-2">Who can see you</legend>
+        <div className="reach-row">
+          {LEVELS.filter((l) => all || l.v !== "hidden").map(({ v, label, icon: Icon, says }) => (
+            <label key={v} className="reach-card">
+              <input type="radio" name="reach" className="sr-only" aria-label={label} aria-describedby={`reach-${v}`} autoFocus={level === v} checked={level === v} onChange={() => void set(v)} />
+              <span aria-hidden className="reach-sky" data-level={v}><span className="peek"><span className="peek-box"><span className="peek-face"><Small p={{ id: me.id, name: me.name ?? "", avatar: me.avatar ?? null }} /></span><Puff /></span></span></span>
+              <span><b><Icon size={14} aria-hidden /> {label}</b><span id={`reach-${v}`}>{says}</span></span>
+            </label>
+          ))}
         </div>
-        <Switch label="Show my badges" describedBy="badges-d" checked={!!me.showBadges} onChange={(v) => void set({ showBadges: v })} />
+      </fieldset>
+      {all && <p className="mt-3 text-[12px] text-ink-2">People can follow you in all three, and you can take anyone off. Following you shows them nothing more.{level === "hidden" && " The people you follow still see that you do."}</p>}
+      <h3 className="mt-5 text-[13px] font-semibold text-ink">What people see</h3>
+      {level !== "public" && <p className="mt-1 text-[12px] text-ink-2">Your cover, links, themes, followers and following are yours alone while you're {level}.</p>}
+      <ul className="divide-y divide-line">
+        {all && level === "public" && <>
+          {part("showThemes", "Show my themes", me.showThemes, "Switched off, they leave the Marketplace too.")}
+          {part("showFollowers", "Show who follows me", me.showFollowers, "Switched off, the number goes too, and your followers' profiles don't list you.")}
+          {part("showFollowing", "Show who I follow", me.showFollowing, "Switched off, the number goes too. Only the people you follow see that you do.")}
+          {me.discord ? part("showDiscord", "Show my Discord name", me.showDiscord, `People see ${me.discord.handle ? `@${me.discord.handle}` : me.discord.name}, never your Discord ID or email.`)
+            : <li className="py-3"><p className="text-[13px] font-medium text-ink">Show my Discord name</p><p className="mt-0.5 text-[12px] text-ink-2">Link Discord on this page first. Until then there's nothing to show.</p></li>}
+        </>}
+        {part("showBadges", "Show my badges", me.showBadges, `${level === "public" ? "" : `Also while you're ${level}. `}If you have Premium or linked Discord, people can tell from the badge.`)}
+      </ul>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <button type="button" className="btn btn-primary" onClick={onDone}>Done</button>
+        <Link to={`/profile?id=${me.id}&as=visitor`} className="btn btn-secondary">See what others see</Link>
       </div>
       <Said s={said} />
-      <Link to={`/profile?id=${me.id}&as=visitor`} className="btn btn-secondary btn-sm mt-4">See what others see</Link>
-    </section>
+    </div>
   );
 }
 
@@ -372,7 +400,7 @@ function DiscordCard({ rewards }: { rewards: Reward[] | string | null }) {
         <>
           <p className="mt-3 text-[13px] text-ink-2">Link your Discord, and the roles and prizes you get on the QloudUI Discord show up here with your badges.</p>
           <button type="button" className="btn btn-discord mt-4" onClick={link}><DiscordMark size={16} /> Link Discord</button>
-          <p className="mt-3 text-[12px] text-ink-3">Your Discord name, ID and email are kept with your account. Other people don't see them.</p>
+          <p className="mt-3 text-[12px] text-ink-3">Your Discord name, ID and email are kept with your account. Other people see the name only if you show it, in Edit profile, and never the ID or email.</p>
         </>
       )}
       <Said s={said} />
@@ -428,17 +456,16 @@ function Mine() {
         {me.premium && <Chip tone="gold"><Crown size={13} aria-hidden /> Qloudy Premium</Chip>}
         {me.discord && <Chip tone="discord"><DiscordMark size={13} /> {me.discord.handle ? `@${me.discord.handle}` : me.discord.name}</Chip>}
       </>} />
-      {known && <PeopleSky state={people} name={me.name ?? ""} onPrivacy={toWhoSees} />}
+      {known && <PeopleSky state={people} name={me.name ?? ""} />}
       {lost ? <p role="alert" className="text-[13px] text-ink">Your badges couldn't be loaded. Check your connection. <button type="button" className="text-accent underline" onClick={() => { void getProfile(); load(); }}>Try again</button></p>
         : known && <Badges list={badges} own engraved={me.username ? `@${me.username}` : me.name ?? ""} />}
       <div className="grid gap-8 @4xl:grid-cols-[minmax(0,1fr)_320px]">
         <section aria-labelledby="mine-h" className="min-w-0">
           <h2 id="mine-h" className="text-[15px] font-semibold text-ink">Your showcase</h2>
-          <p className="mb-4 mt-1 text-[13px] text-ink-2">{me.open === false ? "The themes you publish. Only you see them while your profile is private." : "The themes you publish, open to everyone."}</p>
+          <p className="mb-4 mt-1 text-[13px] text-ink-2">{me.open === false ? `The themes you publish. Only you see them while your profile is ${levelOf(me)}.` : me.showThemes === false ? "The themes you publish. You don't show them, so only you see them." : "The themes you publish, open to everyone."}</p>
           <ThemeGrid lead list={list} onChange={load} empty={<Empty icon={Palette} title="Nothing published yet" action={<Link to="/market" className="btn btn-secondary btn-sm">Go to the Marketplace</Link>}>Themes you publish show up here and on the Marketplace, and earn you First drop.</Empty>} />
         </section>
         <div className="space-y-8">
-          {me.username && <WhoSees me={me} />}
           <DiscordCard rewards={rewards} />
           <Account />
         </div>
@@ -452,38 +479,37 @@ function Someone({ id, mine }: { id: string; mine?: boolean }) {
   const [p, setP] = useState<Profile | null | undefined | "error">(undefined), [list, load] = useThemesOf(id), sky = usePeople(id, mine), me = useCommunity((s) => s.me), ready = useCommunity((s) => s.ready);
   const get = useCallback(() => { setP(undefined); profileOf(id, mine).then(setP, () => setP("error")); }, [id, mine]);
   useEffect(get, [get]);
-  // a private profile you stop following has no button to come back to: put the keyboard on the one beside it
-  const yours = !!sky.people && typeof sky.people === "object" && sky.people.yours, was = useRef(yours);
-  useEffect(() => { if (was.current && !yours && document.activeElement === document.body) document.querySelector<HTMLElement>("[data-turn=front]")?.focus(); was.current = yours; }, [yours]);
   if (p === undefined || sky.people === undefined) return <p className="text-[13px] text-ink-2">Loading…</p>;
   if (p === "error") return <p role="alert" className="text-[13px] text-ink">This profile couldn't be loaded. Check your connection. <button type="button" className="text-accent underline" onClick={get}>Try again</button></p>;
   if (p === null) return <Empty icon={UserRound} title="No one has this profile">It may have been removed. <Link to="/market" className="text-accent underline">Back to the Marketplace</Link></Empty>;
-  const themes = p.open && Array.isArray(list) ? list : [], newest = themes.find((t) => t.picture), b = p.badges; // the server gives you your own themes even while you're private
+  const yours = !!sky.people && typeof sky.people === "object" && sky.people.yours, shows = p.open && p.themes;
+  const themes = shows && Array.isArray(list) ? list : [], newest = themes.find((t) => t.picture), b = p.badges; // the server gives you your own themes even while you're private
   const badges = b ? badgesOf({ joined: p.joined, profile: { ...p, number: b.early ? EARLY : null }, themes: (b.fifth ? [b.first, b.first, b.first, b.first, b.fifth] : [b.first]).flatMap((d) => (d ? [{ published_at: d }] : [])) /* the two days badges need; the rest stays with the server */, discord: b.discord ? { since: b.discord } : null, premium: b.premium, rewards: b.rewards }, false)
     : p.username ? [] : badgesOf({ joined: null, profile: p, themes }, false); // a server from before the badge switch
-  const follow = !mine && sky.people && typeof sky.people === "object" && (p.open || yours) && (me ? <FollowButton name={p.name} on={yours} press={() => void sky.follow({ id, name: p.name, username: p.username ?? "", avatar: p.avatar && fileUrl(p.avatar), open: p.open, yours }, !yours)} />
+  const follow = !mine && sky.people && typeof sky.people === "object" && (me ? <FollowButton name={p.name} on={yours} press={() => void sky.follow({ id, name: p.name, username: p.username ?? "", avatar: p.avatar && fileUrl(p.avatar), open: p.open, yours }, !yours)} />
     : ready && <Link to={`/profile?next=${id}`} className="btn btn-primary btn-sm">Sign in to follow</Link>);
   return (
     <div className="@container space-y-8">
       {mine && <p className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-surface px-4 py-3 text-[13px] text-ink">This is what other people see. <Link to="/profile" className="btn btn-secondary btn-sm ml-auto">Back to your profile</Link></p>}
-      <Hero id={id} look={p} name={p.name} sky={BRAND} actions={follow} facts={[["Joined", day(p.joined ?? p.since, LONG)], !!p.number && ["Profile number", p.number], p.open && Array.isArray(list) && ["Themes", list.length], badges.length > 0 && ["Badges", badges.length]]}
+      <Hero id={id} look={p} name={p.name} sky={BRAND} actions={follow} chips={p.discordName && <Chip tone="discord"><DiscordMark size={13} /> <span className="sr-only">Discord: </span>{p.discordName}</Chip>} facts={[["Joined", day(p.joined ?? p.since, LONG)], !!p.number && ["Profile number", p.number], shows && Array.isArray(list) && ["Themes", list.length], badges.length > 0 && ["Badges", badges.length]]}
         desk={newest?.picture ? { screen: <img src={fileUrl(newest.picture)} alt="" className="block aspect-video w-full object-cover" />, caption: `Newest theme: ${newest.name}` } : undefined}>
         <h2 id="who-h" className="profile-name">{p.name}</h2>
         {p.username && <p className="profile-user">@{p.username} {!p.open && <Chip><Lock size={13} aria-hidden /> Private</Chip>}</p>}
         <FollowSaid said={sky.said} />
       </Hero>
-      {p.open && <PeopleSky state={sky} name={p.name} />}
+      <PeopleSky state={sky} name={p.name} />
       {badges.length > 0 && <Badges list={badges} own={false} engraved={p.username ? `@${p.username}` : p.name} />}
       {p.open ? (
         <section aria-labelledby="theirs-h">
           <h2 id="theirs-h" className="mb-4 text-[15px] font-semibold text-ink [overflow-wrap:anywhere]">{p.name}'s showcase</h2>
-          <ThemeGrid lead mine={!mine} list={list} onChange={load} empty={<Empty icon={Palette} title="Nothing published yet">{p.name} hasn't published a theme.</Empty>} />
+          {shows ? <ThemeGrid lead mine={!mine} list={list} onChange={load} empty={<Empty icon={Palette} title="Nothing published yet">{p.name} hasn't published a theme.</Empty>} />
+            : <p className="text-[13px] text-ink-2 [overflow-wrap:anywhere]">{p.name} doesn't show their themes.</p>}
         </section>
       ) : (
         <section aria-labelledby="closed-h" className="closed-sky">
-          <Gate open={false} big />
+          <Gate />
           <h2 id="closed-h" className="text-[15px] font-semibold text-ink [overflow-wrap:anywhere]">{p.name} keeps this profile private</h2>
-          <p className="mt-1 text-[13px] text-ink-2">Their themes and links show up here if they make it public.</p>
+          <p className="mt-1 text-[13px] text-ink-2">Their themes and links show up here if they make it public.{follow && " You can still follow them."}</p>
         </section>
       )}
     </div>

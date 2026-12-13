@@ -43,8 +43,15 @@ In the SQL editor, run `migrations/20261213180000_username_privacy.sql` (after t
 
 In the SQL editor, run `migrations/20261213210000_follows.sql` (after the files above), then deploy `export-data` again. Until then the app works as before: no Follow button and no People section.
 
-- Anyone with a profile can follow a public one. Going private keeps the followers you have and stops new ones.
 - `follows_of()` is the one way to see who follows whom. It hands over the count and the newest 100 on each side.
+
+## Who sees what (Edit profile, Privacy)
+
+In the SQL editor, run `migrations/20261213230000_who_sees_what.sql` (after the files above), then deploy `export-data` again: it reads the new columns, so deploying it before the file breaks Download my data. Until then the app shows only public, private and the badge switch.
+
+- Three levels. Public: everyone sees the profile. Private: everyone sees only the card, also in other people's lists. Hidden: the card too, but only with the link, and no list names the person. Anyone with a profile can follow all three.
+- Profiles that were private become hidden, because no list named them before. New profiles start hidden.
+- Switches for the themes, followers, following, Discord name and badges. The first four count only on a public profile.
 
 ## Where the sign-in is kept
 
@@ -54,11 +61,12 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 
 `community.test.ts` runs every rule below in a real Postgres (PGlite) with each `npm test`.
 
-- Anyone, signed in or not, can read public profiles and the themes of public profiles.
-- Of a private profile, others get the photo, name, username, bio and join date, through `profile_of()` and nothing else. Its themes are listed for no one but their owner. The files sit in a public bucket under random names: someone who saw a theme, photo or cover while the profile was public, and kept its web address, can still open that file.
+- Anyone, signed in or not, can read public profiles, and their themes unless the owner switched those off. Switched off, they leave the Marketplace too.
+- Of a private or hidden profile, others get the photo, name, username, bio and join date, through `profile_of()` and nothing else. Its themes are listed for no one but their owner. The files sit in a public bucket under random names: someone who saw a theme, photo or cover while the profile was public, and kept its web address, can still open that file.
 - Badges reach others only when their owner shows them. That includes that Discord is linked or Premium is on, never which Discord account.
-- Who follows whom is open between public profiles. A private person who follows someone is seen by that person and by no one else, and isn't counted for others. A private profile's own followers and following are for its owner only.
-- An account can follow only as itself, only public profiles, and never itself. Either side can end a follow.
+- Which Discord account is linked reaches others only when its owner shows the name, on a public profile. The Discord ID and email never do.
+- Others see a follow only when both people show it: someone who doesn't show who they follow isn't in anyone's followers either. A hidden person is named only to the people they follow and to those who follow them. A closed profile's own followers and following are for its owner only.
+- An account can follow only as itself, and never itself. Either side can end a follow.
 - A username has one owner, and only signed-in people can ask whether one is free.
 - An account can make and rename only its own profile, and can publish or take down only its own themes.
 - Only its owner can change a profile's name, username, bio, photo, cover, links and who can see it. Links are names on ten known sites, plus one https website.
@@ -74,5 +82,5 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 
 - The server doesn't check theme files yet. Installs still go through every check in the app, as with any file someone sends you.
 - Paying for premium.
-- Blocking someone. You can take a follower off, and they can follow you again while your profile is public. There is also no limit yet on how many people one account can follow.
+- Blocking someone. You can take a follower off, and they can follow you again, whoever can see you. There is also no limit yet on how many people one account can follow.
 - Someone with many accounts could still fill the free plan's 1 GB of storage. Supabase limits how many sign-in emails go out, but watch storage use on the dashboard.

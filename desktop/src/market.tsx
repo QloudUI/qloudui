@@ -5,7 +5,7 @@ import { byId } from "./modules";
 import { Empty, Header } from "./pages";
 import { useDraft } from "./theme-state";
 import { Flip, QrBack, themeUrl } from "./share";
-import { connected, fileUrl, install, listThemes, publish, takeDown, themeOf, useCommunity, type Listed } from "./community";
+import { connected, fileUrl, install, levelOf, listThemes, publish, takeDown, themeOf, useCommunity, type Listed } from "./community";
 
 const DAY = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
 
@@ -70,6 +70,7 @@ function PublishBox({ onDone }: { onDone: () => void }) {
   const [about, setAbout] = useState(""), [busy, setBusy] = useState(false), [said, setSaid] = useState({ text: "", n: 0 });
   if (!me) return <p className="text-[13px] text-ink-2">To publish your own themes, <Link to="/profile" className="text-accent underline">sign in on your Profile</Link>.</p>;
   if (!me.name) return <p className="text-[13px] text-ink-2">To publish, first <Link to="/profile" className="text-accent underline">pick a name on your Profile</Link>, so people know who made it.</p>;
+  const unseen = me.open === false || me.showThemes === false;
   const go = async () => {
     setBusy(true); const text = await publish(t, about); setBusy(false); setSaid((x) => ({ text, n: x.n + 1 }));
     if (text.startsWith("Published")) { setAbout(""); onDone(); }
@@ -77,8 +78,8 @@ function PublishBox({ onDone }: { onDone: () => void }) {
   return (
     <section aria-labelledby="pub-h" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
       <h2 id="pub-h" className="text-[14px] font-semibold text-ink [overflow-wrap:anywhere]">Publish {t.metadata.name}</h2>
-      {me.open === false && <p className="mt-1 text-[13px] text-ink">Your profile is private, so only you will see this theme. <Link to="/profile" className="text-accent underline">Make your profile public</Link> to show it to everyone.</p>}
-      <p className="mt-1 text-[12px] text-ink-3">{me.open === false ? "Once you're public, anyone" : "Anyone"} can see and install it, under your name. Pinned apps are left out, and pictures go without hidden details such as where a photo was taken.</p>
+      {unseen && <p className="mt-1 text-[13px] text-ink">{me.open === false ? `Your profile is ${levelOf(me)}` : "You don't show your themes"}, so only you will see this theme. <Link to="/profile" className="text-accent underline">Change that in Edit profile</Link> to show it to everyone.</p>}
+      <p className="mt-1 text-[12px] text-ink-3">{unseen ? "Once you show it, anyone" : "Anyone"} can see and install it, under your name. Pinned apps are left out, and pictures go without hidden details such as where a photo was taken.</p>
       <label className="mt-3 block text-[12px] text-ink-2">
         A line about it, if you like
         <textarea value={about} onChange={(e) => setAbout(e.target.value)} maxLength={300} rows={2}

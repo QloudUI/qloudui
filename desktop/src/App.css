@@ -747,6 +747,8 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 .discord-card { padding: 20px; border: 1px solid color-mix(in oklab, #5865f2 32%, var(--line)); border-radius: 16px; box-shadow: var(--edge);
   background: linear-gradient(180deg, color-mix(in oklab, #5865f2 13%, var(--surface)) 0%, var(--surface) 60%); }
 .discord-tile { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: #fff; background: #5865f2; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.discord-state { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--text-2); box-shadow: inset 0 0 0 1px var(--line-strong, var(--line)); }
+.discord-state[data-on] { color: #fff; background: #4752c4; box-shadow: none; }
 .btn.btn-discord { background: #4752c4; color: #fff; font-weight: 600; } /* white on #4752c4 is 6:1; Discord's lighter blurple is under 4.5:1 */
 @media (hover: hover) and (pointer: fine) { .btn.btn-discord:hover { color: #fff; filter: brightness(0.92); } }
 .profile-danger > summary::marker { color: var(--text-3); }

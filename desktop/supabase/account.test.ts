@@ -6,7 +6,7 @@ const ME = "11111111-1111-4111-8111-111111111111";
 type Log = string[];
 /** A stand-in for the secret-key client: one signed-in person (token "good"), two files, and a log of what was done. */
 function fake(log: Log, fail: Partial<Record<"remove" | "delete" | "list", true>> = {}): Admin {
-  const rows: Record<string, unknown> = { profiles: { name: "Sam", created_at: "2026-12-10" }, themes: [{ id: "t1", name: "Night" }], premium: null, rewards: [{ id: "r1", title: "Early tester" }], follows: [{ created_at: "2026-12-12", profile: { name: "Bo", username: "bo" } }] };
+  const rows: Record<string, unknown> = { profiles: { name: "Sam", created_at: "2026-12-10" }, themes: [{ id: "t1", name: "Night" }], premium: null, rewards: [{ id: "r1", title: "Early tester" }], discord_members: { joined_at: "2026-12-12" }, follows: [{ created_at: "2026-12-12", profile: { name: "Bo", username: "bo" } }] };
   const query = (table: string) => {
     const q = {
       eq: (c: string, v: string) => { log.push(`read ${table} where ${c}=${v}`); return q; },
@@ -67,12 +67,13 @@ describe("Download my data", () => {
       { provider: "discord", created_at: "2026-12-12", details: { provider_id: "80351110224678912", full_name: "sam" } }, // a linked Discord's name and ID are held, so they're shown
     ] });
     expect(body.rewards).toEqual([{ id: "r1", title: "Early tester" }]);
+    expect(body.discord_server).toEqual({ joined_at: "2026-12-12" });
     expect(log).toContain("columns follows: profile:profiles!follows_follower_fkey(name, username)"); // who follows you, not when they did: the app never says that either
     expect([body.followers, body.following]).toEqual([[{ created_at: "2026-12-12", profile: { name: "Bo", username: "bo" } }], [{ created_at: "2026-12-12", profile: { name: "Bo", username: "bo" } }]]);
     expect(body.profile).toEqual({ name: "Sam", created_at: "2026-12-10" });
     expect(log).toContain("columns profiles: name, username, open, show_badges, created_at, bio, avatar, cover, links"); // everything a person put on their profile
     expect(body.files).toEqual([`${ME}/a.crackedui`, `${ME}/a.jpg`]);
-    expect(log.filter((l) => l.startsWith("read"))).toEqual([`read profiles where id=${ME}`, `read themes where owner=${ME}`, `read premium where id=${ME}`, `read rewards where account=${ME}`, `read follows where followed=${ME}`, `read follows where follower=${ME}`]);
+    expect(log.filter((l) => l.startsWith("read"))).toEqual([`read profiles where id=${ME}`, `read themes where owner=${ME}`, `read premium where id=${ME}`, `read rewards where account=${ME}`, `read follows where followed=${ME}`, `read follows where follower=${ME}`, `read discord_members where account=${ME}`]);
     expect(log.some((l) => l.startsWith("remove") || l.startsWith("delete"))).toBe(false); // looking changes nothing
   });
 });

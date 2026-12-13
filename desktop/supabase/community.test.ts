@@ -6,6 +6,7 @@ import discord from "./migrations/20261213000000_discord.sql?raw";
 import details from "./migrations/20261213120000_profile_details.sql?raw";
 import privacy from "./migrations/20261213180000_username_privacy.sql?raw";
 import follows from "./migrations/20261213210000_follows.sql?raw";
+import members from "./migrations/20261213230000_discord_members.sql?raw";
 
 // The parts of Supabase the migration leans on, cut down to what its rules read: who is signed in, and the storage tables.
 const SUPABASE = `
@@ -49,6 +50,8 @@ beforeAll(async () => {
     insert into public.rewards (account, title) values ('${A}', 'Early tester'), ('${B}', 'Helper');`);
   await db.exec(privacy); // after the people, as on the real server: these two profiles were there before usernames
   await db.exec(follows);
+  await db.exec(members);
+  await db.exec(`insert into public.discord_members values ('${A}', '2026-12-03T15:30:00Z')`);
 }, 60000);
 
 describe("the community tables, with Supabase's rules", () => {
@@ -228,12 +231,29 @@ describe("a private profile", () => {
     expect((await ask(null, "open = true, show_badges = false"))).not.toHaveProperty("badges");
     for (const open of [true, false]) {
       const { badges } = await ask(null, `open = ${open}, show_badges = true`) as { badges: { first: string; rewards: { title: string }[] } };
-      expect(badges).toMatchObject({ premium: true, early: true, fifth: null, discord: "2026-12-02T12:00:00Z" }); // not its place in line, nor how many themes
+      expect(badges).toMatchObject({ premium: true, early: true, fifth: null, discord: "2026-12-03T12:00:00Z" }); // the day Ada joined the server, not its place in line, nor how many themes
       expect(badges.first).toMatch(/T12:00:00Z$/);
       expect(Object.keys(badges).sort()).toEqual(["discord", "early", "fifth", "first", "premium", "rewards"]);
       expect(badges.rewards.map((r) => r.title)).toEqual(["Early tester"]);
       expect(JSON.stringify(badges)).not.toContain("80351110224678912"); // that Discord is linked, never which one
     }
+  });
+
+  it("shows the Discord badge only to people who are in the server and still have Discord linked", async () => {
+    const badge = async () => ((await ask(null, "open = true, show_badges = true")).badges as { discord: string | null }).discord;
+    await db.exec(`update auth.identities set provider = 'google' where user_id = '${A}'`); // unlinked
+    expect(await badge()).toBeNull();
+    await db.exec(`update auth.identities set provider = 'discord' where user_id = '${A}'`);
+    expect(await badge()).toBe("2026-12-03T12:00:00Z");
+    await db.exec(`delete from public.discord_members where account = '${A}'`); // left
+    expect(await badge()).toBeNull();
+    await db.exec(`insert into public.discord_members values ('${A}', '2026-12-03T15:30:00Z')`);
+  });
+
+  it("never lets an account say it's in the server, or read who is", async () => {
+    await fails(as(B, `insert into public.discord_members values ('${B}', now())`));
+    await fails(as(A, "select * from public.discord_members"));
+    await fails(as(null, "select * from public.discord_members"));
   });
 
   it("is switched only by its owner", async () => {

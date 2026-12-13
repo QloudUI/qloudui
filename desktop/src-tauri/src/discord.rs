@@ -14,7 +14,7 @@ static ATTEMPT: AtomicU64 = AtomicU64::new(0);
 
 /// What the browser shows once the reply is in. The app has the last word on whether it's linked, so this only points back to it.
 fn page(linked: bool) -> String {
-    let say = if linked { "Done. Go back to QloudUI to see your Discord on your profile." } else { "Discord wasn't linked. Go back to QloudUI to see why." };
+    let say = if linked { "Done. Go back to QloudUI to see your profile." } else { "That didn't work. Go back to QloudUI to see why." };
     format!("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'\r\nConnection: close\r\n\r\n<!doctype html><html lang=en><meta charset=utf-8><title>QloudUI</title><body style=\"font:16px system-ui;display:grid;place-items:center;height:90vh;margin:0;color:#0d1526\"><p>{say} You can close this tab.</p>")
 }
 
@@ -22,9 +22,8 @@ fn page(linked: bool) -> String {
 /// or "cancelled", "late" (nobody came back) or "busy" (something else holds the port) as the error.
 #[tauri::command]
 pub async fn discord_link(url: String) -> Result<String, String> {
-    // only Discord's own sign-in page: the page can't use this to open anything else
-    if !url.starts_with("https://discord.com/") || !web(&url) {
-        return Err("not Discord's page".into());
+    if !sign_in(&url) {
+        return Err("not a sign-in page".into());
     }
     let me = ATTEMPT.fetch_add(1, Ordering::SeqCst) + 1;
     tauri::async_runtime::spawn_blocking(move || wait(&url, me)).await.map_err(|e| e.to_string())?
@@ -89,6 +88,12 @@ pub fn open_link(url: String) -> Result<(), String> {
     if web(&url) { browse(&url) } else { Err("not a web address".into()) }
 }
 
+/// Only Discord's own page, or the server's that sends you on to Google or Discord: the page can't use the wait to open anything else.
+fn sign_in(url: &str) -> bool {
+    let server = || url.strip_prefix("https://")?.split_once(".supabase.co/auth/v1/authorize?").map(|(id, _)| id);
+    web(url) && (url.starts_with("https://discord.com/") || server().is_some_and(|id| !id.is_empty() && id.bytes().all(|b| b.is_ascii_alphanumeric())))
+}
+
 /// A whole https address and nothing else, so it can't name a file or a program.
 fn web(url: &str) -> bool {
     url.starts_with("https://") && !url.chars().any(|c| c.is_whitespace() || c.is_control() || c == '"')
@@ -107,13 +112,22 @@ fn browse(url: &str) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{page, query_of, web};
+    use super::{page, query_of, sign_in, web};
 
     #[test]
     fn opens_web_addresses_and_nothing_else() {
         assert!(web("https://instagram.com/sam"));
         for bad in ["http://sam.dev", "file:///C:/x.exe", "C:\\x.exe", "https://sam.dev \"x\"", "https://sam.dev\n", "javascript:alert(1)", ""] {
             assert!(!web(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn opens_only_sign_in_pages() {
+        assert!(sign_in("https://discord.com/oauth2/authorize?x=1"));
+        assert!(sign_in("https://abcdefghijklmnopqrst.supabase.co/auth/v1/authorize?provider=google"));
+        for no in ["https://evil.example/x.supabase.co/auth/v1/authorize?a", "https://a.evil.supabase.co.evil.example/auth/v1/authorize?a", "https://.supabase.co/auth/v1/authorize?a", "https://abc.supabase.co/storage/v1/x", "http://discord.com/", "https://discord.com.evil.example/"] {
+            assert!(!sign_in(no), "{no}");
         }
     }
 
@@ -133,6 +147,6 @@ mod tests {
     #[test]
     fn the_page_never_says_done_when_it_wasnt() {
         assert!(page(true).contains("Done."));
-        assert!(!page(false).contains("Done.") && page(false).contains("wasn't linked"));
+        assert!(!page(false).contains("Done.") && page(false).contains("didn't work"));
     }
 }

@@ -10,6 +10,8 @@ import { snap, templateById, useDraft } from "./theme-state";
  * The chat has two sides under one sky: the free chat by day, Qloudy Premium at dusk (App.css, .chat-sky).
  */
 export type ChatSide = "chat" | "premium";
+/** Under the box on the Premium side, where the free chat says nothing leaves the computer. */
+export const PREMIUM_NOTE = "Goes to Claude through QloudUI's server, which keeps no copy.";
 const PremiumMark = () => <PremiumCloud className="-my-1 size-5 shrink-0" />;
 
 export const ChatSky = ({ side }: { side: ChatSide }) => <span aria-hidden data-side={side} className="chat-sky" />;
@@ -61,7 +63,7 @@ export function Ideas({ turn, onSay, className = "" }: { turn: number; onSay: (t
   const t = useDraft((s) => s.draft);
   return (
     <div role="group" aria-label="Ideas to try" className={`flex flex-wrap gap-1.5 ${className}`}>
-      {nextIdeas(t, turn).map((p) => <button key={p} onClick={() => onSay(p)} className="btn btn-secondary btn-sm">{p}</button>)}
+      {nextIdeas(t, turn).map((p, i) => <button key={i} onClick={() => onSay(p)} className="btn btn-secondary btn-sm">{p}</button>)}
     </div>
   );
 }

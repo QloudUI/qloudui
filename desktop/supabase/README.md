@@ -72,6 +72,21 @@ In the SQL editor, run `migrations/20261213235000_who_sees_what.sql` (after the 
 - Profiles that were private become hidden, because no list named them before. New profiles start hidden.
 - Switches for the themes, followers, following, Discord name and badges. The first four count only on a public profile.
 
+## Qloudy Premium's chat (Qloudy Agent, the Premium side)
+
+The app sends a Premium member's message to the `qloudy` function, which asks Claude with our own key and sends back what to change. The key stays on the server. Until these steps are done, a member's message gets "Qloudy Premium didn't answer"; the free chat isn't affected.
+
+1. In the SQL editor, run `migrations/20261214200000_qloudy.sql`. It makes the table that counts messages and `ask_qloudy()`, which checks Premium and the limits.
+2. At platform.claude.com, make an API key named `qloudui-premium-chat` and set a monthly spending limit for it. Keep it out of git and out of chats.
+3. In Supabase, under Edge Functions, then Secrets, add it as `ANTHROPIC_API_KEY`.
+4. Deploy: `supabase functions deploy qloudy --no-verify-jwt`, then `export-data` again. `export-data` reads the new table, so deploying it before step 1 breaks Download my data.
+5. Give an account Premium: `insert into premium (id, until) select id, now() + interval '30 days' from auth.users where email = '…' on conflict (id) do update set until = excluded.until;`
+
+- Limits: 8 messages a minute and 200 in any 31 days for each member, in `ask_qloudy()`. A message holds 8,000 characters (`LONGEST` in `src/chat-input.tsx`); the function takes 10,000, as the theme goes with it. A message counts once it's sent to Claude, also when the answer fails.
+- To switch the chat off for everyone, remove the `ANTHROPIC_API_KEY` secret.
+- **Payments, later:** the payment provider's webhook writes the same `premium` row (`until` = the end of the paid month) and `PAYMENTS_READY` in `src/premium.ts` turns true. Nothing in the chat changes.
+- Claude can change the template, dock, clock and accent, and use a picture someone attaches. New wallpapers and icons need an image service with its own key.
+
 ## Where the sign-in is kept
 
 In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On the website, the tab's sessionStorage, which empties when the tab closes. Never localStorage.
@@ -93,6 +108,7 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 - Each account can publish 10 themes an hour at most.
 - Rewards from the Discord are readable only by their own account, and only the secret key can give one (`give_reward`).
 - Premium is readable only by its own account, and no account can write it. Grant it from the dashboard or with the secret key on a server.
+- Premium messages are counted by account and time, never what they said. Only the secret key can read or add to that count.
 - Delete my account takes down the account's themes, then removes its files, then the account. Everything tied to the account goes with it. `account.test.ts` checks both functions.
 
 ## Not built yet

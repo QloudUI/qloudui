@@ -4,6 +4,7 @@ import { levelOf, useCommunity, type Level, type Me } from "./me";
 import { importBundle, packTheme, zipOf } from "./bundle";
 import { pictureUrl } from "./pictures";
 import { cropped } from "./crop";
+import type { Answer } from "./agent";
 import type { Links } from "./profile-links";
 import type { Theme } from "./schema/theme";
 
@@ -383,6 +384,15 @@ export async function community(): Promise<Community | string> {
     if (status === 404 || status === 503) return "QloudUI's server can't check yet whether you're in the community."; // not deployed, or no bot yet
     if (error || typeof data?.member !== "boolean") return "We couldn't check whether you're in the community.";
     return { ...data, invite: /^https:\/\/(discord\.gg|discord\.com\/invite)\/[\w-]+$/.test(data.invite) ? data.invite : INVITE } as Community;
+  } catch { return OFFLINE; }
+}
+/** One message to Qloudy Premium (supabase/functions/qloudy): Claude's answer, or a sentence saying what went wrong. */
+export async function askQloudy(body: { text: string; history: { role: string; content: string }[]; picture?: { media_type: string; data: string } }): Promise<Answer | string> {
+  try {
+    const { data, error } = await client().functions.invoke("qloudy", { body, timeout: 130_000 }); // longer than the server waits for Claude
+    if (Array.isArray(data?.content)) return data as Answer;
+    const said = await (error?.context as Response | undefined)?.json?.().catch(() => null);
+    return typeof said?.error === "string" ? said.error.slice(0, 200) : "Qloudy Premium didn't answer. Check your connection and try again.";
   } catch { return OFFLINE; }
 }
 /** The website, back from Discord's page: how it went, once. "" when that's not where you came from. */

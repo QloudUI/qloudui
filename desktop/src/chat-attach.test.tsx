@@ -67,6 +67,25 @@ describe("files in a Qloudy Agent message", () => {
     expect(await readAttachment(new File([huge], "huge.png"))).toMatch(/30000 × 30000 pixels/); // refused before it is decoded
   });
 
+  it("a long prompt: the free chat says it's too long and keeps it, and nothing is ever cut without a word", async () => {
+    await openPage();
+    const box = screen.getByLabelText("Describe your desktop") as HTMLTextAreaElement, button = () => screen.getAllByRole("button", { name: "Send" })[0] as HTMLButtonElement;
+    const prompt = "arena ".repeat(150), before = useDraft.getState().draft;
+    send(prompt);
+    expect(button().disabled).toBe(true);
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect([box.value, useDraft.getState().draft]).toEqual([prompt, before]);
+    expect(screen.getByText(/too long for the free chat/)).toBeTruthy();
+    fireEvent.change(box, { target: { value: "arena" } });
+    expect(button().disabled).toBe(false);
+    expect(screen.queryByText(/too long for the free chat/)).toBeNull();
+    act(() => useAgent.setState({ key: KEY })); // Claude reads it whole
+    fireEvent.change(box, { target: { value: prompt } });
+    expect(button().disabled).toBe(false);
+    fireEvent.change(box, { target: { value: "x".repeat(8000) } });
+    expect(screen.getByText(/8,000 characters is the most/)).toBeTruthy();
+  });
+
   it("with a key, Claude sees the picture and can make it the wallpaper; later turns keep only its name", async () => {
     useAgent.setState({ key: KEY });
     sdk.create = async () => reply([use("use_picture_as_wallpaper", { picture: 1 }), use("set_accent", { color: "#3366ff" }), use("say", { message: "Your photo is the wallpaper now." })]);

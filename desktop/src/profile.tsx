@@ -477,7 +477,7 @@ function Account() {
         <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => run(downloadMyData)}>Download my data</button>
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => void signOut().then(say)}>Sign out</button>
       </div>
-      <p className="mt-3 text-[12px] text-ink-3">QloudUI's server holds your email, your profile (name, username, photo, cover, bio and links), what you've published, who you follow and who follows you, your rewards, whether you have premium, and, if you link it, your Discord and when you joined our server. Your themes, pictures and settings stay on this computer.</p>
+      <p className="mt-3 text-[12px] text-ink-3">QloudUI's server holds your email, your profile (name, username, photo, cover, bio and links), what you've published, who you follow and who follows you, your rewards, whether you have premium, when you sent Qloudy Premium a message, and, if you link it, your Discord and when you joined our server. Your themes, pictures and settings stay on this computer.</p>
       <details className="profile-danger mt-4">
         <summary className="cursor-pointer text-[13px] font-medium text-ink-2">Delete my account</summary>
         <p className="mt-2 text-[12px] text-ink-3">Removes your account, your profile, your follows and followers, your rewards and every theme you published. People who installed your themes keep their copies. To confirm, type your email.</p>

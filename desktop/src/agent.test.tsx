@@ -158,6 +158,24 @@ describe("what goes to Anthropic, and replies that come back late", () => {
   });
 });
 
+describe("what Claude is told matches the app", () => {
+  it("knows every template and clock place, and no others", async () => {
+    const { TEMPLATE_NAMES, CLOCK_PLACES } = await import("../supabase/functions/_shared/qloudy-prompt");
+    const { TEMPLATES } = await import("./schema/theme"), { CLOCK } = await import("./preview");
+    expect(TEMPLATE_NAMES).toEqual(Object.fromEntries(TEMPLATES.map((t) => [t.metadata.id, t.metadata.name])));
+    expect([...CLOCK_PLACES].sort()).toEqual(Object.keys(CLOCK).sort());
+  });
+
+  it("Premium turns away files it can't read before anything is sent", async () => {
+    const { think } = await import("./agent");
+    const file = (kind: "image" | "pdf") => ({ id: 1, kind, name: "a", file: new File([], "a"), data: "aGk=", mime: "x" });
+    for (const files of [[file("pdf")], [file("image"), file("image")]]) {
+      const next = think("look", files, undefined, true);
+      expect(typeof next === "function" && next().say).toMatch(/one picture with each message/);
+    }
+  });
+});
+
 describe("Claude's tool calls are checked before they touch the theme", () => {
   it("ignores unknown templates, broken colours, odd sizes and tools that don't exist", () => {
     const before = useDraft.getState().draft;

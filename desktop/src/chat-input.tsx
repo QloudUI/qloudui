@@ -27,17 +27,23 @@ const VOICE_TROUBLE: Record<string, string> = {
   "no-speech": "I didn't hear anything. Press the mic and try again.",
 };
 
-export function ChatInput({ onSend, busy, label, placeholder, inputRef, className = "", away }: {
+/** The longest message Claude gets, a full prompt. The built-in helper only knows short phrases: in a long text it would pick out stray words. */
+export const LONGEST = 8000, HELPER_LONGEST = 600;
+
+export function ChatInput({ onSend, busy, label, placeholder, inputRef, className = "", away, helper }: {
   /** Returns false when the message wasn't taken, so what you wrote stays in the box. */
   onSend: (text: string, files: Attachment[]) => boolean;
   busy: boolean; label: string; placeholder: string; inputRef: RefObject<HTMLTextAreaElement | null>; className?: string;
   /** The box is out of sight (the Premium side shows): the microphone must not keep listening behind it. */
   away?: boolean;
+  /** The built-in helper answers, not Claude. */
+  helper?: boolean;
 }) {
   const [text, setText] = useState(""), [files, setFiles] = useState<Attachment[]>([]), [note, setNote] = useState("");
   const [listening, setListening] = useState(false), [over, setOver] = useState(false);
   const picker = useRef<HTMLInputElement>(null), rec = useRef<Speech | null>(null), said = useRef(""), count = useRef(0), held = useRef<Attachment[]>([]);
   count.current = files.length; held.current = files;
+  const long = !!helper && text.trim().length > HELPER_LONGEST, ready = (!!text.trim() || files.length > 0) && !busy && !long;
   useEffect(() => () => { rec.current?.abort(); held.current.forEach(release); }, []); // leaving stops the microphone and lets go of the tray
   useEffect(() => { if (away && rec.current) { rec.current.abort(); rec.current = null; setListening(false); } }, [away]);
 
@@ -73,7 +79,7 @@ export function ChatInput({ onSend, busy, label, placeholder, inputRef, classNam
       for (let i = e.resultIndex; i < e.results.length; i++) {
         if (e.results[i].isFinal) said.current += e.results[i][0].transcript; else heard += e.results[i][0].transcript;
       }
-      setText((said.current + heard).slice(0, 600));
+      setText((said.current + heard).slice(0, LONGEST));
     };
     r.onerror = (e) => { if (e.error !== "aborted") setNote(VOICE_TROUBLE[e.error] ?? voiceElsewhere()); };
     r.onend = () => { if (rec.current === r) { rec.current = null; setListening(false); } };
@@ -108,9 +114,9 @@ export function ChatInput({ onSend, busy, label, placeholder, inputRef, classNam
           ))}
         </ul>
       )}
-      <textarea ref={inputRef} rows={1} value={text} onChange={(e) => setText(e.target.value)} maxLength={600} autoComplete="off" aria-label={label}
+      <textarea ref={inputRef} rows={1} value={text} onChange={(e) => setText(e.target.value)} maxLength={LONGEST} autoComplete="off" aria-label={label}
         placeholder={listening ? "Listening…" : placeholder}
-        onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (!busy && (text.trim() || files.length)) e.currentTarget.form!.requestSubmit(); } }} // isComposing: Enter that only picks a word in Japanese or Chinese typing doesn't send
+        onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (ready) e.currentTarget.form!.requestSubmit(); } }} // isComposing: Enter that only picks a word in Japanese or Chinese typing doesn't send
         onPaste={(e) => { const pasted = [...e.clipboardData.files]; if (pasted.length) { e.preventDefault(); void add(pasted); } }}
         className="block max-h-32 min-h-9 w-full resize-none bg-transparent px-2.5 py-2 text-[13px] leading-5 text-ink outline-none [field-sizing:content] placeholder:text-ink-3" />
       <div className="flex items-center gap-0.5">
@@ -118,10 +124,10 @@ export function ChatInput({ onSend, busy, label, placeholder, inputRef, classNam
         <input ref={picker} type="file" multiple accept={ACCEPT} hidden onChange={(e) => { void add([...(e.target.files ?? [])]); e.target.value = ""; }} />
         <button type="button" onClick={listen} aria-pressed={listening} aria-label={listening ? "Stop voice typing" : "Type with your voice"} title={listening ? "Stop voice typing" : "Type with your voice"}
           className={listening ? "grid size-9 shrink-0 place-items-center rounded-full bg-accent-fill text-on-accent motion-safe:animate-pulse" : icon}><Mic size={17} aria-hidden /></button>
-        <button aria-label="Send" disabled={(!text.trim() && !files.length) || busy} className="ml-auto grid size-9 shrink-0 place-items-center rounded-full bg-accent-fill text-on-accent transition-opacity disabled:opacity-40"><ArrowUp size={17} aria-hidden /></button>
+        <button aria-label="Send" disabled={!ready} className="ml-auto grid size-9 shrink-0 place-items-center rounded-full bg-accent-fill text-on-accent transition-opacity disabled:opacity-40"><ArrowUp size={17} aria-hidden /></button>
       </div>
       </div>
-      <p role="status" className="mt-2 text-[12px] text-ink-2 empty:hidden">{note}</p>
+      <p role="status" className="mt-2 text-[12px] text-ink-2 empty:hidden">{long ? "That's too long for the free chat, which knows short phrases like “dock on the left”. Premium, above, reads a whole prompt." : text.length >= LONGEST ? "8,000 characters is the most one message can hold. Anything after that isn't in the box." : note}</p>
     </form>
   );
 }

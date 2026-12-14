@@ -1,6 +1,6 @@
 # Qloudy Premium server
 
-Date: 14 Dec 2026. Plan only. Nothing is deployed, `PAYMENTS_READY` and `MAKING_READY` stay false.
+Date: 14 Dec 2026. The chat is built but not deployed: `desktop/supabase/functions/qloudy`, with the steps in `desktop/supabase/README.md`. It answers in one piece instead of streaming, and counts 200 messages in any 31 days. The rest of this page is still a plan. `PAYMENTS_READY` and `MAKING_READY` stay false.
 
 ## Path from message to changed desktop
 ```

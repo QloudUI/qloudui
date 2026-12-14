@@ -24,7 +24,7 @@ const Step = ({ n, done, now, title, children }: { n: number; done: boolean; now
   </li>
 );
 
-/** The Premium side of both chats: what it makes, and the steps to it from where the person stands now.
+/** The Premium side of both chats until you have Premium: what it makes, and the steps to it from where you stand now.
  *  `focus`: opened from a button that is gone now, so focus moves here. From the Chat / Premium switch it stays on the switch. */
 export function PremiumSheet({ focus }: { focus?: boolean }) {
   const s = useStanding(), me = useCommunity((x) => x.me), server = connected(), h = useRef<HTMLHeadingElement>(null), id = useId();
@@ -32,7 +32,7 @@ export function PremiumSheet({ focus }: { focus?: boolean }) {
   return (
     <div role="region" aria-labelledby={id} className="premium-sheet px-5 pb-4">
       <span className="mx-auto block size-20"><PremiumCloud className="size-full" /></span>
-      <h3 ref={h} id={id} tabIndex={-1} className="chat-title -mt-2 focus:outline-none">{s === "premium" ? "You have Qloudy Premium" : "Premium makes what you describe"}</h3>
+      <h3 ref={h} id={id} tabIndex={-1} className="chat-title -mt-2 focus:outline-none">Premium makes what you describe</h3>
       <p className="mx-auto mt-1.5 max-w-[46ch] text-center text-[13px] text-balance text-ink-2">New wallpapers, icons and whole themes, made with AI from a sentence.{!MAKING_READY && " It isn't open yet."}</p>
       <ul className="mt-3 grid grid-cols-3 gap-2">
         {MAKES.map((m) => (
@@ -50,12 +50,11 @@ export function PremiumSheet({ focus }: { focus?: boolean }) {
             : `Signed in as ${me?.name || me?.email}.`}
         </Step>
         {/* shortcut: no Subscribe button until a payment provider is chosen (PAYMENTS_READY in premium.ts) */}
-        <Step n={2} done={s === "premium"} now={s === "free"} title="Subscribe">
-          {s === "premium" ? "Your subscription is active."
-            : <span className="inline-flex items-center gap-1.5"><Lock size={12} aria-hidden className="shrink-0" />Subscriptions aren't open yet.</span>}
+        <Step n={2} done={false} now={s === "free"} title="Subscribe">
+          <span className="inline-flex items-center gap-1.5"><Lock size={12} aria-hidden className="shrink-0" />Subscriptions aren't open yet.</span>
         </Step>
-        <Step n={3} done={false} now={s === "premium"} title="Ask for it in the chat">
-          Like “generate a calm forest wallpaper”.{!MAKING_READY && s === "premium" && " This opens when the AI server is switched on."}
+        <Step n={3} done={false} now={false} title="Ask for it in the chat">
+          Like “generate a calm forest wallpaper”.
         </Step>
       </ol>
       <p className="mt-3 text-center text-[12px] text-ink-2">The chat and the rest of the app stay free, with no account.</p>

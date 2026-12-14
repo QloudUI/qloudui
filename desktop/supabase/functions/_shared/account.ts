@@ -34,7 +34,7 @@ export async function handle(req: Request, admin: Admin, job: "delete" | "export
   const files = (listed.data ?? []).map((f) => `${me.id}/${f.name}`);
 
   if (job === "export") {
-    const [profile, themes, premium, rewards, followers, following, discord] = await Promise.all([
+    const [profile, themes, premium, rewards, followers, following, discord, asks] = await Promise.all([
       admin.from("profiles").select("name, username, open, listed, show_themes, show_followers, show_following, show_discord, show_badges, created_at, bio, avatar, cover, links").eq("id", me.id).maybeSingle(),
       admin.from("themes").select("id, name, about, file, picture, bytes, published_at").eq("owner", me.id),
       admin.from("premium").select("until").eq("id", me.id).maybeSingle(),
@@ -43,15 +43,16 @@ export async function handle(req: Request, admin: Admin, job: "delete" | "export
       admin.from("follows").select("profile:profiles!follows_follower_fkey(name, username)").eq("followed", me.id),
       admin.from("follows").select("created_at, profile:profiles!follows_followed_fkey(name, username)").eq("follower", me.id),
       admin.from("discord_members").select("joined_at").eq("account", me.id).maybeSingle(),
+      admin.from("qloudy_asks").select("asked_at").eq("account", me.id),
     ]);
-    if (profile.error || themes.error || premium.error || rewards.error || followers.error || following.error || discord.error) return reply({ error: "Couldn't read your data." }, 500);
+    if (profile.error || themes.error || premium.error || rewards.error || followers.error || following.error || discord.error || asks.error) return reply({ error: "Couldn't read your data." }, 500);
     return reply({
       about: "Everything QloudUI's server holds about your account. Your themes, pictures and settings stay on your own computer and aren't here.",
       exported_at: new Date().toISOString(),
       account: { id: me.id, email: me.email ?? null, created_at: me.created_at ?? null, last_sign_in_at: me.last_sign_in_at ?? null, metadata: me.user_metadata ?? {},
         // a linked Discord account's name and ID are held too, so they're in here
         sign_in_methods: (me.identities ?? []).map((i) => ({ provider: i.provider, created_at: i.created_at ?? null, ...(i.provider === "email" ? {} : { details: i.identity_data ?? {} }) })) },
-      profile: profile.data, published_themes: themes.data, premium: premium.data, rewards: rewards.data, followers: followers.data, following: following.data, discord_server: discord.data, files,
+      profile: profile.data, published_themes: themes.data, premium: premium.data, rewards: rewards.data, followers: followers.data, following: following.data, discord_server: discord.data, premium_messages: asks.data, files,
     }, 200, { "content-disposition": 'attachment; filename="crackedui-my-data.json"' });
   }
 

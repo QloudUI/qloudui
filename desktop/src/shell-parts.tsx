@@ -9,6 +9,7 @@ import { Anchor, checkTheme, LauncherHotkey, resolve, settleVersion, TaskbarItem
 import { Slider } from "./scrub";
 import { edge, moveTaskbar, onEdge, SIDE_X, sync } from "./taskbar-edge";
 import { useOs } from "./computer";
+import { useActiveLook } from "./catalogue-store";
 import { PLACES, TRAY_APPS, useTrayApps, type Place } from "./tray-apps";
 import { EXTRAS, useExtras } from "./taskbar-extras";
 
@@ -121,13 +122,13 @@ function TaskbarIcons({ t, b, edit }: { t: Theme; b: TaskbarComponent; edit: Edi
 }
 
 export function TaskbarInspector({ t, edit }: { t: Theme; edit: Edit }) {
-  const b = partOf(t, "taskbar");
+  const b = partOf(t, "taskbar"), onLeft = useActiveLook("taskbar")?.look.box.place === "left";
   const { set, colour, corners } = useStyle(t, edit, "taskbar");
   if (!b) return <><Shown type="taskbar" name="Show the taskbar" on={false} edit={edit} /></>;
   return (
     <>
       <Shown type="taskbar" name="Show the taskbar" on edit={edit} />
-      <Row label="Position">
+      <Row label="Position" hint={onLeft ? "A Marketplace taskbar stands on the left while it is installed. Remove it to use this." : undefined}>
         <Segmented name="Taskbar position" value={b.props.position} options={[{ v: "bottom", label: "Bottom" }, { v: "top", label: "Top" }]} onChange={(v) => edit((d) => moveTaskbar(d, v))} />
       </Row>
       <Row label="Look" hint={b.props.look === "pills" ? "Separate floating pills, with your apps in the middle" : "One bar along the edge"}>

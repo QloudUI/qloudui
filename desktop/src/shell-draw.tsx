@@ -2,13 +2,13 @@ import { useBattery, WidgetView, type WidgetPart } from "./widgets-draw";
 import { EXTRAS, extraText, useExtras } from "./taskbar-extras";
 import { IslandView } from "./island-draw";
 import { hour12Of, useLookLayer } from "./dock-look";
-import { BarClock, markStyle, materialStyle, sized, useBarOptions } from "./bar-options";
+import { BarClock, markStyle, materialStyle, sized, stackedClock, useBarOptions } from "./bar-options";
 import { closeApp } from "./native-actions";
 import { HideWidgets, CatalogueWidgets } from "./catalogue-widgets";
 import type { Loudness } from "./system-media";
 import type { PcStats } from "./desk-prefs";
 import { createContext, Fragment, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { AppWindow as AppsIcon, BatteryMedium, Bell, Bluetooth, ChevronDown, ChevronUp, Clock3, Focus, Globe, Languages, LayoutGrid, Minus, Moon, Pause, Power, Search, SkipBack, SkipForward, SlidersHorizontal, Square, Sun, UserRound, Volume2, VolumeX, Wifi, X } from "lucide-react";
+import { AppWindow as AppsIcon, BatteryMedium, Bell, Bluetooth, ChevronDown, ChevronRight, ChevronUp, Clock3, Focus, Globe, Languages, LayoutGrid, Minus, Moon, Pause, Power, Search, SkipBack, SkipForward, SlidersHorizontal, Square, Sun, UserRound, Volume2, VolumeX, Wifi, X } from "lucide-react";
 import { FONT, place, px } from "./frame";
 import { usePanelMotion } from "./motion";
 import { MENU_H, TrafficLights } from "./mac-draw";
@@ -150,21 +150,21 @@ const SHAPE: Record<Shape, CSSProperties> = {
   circle: { borderRadius: "50%" }, square: { borderRadius: "22%" },
   triangle: { clipPath: "polygon(50% 8%, 96% 92%, 4% 92%)" }, diamond: { clipPath: "polygon(50% 2%, 98% 50%, 50% 98%, 2% 50%)" },
 };
-function TrayApps({ b, bg, accent, text, size, open, style, className }: { b: TaskbarComponent; bg: string; accent: string; text: string; size: number; open?: Popup; style?: CSSProperties; className?: string }) {
+function TrayApps({ b, bg, accent, text, size, open, style, className, col }: { b: TaskbarComponent; bg: string; accent: string; text: string; size: number; open?: Popup; style?: CSSProperties; className?: string; col?: boolean }) {
   const live = useContext(LiveBarCtx);
   const place = useTrayApps((s) => s.place), pinned = trayAppsAt(place, "taskbar"), rest = trayAppsAt(place, "overflow"), top = b.props.position === "top";
   if (live || (!pinned.length && !rest.length)) return null; // shapes, not other apps' real icons: the real screen leaves them out
   const shape = (a: { id: string; shape: Shape }, i: number) => <span key={a.id} data-tray-app={a.id} style={{ ...icon(size), ...SHAPE[a.shape], background: i % 2 ? `${text}b0` : accent }} />;
-  const Chevron = top ? ChevronDown : ChevronUp;
+  const Chevron = col ? ChevronRight : top ? ChevronDown : ChevronUp; // on a bar standing up on the left, the flyout opens to its right
   return (
-    <span data-tray-apps className={`flex items-center ${className ?? ""}`} style={{ gap: px(8), ...style }}>
+    <span data-tray-apps className={`flex items-center ${className ?? ""}`} style={{ gap: px(8), flexDirection: col ? "column" : undefined, ...style }}>
       {pinned.map(shape)}
       {rest.length > 0 && (
         <span data-tray-chevron className="relative flex">
           <Chevron aria-hidden style={icon(size)} />
           {open === "overflow" && (
             <span data-part="overflow" className="absolute flex items-center" style={{
-              [top ? "top" : "bottom"]: `calc(100% + ${px((b.props.height - size) / 2 + 10)})`, left: "50%", transform: "translateX(-50%)", gap: px(10), padding: px(10), borderRadius: px(10),
+              ...(col ? { left: `calc(100% + ${px((b.props.height - size) / 2 + 10)})`, top: "50%", transform: "translateY(-50%)" } : { [top ? "top" : "bottom"]: `calc(100% + ${px((b.props.height - size) / 2 + 10)})`, left: "50%", transform: "translateX(-50%)" }), gap: px(10), padding: px(10), borderRadius: px(10),
               background: `${bg}f2`, color: text, boxShadow: `inset 0 0 0 1px ${text}24, 0 ${px(12)} ${px(32)} rgba(0,0,0,.4)`, backdropFilter: "blur(18px)",
             }}>{rest.map(shape)}</span>
           )}
@@ -185,41 +185,43 @@ const AppPic = ({ a, size, blank }: { a: BarApp; size: number; blank: string }) 
  * left, the apps in the middle, and each quick settings button in its own pill on the right, ending with the pill that opens
  * Quick settings. Shapes only: the battery shows its icon, not a made-up charge. Taskbar extras you switch on (Extras below) mark their example numbers.
  */
-function Pills({ t, b, now, open, L }: { t: Theme; b: TaskbarComponent; now: Date; open?: Popup; L: { style: CSSProperties | undefined; layer: ReactNode } }) {
+function Pills({ t, b, now, open, L, col }: { t: Theme; b: TaskbarComponent; now: Date; open?: Popup; L: { style: CSSProperties | undefined; layer: ReactNode }; col?: boolean }) {
   const ons = useContext(TogglesCtx), live = useContext(LiveBarCtx), o = useBarOptions();
   const bg = resolve(t, b.style.background), accent = resolve(t, b.style.accent), text = resolve(t, b.style.text);
   const h = b.props.height, top = b.props.position === "top", tall = h - 8, size = Math.round(h * 0.36);
   const pill = (pad = tall * 0.42): CSSProperties => ({
-    display: "flex", alignItems: "center", height: px(tall), padding: `0 ${px(pad)}`, gap: px(8), borderRadius: px(tall / 2), color: text,
+    display: "flex", alignItems: "center", ...(col ? { flexDirection: "column", justifyContent: "center", width: px(tall), padding: `${px(pad)} 0` } : { height: px(tall), padding: `0 ${px(pad)}` }), gap: px(8), borderRadius: px(tall / 2), color: text,
     background: `${bg}d9`, backdropFilter: "blur(14px)", boxShadow: `inset 0 0 0 1px ${text}1f, 0 ${px(4)} ${px(14)} rgba(0,0,0,.22)`, whiteSpace: "nowrap",
   });
   const keys = trayIconsOf(t, b);
   const items = taskbarItems(b), { left, apps, right } = sides(items);
   const joined = apps && items[items.indexOf("apps") - 1] === "start"; // a start button just before the apps rides in their pill
   const one = (k: TaskbarItem) =>
-    k === "clock" ? <span key={k} data-item={k} style={pill()}>{now.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}, <BarClock now={now} fmt={o.barClock} /></span>
+    k === "clock" ? (col ? <StackedClock key={k} now={now} fmt={o.barClock} size={h * 0.3} style={pill()} />
+      : <span key={k} data-item={k} style={pill()}>{now.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}, <BarClock now={now} fmt={o.barClock} /></span>)
     : k === "start" ? <span key={k} data-item={k} {...pressable(live, "start", "Start")} style={pill(tall * 0.32)}><LayoutGrid aria-hidden style={icon(size, accent)} /></span>
-    : k === "search" ? <span key={k} data-item={k} {...pressable(live, "search", "Search")} style={pill()}><Search aria-hidden style={icon(size)} /><span style={bar(px(40), 5, `${text}55`)} /></span>
+    : k === "search" ? <span key={k} data-item={k} {...pressable(live, "search", "Search")} style={pill()}><Search aria-hidden style={icon(size)} />{!col && <span style={bar(px(40), 5, `${text}55`)} />}</span>
     : k === "tray" ? <Fragment key={k}>{/* each button is its own pill in the group */}
-        <TrayApps b={b} bg={bg} accent={accent} text={text} size={size} open={open} style={pill(tall * 0.32)} />
+        <TrayApps b={b} bg={bg} accent={accent} text={text} size={size} open={open} style={pill(tall * 0.32)} col={col} />
         {keys.map((x) => { const I = iconOf(x, ons, live); return <span key={x} data-toggle={x} {...opens(live, x)} style={pill(tall * 0.32)}><I aria-hidden style={icon(size)} />{x === "language" && <span>{lang()}</span>}<Level k={x} /></span>; })}
         <span data-item="tray" {...pressable(live, "tray", "Quick settings")} style={{ ...pill(tall * 0.32), background: `${accent}e6`, color: bg }}><SlidersHorizontal aria-hidden style={icon(size)} /></span>
       </Fragment>
     : null;
-  const group = (ks: TaskbarItem[], end: boolean) => <span className="flex items-center" style={{ justifySelf: end ? "end" : "start", gap: px(6) }}>{ks.map(one)}</span>;
+  const group = (ks: TaskbarItem[], end: boolean) => <span className={col ? "flex flex-col items-center" : "flex items-center"} style={col ? { alignSelf: end ? "end" : "start", gap: px(6) } : { justifySelf: end ? "end" : "start", gap: px(6) }}>{ks.map(one)}</span>;
   return (
-    <div data-part="taskbar" data-look="pills" aria-hidden={!live?.press} className={`absolute grid items-center transition-opacity ${b.props.autoHide ? "opacity-40" : ""}`}
-      style={{ left: px(8), right: px(8), [top ? "top" : "bottom"]: px(6), height: px(h), gridTemplateColumns: "1fr minmax(0,auto) 1fr", gap: px(8), fontSize: px(h * 0.3), fontWeight: 600, ...L.style }}>
+    <div data-part="taskbar" data-look="pills" data-side={col ? "left" : undefined} aria-hidden={!live?.press} className={`absolute grid items-center transition-opacity ${b.props.autoHide ? "opacity-40" : ""}`}
+      style={{ ...(col ? { left: px(6), top: px(8), bottom: px(8), width: px(h), gridTemplateRows: "1fr minmax(0,auto) 1fr", justifyItems: "center" } : { left: px(8), right: px(8), [top ? "top" : "bottom"]: px(6), height: px(h), gridTemplateColumns: "1fr minmax(0,auto) 1fr" }), gap: px(8), fontSize: px(h * 0.3), fontWeight: 600, ...L.style }}>
       {L.layer}
       {group(joined ? left.slice(0, -1) : left, false)}
       {apps ? (
-        <span data-item="apps" style={{ ...pill(tall * 0.3), gap: px(6), ...(live?.press ? FULL : {}) }}>
+        <span data-item="apps" style={{ ...pill(tall * 0.3), gap: px(6), ...(live?.press ? (col ? FULL_COL : FULL) : {}) }}>
           {joined && <span data-item="start" className="flex" {...pressable(live, "start", "Start")}><LayoutGrid aria-hidden style={icon(size, accent)} /></span>}
           {live?.press ? (live.apps ?? []).map((a) => (
             <span key={a.key} className="relative flex shrink-0 items-center" style={{ gap: px(5) }} aria-current={a.front || undefined} {...button(a.name, () => live.focus?.(a.id))} {...hovers(live, a.id)}>
               <AppPic a={a} size={size * 1.3} blank={`${text}38`} />
-              {b.props.labels && a.front && <span className="truncate" style={{ maxWidth: px(120) }}>{a.name}</span>}
-              {a.front && <span className="absolute left-1/2 -translate-x-1/2" style={{ bottom: px(-5), ...bar(px(size * 0.7), 3, accent) }} />}
+              {b.props.labels && a.front && !col && <span className="truncate" style={{ maxWidth: px(120) }}>{a.name}</span>}
+              {a.front && (col ? <span className="absolute top-1/2 -translate-y-1/2" style={{ left: px(-5), width: px(3), height: px(size * 0.7), borderRadius: 99, background: accent }} />
+                : <span className="absolute left-1/2 -translate-x-1/2" style={{ bottom: px(-5), ...bar(px(size * 0.7), 3, accent) }} />)}
             </span>
           )) : Array.from({ length: 5 }, (_, i) => (
             <span key={i} className="flex items-center" style={{ gap: px(5) }}>
@@ -229,7 +231,7 @@ function Pills({ t, b, now, open, L }: { t: Theme; b: TaskbarComponent; now: Dat
           ))}
         </span>
       ) : <span />}
-      <span className="flex items-center" style={{ justifySelf: "end", gap: px(6) }}><Extras color={text} size={size * 0.85} now={now} style={pill(tall * 0.36)} pills />{right.map(one)}</span>
+      <span className={col ? "flex flex-col items-center" : "flex items-center"} style={col ? { alignSelf: "end", gap: px(6) } : { justifySelf: "end", gap: px(6) }}>{!col && <Extras color={text} size={size * 0.85} now={now} style={pill(tall * 0.36)} pills />}{right.map(one)}</span>
     </div>
   );
 }
@@ -259,49 +261,70 @@ function Extras({ color, size, now, style, pills }: { color: string; size: numbe
   );
 }
 
-export function Taskbar({ t, b: b0, now, open }: { t: Theme; b: TaskbarComponent; now: Date; open?: Popup }) {
+/** The bar's row of apps when it stands up: the same room-saving scroll, down the bar. */
+const FULL_COL: CSSProperties = { minHeight: 0, overflowY: "auto", overflowX: "hidden", scrollbarWidth: "none" };
+/** The time of a bar that stands up: hours over minutes, with the date's day over its month under it. */
+function StackedClock({ now, fmt, size, style }: { now: Date; fmt: Parameters<typeof stackedClock>[1]; size: number; style?: CSSProperties }) {
+  const c = stackedClock(now, fmt);
+  return (
+    <span data-item="clock" data-stacked className="flex flex-col items-center" title={now.toLocaleString()} style={{ gap: px(1), lineHeight: 1.1, fontSize: px(size), fontWeight: 600, fontVariantNumeric: "tabular-nums", ...style }}>
+      <span>{c.hours}</span><span>{c.minutes}</span>
+      <span data-date className="flex flex-col items-center" style={{ marginTop: px(size * 0.4), fontSize: px(size * 0.7), fontWeight: 500, opacity: 0.7 }}><span>{c.day}</span><span>{c.month}</span></span>
+    </span>
+  );
+}
+
+export function Taskbar({ t, b: b0, now, open, flat }: { t: Theme; b: TaskbarComponent; now: Date; open?: Popup; flat?: boolean }) {
   const ons = useContext(TogglesCtx), live = useContext(LiveBarCtx), o = useBarOptions(), b = sized(b0, o);
   const bg = resolve(t, b.style.background), accent = resolve(t, b.style.accent), text = resolve(t, b.style.text), r = Number(resolve(t, b.style.radius));
   const L = useLookLayer("taskbar", { accent, text, surface: bg }, now, hour12Of(t)); // a Catalogue taskbar, if one is on: it replaces the pills too
-  if (b.props.look === "pills") return <Pills t={t} b={b} now={now} open={open} L={L} />; // a look restyles the pills bar; the date, quick settings and the rest stay
+  const col = !flat && (L.place ?? (b.props.position as string)) === "left"; // the bar stands up along the screen's left edge (a look asks for it; not on a Mac)
+  if (b.props.look === "pills") return <Pills t={t} b={b} now={now} open={open} L={L} col={col} />; // a look restyles the pills bar; the date, quick settings and the rest stay
   const h = b.props.height, top = b.props.position === "top", float = r > 0, size = Math.round(h * 0.5), edge = float ? 8 : 0;
-  const items = taskbarItems(b), { left, apps, right } = sides(items), group: CSSProperties = { gap: px(8), fontSize: px(h * 0.26), whiteSpace: "nowrap" };
+  const items = taskbarItems(b), { left, apps, right } = sides(items), group: CSSProperties = { gap: px(8), fontSize: px(h * 0.26), whiteSpace: "nowrap", flexDirection: col ? "column" : undefined };
   const one = (k: TaskbarItem, i: number, ks: TaskbarItem[]) =>
     k === "start" ? <span key={k} data-item={k} {...pressable(live, "start", "Start")} className="flex"><LayoutGrid aria-hidden style={icon(size * 0.8, accent)} /></span>
-    : k === "search" ? <span key={k} data-item={k} {...pressable(live, "search", "Search")} className="flex items-center" style={{ height: px(h - 16), gap: px(6), padding: `0 ${px(10)}`, borderRadius: 99, background: `${text}14` }}><Search aria-hidden style={icon(h * 0.3)} /><span style={bar(px(48), 5, `${text}55`)} /></span>
-    : k === "tray" ? <Fragment key={k}><TrayApps b={b} bg={bg} accent={accent} text={text} size={h * 0.3} open={open} />{/* beside Quick settings, not inside it, so its button doesn't cover them */}
-        <span data-item={k} className="flex items-center" style={{ gap: px(8) }}>{trayIconsOf(t, b).length ? trayIconsOf(t, b).map((x) => { const I = iconOf(x, ons, live); return <span key={x} data-toggle={x} className="flex items-center" style={{ gap: px(5) }} {...opens(live, x)}><I aria-hidden style={icon(h * 0.3)} /><Level k={x} /></span>; }) : <span className="flex" {...pressable(live, "tray", "Quick settings")}><SlidersHorizontal aria-hidden style={icon(h * 0.3)} /></span>/* none picked: still something that opens Quick settings */}</span></Fragment>
-    : k === "clock" ? <span key={k} data-item={k} style={{ marginLeft: ks[i - 1] === "tray" ? px(4) : undefined }}><BarClock now={now} fmt={o.barClock} /></span>
+    : k === "search" ? <span key={k} data-item={k} {...pressable(live, "search", "Search")} className={col ? "flex items-center justify-center" : "flex items-center"} style={col ? { width: px(h - 16), height: px(h - 16), borderRadius: 99, background: `${text}14` } : { height: px(h - 16), gap: px(6), padding: `0 ${px(10)}`, borderRadius: 99, background: `${text}14` }}><Search aria-hidden style={icon(h * 0.3)} />{!col && <span style={bar(px(48), 5, `${text}55`)} />}</span>
+    : k === "tray" ? <Fragment key={k}><TrayApps b={b} bg={bg} accent={accent} text={text} size={h * 0.3} open={open} col={col} />{/* beside Quick settings, not inside it, so its button doesn't cover them */}
+        <span data-item={k} className="flex items-center" style={{ gap: px(8), flexDirection: col ? "column" : undefined }}>{trayIconsOf(t, b).length ? trayIconsOf(t, b).map((x) => { const I = iconOf(x, ons, live); return <span key={x} data-toggle={x} className="flex items-center" style={{ gap: px(5), flexDirection: col ? "column" : undefined }} {...opens(live, x)}><I aria-hidden style={icon(h * 0.3)} /><Level k={x} /></span>; }) : <span className="flex" {...pressable(live, "tray", "Quick settings")}><SlidersHorizontal aria-hidden style={icon(h * 0.3)} /></span>/* none picked: still something that opens Quick settings */}</span></Fragment>
+    : k === "clock" ? (col ? <StackedClock key={k} now={now} fmt={o.barClock} size={h * 0.3} />
+      : <span key={k} data-item={k} style={{ marginLeft: ks[i - 1] === "tray" ? px(4) : undefined }}><BarClock now={now} fmt={o.barClock} /></span>)
     : null;
+  // an app's button, and the mark beside or under it: on a bar standing up the button is square, with no name (its tooltip says it) and the mark on the edge side
+  const cell = (front: boolean): CSSProperties => ({ ...(col ? { width: px(h - 10), height: px(h - 10), justifyContent: "center" } : { height: px(h - 10), gap: px(6), padding: `0 ${px(6)}` }), borderRadius: px(Math.min(r, 8) + 4), background: front ? `${text}14` : undefined });
+  const mark = (front: boolean, long: number): { className: string; style: CSSProperties } => col
+    ? { className: "absolute top-1/2 -translate-y-1/2", style: markStyle(o.marks, front, accent, text, px, true)! }
+    : { className: "absolute left-1/2 -translate-x-1/2", style: { bottom: px(2), ...bar(px(long), 3, front ? accent : `${text}80`), ...markStyle(o.marks, front, accent, text, px) } };
   return (
-    <div data-part="taskbar" className={`absolute flex items-center transition-opacity ${b.props.autoHide ? "opacity-40" : ""}`}
+    <div data-part="taskbar" data-side={col ? "left" : undefined} className={`absolute flex items-center transition-opacity ${b.props.autoHide ? "opacity-40" : ""}`}
       style={{
-        left: px(edge), right: px(edge), [top ? "top" : "bottom"]: px(edge), height: px(h), padding: `0 ${px(10)}`, gap: px(8), color: text,
+        ...(col ? { left: px(edge), top: px(edge), bottom: px(edge), width: px(h), flexDirection: "column", padding: `${px(10)} 0` } : { left: px(edge), right: px(edge), [top ? "top" : "bottom"]: px(edge), height: px(h), padding: `0 ${px(10)}` }),
+        gap: px(8), color: text,
         background: `${bg}d9`, borderRadius: px(r), backdropFilter: "blur(14px)", boxShadow: `inset 0 0 0 1px ${text}1a`, ...L.style, ...materialStyle(o, bg, text),
       }}
       // scrolling over the real bar changes the volume (and clicking the clock mutes), when a recipe turns it on
       {...(live?.turn && o.scrollVolume ? { onWheel: (e: { deltaY: number }) => live.turn!(e.deltaY < 0 ? "up" : "down"), onClickCapture: (e: { target: EventTarget }) => { if ((e.target as Element).closest?.('[data-item="clock"]')) live.turn!("mute"); } } : {})}>
       {L.layer}
-      {left.length > 0 && <div className="flex items-center" style={group}>{left.map(one)}</div>}
-      {apps ? <div data-item="apps" className="flex min-w-0 flex-1" style={{ justifyContent: b.props.centered ? "center" : "flex-start", gap: px(4), ...(live?.press ? { ...FULL, justifyContent: b.props.centered ? "safe center" : "flex-start" } : {}) }}>
-        {live?.press ? (live.apps ?? []).map((a) => (
+      {left.length > 0 && <div className={`flex items-center ${col ? "flex-col" : ""}`} style={group}>{left.map(one)}</div>}
+      {apps ? <div data-item="apps" className={`flex min-w-0 flex-1 ${col ? "min-h-0 flex-col items-center" : ""}`} style={{ justifyContent: b.props.centered ? "center" : "flex-start", gap: px(4), ...(live?.press ? { ...(col ? FULL_COL : FULL), justifyContent: b.props.centered ? "safe center" : "flex-start" } : {}) }}>
+        {live?.press ? (live.apps ?? []).map((a) => { const m = mark(a.front, a.front ? 14 : 5); return (
           <span key={a.key} className="relative flex shrink-0 items-center" aria-current={a.front || undefined} {...button(a.name, () => live.focus?.(a.id))} {...hovers(live, a.id)}
             {...(o.middleClose ? { onMouseDown: (e: { button: number; preventDefault(): void }) => { if (e.button === 1) e.preventDefault(); }, onAuxClick: (e: { button: number }) => { if (e.button === 1) void closeApp(a.id); } } : {})}
-            style={{ height: px(h - 10), gap: px(6), padding: `0 ${px(6)}`, borderRadius: px(Math.min(r, 8) + 4), background: a.front ? `${text}14` : undefined }}>
+            style={cell(a.front)}>
             <AppPic a={a} size={size} blank={`${text}38`} />
-            {b.props.labels && <span className="truncate" style={{ maxWidth: px(120), fontSize: px(h * 0.26) }}>{a.name}</span>}
-            <span className="absolute left-1/2 -translate-x-1/2" data-mark={o.marks ?? "bar"} style={{ bottom: px(2), ...bar(px(a.front ? 14 : 5), 3, a.front ? accent : `${text}80`), ...markStyle(o.marks, a.front, accent, text, px) }} />
-          </span>
-        )) : Array.from({ length: 5 }, (_, i) => (
-          <span key={i} className="relative flex items-center" style={{ height: px(h - 10), gap: px(6), padding: `0 ${px(6)}`, borderRadius: px(Math.min(r, 8) + 4), background: i === 0 ? `${text}14` : undefined }}>
+            {b.props.labels && !col && <span className="truncate" style={{ maxWidth: px(120), fontSize: px(h * 0.26) }}>{a.name}</span>}
+            <span className={m.className} data-mark={o.marks ?? "bar"} style={m.style} />
+          </span>); }
+        ) : Array.from({ length: 5 }, (_, i) => (
+          <span key={i} className="relative flex items-center" style={cell(i === 0)}>
             <span style={{ ...icon(size), borderRadius: px(Math.max(4, Math.min(r, size / 2))), background: i === 0 ? accent : `${text}38` }} />
-            {b.props.labels && <span style={bar(px(30 + ((i * 13) % 24)), 5, `${text}66`)} />}
-            {i < 3 && <span className="absolute left-1/2 -translate-x-1/2" data-mark={o.marks ?? "bar"} style={{ bottom: px(2), ...bar(px(i === 0 ? 14 : 5), 3, i === 0 ? accent : `${text}80`), ...markStyle(o.marks, i === 0, accent, text, px) }} />}
+            {b.props.labels && !col && <span style={bar(px(30 + ((i * 13) % 24)), 5, `${text}66`)} />}
+            {i < 3 && (() => { const m = mark(i === 0, i === 0 ? 14 : 5); return <span className={m.className} data-mark={o.marks ?? "bar"} style={m.style} />; })()}
           </span>
         ))}
       </div> : <div className="flex-1" />}
-      <Extras color={text} size={h * 0.28} now={now} style={{ fontSize: px(h * 0.24) }} />
-      {right.length > 0 && <div className="flex items-center" style={group}>{right.map(one)}</div>}
+      {!col && <Extras color={text} size={h * 0.28} now={now} style={{ fontSize: px(h * 0.24) }} />}
+      {right.length > 0 && <div className={`flex items-center ${col ? "flex-col" : ""}`} style={group}>{right.map(one)}</div>}
     </div>
   );
 }
@@ -461,7 +484,7 @@ export function ShellLayer({ t, open, now, mac }: { t: Theme; open?: Popup; now:
     <>
       {/* widgets sit on the wallpaper, under the taskbar and any pop-up */}
       {!mac && <WidgetsLayer t={t} now={now} />}
-      {bar && (mac ? <div className="pointer-events-none absolute inset-x-0 bottom-0" style={{ top: px(MENU_H) }}><Taskbar t={t} b={bar} now={now} open={open} /></div> : <Taskbar t={t} b={bar} now={now} open={open} />)}
+      {bar && (mac ? <div className="pointer-events-none absolute inset-x-0 bottom-0" style={{ top: px(MENU_H) }}><Taskbar t={t} b={bar} now={now} open={open} flat /></div> : <Taskbar t={t} b={bar} now={now} open={open} />)}
       {/* on a Mac it sits under the menu bar, like the taskbar; the strip lets the pointer through to everything but the pill */}
       {isle && (mac ? <div className="pointer-events-none absolute inset-x-0 bottom-0" style={{ top: px(MENU_H) }}><IslandView t={t} p={isle} /></div> : <IslandView t={t} p={isle} />)}
       {pop && open !== "windows" && <div aria-hidden className="absolute inset-0 bg-black/25" />}

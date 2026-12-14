@@ -20,6 +20,7 @@ import { MacMenuBar, macDock, macIcon, MENU_H } from "./mac-draw";
 import { DockLook, LookCtx, plateStyle, useDockReadings, type Looks } from "./dock-look";
 import { useActiveLook } from "./catalogue-store";
 import { useBarOptions } from "./bar-options";
+import { beside } from "./taskbar-edge";
 import type { PartItem as Item } from "./schema/catalogue";
 const LiveWall = lazy(() => import("./live-wall").then((m) => ({ default: m.LiveWall }))); // after the first paint: the still picture shows meanwhile
 /*
@@ -87,8 +88,11 @@ export const dockTile = (pinned: boolean, c: { accent: string; text: string }): 
  *  that tall (screen px) stays free at the bottom for Windows' own taskbar, the theme's bar takes its strip next, and the parts sit
  *  in the room that's left, as their windows do. Only what Apply puts up shows: no empty dock, no moving or scheduled wallpaper. */
 /** `looks` (and `dockLook`, for the dock alone): Catalogue looks drawn in place of the installed ones (Try on); null shows the theme's own part; a part left out shows the installed one. */
-export function Preview({ t, canvas, open, layer, dashboard, os, below, dockLook, looks }: { t: Theme; canvas?: Canvas; open?: Popup; layer?: ReactNode; dashboard?: boolean; os?: Os; below?: number; dockLook?: Item | null; looks?: Looks }) {
+export function Preview({ t: t1, canvas, open, layer, dashboard, os, below, dockLook, looks }: { t: Theme; canvas?: Canvas; open?: Popup; layer?: ReactNode; dashboard?: boolean; os?: Os; below?: number; dockLook?: Item | null; looks?: Looks }) {
   const picked = useOs(), mac = (os ?? picked) === "mac"; // drawn as on the computer picked on the Dashboard, unless the page says which
+  // a taskbar look that stands the bar on the left (installed, or being tried on) moves the bar and what opens from it; a Mac keeps its bar on top
+  const barLook = useActiveLook("taskbar"), wearing = looks?.taskbar !== undefined ? looks.taskbar : barLook, barSide = mac ? undefined : wearing?.look.box.place;
+  const t = useMemo(() => beside(t1, barSide), [t1, barSide]);
   const fig = useRef<HTMLElement>(null);
   // a preview drawn small (a card, a thumbnail) takes the wallpaper's 480 px copy. null until measured, so nothing is fetched twice
   const [small, setSmall] = useState<boolean | null>(null);
@@ -112,8 +116,8 @@ export function Preview({ t, canvas, open, layer, dashboard, os, below, dockLook
   // Drawn as on a Mac, the desktop's parts sit in the area under the menu bar and QloudUI's bar, as macOS keeps windows out of
   // that strip: inside it, every layer places its parts on a shorter screen with no taskbar in the way
   const bar = partOf(t, "taskbar"), inset = mac ? MENU_H + (bar && !bar.props.autoHide ? bar.props.height : 0) : 0;
-  const strip = real && bar ? barHeight(t, bar) : 0, above = strip && bar!.props.position === "top" ? strip : 0, under = real ? below + strip - above : 0;
-  const tv = (mac || real) && bar ? { ...t, components: t.components.filter((c) => c !== bar) } : t, area = { w: screen.w, h: screen.h - (mac ? inset : above + under) };
+  const strip = real && bar ? barHeight(t, bar) : 0, west = (bar?.props.position as string | undefined) === "left" ? strip : 0, above = strip && bar!.props.position === "top" ? strip : 0, under = real ? below + (west ? 0 : strip) - above : 0;
+  const tv = (mac || real) && bar ? { ...t, components: t.components.filter((c) => c !== bar) } : t, area = { w: screen.w - west, h: screen.h - (mac ? inset : above + under) };
   // in the app, the dock holds your own apps, as Apply puts it up, and no empty slots (my-apps.ts)
   const mine = useMyApps(), apps = real || mac ? dock.props.pinned : dockApps(t, true, mine).apps, yours = !mac && apps.length > 0 && (real || mine.bar.length > 0 || mine.kept.length > 0);
   const pics = usePinIcons(yours ? apps.map((p) => p.path) : []);
@@ -184,7 +188,7 @@ export function Preview({ t, canvas, open, layer, dashboard, os, below, dockLook
       {!real && <Suspense fallback={null}><LiveWall t={sched?.theme ?? t} url={url} /></Suspense>}
       {mac ? <ScreenCtx.Provider value={area}><div data-screen="" data-inset={inset} className="absolute inset-x-0 bottom-0" style={{ top: px(inset) }}>{parts}</div></ScreenCtx.Provider>
         : real ? <>
-          <ScreenCtx.Provider value={area}><div data-screen="" className="absolute inset-x-0" style={{ top: px(above), bottom: px(under) }}>{parts}<ShellLayer t={tv} open={open} now={now} /></div></ScreenCtx.Provider>
+          <ScreenCtx.Provider value={area}><div data-screen="" className="absolute inset-x-0" style={{ top: px(above), bottom: px(under), ...(west && { left: px(west) }) }}>{parts}<ShellLayer t={tv} open={open} now={now} /></div></ScreenCtx.Provider>
           {bar && <div className="pointer-events-none absolute inset-x-0 top-0" style={{ bottom: px(below) }}><Taskbar t={t} b={bar} now={now} /></div>}
         </>
         : parts}

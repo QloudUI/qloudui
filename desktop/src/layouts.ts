@@ -30,11 +30,11 @@ export const GAPS = [{ v: 0, label: "None" }, { v: 8, label: "Small" }, { v: 16,
 export const NARROW = 500, SHORT = 360;
 
 /** The part of the screen windows can use: all of it less the screen frame and side rail (format 4), a taskbar that stays
- *  shown and the dock, with the dock's gap. Each one trims the edge it sits on, and the deepest one wins. */
+ *  shown (on the left too, while a taskbar look stands it there: pass the theme through `beside`) and the dock, with the dock's gap. Each one trims the edge it sits on, and the deepest one wins. */
 export function workArea(t: Theme, s: Screen): Rect {
   const e = edgeInsets(t), bar = partOf(t, "taskbar"), dock = partOf(t, "dock");
   let l = e.left, top = e.top, r = s.w - e.right, b = s.h - e.bottom;
-  if (bar && !bar.props.autoHide) { if (bar.props.position === "top") top = Math.max(top, bar.props.height); else b = Math.min(b, s.h - bar.props.height); }
+  if (bar && !bar.props.autoHide) { const at: string = bar.props.position; if (at === "top") top = Math.max(top, bar.props.height); else if (at === "left") l = Math.max(l, bar.props.height); else b = Math.min(b, s.h - bar.props.height); }
   if (dock && !dock.props.autoHide) {
     const d = dockRect(t, s);
     if (dock.frame.anchor.endsWith("left")) l = Math.max(l, d.x + d.w);

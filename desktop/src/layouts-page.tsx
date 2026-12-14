@@ -11,6 +11,8 @@ import { cramped, GAPS, layoutById, LAYOUTS, pickOf, suitsHere, useLayout, workA
 import { screenOf, useScreenFit } from "./screen-fit";
 import { Key } from "./shortcuts";
 import { useOs } from "./computer";
+import { beside } from "./taskbar-edge";
+import { barPlaceNow } from "./catalogue-store";
 
 /*
  * Layouts: pick a way to arrange windows and see it on your own theme, at the screen picked under the preview.
@@ -60,7 +62,7 @@ function Windows({ t, l, gap }: { t: Theme; l: Layout; gap: number }) {
   const s = useContext(ScreenCtx), ink = inkOf(t);
   return (
     <div aria-hidden data-layout={l.id} className="pointer-events-none absolute inset-0">
-      {zoneRects(l, workArea(t, s), gap).map(({ zone, x, y, w, h }) => (
+      {zoneRects(l, workArea(beside(t, barPlaceNow()), s), gap).map(({ zone, x, y, w, h }) => (
         <div key={`${zone.app}-${zone.x}-${zone.y}`} className="layout-window pointer-events-auto absolute flex flex-col overflow-hidden" style={{ left: px(x), top: px(y), width: px(w), height: px(h), background: `${ink.surface}f2`, color: ink.text, border: `1px solid ${ink.border}`, borderRadius: px(ink.radius), boxShadow: `0 ${px(10)} ${px(30)} rgba(0,0,0,.35)` }}>
           <div className="flex items-center" style={{ height: px(30), padding: `0 ${px(10)}`, gap: px(8), fontSize: px(12), borderBottom: `1px solid ${ink.text}14` }}>
             <span className="rounded-full" style={{ width: px(9), height: px(9), background: ink.accent }} />
@@ -100,7 +102,7 @@ export function LayoutInspector({ screen }: { screen?: Screen } = {}) {
     if (kept) useDraft.getState().edit((d) => { d.layout = { id, gap, ...p } as NonNullable<Theme["layout"]>; }, "layout");
   };
   const keep = (on: boolean) => useDraft.getState().edit((d) => { if (on) d.layout = { id, gap } as NonNullable<Theme["layout"]>; else delete d.layout; });
-  const { shape, scale } = useScreenFit(), s = screen ?? screenOf(shape, scale), area = workArea(t, s), good = suitsHere(s, area, gap);
+  const { shape, scale } = useScreenFit(), s = screen ?? screenOf(shape, scale), area = workArea(beside(t, barPlaceNow()), s), good = suitsHere(s, area, gap);
   const tight = (x: Layout) => {
     const c = cramped(x, area, gap), say = [c.narrow && `its narrowest window is ${c.w} px wide, where many apps start to squeeze`, c.short && `its shortest window is ${c.h} px tall`].filter(Boolean);
     return say.length ? `On this screen ${say.join(", and ")}.` : "";

@@ -62,8 +62,25 @@ export function BarClock({ now, fmt }: { now: Date; fmt: BarOpts["barClock"] }) 
   return <>{clockText(fmt === "seconds" ? sec : now, fmt)}</>;
 }
 
-/** The mark under a running app: its style, for one app, in the bar's colours. */
-export function markStyle(kind: BarOpts["marks"], front: boolean, accent: string, text: string, u: (n: number) => string): CSSProperties | null {
+/** The clock of a bar that stands up on the left: the hours over the minutes ("21" over "40"), the date's day over its month. */
+export function stackedClock(now: Date, fmt: BarOpts["barClock"]): { hours: string; minutes: string; day: string; month: string } {
+  const at = new Intl.DateTimeFormat([], { hour: "2-digit", minute: "2-digit", hour12: fmt === "24h" ? false : undefined }).formatToParts(now), get = (type: string) => at.find((p) => p.type === type)?.value ?? "";
+  return { hours: get("hour"), minutes: get("minute"), day: now.toLocaleDateString([], { day: "numeric" }), month: now.toLocaleDateString([], { month: "short" }) };
+}
+
+/** The mark beside a running app on a bar that stands up on the left: on the side of its button that faces the screen's edge. */
+const sideMark = (kind: BarOpts["marks"], front: boolean, accent: string, text: string, u: (n: number) => string): CSSProperties => {
+  const ink = front ? accent : `${text}80`;
+  switch (kind) {
+    case "dot": return { width: u(5), height: u(5), borderRadius: 99, background: ink, left: u(1) };
+    case "underline": return { top: u(6), bottom: u(6), height: "auto", translate: "none", width: u(2), borderRadius: 1, background: front ? accent : `${text}40`, left: u(0) };
+    case "glow": return { width: u(6), height: u(6), borderRadius: 99, background: ink, left: u(1), boxShadow: front ? `0 0 ${u(8)} ${accent}` : "none" };
+    default: return { width: u(3), height: u(front ? 14 : 5), borderRadius: 99, background: ink, left: u(1) };
+  }
+};
+/** The mark under a running app: its style, for one app, in the bar's colours. `side`: the bar stands up on the left, so the mark sits beside the icon. */
+export function markStyle(kind: BarOpts["marks"], front: boolean, accent: string, text: string, u: (n: number) => string, side?: boolean): CSSProperties | null {
+  if (side) return sideMark(kind, front, accent, text, u);
   const ink = front ? accent : `${text}80`;
   switch (kind) {
     case "dot": return { width: u(5), height: u(5), borderRadius: 99, background: ink, bottom: u(2) };

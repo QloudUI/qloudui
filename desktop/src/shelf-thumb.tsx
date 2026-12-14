@@ -27,10 +27,21 @@ function Piece({ look, base, style, children }: { look: PartItem; base: Colours;
 
 const Tiles = ({ c, n, size, on = 3 }: { c: Colours; n: number; size: string; on?: number }) => <>{Array.from({ length: n }, (_, i) => <span key={i} style={tile(c, i < on, size)} />)}</>;
 
+/** A taskbar that stands up on the left: its app tiles in a column, the stacked time at the foot. */
+function Rail({ look, c, k, scene }: { look: PartItem; c: Colours; k: Colours; scene?: boolean }) {
+  return (
+    <Piece look={look} base={c} style={{ position: "absolute", left: scene ? "2.5%" : "5%", bottom: scene ? "6%" : "8%", height: scene ? "88%" : "84%", width: scene ? "7.5%" : "11%", flexDirection: "column", justifyContent: "flex-start", padding: "6% 0", gap: "4%" }}>
+      <Tiles c={k} n={4} size="52%" on={1} />
+      <span data-rail-clock style={{ marginTop: "auto", display: "flex", flexDirection: "column", alignItems: "center", fontSize: "7px", lineHeight: 1.1, fontVariantNumeric: "tabular-nums", opacity: 0.85 }}><span>10</span><span>24</span></span>
+    </Piece>
+  );
+}
+
 /** `scene`: part of a theme's small desktop. At most one panel, never over the dock or the bar. */
 function Mock({ kind, look, c, scene }: { kind: PartKind; look: PartItem; c: Colours; scene?: boolean }) {
   const k = inks(look, c), { w, h } = look.look.box;
   if (scene && kind === "dock") return <Piece look={look} base={c} style={{ position: "absolute", left: "24%", width: "52%", bottom: "17%", height: "14%", padding: "0 3%" }}><Tiles c={k} n={5} size="14%" /></Piece>;
+  if (kind === "taskbar" && look.look.box.place === "left") return <Rail look={look} c={c} k={k} scene={scene} />;
   if (scene && kind === "taskbar") return <Piece look={look} base={c} style={{ position: "absolute", left: "3%", right: "3%", bottom: "3.5%", height: "10%", padding: "0 3%", justifyContent: "flex-start" }}><Tiles c={k} n={4} size="5%" on={1} /><span style={{ marginLeft: "auto", fontSize: "7px", opacity: 0.85 }}>10:24</span></Piece>;
   if (scene && kind === "island") return <Piece look={look} base={c} style={{ position: "absolute", top: "5%", left: "50%", translate: "-50% 0", width: "28%", aspectRatio: "5", padding: "0 5%" }}><Tiles c={k} n={2} size="12%" on={1} /></Piece>;
   if (scene && kind === "start") return <Piece look={look} base={c} style={{ position: "absolute", left: "31%", top: "17%", width: "38%", height: "44%", flexDirection: "column", alignItems: "stretch", justifyContent: "flex-start", padding: "4% 5%", gap: "4%" }}><span style={{ height: "10%", borderRadius: 99, background: `${k.text}1f` }} /><span style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "8%", alignContent: "start" }}>{Array.from({ length: 8 }, (_, i) => <span key={i} style={tile(k, i < 2, "100%")} />)}</span></Piece>;

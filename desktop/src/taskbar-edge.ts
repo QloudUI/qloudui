@@ -43,3 +43,21 @@ export function moveTaskbar(t: Theme, to: "top" | "bottom") {
   b.frame.anchor = `${to}-center`;
   sync(t, keep);
 }
+
+/**
+ * The theme as it is drawn and laid out while a taskbar look stands the bar on the left (schema/catalogue.ts, box.place). The look is
+ * not in the theme file, so the file keeps its own top or bottom; this copy, never saved, says "left" and moves what opens from the
+ * bar to its right side: Start from the top of the bar, Quick settings (while it was on the bar's edge) and notifications from its
+ * bottom. Without such a look it hands back the very same theme.
+ */
+export function beside(t: Theme, place: "left" | undefined): Theme {
+  const b = partOf(t, "taskbar");
+  if (!place || !b || (b.props.position as string) === place) return t;
+  const gap = b.props.height + 12, follows = onEdge(t);
+  const to = (c: Theme["components"][number]): Theme["components"][number] =>
+    c === b ? { ...b, frame: { ...b.frame, anchor: "center-left" }, props: { ...b.props, position: place as never } }
+    : c.type === "start" ? { ...c, frame: { ...c.frame, anchor: "top-left", x: gap, y: 12 } }
+    : c.type === "notifications" || (c.type === "tray" && follows) ? { ...c, frame: { ...c.frame, anchor: "bottom-left", x: gap, y: -12 } }
+    : c;
+  return { ...t, components: t.components.map(to) };
+}

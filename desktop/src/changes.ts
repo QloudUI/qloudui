@@ -10,6 +10,7 @@ import { THEME_PARTS, type Item, type PartItem } from "./schema/catalogue";
 export type Changes = { changes: string[]; reads: string[]; can: string[] };
 const READS: Record<string, string> = { time: "the time", date: "the date", battery: "your battery level", cpu: "how busy the processor is", memory: "how full the memory is", disk: "how full the system drive is", network: "network speed", volume: "the volume", media: "what is playing", weather: "the weather", calendar: "your calendar", countdown: "a countdown" };
 const PART: Record<string, string> = { dock: "dock", taskbar: "taskbar", island: "island", start: "Start panel", launcher: "launcher", widget: "desktop widgets" };
+const FRAME = "Shows pictures you chose yourself in Tools. It never holds a folder or a path, and nothing is uploaded.";
 const DRAW = "Draws shapes and numbers inside that part. It cannot run code, open anything, or send anything anywhere.";
 
 const readsOf = (item: PartItem) => [...usedReadings(item)].map((r) => READS[r] ?? r);
@@ -28,5 +29,6 @@ export function changesOf(item: Item): Changes {
     };
   }
   if (item.kind === "wallpaper") return { changes: [`Adds ${item.scenes.length} pictures to your own pictures and makes the first one your wallpaper`], reads: [], can: ["The pictures are painted on this PC from the colours in the item. Remove takes them out again."] };
+  if (item.kind === "widget" && item.app === "photos") return { changes: ["Adds a photo frame to your desktop"], reads: [], can: [FRAME] };
   return { changes: [item.kind === "widget" ? "Adds a widget to your desktop" : `The look of your ${PART[item.kind]}`, "Everything else is left as it is"], reads: readsOf(item), can: [DRAW] };
 }

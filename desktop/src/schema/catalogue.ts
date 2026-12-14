@@ -82,8 +82,8 @@ export type Palette = z.infer<typeof Palette>;
 
 const head = { format: z.literal(ITEM_FORMAT), name: words(40) };
 /** A look for one part. */
-/** A widget may behave: a timer or a to-do card, drawn and run by the app on top of its look (catalogue-widgets.tsx). `minutes` is a timer's focus and rest. */
-export const APPS = ["timer", "todo"] as const;
+/** A widget may behave: a timer, a to-do card or a photo frame (shows the pictures the person kept in Tools), drawn and run by the app on top of its look (catalogue-widgets.tsx). `minutes` is a timer's focus and rest. */
+export const APPS = ["timer", "todo", "photos"] as const;
 export const PartItem = z.strictObject({ ...head, kind: z.enum(PART_KINDS), look: Look, palette: Palette.optional(), app: z.enum(APPS).optional(), minutes: z.tuple([whole(1, 120), whole(1, 60)]).optional() })
   .refine((p) => p.app === undefined || p.kind === "widget", { path: ["app"], message: "only a widget can be a timer or a to-do card" })
   .refine((p) => p.minutes === undefined || p.app === "timer", { path: ["minutes"], message: "minutes are for a timer" });

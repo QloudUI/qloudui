@@ -6,6 +6,7 @@ import type { Theme } from "./schema/theme";
 import { useWidgets } from "./catalogue-store";
 import { LookCtx, PartLook, plateStyle, useDockClock, useDockReadings, inks, type Colours } from "./dock-look";
 import { usePluginEffects } from "./plugins";
+import { useSlideshow, usePhotoCount } from "./photo-frame";
 import { clearDone, clock, finishTimer, leftNow, pauseTimer, resetTimer, running, startTimer, tickTodo, useDeskApps } from "./desk-apps";
 
 /*
@@ -79,6 +80,16 @@ function TodoCard({ c }: { c: Colours }) {
   );
 }
 
+/** The Photo Frame: the pictures a person kept in Tools, one at a time. Empty, it says how to fill it. */
+function PhotoCard({ c }: { c: Colours }) {
+  const url = useSlideshow(true), count = usePhotoCount((s) => s.count);
+  return (
+    <div style={{ position: "absolute", inset: 0, borderRadius: "inherit", overflow: "hidden", color: c.text, display: "grid", placeItems: "center" }}>
+      {url ? <img src={url} alt="" draggable={false} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontSize: "8cqh", opacity: 0.7, padding: "0 8%", textAlign: "center", containerType: "size" }}>{count ? "Loading…" : "Pick a folder of pictures in Tools, in the Catalogue."}</span>}
+    </div>
+  );
+}
+
 const One = memo(function One({ item, colours }: { item: ReturnType<typeof useWidgets>[number]; colours: Colours }) {
   const readings = useDockReadings(item, useDockClock(item)), c = inks(item, colours), { w, h } = item.look.box;
   return (
@@ -87,6 +98,7 @@ const One = memo(function One({ item, colours }: { item: ReturnType<typeof useWi
       <PartLook item={item} colours={colours} readings={readings} />
       {item.app === "timer" && <TimerCard minutes={item.minutes ?? [25, 5]} c={c} />}
       {item.app === "todo" && <TodoCard c={c} />}
+      {item.app === "photos" && <PhotoCard c={c} />}
     </div>
   );
 });

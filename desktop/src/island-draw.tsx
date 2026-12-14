@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, Music2, Volume, Volume1, Volume2, VolumeX } from "lucide-react";
 import { place, px } from "./frame";
-import { canAnimate, EASE_OUT, reduced } from "./motion";
+import { canAnimate, EASE_OUT, motionOf, partMotion, reduced } from "./motion";
 import { useBattery } from "./widgets-draw";
 import { resolve, type IslandComponent, type Theme } from "./schema/theme";
 import { isLive, press, useLoudness, useNowPlaying } from "./system-media";
@@ -80,7 +80,9 @@ ${song.artist}` : null, was = track.current;
   const lowNow = !!bat && !bat.charging && bat.level <= LOW;
   useEffect(() => { // the words fade in a beat after the pill starts to grow; with reduced motion the fade is all there is
     const el = body.current;
-    if (open !== "rest" && canAnimate(el)) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: reduced() ? 150 : 220, delay: reduced() ? 0 : 90, easing: EASE_OUT, fill: "backwards" });
+    if (open === "rest" || !canAnimate(el) || (t.motion && !reduced() && !motionOf(t).ms)) return; // a theme's "still" has no fade either
+    const m = partMotion(t, { ms: 220, ease: EASE_OUT });
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: reduced() ? 150 : t.motion ? m.ms * 0.6 : 220, delay: reduced() ? 0 : t.motion ? m.ms * 0.25 : 90, easing: reduced() ? EASE_OUT : t.motion ? m.ease : EASE_OUT, fill: "backwards" });
   }, [open, flash?.kind === "battery" ? flash.why : ""]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the pill grows by transform only (opacity does the words): it is laid out at its new size and scaled from the old one, from the top centre
@@ -88,9 +90,10 @@ ${song.artist}` : null, was = track.current;
   useLayoutEffect(() => {
     const el = me.current, h = open === "rest" ? REST_H : OPEN_H, was = size.current;
     size.current = { w: width, h };
-    if (!canAnimate(el) || reduced() || (was.w === width && was.h === h)) return; // reduced motion: it jumps, the words still fade
+    const m = partMotion(t, { ms: 420, ease: EASE_OUT });
+    if (!canAnimate(el) || reduced() || !m.move || (was.w === width && was.h === h)) return; // reduced motion: it jumps, the words still fade
     const at = getComputedStyle(el).transform.replace("none", ""); // keeps the centring the frame already puts in transform
-    el.animate([{ transform: `${at} scale(${was.w / width}, ${was.h / h})` }, { transform: at || "none" }], { duration: 420, easing: EASE_OUT });
+    el.animate([{ transform: `${at} scale(${was.w / width}, ${was.h / h})` }, { transform: at || "none" }], { duration: m.ms, easing: m.ease });
   }, [width, open]);
 
   // the bar of the trial or View full size sits on top of the desktop: when it would cover the pill, the pill goes just below it, as the volume flyout did

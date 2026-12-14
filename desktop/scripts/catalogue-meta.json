@@ -483,6 +483,39 @@
   "popular": 24,
   "added": "2026-12-13"
  },
+ "widget-photo-frame": {
+  "kind": "widget",
+  "line": "Slides through pictures from a folder you pick in Tools. They stay on this PC.",
+  "tags": [
+   "photos",
+   "slideshow",
+   "frame"
+  ],
+  "popular": 33,
+  "added": "2026-12-12"
+ },
+ "widget-wide-frame": {
+  "kind": "widget",
+  "line": "A wide picture frame with a thin gold edge.",
+  "tags": [
+   "photos",
+   "wide",
+   "gold"
+  ],
+  "popular": 26,
+  "added": "2026-12-11"
+ },
+ "widget-round-frame": {
+  "kind": "widget",
+  "line": "Pictures in a circle, like a locket.",
+  "tags": [
+   "photos",
+   "round",
+   "locket"
+  ],
+  "popular": 20,
+  "added": "2026-12-10"
+ },
  "island-drift": {
   "kind": "island",
   "line": "A pill with a slow ribbon of light passing through.",
@@ -492,7 +525,7 @@
    "light"
   ],
   "popular": 30,
-  "added": "2026-12-12"
+  "added": "2026-12-09"
  },
  "island-bean": {
   "kind": "island",
@@ -503,7 +536,7 @@
    "highlight"
   ],
   "popular": 28,
-  "added": "2026-12-11"
+  "added": "2026-12-08"
  },
  "island-spark": {
   "kind": "island",
@@ -514,7 +547,7 @@
    "star"
   ],
   "popular": 26,
-  "added": "2026-12-10"
+  "added": "2026-12-07"
  },
  "island-tide": {
   "kind": "island",
@@ -525,7 +558,7 @@
    "ripples"
   ],
   "popular": 24,
-  "added": "2026-12-09"
+  "added": "2026-12-06"
  },
  "island-lantern": {
   "kind": "island",
@@ -536,7 +569,7 @@
    "tab"
   ],
   "popular": 22,
-  "added": "2026-12-08"
+  "added": "2026-12-05"
  },
  "island-loop": {
   "kind": "island",
@@ -547,7 +580,7 @@
    "fine"
   ],
   "popular": 20,
-  "added": "2026-12-07"
+  "added": "2026-12-04"
  },
  "island-ember": {
   "kind": "island",
@@ -558,7 +591,7 @@
    "slab"
   ],
   "popular": 18,
-  "added": "2026-12-06"
+  "added": "2026-12-03"
  },
  "island-mist": {
   "kind": "island",
@@ -569,7 +602,7 @@
    "dots"
   ],
   "popular": 16,
-  "added": "2026-12-05"
+  "added": "2026-12-02"
  },
  "island-pebble-pill": {
   "kind": "island",
@@ -580,7 +613,7 @@
    "lift"
   ],
   "popular": 13,
-  "added": "2026-12-04"
+  "added": "2026-12-14"
  },
  "island-orbit-dot": {
   "kind": "island",
@@ -591,7 +624,7 @@
    "minimal"
   ],
   "popular": 11,
-  "added": "2026-12-03"
+  "added": "2026-12-13"
  },
  "start-open-shelf": {
   "kind": "start",
@@ -602,7 +635,7 @@
    "light"
   ],
   "popular": 30,
-  "added": "2026-12-02"
+  "added": "2026-12-12"
  },
  "start-grid-calm": {
   "kind": "start",
@@ -613,7 +646,7 @@
    "plain"
   ],
   "popular": 28,
-  "added": "2026-12-14"
+  "added": "2026-12-11"
  },
  "start-list-plain": {
   "kind": "start",
@@ -624,7 +657,7 @@
    "flat"
   ],
   "popular": 26,
-  "added": "2026-12-13"
+  "added": "2026-12-10"
  },
  "start-wide-tiles": {
   "kind": "start",
@@ -635,7 +668,7 @@
    "block"
   ],
   "popular": 24,
-  "added": "2026-12-12"
+  "added": "2026-12-09"
  },
  "start-side-stripe": {
   "kind": "start",
@@ -646,7 +679,7 @@
    "tight"
   ],
   "popular": 22,
-  "added": "2026-12-11"
+  "added": "2026-12-08"
  },
  "start-search-first": {
   "kind": "start",
@@ -657,7 +690,7 @@
    "frame"
   ],
   "popular": 20,
-  "added": "2026-12-10"
+  "added": "2026-12-07"
  },
  "start-aurora": {
   "kind": "start",
@@ -668,7 +701,7 @@
    "motion"
   ],
   "popular": 18,
-  "added": "2026-12-09"
+  "added": "2026-12-06"
  },
  "start-paper-sheet": {
   "kind": "start",
@@ -679,7 +712,7 @@
    "fold"
   ],
   "popular": 16,
-  "added": "2026-12-08"
+  "added": "2026-12-05"
  },
  "start-night-stack": {
   "kind": "start",
@@ -690,7 +723,7 @@
    "arch"
   ],
   "popular": 13,
-  "added": "2026-12-07"
+  "added": "2026-12-04"
  },
  "start-garden-row": {
   "kind": "start",
@@ -701,7 +734,7 @@
    "garden"
   ],
   "popular": 11,
-  "added": "2026-12-06"
+  "added": "2026-12-03"
  },
  "launcher-spot": {
   "kind": "launcher",
@@ -712,7 +745,7 @@
    "search"
   ],
   "popular": 30,
-  "added": "2026-12-05"
+  "added": "2026-12-02"
  },
  "launcher-hush": {
   "kind": "launcher",
@@ -723,7 +756,7 @@
    "line"
   ],
   "popular": 28,
-  "added": "2026-12-04"
+  "added": "2026-12-14"
  },
  "launcher-ribbon-search": {
   "kind": "launcher",
@@ -734,7 +767,7 @@
    "motion"
   ],
   "popular": 26,
-  "added": "2026-12-03"
+  "added": "2026-12-13"
  },
  "launcher-corner-bar": {
   "kind": "launcher",
@@ -745,7 +778,7 @@
    "clear"
   ],
   "popular": 24,
-  "added": "2026-12-02"
+  "added": "2026-12-12"
  },
  "launcher-big-type": {
   "kind": "launcher",
@@ -756,7 +789,7 @@
    "grain"
   ],
   "popular": 22,
-  "added": "2026-12-14"
+  "added": "2026-12-11"
  },
  "launcher-quick-rows": {
   "kind": "launcher",
@@ -767,7 +800,7 @@
    "table"
   ],
   "popular": 20,
-  "added": "2026-12-13"
+  "added": "2026-12-10"
  },
  "launcher-glow-box": {
   "kind": "launcher",
@@ -778,7 +811,7 @@
    "pulse"
   ],
   "popular": 18,
-  "added": "2026-12-12"
+  "added": "2026-12-09"
  },
  "launcher-thin-line": {
   "kind": "launcher",
@@ -789,7 +822,7 @@
    "drop"
   ],
   "popular": 16,
-  "added": "2026-12-11"
+  "added": "2026-12-08"
  },
  "launcher-soft-card": {
   "kind": "launcher",
@@ -800,7 +833,7 @@
    "lift"
   ],
   "popular": 14,
-  "added": "2026-12-10"
+  "added": "2026-12-07"
  },
  "launcher-signal": {
   "kind": "launcher",
@@ -811,7 +844,7 @@
    "lines"
   ],
   "popular": 11,
-  "added": "2026-12-09"
+  "added": "2026-12-06"
  },
  "theme-lantern-hour": {
   "kind": "theme",
@@ -822,7 +855,7 @@
    "amber"
   ],
   "popular": 30,
-  "added": "2026-12-08"
+  "added": "2026-12-05"
  },
  "theme-paper-fog": {
   "kind": "theme",
@@ -833,7 +866,7 @@
    "quiet"
   ],
   "popular": 29,
-  "added": "2026-12-07"
+  "added": "2026-12-04"
  },
  "theme-copper-night": {
   "kind": "theme",
@@ -844,7 +877,7 @@
    "metal"
   ],
   "popular": 27,
-  "added": "2026-12-06"
+  "added": "2026-12-03"
  },
  "theme-mint-ledger": {
   "kind": "theme",
@@ -855,7 +888,7 @@
    "lines"
   ],
   "popular": 25,
-  "added": "2026-12-05"
+  "added": "2026-12-02"
  },
  "theme-quiet-tide": {
   "kind": "theme",
@@ -866,7 +899,7 @@
    "water"
   ],
   "popular": 24,
-  "added": "2026-12-04"
+  "added": "2026-12-14"
  },
  "theme-ember-desk": {
   "kind": "theme",
@@ -877,7 +910,7 @@
    "bold"
   ],
   "popular": 22,
-  "added": "2026-12-03"
+  "added": "2026-12-13"
  },
  "theme-slate-bloom": {
   "kind": "theme",
@@ -888,7 +921,7 @@
    "soft"
   ],
   "popular": 20,
-  "added": "2026-12-02"
+  "added": "2026-12-12"
  },
  "theme-salt-and-pine": {
   "kind": "theme",
@@ -899,7 +932,7 @@
    "lines"
   ],
   "popular": 18,
-  "added": "2026-12-14"
+  "added": "2026-12-11"
  },
  "theme-dusk-atlas": {
   "kind": "theme",
@@ -910,7 +943,7 @@
    "orange"
   ],
   "popular": 15,
-  "added": "2026-12-13"
+  "added": "2026-12-10"
  },
  "theme-pale-signal": {
   "kind": "theme",
@@ -921,7 +954,7 @@
    "sharp"
   ],
   "popular": 12,
-  "added": "2026-12-12"
+  "added": "2026-12-09"
  },
  "plugin-day-and-night": {
   "kind": "plugin",
@@ -933,7 +966,7 @@
    "daily"
   ],
   "popular": 30,
-  "added": "2026-12-11"
+  "added": "2026-12-08"
  },
  "plugin-night-owl": {
   "kind": "plugin",
@@ -945,7 +978,7 @@
    "daily"
   ],
   "popular": 28,
-  "added": "2026-12-10"
+  "added": "2026-12-07"
  },
  "plugin-early-bird": {
   "kind": "plugin",
@@ -957,7 +990,7 @@
    "daily"
   ],
   "popular": 26,
-  "added": "2026-12-09"
+  "added": "2026-12-06"
  },
  "plugin-evening-dim": {
   "kind": "plugin",
@@ -969,7 +1002,7 @@
    "dim"
   ],
   "popular": 24,
-  "added": "2026-12-08"
+  "added": "2026-12-05"
  },
  "plugin-focus-mode": {
   "kind": "plugin",
@@ -981,7 +1014,7 @@
    "hide"
   ],
   "popular": 23,
-  "added": "2026-12-07"
+  "added": "2026-12-04"
  },
  "plugin-work-hours-focus": {
   "kind": "plugin",
@@ -993,7 +1026,7 @@
    "widgets"
   ],
   "popular": 21,
-  "added": "2026-12-06"
+  "added": "2026-12-03"
  },
  "plugin-wallpaper-through-the-day": {
   "kind": "plugin",
@@ -1005,7 +1038,7 @@
    "daily"
   ],
   "popular": 19,
-  "added": "2026-12-05"
+  "added": "2026-12-02"
  },
  "plugin-quiet-evenings": {
   "kind": "plugin",
@@ -1017,7 +1050,7 @@
    "night"
   ],
   "popular": 17,
-  "added": "2026-12-04"
+  "added": "2026-12-14"
  },
  "plugin-weekend-light": {
   "kind": "plugin",
@@ -1029,7 +1062,7 @@
    "dark"
   ],
   "popular": 14,
-  "added": "2026-12-03"
+  "added": "2026-12-13"
  },
  "plugin-dusk-shift": {
   "kind": "plugin",
@@ -1041,7 +1074,7 @@
    "timetable"
   ],
   "popular": 11,
-  "added": "2026-12-02"
+  "added": "2026-12-12"
  },
  "plugin-sunset-switch": {
   "kind": "plugin",
@@ -1053,7 +1086,7 @@
    "dark"
   ],
   "popular": 40,
-  "added": "2026-12-14"
+  "added": "2026-12-11"
  },
  "plugin-battery-calm": {
   "kind": "plugin",
@@ -1065,7 +1098,7 @@
    "dark"
   ],
   "popular": 38,
-  "added": "2026-12-13"
+  "added": "2026-12-10"
  },
  "plugin-battery-saver-look": {
   "kind": "plugin",
@@ -1077,7 +1110,7 @@
    "quiet"
   ],
   "popular": 33,
-  "added": "2026-12-12"
+  "added": "2026-12-09"
  },
  "plugin-low-battery-hush": {
   "kind": "plugin",
@@ -1089,7 +1122,7 @@
    "widgets"
   ],
   "popular": 22,
-  "added": "2026-12-11"
+  "added": "2026-12-08"
  },
  "plugin-scroll-for-volume": {
   "kind": "plugin",
@@ -1101,7 +1134,7 @@
    "bar"
   ],
   "popular": 39,
-  "added": "2026-12-10"
+  "added": "2026-12-07"
  },
  "plugin-taskbar-labels": {
   "kind": "plugin",
@@ -1113,7 +1146,7 @@
    "bar"
   ],
   "popular": 36,
-  "added": "2026-12-09"
+  "added": "2026-12-06"
  },
  "plugin-icons-only": {
   "kind": "plugin",
@@ -1125,7 +1158,7 @@
    "bar"
   ],
   "popular": 20,
-  "added": "2026-12-08"
+  "added": "2026-12-05"
  },
  "plugin-tiny-bar": {
   "kind": "plugin",
@@ -1137,7 +1170,7 @@
    "bar"
   ],
   "popular": 31,
-  "added": "2026-12-07"
+  "added": "2026-12-04"
  },
  "plugin-small-bar": {
   "kind": "plugin",
@@ -1149,7 +1182,7 @@
    "bar"
   ],
   "popular": 29,
-  "added": "2026-12-06"
+  "added": "2026-12-03"
  },
  "plugin-large-bar": {
   "kind": "plugin",
@@ -1161,7 +1194,7 @@
    "bar"
   ],
   "popular": 26,
-  "added": "2026-12-05"
+  "added": "2026-12-02"
  },
  "plugin-clock-24-hour": {
   "kind": "plugin",
@@ -1173,7 +1206,7 @@
    "bar"
   ],
   "popular": 34,
-  "added": "2026-12-04"
+  "added": "2026-12-14"
  },
  "plugin-clock-with-seconds": {
   "kind": "plugin",
@@ -1185,7 +1218,7 @@
    "bar"
   ],
   "popular": 32,
-  "added": "2026-12-03"
+  "added": "2026-12-13"
  },
  "plugin-week-number": {
   "kind": "plugin",
@@ -1197,7 +1230,7 @@
    "bar"
   ],
   "popular": 25,
-  "added": "2026-12-02"
+  "added": "2026-12-12"
  },
  "plugin-date-and-time": {
   "kind": "plugin",
@@ -1209,7 +1242,7 @@
    "bar"
   ],
   "popular": 28,
-  "added": "2026-12-14"
+  "added": "2026-12-11"
  },
  "plugin-clock-plus-utc": {
   "kind": "plugin",
@@ -1221,7 +1254,7 @@
    "utc"
   ],
   "popular": 18,
-  "added": "2026-12-13"
+  "added": "2026-12-10"
  },
  "plugin-clock-plus-new-york": {
   "kind": "plugin",
@@ -1233,7 +1266,7 @@
    "america"
   ],
   "popular": 17,
-  "added": "2026-12-12"
+  "added": "2026-12-09"
  },
  "plugin-clock-plus-tokyo": {
   "kind": "plugin",
@@ -1245,7 +1278,7 @@
    "asia"
   ],
   "popular": 16,
-  "added": "2026-12-11"
+  "added": "2026-12-08"
  },
  "plugin-dot-marks": {
   "kind": "plugin",
@@ -1257,7 +1290,7 @@
    "running"
   ],
   "popular": 30,
-  "added": "2026-12-10"
+  "added": "2026-12-07"
  },
  "plugin-underline-marks": {
   "kind": "plugin",
@@ -1269,7 +1302,7 @@
    "running"
   ],
   "popular": 24,
-  "added": "2026-12-09"
+  "added": "2026-12-06"
  },
  "plugin-glow-marks": {
   "kind": "plugin",
@@ -1281,7 +1314,7 @@
    "running"
   ],
   "popular": 21,
-  "added": "2026-12-08"
+  "added": "2026-12-05"
  },
  "plugin-clear-bar": {
   "kind": "plugin",
@@ -1293,7 +1326,7 @@
    "bar"
   ],
   "popular": 42,
-  "added": "2026-12-07"
+  "added": "2026-12-04"
  },
  "plugin-frosted-bar": {
   "kind": "plugin",
@@ -1305,7 +1338,7 @@
    "bar"
   ],
   "popular": 37,
-  "added": "2026-12-06"
+  "added": "2026-12-03"
  },
  "plugin-tinted-bar": {
   "kind": "plugin",
@@ -1317,7 +1350,7 @@
    "bar"
   ],
   "popular": 27,
-  "added": "2026-12-05"
+  "added": "2026-12-02"
  },
  "plugin-solid-bar": {
   "kind": "plugin",
@@ -1329,7 +1362,7 @@
    "bar"
   ],
   "popular": 19,
-  "added": "2026-12-04"
+  "added": "2026-12-14"
  },
  "plugin-middle-click-close": {
   "kind": "plugin",
@@ -1341,7 +1374,7 @@
    "bar"
   ],
   "popular": 35,
-  "added": "2026-12-03"
+  "added": "2026-12-13"
  },
  "plugin-full-screen-hush": {
   "kind": "plugin",
@@ -1353,7 +1386,7 @@
    "quiet"
   ],
   "popular": 41,
-  "added": "2026-12-02"
+  "added": "2026-12-12"
  },
  "plugin-keep-awake": {
   "kind": "plugin",
@@ -1365,7 +1398,7 @@
    "screen"
   ],
   "popular": 38,
-  "added": "2026-12-14"
+  "added": "2026-12-11"
  },
  "plugin-awake-while-working": {
   "kind": "plugin",
@@ -1377,7 +1410,7 @@
    "weekdays"
   ],
   "popular": 23,
-  "added": "2026-12-13"
+  "added": "2026-12-10"
  },
  "plugin-awake-key": {
   "kind": "plugin",
@@ -1389,7 +1422,7 @@
    "toggle"
   ],
   "popular": 22,
-  "added": "2026-12-12"
+  "added": "2026-12-09"
  },
  "plugin-dark-key": {
   "kind": "plugin",
@@ -1401,7 +1434,7 @@
    "light"
   ],
   "popular": 37,
-  "added": "2026-12-11"
+  "added": "2026-12-08"
  },
  "plugin-widgets-key": {
   "kind": "plugin",
@@ -1413,7 +1446,7 @@
    "toggle"
   ],
   "popular": 30,
-  "added": "2026-12-10"
+  "added": "2026-12-07"
  },
  "plugin-mute-key": {
   "kind": "plugin",
@@ -1425,7 +1458,7 @@
    "sound"
   ],
   "popular": 31,
-  "added": "2026-12-09"
+  "added": "2026-12-06"
  },
  "plugin-quiet-volume-key": {
   "kind": "plugin",
@@ -1437,7 +1470,7 @@
    "quiet"
   ],
   "popular": 20,
-  "added": "2026-12-08"
+  "added": "2026-12-05"
  },
  "plugin-app-one-key": {
   "kind": "plugin",
@@ -1449,7 +1482,7 @@
    "slot"
   ],
   "popular": 29,
-  "added": "2026-12-07"
+  "added": "2026-12-04"
  },
  "plugin-app-two-key": {
   "kind": "plugin",
@@ -1461,7 +1494,7 @@
    "slot"
   ],
   "popular": 24,
-  "added": "2026-12-06"
+  "added": "2026-12-03"
  },
  "plugin-app-three-key": {
   "kind": "plugin",
@@ -1473,7 +1506,7 @@
    "slot"
   ],
   "popular": 18,
-  "added": "2026-12-05"
+  "added": "2026-12-02"
  },
  "plugin-morning-app": {
   "kind": "plugin",
@@ -1485,7 +1518,7 @@
    "work"
   ],
   "popular": 21,
-  "added": "2026-12-04"
+  "added": "2026-12-14"
  },
  "plugin-night-volume": {
   "kind": "plugin",
@@ -1497,7 +1530,7 @@
    "quiet"
   ],
   "popular": 27,
-  "added": "2026-12-03"
+  "added": "2026-12-13"
  },
  "plugin-quiet-hours-mute": {
   "kind": "plugin",
@@ -1509,7 +1542,7 @@
    "sleep"
   ],
   "popular": 19,
-  "added": "2026-12-02"
+  "added": "2026-12-12"
  },
  "plugin-low-battery-volume": {
   "kind": "plugin",
@@ -1521,7 +1554,7 @@
    "low"
   ],
   "popular": 15,
-  "added": "2026-12-14"
+  "added": "2026-12-11"
  },
  "wallpaper-lantern-dusk": {
   "kind": "wallpaper",
@@ -1532,7 +1565,7 @@
    "amber"
   ],
   "popular": 40,
-  "added": "2026-12-13"
+  "added": "2026-12-10"
  },
  "wallpaper-paper-mist": {
   "kind": "wallpaper",
@@ -1543,7 +1576,7 @@
    "morning"
   ],
   "popular": 38,
-  "added": "2026-12-12"
+  "added": "2026-12-09"
  },
  "wallpaper-copper-hour": {
   "kind": "wallpaper",
@@ -1554,7 +1587,7 @@
    "metal"
   ],
   "popular": 35,
-  "added": "2026-12-11"
+  "added": "2026-12-08"
  },
  "wallpaper-mint-dew": {
   "kind": "wallpaper",
@@ -1565,7 +1598,7 @@
    "mint"
   ],
   "popular": 33,
-  "added": "2026-12-10"
+  "added": "2026-12-07"
  },
  "wallpaper-tide-pool": {
   "kind": "wallpaper",
@@ -1576,7 +1609,7 @@
    "calm"
   ],
   "popular": 32,
-  "added": "2026-12-09"
+  "added": "2026-12-06"
  },
  "wallpaper-ember-glow": {
   "kind": "wallpaper",
@@ -1587,7 +1620,7 @@
    "bold"
   ],
   "popular": 30,
-  "added": "2026-12-08"
+  "added": "2026-12-05"
  },
  "wallpaper-slate-meadow": {
   "kind": "wallpaper",
@@ -1598,7 +1631,7 @@
    "soft"
   ],
   "popular": 28,
-  "added": "2026-12-07"
+  "added": "2026-12-04"
  },
  "wallpaper-pine-salt": {
   "kind": "wallpaper",
@@ -1609,7 +1642,7 @@
    "forest"
   ],
   "popular": 26,
-  "added": "2026-12-06"
+  "added": "2026-12-03"
  },
  "wallpaper-atlas-night": {
   "kind": "wallpaper",
@@ -1620,7 +1653,7 @@
    "orange"
   ],
   "popular": 24,
-  "added": "2026-12-05"
+  "added": "2026-12-02"
  },
  "wallpaper-signal-sky": {
   "kind": "wallpaper",
@@ -1631,7 +1664,7 @@
    "sharp"
   ],
   "popular": 21,
-  "added": "2026-12-04"
+  "added": "2026-12-14"
  },
  "plugin-rotate-every-5-minutes": {
   "kind": "plugin",
@@ -1643,7 +1676,7 @@
    "fast"
   ],
   "popular": 32,
-  "added": "2026-12-03"
+  "added": "2026-12-13"
  },
  "plugin-rotate-every-15-minutes": {
   "kind": "plugin",
@@ -1655,7 +1688,7 @@
    "calm"
   ],
   "popular": 36,
-  "added": "2026-12-02"
+  "added": "2026-12-12"
  },
  "plugin-rotate-every-hour": {
   "kind": "plugin",
@@ -1667,7 +1700,7 @@
    "slow"
   ],
   "popular": 29,
-  "added": "2026-12-14"
+  "added": "2026-12-11"
  },
  "plugin-shuffle-wallpapers": {
   "kind": "plugin",
@@ -1679,6 +1712,6 @@
    "random"
   ],
   "popular": 31,
-  "added": "2026-12-13"
+  "added": "2026-12-10"
  }
 }

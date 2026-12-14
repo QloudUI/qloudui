@@ -8,6 +8,7 @@ import { resetTools, setPlace, setSlot, setToggle, useTools } from "./tools-stat
 import { PLACES } from "./places";
 import { listApps } from "./native-actions";
 import { applyEffects } from "./plugin-runner";
+import { clearPhotos, keepPhotos, MAX_PHOTOS, usePhotoCount } from "./photo-frame";
 import { addTodo, MAX_TEXT, MAX_TODOS, removeTodo, useDeskApps } from "./desk-apps";
 
 /*
@@ -27,6 +28,25 @@ export async function resetEverything() {
   await import("./taskbar-window").then((m) => m.hideBar()).catch(() => {});
   await import("./dock-window").then((m) => m.hideDock()).catch(() => {});
   await import("./part-windows").then((m) => m.hideParts()).catch(() => {});
+}
+
+/** The Photo Frame's pictures: the person picks the folder in the system's own dialog. Nothing but the pictures is kept, and no path. */
+function PhotoPicker() {
+  const count = usePhotoCount((s) => s.count), [said, setSaid] = useState("");
+  const pick = async (files: FileList | null) => { if (files?.length) setSaid(await keepPhotos([...files])); };
+  return (
+    <div>
+      <h4 className="text-[13px] font-semibold text-ink">Photo Frame pictures</h4>
+      <p className="mt-0.5 text-[12px] text-ink-3">Pick a folder yourself. Up to {MAX_PHOTOS} pictures are shrunk and kept on this PC, and nothing is uploaded. The frame never holds the folder's name or place.</p>
+      <div className="mt-1.5 flex flex-wrap items-center gap-2">
+        <label className="btn btn-secondary btn-sm cursor-pointer">Choose a folder
+          <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label="Choose a folder of pictures" onChange={(e) => { void pick(e.target.files); e.target.value = ""; }} {...({ webkitdirectory: "" } as object)} />
+        </label>
+        {count > 0 && <button type="button" className="btn btn-ghost btn-sm" onClick={() => { void clearPhotos(); setSaid("Your frame's pictures are removed."); }}>Remove the {count} pictures</button>}
+      </div>
+      {said && <p role="status" className="mt-1.5 text-[12px] text-ink-2">{said}</p>}
+    </div>
+  );
 }
 
 /** The To-Do Card's tasks: added here, ticked on the desk. */
@@ -100,6 +120,7 @@ export function ToolsPanel() {
             ))}
           </div>
           <TodoEditor />
+          <PhotoPicker />
         </section>
       </div>
       <div className="mt-5 border-t border-line pt-4">

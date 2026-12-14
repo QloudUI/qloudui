@@ -1,0 +1,3 @@
+{
+ "format": 1, "kind": "widget", "name": "Wide Frame", "look": { "box": { "w": 340, "h": 190, "radius": "sm", "plate": "solid", "border": { "w": 2, "color": "accent" }, "shadow": "soft" }, "blocks": [ { "block": "picture", "art": "lines", "at": [ 0, 0, 340, 190 ], "color": "accent", "opacity": 12 } ] }, "app": "photos", "palette": { "accent": "#d4a73a", "text": "#f6e7b4", "surface": "#2a2210" }
+}

@@ -2771,7 +2771,7 @@
     "id": "theme-sumi",
     "kind": "theme",
     "name": "Sumi",
-    "line": "Cream rice paper and ink: a slim rounded bar, soft paper panels, one red seal.",
+    "line": "Cream rice paper and ink: a slim rounded bar down the left edge, soft paper panels, one red seal.",
     "tags": [
       "paper",
       "ink",
@@ -2779,8 +2779,8 @@
     ],
     "preview": null,
     "file": "theme/theme-sumi/1.0.0/item.json",
-    "bytes": 5338,
-    "sha256": "84dad57fabc0b784e8034fe8945211129a8c29e5eaa541f9632b2d552ee55990",
+    "bytes": 5355,
+    "sha256": "ab51da510ca92ee958690d022d31a5c7ae618869275326e857d523f0198194e6",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [

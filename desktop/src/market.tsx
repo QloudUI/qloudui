@@ -5,6 +5,7 @@ import { byId } from "./modules";
 import { Empty, Header } from "./pages";
 import { useDraft } from "./theme-state";
 import { Flip, QrBack, themeUrl } from "./share";
+import { DocksShelf } from "./docks-shelf";
 import { connected, fileUrl, install, levelOf, listThemes, publish, takeDown, unseen, themeOf, useCommunity, type Listed } from "./community";
 
 const DAY = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
@@ -114,6 +115,7 @@ export function MarketPage() {
     <>
       <Header m={m} />
       <div className="max-w-6xl space-y-6 px-8 py-6">
+        <DocksShelf />
         {!connected() ? <NotConnected /> : (
           <>
             {at && <Pointed key={at} id={at} round={round} onChange={load} />}

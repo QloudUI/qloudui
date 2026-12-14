@@ -281,7 +281,7 @@ describe("Marketplace and Profile", () => {
     expect(await screen.findByRole("button", { name: "Install Night" })).toBeTruthy();
     expect(opened.textContent).toContain("Night");
     await screen.findByRole("button", { name: "Install Newest" });
-    expect(screen.getAllByRole("button", { name: /^Install / }).map((b) => b.getAttribute("aria-label"))).toEqual(["Install Night", "Install Newest"]);
+    expect(screen.getAllByRole("button", { name: /^Install / }).filter((b) => !b.closest('[aria-labelledby="docks-h"]')).map((b) => b.getAttribute("aria-label"))).toEqual(["Install Night", "Install Newest"]);
     there = false;
     for (const id of [THEME.id, "not-a-theme"]) { cleanup(); await at(`/market?theme=${id}`, "Marketplace"); expect(await screen.findByText("That theme isn't here any more")).toBeTruthy(); }
   });

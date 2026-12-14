@@ -210,10 +210,11 @@ fn reserve(w: &tauri::WebviewWindow, top: bool, want: [i32; 4]) -> Result<[i32; 
     d.uEdge = if top { ABE_TOP } else { ABE_BOTTOM };
     d.rc.left = want[0]; d.rc.top = want[1]; d.rc.right = want[2]; d.rc.bottom = want[3];
     unsafe { SHAppBarMessage(ABM_QUERYPOS, &mut d) }; // Windows moves the strip clear of other bars, its own taskbar too
-    // A top bar stays on the screen's top edge: Windows may still count a strip left behind by a copy of the app that was
-    // closed without giving it back (an update, a crash) and would push the bar down by that much. Left and right keep
-    // Windows' answer, so a Windows taskbar on the side still has its room.
-    if top { d.rc.top = want[1]; d.rc.bottom = want[1] + h } else { d.rc.top = d.rc.bottom - h }
+    // The bar stays on the screen's own edge, top or bottom. At the top, Windows may still count a strip left behind by a copy
+    // of the app that was closed without giving it back (an update, a crash). At the bottom, Windows answers with the strip
+    // above its own taskbar, which hides itself a moment later: the bar was left floating over an empty strip. Left and right
+    // keep Windows' answer, so a Windows taskbar on the side still has its room.
+    if top { d.rc.top = want[1]; d.rc.bottom = want[1] + h } else { d.rc.bottom = want[3]; d.rc.top = want[3] - h }
     unsafe { SHAppBarMessage(ABM_SETPOS, &mut d) };
     Ok([d.rc.left, d.rc.top, d.rc.right, d.rc.bottom])
 }

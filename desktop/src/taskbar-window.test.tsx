@@ -86,7 +86,8 @@ describe("the taskbar on the real screen", () => {
     render(<TaskbarWindow />);
     await waitFor(() => expect(document.querySelector('[data-extra="cpu"]')?.textContent).toBe("7%"));
     expect(document.querySelector('[data-extra="memory"]')?.textContent).toBe("63%");
-    expect(document.querySelector('[data-extra="network"]')?.textContent).toBe("↓ 1.5 MB/s  ↑ 20 KB/s");
+    expect(document.querySelector('[data-extra="network"]')?.textContent).toBe("↓ 1.5 MB/s");
+    expect(screen.getByRole("button", { name: /^Network speed/ }).title).toContain("↑ 20 KB/s"); // the upload is in the tooltip
     calls.length = 0;
     fireEvent.click(screen.getByRole("button", { name: "Processor use: 7%. Open Task Manager" }));
     expect(calls).toEqual([["press_shell", { key: "stats" }]]);

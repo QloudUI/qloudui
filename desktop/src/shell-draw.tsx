@@ -236,13 +236,14 @@ function Extras({ color, size, now, style, pills }: { color: string; size: numbe
   const full = (id: string) => (live?.stats ? (id === "cpu" ? live.stats.cpu : id === "memory" ? live.stats.memory : null) : null);
   if (!shown.length) return null;
   return (
-    <span data-extras className="flex min-w-0 items-center overflow-hidden" style={{ gap: px(10), color, fontVariantNumeric: "tabular-nums", whiteSpace: "pre", maxWidth: "45%", ...style }}>
+    <span data-extras className="flex min-w-0 items-center overflow-hidden" style={{ gap: px(10), color, fontVariantNumeric: "tabular-nums", whiteSpace: "pre", maxWidth: live ? undefined : "45%", ...style }}>
       {shown.map(({ id, label, I, say }) => { const n = full(id); return (
         <span key={id} data-extra={id} className="flex shrink-0 items-center" style={{ gap: px(4) }}
           {...(id === "date" ? {} : pressable(live, id === "battery" ? "battery" : "stats", id === "battery" ? `${label}: ${say}` : `${label}: ${say}. Open Task Manager`))}>
           <I aria-hidden style={icon(size)} />
           {n !== null && <span aria-hidden style={{ ...bar(px(24), 4, `${color}33`), overflow: "hidden" }}><span style={{ display: "block", width: `${n}%`, height: "100%", borderRadius: 99, background: color }} /></span>}
-          <span style={live && id !== "battery" && id !== "date" ? { minWidth: id === "network" ? "12.5em" : "2.6em" } : undefined}>{say}</span>
+          {/* the real bar has less room than a preview: it shows the download, and the upload is in the tooltip */}
+          <span style={live && id !== "battery" && id !== "date" ? { minWidth: id === "network" ? "5.2em" : "2.4em" } : undefined}>{live && id === "network" ? say.split("  ")[0] : say}</span>
         </span>
       ); })}
     </span>

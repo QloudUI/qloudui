@@ -8,7 +8,8 @@ import { Preview, Row, Segmented, Stage } from "./preview";
 import { EditBar } from "./edit-bar";
 import { ColourInput, FontSelect, INSPECTORS, Linkable, Num, type Edit } from "./studio";
 import { Spot } from "./shell-parts";
-import { WidgetView, type WidgetPart } from "./widgets-draw";
+import { MAX_SCALE, MIN_SCALE, scaled, WidgetView, widgetScale, widgetSize, type WidgetPart } from "./widgets-draw";
+import { Slider } from "./scrub";
 import { MAX_WIDGETS, WIDGET_NAME, WidgetKind, type WidgetLook, type WidgetProps } from "./schema/widgets";
 import { resolve, type Anchor, type Theme, type UiFont, type WidgetComponent } from "./schema/theme";
 import { fetchWidget, readWidget, type WidgetFile } from "./widget-link";
@@ -42,8 +43,7 @@ const LOOK: Record<WidgetLook, { name: string; about: string }> = {
   detailed: { name: "Detailed", about: "Everything, neatly laid out." },
   bold: { name: "Bold", about: "Big type you can read from across the room." },
 };
-/** Size of each look on a 1280 px wide screen; the calendar's month needs a little more height. */
-const size = (kind: Kind, look: WidgetLook) => look === "small" ? { width: 230, height: 86 } : look === "bold" ? { width: 260, height: 170 } : kind === "calendar" ? { width: 280, height: 250 } : { width: 300, height: 200 };
+const size = widgetSize;
 
 const isoIn = (days: number) => { const d = new Date(); d.setDate(d.getDate() + days); return d.toLocaleDateString("sv"); }; // "sv" writes YYYY-MM-DD
 function defaults(kind: Kind, look: WidgetLook): WidgetProps {
@@ -197,7 +197,7 @@ export function WidgetSettings({ t, w, edit, now }: { t: Theme; w: WidgetCompone
   return (
     <>
       <Section title="Look" hint="Pick how much it shows. Your colours and place stay the same.">
-        <Looks t={t} kind={p.kind} now={now} current={p.look} onPick={(l) => set((x) => { x.props = { ...x.props, look: l } as WidgetProps; x.frame = { ...x.frame, ...size(p.kind, l) }; })} />
+        <Looks t={t} kind={p.kind} now={now} current={p.look} onPick={(l) => set((x) => { const k = widgetScale(x); x.props = { ...x.props, look: l } as WidgetProps; x.frame = { ...x.frame, ...scaled(p.kind, l, k) }; })} />
       </Section>
       {p.kind === "weather" && (
         <Section title="City" hint="Whose weather to show."><CityPicker />
@@ -224,6 +224,9 @@ export function WidgetSettings({ t, w, edit, now }: { t: Theme; w: WidgetCompone
       )}
       {p.kind === "battery" && <Section title="Battery" hint="It shows this computer's real charge. Some browsers keep it hidden, and then the widget says so." >{null}</Section>}
       {p.kind === "media" && <Section title="Music" hint={isTauri() ? "On your desktop it shows what's playing on this computer. In the preview it says nothing is playing." : "It shows what's playing once the desktop app can read it. Until then it says nothing is playing."}>{null}</Section>}
+      <Section title="Size" hint="Bigger or smaller, type and all. You can also drag its corner in the preview.">
+        <Row label={`${Math.round(widgetScale(w) * 100)}%`}><Slider label={`${name} widget size, in percent`} value={Math.round(widgetScale(w) * 100)} min={MIN_SCALE * 100} max={MAX_SCALE * 100} step={5} onChange={(v) => set((x) => { x.frame = { ...x.frame, ...scaled(p.kind, p.look, v / 100) }; }, `${w.id}-size`)} /></Row>
+      </Section>
       <Section title="Place on screen" hint="Choose a spot, then nudge it in pixels.">
         <div className="flex items-start gap-4">
           <span id={`${w.id}-spot`} className="sr-only">Place the {name.toLowerCase()} widget</span>

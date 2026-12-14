@@ -69,6 +69,8 @@ void main() { float k = 2. + mix(1.1, 3., step(lean, 0.)) * smoothstep(.9, 1., a
   c += pow(max(dot(n, l), 0.), 46.) * (.85 - (lean > 0. ? .5 : .72) * lean * lean) + hazeRing.y * (.2 + .6 * n.z) * vec3(.45, .72, 1.);
   float alpha = 1. - smoothstep(1. - e, 1. + e, r); o = vec4(c * alpha, alpha); }`;
 
+const coarse = () => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+
 export const ROOM = 1.8; // the canvas is this much wider than the code, so the drops have air around them as they turn
 
 /** Draws the sculpture at an angle. Null without WebGL 2 or a graphics chip to run it: the flat code under the canvas stays. */
@@ -100,7 +102,7 @@ export function stage(canvas: HTMLCanvasElement, dark: boolean[][], ink: ArrayLi
     /** angle in degrees; light: where it comes from, -1 to 1 each way; wave: how far a ring of light has run (0 to 1), or null */
     draw(angle: number, light: [number, number], wave: number | null) {
       const near = facing(angle);
-      const size = Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2));
+      const size = Math.round(canvas.clientWidth * Math.min(devicePixelRatio, coarse() ? 1.5 : 2)); // a phone: fewer pixels a frame, the drops look the same
       if (canvas.width !== size) canvas.width = canvas.height = size;
       const t = (angle * Math.PI) / 180, s = Math.sin(t), c = Math.cos(t), between = Math.sin(2 * t) ** 2; // 0 on the code and on the photo, 1 halfway
       const tip = 0.42 * between, st = Math.sin(tip), ct = Math.cos(tip);

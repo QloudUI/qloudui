@@ -186,14 +186,26 @@ function Media({ p, accent }: { p: Extract<WidgetProps, { kind: "media" }>; acce
   );
 }
 
+/** Size of each look on a 1280 px wide screen; the calendar's month needs a little more height. */
+export const widgetSize = (kind: WidgetProps["kind"], look: WidgetProps["look"]) => look === "small" ? { width: 230, height: 86 } : look === "bold" ? { width: 260, height: 170 } : kind === "calendar" ? { width: 280, height: 250 } : { width: 300, height: 200 };
+/** How much bigger than its look's own size a widget is drawn: a widget is resized by its frame, so a theme needs no new field. */
+export const widgetScale = (w: Pick<WidgetPart, "frame" | "props">) => typeof w.frame.width === "number" ? w.frame.width / widgetSize(w.props.kind, w.props.look).width : 1;
+export const MIN_SCALE = 0.6, MAX_SCALE = 2;
+/** The frame size for a look at a scale, rounded to whole px. */
+export const scaled = (kind: WidgetProps["kind"], look: WidgetProps["look"], k: number) => { const b = widgetSize(kind, look); return { width: Math.round(b.width * k), height: Math.round(b.height * k) }; };
+
 /** One widget, where its frame puts it, in its theme colours. */
 /** sample: the look cards on the Widgets page, which show example weather until a city is chosen. */
 export function WidgetView({ t, w, now, selected, sample }: { t: Theme; w: WidgetPart; now: Date; selected?: boolean; sample?: boolean }) {
   const bg = resolve(t, w.style.background), text = resolve(t, w.style.text), accent = resolve(t, w.style.accent), r = Number(resolve(t, w.style.radius));
-  const p = w.props;
+  const p = w.props, k = widgetScale(w), f = w.frame;
+  const inner = { width: px((typeof f.width === "number" ? f.width : 0) / k), height: px((typeof f.height === "number" ? f.height : widgetSize(p.kind, p.look).height * k) / k) };
   return (
-    <div data-part="widget" data-widget={p.kind} data-id={w.id} className="overflow-hidden" style={{
-      ...place(w.frame), textAlign: "left", boxSizing: "border-box", color: text, fontFamily: FONT[resolve(t, w.style.font) as UiFont] ?? FONT.system,
+    <div data-part="widget" data-widget={p.kind} data-id={w.id} style={place(w.frame)}>
+    {/* drawn at its look's own size and scaled to the frame, so a bigger widget is bigger all over, type included */}
+    <div className="overflow-hidden" style={{
+      ...(k !== 1 && { position: "absolute", left: 0, top: 0, width: inner.width, height: inner.height, transform: `scale(${k})`, transformOrigin: "0 0" }), ...(k === 1 && { width: "100%", height: "100%" }),
+      textAlign: "left", boxSizing: "border-box", color: text, fontFamily: FONT[resolve(t, w.style.font) as UiFont] ?? FONT.system,
       padding: px(16), background: `${bg}d9`, borderRadius: px(r + 4), boxShadow: `inset 0 0 0 1px ${text}1f, 0 ${px(12)} ${px(32)} rgba(0,0,0,.28)`, backdropFilter: "blur(16px)",
       ...(selected && { outline: `${px(2)} solid ${accent}`, outlineOffset: px(3) }),
     }}>
@@ -203,6 +215,7 @@ export function WidgetView({ t, w, now, selected, sample }: { t: Theme; w: Widge
         : p.kind === "note" ? <Note p={p} accent={accent} />
         : p.kind === "battery" ? <Battery p={p} accent={accent} />
         : <Media p={p} accent={accent} />}
+    </div>
     </div>
   );
 }

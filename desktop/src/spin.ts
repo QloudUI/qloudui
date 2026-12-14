@@ -8,9 +8,9 @@ import { reduced } from "./motion";
 export function useSpin({ from = 0, stiff = 90, damp = 12, rest, draw, onRest, onAim }: {
   from?: number; stiff?: number; damp?: number; rest: (a: number) => number; draw: (a: number) => void; onRest?: () => void; onAim?: (to: number) => void;
 }) {
-  const s = useRef({ a: from, v: 0, to: from, raf: 0, dragged: false, trail: [] as { x: number; t: number }[] });
+  const s = useRef({ a: from, v: 0, to: from, raf: 0, frame: 0, dragged: false, trail: [] as { x: number; t: number }[] });
   const go = (to = s.current.to) => {
-    const c = s.current; cancelAnimationFrame(c.raf); c.to = to;
+    const c = s.current; cancelAnimationFrame(c.raf); cancelAnimationFrame(c.frame); c.frame = 0; c.to = to;
     const stop = () => { c.a = c.to; c.v = 0; draw(c.a); onRest?.(); };
     if (typeof matchMedia !== "function" || reduced()) return stop();
     let last = performance.now();
@@ -22,7 +22,7 @@ export function useSpin({ from = 0, stiff = 90, damp = 12, rest, draw, onRest, o
     };
     c.raf = requestAnimationFrame(step);
   };
-  useEffect(() => { const c = s.current; return () => cancelAnimationFrame(c.raf); }, []);
+  useEffect(() => { const c = s.current; return () => { cancelAnimationFrame(c.raf); cancelAnimationFrame(c.frame); }; }, []);
   const up = (e: PointerEvent) => {
     const c = s.current, a = c.trail[0];
     if (!a) return;
@@ -42,7 +42,9 @@ export function useSpin({ from = 0, stiff = 90, damp = 12, rest, draw, onRest, o
         if (!was) return;
         if (!c.dragged) { if (Math.abs(e.clientX - c.trail[0].x) < 4) return; c.dragged = true; }
         c.a += e.clientX - was.x; // a degree a pixel
-        c.trail = [...c.trail, { x: e.clientX, t: e.timeStamp }].filter((p) => e.timeStamp - p.t < 80); draw(c.a);
+        c.trail = [...c.trail, { x: e.clientX, t: e.timeStamp }].filter((p) => e.timeStamp - p.t < 80);
+        // one draw a frame: a phone sends touch moves at 120 Hz or more, and drawing each one on the spot made the QR code lag
+        if (!c.frame) c.frame = requestAnimationFrame(() => { c.frame = 0; draw(c.a); });
       },
       onPointerUp: up, onPointerCancel: up,
     },

@@ -78,12 +78,22 @@ fn lay(app: &AppHandle, w: &tauri::WebviewWindow, top: bool, height: f64) -> Res
 }
 
 /// At start: if the app was killed while the bar was up, Windows' own taskbar is still set to hide. Puts it back as it was.
+#[cfg(not(target_os = "macos"))]
 pub fn recover(app: &AppHandle) {
     let Ok(d) = app.path().app_local_data_dir() else { return };
     let p = KEPT.get_or_init(|| d.join("windows-taskbar.txt"));
     let Some(was) = std::fs::read_to_string(p).ok().and_then(|s| s.trim().parse::<u32>().ok()) else { return };
     if let Ok(mut old) = WIN_BAR.lock() { *old = Some(was) }
     windows_bar(false);
+}
+
+/// At start, on a Mac: if the app was killed while the bar was up, the Dock and menu bar are still set to hide. Puts them back.
+#[cfg(target_os = "macos")]
+pub fn recover(app: &AppHandle) {
+    let Ok(d) = app.path().app_local_data_dir() else { return };
+    let p = KEPT.get_or_init(|| d.join("mac-dock.txt"));
+    let Some(was) = std::fs::read_to_string(p).ok().and_then(|s| parse_was(&s)) else { return };
+    if mac_set(was) { let _ = std::fs::remove_file(p); }
 }
 
 /// The bar was moved. Windows does that whenever the work area changes: it pushes every window out of the strip, this bar too, about
@@ -112,6 +122,8 @@ pub fn close(app: &AppHandle) {
         release(&w);
     }
     windows_bar(false);
+    #[cfg(target_os = "macos")]
+    mac_run(); // the app is ending: this one waits, so the Dock and menu bar are back before it's gone
 }
 
 /// Takes the bar away, for "Put my old look back" or a theme with no taskbar, and gives Windows its space back.
@@ -242,8 +254,60 @@ fn windows_bar(hide: bool) {
     unsafe { SHAppBarMessage(ABM_SETSTATE, &mut d) };
     if let (false, Some(p)) = (hide, KEPT.get()) { let _ = std::fs::remove_file(p); } // after: only once it's really back
 }
-#[cfg(not(windows))]
+#[cfg(all(not(windows), not(target_os = "macos")))]
 fn windows_bar(_: bool) {}
+
+/// On a Mac the same call hides the Dock and menu bar while the bar is up (System Events, which asks the person once to allow it).
+/// osascript may wait on that question, so it runs on its own thread; the last wish (`UP`) is what the thread acts on.
+#[cfg(target_os = "macos")]
+fn windows_bar(hide: bool) {
+    UP.store(hide, Ordering::SeqCst);
+    std::thread::spawn(mac_run);
+}
+
+/// Whether the bar is wanted up, for `mac_run`.
+#[cfg(target_os = "macos")]
+static UP: AtomicBool = AtomicBool::new(false);
+/// The Dock's and menu bar's auto-hide (dock, menu bar) from before the bar went up; `Some` while they're hidden by this app.
+#[cfg(target_os = "macos")]
+static MAC_WAS: std::sync::Mutex<Option<(bool, bool)>> = std::sync::Mutex::new(None);
+
+/// "true false" as `osascript` prints it.
+#[cfg(target_os = "macos")]
+fn parse_was(s: &str) -> Option<(bool, bool)> {
+    let mut w = s.split_whitespace().map(|v| v.parse::<bool>().ok());
+    Some((w.next()??, w.next()??))
+}
+
+/// Runs one AppleScript through System Events. A refused permission or any other failure is logged and gives `None`, never a crash.
+#[cfg(target_os = "macos")]
+fn osascript(script: &str) -> Option<String> {
+    match std::process::Command::new("osascript").args(["-e", script]).output() {
+        Ok(o) if o.status.success() => Some(String::from_utf8_lossy(&o.stdout).trim().to_string()),
+        Ok(o) => { eprintln!("osascript: {}", String::from_utf8_lossy(&o.stderr).trim()); None }
+        Err(e) => { eprintln!("osascript: {e}"); None }
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn mac_set((dock, menu): (bool, bool)) -> bool {
+    osascript(&format!("tell application \"System Events\" to tell dock preferences\nset autohide to {dock}\nset autohide menu bar to {menu}\nend tell")).is_some()
+}
+
+/// Brings the Dock and menu bar to what `UP` says: hidden while the bar is up (the old settings kept in memory and in the KEPT file),
+/// the old settings back after. If the settings can't be read or changed, nothing is touched and nothing is kept.
+#[cfg(target_os = "macos")]
+fn mac_run() {
+    let Ok(mut was) = MAC_WAS.lock() else { return };
+    if UP.load(Ordering::SeqCst) {
+        if was.is_some() { return }
+        let Some(now) = osascript("tell application \"System Events\" to tell dock preferences to return ((autohide as text) & \" \" & (autohide menu bar as text))").and_then(|s| parse_was(&s)) else { return };
+        if let Some(p) = KEPT.get() { let _ = std::fs::write(p, format!("{} {}", now.0, now.1)); }
+        if mac_set((true, true)) { *was = Some(now) } else if let Some(p) = KEPT.get() { let _ = std::fs::remove_file(p); }
+    } else if let Some(old) = *was {
+        if mac_set(old) { *was = None; if let Some(p) = KEPT.get() { let _ = std::fs::remove_file(p); } } // the file stays if it didn't go back, for the next start
+    }
+}
 
 #[cfg(windows)]
 fn release(w: &tauri::WebviewWindow) {
@@ -287,6 +351,14 @@ mod tests {
         assert_eq!(homeward(s, (0, 90), here), Home::Back);
         assert_eq!(homeward(s, (0, 0), ([0, 0, 3840, 2160], 2.0)), Home::Measure);
         assert_eq!(homeward(s, (0, 0), (here.0, 1.25)), Home::Measure);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_saved_dock_and_menu_bar_settings_read_back() {
+        assert_eq!(parse_was("true false\n"), Some((true, false)));
+        assert_eq!(parse_was("true"), None);
+        assert_eq!(parse_was("yes no"), None);
     }
 
     #[test]

@@ -2768,6 +2768,29 @@
     "disabled": false
   },
   {
+    "id": "theme-sumi",
+    "kind": "theme",
+    "name": "Sumi",
+    "line": "Cream rice paper and ink: a slim rounded bar, soft paper panels, one red seal.",
+    "tags": [
+      "paper",
+      "ink",
+      "cream"
+    ],
+    "preview": null,
+    "file": "theme/theme-sumi/1.0.0/item.json",
+    "bytes": 5338,
+    "sha256": "84dad57fabc0b784e8034fe8945211129a8c29e5eaa541f9632b2d552ee55990",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 26,
+    "added": "2026-12-14",
+    "disabled": false
+  },
+  {
     "id": "wallpaper-atlas-night",
     "kind": "wallpaper",
     "name": "Atlas Night",
@@ -2972,6 +2995,29 @@
     ],
     "popular": 28,
     "added": "2026-12-04",
+    "disabled": false
+  },
+  {
+    "id": "wallpaper-sumi-ink",
+    "kind": "wallpaper",
+    "name": "Sumi Ink",
+    "line": "Brush strokes in ink wash on cream paper, with a small red seal.",
+    "tags": [
+      "ink",
+      "paper",
+      "brush"
+    ],
+    "preview": null,
+    "file": "wallpaper/wallpaper-sumi-ink/1.0.0/item.json",
+    "bytes": 3578,
+    "sha256": "079da6b6125ded6cf4bfc073343ab1575a305d91245c368e3c1762123a8bd6c2",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 24,
+    "added": "2026-12-14",
     "disabled": false
   },
   {

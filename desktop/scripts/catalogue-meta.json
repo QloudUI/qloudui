@@ -1713,5 +1713,27 @@
   ],
   "popular": 31,
   "added": "2026-12-10"
+ },
+ "theme-sumi": {
+  "kind": "theme",
+  "line": "Cream rice paper and ink: a slim rounded bar, soft paper panels, one red seal.",
+  "tags": [
+   "paper",
+   "ink",
+   "cream"
+  ],
+  "popular": 26,
+  "added": "2026-12-14"
+ },
+ "wallpaper-sumi-ink": {
+  "kind": "wallpaper",
+  "line": "Brush strokes in ink wash on cream paper, with a small red seal.",
+  "tags": [
+   "ink",
+   "paper",
+   "brush"
+  ],
+  "popular": 24,
+  "added": "2026-12-14"
  }
 }

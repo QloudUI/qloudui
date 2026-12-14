@@ -747,8 +747,8 @@
     ],
     "preview": null,
     "file": "launcher/launcher-thin-line/1.0.0/item.json",
-    "bytes": 228,
-    "sha256": "2e5f3bd7f7d152c6cea68e312d6ac8af93c6be1422866cb42944ddba7d844156",
+    "bytes": 229,
+    "sha256": "f84b9f6a1864aa9036c27b9ea856c514a1dc2571d6deb1a0cfacf921dba785db",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -1115,8 +1115,8 @@
     ],
     "preview": null,
     "file": "start/start-night-stack/1.0.0/item.json",
-    "bytes": 385,
-    "sha256": "26058778e00abf275483272adb5fbdcf2b875bfddc872004baf9e9db05443c50",
+    "bytes": 386,
+    "sha256": "5c4d88266e6c278026677240780bf07e3aee9594de6942e0fb3375b484520f7f",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -1391,8 +1391,8 @@
     ],
     "preview": null,
     "file": "taskbar/taskbar-quiet-strip/1.0.0/item.json",
-    "bytes": 304,
-    "sha256": "c427057b5d8d8056bc01be6abddc16cad2c5e8c15ae90a29cafd7b242c53dba8",
+    "bytes": 305,
+    "sha256": "6f49c958e93503c081a1cb041e8cfa60f0091f2a6acb323cca307534ad3c4b4b",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -1437,8 +1437,8 @@
     ],
     "preview": null,
     "file": "taskbar/taskbar-wide-calm/1.0.0/item.json",
-    "bytes": 344,
-    "sha256": "c3d16ff88a1e37a214edbd3c09617b003b76d44844c273eb2087b7d226f51987",
+    "bytes": 345,
+    "sha256": "3b8487d34d342c8c7c2af92701b8880c28e6b158a970ba6b5a7b29ad77b899ce",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [

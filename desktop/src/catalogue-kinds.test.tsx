@@ -1,0 +1,232 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { templateById, useDraft } from "./theme-state";
+import { Preview } from "./preview";
+import { WidgetsLayer } from "./shell-draw";
+import { activeLook, useCatalogue } from "./catalogue-store";
+import { fetchItem, fixtureSource, installItem, looksOf, removeItem, type Source } from "./catalogue";
+import { checkItemBytes, type Entry, type PartKind } from "./schema/catalogue";
+import { Catalogue, SHELVES } from "./shelf";
+import { settleVersion } from "./schema/theme";
+import { show } from "./shell-parts";
+import { show as showIsland } from "./island-page";
+
+vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });
+beforeEach(() => {
+  localStorage.clear(); localStorage.setItem("crackedui.welcome", "done");
+  useCatalogue.setState({ items: {}, on: {} }, true);
+  useDraft.setState({ baseId: "midnight-city", draft: templateById("midnight-city"), undo: null, parkedClock: null, past: [], future: [] });
+});
+afterEach(() => { vi.unstubAllGlobals(); cleanup(); });
+
+const all = async () => fixtureSource.list();
+const byName = async (kind: string, name: string) => (await all()).find((e) => e.kind === kind && e.name === name)!;
+const look = (kind: PartKind) => activeLook(useCatalogue.getState(), kind)?.name ?? null;
+
+describe("every item in the fixture", () => {
+  it("passes the schema, the size and the fingerprint, and is the kind its entry says", async () => {
+    const list = await all();
+    expect(list.length).toBeGreaterThanOrEqual(80);
+    for (const e of list) { const v = await fetchItem(fixtureSource, e); expect(v.ok, `${e.id}: ${!v.ok && v.say}`).toBe(true); }
+  });
+  it("has at least ten of each kind, each with its own name and its own look", async () => {
+    const list = await all(), seen = new Set<string>();
+    for (const s of SHELVES) {
+      const of = list.filter((e) => e.kind === s.kind);
+      expect(of.length, s.kind).toBeGreaterThanOrEqual(10);
+      expect(new Set(of.map((e) => e.name)).size).toBe(of.length);
+      for (const e of of) {
+        const body = new TextDecoder().decode(await fixtureSource.file(e)).replace(/"name": "[^"]*"/, ""), key = `${e.kind}:${body}`;
+        expect(seen.has(key), `${e.id} repeats another look`).toBe(false); seen.add(key);
+      }
+    }
+  });
+  it("keeps the whole catalogue small: items under 20 KB, all of them together under 200 KB", async () => {
+    let total = 0;
+    for (const e of await all()) { expect(e.bytes).toBeLessThan(20 * 1024); total += e.bytes; }
+    expect(total).toBeLessThan(200 * 1024);
+  });
+  it("is free: nothing in an entry or an item names a price", async () => {
+    const text = JSON.stringify(await all()).toLowerCase();
+    for (const w of ["price", "buy", "premium", "subscription", "$", "eur"]) expect(text, w).not.toContain(w);
+  });
+  it("a widget only reads what the app can report", async () => {
+    for (const e of (await all()).filter((x) => x.kind === "widget")) {
+      const b = await fixtureSource.file(e), c = checkItemBytes(b);
+      const used = new Set(JSON.stringify(c.ok ? c.item : {}).match(/"reading":"(\w+)"/g) ?? []);
+      for (const u of used) expect(["time", "date", "battery", "cpu", "memory"].some((r) => u.includes(`"${r}"`)), `${e.id} ${u}`).toBe(true);
+    }
+  });
+});
+
+describe("Install replaces one part and Remove restores what was there", () => {
+  for (const [kind, first, second] of [["taskbar", "Slim Line", "Ledger"], ["island", "Drift", "Bean"], ["start", "Open Shelf", "Compact"], ["launcher", "Spot", "Hush"], ["dock", "Harbor", "Stack"]] as const) {
+    it(`${kind}: the last one shows, and removing it brings the one before it, then the theme's own`, async () => {
+      const a = await byName(kind, first), b = await byName(kind, second);
+      expect(look(kind)).toBeNull();
+      expect(await installItem(a)).toContain(first);
+      expect(await installItem(b)).toContain(second);
+      expect(look(kind)).toBe(second);
+      for (const other of ["dock", "taskbar", "island", "start", "launcher"].filter((k) => k !== kind)) expect(look(other as PartKind), `${other} untouched`).toBeNull();
+      removeItem(b); expect(look(kind)).toBe(first);
+      removeItem(a); expect(look(kind)).toBeNull();
+    });
+  }
+  it("widgets add up, and Remove takes away only that one", async () => {
+    const a = await byName("widget", "Pulse"), b = await byName("widget", "Slow Clock");
+    await installItem(a); await installItem(b);
+    expect(useCatalogue.getState().on.widget).toEqual([a.id, b.id]);
+    removeItem(a);
+    expect(useCatalogue.getState().on.widget).toEqual([b.id]);
+  });
+  it("is stored for the parts' own windows, which hear it through the storage event", async () => {
+    await installItem(await byName("taskbar", "Slim Line"));
+    const raw = localStorage.getItem("qloudui.catalogue")!;
+    useCatalogue.setState({ items: {}, on: {} }, true);
+    localStorage.setItem("qloudui.catalogue", raw); // the page that installed wrote it; this one only reads
+    window.dispatchEvent(new StorageEvent("storage", { key: "qloudui.catalogue", newValue: raw }));
+    expect(look("taskbar")).toBe("Slim Line");
+  });
+  it("damaged stored items are dropped, never drawn", async () => {
+    await installItem(await byName("island", "Drift"));
+    const raw = JSON.parse(localStorage.getItem("qloudui.catalogue")!); raw.items["island-drift"].item.look.blocks[0].block = "script";
+    localStorage.setItem("qloudui.catalogue", JSON.stringify(raw));
+    window.dispatchEvent(new StorageEvent("storage", { key: "qloudui.catalogue" }));
+    expect(look("island")).toBeNull();
+  });
+});
+
+describe("a theme item is one undoable step", () => {
+  it("puts looks on all its parts at once, and Remove puts every part back as it was", async () => {
+    const dock = await byName("dock", "Harbor"), tb = await byName("taskbar", "Ledger"), theme = await byName("theme", "Lantern Hour");
+    await installItem(dock); await installItem(tb);
+    const before = JSON.stringify(useCatalogue.getState().on);
+    let changes = 0; const stop = useCatalogue.subscribe(() => { changes += 1; });
+    await installItem(theme);
+    stop();
+    expect(changes).toBe(1); // one step, so one undo
+    const parts = Object.keys(looksOf((await fetchItem(fixtureSource, theme) as { ok: true; item: never }).item)) as PartKind[];
+    expect(parts.length).toBeGreaterThanOrEqual(2);
+    for (const p of parts) expect(look(p)).toBe("Lantern Hour");
+    expect(activeLook(useCatalogue.getState(), "dock")!.palette).toBeTruthy();
+    removeItem(theme);
+    expect(JSON.stringify(useCatalogue.getState().on)).toBe(before);
+    expect(look("dock")).toBe("Harbor"); expect(look("taskbar")).toBe("Ledger");
+  });
+  it("leaves the theme file alone", async () => {
+    const was = JSON.stringify(useDraft.getState().draft);
+    await installItem(await byName("theme", "Copper Night"));
+    expect(JSON.stringify(useDraft.getState().draft)).toBe(was);
+  });
+});
+
+/** The theme with the taskbar, island, Start panel and launcher on, as their pages put them. */
+function full() {
+  const d = structuredClone(templateById("midnight-city")), edit = (fn: (x: typeof d) => void) => fn(d);
+  show(edit, "taskbar", true); show(edit, "start", true); show(edit, "launcher", true); showIsland(edit, true);
+  settleVersion(d);
+  return d;
+}
+describe("the look is really drawn where QloudUI already draws the part", () => {
+  const cases = [["taskbar", "Slim Line", '[data-part="taskbar"]', undefined], ["island", "Drift", '[data-part="island"]', undefined],
+    ["start", "Open Shelf", '[data-part="start"]', "start"], ["launcher", "Spot", '[data-part="launcher"]', "launcher"]] as const;
+  for (const [kind, name, sel, open] of cases) {
+    it(`${kind}: installed, it draws inside the part, and Remove takes it away`, async () => {
+      const e = await byName(kind, name), t = full();
+      const { container } = render(<Preview t={t} os="windows" open={open} />);
+      expect(container.querySelector(`${sel} [data-dock-look]`)).toBeNull();
+      await act(async () => { await installItem(e); });
+      expect(container.querySelector(`${sel} [data-dock-look="${name}"]`)).toBeTruthy();
+      act(() => { removeItem(e); });
+      expect(container.querySelector(`${sel} [data-dock-look]`)).toBeNull();
+    });
+  }
+  it("a widget is drawn on the desktop, and Try on shows one without installing it", async () => {
+    const t = templateById("midnight-city"), e = await byName("widget", "Orbit Clock");
+    const { container, rerender } = render(<WidgetsLayer t={t} now={new Date()} />);
+    expect(container.querySelector("[data-widget-look]")).toBeNull();
+    await act(async () => { await installItem(e); });
+    expect(container.querySelector('[data-widget-look="Orbit Clock"] [data-dock-look]')).toBeTruthy();
+    rerender(<WidgetsLayer t={t} now={new Date()} />);
+  });
+  it("a theme item colours the part with its own palette", async () => {
+    const t = full(), { container } = render(<Preview t={t} os="windows" />);
+    await act(async () => { await installItem(await byName("theme", "Copper Night")); });
+    expect(container.querySelector('[data-part="taskbar"] [data-dock-look="Copper Night"]')).toBeTruthy();
+    expect(container.querySelector('[data-part="dock"] [data-dock-look="Copper Night"]')).toBeTruthy();
+  });
+});
+
+describe("the shelves", () => {
+  it("are tabs in the set order, each with the same heading and cards", async () => {
+    render(<Catalogue />);
+    const tabs = await screen.findAllByRole("tab");
+    expect(tabs.map((t) => t.textContent!.replace(/\d+$/, ""))).toEqual(["Themes", "Docks", "Taskbars", "Widgets", "Islands", "Start panels", "Launchers", "Plugins"]);
+    for (const [i, s] of SHELVES.entries()) {
+      fireEvent.click(tabs[i]);
+      expect(await screen.findByRole("heading", { level: 2, name: s.tab })).toBeTruthy();
+      expect(screen.getAllByRole("heading", { level: 3 }).length).toBeGreaterThanOrEqual(10);
+    }
+  });
+  it("move with the arrow keys, Home and End", async () => {
+    render(<Catalogue />);
+    const first = await screen.findByRole("tab", { name: /^Themes/ });
+    first.focus(); fireEvent.keyDown(first, { key: "ArrowRight" });
+    expect((await screen.findByRole("tab", { name: /^Docks/ })).getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(document.activeElement!, { key: "End" });
+    expect(screen.getByRole("tab", { name: /^Plugins/ }).getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(document.activeElement!, { key: "Home" });
+    expect(screen.getByRole("tab", { name: /^Themes/ }).getAttribute("aria-selected")).toBe("true");
+  });
+  it("one search counts matches in every tab", async () => {
+    render(<Catalogue />);
+    await screen.findByText("Lantern Hour");
+    fireEvent.change(screen.getByLabelText("Search the Catalogue"), { target: { value: "zzzz" } });
+    for (const t of screen.getAllByRole("tab")) expect(t.textContent).toMatch(/0$/);
+    expect(screen.getByText(/No theme matches/)).toBeTruthy();
+  });
+  it("Try on a taskbar puts it on a theme that has none, saves nothing, and says so when installed", async () => {
+    render(<Catalogue />);
+    fireEvent.click(await screen.findByRole("tab", { name: /^Taskbars/ }));
+    const was = JSON.stringify(useDraft.getState().draft);
+    fireEvent.click(await screen.findByRole("button", { name: "Try on Slim Line" }));
+    await waitFor(() => expect(document.querySelector('[data-trying] [data-part="taskbar"] [data-dock-look="Slim Line"]')).toBeTruthy());
+    expect(JSON.stringify(useDraft.getState().draft)).toBe(was);
+    expect(useCatalogue.getState().on.taskbar).toBeUndefined();
+    fireEvent.click(within(document.querySelector<HTMLElement>("[data-trying]")!).getByRole("button", { name: "Install Slim Line" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("shows once you turn one on"));
+  });
+  it("a widget try-on shows on the preview without installing", async () => {
+    render(<Catalogue />);
+    fireEvent.click(await screen.findByRole("tab", { name: /^Widgets/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Try on Pulse" }));
+    await waitFor(() => expect(document.querySelector('[data-trying] [data-widget-look="Pulse"]')).toBeTruthy());
+    expect(useCatalogue.getState().on.widget).toBeUndefined();
+  });
+  it("a theme card says what it covers and Remove undoes it", async () => {
+    render(<Catalogue />);
+    fireEvent.click(await screen.findByRole("button", { name: "Install Lantern Hour" }));
+    await screen.findByRole("button", { name: "Remove Lantern Hour" });
+    fireEvent.click(screen.getByRole("button", { name: "Remove Lantern Hour" }));
+    expect(screen.getByRole("status").textContent).toContain("Every part it changed is as it was");
+    expect(useCatalogue.getState().on).toEqual({});
+  });
+  it("shows a loading state, then an error with a way to try again", async () => {
+    let fail = true;
+    const src: Source = { ...fixtureSource, list: () => (fail ? Promise.reject(new Error("offline")) : fixtureSource.list()) };
+    render(<Catalogue src={src} />);
+    expect(screen.getAllByLabelText(/^Loading/).length).toBeGreaterThan(0);
+    await screen.findByRole("alert"); fail = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Lantern Hour")).toBeTruthy();
+  });
+  it("draws nothing for a shelf that isn't open", async () => {
+    const file = vi.fn(fixtureSource.file);
+    render(<Catalogue src={{ ...fixtureSource, file }} />);
+    await screen.findByText("Lantern Hour");
+    await waitFor(() => expect(file.mock.calls.length).toBeGreaterThan(0));
+    expect(file.mock.calls.length).toBeLessThanOrEqual(12); // only the open tab's page, never the other seven
+    const kinds = new Set(file.mock.calls.map((c) => (c[0] as Entry).kind));
+    expect([...kinds]).toEqual(["theme"]);
+  });
+});

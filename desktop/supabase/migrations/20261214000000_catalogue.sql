@@ -8,7 +8,7 @@
  */
 create table public.catalogue (
   id text primary key check (char_length(id) <= 40 and id ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
-  kind text not null check (kind in ('theme', 'dock', 'taskbar', 'widget', 'island', 'start', 'launcher', 'cursor', 'icons', 'sound', 'motion', 'wallpaper')),
+  kind text not null check (kind in ('theme', 'dock', 'taskbar', 'widget', 'island', 'start', 'launcher', 'plugin', 'cursor', 'icons', 'sound', 'motion', 'wallpaper')),
   name text not null check (char_length(btrim(name)) between 1 and 40),
   line text not null default '' check (char_length(line) <= 120),
   tags text[] not null default '{}' check (cardinality(tags) <= 8),

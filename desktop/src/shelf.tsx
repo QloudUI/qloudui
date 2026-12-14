@@ -9,6 +9,7 @@ import { useOs } from "./computer";
 import { Thumb, useSeenItem } from "./shelf-thumb";
 import { plainWords } from "./plugins";
 import type { Entry, Item, PluginItem } from "./schema/catalogue";
+import type { Theme } from "./schema/theme";
 
 /*
  * The Catalogue (docs/catalogue-plan.md, sections 4 and 5): one Shelf component for every kind, in tabs in a fixed order, with one search
@@ -63,14 +64,20 @@ function PluginFace({ e, src }: { e: Entry; src: Source }) {
 
 export function Shelf({ s, entries, q, by, src, reload }: { s: ShelfKind; entries: Entry[] | string | null; q: string; by: "popular" | "new"; src: Source; reload: () => void }) {
   const mac = useOs() === "mac" && s.kind === "dock"; // a Mac keeps Apple's own Dock: the preview draws none of these there
-  const [trying, setTrying] = useState<{ entry: Entry; item: Item } | null>(null), [busy, setBusy] = useState(""), [said, setSaid] = useState({ text: "", n: 0 }), [shownN, setShownN] = useState(PAGE);
+  const [trying, setTrying] = useState<{ entry: Entry; item: Item; worn: Theme } | null>(null), [busy, setBusy] = useState(""), [said, setSaid] = useState({ text: "", n: 0 }), [shownN, setShownN] = useState(PAGE);
   const draft = useDraft((x) => x.draft), mine = useCatalogue((x) => x.items), tops = useCatalogue((x) => x.on);
   useEffect(() => setShownN(PAGE), [q, by]);
   const say = (text: string) => setSaid((x) => ({ text, n: x.n + 1 }));
   const all = useMemo(() => (Array.isArray(entries) ? plainSort(entries, s.kind, q, by) : []), [entries, s.kind, q, by]);
   const isOn = (e: Entry) => (e.kind === "widget" || e.kind === "plugin" ? !!mine[e.id] : Object.values(tops).some((st) => st?.[st.length - 1] === e.id));
-  const tryOn = async (e: Entry) => { setBusy(e.id); const v = await fetchItem(src, e); setBusy(""); if (v.ok) { setTrying({ entry: e, item: v.item }); say(`Trying ${e.name} on your theme. Nothing is saved.`); } else say(v.say); };
-  const put = async (e: Entry) => { setBusy(e.id); const text = await installItem(e, src); setBusy(""); say(text); if (useCatalogue.getState().items[e.id]) setTrying(null); };
+  const tryOn = async (e: Entry) => {
+    setBusy(e.id); const v = await fetchItem(src, e);
+    const worn = v.ok ? (await import("./catalogue-try")).wornWith(draft, v.item) : null; setBusy("");
+    if (v.ok) { setTrying({ entry: e, item: v.item, worn: worn! }); say(`Trying ${e.name} on your theme. Nothing is saved.`); } else say(v.say);
+  };
+  const put = async (e: Entry) => { setBusy(e.id); const text = await installItem(e, src), got = useCatalogue.getState().items[e.id]?.item;
+    const none = got ? (await import("./catalogue-try")).missingParts(draft, got) : [];
+    setBusy(""); say(none.length ? `${text} Your theme has no ${none.join(" or ")} yet, so it shows once you turn one on.` : text); if (got) setTrying(null); };
   const looks = useMemo(() => (trying ? looksOf(trying.item) : undefined), [trying]);
   return (
     <section aria-labelledby={`${s.kind}-h`} className="space-y-4">
@@ -82,7 +89,7 @@ export function Shelf({ s, entries, q, by, src, reload }: { s: ShelfKind; entrie
       <p role="status" className={`text-[13px] text-ink [overflow-wrap:anywhere] ${said.text ? "" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
       {trying && (
         <div data-trying-dock={trying.entry.kind === "dock" ? trying.entry.id : undefined} data-trying={trying.entry.id}>
-          <Stage trying={{ theme: draft, add: () => void put(trying.entry), word: `Install ${trying.entry.name}` }}><Preview t={draft} looks={looks} open={trying.entry.kind === "start" ? "start" : trying.entry.kind === "launcher" ? "launcher" : undefined} /></Stage>
+          <Stage trying={{ theme: trying.worn, add: () => void put(trying.entry), word: `Install ${trying.entry.name}` }}><Preview t={trying.worn} looks={looks} open={trying.entry.kind === "start" ? "start" : trying.entry.kind === "launcher" ? "launcher" : undefined} /></Stage>
           <button type="button" className="btn btn-ghost btn-sm mt-2" onClick={() => { setTrying(null); say(`Stopped trying. Your ${s.noun} is as it was.`); }}>Stop trying</button>
         </div>
       )}

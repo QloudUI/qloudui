@@ -1,3 +1,3 @@
 {
- "format": 1, "kind": "start", "name": "Night Stack", "look": { "box": { "w": 560, "h": 520, "radius": "md", "plate": "glass" }, "blocks": [ { "block": "bar", "at": [ 0, 0, 560, 170 ], "color": "text", "opacity": 6 }, { "block": "bar", "at": [ 0, 170, 560, 170 ], "color": "text", "opacity": 10 }, { "block": "bar", "at": [ 0, 340, 560, 180 ], "color": "text", "opacity": 14 } ] }
+ "format": 1, "kind": "start", "name": "Night Stack", "look": { "box": { "w": 560, "h": 520, "radius": "md", "plate": "glass" }, "blocks": [ { "block": "bar", "at": [ 0, 0, 560, 170 ], "color": "text", "opacity": 10 }, { "block": "bar", "at": [ 0, 170, 560, 170 ], "color": "text", "opacity": 13 }, { "block": "bar", "at": [ 0, 340, 560, 180 ], "color": "text", "opacity": 16 } ] }
 }

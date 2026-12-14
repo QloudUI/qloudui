@@ -70,7 +70,7 @@ describe("an item file", () => {
 });
 
 describe("a catalogue entry", () => {
-  const entry = () => structuredClone(index[0]) as Record<string, unknown>;
+  const entry = () => structuredClone(index.find((e) => e.id === "dock-harbor")) as Record<string, unknown>;
   it("accepts the committed list", () => expect(EntryList.safeParse(index).success).toBe(true));
   it("keeps the file where the kind, the id and the version say", () => {
     expect(Entry.safeParse({ ...entry(), file: "dock/other/1.0.0/item.json" }).success).toBe(false);

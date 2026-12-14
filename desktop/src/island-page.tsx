@@ -36,7 +36,7 @@ export function freshIsland(t: Theme): IslandComponent {
 const parked = new Map<string, IslandComponent>();
 const slot = () => `${useDraft.getState().baseId}/island`;
 
-function show(edit: Edit, on: boolean) {
+export function show(edit: Edit, on: boolean) {
   edit((d) => {
     const cur = partOf(d, "island");
     if (!on && cur) { parked.set(slot(), structuredClone(cur)); d.components = d.components.filter((c) => c !== cur); }

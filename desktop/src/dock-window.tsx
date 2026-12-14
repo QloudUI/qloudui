@@ -6,6 +6,7 @@ import { DOCK_KEY, dockApps, keepApps, readMyApps, savedDock, usePinIcons, withA
 import { dockTile } from "./preview";
 import { DockLook, plateStyle, useDockClock, useDockReadings } from "./dock-look";
 import { useActiveDock } from "./catalogue-store";
+import { usePluginEffects } from "./plugins";
 import { resolve, type DockComponent, type Theme } from "./schema/theme";
 
 /*
@@ -68,6 +69,7 @@ export function DockWindow() {
   const [t] = useState(savedDock), stage = useRef<HTMLDivElement>(null), [failed, setFailed] = useState<{ i: number; why: string } | null>(null), timer = useRef(0);
   const pics = usePinIcons(t ? dockOf(t).props.pinned.map((p) => p.path) : [], true);
   useDockMagnify(stage, t ?? ({ components: [] } as unknown as Theme), !!t);
+  const wheel = usePluginEffects("scrollVolume").scrollVolume, busy = useRef(false);
   const look = useActiveDock(), readings = useDockReadings(look, useDockClock(look)); // a Catalogue dock, if one is installed: it draws behind the icons
   useEffect(() => () => clearTimeout(timer.current), []);
   if (!t) return null;
@@ -85,7 +87,10 @@ export function DockWindow() {
   return (
     <div ref={stage} data-stage style={{ position: "fixed", inset: 0, overflow: "hidden" }}>
       <p role="status" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)" }}>{failed ? `${d.props.pinned[failed.i]?.name} couldn't be opened: ${failed.why}` : ""}</p>
-      <nav data-part="dock" aria-label="Dock" style={{
+      <nav data-part="dock" aria-label="Dock"
+        // scrolling over the dock changes the volume, one step at a time, when a recipe turns it on
+        onWheel={wheel ? (e) => { if (busy.current) return; busy.current = true; invoke("volume_act", { action: e.deltaY < 0 ? "up" : "down" }).catch(() => {}).finally(() => { busy.current = false; }); } : undefined}
+        style={{
         position: "absolute", ...at, width: r.w, height: r.h, boxSizing: "border-box", display: "flex", flexDirection: side ? "column" : "row",
         alignItems: "center", justifyContent: "center", gap: 10, padding: 10, borderRadius: radius + 8, background: `${surface}ee`, border: `1px solid ${text}22`,
         fontFamily: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif', ...plateStyle(look, colours),

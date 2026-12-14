@@ -20,7 +20,7 @@ const coloursOf = (t: Theme): Colours => {
 
 /** Hides what is inside while a recipe that is on asks for it (the focus recipe). A clock runs only for recipes with a time window. */
 export function HideWidgets({ children }: { children: ReactNode }) {
-  return usePluginEffects("hide-widgets").hideWidgets ? null : <>{children}</>;
+  return usePluginEffects("hideWidgets").hideWidgets ? null : <>{children}</>;
 }
 
 const One = memo(function One({ item, colours }: { item: ReturnType<typeof useWidgets>[number]; colours: Colours }) {

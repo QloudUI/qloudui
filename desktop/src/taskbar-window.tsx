@@ -4,6 +4,7 @@ import { readIcon } from "./my-apps";
 import { barHeight, LiveBarCtx, partOf, Taskbar, taskbarItems, trayIconsOf, type BarApp, type ShellKey, type VolumeStep } from "./shell-draw";
 import { usePcStats } from "./desk-prefs";
 import { EXTRAS, useExtras } from "./taskbar-extras";
+import { barOptionsNow, sized } from "./bar-options";
 import type { Loudness } from "./system-media";
 import { stage } from "./part-windows";
 import { useNow } from "./preview";
@@ -27,7 +28,7 @@ export async function showBar(t: Theme) {
   const b = partOf(t, "taskbar");
   if (!b || !liveBar(b).props.items!.length) return hideBar(); // an empty bar would only take room
   localStorage.setItem(KEY, JSON.stringify(t)); // first: the window's page reads it as soon as it opens
-  try { await invoke("show_bar", { top: b.props.position === "top", height: barHeight(t, b) }); }
+  try { await invoke("show_bar", { top: b.props.position === "top", height: barHeight(t, sized(b, barOptionsNow())) }); }
   catch (e) { localStorage.removeItem(KEY); throw e; } // a bar that can't show isn't tried again at every start
 }
 export async function hideBar() {

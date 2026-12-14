@@ -42,7 +42,12 @@ pub fn waiting(app: &AppHandle) -> bool {
 #[tauri::command]
 pub async fn set_launcher(app: AppHandle, hot: State<'_, Hot>, hotkey: Option<String>, place: Option<Place>) -> Result<(), String> {
     let keys = app.global_shortcut();
-    keys.unregister_all().map_err(|e| e.to_string())?;
+    // only the launcher's own keys: the keys a recipe waits for (events.rs) stay as they are
+    for s in ["alt+space", "ctrl+space", "ctrl+alt+space", "win+shift+space"].into_iter().filter_map(shortcut) {
+        if keys.is_registered(s) {
+            keys.unregister(s).map_err(|e| e.to_string())?;
+        }
+    }
     let (Some(key), Some(place)) = (hotkey, place) else {
         return hide(&app, LABEL);
     };
@@ -240,6 +245,17 @@ pub fn open_app(window: WebviewWindow, apps: State<Apps>, i: usize) -> Result<()
     }
     dock::open(&at)?;
     hide_launcher(window)
+}
+
+/// Opens the app in place `i` of the last find_apps list for a recipe's app slot. The place comes from a name the person picked
+/// from their own list; a recipe itself holds only the slot number. Unlike open_app, no window is put away.
+#[tauri::command]
+pub fn open_slot(apps: State<Apps>, i: usize) -> Result<(), String> {
+    let (_, at) = apps.0.lock().map_err(|e| e.to_string())?.get(i).cloned().ok_or("no app there")?;
+    if !at.starts_with(STORE) && !Path::new(&at).is_file() {
+        return Err("that app isn't in the Start menu any more".into());
+    }
+    dock::open(&at)
 }
 
 /// Searches the web for what was typed, in the default browser, on one fixed search page. Only when the theme turns it on.

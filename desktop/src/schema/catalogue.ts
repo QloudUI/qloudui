@@ -93,6 +93,8 @@ export type ThemeItem = z.infer<typeof ThemeItem>;
 
 /* A plugin is a recipe: when X, do Y, each picked from a list this app owns. Nothing in it can run code. */
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "a time like 07:30");
+/** Hotkeys a recipe may ask for: a fixed list, so no recipe can take a key someone relies on. */
+export const HOTKEYS = ["ctrl+alt+1", "ctrl+alt+2", "ctrl+alt+3", "ctrl+alt+4", "ctrl+alt+5", "ctrl+alt+6", "ctrl+alt+7", "ctrl+alt+8", "ctrl+alt+9"] as const;
 export const When = z.discriminatedUnion("type", [
   // inside from..to (it may run past midnight); `then` applies inside, `otherwise` outside
   // `days`: only on these days (0 is Sunday); left out, every day. A window that runs past midnight counts for the day it starts.
@@ -101,17 +103,51 @@ export const When = z.discriminatedUnion("type", [
     .refine((w) => !w.days || new Set(w.days).size === w.days.length, { message: "each day once" }),
   // inside for as long as the plugin is on
   z.strictObject({ type: z.literal("switch") }),
+  // inside while the sun is up or down at the place the user picked (07:00 to 19:00 until they pick one)
+  z.strictObject({ type: z.literal("sun"), while: z.enum(["up", "down"]) }),
+  // inside while the battery is at this level or lower and the PC is not plugged in
+  z.strictObject({ type: z.literal("battery"), below: whole(5, 100) }),
+  // inside while a game, a film or a slide show fills the screen (needs the Windows app)
+  z.strictObject({ type: z.literal("fullscreen") }),
+  // fires each time the key combination is pressed; has no inside or outside (needs the Windows app)
+  z.strictObject({ type: z.literal("hotkey"), keys: z.enum(HOTKEYS) }),
 ]);
 export type When = z.infer<typeof When>;
+export const CLOCKS = ["24h", "seconds", "week", "short", "utc", "new-york", "tokyo", "sydney"] as const;
+const tog = z.union([z.boolean(), z.literal("toggle")]);
+const light = z.enum(["light", "dark"]);
+// `then` applies inside the trigger, `otherwise` outside. "toggle" is for a hotkey only.
 export const Act = z.discriminatedUnion("do", [
-  z.strictObject({ do: z.literal("scheme"), then: z.enum(["light", "dark"]), otherwise: z.enum(["light", "dark"]).optional() }),
+  z.strictObject({ do: z.literal("scheme"), then: z.enum(["light", "dark", "toggle"]), otherwise: light.optional() }),
   z.strictObject({ do: z.literal("wallpaper-timetable"), then: z.boolean(), otherwise: z.boolean().optional() }),
-  z.strictObject({ do: z.literal("hide-widgets"), then: z.boolean(), otherwise: z.boolean().optional() }),
+  z.strictObject({ do: z.literal("hide-widgets"), then: tog, otherwise: z.boolean().optional() }),
+  z.strictObject({ do: z.literal("quiet"), then: z.boolean(), otherwise: z.boolean().optional() }),
+  z.strictObject({ do: z.literal("bar-size"), then: z.enum(["tiny", "small", "normal", "large"]), otherwise: z.enum(["tiny", "small", "normal", "large"]).optional() }),
+  z.strictObject({ do: z.literal("bar-labels"), then: z.boolean(), otherwise: z.boolean().optional() }),
+  z.strictObject({ do: z.literal("bar-clock"), then: z.enum(CLOCKS), otherwise: z.enum(CLOCKS).optional() }),
+  z.strictObject({ do: z.literal("bar-material"), then: z.enum(["clear", "frosted", "tinted", "solid"]), otherwise: z.enum(["clear", "frosted", "tinted", "solid"]).optional() }),
+  z.strictObject({ do: z.literal("scroll-volume"), then: z.boolean(), otherwise: z.boolean().optional() }),
+  z.strictObject({ do: z.literal("middle-click-close"), then: z.boolean(), otherwise: z.boolean().optional() }),
+  z.strictObject({ do: z.literal("running-marks"), then: z.enum(["dot", "bar", "underline", "glow"]), otherwise: z.enum(["dot", "bar", "underline", "glow"]).optional() }),
+  z.strictObject({ do: z.literal("keep-awake"), then: tog, otherwise: z.boolean().optional() }),
+  // done once, when the trigger turns on (and, with `otherwise`, when it turns off), or each time the key is pressed
+  z.strictObject({ do: z.literal("volume"), then: whole(0, 100), otherwise: whole(0, 100).optional() }),
+  z.strictObject({ do: z.literal("mute"), then: tog, otherwise: z.boolean().optional() }),
+  // a slot the user fills with one of their own apps (Tools, App slots). A recipe never holds a name, a path or a command.
+  z.strictObject({ do: z.literal("open-app"), then: whole(1, 3) }),
 ]);
 export type Act = z.infer<typeof Act>;
-export const PluginItem = z.strictObject({ ...head, kind: z.literal("plugin"), when: When, do: z.array(Act).min(1).max(3) })
+/** What is done once at a moment, not held for as long as the trigger lasts. */
+export const EDGE = ["volume", "mute", "open-app"] as const;
+export const isEdge = (a: Act["do"]) => (EDGE as readonly string[]).includes(a);
+/** What a hotkey may do: things that make sense as one press. */
+export const KEYED = ["scheme", "hide-widgets", "keep-awake", "mute", "volume", "open-app"] as const;
+export const PluginItem = z.strictObject({ ...head, kind: z.literal("plugin"), when: When, do: z.array(Act).min(1).max(4) })
   .refine((p) => new Set(p.do.map((a) => a.do)).size === p.do.length, { path: ["do"], message: "each thing is done once" })
-  .refine((p) => p.when.type === "time" || p.do.every((a) => a.otherwise === undefined), { path: ["do"], message: "a switch has no outside" });
+  .refine((p) => (p.when.type === "time" || p.when.type === "sun" || p.when.type === "battery" || p.when.type === "fullscreen") || p.do.every((a) => !("otherwise" in a) || a.otherwise === undefined), { path: ["do"], message: "only a trigger with an outside has an otherwise" })
+  .refine((p) => p.when.type === "hotkey" || p.do.every((a) => a.then !== "toggle"), { path: ["do"], message: "toggle is for a hotkey" })
+  .refine((p) => p.when.type !== "hotkey" || p.do.every((a) => (KEYED as readonly string[]).includes(a.do)), { path: ["do"], message: "a hotkey can do one thing: switch the look, widgets, keep awake, mute, volume or open an app" })
+  .refine((p) => p.when.type !== "switch" || p.do.every((a) => !isEdge(a.do)), { path: ["do"], message: "a switch holds things; volume, mute and open-app happen once" });
 export type PluginItem = z.infer<typeof PluginItem>;
 
 export const ItemFile = z.discriminatedUnion("kind", [PartItem, ThemeItem, PluginItem]);

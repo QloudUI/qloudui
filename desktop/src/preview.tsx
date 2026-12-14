@@ -19,6 +19,7 @@ import { useOs, type Os } from "./computer";
 import { MacMenuBar, macDock, macIcon, MENU_H } from "./mac-draw";
 import { DockLook, LookCtx, plateStyle, useDockReadings, type Looks } from "./dock-look";
 import { useActiveLook } from "./catalogue-store";
+import { useBarOptions } from "./bar-options";
 import type { PartItem as Item } from "./schema/catalogue";
 const LiveWall = lazy(() => import("./live-wall").then((m) => ({ default: m.LiveWall }))); // after the first paint: the still picture shows meanwhile
 /*
@@ -125,7 +126,7 @@ export function Preview({ t, canvas, open, layer, dashboard, os, below, dockLook
     ...Object.fromEntries(t.components.map((c) => [c.type, JSON.stringify(c)])),
     wallpaper: JSON.stringify([wall, color.background]), dock: JSON.stringify([dock, accent, surface, radius, text, look]), clock: JSON.stringify([clock, text]),
   });
-  const dockColours = { accent, text: color.text ?? "#ffffff", surface }, readings = useDockReadings(look, now);
+  const marks = useBarOptions().marks, dockColours = { accent, text: color.text ?? "#ffffff", surface }, readings = useDockReadings(look, now);
   const parts = (
     <>
       <DesktopLayer t={tv} />
@@ -165,7 +166,7 @@ export function Preview({ t, canvas, open, layer, dashboard, os, below, dockLook
         {/* a Mac marks open apps with a small dot under each; the theme's bar marks the one in front */}
         {mac ? Array.from({ length: Math.min(3, slots) }, (_, i) => <span key={`d${i}`} aria-hidden className="absolute rounded-full bg-white/80"
           style={{ width: px(4), height: px(4), ...(side ? { [dock.frame.anchor.endsWith("left") ? "left" : "right"]: px(1), top: px(5 + icon / 2 - 2 + i * (icon + 6)) } : { bottom: px(1), left: px(5 + icon / 2 - 2 + i * (icon + 6)) }) }} />)
-        : <span aria-hidden className={`absolute rounded-full ${side ? "left-[2px] top-1/2 -translate-y-1/2" : "bottom-[2px] left-1/2 -translate-x-1/2"}`} style={{ background: accent, width: px(side ? 4 : 18), height: px(side ? 18 : 4) }} />}
+        : <span aria-hidden className={`absolute rounded-full ${side ? "left-[2px] top-1/2 -translate-y-1/2" : "bottom-[2px] left-1/2 -translate-x-1/2"}`} style={{ background: accent, width: px(side ? 4 : 18), height: px(side ? 18 : 4), ...(marks === "dot" || marks === "glow" ? { width: px(6), height: px(6), ...(marks === "glow" && { boxShadow: `0 0 ${px(8)} ${accent}` }) } : marks === "underline" ? { width: px(slots * icon * 0.8), height: px(2) } : {}) }} />}
       </div>}
       {mac && <WidgetsLayer t={t} now={now} />}
       {mac && <DashboardLayer t={tv} now={now} start={dashboard} interactive={small === false} />}

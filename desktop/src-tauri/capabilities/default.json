@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main window only: core window basics, the settings store, and the app's own commands (the system check, applying a theme to Windows, showing the dock, listing the Start menu's apps to pin, keeping the sign-in in the Windows keychain, linking Discord and opening people's links from the Profile, and how the parts behave: starting with Windows, stepping aside for full-screen apps)",
+  "description": "The main window only: core window basics, the settings store, and the app's own commands (the system check, applying a theme to Windows, showing the dock, listing the Start menu's apps to pin, keeping the sign-in in the Windows keychain, linking Discord and opening people's links from the Profile, and how the parts behave: starting with Windows, stepping aside for full-screen apps) Plugin recipes run here: keep the PC awake, wait for Ctrl + Alt + 1 to 9, be told when a full-screen app starts or ends, set the volume or mute, and open the app a person put in one of three slots.",
   "windows": [
     "main"
   ],
@@ -41,6 +41,12 @@
     "allow-open-link",
     "allow-set-aside",
     "allow-starts-with-windows",
-    "allow-start-with-windows"
+    "allow-start-with-windows",
+    "allow-find-apps",
+    "allow-keep-awake",
+    "allow-set-recipe-keys",
+    "allow-watch-fullscreen",
+    "allow-volume-set",
+    "allow-open-slot"
   ]
 }

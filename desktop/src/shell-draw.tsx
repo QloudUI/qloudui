@@ -2,6 +2,8 @@ import { useBattery, WidgetView, type WidgetPart } from "./widgets-draw";
 import { EXTRAS, extraText, useExtras } from "./taskbar-extras";
 import { IslandView } from "./island-draw";
 import { useLookLayer } from "./dock-look";
+import { BarClock, markStyle, materialStyle, sized, useBarOptions } from "./bar-options";
+import { closeApp } from "./native-actions";
 import { HideWidgets, CatalogueWidgets } from "./catalogue-widgets";
 import type { Loudness } from "./system-media";
 import type { PcStats } from "./desk-prefs";
@@ -181,7 +183,7 @@ const AppPic = ({ a, size, blank }: { a: BarApp; size: number; blank: string }) 
  * Quick settings. Shapes only: the battery shows its icon, not a made-up charge. Taskbar extras you switch on (Extras below) mark their example numbers.
  */
 function Pills({ t, b, now, open }: { t: Theme; b: TaskbarComponent; now: Date; open?: Popup }) {
-  const ons = useContext(TogglesCtx), live = useContext(LiveBarCtx);
+  const ons = useContext(TogglesCtx), live = useContext(LiveBarCtx), o = useBarOptions();
   const bg = resolve(t, b.style.background), accent = resolve(t, b.style.accent), text = resolve(t, b.style.text);
   const h = b.props.height, top = b.props.position === "top", tall = h - 8, size = Math.round(h * 0.36);
   const pill = (pad = tall * 0.42): CSSProperties => ({
@@ -192,7 +194,7 @@ function Pills({ t, b, now, open }: { t: Theme; b: TaskbarComponent; now: Date; 
   const items = taskbarItems(b), { left, apps, right } = sides(items);
   const joined = apps && items[items.indexOf("apps") - 1] === "start"; // a start button just before the apps rides in their pill
   const one = (k: TaskbarItem) =>
-    k === "clock" ? <span key={k} data-item={k} style={pill()}>{now.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}, {now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+    k === "clock" ? <span key={k} data-item={k} style={pill()}>{now.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}, <BarClock now={now} fmt={o.barClock} /></span>
     : k === "start" ? <span key={k} data-item={k} {...pressable(live, "start", "Start")} style={pill(tall * 0.32)}><LayoutGrid aria-hidden style={icon(size, accent)} /></span>
     : k === "search" ? <span key={k} data-item={k} {...pressable(live, "search", "Search")} style={pill()}><Search aria-hidden style={icon(size)} /><span style={bar(px(40), 5, `${text}55`)} /></span>
     : k === "tray" ? <Fragment key={k}>{/* each button is its own pill in the group */}
@@ -253,8 +255,8 @@ function Extras({ color, size, now, style, pills }: { color: string; size: numbe
   );
 }
 
-export function Taskbar({ t, b, now, open }: { t: Theme; b: TaskbarComponent; now: Date; open?: Popup }) {
-  const ons = useContext(TogglesCtx), live = useContext(LiveBarCtx);
+export function Taskbar({ t, b: b0, now, open }: { t: Theme; b: TaskbarComponent; now: Date; open?: Popup }) {
+  const ons = useContext(TogglesCtx), live = useContext(LiveBarCtx), o = useBarOptions(), b = sized(b0, o);
   const bg = resolve(t, b.style.background), accent = resolve(t, b.style.accent), text = resolve(t, b.style.text), r = Number(resolve(t, b.style.radius));
   const L = useLookLayer("taskbar", { accent, text, surface: bg }, now); // a Catalogue taskbar, if one is on: it replaces the pills too
   if (b.props.look === "pills" && !L.layer) return <Pills t={t} b={b} now={now} open={open} />;
@@ -265,29 +267,32 @@ export function Taskbar({ t, b, now, open }: { t: Theme; b: TaskbarComponent; no
     : k === "search" ? <span key={k} data-item={k} {...pressable(live, "search", "Search")} className="flex items-center" style={{ height: px(h - 16), gap: px(6), padding: `0 ${px(10)}`, borderRadius: 99, background: `${text}14` }}><Search aria-hidden style={icon(h * 0.3)} /><span style={bar(px(48), 5, `${text}55`)} /></span>
     : k === "tray" ? <Fragment key={k}><TrayApps b={b} bg={bg} accent={accent} text={text} size={h * 0.3} open={open} />{/* beside Quick settings, not inside it, so its button doesn't cover them */}
         <span data-item={k} className="flex items-center" style={{ gap: px(8) }}>{trayIconsOf(t, b).length ? trayIconsOf(t, b).map((x) => { const I = iconOf(x, ons, live); return <span key={x} data-toggle={x} className="flex items-center" style={{ gap: px(5) }} {...opens(live, x)}><I aria-hidden style={icon(h * 0.3)} /><Level k={x} /></span>; }) : <span className="flex" {...pressable(live, "tray", "Quick settings")}><SlidersHorizontal aria-hidden style={icon(h * 0.3)} /></span>/* none picked: still something that opens Quick settings */}</span></Fragment>
-    : k === "clock" ? <span key={k} data-item={k} style={{ marginLeft: ks[i - 1] === "tray" ? px(4) : undefined }}>{now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+    : k === "clock" ? <span key={k} data-item={k} style={{ marginLeft: ks[i - 1] === "tray" ? px(4) : undefined }}><BarClock now={now} fmt={o.barClock} /></span>
     : null;
   return (
     <div data-part="taskbar" className={`absolute flex items-center transition-opacity ${b.props.autoHide ? "opacity-40" : ""}`}
       style={{
         left: px(edge), right: px(edge), [top ? "top" : "bottom"]: px(edge), height: px(h), padding: `0 ${px(10)}`, gap: px(8), color: text,
-        background: `${bg}d9`, borderRadius: px(r), backdropFilter: "blur(14px)", boxShadow: `inset 0 0 0 1px ${text}1a`, ...L.style,
-      }}>
+        background: `${bg}d9`, borderRadius: px(r), backdropFilter: "blur(14px)", boxShadow: `inset 0 0 0 1px ${text}1a`, ...L.style, ...materialStyle(o, bg, text),
+      }}
+      // scrolling over the real bar changes the volume (and clicking the clock mutes), when a recipe turns it on
+      {...(live?.turn && o.scrollVolume ? { onWheel: (e: { deltaY: number }) => live.turn!(e.deltaY < 0 ? "up" : "down"), onClickCapture: (e: { target: EventTarget }) => { if ((e.target as Element).closest?.('[data-item="clock"]')) live.turn!("mute"); } } : {})}>
       {L.layer}
       {left.length > 0 && <div className="flex items-center" style={group}>{left.map(one)}</div>}
       {apps ? <div data-item="apps" className="flex min-w-0 flex-1" style={{ justifyContent: b.props.centered ? "center" : "flex-start", gap: px(4), ...(live?.press ? { ...FULL, justifyContent: b.props.centered ? "safe center" : "flex-start" } : {}) }}>
         {live?.press ? (live.apps ?? []).map((a) => (
           <span key={a.key} className="relative flex shrink-0 items-center" aria-current={a.front || undefined} {...button(a.name, () => live.focus?.(a.id))}
+            {...(o.middleClose ? { onMouseDown: (e: { button: number; preventDefault(): void }) => { if (e.button === 1) e.preventDefault(); }, onAuxClick: (e: { button: number }) => { if (e.button === 1) void closeApp(a.id); } } : {})}
             style={{ height: px(h - 10), gap: px(6), padding: `0 ${px(6)}`, borderRadius: px(Math.min(r, 8) + 4), background: a.front ? `${text}14` : undefined }}>
             <AppPic a={a} size={size} blank={`${text}38`} />
             {b.props.labels && <span className="truncate" style={{ maxWidth: px(120), fontSize: px(h * 0.26) }}>{a.name}</span>}
-            <span className="absolute left-1/2 -translate-x-1/2" style={{ bottom: px(2), ...bar(px(a.front ? 14 : 5), 3, a.front ? accent : `${text}80`) }} />
+            <span className="absolute left-1/2 -translate-x-1/2" data-mark={o.marks ?? "bar"} style={{ bottom: px(2), ...bar(px(a.front ? 14 : 5), 3, a.front ? accent : `${text}80`), ...markStyle(o.marks, a.front, accent, text, px) }} />
           </span>
         )) : Array.from({ length: 5 }, (_, i) => (
           <span key={i} className="relative flex items-center" style={{ height: px(h - 10), gap: px(6), padding: `0 ${px(6)}`, borderRadius: px(Math.min(r, 8) + 4), background: i === 0 ? `${text}14` : undefined }}>
             <span style={{ ...icon(size), borderRadius: px(Math.max(4, Math.min(r, size / 2))), background: i === 0 ? accent : `${text}38` }} />
             {b.props.labels && <span style={bar(px(30 + ((i * 13) % 24)), 5, `${text}66`)} />}
-            {i < 3 && <span className="absolute left-1/2 -translate-x-1/2" style={{ bottom: px(2), ...bar(px(i === 0 ? 14 : 5), 3, i === 0 ? accent : `${text}80`) }} />}
+            {i < 3 && <span className="absolute left-1/2 -translate-x-1/2" data-mark={o.marks ?? "bar"} style={{ bottom: px(2), ...bar(px(i === 0 ? 14 : 5), 3, i === 0 ? accent : `${text}80`), ...markStyle(o.marks, i === 0, accent, text, px) }} />}
           </span>
         ))}
       </div> : <div className="flex-1" />}

@@ -83,10 +83,23 @@ pub fn watch_full_screen(app: AppHandle) {
     use windows_sys::Win32::UI::WindowsAndMessaging::{IsWindowVisible, ShowWindowAsync, SW_HIDE, SW_SHOWNOACTIVATE};
     std::thread::spawn(move || {
         let (mut was, mut seen) = (false, false);
+        // what recipes are told (events.rs): the same check, twice the same before it counts, and only while a recipe asks
+        let (mut raw_seen, mut told) = (false, false);
         loop {
             std::thread::sleep(std::time::Duration::from_secs(1));
             crate::taskbar::keep_away();
-            let now = STEP_ASIDE.load(Ordering::SeqCst) && full_screen();
+            let (aside, tell) = (STEP_ASIDE.load(Ordering::SeqCst), crate::events::TELL_FULL.load(Ordering::SeqCst));
+            let raw = (aside || tell) && full_screen();
+            if tell {
+                if raw == raw_seen && raw != told {
+                    told = raw;
+                    crate::events::full_screen_changed(&app, raw);
+                }
+            } else {
+                told = false;
+            }
+            raw_seen = raw;
+            let now = aside && raw;
             // twice the same before anything moves: a screenshot tool isn't a film, and a quick Alt + Tab isn't the end of a game
             let steady = now == seen;
             seen = now;

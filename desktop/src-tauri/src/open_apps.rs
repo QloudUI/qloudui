@@ -67,6 +67,21 @@ pub async fn open_app_icon(open: State<'_, Open>, id: isize, size: u32) -> Resul
     Ok(tauri::ipc::Response::new(px))
 }
 
+/// Closes an app the way its own close button does (WM_CLOSE: it may still ask to save). Only a window from the last list can be named.
+#[tauri::command]
+pub fn close_app(open: State<Open>, id: isize) -> Result<(), String> {
+    open.0.lock().map_err(|e| e.to_string())?.iter().find(|a| a.wins.contains(&id)).ok_or("that app isn't open")?;
+    close(id)
+}
+#[cfg(windows)]
+fn close(id: isize) -> Result<(), String> {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_CLOSE};
+    // SAFETY: a plain post to a window handle; Windows turns down one that's gone. Posted, so an app that hangs can't hang this one.
+    if unsafe { PostMessageW(id as windows_sys::Win32::Foundation::HWND, WM_CLOSE, 0, 0) } != 0 { Ok(()) } else { Err("Windows didn't pass the close on".into()) }
+}
+#[cfg(not(windows))]
+fn close(_: isize) -> Result<(), String> { Err("closing apps from the taskbar works on Windows only".into()) }
+
 /// Brings an app's window forward, out of the taskbar first if it was minimised. The app already in front goes down to the
 /// taskbar instead, so a second click puts it away, as on Windows' own taskbar.
 #[tauri::command]

@@ -55,6 +55,12 @@ pub async fn volume_act(action: String) -> Result<Loudness, String> {
     imp::volume(Some(&action)).map_err(|e| format!("Windows didn't change the volume ({e})"))
 }
 
+/// Sets the volume to a level and/or the sound off or on, for a recipe. Says how loud it is after.
+#[tauri::command]
+pub async fn volume_set(level: Option<u8>, muted: Option<bool>) -> Result<Loudness, String> {
+    imp::set(level.map(|l| l.min(100)), muted).map_err(|e| format!("Windows didn't change the volume ({e})"))
+}
+
 /// Two hundredths a step, as Windows' own keys and taskbar do, kept on whole steps and between off and full.
 fn stepped(level: f32, up: bool) -> f32 {
     (((level * 50.0).round() + if up { 1.0 } else { -1.0 }) / 50.0).clamp(0.0, 1.0)
@@ -118,6 +124,27 @@ mod imp {
             Ok(Loudness { level, muted: v.GetMute()?.as_bool() })
         }
     }
+
+    /// The volume set to a level and/or the sound off or on.
+    pub fn set(level: Option<u8>, muted: Option<bool>) -> Result<Loudness> {
+        use windows::Win32::Media::Audio::{eConsole, eRender, Endpoints::IAudioEndpointVolume, IMMDeviceEnumerator, MMDeviceEnumerator};
+        use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_ALL, COINIT_MULTITHREADED};
+        // SAFETY: as in `volume`
+        unsafe {
+            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+            let e: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
+            let v: IAudioEndpointVolume = e.GetDefaultAudioEndpoint(eRender, eConsole)?.Activate(CLSCTX_ALL, None)?;
+            let none = std::ptr::null();
+            if let Some(l) = level {
+                v.SetMasterVolumeLevelScalar(f32::from(l) / 100.0, none)?;
+            }
+            if let Some(m) = muted {
+                v.SetMute(m, none)?;
+            }
+            let level = (v.GetMasterVolumeLevelScalar()? * 100.0).round().clamp(0.0, 100.0) as u8;
+            Ok(Loudness { level, muted: v.GetMute()?.as_bool() })
+        }
+    }
 }
 
 #[cfg(not(windows))]
@@ -126,6 +153,7 @@ mod imp {
     pub fn now() -> Result<Option<Playing>, String> { Ok(None) }
     pub fn act(_: &str) -> Result<(), String> { Err("only on Windows".into()) }
     pub fn volume(_: Option<&str>) -> Result<Loudness, String> { Err("only on Windows".into()) }
+    pub fn set(_: Option<u8>, _: Option<bool>) -> Result<Loudness, String> { Err("only on Windows".into()) }
 }
 
 #[cfg(test)]

@@ -55,7 +55,7 @@ pub async fn pc_stats(gauge: State<'_, Gauge>, disk: Option<bool>) -> Result<Opt
 fn system_drive_used() -> u8 {
     // sysinfo 0.40 hands the drive list back as a Result.
     let Ok(disks) = sysinfo::Disks::new_with_refreshed_list() else { return 0 };
-    let list = disks.list();
+    let list: &[sysinfo::Disk] = &disks; // 0.40: Disks reads as a slice, there is no list()
     let pick = list.iter().find(|d| d.mount_point().to_string_lossy().to_uppercase().starts_with("C:")).or_else(|| list.iter().max_by_key(|d| d.total_space()));
     pick.map_or(0, |d| share(d.total_space().saturating_sub(d.available_space()), d.total_space()))
 }

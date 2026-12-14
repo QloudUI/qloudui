@@ -6,6 +6,7 @@ import type { PcStats } from "./desk-prefs";
 import { createContext, Fragment, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AppWindow as AppsIcon, BatteryMedium, Bell, Bluetooth, ChevronDown, ChevronUp, Clock3, Focus, Globe, Languages, LayoutGrid, Minus, Moon, Pause, Power, Search, SkipBack, SkipForward, SlidersHorizontal, Square, Sun, UserRound, Volume2, VolumeX, Wifi, X } from "lucide-react";
 import { FONT, place, px } from "./frame";
+import { usePanelMotion } from "./motion";
 import { MENU_H, TrafficLights } from "./mac-draw";
 import { trayAppsAt, useTrayApps, type Shape } from "./tray-apps";
 import { Notifications } from "./notifications-draw";
@@ -300,7 +301,7 @@ function Launcher({ t, l }: { t: Theme; l: LauncherComponent }) {
   const bg = resolve(t, l.style.background), accent = resolve(t, l.style.accent), r = Number(resolve(t, l.style.radius));
   const text = t.designTokens.color.text ?? "#ffffff";
   return (
-    <div data-part="launcher" style={{
+    <div ref={usePanelMotion(t)} data-part="launcher" style={{
       ...place({ ...l.frame, width: l.props.width }), textAlign: "left", fontFamily: FONT[resolve(t, l.style.font) as UiFont], color: text,
       background: `${bg}f2`, borderRadius: px(r + 6), padding: px(10), boxShadow: `inset 0 0 0 1px ${text}24, 0 ${px(24)} ${px(64)} rgba(0,0,0,.45)`, backdropFilter: "blur(18px)",
     }}>
@@ -342,7 +343,7 @@ function Start({ t, s }: { t: Theme; s: StartComponent }) {
   const text = t.designTokens.color.text ?? "#ffffff", accent = resolve(t, s.style.accent), n = s.props.columns;
   const tile = Math.min(44, Math.floor((Number(s.frame.width === "auto" ? 620 : s.frame.width) - 36) / n) - 22);
   return (
-    <div data-part="start" className="flex flex-col" style={{ ...panel(t, s), gap: px(16) }}>
+    <div ref={usePanelMotion(t)} data-part="start" className="flex flex-col" style={{ ...panel(t, s), gap: px(16) }}>
       <div className="flex items-center" style={{ gap: px(10), height: px(36), padding: `0 ${px(12)}`, borderRadius: 99, background: `${text}0f` }}>
         <Search aria-hidden style={icon(15, accent)} /><span style={{ fontSize: px(13), opacity: 0.55 }}>Search apps and files</span>
       </div>
@@ -376,7 +377,7 @@ function Start({ t, s }: { t: Theme; s: StartComponent }) {
 function Tray({ t, r }: { t: Theme; r: TrayComponent }) {
   const text = t.designTokens.color.text ?? "#ffffff", accent = resolve(t, r.style.accent), rad = Number(resolve(t, r.style.radius)), ons = useContext(TogglesCtx);
   return (
-    <div data-part="tray" className="flex flex-col" style={{ ...panel(t, r), gap: px(14) }}>
+    <div ref={usePanelMotion(t)} data-part="tray" className="flex flex-col" style={{ ...panel(t, r), gap: px(14) }}>
       {r.props.toggles.length > 0 && (
         <div className="grid" style={{ gap: px(10), gridTemplateColumns: `repeat(${trayColumns(r)}, 1fr)` }}>
           {r.props.toggles.map((k) => {

@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+import type { Theme } from "./schema/theme";
 /*
  * Shared motion rules for the small details: the strong ease-out for things that appear, the in-out for things that move
  * across the screen, transform and opacity only. A change made from the keyboard doesn't move at all, and reduced motion gets a
@@ -25,3 +27,32 @@ export const lastPress = () => at;
 export const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** Elements can't animate in this browser (jsdom, very old WebViews): every detail falls back to the plain change. */
 export const canAnimate = (el: Element | null | undefined): el is HTMLElement => !!el && typeof (el as HTMLElement).animate === "function";
+
+/*
+ * The theme's own motion style (Theme.motion), for every part the app draws: dock, island, Start, Quick settings, notifications,
+ * dashboard. A theme without `motion` keeps each part's own timing exactly as it was. Reduced motion always wins.
+ */
+const SPRING = "cubic-bezier(.34,1.4,.64,1)", GLIDE = "cubic-bezier(.22,1,.36,1)";
+const EASE = { spring: SPRING, glide: GLIDE } as const;
+const MS = { calm: 520, normal: 360, quick: 220 } as const;
+/** How panels move, from the theme's motion part (a theme without one reads as glide, normal). Reduced motion gives a short fade. */
+export function motionOf(t: Theme) {
+  const m = t.motion ?? { panels: "glide" as const, speed: "normal" as const };
+  if (reduced()) return { move: false, ms: 150, ease: "ease" };
+  return m.panels === "still" ? { move: false, ms: 0, ease: "linear" } : { move: true, ms: MS[m.speed], ease: EASE[m.panels] };
+}
+/** The timing for a part that already moved before themes could say how: its own `today` unless the theme picked a motion style. */
+export const partMotion = (t: Theme, today: { ms: number; ease: string }) => (t.motion || reduced() ? motionOf(t) : { move: true, ...today });
+/** A panel (Start, Quick settings, notifications) that appears in the theme's motion style. Without `motion` it just appears, as before. */
+export function usePanelMotion(t: Theme) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!t.motion || !canAnimate(el)) return;
+    const m = motionOf(t);
+    if (!m.move && !m.ms) return; // still
+    // translate and scale are their own properties, so the frame's centring in `transform` is left alone
+    el.animate(m.move ? [{ opacity: 0, translate: "0 10px", scale: "0.97" }, { opacity: 1, translate: "0 0", scale: "1" }] : [{ opacity: 0 }, { opacity: 1 }], { duration: m.ms, easing: m.ease });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- only when it appears
+  return ref;
+}

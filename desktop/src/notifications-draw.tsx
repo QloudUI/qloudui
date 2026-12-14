@@ -1,4 +1,5 @@
 import { px } from "./frame";
+import { usePanelMotion } from "./motion";
 import { bar, icon, panel } from "./shell-draw";
 import { Calendar } from "./widgets-draw";
 import { resolve, type NotificationsComponent, type Theme } from "./schema/theme";
@@ -10,7 +11,7 @@ import { resolve, type NotificationsComponent, type Theme } from "./schema/theme
 export function Notifications({ t, n, now }: { t: Theme; n: NotificationsComponent; now: Date }) {
   const text = resolve(t, n.style.text), accent = resolve(t, n.style.accent), bg = resolve(t, n.style.background), rad = Number(resolve(t, n.style.radius));
   return (
-    <div data-part="notifications" className="flex flex-col" style={{ ...panel(t, n), color: text, gap: px(12) }}>
+    <div ref={usePanelMotion(t)} data-part="notifications" className="flex flex-col" style={{ ...panel(t, n), color: text, gap: px(12) }}>
       <div className="flex items-center justify-between"><span style={bar(px(96), 7, `${text}80`)} /><span style={bar(px(44), 5, `${text}40`)} /></div>
       {[0, 1, 2].map((i) => (
         <div key={i} data-notice className="flex items-start" style={{ gap: px(12), padding: px(12), borderRadius: px(Math.max(4, rad - 4)), background: `${text}0f` }}>

@@ -251,6 +251,33 @@ describe("living wallpapers", () => {
     flush(2000); expect(g.draws()).toBe(at + 1);
   });
 
+  it("in the app, started behind another window, it holds still until you come to it", () => {
+    vi.stubGlobal("isTauri", true); // a window that never had the focus never hears that it lost it
+    const focus = vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    const { container } = big(templateById("arena"));
+    const g = gls.get(canvas(container))!, at = g.draws();
+    flush(1000); flush(2000);
+    expect(g.draws()).toBe(at);
+    expect(frames.size).toBe(0);
+    expect(canvas(container).style.opacity).toBe("1"); // its first frame is there to see
+    focus.mockReturnValue(true);
+    act(() => { window.dispatchEvent(new Event("focus")); });
+    flush(3000); expect(g.draws()).toBe(at + 1);
+  });
+
+  it("rests while it's scrolled out of view", () => {
+    let seen = (_: { isIntersecting: boolean }[]) => {};
+    vi.stubGlobal("IntersectionObserver", class { constructor(f: typeof seen) { seen = f; } observe() {} disconnect() {} });
+    const { container } = big(templateById("arena"));
+    const g = gls.get(canvas(container))!, at = g.draws();
+    act(() => seen([{ isIntersecting: false }]));
+    flush(1000); flush(2000);
+    expect(g.draws()).toBe(at);
+    expect(frames.size).toBe(0);
+    act(() => seen([{ isIntersecting: true }]));
+    flush(3000); expect(g.draws()).toBe(at + 1);
+  });
+
   it("fades out and stops when Light effects or reduced motion is turned on while it runs, and comes back after", async () => {
     const { container } = big(templateById("arena"));
     const c = canvas(container);

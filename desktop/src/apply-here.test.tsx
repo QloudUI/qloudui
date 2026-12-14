@@ -59,7 +59,7 @@ describe("Apply to my PC, applying", () => {
     expect(tauri.calls.filter(([c]) => c === "apply_lock").map(([, a]) => Array.from(a as Uint8Array))).toEqual([JPEG]);
   });
 
-  it("in the app, draws the screen after Apply as the Dashboard does, with only what Apply puts there, above Windows' taskbar", async () => {
+  it("in the app, draws the screen after Apply as the Dashboard does, with only what Apply puts there, and no second taskbar", async () => {
     tauri.app = true;
     useDraft.setState({ baseId: "catppuccin-mocha", draft: structuredClone(templateById("catppuccin-mocha")) }); // a taskbar and desktop icons too
     useDraft.getState().edit((d) => { d.components.push(freshIsland(d)); }); // an edit moves the file to the format an island needs
@@ -68,12 +68,13 @@ describe("Apply to my PC, applying", () => {
     for (const part of ["dock", "clock", "widget", "island", "taskbar"]) expect(fig.querySelector(`[data-part="${part}"]`), `${part} is drawn`).toBeTruthy();
     // the theme's own Start, quick settings and desktop icons stay in the previews: Windows keeps its own
     for (const part of ["start", "tray", "shortcut"]) expect(fig.querySelector(`[data-part="${part}"]`), `${part} is left out`).toBeNull();
-    // QloudUI's windows sit in the work area, above Windows' 48 px taskbar, so the parts are placed on a box that stops there
+    // the theme has a bar of its own, so Windows' taskbar hides itself after Apply: no strip kept for it, and no sketch of it
     expect(fig.querySelector('[data-screen] [data-part="dock"]')).toBeTruthy();
-    // and below the theme's own bar, which takes its strip first (48 px at the top: Catppuccin's pills and the gap above them)
+    expect(document.querySelector("[data-windows-taskbar]")).toBeNull();
+    // the parts sit below the theme's own bar, which takes its strip first (48 px at the top: Catppuccin's pills and the gap above them)
     const room = fig.querySelector("[data-screen]")!, css = room.getAttribute("style")!;
     expect(css).toContain("top: calc(var(--u, 0.078125cqw) * 48)");
-    expect(css).toContain("bottom: calc(var(--u, 0.078125cqw) * 48)");
+    expect(css).not.toContain("bottom: calc(var(--u, 0.078125cqw) * 48)");
     expect(room.querySelector('[data-part="clock"]')).toBeTruthy();
     expect(room.querySelector('[data-part="taskbar"]')).toBeNull();
     // the dock holds your own apps only, as the real one does: no empty slots

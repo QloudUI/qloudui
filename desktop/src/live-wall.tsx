@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { create } from "zustand";
+import { isTauri } from "@tauri-apps/api/core";
 import { TEMPLATES, type Theme } from "./schema/theme";
 import { lite } from "./prefs";
 import { COMMON, SCENES, VERT, type SceneKind } from "./live-scenes";
@@ -175,7 +176,8 @@ function startBuild(gl: WebGLRenderingContext, frag: string) {
 /** Nobody is looking: the window is hidden, or another app is in front. Windows doesn't tell the page when it's merely covered. */
 let behind = false;
 if (typeof window === "object") { addEventListener("blur", () => { behind = true; }); addEventListener("focus", () => { behind = false; }); }
-const unseen = () => document.hidden || behind;
+// The app also asks directly: started behind another window, or quietly with Windows, it never had a focus to lose, and drew all day.
+const unseen = () => document.hidden || behind || (isTauri() && !document.hasFocus());
 
 /** Starts the scene on this canvas. Held still, the canvas fades out and the picture under it shows. While you use another app it
  *  stops on its last frame: drawing it all day behind other windows made the whole PC slower. */
@@ -186,7 +188,7 @@ function mount(cv: HTMLCanvasElement, kind: SceneKind, url: string, hue: number,
   const par = gl.getExtension("KHR_parallel_shader_compile") as { COMPLETION_STATUS_KHR: number } | null;
   const b = startBuild(gl, def.frag);
   let loc: Record<string, WebGLUniformLocation | null> = {}, buf: WebGLBuffer | null = null, tex: WebGLTexture | null = null, pending = 0;
-  let built = false, pictured = !def.tex, ready = false, imgW = 16, imgH = 9, raf = 0, last = 0, dead = false, u1 = 0;
+  let built = false, pictured = !def.tex, ready = false, imgW = 16, imgH = 9, raf = 0, last = 0, dead = false, out = false, u1 = 0;
   const t0 = performance.now();
   // the Study OS lake stays at night, under the northern lights; the arena follows the theme's accent
   const target = () => (kind === "dawn" ? 0.08 : kind === "arena" ? hue : 0);
@@ -200,7 +202,7 @@ function mount(cv: HTMLCanvasElement, kind: SceneKind, url: string, hue: number,
   const show = () => { cv.style.opacity = moving && ready ? "1" : "0"; };
   const frame = (now: number) => {
     raf = 0;
-    if (dead || !moving || unseen()) return;
+    if (dead || !moving || out || unseen()) return;
     if (now - last >= 33) { // 30 frames a second keeps the graphics card calm under the windows
       last = now;
       u1 += (target() - u1) * (kind === "arena" ? 1 : 0.2);
@@ -208,7 +210,7 @@ function mount(cv: HTMLCanvasElement, kind: SceneKind, url: string, hue: number,
     }
     raf = requestAnimationFrame(frame);
   };
-  const go = () => { if (!raf && ready && moving && !dead && !unseen()) { last = 0; raf = requestAnimationFrame(frame); } };
+  const go = () => { if (!raf && ready && moving && !dead && !out && !unseen()) { last = 0; raf = requestAnimationFrame(frame); } };
   const size = () => {
     const W = cv.clientWidth, H = cv.clientHeight, k = Math.min(devicePixelRatio || 1, 1, (def.res ?? 1920) / Math.max(1, W));
     cv.width = Math.max(2, Math.round(W * k)); cv.height = Math.max(2, Math.round(H * k));
@@ -216,6 +218,7 @@ function mount(cv: HTMLCanvasElement, kind: SceneKind, url: string, hue: number,
     draw((performance.now() - t0) / 1000 + 40);
   };
   const ro = new ResizeObserver(size);
+  const io = typeof IntersectionObserver === "function" ? new IntersectionObserver((es) => { out = !es[es.length - 1].isIntersecting; go(); }) : null; // scrolled away, it rests
   // anything going wrong hides the canvas (React owns it, so it is never removed by hand) and the still picture shows;
   // a lost context is reported, and LiveWall starts the scene again on a fresh canvas
   const fail = () => { stop(); cv.style.display = "none"; };
@@ -223,7 +226,7 @@ function mount(cv: HTMLCanvasElement, kind: SceneKind, url: string, hue: number,
   function stop() {
     if (dead) return;
     dead = true; cancelAnimationFrame(raf); raf = 0;
-    ro.disconnect();
+    ro.disconnect(); io?.disconnect();
     document.removeEventListener("visibilitychange", go); removeEventListener("focus", go);
     cv.removeEventListener("webglcontextlost", onLost);
     cancelAnimationFrame(pending);
@@ -267,7 +270,7 @@ function mount(cv: HTMLCanvasElement, kind: SceneKind, url: string, hue: number,
     if (!par || gl.getProgramParameter(b.p, par.COMPLETION_STATUS_KHR)) begin(); else pending = requestAnimationFrame(wait);
   };
   u1 = target();
-  ro.observe(cv);
+  ro.observe(cv); io?.observe(cv);
   document.addEventListener("visibilitychange", go); addEventListener("focus", go);
   cv.addEventListener("webglcontextlost", onLost);
   pending = requestAnimationFrame(wait);

@@ -1,20 +1,21 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
-import { Undo2, X } from "lucide-react";
+import { X } from "lucide-react";
 import { ChatInput, SentFiles, sentOf, type Sent } from "./chat-input";
 import type { Attachment } from "./attach";
 import { Cloud } from "./cloud";
 import { lite } from "./prefs";
 import { CLOCK, dockOf, clockOf, moveDock, setDock, type DockAt } from "./preview";
 import { TEMPLATES, UiFont } from "./schema/theme";
-import { snap, templateById, useDraft } from "./theme-state";
+import { templateById, useDraft } from "./theme-state";
 import { matchNow, useMatchWall } from "./match-wall";
 import { modelName, think, useAgent } from "./agent";
 import { isTauri } from "@tauri-apps/api/core";
 import { MODULES } from "./modules";
 import { partOf } from "./shell-draw";
 import { premiumAnswer, wantsMaking } from "./premium";
-import { PremiumEntry, PremiumSheet, ReplyActions } from "./cloudy-premium";
+import { PremiumSheet, ReplyActions } from "./cloudy-premium";
+import { ChatSides, ChatSky, CloudSays, Ideas, snapNow, takeBack, UndoReply, type ChatSide, type Snap } from "./chat-parts";
 
 /*
  * Qloudy Agent, floating on every page. Without a key it is the built-in helper below (answer): a handful of phrases that
@@ -22,7 +23,6 @@ import { PremiumEntry, PremiumSheet, ReplyActions } from "./cloudy-premium";
  * With a Claude key (Developer tools, for testing) it asks Claude instead, through agent.ts.
  */
 type State = ReturnType<typeof useDraft.getState>;
-type Snap = Pick<State, "baseId" | "draft" | "undo" | "parkedClock">; // everything a reply can change, so Undo is exact
 /** go: a page id to offer as a button. premium: offer the way to Qloudy Premium. */
 export type Reply = { say: string; changed: boolean; via?: "helper" | "claude"; cost?: string; go?: string; premium?: boolean };
 
@@ -235,14 +235,15 @@ export function Assistant() {
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [typing, setTyping] = useState(false);
-  const [premium, setPremium] = useState(false); // the Qloudy Premium panel, in place of the messages
+  const [side, setSide] = useState<ChatSide>("chat"), premium = side === "premium", fromReply = useRef(false); // the Premium side takes the place of the messages
   const button = useRef<HTMLButtonElement>(null), body = useRef<HTMLSpanElement>(null);
-  const input = useRef<HTMLInputElement>(null), log = useRef<HTMLOListElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null), log = useRef<HTMLOListElement>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const later = (fn: () => void, ms: number) => { timers.current.push(setTimeout(fn, ms)); };
   const asking = useRef(0); // bumped to drop a Claude reply still on its way
-  const hush = () => { timers.current.forEach(clearTimeout); timers.current = []; asking.current++; setTyping(false); setPremium(false); }; // closing, or taking its seat on its page, also leaves the premium panel
+  const hush = () => { timers.current.forEach(clearTimeout); timers.current = []; asking.current++; setTyping(false); setSide("chat"); }; // closing, or taking its seat on its page, also leaves the premium panel
   useEffect(() => () => { timers.current.forEach(clearTimeout); asking.current++; }, []); // closing the app mid-reply must not change the theme behind your back
+  const replies = msgs.filter((m) => m.who === "cloud").length; // the greeting is the first
   const current = useDraft((s) => s.draft); // an Undo is offered only while the theme is still exactly what that reply made it
   const key = useAgent((s) => s.key), model = useAgent((s) => s.model);
 
@@ -361,7 +362,7 @@ export function Assistant() {
     const trip = asking.current;
     const finish = (apply: () => Reply) => {
       if (trip !== asking.current) return; // closed, or the app moved on, while Claude was thinking: a late reply must not change the theme
-      const { baseId, draft, undo, parkedClock, past } = useDraft.getState(), before: Snap = { baseId, draft, undo, parkedClock };
+      const before = snapNow(), { past } = useDraft.getState();
       let r: Reply;
       try { r = apply(); } catch { r = { say: "Something went wrong. Try again in a moment.", changed: false }; }
       useDraft.getState().squash(past.length); // a reply that did three things is one undo step
@@ -375,9 +376,7 @@ export function Assistant() {
   };
   const undo = (m: Msg) => {
     if (!m.undo) return;
-    const s = useDraft.getState(), top = s.past[s.past.length - 1];
-    if (top?.draft === m.undo.draft) { s.back(); useDraft.setState({ undo: m.undo.undo }); } // the usual case: the reply is the last step
-    else useDraft.setState({ ...m.undo, past: [...s.past, snap(s)], future: [] }); // history was trimmed: undo as a new step
+    takeBack(m.undo);
     setMsgs((all) => all.map((x) => (x.id === m.id ? { ...x, undo: undefined, undone: true } : x)));
     input.current?.focus();
   };
@@ -393,36 +392,34 @@ export function Assistant() {
         onKeyDown={(e) => { if (e.key === "Escape") toggle(false); }}
         className={`cloud-panel fixed bottom-[108px] right-6 z-40 flex h-[min(540px,calc(100vh-150px))] w-[min(380px,calc(100vw-48px))] flex-col overflow-hidden rounded-[22px] border border-line bg-surface shadow-[var(--edge),0_30px_80px_-20px_rgba(0,0,0,.5)] ${open ? "is-open" : ""}`}
       >
-        <header className="flex items-center gap-2.5 border-b border-line px-4 py-3">
+        <ChatSky side={side} />
+        <header className="flex items-center gap-2.5 px-4 pt-3 pb-2">
           <Cloud kind="tile" className="size-7" />
           <h2 className="text-[14px] font-semibold">Qloudy Agent</h2>
-          <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[12px] text-ink-3">{key ? `Claude · ${modelName(model)}` : "Built-in, no key"}</span>
+          <span className="rounded-full bg-bg px-2 py-0.5 text-[12px] text-ink-2">{key ? `Claude · ${modelName(model)}` : "Built-in, no key"}</span>
           <button onClick={() => toggle(false)} aria-label="Close chat" className="-mr-1.5 ml-auto grid size-8 place-items-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"><X size={16} /></button>
         </header>
-        {premium && <div className="flex-1 overflow-y-auto p-4"><PremiumSheet onBack={() => { setPremium(false); later(() => input.current?.focus(), 0); }} /></div>}
-        <ol ref={log} hidden={premium} className="flex flex-1 flex-col gap-2.5 overflow-y-auto p-4 motion-safe:scroll-smooth">
-          {msgs.map((m) => (
-            <li key={m.id} className={`msg max-w-[86%] rounded-[18px] px-3.5 py-2.5 text-[13px] leading-snug ${m.who === "me" ? "self-end rounded-br-[6px] bg-accent-fill text-on-accent" : "self-start rounded-bl-[6px] bg-surface-2 text-ink"}`}>
-              {m.who === "me" && <><span className="sr-only">You: </span><SentFiles files={m.files} /></>}{m.text}
-              <ReplyActions go={m.go} premium={m.premium} onPremium={() => setPremium(true)} />
-              {((m.undo && m.after === current) || m.undone) && (
-                <span className="mt-2 flex">
-                  {m.undone
-                    ? <span className="text-[12px] text-ink-3">Undone.</span>
-                    : <button onClick={() => undo(m)} aria-label="Undo this change" className="inline-flex items-center gap-1 rounded-full border border-control px-2.5 py-1 text-[12px] text-ink-2 hover:text-ink"><Undo2 size={12} aria-hidden /> Undo</button>}
-                </span>
-              )}
-            </li>
-          ))}
-          {typing && <li aria-hidden className="msg flex gap-1 self-start rounded-[18px] rounded-bl-[6px] bg-surface-2 p-3.5"><i className="dot" /><i className="dot" /><i className="dot" /></li>}
+        <ChatSides name="Cloud chat or Premium" side={side} onSide={(s) => { fromReply.current = false; setSide(s); }} />
+        {premium && <div className="min-h-0 flex-1 overflow-y-auto"><PremiumSheet focus={fromReply.current} /></div>}
+        <ol ref={log} hidden={premium} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-2 pb-3 text-[13px] leading-5 motion-safe:scroll-smooth">
+          {msgs.map((m, i) => m.who === "me"
+            ? <li key={m.id} className="msg max-w-[85%] self-end rounded-[18px] rounded-br-[6px] bg-accent-fill px-3.5 py-2 text-on-accent [overflow-wrap:anywhere]"><span className="sr-only">You: </span><SentFiles files={m.files} />{m.text}</li>
+            : <li key={m.id} className="msg flex gap-2">
+                <CloudSays newest={i === msgs.length - 1 && !typing}>
+                  {m.text}
+                  <ReplyActions go={m.go} premium={m.premium} onPremium={() => { fromReply.current = true; setSide("premium"); }} />
+                  <UndoReply can={!!m.undo && m.after === current} undone={m.undone} onUndo={() => undo(m)} />
+                </CloudSays>
+              </li>)}
+          {typing && <li aria-hidden className="msg flex gap-2"><CloudSays newest><span className="flex h-5 items-center gap-1"><i className="dot" /><i className="dot" /><i className="dot" /></span></CloudSays></li>}
         </ol>
         {/* only the cloud's replies are announced: not your own words, not the typing dots */}
         <p aria-live="polite" className="sr-only"><span key={msgs.length}>{msgs.length > 1 && msgs[msgs.length - 1].who === "cloud" ? msgs[msgs.length - 1].text : ""}</span></p>
+        {/* the first four say what it can do; after a reply they are ideas for the theme as it is now */}
         <div hidden={premium} className="flex flex-wrap gap-1.5 px-4 pb-3">
-          {CHIPS.map((c) => <button key={c} onClick={() => send(c.replace(/^Try /, ""))} className="rounded-full border border-line px-3 py-1 text-[12px] text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink">{c}</button>)}
+          {replies > 1 ? <Ideas turn={replies} onSay={send} /> : CHIPS.map((c) => <button key={c} onClick={() => send(c.replace(/^Try /, ""))} className="btn btn-secondary btn-sm">{c}</button>)}
         </div>
-        {!premium && <PremiumEntry onOpen={() => setPremium(true)} className="mx-3 mb-2 w-auto" />}
-        <ChatInput onSend={send} busy={typing} inputRef={input} round className="border-t border-line p-3" label="Message Qloudy Agent" placeholder="Arena, dock on the left, pink…" />
+        <ChatInput away={premium} onSend={send} busy={typing} inputRef={input} className={premium ? "hidden" : "px-3 pb-3"} label="Message Qloudy Agent" placeholder="Arena, dock on the left, pink…" />
       </section>
 
       <button

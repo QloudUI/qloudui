@@ -471,7 +471,7 @@ function Account() {
       <h2 id="acct-h" className="text-[15px] font-semibold text-ink">Account</h2>
       <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-[13px]">
         <dt className="text-ink-3">Email</dt><dd className="text-ink [overflow-wrap:anywhere]">{me.email} <span className="text-ink-3">(only you see this)</span></dd>
-        <dt className="text-ink-3">Premium</dt><dd className="text-ink">{me.premium ? "Yes, Qloudy Premium is on." : "No. Qloudy Premium adds AI that makes wallpapers, icons and themes."}</dd>
+        <dt className="text-ink-3">Premium</dt><dd className="text-ink">{me.premium ? "Yes, Qloudy Premium is on." : "No. Qloudy Premium will add AI that makes wallpapers, icons and themes. It isn't open yet."}</dd>
       </dl>
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => run(downloadMyData)}>Download my data</button>

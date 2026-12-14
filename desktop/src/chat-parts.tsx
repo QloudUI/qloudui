@@ -1,0 +1,83 @@
+import { Undo2 } from "lucide-react";
+import { Cloud, PremiumCloud } from "./cloud";
+import { shippedWall } from "./pictures";
+import { clockOf, dockAt, dockOf, Segmented, wallOf } from "./preview";
+import type { Theme } from "./schema/theme";
+import { snap, templateById, useDraft } from "./theme-state";
+
+/*
+ * What Qloudy Agent's two chats share: its page (ai.tsx) and the floating cloud (assistant.tsx).
+ * The chat has two sides under one sky: the free chat by day, Qloudy Premium at dusk (App.css, .chat-sky).
+ */
+export type ChatSide = "chat" | "premium";
+const PremiumMark = () => <PremiumCloud className="-my-1 size-5 shrink-0" />;
+
+export const ChatSky = ({ side }: { side: ChatSide }) => <span aria-hidden data-side={side} className="chat-sky" />;
+
+/** `name` also groups the two radio buttons, so each chat on screen needs its own. */
+export const ChatSides = ({ name, side, onSide }: { name: string; side: ChatSide; onSide: (s: ChatSide) => void }) => (
+  <div className="chat-sides"><Segmented name={name} value={side} onChange={onSide} options={[{ v: "chat", label: "Chat" }, { v: "premium", label: "Premium", icon: PremiumMark }]} /></div>
+);
+
+/** The cloud's side of the chat: plain words, with the one cloud beside its newest reply. */
+export const CloudSays = ({ newest, children }: { newest: boolean; children: React.ReactNode }) => (
+  <>
+    <span className="size-7 shrink-0">{newest && <Cloud className="msg size-full -translate-x-0.5 scale-135 drop-shadow-[0_2px_4px_rgba(30,70,160,.4)]" />}</span>
+    <div className="min-w-0 flex-1 pt-1 text-ink [overflow-wrap:anywhere]">{children}</div>
+  </>
+);
+
+type Draft = ReturnType<typeof useDraft.getState>;
+export type Snap = Pick<Draft, "baseId" | "draft" | "undo" | "parkedClock">; // everything a reply can change, so Undo is exact
+export const snapNow = (): Snap => { const { baseId, draft, undo, parkedClock } = useDraft.getState(); return { baseId, draft, undo, parkedClock }; };
+/** Takes a reply back, to the theme as it was before it. */
+export function takeBack(before: Snap) {
+  const s = useDraft.getState(), top = s.past[s.past.length - 1];
+  if (top?.draft === before.draft) { s.back(); useDraft.setState({ undo: before.undo }); } // the usual case: the reply is the last step
+  else useDraft.setState({ ...before, past: [...s.past, snap(s)], future: [] }); // history was trimmed: undo as a new step
+}
+
+/** Under a reply that changed the theme: take it back, or say that it was. Nothing once the theme has moved on. */
+export function UndoReply({ can, undone, onUndo }: { can: boolean; undone?: boolean; onUndo: () => void }) {
+  if (can) return <button onClick={onUndo} aria-label="Undo this change" className="mt-2 flex items-center gap-1 rounded-full border border-control px-2.5 py-1 text-[12px] text-ink-2 hover:text-ink"><Undo2 size={12} aria-hidden /> Undo</button>;
+  return undone ? <span className="mt-2 block text-[12px] text-ink-3">Undone.</span> : null;
+}
+
+/** Three things to say next that would change this theme. `turn` moves through the list, so they differ from reply to reply. */
+export function nextIdeas(t: Theme, turn: number): string[] {
+  const clock = clockOf(t), color = t.designTokens.color.accent, round = Object.values(t.designTokens.radius).some((r) => r > 0);
+  const all = [
+    dockAt(dockOf(t).frame) === "left" ? "Dock on the bottom" : "Dock on the left",
+    color === "#ff5fa2" ? "Make it mint" : "Make it pink",
+    !clock ? "Show the clock" : clock.props.hour12 ? "24-hour clock" : "12-hour clock",
+    round ? "Square corners" : "Rounder corners",
+    Object.values(t.designTokens.typography).every((f) => f === "serif") ? "Rounded font" : "Serif font",
+    "Surprise me",
+  ];
+  return [0, 1, 2].map((i) => all[(turn * 3 + i) % all.length]);
+}
+
+export function Ideas({ turn, onSay, className = "" }: { turn: number; onSay: (text: string) => void; className?: string }) {
+  const t = useDraft((s) => s.draft);
+  return (
+    <div role="group" aria-label="Ideas to try" className={`flex flex-wrap gap-1.5 ${className}`}>
+      {nextIdeas(t, turn).map((p) => <button key={p} onClick={() => onSay(p)} className="btn btn-secondary btn-sm">{p}</button>)}
+    </div>
+  );
+}
+
+const FEELS = ["cloud-nine", "lofi-room", "arena", "ink-paper"]; // dreamy, cosy, bold, quiet
+/** Three templates to start from that feel nothing alike, shown as their own wallpapers. Never the one you're on. */
+export function Starters({ onSay }: { onSay: (text: string) => void }) {
+  const on = useDraft((s) => s.baseId);
+  return (
+    <div role="group" aria-label="Templates to start from" className="grid w-full grid-cols-3 gap-2">
+      {FEELS.filter((id) => id !== on).slice(0, 3).map(templateById).map((t) => (
+        <button key={t.metadata.id} onClick={() => onSay(t.metadata.name)} className="chat-starter">
+          <img src={shippedWall(wallOf(t).file, true)} alt="" className="aspect-[4/3] w-full rounded-[10px] object-cover" />
+          <span className="block truncate px-0.5 pt-1.5 pb-0.5 text-[12px] font-medium text-ink">{t.metadata.name}</span>
+        </button>
+      ))}
+    </div>
+  );
+}

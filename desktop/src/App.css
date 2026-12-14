@@ -509,6 +509,40 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 @media (hover: hover) and (pointer: fine) { .premium-entry:hover { border-color: color-mix(in oklab, #ff8f9c 50%, var(--color-line)); } }
 @media (forced-colors: active) { .premium-entry { background: Canvas; border-color: ButtonText; } }
 
+/* ---------- Qloudy Agent's chat (ai.tsx, assistant.tsx): one sky, day over the free chat and dusk over Premium ---------- */
+:root { --sky-day: color-mix(in oklab, var(--accent-fill) 34%, transparent); --dusk-a: rgba(255, 96, 140, 0.42); --dusk-b: rgba(255, 138, 76, 0.36); --tile: rgba(255, 255, 255, 0.07); }
+[data-theme="light"] { --sky-day: #c6e3ff; --dusk-a: #ffc4c6; --dusk-b: #ffdf9e; --tile: rgba(255, 255, 255, 0.72); }
+/* about as tall as the preview beside it, but held to the window under the page's title and toolbar (15rem), so the box you type in is
+   in view without scrolling; a short window gets a smaller greeting instead */
+.chat-panel { position: relative; isolation: isolate; container: chat-panel / size; display: flex; flex-direction: column; overflow: hidden; height: clamp(400px, calc(100dvh - 15rem), 600px); }
+@container chat-panel (max-height: 520px) { .chat-hello { width: 76px; height: 76px; } .chat-hello + .chat-title { margin-top: -10px; } .chat-first { display: none; } }
+.cloud-panel { isolation: isolate; }
+/* both skies are painted once and cross-fade, so switching sides moves nothing but opacity */
+.chat-sky, .chat-sky::before, .chat-sky::after { position: absolute; inset: 0 0 auto; height: 260px; pointer-events: none; }
+.chat-sky { z-index: -1; }
+.chat-sky::before, .chat-sky::after { content: ""; transition: opacity 420ms ease-out; }
+.chat-sky::before { background: radial-gradient(110% 100% at 50% 0, var(--sky-day), transparent 74%); }
+.chat-sky::after { background: radial-gradient(85% 100% at 8% 0, var(--dusk-a), transparent 76%), radial-gradient(85% 100% at 94% 0, var(--dusk-b), transparent 76%); }
+.chat-sky[data-side="chat"]::after, .chat-sky[data-side="premium"]::before { opacity: 0; }
+@media (forced-colors: active) { .chat-sky { display: none; } }
+/* the Chat / Premium switch fills the panel's width, both halves the same size */
+.chat-sides { padding: 12px 12px 8px; flex: none; }
+.chat-sides .segmented > label { flex: 1 1 0; justify-content: center; min-height: 30px; }
+.chat-title { font: 650 20px/1.2 var(--font-display); letter-spacing: -0.02em; text-align: center; text-wrap: balance; color: var(--text); }
+/* the box rings as one: the words and the tools under them */
+.composer textarea:focus-visible { outline: none; }
+.composer:has(textarea:focus-visible) { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 1px; }
+.composer[data-over] { outline: 2px dashed var(--accent); outline-offset: 1px; }
+.chat-starter { min-width: 0; padding: 4px; border-radius: 14px; text-align: center; background: var(--tile); box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow 150ms ease-out, transform 240ms var(--spring); }
+@media (hover: hover) and (pointer: fine) { .chat-starter:hover { box-shadow: inset 0 0 0 1px var(--accent); } }
+@media (prefers-reduced-motion: no-preference) { .chat-starter:active { transform: scale(0.97); transition-duration: 150ms, 120ms; } }
+.premium-tile { background: var(--tile); box-shadow: inset 0 0 0 1px var(--line); }
+.premium-tile > svg { background: color-mix(in oklab, var(--dusk-b) 45%, transparent); }
+/* the line from one step to the next */
+.premium-step { position: relative; }
+.premium-step:not(:last-child)::before { content: ""; position: absolute; top: 24px; bottom: 0; left: 11.5px; width: 1px; background: var(--control); opacity: 0.45; }
+@media (forced-colors: active) { .chat-starter, .premium-tile { border: 1px solid CanvasText; } }
+
 /* ---------- Profile (profile.tsx): a patch of sky in your theme's accent, your desk floating in it, and a shelf of badges ---------- */
 .profile-hero { position: relative; height: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: var(--edge); }
 .profile-sky { position: relative; height: 148px; overflow: hidden;

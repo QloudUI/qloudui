@@ -3,7 +3,8 @@ import { ArrowUp, FileText, Mic, Paperclip, X } from "lucide-react";
 import { ACCEPT, MAX_FILES, MAX_SEND, readAttachment, release, type Attachment } from "./attach";
 
 /*
- * The box you write to Qloudy Agent in, on its page and in the floating cloud: words, up to four pictures or files
+ * The box you write to Qloudy Agent in, on its page and in the floating cloud: the words have the whole width and grow
+ * downwards, with the tools in a row under them. Enter sends, Shift+Enter starts a new line. It takes up to four pictures or files
  * (the paperclip, a paste or a drop), and voice typing. Voice only fills the box; you still press Send, since a message
  * on your Claude key costs money. Where the browser has no speech service (the desktop app's window is one), the mic
  * points to the voice typing built into Windows or macOS, which types into any box.
@@ -26,16 +27,19 @@ const VOICE_TROUBLE: Record<string, string> = {
   "no-speech": "I didn't hear anything. Press the mic and try again.",
 };
 
-export function ChatInput({ onSend, busy, label, placeholder, inputRef, round = false, className = "" }: {
+export function ChatInput({ onSend, busy, label, placeholder, inputRef, className = "", away }: {
   /** Returns false when the message wasn't taken, so what you wrote stays in the box. */
   onSend: (text: string, files: Attachment[]) => boolean;
-  busy: boolean; label: string; placeholder: string; inputRef: RefObject<HTMLInputElement | null>; round?: boolean; className?: string;
+  busy: boolean; label: string; placeholder: string; inputRef: RefObject<HTMLTextAreaElement | null>; className?: string;
+  /** The box is out of sight (the Premium side shows): the microphone must not keep listening behind it. */
+  away?: boolean;
 }) {
   const [text, setText] = useState(""), [files, setFiles] = useState<Attachment[]>([]), [note, setNote] = useState("");
   const [listening, setListening] = useState(false), [over, setOver] = useState(false);
   const picker = useRef<HTMLInputElement>(null), rec = useRef<Speech | null>(null), said = useRef(""), count = useRef(0), held = useRef<Attachment[]>([]);
   count.current = files.length; held.current = files;
   useEffect(() => () => { rec.current?.abort(); held.current.forEach(release); }, []); // leaving stops the microphone and lets go of the tray
+  useEffect(() => { if (away && rec.current) { rec.current.abort(); rec.current = null; setListening(false); } }, [away]);
 
   const add = async (list: File[]) => {
     if (!list.length) return;
@@ -83,18 +87,18 @@ export function ChatInput({ onSend, busy, label, placeholder, inputRef, round = 
     inputRef.current?.focus();
   };
 
-  const shape = round ? "rounded-full" : "rounded-lg";
-  const icon = `grid size-10 shrink-0 place-items-center ${shape} text-ink-2 hover:bg-surface-2 hover:text-ink disabled:opacity-40`;
+  const icon = "grid size-9 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink disabled:opacity-40";
   return (
     <form
       onSubmit={submit}
       onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false); }}
       onDrop={(e) => { e.preventDefault(); setOver(false); void add([...e.dataTransfer.files]); }}
-      className={`${className} ${over ? "outline-2 outline-dashed outline-accent" : ""}`}
+      className={className}
     >
+      <div data-over={over || undefined} className="composer rounded-[20px] border border-control bg-bg p-1.5">
       {files.length > 0 && (
-        <ul aria-label="Attached" className="mb-2 flex flex-wrap gap-1.5">
+        <ul aria-label="Attached" className="mb-1 flex flex-wrap gap-1.5 p-1">
           {files.map((f) => (
             <li key={f.id} className="flex max-w-[180px] items-center gap-1.5 rounded-lg border border-line bg-surface-2 py-1 pr-1 pl-1 text-[12px] text-ink-2">
               {f.url ? <img src={f.url} alt="" className="size-7 rounded-md object-cover" /> : <FileText size={15} aria-hidden className="ml-1 shrink-0" />}
@@ -104,16 +108,18 @@ export function ChatInput({ onSend, busy, label, placeholder, inputRef, round = 
           ))}
         </ul>
       )}
-      <div className="flex gap-1.5">
+      <textarea ref={inputRef} rows={1} value={text} onChange={(e) => setText(e.target.value)} maxLength={600} autoComplete="off" aria-label={label}
+        placeholder={listening ? "Listening…" : placeholder}
+        onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (!busy && (text.trim() || files.length)) e.currentTarget.form!.requestSubmit(); } }} // isComposing: Enter that only picks a word in Japanese or Chinese typing doesn't send
+        onPaste={(e) => { const pasted = [...e.clipboardData.files]; if (pasted.length) { e.preventDefault(); void add(pasted); } }}
+        className="block max-h-32 min-h-9 w-full resize-none bg-transparent px-2.5 py-2 text-[13px] leading-5 text-ink outline-none [field-sizing:content] placeholder:text-ink-3" />
+      <div className="flex items-center gap-0.5">
         <button type="button" onClick={() => picker.current?.click()} disabled={busy || files.length >= MAX_FILES} aria-label="Add a picture or file" title="Add a picture, PDF or text file (or paste or drop one here)" className={icon}><Paperclip size={17} aria-hidden /></button>
         <input ref={picker} type="file" multiple accept={ACCEPT} hidden onChange={(e) => { void add([...(e.target.files ?? [])]); e.target.value = ""; }} />
-        <input ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} maxLength={600} autoComplete="off" aria-label={label}
-          placeholder={listening ? "Listening…" : placeholder}
-          onPaste={(e) => { const pasted = [...e.clipboardData.files]; if (pasted.length) { e.preventDefault(); void add(pasted); } }}
-          className={`h-10 min-w-0 flex-1 ${shape} border border-control bg-bg px-3.5 text-[13px] text-ink outline-none placeholder:text-ink-3 focus:border-accent`} />
         <button type="button" onClick={listen} aria-pressed={listening} aria-label={listening ? "Stop voice typing" : "Type with your voice"} title={listening ? "Stop voice typing" : "Type with your voice"}
-          className={listening ? `grid size-10 shrink-0 place-items-center ${shape} bg-accent-fill text-on-accent motion-safe:animate-pulse` : icon}><Mic size={17} aria-hidden /></button>
-        <button aria-label="Send" disabled={(!text.trim() && !files.length) || busy} className={`grid size-10 shrink-0 place-items-center ${shape} bg-accent-fill text-on-accent transition-opacity disabled:opacity-40`}><ArrowUp size={17} aria-hidden /></button>
+          className={listening ? "grid size-9 shrink-0 place-items-center rounded-full bg-accent-fill text-on-accent motion-safe:animate-pulse" : icon}><Mic size={17} aria-hidden /></button>
+        <button aria-label="Send" disabled={(!text.trim() && !files.length) || busy} className="ml-auto grid size-9 shrink-0 place-items-center rounded-full bg-accent-fill text-on-accent transition-opacity disabled:opacity-40"><ArrowUp size={17} aria-hidden /></button>
+      </div>
       </div>
       <p role="status" className="mt-2 text-[12px] text-ink-2 empty:hidden">{note}</p>
     </form>

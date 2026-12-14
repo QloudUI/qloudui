@@ -47,7 +47,7 @@ export function PartPage({ id, title, about, notes, Inspector, open, onMac, add 
         <EditBar />
         <div ref={box} className="grid grid-cols-[minmax(0,1fr)] gap-6 @3xl:grid-cols-[minmax(0,1fr)_360px]">
           <div data-trying={off ? id : undefined} className="stage-col @3xl:sticky @3xl:top-6 @3xl:self-start">
-            <Stage onAdd={off ? put : undefined}><Preview t={worn} open={open} os={winOnly ? "windows" : undefined} /></Stage>
+            <Stage trying={off ? { theme: worn, add: put } : undefined}><Preview t={worn} open={open} os={winOnly ? "windows" : undefined} /></Stage>
           </div>
           {/* settings straight after the preview, notes after them: on one column the switch isn't a screen further down */}
           <div className="space-y-3">

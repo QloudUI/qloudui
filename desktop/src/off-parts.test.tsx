@@ -44,6 +44,24 @@ describe("a part that isn't on the theme yet", () => {
     expect(screen.queryByRole("button", { name: "Add to my theme" })).toBeNull();
   });
 
+  it("the note names the part that came, even when it pushes the clock out of the way", () => {
+    const a = structuredClone(draft()), b = structuredClone(a);
+    b.components.push({ ...b.components[0], id: "taskbar", type: "taskbar" } as never); // only its presence matters here
+    b.components.find((c) => c.type === "clock")!.frame.y += 48;
+    expect(describeChange(a, b)).toBe("Taskbar added");
+    b.metadata = { ...b.metadata, id: "another-theme" }; // a whole other theme isn't "Taskbar added"
+    expect(describeChange(a, b)).not.toMatch(/ added$/);
+  });
+
+  it("the fit check counts the part being tried on, and offers no fix for a part that isn't there", () => {
+    act(() => useDraft.getState().edit((d) => { Object.assign(d.components.find((c) => c.type === "clock")!.frame, { anchor: "bottom-left", x: 20, y: 0 }); })); // where a taskbar would sit
+    const { container } = render(<MemoryRouter><TaskbarPage /></MemoryRouter>), row = () => container.querySelector<HTMLElement>("[data-fit]");
+    expect(row()?.textContent).toMatch(/overlap/);
+    expect(within(row()!).queryByRole("button")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add to my theme" }));
+    expect(within(row()!).queryByRole("button")).toBeTruthy(); // on the theme now: the fix is there
+  });
+
   it("focus goes to the part's own switch when the button goes away", async () => {
     render(<MemoryRouter><LauncherPage /></MemoryRouter>);
     fireEvent.click(screen.getByRole("button", { name: "Add to my theme" }));

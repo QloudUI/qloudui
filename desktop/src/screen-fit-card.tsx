@@ -5,6 +5,7 @@ import { useDraft } from "./theme-state";
 import { nameChange } from "./change-words";
 import { fitProblems, isMacShape, SCALES, screenOf, screenWords, SHAPES, useScreenFit, yourScreen, type FitProblem, type Shape } from "./screen-fit";
 import { useOs } from "./computer";
+import type { Theme } from "./schema/theme";
 import { dragHint, useDragParts } from "./drag-parts";
 
 /*
@@ -15,10 +16,14 @@ import { dragHint, useDragParts } from "./drag-parts";
 const field = "rounded-md border border-control bg-bg px-2 py-1 text-[12px] text-ink";
 
 const DRAGGED = "crackedui.dragged";
-export function ScreenFit({ children }: { children: ReactNode }) {
+/** `trying`: the theme as drawn, with a part that isn't on yours yet. What wouldn't fit with it counts; only your own parts get a fix. */
+export function ScreenFit({ children, trying }: { children: ReactNode; trying?: Theme }) {
   const { shape, scale, pick } = useScreenFit();
   const draft = useDraft((s) => s.draft), edit = useDraft((s) => s.edit);
-  const s = screenOf(shape, scale), problems = useMemo(() => fitProblems(draft, s), [draft, s.w, s.h]); // eslint-disable-line react-hooks/exhaustive-deps -- s is made fresh each render
+  const s = screenOf(shape, scale), problems = useMemo(() => {
+    const own = fitProblems(draft, s);
+    return trying ? fitProblems(trying, s).map((p) => own.find((o) => o.key === p.key) ?? { ...p, fix: undefined }) : own;
+  }, [draft, trying, s.w, s.h]); // eslint-disable-line react-hooks/exhaustive-deps -- s is made fresh each render
   const mac = useOs() === "mac", group = (m: boolean) => Object.entries(SHAPES).filter(([, v]) => !!v.mac === m).map(([k, v]) => <option key={k} value={k}>{v.label}</option>);
   const yours = yourScreen(), scales = [...new Set([...SCALES, ...(yours ? [yours.scale] : [])])].sort((a, b) => a - b);
   const status = useRef<HTMLParagraphElement>(null);

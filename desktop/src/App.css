@@ -430,7 +430,7 @@ aside [data-pill] { border-radius: 10px; }
 
 /* A part being tried on (PartPage) wears a dashed outline until it's added, and then a ring marks where it landed. */
 [data-trying="taskbar"] [data-part="taskbar"], [data-trying="launcher"] [data-part="launcher"], [data-trying="start"] [data-part="start"], [data-trying="tray"] [data-part="tray"],
-[data-trying="notifications"] [data-part="notifications"], [data-trying="island"] [data-part="island"], [data-trying="windows"] [data-part="window"], [data-trying="desktop"] [data-part="shortcut"] { outline: 2px dashed var(--accent); outline-offset: 2px; }
+[data-trying="notifications"] [data-part="notifications"], [data-trying="island"] [data-part="island"], [data-trying="windows"] [data-part="window"], [data-trying="desktop"] [data-part="shortcut"] { outline: 2px dashed #4d9bff; outline-offset: 2px; } /* one blue for both modes: it lies on the wallpaper, not on the page */
 [data-trying="taskbar"] [data-part="taskbar"] { outline-offset: -2px; } /* it fills the screen's edge, where an outside line would be cut off */
 
 /* An empty page's cloud naps, and wakes to look at you when you point at the card */

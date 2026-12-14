@@ -357,7 +357,7 @@ function TrayApps({ t }: { t: Theme }) {
     <div role="group" aria-labelledby="tray-apps-h" className="mt-4 border-t border-line pt-4">
       <h3 id="tray-apps-h" className="text-[13px] font-semibold text-ink">Other apps' icons</h3>
       <p className="mt-1 text-[12px] text-ink-3">These are sample icons, to try the layout. The real ones come with the native app. This is kept on this computer and isn't part of the theme.</p>
-      {!partOf(t, "taskbar") && <p data-no-taskbar className="mt-1 text-[12px] text-ink-3">This theme has no taskbar, so they don't show in the preview. Turn one on in the Taskbar page.</p>}
+      {!partOf(t, "taskbar") && <p data-no-taskbar className="mt-1 text-[12px] text-ink-3">This theme has no taskbar, so they don't show in the preview. Add one on the Taskbar page.</p>}
       {TRAY_APPS.map((a) => (
         <Row key={a.id} label={a.label}>
           <select aria-label={`${a.label}: where it shows`} value={place[a.id]} onChange={(e) => set(a.id, e.target.value as Place)} className="rounded-md border border-control bg-bg px-2 py-1 text-[13px] text-ink">

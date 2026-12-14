@@ -15,7 +15,7 @@ export type Reach = "native" | "platform" | "preview" | "app";
 
 export const REACH: Record<Reach, { label: string; hint: string; mac: string }> = {
   native: { label: "Native", hint: "Changes the Windows setting itself, the way Windows supports.", mac: "Changes the macOS setting itself, the way macOS supports." },
-  platform: { label: "Drawn by the app", hint: "Windows doesn't let apps restyle this, so QloudUI draws its own version on top of the desktop.", mac: "macOS doesn't let apps restyle this, so QloudUI draws its own version on top of the desktop." },
+  platform: { label: "Drawn by the app", hint: "QloudUI makes this itself, on top of the desktop. Nothing inside Windows is restyled.", mac: "QloudUI makes this itself, on top of the desktop. Nothing inside macOS is restyled." },
   preview: { label: "Preview only", hint: "Shown in the Studio preview. It does not change Windows.", mac: "Shown in the Studio preview. It does not change macOS." },
   app: { label: "In the app", hint: "Works inside this app and touches nothing on the system.", mac: "Works inside this app and touches nothing on the system." },
 };

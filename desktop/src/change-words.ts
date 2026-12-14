@@ -30,6 +30,9 @@ export function describe(a: Theme, b: Theme): string | null {
   const named = NAMED.size ? NAMED.get(pair(a, b)) : undefined;
   if (named) return named;
   if (a.metadata.id !== b.metadata.id && b.assets.some((x) => !a.assets.some((y) => y.sha256 === x.sha256))) return `Switched to ${b.metadata.name}`;
+  // one part came or went: that's the news, even when the clock made way for it. Several at once is a mix or another theme
+  const came = (Object.keys(PART_NAME) as (keyof typeof PART_NAME)[]).filter((p) => p !== "shortcuts" && isOff(a, p) !== isOff(b, p)); // the shortcuts come with the grid
+  if (came.length === 1 && a.metadata.id === b.metadata.id && same(a.displays, b.displays)) return `${came[0] === "desktop" ? "Desktop grid" : PART_NAME[came[0]]} ${isOff(b, came[0]) ? "removed" : "added"}`;
   const da = comp(a, "dock"), db = comp(b, "dock"), ca = comp(a, "clock"), cb = comp(b, "clock");
   if (da && db && !same(da, db)) {
     const made = ca && cb && side(ca.frame.anchor) !== side(cb.frame.anchor) ? `, clock to the ${side(cb.frame.anchor)}` : ""; // the clock makes way
@@ -59,8 +62,6 @@ export function describe(a: Theme, b: Theme): string | null {
   if (!same(a.displays, b.displays)) return "Wallpaper changed";
   const changed = (Object.keys(PART_NAME) as (keyof typeof PART_NAME)[]).filter((p) =>
     p === "wallpaper" ? false : p in a || p in b ? !same(a[p as keyof Theme], b[p as keyof Theme]) : !same(comp(a, p), comp(b, p)));
-  const came = changed.find((p) => isOff(a, p) !== isOff(b, p)); // a part that came or went says so; anything else it moved is a side effect
-  if (came) return `${came === "desktop" ? "Desktop grid" : PART_NAME[came]} ${isOff(b, came) ? "removed" : "added"}`;
   if (changed.length) return `${PART_NAME[changed[0]]}${changed.length > 1 ? ` and ${changed.length - 1} more` : ""} changed`;
   if (!same(a.designTokens, b.designTokens)) return "Colours and fonts changed";
   return null;

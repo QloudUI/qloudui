@@ -192,16 +192,16 @@ export const taskbarWords = (t: Theme) => { const b = partOf(t, "taskbar"); retu
 
 /** The preview in a frame, with a caption bar: what it is on the left, View full size on the right. Under it, Screen fit draws it at
  *  the shape and scaling of a real screen and says what stops fitting; `fit={false}` leaves that out (the Studio drags in 1280 × 720).
- *  `onAdd`: the drawing has a part the theme goes without; the bar says so and offers it. */
-export function Stage({ children, describedBy, fit = true, onAdd }: { children: ReactNode; describedBy?: string; fit?: boolean; onAdd?: () => void }) {
+ *  `trying`: the drawing has a part the theme goes without; the bar says so and offers it. */
+export function Stage({ children, describedBy, fit = true, trying }: { children: ReactNode; describedBy?: string; fit?: boolean; trying?: { theme: Theme; add: () => void } }) {
   return (
     <div className="rounded-[16px] border border-line bg-surface-2 p-1.5 shadow-[var(--edge)]">
-      <div className="flex h-8 items-center gap-2 pb-1.5 pl-2 text-[12px] text-ink-2">
-        <Monitor size={14} aria-hidden className="shrink-0 text-ink-3" /> <span className="min-w-0 flex-1 truncate">{onAdd ? "Not on your theme yet. This is how it would look." : "Desktop preview"}</span>
-        {onAdd && <button type="button" onClick={onAdd} className="btn btn-primary btn-sm shrink-0"><Plus size={14} aria-hidden /> Add to my theme</button>}
+      <div className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1 pb-1.5 pl-2 text-[12px] text-ink-2">
+        <Monitor size={14} aria-hidden className="shrink-0 text-ink-3" /> <span className={`min-w-0 flex-1 ${trying ? "basis-60" : ""}`}>{trying ? "Not on your theme yet. This is how it would look." : "Desktop preview"}</span>
+        {trying && <button type="button" onClick={trying.add} className="btn btn-primary btn-sm shrink-0"><Plus size={14} aria-hidden /> Add to my theme</button>}
         <button onClick={() => useTrial.getState().view()} aria-describedby={describedBy} className="btn btn-ghost btn-sm shrink-0"><Maximize2 size={14} aria-hidden /> View full size</button>
       </div>
-      {fit ? <ScreenFit>{children}</ScreenFit> : children}
+      {fit ? <ScreenFit trying={trying?.theme}>{children}</ScreenFit> : children}
     </div>
   );
 }

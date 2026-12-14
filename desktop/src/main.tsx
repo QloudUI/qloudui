@@ -14,7 +14,6 @@ import { startCloudCursor } from "./cloud-cursor";
 import { restWhileAway } from "./away";
 import { isMac } from "./keys";
 
-document.documentElement.classList.toggle("own-bars", !isMac()); // App.css, the scrollbars
 const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
 const label = isTauri() ? getCurrentWindow().label : "main";
 if (label === "dock" || label === "island" || label === "desk" || label === "launcher" || label === "taskbar") {
@@ -27,6 +26,7 @@ if (label === "dock" || label === "island" || label === "desk" || label === "lau
     : import("./part-windows").then((m) => (label === "island" ? m.IslandWindow : m.DeskWindow));
   page.then((Page) => root.render(<React.StrictMode><Page /></React.StrictMode>));
 } else {
+  document.documentElement.classList.toggle("own-bars", !isMac()); // App.css, the scrollbars
   restWhileAway();
   startCloudCursor(); // the main window only: the dock, island and desk windows keep the real pointer
   if (isTauri()) {

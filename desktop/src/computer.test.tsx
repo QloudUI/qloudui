@@ -117,7 +117,7 @@ describe("choosing on the Dashboard", () => {
     await open("/dock");
     expect(await screen.findByText(/Apple's Dock stays, with its own glass/)).toBeTruthy();
     expect(screen.getByText(/It does not change macOS\./)).toBeTruthy(); // preview only on a Mac: no claim the app draws a Dock there
-    expect(screen.queryByText(/macOS doesn't let apps restyle this/)).toBeNull();
+    expect(screen.queryByText(/Nothing inside macOS is restyled/)).toBeNull();
     cleanup();
     await open("/windows");
     expect(await screen.findByRole("option", { name: "macOS decides" })).toBeTruthy();

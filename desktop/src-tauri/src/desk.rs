@@ -53,7 +53,8 @@ pub async fn pc_stats(gauge: State<'_, Gauge>, disk: Option<bool>) -> Result<Opt
 
 /// How full the drive Windows lives on is (C:, or the biggest drive when there is no C:).
 fn system_drive_used() -> u8 {
-    let disks = sysinfo::Disks::new_with_refreshed_list();
+    // sysinfo 0.40 hands the drive list back as a Result.
+    let Ok(disks) = sysinfo::Disks::new_with_refreshed_list() else { return 0 };
     let list = disks.list();
     let pick = list.iter().find(|d| d.mount_point().to_string_lossy().to_uppercase().starts_with("C:")).or_else(|| list.iter().max_by_key(|d| d.total_space()));
     pick.map_or(0, |d| share(d.total_space().saturating_sub(d.available_space()), d.total_space()))

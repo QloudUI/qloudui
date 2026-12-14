@@ -5,6 +5,7 @@
 //! Pins from a theme file someone else made never get here: imports leave them out (src/import-review.ts, src/apply-here.tsx).
 
 use serde::{Deserialize, Serialize};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::Mutex;
 use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, State, WebviewUrl, WebviewWindowBuilder};
 
@@ -16,6 +17,14 @@ pub struct Pins(pub Mutex<Vec<String>>);
 /// Where each part takes the pointer, in physical px, by window label: for the dock, the dock and the room its icons grow into.
 /// Everywhere else in its window, clicks go through to what's underneath.
 pub struct Hot(pub Mutex<std::collections::HashMap<String, [f64; 4]>>);
+
+/// `Hot`'s key for the thin strip at the screen edge the dock lives on: it calls the dock back while the dock is slid away.
+const EDGE: &str = "dock-edge";
+/// What the dock's page says of itself (dock_away): 0 it never slides away, 1 it's in view but may, 2 it has slid away. While slid
+/// away only the edge strip takes the pointer, so every other click goes to the app under the dock.
+static AWAY: AtomicU8 = AtomicU8::new(0);
+/// Whether the window in front reaches the dock, as last seen (watch_front).
+static COVERED: AtomicBool = AtomicBool::new(false);
 
 /// Where the dock window goes, in logical px, measured from the work area's top left corner.
 /// For `hot`, measured from the window's own top left corner.
@@ -72,12 +81,31 @@ pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartSc
 
 // async: on Windows, making a window inside a plain command can deadlock (tauri's WebviewWindowBuilder::build says so)
 #[tauri::command]
-pub async fn show_dock(app: AppHandle, pins: State<'_, Pins>, hot: State<'_, Hot>, list: Vec<String>, place: Place, inside: Place) -> Result<(), String> {
+pub async fn show_dock(app: AppHandle, pins: State<'_, Pins>, hot: State<'_, Hot>, list: Vec<String>, place: Place, inside: Place, edge: Place) -> Result<(), String> {
     if list.len() > 24 || !list.iter().all(|p| pin_ok(p)) {
         return Err("a pinned app isn't a full path to an .exe or .lnk file".into());
     }
+    let ok = |n: f64, lo: f64| n.is_finite() && (lo..=10000.0).contains(&n);
+    if !(ok(edge.x, -10000.0) && ok(edge.y, -10000.0) && ok(edge.w, 1.0) && ok(edge.h, 1.0)) {
+        return Err("the dock's edge doesn't fit on the screen".into());
+    }
     *pins.0.lock().map_err(|e| e.to_string())? = list;
+    let m = main_screen(&app)?;
+    let (s, corner) = (m.scale_factor(), m.work_area().position.to_logical::<f64>(m.scale_factor()));
+    hot.0.lock().map_err(|e| e.to_string())?.insert(EDGE.to_string(), [(corner.x + edge.x) * s, (corner.y + edge.y) * s, edge.w * s, edge.h * s]);
     put(&app, &hot, LABEL, place, Some(inside), true)
+}
+
+/// The dock's page tells where it stands: 0 it never slides away, 1 in view, 2 slid away (see AWAY).
+#[tauri::command]
+pub fn dock_away(state: u8) {
+    AWAY.store(state.min(2), Ordering::SeqCst);
+}
+
+/// Whether the window in front reaches the dock now: a freshly loaded dock page asks, then hears the changes (watch_front).
+#[tauri::command]
+pub fn dock_front() -> bool {
+    COVERED.load(Ordering::SeqCst)
 }
 
 /// Takes the dock away, for "Put my old look back".
@@ -183,7 +211,14 @@ pub(crate) fn to_bottom(w: &tauri::WebviewWindow) {
 
 fn take(app: &AppHandle, hot: &State<Hot>, label: &str) -> Result<(), String> {
     crate::desk::part_up(label, false);
-    hot.0.lock().map_err(|e| e.to_string())?.remove(label);
+    let mut spots = hot.0.lock().map_err(|e| e.to_string())?;
+    spots.remove(label);
+    if label == LABEL {
+        spots.remove(EDGE);
+        AWAY.store(0, Ordering::SeqCst);
+        COVERED.store(false, Ordering::SeqCst);
+    }
+    drop(spots);
     match app.get_webview_window(label) {
         Some(w) => w.hide().map_err(|e| e.to_string()),
         None => Ok(()),
@@ -206,6 +241,9 @@ fn pointer(app: &AppHandle) -> Option<(f64, f64)> {
     app.cursor_position().ok().map(|p| (p.x, p.y))
 }
 
+/// What the dock's page hears when the pointer touches the edge strip while the dock is slid away.
+const TOUCHED: &str = "window.dispatchEvent(new CustomEvent('dock-edge'))";
+
 /// Windows sends every click on a see-through web window to that window, so a watcher lets the pointer through
 /// wherever the part isn't. Leaving, it tells the page, which gets no more pointer events once clicks go through.
 fn watch(app: AppHandle, label: String, taking: bool) {
@@ -214,14 +252,20 @@ fn watch(app: AppHandle, label: String, taking: bool) {
         loop {
             std::thread::sleep(std::time::Duration::from_millis(30));
             let Some(w) = app.get_webview_window(&label) else { return };
-            let spot = app.state::<Hot>().0.lock().ok().and_then(|h| h.get(&label).copied());
-            let over = spot.is_some_and(|[x, y, wd, ht]| pointer(&app).is_some_and(|(px, py)| px >= x && px < x + wd && py >= y && py < y + ht));
+            let (spot, edge) = app.state::<Hot>().0.lock().ok().map(|h| (h.get(&label).copied(), h.get(EDGE).copied().filter(|_| label == LABEL))).unwrap_or_default();
+            let state = if label == LABEL { AWAY.load(Ordering::SeqCst) } else { 0 };
+            let hit = |r: Option<[f64; 4]>| r.is_some_and(|[x, y, wd, ht]| pointer(&app).is_some_and(|(px, py)| px >= x && px < x + wd && py >= y && py < y + ht));
+            // slid away, the dock's own place lets clicks through and only the strip at the edge takes the pointer
+            let over = (state < 2 && hit(spot)) || (state > 0 && hit(edge));
             if over != taking {
                 taking = over;
                 if !over {
                     let _ = w.eval(LEFT);
                 } else if label == LABEL {
                     crate::open_apps::note_front();
+                    if state == 2 {
+                        let _ = w.eval(TOUCHED);
+                    }
                 }
                 let _ = w.set_ignore_cursor_events(!over);
             }
@@ -229,6 +273,44 @@ fn watch(app: AppHandle, label: String, taking: bool) {
     });
 }
 
+/// A window reaches the dock when their boxes (both in physical px) share some of the screen.
+#[cfg(any(windows, test))]
+fn reaches(win: [i32; 4], dock: [f64; 4]) -> bool {
+    f64::from(win[0]) < dock[0] + dock[2] && f64::from(win[2]) > dock[0] && f64::from(win[1]) < dock[1] + dock[3] && f64::from(win[3]) > dock[1]
+}
+
+/// Once a second, from the full-screen watcher (desk.rs): does the window in front reach the dock? The page is told only when that
+/// changes. Windows' own windows (the desktop, Start, Alt + Tab, the taskbar) and the app's own parts say nothing: what was stays,
+/// except the desktop itself, which is clear.
+// ponytail: only the window in front counts, once a second; a window behind it that reaches the dock waits for its turn in front
+#[cfg(windows)]
+pub fn watch_front(app: &AppHandle) {
+    use windows_sys::Win32::Foundation::RECT;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetClassNameW, GetForegroundWindow, GetWindowRect, IsIconic};
+    let Some(dock) = app.state::<Hot>().0.lock().ok().and_then(|h| h.get(LABEL).copied()) else { return };
+    // SAFETY: every pointer is to a live local with its own size; a window that just closed makes the calls fail, nothing more
+    let now = unsafe {
+        let h = GetForegroundWindow();
+        let mut r = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+        let mut class = [0u16; 64];
+        if h.is_null() || GetWindowRect(h, &mut r) == 0 {
+            return;
+        }
+        let ours = [crate::taskbar::LABEL, LABEL, "island", "desk"].into_iter().filter_map(|l| app.get_webview_window(l)?.hwnd().ok()).any(|w| w.0 as isize == h as isize);
+        let n = GetClassNameW(h, class.as_mut_ptr(), class.len() as i32).max(0) as usize;
+        match String::from_utf16_lossy(&class[..n]).as_str() {
+            "Progman" | "WorkerW" => false,
+            "Shell_TrayWnd" | "Shell_SecondaryTrayWnd" | "XamlExplorerHostIslandWindow" | "MultitaskingViewFrame" | "Windows.UI.Core.CoreWindow" => return,
+            _ if ours => return,
+            _ => IsIconic(h) == 0 && reaches([r.left, r.top, r.right, r.bottom], dock),
+        }
+    };
+    if COVERED.swap(now, Ordering::SeqCst) != now {
+        if let Some(w) = app.get_webview_window(LABEL) {
+            let _ = w.eval(format!("window.dispatchEvent(new CustomEvent('dock-front',{{detail:{now}}}))"));
+        }
+    }
+}
 /// The icon of the app in place `i` of the dock, as Explorer shows it, `size` px square at most: 8 bytes of width and height
 /// (u32, little-endian), then the pixels as straight RGBA. Only apps the main window handed over (as launch_pin); reading an icon
 /// starts nothing, and runs off the main thread so a slow drive can't freeze the app.
@@ -346,7 +428,17 @@ mod tests {
         assert_eq!(conf["app"]["windows"][0]["additionalBrowserArgs"], super::BROWSER_ARGS);
     }
 
-    use super::pin_ok;
+    use super::{pin_ok, reaches};
+
+    #[test]
+    fn a_window_reaches_the_dock_only_where_their_boxes_share_screen() {
+        let dock = [500.0, 1000.0, 600.0, 80.0]; // x, y, w, h in physical px
+        assert!(reaches([-11, -11, 1931, 1019 + 80], dock)); // maximised: over the dock's rows too
+        assert!(!reaches([-11, -11, 1931, 1000], dock)); // ends exactly where the dock starts
+        assert!(!reaches([0, 0, 500, 1080], dock)); // ends where the dock begins, on its left
+        assert!(reaches([400, 900, 600, 1100], dock)); // a window dragged over a part of it
+        assert!(!reaches([1100, 0, 1900, 1080], dock)); // beside it
+    }
 
     #[test]
     fn only_full_paths_to_apps_and_shortcuts() {

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "dock",
-  "description": "The dock window: it can only open a pinned app from the list the main window handed over It can also turn the volume up or down a step, when a recipe turns scrolling for volume on.",
+  "description": "The dock window: it can only open a pinned app from the list the main window handed over It can also turn the volume up or down a step, when a recipe turns scrolling for volume on, and say whether it is slid away and ask whether a window reaches it.",
   "windows": [
     "dock"
   ],
@@ -9,6 +9,8 @@
   "permissions": [
     "allow-launch-pin",
     "allow-pin-icon",
-    "allow-volume-act"
+    "allow-volume-act",
+    "allow-dock-away",
+    "allow-dock-front"
   ]
 }

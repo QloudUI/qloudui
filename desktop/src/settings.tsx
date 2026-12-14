@@ -13,7 +13,7 @@ import { version } from "../package.json"; // named, so only the version string 
 import { hereOs } from "./computer";
 import { useClicks } from "./click-sounds";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { useAside } from "./desk-prefs";
+import { useAside, useDockHide } from "./desk-prefs";
 
 /*
  * Settings: appearance, the keyboard shortcuts that really exist, what the app keeps on this computer, and what it's built from.
@@ -89,7 +89,7 @@ function ClickSounds() {
 
 /** How the parts you applied behave on the real screen. The app on Windows only: nothing else puts them there. */
 function OnYourDesktop() {
-  const { on, set } = useAside(), [starts, setStarts] = useState<boolean | null>(null), [failed, setFailed] = useState(false);
+  const { on, set } = useAside(), hide = useDockHide(), [starts, setStarts] = useState<boolean | null>(null), [failed, setFailed] = useState(false);
   useEffect(() => { invoke<boolean>("starts_with_windows").then(setStarts).catch(() => {}); }, []);
   const start = (v: boolean) => {
     setFailed(false);
@@ -105,6 +105,10 @@ function OnYourDesktop() {
       <div className="flex items-start justify-between gap-4">
         <div><p className="text-ink">Step aside for full screen</p><p id="aside-d" className="mt-0.5 text-[12px] text-ink-3">They hide while a game, a film or a slide show fills the screen, and come back after.</p></div>
         <Switch label="Step aside for full screen" describedBy="aside-d" checked={on} onChange={set} />
+      </div>
+      <div className="flex items-start justify-between gap-4">
+        <div><p className="text-ink">Dock: hide when an app overlaps it</p><p id="dockhide-d" className="mt-0.5 text-[12px] text-ink-3">The dock slides away while an app window is over it, and comes back when you point at the screen edge it sits on. Off keeps it always in view.</p></div>
+        <Switch label="Dock: hide when an app overlaps it" describedBy="dockhide-d" checked={hide.on} onChange={hide.set} />
       </div>
     </div>
   );

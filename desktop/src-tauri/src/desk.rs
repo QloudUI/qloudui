@@ -100,6 +100,7 @@ pub fn watch_full_screen(app: AppHandle) {
         loop {
             std::thread::sleep(std::time::Duration::from_secs(1));
             crate::taskbar::keep_away();
+            crate::dock::watch_front(&app);
             let (aside, tell) = (STEP_ASIDE.load(Ordering::SeqCst), crate::events::TELL_FULL.load(Ordering::SeqCst));
             let raw = (aside || tell) && full_screen();
             if tell {

@@ -19,6 +19,17 @@ export const useAside = create<{ on: boolean; set: (on: boolean) => void }>((put
   },
 }));
 
+/** The dock slides away while a window is over it (dock-hide.ts). On until you turn it off; the dock's own window reads it from the same storage. */
+export const DOCK_HIDE_KEY = "crackedui.dock.hide";
+export const readDockHide = () => { try { return localStorage.getItem(DOCK_HIDE_KEY) !== "off"; } catch { return true; } };
+export const useDockHide = create<{ on: boolean; set: (on: boolean) => void }>((put) => ({
+  on: readDockHide(),
+  set: (on) => {
+    put({ on });
+    try { localStorage.setItem(DOCK_HIDE_KEY, on ? "on" : "off"); } catch { /* blocked storage: the choice still applies now */ }
+  },
+}));
+
 export type PcStats = { cpu: number; memory: number; disk: number; down: number; up: number };
 /** How busy this PC is, asked every two seconds while the bar shows it. */
 /** `disk`: also read how full the system drive is (a Catalogue widget shows it); left out, the drives are not looked at. */

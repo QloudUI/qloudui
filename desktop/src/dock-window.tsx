@@ -5,6 +5,8 @@ import { REACH, useDockMagnify } from "./dock-magnify";
 import { DOCK_KEY, dockApps, keepApps, readMyApps, savedDock, usePinIcons, withApps } from "./my-apps";
 import { dockTile } from "./preview";
 import { DockLook, plateStyle, useDockClock, useDockReadings } from "./dock-look";
+import { useDockAway } from "./dock-hide";
+import { EASE_OUT, partMotion } from "./motion";
 import { useActiveDock } from "./catalogue-store";
 import { usePluginEffects } from "./plugins";
 import { resolve, type DockComponent, type Theme } from "./schema/theme";
@@ -37,6 +39,21 @@ export function dockHot(t: Theme, area: Area): Rect {
   return side ? { x: 0, y: Math.round(r.y - win.y), w: win.w, h: Math.round(r.h) } : { x: Math.round(r.x - win.x), y: 0, w: Math.round(r.w), h: win.h };
 }
 
+const STRIP = 3, REACH_MIN = 240; // px: how thick the edge strip is that calls a dock back that has slid away, and the least it runs along the edge
+type Edge = "top" | "bottom" | "left" | "right";
+/** The screen edge the dock sits on, and the thin strip along it (in the same px as dockWindow) that takes the pointer while the dock is
+ *  away. The strip runs along the dock's window (at least REACH_MIN, so a dock with one app is easy to hit), at the work area's edge. */
+export function dockEdge(t: Theme, area: Area): { edge: Edge; strip: Rect } {
+  const win = dockWindow(t, area), a = dockOf(t).frame.anchor;
+  const edge: Edge = dockIcons(onWindows(t), area, 1).side ? (a.endsWith("left") ? "left" : "right") : a.startsWith("top") ? "top" : "bottom";
+  const along = (from: number, len: number, max: number) => { const n = Math.min(Math.max(len, REACH_MIN), max), at = Math.round(from + len / 2 - n / 2); return [Math.min(Math.max(at, 0), max - n), n]; };
+  const [x, w] = along(win.x, win.w, area.w), [y, h] = along(win.y, win.h, area.h);
+  const strip = { left: { x: 0, y, w: STRIP, h }, right: { x: area.w - STRIP, y, w: STRIP, h }, top: { x, y: 0, w, h: STRIP }, bottom: { x, y: area.h - STRIP, w, h: STRIP } }[edge];
+  return { edge, strip };
+}
+/** Where the dock goes when it slides away: out of its window, towards its edge. */
+const OUT: Record<Edge, string> = { top: "translateY(-100%)", bottom: "translateY(100%)", left: "translateX(-100%)", right: "translateX(100%)" };
+
 /** Puts the theme's dock on the screen, with your apps added (dockApps). */
 export async function showDock(t: Theme, ownPins: boolean) {
   const { apps, kept } = dockApps(t, ownPins, await readMyApps());
@@ -48,7 +65,7 @@ async function put(kept: Theme) {
   const area = await invoke<Area>("work_area");
   localStorage.setItem(DOCK_KEY, JSON.stringify(kept));
   localStorage.setItem(AREA_KEY, JSON.stringify(area));
-  await invoke("show_dock", { list: dockOf(kept).props.pinned.map((p) => p.path), place: dockWindow(kept, area), inside: dockHot(kept, area) });
+  await invoke("show_dock", { list: dockOf(kept).props.pinned.map((p) => p.path), place: dockWindow(kept, area), inside: dockHot(kept, area), edge: dockEdge(kept, area).strip });
 }
 export async function hideDock() {
   localStorage.removeItem(DOCK_KEY);
@@ -72,10 +89,12 @@ export function DockWindow() {
   const wheel = usePluginEffects("scrollVolume").scrollVolume, busy = useRef(false);
   const look = useActiveDock(), readings = useDockReadings(look, useDockClock(look)); // a Catalogue dock, if one is installed: it draws behind the icons
   useEffect(() => () => clearTimeout(timer.current), []);
+  const away = useDockAway(stage, !!t && dockOf(t).props.autoHide);
   if (!t) return null;
   const area = savedArea(), w = onWindows(t);
   const d = dockOf(t), r = dockRect(w, area, 1), { icon, slots, side } = dockIcons(w, area, 1), a = d.frame.anchor;
   const accent = resolve(t, d.style.accent), surface = resolve(t, d.style.background), radius = Number(resolve(t, d.style.radius));
+  const m = partMotion(t, { ms: 200, ease: EASE_OUT }), { edge } = dockEdge(t, area); // reduced motion: a short fade, no slide
   const text = t.designTokens.color.text ?? "#ffffff", colours = { accent, text, surface };
   // pinned to the window's edge the dock grows away from: the window was sized around it with room on that side (dockWindow)
   const at: CSSProperties = side
@@ -87,13 +106,15 @@ export function DockWindow() {
   return (
     <div ref={stage} data-stage style={{ position: "fixed", inset: 0, overflow: "hidden" }}>
       <p role="status" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)" }}>{failed ? `${d.props.pinned[failed.i]?.name} couldn't be opened: ${failed.why}` : ""}</p>
-      <nav data-part="dock" aria-label="Dock"
+      <nav data-part="dock" aria-label="Dock" inert={away}
         // scrolling over the dock changes the volume, one step at a time, when a recipe turns it on
         onWheel={wheel ? (e) => { if (busy.current) return; busy.current = true; invoke("volume_act", { action: e.deltaY < 0 ? "up" : "down" }).catch(() => {}).finally(() => { busy.current = false; }); } : undefined}
         style={{
         position: "absolute", ...at, width: r.w, height: r.h, boxSizing: "border-box", display: "flex", flexDirection: side ? "column" : "row",
         alignItems: "center", justifyContent: "center", gap: 10, padding: 10, borderRadius: radius + 8, background: `${surface}ee`, border: `1px solid ${text}22`,
         fontFamily: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif', ...plateStyle(look, colours),
+        // sliding away: transform and opacity only, towards the edge the dock sits on (the stage clips it)
+        transform: away && m.move ? OUT[edge] : undefined, opacity: away ? 0 : 1, transition: m.ms ? `transform ${m.ms}ms ${m.ease}, opacity ${m.ms}ms ${m.ease}` : "none",
       }}>
         {look && <DockLook item={look} colours={colours} readings={readings} />}
         {Array.from({ length: slots }, (_, i) => {

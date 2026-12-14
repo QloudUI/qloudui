@@ -86,8 +86,9 @@
 .dot:nth-child(2) { animation-delay: 0.15s; } .dot:nth-child(3) { animation-delay: 0.3s; }
 @keyframes dot { 50% { opacity: 0.25; transform: translateY(-2px); } }
 @media (prefers-reduced-motion: no-preference) {
-  .cloud-bob { animation: cloud-bob 3.6s ease-in-out infinite; }
-  @keyframes cloud-bob { 50% { translate: 0 -5px; } }
+  /* in steps of about a screen pixel or less, along the same soft curve: a loop that moves on every frame redraws all the glass 60 times a second */
+  .cloud-bob { animation: cloud-bob 3.6s steps(3) infinite; }
+  @keyframes cloud-bob { 12.5%, 87.5% { translate: 0 -0.7px; } 25%, 75% { translate: 0 -2.5px; } 37.5%, 62.5% { translate: 0 -4.3px; } 50% { translate: 0 -5px; } }
 }
 @media (prefers-reduced-motion: reduce) { .cloud-panel, .cloud-panel.is-open { transform: none; } }
 @media (prefers-reduced-transparency: reduce) { .cloud-panel { backdrop-filter: none; background: var(--surface); } }
@@ -445,9 +446,9 @@ aside nav a[aria-current="page"] { color: var(--accent); font-weight: 600; }
 /* still for a moment: a slow float and a blink every few seconds; both stop the instant the pointer moves */
 /* on the box around the drawing: moving an svg itself redraws the whole page every frame */
 .cur-body { display: block; width: 100%; height: 100%; }
-.cur-cloud.is-idle .cur-body { animation: cur-float 3.2s ease-in-out infinite; }
-.cur-cloud.is-idle .cur-eyes i { animation: cur-blink 4.2s ease-in-out infinite; transform-origin: 50% 60%; }
-/* another app is in front (away.ts): every endless loop pauses where it is */
+.cur-cloud.is-idle .cur-body { animation: cur-float 3.2s steps(6) infinite; }
+.cur-cloud.is-idle .cur-eyes i { animation: cur-blink 4.2s steps(4) infinite; transform-origin: 50% 60%; }
+/* you are away (away.ts): every endless loop pauses where it is */
 .away :is(.cur-body, .cur-eyes i, .cloud-bob, .sky-cloud, .peek-box, .dot) { animation-play-state: paused !important; }
 @keyframes cur-float { 50% { translate: 0 -1.5px; } }
 @keyframes cur-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.12); } }
@@ -759,7 +760,7 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
   .people-clouds .peek-name { animation: palette-dim 300ms ease-out calc(var(--i) * 55ms) backwards; }
   .people-clouds .puff { animation: puff-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i) * 55ms) backwards; }
   @keyframes puff-in { from { opacity: 0; transform: translateX(-18px) scale(0.9); } }
-  .people-clouds .peek-box { animation: cloud-bob 6.4s ease-in-out infinite; animation-delay: calc(var(--i) * -1.7s); }
+  .people-clouds .peek-box { animation: cloud-bob 6.4s steps(3) infinite; animation-delay: calc(var(--i) * -1.7s); }
 }
 [data-lite] .people-clouds .peek-box { animation: none; }
 .follow { min-width: 104px; justify-content: center; }

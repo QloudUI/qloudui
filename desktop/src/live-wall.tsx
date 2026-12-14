@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { create } from "zustand";
-import { isTauri } from "@tauri-apps/api/core";
+import { AWAKE, isAway } from "./away";
 import { TEMPLATES, type Theme } from "./schema/theme";
 import { lite } from "./prefs";
 import { COMMON, SCENES, VERT, type SceneKind } from "./live-scenes";
@@ -173,11 +173,8 @@ function startBuild(gl: WebGLRenderingContext, frag: string) {
   return { p, v, f };
 }
 
-/** Nobody is looking: the window is hidden, or another app is in front. Windows doesn't tell the page when it's merely covered. */
-let behind = false;
-if (typeof window === "object") { addEventListener("blur", () => { behind = true; }); addEventListener("focus", () => { behind = false; }); }
-// The app also asks directly: started behind another window, or quietly with Windows, it never had a focus to lose, and drew all day.
-const unseen = () => document.hidden || behind || (isTauri() && !document.hasFocus());
+/** Nobody is looking: the window is hidden, or the app rests (away.ts). */
+const unseen = () => document.hidden || isAway();
 
 /** Starts the scene on this canvas. Held still, the canvas fades out and the picture under it shows. While you use another app it
  *  stops on its last frame: drawing it all day behind other windows made the whole PC slower. */
@@ -188,7 +185,7 @@ function mount(cv: HTMLCanvasElement, kind: SceneKind, url: string, hue: number,
   const par = gl.getExtension("KHR_parallel_shader_compile") as { COMPLETION_STATUS_KHR: number } | null;
   const b = startBuild(gl, def.frag);
   let loc: Record<string, WebGLUniformLocation | null> = {}, buf: WebGLBuffer | null = null, tex: WebGLTexture | null = null, pending = 0;
-  let built = false, pictured = !def.tex, ready = false, imgW = 16, imgH = 9, raf = 0, last = 0, dead = false, out = false, u1 = 0;
+  let built = false, pictured = !def.tex, ready = false, imgW = 16, imgH = 9, raf = 0, nap = 0, dead = false, out = false, u1 = 0;
   const t0 = performance.now();
   // the Study OS lake stays at night, under the northern lights; the arena follows the theme's accent
   const target = () => (kind === "dawn" ? 0.08 : kind === "arena" ? hue : 0);
@@ -203,14 +200,12 @@ function mount(cv: HTMLCanvasElement, kind: SceneKind, url: string, hue: number,
   const frame = (now: number) => {
     raf = 0;
     if (dead || !moving || out || unseen()) return;
-    if (now - last >= 33) { // 30 frames a second keeps the graphics card calm under the windows
-      last = now;
-      u1 += (target() - u1) * (kind === "arena" ? 1 : 0.2);
-      draw((now - t0) / 1000 + 40);
-    }
-    raf = requestAnimationFrame(frame);
+    u1 += (target() - u1) * (kind === "arena" ? 1 : 0.2);
+    draw((now - t0) / 1000 + 40);
+    // 30 frames a second: it waits before it asks for the next one, as every frame asked for redraws the glass over the wallpaper too
+    nap = window.setTimeout(() => { nap = 0; raf = requestAnimationFrame(frame); }, 25);
   };
-  const go = () => { if (!raf && ready && moving && !dead && !out && !unseen()) { last = 0; raf = requestAnimationFrame(frame); } };
+  const go = () => { if (!raf && !nap && ready && moving && !dead && !out && !unseen()) raf = requestAnimationFrame(frame); };
   const size = () => {
     const W = cv.clientWidth, H = cv.clientHeight, k = Math.min(devicePixelRatio || 1, 1, (def.res ?? 1920) / Math.max(1, W));
     cv.width = Math.max(2, Math.round(W * k)); cv.height = Math.max(2, Math.round(H * k));
@@ -225,9 +220,9 @@ function mount(cv: HTMLCanvasElement, kind: SceneKind, url: string, hue: number,
   const onLost = () => { fail(); lost(); }; // no preventDefault: this context is never restored, a fresh canvas takes over
   function stop() {
     if (dead) return;
-    dead = true; cancelAnimationFrame(raf); raf = 0;
+    dead = true; cancelAnimationFrame(raf); clearTimeout(nap); raf = nap = 0;
     ro.disconnect(); io?.disconnect();
-    document.removeEventListener("visibilitychange", go); removeEventListener("focus", go);
+    document.removeEventListener("visibilitychange", go); removeEventListener(AWAKE, go);
     cv.removeEventListener("webglcontextlost", onLost);
     cancelAnimationFrame(pending);
     gl!.deleteProgram(b.p); gl!.deleteShader(b.v); gl!.deleteShader(b.f); if (buf) gl!.deleteBuffer(buf); if (tex) gl!.deleteTexture(tex);
@@ -271,7 +266,7 @@ function mount(cv: HTMLCanvasElement, kind: SceneKind, url: string, hue: number,
   };
   u1 = target();
   ro.observe(cv); io?.observe(cv);
-  document.addEventListener("visibilitychange", go); addEventListener("focus", go);
+  document.addEventListener("visibilitychange", go); addEventListener(AWAKE, go);
   cv.addEventListener("webglcontextlost", onLost);
   pending = requestAnimationFrame(wait);
   return {

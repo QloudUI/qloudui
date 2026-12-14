@@ -6,6 +6,7 @@ import { TEMPLATES, type Theme } from "./schema/theme";
 import { Preview } from "./customize";
 import { MIN_WIDTH, RESTART_MS, RESTART_WINDOW_MS, RESTARTS, SCENE_START_MS, sceneOf, stillReason, useLive } from "./live-wall";
 import { spread } from "./preview-motion";
+import { AWAKE } from "./away";
 
 vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });
 
@@ -30,8 +31,10 @@ function fakeGl() {
 }
 const flush = (now: number) => act(() => { const f = [...frames.values()]; frames.clear(); f.forEach((cb) => cb(now)); });
 
+const nap = (ms: number) => act(() => { vi.advanceTimersByTime(ms); }); // a scene waits between its frames
+
 beforeEach(() => {
-  localStorage.clear();
+  localStorage.clear(); document.documentElement.classList.remove("away");
   width = 0; hidden = false; reduce = false; shaderOk = true; linkDone = true; parallel = true; frames = new Map();
   useLive.setState({ on: true });
   useDraft.setState({ baseId: "midnight-city", draft: templateById("midnight-city"), undo: null, parkedClock: null, past: [], future: [] });
@@ -227,10 +230,10 @@ describe("living wallpapers", () => {
     expect(c.style.opacity).toBe("1");
     const at = g.draws();
     flush(1000); expect(g.draws()).toBe(at + 1);
-    flush(1010); expect(g.draws()).toBe(at + 1); // 10 ms later: too soon
-    flush(1040); expect(g.draws()).toBe(at + 2);
+    nap(24); expect(frames.size).toBe(0); // too soon: it doesn't even ask for a frame
+    nap(1); flush(1040); expect(g.draws()).toBe(at + 2);
     hidden = true;
-    flush(1080); expect(g.draws()).toBe(at + 2);
+    nap(25); flush(1080); expect(g.draws()).toBe(at + 2);
     expect(frames.size).toBe(0); // stopped asking for frames
     hidden = false;
     act(() => { document.dispatchEvent(new Event("visibilitychange")); });
@@ -242,26 +245,26 @@ describe("living wallpapers", () => {
     const c = canvas(container), g = gls.get(c)!;
     flush(1000);
     const at = g.draws();
-    act(() => { window.dispatchEvent(new Event("blur")); });
-    flush(1100); flush(1200);
+    document.documentElement.classList.add("away"); // away.ts
+    nap(25); flush(1100); nap(25); flush(1200);
     expect(g.draws()).toBe(at);
     expect(frames.size).toBe(0);
     expect(c.style.opacity).toBe("1"); // it holds still, it doesn't fade away
-    act(() => { window.dispatchEvent(new Event("focus")); });
+    document.documentElement.classList.remove("away");
+    act(() => { window.dispatchEvent(new Event(AWAKE)); });
     flush(2000); expect(g.draws()).toBe(at + 1);
   });
 
-  it("in the app, started behind another window, it holds still until you come to it", () => {
-    vi.stubGlobal("isTauri", true); // a window that never had the focus never hears that it lost it
-    const focus = vi.spyOn(document, "hasFocus").mockReturnValue(false);
+  it("in an app that starts at rest, it shows its first frame and holds still until it wakes", () => {
+    document.documentElement.classList.add("away");
     const { container } = big(templateById("arena"));
     const g = gls.get(canvas(container))!, at = g.draws();
-    flush(1000); flush(2000);
+    flush(1000); nap(25); flush(2000);
     expect(g.draws()).toBe(at);
     expect(frames.size).toBe(0);
-    expect(canvas(container).style.opacity).toBe("1"); // its first frame is there to see
-    focus.mockReturnValue(true);
-    act(() => { window.dispatchEvent(new Event("focus")); });
+    expect(canvas(container).style.opacity).toBe("1");
+    document.documentElement.classList.remove("away");
+    act(() => { window.dispatchEvent(new Event(AWAKE)); });
     flush(3000); expect(g.draws()).toBe(at + 1);
   });
 
@@ -271,7 +274,7 @@ describe("living wallpapers", () => {
     const { container } = big(templateById("arena"));
     const g = gls.get(canvas(container))!, at = g.draws();
     act(() => seen([{ isIntersecting: false }]));
-    flush(1000); flush(2000);
+    flush(1000); nap(25); flush(2000);
     expect(g.draws()).toBe(at);
     expect(frames.size).toBe(0);
     act(() => seen([{ isIntersecting: true }]));

@@ -240,7 +240,29 @@ fn windows_bar(hide: bool) {
         d.lParam = was as _;
     }
     unsafe { SHAppBarMessage(ABM_SETSTATE, &mut d) };
+    trays(!hide); // set to hide, it still slides up when the pointer reaches its edge: two taskbars. So it's put away until the bar goes
     if let (false, Some(p)) = (hide, KEPT.get()) { let _ = std::fs::remove_file(p); } // after: only once it's really back
+}
+
+/// Shows or hides Windows' own taskbar on every screen: the main one and each other monitor's. Should the app be killed while
+/// they're hidden, `recover` shows them at the next start, and restarting Explorer brings them back too.
+#[cfg(windows)]
+fn trays(show: bool) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{FindWindowExW, FindWindowW, ShowWindow, SW_HIDE, SW_SHOWNOACTIVATE};
+    let main: Vec<u16> = "Shell_TrayWnd\0".encode_utf16().collect();
+    let more: Vec<u16> = "Shell_SecondaryTrayWnd\0".encode_utf16().collect();
+    let how = if show { SW_SHOWNOACTIVATE } else { SW_HIDE };
+    // SAFETY: the class names are valid null-terminated UTF-16 strings; a null window is skipped
+    unsafe {
+        let w = FindWindowW(main.as_ptr(), std::ptr::null());
+        if !w.is_null() { ShowWindow(w, how); }
+        let mut after = std::ptr::null_mut();
+        loop {
+            after = FindWindowExW(std::ptr::null_mut(), after, more.as_ptr(), std::ptr::null());
+            if after.is_null() { break; }
+            ShowWindow(after, how);
+        }
+    }
 }
 #[cfg(not(windows))]
 fn windows_bar(_: bool) {}

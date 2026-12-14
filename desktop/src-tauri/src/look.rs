@@ -423,6 +423,7 @@ mod tests {
 
     /// Changes this computer's real wallpaper and light or dark, then puts them back. It runs only where
     /// CRACKEDUI_SYSTEM_TESTS=1, which the GitHub Windows build sets, so it never touches a developer's own PC by accident.
+    #[cfg(windows)]
     #[test]
     fn applies_and_puts_back_the_real_windows_look() {
         if std::env::var("CRACKEDUI_SYSTEM_TESTS").as_deref() != Ok("1") {

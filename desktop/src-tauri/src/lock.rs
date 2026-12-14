@@ -52,6 +52,7 @@ mod tests {
     ];
 
     /// Sets this machine's real lock screen picture and puts the old one back. Runs only where CRACKEDUI_SYSTEM_TESTS=1.
+    #[cfg(windows)]
     #[test]
     fn sets_and_puts_back_the_real_lock_screen_picture() {
         if std::env::var("CRACKEDUI_SYSTEM_TESTS").as_deref() != Ok("1") {

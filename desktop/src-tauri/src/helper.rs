@@ -345,6 +345,7 @@ mod tests {
         }
     }
 
+    #[cfg(windows)] // a Windows path: a Mac reads its backslashes as part of the name
     #[test]
     fn undo_only_uses_its_own_copy_of_the_lock_screen_picture() {
         let d = temp("lock-path");

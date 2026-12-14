@@ -60,7 +60,8 @@ function Sculpture({ url, label, face, wall, side, onSide, onReady }: { url: str
   const cloud = useId().replace(/:/g, "");
   const paint = (a: number, wave: number | null = null) => {
     scene.current?.draw(a, light.current, wave);
-    box.current?.style.setProperty("--near", `${facing(a)}`); // the rings and the cloud in the middle belong to the code
+    const near = `${facing(a)}`; // the rings and the cloud in the middle belong to the code; set only when it changes, since each set restyles the whole card
+    if (box.current && box.current.style.getPropertyValue("--near") !== near) box.current.style.setProperty("--near", near);
   };
   const sideAt = (a: number): Side => (a % 360 === 0 ? "code" : "photo");
   const { s, go, hold } = useSpin({

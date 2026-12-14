@@ -47,7 +47,7 @@ const parked = new Map<string, { part: Component; onEdge: boolean }>();
 /** Parked settings belong to the theme they were switched off in: another theme starts fresh. */
 const slot = (type: string) => `${useDraft.getState().baseId}/${type}`;
 
-function show(edit: Edit, type: Shell, on: boolean) {
+export function show(edit: Edit, type: Shell, on: boolean) {
   edit((d) => {
     const cur = partOf(d, type), key = slot(type);
     let follows = onEdge(d);
@@ -284,13 +284,13 @@ function TrayInspector({ t, edit }: { t: Theme; edit: Edit }) {
 }
 
 const parkedWindows = new Map<string, Theme["windows"]>(); // shortcut: same as `parked` above, one per theme
+const showWindows = (edit: Edit, on: boolean) => edit((d) => {
+  const back = parkedWindows.get(slot("windows"));
+  if (on) d.windows = back && checkTheme(settleVersion({ ...d, windows: back })).ok ? back : { border: link(d, "color", "accent", "#5cd2ff"), corners: "default" };
+  else { parkedWindows.set(slot("windows"), d.windows); delete d.windows; }
+});
 export function WindowsInspector({ t, edit }: { t: Theme; edit: Edit }) {
-  const w = t.windows, mac = useOs() === "mac";
-  const turn = (on: boolean) => edit((d) => {
-    const back = parkedWindows.get(slot("windows"));
-    if (on) d.windows = back && checkTheme(settleVersion({ ...d, windows: back })).ok ? back : { border: link(d, "color", "accent", "#5cd2ff"), corners: "default" };
-    else { parkedWindows.set(slot("windows"), d.windows); delete d.windows; }
-  });
+  const w = t.windows, mac = useOs() === "mac", turn = (on: boolean) => showWindows(edit, on);
   const set = (fn: (x: NonNullable<Theme["windows"]>) => void, merge?: string) => edit((d) => fn(d.windows!), merge);
   if (!w) return (
     <>
@@ -320,7 +320,7 @@ function TaskbarExtras({ t }: { t: Theme }) {
     <div role="group" aria-labelledby="extras-h" className="mt-4 border-t border-line pt-4">
       <h3 id="extras-h" className="text-[13px] font-semibold text-ink">Add to the taskbar</h3>
       <p className="mt-1 text-[12px] text-ink-3">Yours on this computer, not part of the theme, so they stay when you switch themes. On your real taskbar they show this PC's own readings, and a click on one opens Task Manager. In the preview, network, processor and memory are example numbers, marked "e.g.".</p>
-      {!partOf(t, "taskbar") && <p data-no-taskbar className="mt-1 text-[12px] text-ink-3">This theme has no taskbar, so they don't show in the preview.</p>}
+      {!partOf(t, "taskbar") && <p data-no-taskbar className="mt-1 text-[12px] text-ink-3">This theme has no taskbar yet. Add one to see them on your desktop.</p>}
       {EXTRAS.map((e) => { const name = e.real ? e.label : `${e.label} (example numbers)`; return (
         <Row key={e.id} label={name}>
           <Switch label={name} checked={on.includes(e.id)} onChange={(v) => set(e.id, v)} />
@@ -332,20 +332,20 @@ function TaskbarExtras({ t }: { t: Theme }) {
 const TaskbarSettings = (p: { t: Theme; edit: Edit }) => <><TaskbarInspector {...p} /><TaskbarExtras t={p.t} /></>;
 
 export const TaskbarPage = () => (
-  <PartPage id="taskbar" title="Taskbar" Inspector={TaskbarSettings} about="A taskbar the app draws itself: its edge, height, icons and colours."
+  <PartPage id="taskbar" title="Taskbar" add={(e) => show(e, "taskbar", true)} Inspector={TaskbarSettings} about="A taskbar the app draws itself: its edge, height, icons and colours."
     notes={["With the desktop app, the Windows taskbar hides itself while yours is up, and comes back when you point at the bottom edge or put your old look back.",
       (isTauri() ? "On your desktop the bar shows the apps you have open and stays in view. Its icons open Windows' own Quick settings, notifications and Start. Other apps' tray icons are in the preview only for now." : "With the desktop app the bar goes on your desktop too, with the apps you have open.")]}
     onMac={{ notes: ["On a Mac, this is QloudUI's own bar, under Apple's menu bar. The Start button and the bottom edge are for Windows, so the preview leaves them out."] }} />
 );
 
 export const LauncherPage = () => (
-  <PartPage id="launcher" title="Launcher" Inspector={LauncherInspector} open="launcher" about="A search box that opens on a hotkey: its key, size, number of results and colours."
+  <PartPage id="launcher" title="Launcher" add={(e) => show(e, "launcher", true)} Inspector={LauncherInspector} open="launcher" about="A search box that opens on a hotkey: its key, size, number of results and colours."
     notes={[isTauri() ? "The preview shows it open, with shapes for results. After Apply to my PC, its key opens it and it finds the apps in your Start menu." : "The preview shows it open. Searching apps and files comes with the desktop app. Until then, the shapes stand in for results."]}
     onMac={{ windowsOnly: "On a Mac, Spotlight does this job and stays as it is." }} />
 );
 
 export const StartPage = () => (
-  <PartPage id="start" title="Start panel" Inspector={StartInspector} open="start" about="A start panel the app draws itself: apps per row, size, recent files and colours."
+  <PartPage id="start" title="Start panel" add={(e) => show(e, "start", true)} Inspector={StartInspector} open="start" about="A start panel the app draws itself: apps per row, size, recent files and colours."
     notes={["The preview shows it open. The Windows Start menu stays as it is, because Windows offers no supported way to restyle it."]}
     onMac={{ windowsOnly: "A Mac has no Start menu: apps open from the Dock, Launchpad or Spotlight." }} />
 );
@@ -372,13 +372,13 @@ function TrayApps({ t }: { t: Theme }) {
 // a function, not a const: the Studio reads it while this file may still be loading (they import each other)
 export function TraySettings(p: { t: Theme; edit: Edit }) { return <><TrayInspector {...p} /><TrayApps t={p.t} /></>; }
 export const TrayPage = () => (
-  <PartPage id="tray" title="Quick settings" Inspector={TraySettings} open="tray" about="Quick settings the app draws itself: where it opens, which buttons it shows and in what order, what's playing, and its colours."
+  <PartPage id="tray" title="Quick settings" add={(e) => show(e, "tray", true)} Inspector={TraySettings} open="tray" about="Quick settings the app draws itself: where it opens, which buttons it shows and in what order, what's playing, and its colours."
     notes={["The preview shows it open. The buttons don't switch anything yet."]}
     onMac={{ windowsOnly: "On a Mac, Control Center in the menu bar does this job and stays as it is." }} />
 );
 
 export const WindowsPage = () => (
-  <PartPage id="windows" title="Window style" Inspector={WindowsInspector} open="windows" about="The border colour and corners of the app's own windows."
+  <PartPage id="windows" title="Window style" add={(e) => showWindows(e, true)} Inspector={WindowsInspector} open="windows" about="The border colour and corners of the app's own windows."
     notes={["Windows lets an app set these on its own windows only, so other apps keep their usual look."]}
     onMac={{ notes: ["On a Mac, QloudUI's own windows take this border and these corners, and keep the red, yellow and green buttons at the top left. Other apps keep their usual look."] }} />
 );

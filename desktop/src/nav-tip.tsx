@@ -104,7 +104,7 @@ export function NavTip({ nav, built }: { nav: RefObject<HTMLElement | null>; bui
 }
 
 /** The words of the tooltip for screen readers, kept hidden on screen; the link points at them with aria-describedby. */
-export function TipText({ id, soon }: { id: string; soon: boolean }) {
+export function TipText({ id, soon, off }: { id: string; soon: boolean; off?: boolean }) {
   const { about } = forOs(byId(id)!, useOs());
-  return <span id={tipId(id)} hidden>{soon ? `Coming soon. It will: ${about}` : about}</span>;
+  return <span id={tipId(id)} hidden>{soon ? `Coming soon. It will: ${about}` : `${off ? "Off in your theme. " : ""}${about}`}</span>;
 }

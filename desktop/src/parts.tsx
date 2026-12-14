@@ -6,8 +6,11 @@ import { Preview, Stage } from "./preview";
 import { EditBar } from "./edit-bar";
 import { INSPECTORS, type Edit } from "./studio";
 import type { Popup } from "./shell-draw";
-import type { Theme } from "./schema/theme";
-import type { ReactNode } from "react";
+import { settleVersion, type Theme } from "./schema/theme";
+import { isOff } from "./off-parts";
+import { locate } from "./preview-motion";
+import { canAnimate } from "./motion";
+import { useMemo, useRef, type ReactNode } from "react";
 import { Monitor } from "lucide-react";
 import { useOs } from "./computer";
 import { ScheduleSection } from "./wall-schedule-ui";
@@ -16,12 +19,24 @@ import { ScheduleSection } from "./wall-schedule-ui";
  * Pages for one part of the theme (Dock, Wallpaper, Widgets): a large preview and only that part's settings.
  * They edit the same draft as the Studio, with the same undo, redo and save, so nothing here is a second copy of anything.
  */
+// add: switches the part on. While the theme goes without it, the preview tries it on, so you see it before you choose.
 // `about` says what the page does today; the module list's own text describes the finished module
 // onMac: what's different when the Dashboard says this is for a Mac. windowsOnly names what a Mac uses instead; its preview is then
 // drawn as on Windows, where the part exists. notes replace the Windows notes there.
+const DRAWN_AS: Record<string, string> = { windows: "window", desktop: "shortcut" }; // a part whose drawing (data-part) has another name than its page
 export type OnMac = { windowsOnly?: string; notes?: string[] };
-export function PartPage({ id, title, about, notes, Inspector, open, onMac }: { id: string; title: string; about: string; notes: string[]; Inspector: (p: { t: Theme; edit: Edit }) => ReactNode; open?: Popup; onMac?: OnMac }) {
+export function PartPage({ id, title, about, notes, Inspector, open, onMac, add }: { id: string; title: string; about: string; notes: string[]; Inspector: (p: { t: Theme; edit: Edit }) => ReactNode; open?: Popup; onMac?: OnMac; add?: (edit: Edit) => void }) {
   const m = byId(id)!, t = useDraft((s) => s.draft), edit = useDraft((s) => s.edit);
+  const box = useRef<HTMLDivElement>(null), off = !!add && isOff(t, id);
+  const worn = useMemo(() => { let d = t; if (off) add!((fn) => { d = structuredClone(t); fn(d); settleVersion(d); }); return d; }, [t, off]); // eslint-disable-line react-hooks/exhaustive-deps -- add is a new function each render, and always does the same
+  const put = () => {
+    add!(edit);
+    requestAnimationFrame(() => { // the button is gone: its place is the part's own switch, and a ring shows where the part landed
+      box.current?.querySelector<HTMLElement>('section [role="switch"]')?.focus({ preventScroll: true });
+      const fig = box.current?.querySelector<HTMLElement>("figure");
+      if (canAnimate(fig)) locate(fig!, DRAWN_AS[id] ?? id);
+    });
+  };
   const mac = useOs() === "mac", winOnly = mac && onMac?.windowsOnly, shown = mac && onMac?.notes ? onMac.notes : notes;
   return (
     <>
@@ -30,9 +45,9 @@ export function PartPage({ id, title, about, notes, Inspector, open, onMac }: { 
       </Header>
       <div className="@container space-y-4 px-8 py-6">
         <EditBar />
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 @3xl:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="stage-col @3xl:sticky @3xl:top-6 @3xl:self-start">
-            <Stage><Preview t={t} open={open} os={winOnly ? "windows" : undefined} /></Stage>
+        <div ref={box} className="grid grid-cols-[minmax(0,1fr)] gap-6 @3xl:grid-cols-[minmax(0,1fr)_360px]">
+          <div data-trying={off ? id : undefined} className="stage-col @3xl:sticky @3xl:top-6 @3xl:self-start">
+            <Stage onAdd={off ? put : undefined}><Preview t={worn} open={open} os={winOnly ? "windows" : undefined} /></Stage>
           </div>
           {/* settings straight after the preview, notes after them: on one column the switch isn't a screen further down */}
           <div className="space-y-3">
@@ -50,7 +65,7 @@ export function PartPage({ id, title, about, notes, Inspector, open, onMac }: { 
               {(() => { const os = mac && !winOnly ? "mac" : "windows", reach = forOs(m, os).reach; // a Windows-only page reads as on Windows
                 return <li><span className="font-medium text-ink-2">{REACH[reach].label}.</span> {reachHint(reach, os)}</li>; })()}
               {shown.map((n) => <li key={n}>{n}</li>)}
-              <li><Link to="/studio" className="text-accent underline-offset-2 hover:underline">Open the Studio</Link> to edit every part on one canvas.</li>
+              <li><Link to="/studio" className="text-accent underline underline-offset-2">Open the Studio</Link> to edit every part on one canvas.</li>
             </ul>
           </div>
         </div>

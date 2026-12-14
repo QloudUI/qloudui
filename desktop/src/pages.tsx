@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useParams } from "react-router";
 import { MonitorUp } from "lucide-react";
 import { byId, forOs, REACH, reachHint, type Module } from "./modules";
 import { useOs } from "./computer";
+import { Cloud } from "./cloud";
 import { isTauri } from "@tauri-apps/api/core";
 
 /** What is kept and how it reaches Windows. One sentence, the same on every page that says it (View full size points at it). */
@@ -52,8 +53,8 @@ export const Card = ({ title, children }: { title: string; children: ReactNode }
 /** An empty list: what goes here, how to add the first one, and the one button that does it. */
 export function Empty({ icon: Icon, title, children, action }: { icon: ComponentType<{ size?: number; "aria-hidden"?: boolean; className?: string }>; title: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-xl border border-line bg-surface px-6 py-8 text-center shadow-[var(--edge)]">
-      <span className="mb-1 grid size-14 place-items-center rounded-full bg-surface-2 text-ink-2"><Icon size={26} aria-hidden /></span>
+    <div className="naps flex flex-col items-center gap-2 rounded-xl border border-line bg-surface px-6 py-8 text-center shadow-[var(--edge)]">
+      <span className="relative mb-1"><Cloud className="size-24" /><span className="absolute right-1 bottom-2 grid size-8 place-items-center rounded-full border border-line bg-bg text-ink-2"><Icon size={16} aria-hidden /></span></span>
       <h3 className="text-[15px] font-semibold text-ink">{title}</h3>
       <p className="max-w-[44ch] text-[13px] text-ink-2">{children}</p>
       {action && <div className="mt-2">{action}</div>}

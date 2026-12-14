@@ -1,6 +1,6 @@
 import { isTauri } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
-import { Check, ClipboardCopy, RotateCcw, Undo2 } from "lucide-react";
+import { ClipboardCopy, RotateCcw, Undo2 } from "lucide-react";
 import { setWallpaperTo } from "./pictures";
 import { byId } from "./modules";
 import { Card, Header } from "./pages";
@@ -55,7 +55,7 @@ export function QuickCustomize() {
           <details className="rounded-md border border-line bg-surface">
             <summary className="flex cursor-pointer items-center gap-2 px-4 py-2.5 text-[13px] text-ink-2">
               Theme file
-              {check.ok ? <span className="inline-flex items-center gap-1 text-ok"><Check size={14} aria-hidden /> passes the theme check</span> : <span className="text-warn">{check.problems.length === 1 ? "1 problem" : `${check.problems.length} problems`}</span>}
+              {!check.ok && <span className="text-warn">{check.problems.length === 1 ? "1 problem" : `${check.problems.length} problems`}</span>}
             </summary>
             {!check.ok && <ul className="px-4 text-[12px] text-warn">{check.problems.map((p) => <li key={p}>{p}</li>)}</ul>}
             <pre tabIndex={0} aria-label="Theme file JSON" className="max-h-72 overflow-auto px-4 pb-3 text-[12px] leading-relaxed text-ink-2">{JSON.stringify(t, null, 2)}</pre>

@@ -49,7 +49,7 @@ export function Cloud({ kind = "plain", className = "" }: { kind?: "plain" | "ti
         // the eyes live in their own layer, so moving them never re-runs the body's blur filters
         <svg viewBox="0 0 1024 1024" className="absolute inset-0 size-full will-change-transform">
           <defs><linearGradient id={`${u}e`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7cc0ff" /><stop offset="1" stopColor="#3a7bff" /></linearGradient></defs>
-          <g ref={eyes} fill={`url(#${u}e)`}>{eyeRects}</g>
+          <g className="lids"><g ref={eyes} fill={`url(#${u}e)`}>{eyeRects}</g></g>
         </svg>
       )}
     </span>

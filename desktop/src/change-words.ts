@@ -1,3 +1,4 @@
+import { isOff } from "./off-parts";
 import type { TaskbarComponent, Theme } from "./schema/theme";
 import { PART_NAME } from "./inside";
 import { TASKBAR_ITEM, taskbarItems, TOGGLE, trayIconsOf } from "./shell-draw";
@@ -58,6 +59,8 @@ export function describe(a: Theme, b: Theme): string | null {
   if (!same(a.displays, b.displays)) return "Wallpaper changed";
   const changed = (Object.keys(PART_NAME) as (keyof typeof PART_NAME)[]).filter((p) =>
     p === "wallpaper" ? false : p in a || p in b ? !same(a[p as keyof Theme], b[p as keyof Theme]) : !same(comp(a, p), comp(b, p)));
+  const came = changed.find((p) => isOff(a, p) !== isOff(b, p)); // a part that came or went says so; anything else it moved is a side effect
+  if (came) return `${came === "desktop" ? "Desktop grid" : PART_NAME[came]} ${isOff(b, came) ? "removed" : "added"}`;
   if (changed.length) return `${PART_NAME[changed[0]]}${changed.length > 1 ? ` and ${changed.length - 1} more` : ""} changed`;
   if (!same(a.designTokens, b.designTokens)) return "Colours and fonts changed";
   return null;

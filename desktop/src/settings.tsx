@@ -137,7 +137,7 @@ function YourData() {
     <div className="space-y-4 text-[13px]">
       <p className="text-ink">Your themes stay on this computer. The app doesn't send them anywhere; you share one only by exporting its file. Two things go online, and only when you use them: the weather widget sends the city you type to Open-Meteo, and adding a widget from a link downloads that file.</p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-ink-2">
-        <dt>Saved themes</dt><dd className="text-ink">{items.length || "None yet"} <Link to="/themes" className="-my-1 ml-3 inline-block py-1 text-accent underline-offset-2 hover:underline">Open Themes</Link></dd>
+        <dt>Saved themes</dt><dd className="text-ink">{items.length || "None yet"} <Link to="/themes" className="-my-1 ml-3 inline-block py-1 text-accent underline underline-offset-2">Open Themes</Link></dd>
         <dt>Working on</dt><dd className="text-ink">{draft.metadata.name}</dd>
       </dl>
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
@@ -212,7 +212,7 @@ function About() {
           {BUILT_WITH.map((b) => (
             <li key={b.name} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2 first:pt-0 last:pb-0">
               <span>{b.name}</span>
-              {b.href ? <a href={b.href} aria-label={`${b.licence}, for ${b.name.split(",")[0]}`} target="_blank" rel="noreferrer" className="-my-1 py-1 text-accent underline-offset-2 hover:underline">{b.licence}</a> : <span className="text-ink-3">{b.licence}</span>}
+              {b.href ? <a href={b.href} aria-label={`${b.licence}, for ${b.name.split(",")[0]}`} target="_blank" rel="noreferrer" className="-my-1 py-1 text-accent underline underline-offset-2">{b.licence}</a> : <span className="text-ink-3">{b.licence}</span>}
             </li>
           ))}
         </ul>

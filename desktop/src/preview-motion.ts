@@ -24,7 +24,8 @@ export function usePreviewMotion(fig: RefObject<HTMLElement | null>, id: string,
   });
 }
 
-/** The soft ring around one part, 450 ms. A new change to the same part restarts it. Changed from the keyboard, nothing animates. */
+/** The soft ring around one part: it lands in 180 ms, stays a moment and fades. The easing is on the landing only: over the whole
+ *  600 ms an ease-out rushed past the peak, and the ring was gone before anyone saw it. A new change to the same part restarts it. Changed from the keyboard, nothing animates. */
 export function locate(fig: HTMLElement, part: string) {
   if (byKeyboard()) return;
   const target = part === "wallpaper" ? fig : fig.querySelector<HTMLElement>(`[data-part="${part}"]`);
@@ -40,9 +41,9 @@ export function locate(fig: HTMLElement, part: string) {
   });
   fig.append(ring);
   ring.animate(reduced()
-    ? [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }]
-    : [{ opacity: 0, transform: "scale(1.06)" }, { opacity: 1, transform: "scale(1)", offset: 0.35 }, { opacity: 0, transform: "scale(1)" }],
-  { duration: 450, easing: EASE_OUT }).onfinish = () => ring.remove();
+    ? [{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }]
+    : [{ opacity: 0, transform: "scale(1.06)", easing: EASE_OUT }, { opacity: 1, transform: "scale(1)", offset: 0.3 }, { opacity: 1, transform: "scale(1)", offset: 0.6 }, { opacity: 0, transform: "scale(1)" }],
+  { duration: 600 }).onfinish = () => ring.remove();
 }
 
 /** The new wallpaper spreads out in a circle from where you clicked (clamped to the preview's edge), then the dock settles. */

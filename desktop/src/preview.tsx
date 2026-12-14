@@ -1,5 +1,5 @@
 import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type ComponentType } from "react";
-import { ImagePlus, Maximize2, Monitor } from "lucide-react";
+import { ImagePlus, Maximize2, Monitor, Plus } from "lucide-react";
 import { useTrial } from "./trial-state";
 import { useScheduledWall, useSlotFade } from "./wall-schedule-hook";
 import { assetOf, BUILT_IN, knownPicture, shippedWall, usePictures, useWallUrl } from "./pictures";
@@ -191,13 +191,15 @@ export function Preview({ t, canvas, open, layer, dashboard, os, below }: { t: T
 export const taskbarWords = (t: Theme) => { const b = partOf(t, "taskbar"); return b ? `, taskbar at the ${b.props.position}${b.props.look === "pills" ? " as separate pills" : ""}` : ""; };
 
 /** The preview in a frame, with a caption bar: what it is on the left, View full size on the right. Under it, Screen fit draws it at
- *  the shape and scaling of a real screen and says what stops fitting; `fit={false}` leaves that out (the Studio drags in 1280 × 720). */
-export function Stage({ children, describedBy, fit = true }: { children: ReactNode; describedBy?: string; fit?: boolean }) {
+ *  the shape and scaling of a real screen and says what stops fitting; `fit={false}` leaves that out (the Studio drags in 1280 × 720).
+ *  `onAdd`: the drawing has a part the theme goes without; the bar says so and offers it. */
+export function Stage({ children, describedBy, fit = true, onAdd }: { children: ReactNode; describedBy?: string; fit?: boolean; onAdd?: () => void }) {
   return (
     <div className="rounded-[16px] border border-line bg-surface-2 p-1.5 shadow-[var(--edge)]">
       <div className="flex h-8 items-center gap-2 pb-1.5 pl-2 text-[12px] text-ink-2">
-        <Monitor size={14} aria-hidden className="text-ink-3" /> Desktop preview
-        <button onClick={() => useTrial.getState().view()} aria-describedby={describedBy} className="btn btn-ghost btn-sm ml-auto"><Maximize2 size={14} aria-hidden /> View full size</button>
+        <Monitor size={14} aria-hidden className="shrink-0 text-ink-3" /> <span className="min-w-0 flex-1 truncate">{onAdd ? "Not on your theme yet. This is how it would look." : "Desktop preview"}</span>
+        {onAdd && <button type="button" onClick={onAdd} className="btn btn-primary btn-sm shrink-0"><Plus size={14} aria-hidden /> Add to my theme</button>}
+        <button onClick={() => useTrial.getState().view()} aria-describedby={describedBy} className="btn btn-ghost btn-sm shrink-0"><Maximize2 size={14} aria-hidden /> View full size</button>
       </div>
       {fit ? <ScreenFit>{children}</ScreenFit> : children}
     </div>

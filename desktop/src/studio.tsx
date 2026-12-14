@@ -15,6 +15,7 @@ import { Slider } from "./scrub";
 import { MAGNIFY_ON, setMagnify } from "./dock-magnify";
 import { Swatches } from "./swatches";
 import { dragHint, useDragParts } from "./drag-parts";
+import { isOff } from "./off-parts";
 import { nameChange } from "./change-words";
 import { nudgeShortcut } from "./desktop-draw";
 import { LauncherInspector, StartInspector, TaskbarInspector, TraySettings, WindowsInspector } from "./shell-parts";
@@ -100,14 +101,18 @@ export function reanchor(f: Frame): Frame {
 /* ---------- fields that understand token links: a part can use a shared style, or its own value ---------- */
 export type Edit = (fn: (d: Theme) => void, merge?: string) => void;
 
+/** A shared style's name in words: the file calls the theme's font "ui" and its corners "md". */
+const STYLE_WORDS: Record<string, string> = { "typography.ui": "font", "radius.md": "corners" };
+const styleWords = (group: string, n: string) => STYLE_WORDS[`${group}.${n}`] ?? n.replace(/-/g, " ");
+
 export function Linkable({ of, label, group, t, value, own, onChange, children }: { of: string; label: string; group: "color" | "typography" | "radius"; t: Theme; value: string | number; own: string | number; onChange: (v: string | number) => void; children: ReactNode }) {
   const m = typeof value === "string" ? TOKEN_LINK.exec(value) : null;
   return (
-    <Row label={label} hint={m ? `Follows the theme's ${m[2]}` : "Its own value"}>
+    <Row label={label} hint={m ? `Follows the theme's ${styleWords(m[1], m[2])}` : "Its own value"}>
       <div className="flex items-center gap-2">
         <select aria-label={`${of} ${label.toLowerCase()}: follow the theme or own value`} value={m ? String(value) : "own"} onChange={(e) => onChange(e.target.value === "own" ? own : e.target.value)}
           className="rounded-md border border-control bg-bg px-2 py-1 text-[13px] text-ink">
-          {Object.keys(t.designTokens[group]).map((n) => <option key={n} value={`{${group}.${n}}`}>{n}</option>)}
+          {Object.keys(t.designTokens[group]).map((n) => <option key={n} value={`{${group}.${n}}`}>Theme's {styleWords(group, n)}</option>)}
           <option value="own">Own value</option>
         </select>
         {children}
@@ -144,7 +149,7 @@ function WallpaperInspector({ t, edit }: { t: Theme; edit: Edit }) {
           onChange={(v) => edit((d) => { d.displays[0].wallpaper.fit = v; })} />
       </Row>
       <MotionRow t={t} />
-      <p className="pt-3 text-[12px] text-ink-3">Your pictures stay on this computer. Exporting a theme from Themes carries its picture along, so whoever you send it to sees it too. <Link to="/assets" className="text-accent underline-offset-2 hover:underline">Manage pictures</Link></p>
+      <p className="pt-3 text-[12px] text-ink-3">Your pictures stay on this computer. Exporting a theme from Themes carries its picture along, so whoever you send it to sees it too. <Link to="/assets" className="text-accent underline underline-offset-2">Manage pictures</Link></p>
     </>
   );
 }
@@ -259,7 +264,7 @@ const TaskbarPart = (p: { t: Theme; edit: Edit }) => <TaskbarInspector {...p} />
 const ShortcutsPart = ({ t, edit }: { t: Theme; edit: Edit }) => t.desktop ? (
   <>
     <ShortcutsInspector t={t} edit={edit} />
-    <p className="pt-3 text-[12px] text-ink-3">The grid's corner, icon size and labels are on the <Link to="/desktop" className="text-accent underline-offset-2 hover:underline">Desktop page</Link>.</p>
+    <p className="pt-3 text-[12px] text-ink-3">The grid's corner, icon size and labels are on the <Link to="/desktop" className="text-accent underline underline-offset-2">Desktop page</Link>.</p>
   </>
 ) : <DesktopInspector t={t} edit={edit} />;
 /** The widget picked on the canvas, with a list to pick another when there are several. */
@@ -419,8 +424,7 @@ export function Studio() {
             <button key={p.id} role="radio" aria-checked={part === p.id} tabIndex={part === p.id ? 0 : -1} onClick={() => setPart(p.id)}
               className={`flex shrink-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] ${part === p.id ? "bg-surface-2 font-medium text-ink" : "text-ink-2 hover:bg-surface-2 hover:text-ink"}`}>
               <p.icon size={16} aria-hidden className={part === p.id ? "text-accent" : ""} />{p.label}
-              {((p.id === "clock" && !clockOf(t)) || (p.id === "taskbar" && !partOf(t, "taskbar")) || (p.id === "shortcuts" && !t.desktop) || (p.id === "edge" && !hasEdgeShell(t)) || (p.id === "island" && !partOf(t, "island"))
-                || (["launcher", "start", "tray", "notifications"] as const).some((k) => p.id === k && !partOf(t, k)) || (p.id === "windows" && !t.windows) || (p.id === "desktop" && !t.desktop)) && <span className="text-[12px] text-ink-3">off</span>}
+              {((p.id === "clock" && !clockOf(t)) || (p.id === "edge" && !hasEdgeShell(t)) || isOff(t, p.id)) && <span className="text-[12px] text-ink-3">off</span>}
               {p.id === "widgets" && !widget && <span className="text-[12px] text-ink-3">none</span>}
             </button>
           ))}

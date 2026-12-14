@@ -105,6 +105,6 @@ export function IslandInspector({ t, edit }: { t: Theme; edit: Edit }) {
 }
 
 export const IslandPage = () => (
-  <PartPage id="island" title="Island" Inspector={IslandInspector} about="A small pill at the top of the screen that grows for a moment when the volume or battery changes."
+  <PartPage id="island" title="Island" add={(e) => show(e, true)} Inspector={IslandInspector} about="A small pill at the top of the screen that grows for a moment when the volume or battery changes."
     notes={["Point at the pill in the preview to see it grow. Scroll the volume icon in View full size to see it show the level.", "After you apply the theme, the pill shows what Windows says is playing and the speakers' volume. In the preview it only pretends."]} />
 );

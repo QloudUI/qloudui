@@ -302,7 +302,7 @@ export function Assistant() {
       const was = flight.current; flight.current = null; was?.cancel(); // left mid-flight: no half-finished trip
       if (seated || was) {
         setSeated(false);
-        if (!reduced()) btn?.animate?.([{ transform: "scale(0)", opacity: 0 }, { transform: "scale(1.15)", opacity: 1, offset: 0.6 }, { transform: "none" }], { duration: 480, easing: "cubic-bezier(.3,.7,.4,1)" });
+        if (!reduced()) btn?.animate?.([{ transform: "scale(0.6)", opacity: 0 }, { transform: "scale(1.15)", opacity: 1, offset: 0.6 }, { transform: "none" }], { duration: 480, easing: "cubic-bezier(.3,.7,.4,1)" });
       }
     }
   }, [onAi]); // eslint-disable-line react-hooks/exhaustive-deps -- runs once per arrival or departure

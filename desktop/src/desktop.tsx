@@ -28,13 +28,13 @@ const CORNER_NAME: Record<Desk["corner"], string> = { "top-left": "Top left", "t
 export const KEY_NAME = (k: Hotkey) => k.split("+").map((p) => (p.length === 1 ? p : p[0].toUpperCase() + p.slice(1))).join("+");
 
 /* ---------- Desktop ---------- */
+const showDesk = (edit: Edit, on: boolean) => edit((x) => {
+  const back = parked.get(slot());
+  if (on) x.desktop = back && checkTheme(settleVersion({ ...x, desktop: back })).ok ? back : freshDesk(x);
+  else { parked.set(slot(), x.desktop!); delete x.desktop; }
+});
 export function DesktopInspector({ t, edit }: { t: Theme; edit: Edit }) {
-  const d = t.desktop, mac = useOs() === "mac";
-  const turn = (on: boolean) => edit((x) => {
-    const back = parked.get(slot());
-    if (on) x.desktop = back && checkTheme(settleVersion({ ...x, desktop: back })).ok ? back : freshDesk(x);
-    else { parked.set(slot(), x.desktop!); delete x.desktop; }
-  });
+  const d = t.desktop, mac = useOs() === "mac", turn = (on: boolean) => showDesk(edit, on);
   if (!d) return (
     <>
       <Row label="Show the desktop grid"><Switch label="Show the desktop grid" checked={false} onChange={() => turn(true)} /></Row>
@@ -72,7 +72,7 @@ export function DesktopInspector({ t, edit }: { t: Theme; edit: Edit }) {
 }
 
 export const DesktopPage = () => (
-  <PartPage id="desktop" title="Desktop" Inspector={DesktopInspector} about="Your own icon grid over the wallpaper: the corner it starts from, icon size, spacing, label colour, and a tint that keeps light icons readable on a bright picture."
+  <PartPage id="desktop" title="Desktop" add={(e) => showDesk(e, true)} Inspector={DesktopInspector} about="Your own icon grid over the wallpaper: the corner it starts from, icon size, spacing, label colour, and a tint that keeps light icons readable on a bright picture."
     notes={["Windows' own desktop icons stay as they are. To see only these, right-click the desktop, choose View, and untick Show desktop icons.", "What goes on the grid is set in Desktop shortcuts."]}
     onMac={{ notes: ["Your Mac's own desktop items stay as they are. To see only these, open System Settings, choose Desktop & Dock, and under Desktop & Stage Manager turn off Show Items: On Desktop.", "What goes on the grid is set in Desktop shortcuts."] }} />
 );

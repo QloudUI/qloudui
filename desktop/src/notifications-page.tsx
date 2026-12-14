@@ -1,7 +1,7 @@
 import { Row, Switch } from "./preview";
 import { LATER } from "./modules";
 import { PartPage } from "./parts";
-import { Shown, useStyle } from "./shell-parts";
+import { show, Shown, useStyle } from "./shell-parts";
 import { partOf } from "./shell-draw";
 import type { Theme } from "./schema/theme";
 import type { Edit } from "./studio";
@@ -27,7 +27,7 @@ export function NotificationsInspector({ t, edit }: { t: Theme; edit: Edit }) {
 }
 
 export const NotificationsPage = () => (
-  <PartPage id="notifications" title="Notification panel" Inspector={NotificationsInspector} open="notifications"
+  <PartPage id="notifications" title="Notification panel" add={(e) => show(e, "notifications", true)} Inspector={NotificationsInspector} open="notifications"
     about="A notification panel the app draws itself, opened from the taskbar clock: a calendar if you want one, and its colours."
     notes={[`The preview shows it open, with sample notifications drawn as shapes. Showing your real ones ${LATER}. The Windows panel stays as it is.`]}
     onMac={{ windowsOnly: "On a Mac, Notification Centre does this job and stays as it is." }} />

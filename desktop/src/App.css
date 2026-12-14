@@ -40,7 +40,7 @@
   --accent: #1659e0; /* the logo's blue, darkened for text: 5.4:1 or more on every light surface */
   --accent-fill: #1e6bff; /* the logo's deep blue: white text at 4.56:1 */
   --on-accent: #ffffff;
-  --ok: #18774a;
+  --ok: #146a41; /* 4.5:1 or more on its own tint too (the theme check's chip) */
   --warn: #8a5800;
   --edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 18px 50px rgba(30, 107, 255, 0.09), 0 2px 6px rgba(11, 27, 58, 0.04); /* the landing's --shadow */ /* a hairline lift, then a soft blue-grey fall so panels sit above the page */
   --scrim: rgba(13, 21, 38, 0.32);
@@ -419,6 +419,25 @@ aside nav { scroll-padding-block: 28px; -webkit-mask-image: linear-gradient(to b
   [data-theme="light"] aside:not(dialog aside) { background: rgba(255, 255, 255, 0.62); border-color: rgba(255, 255, 255, 0.9); box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(11, 27, 58, 0.05), 0 24px 60px -28px rgba(37, 99, 235, 0.3); }
 }
 aside [data-pill] { border-radius: 10px; }
+
+/* Scrollbars in the app's own colours: a thin rounded thumb and no arrows. Not on a Mac, whose bars already hide themselves. */
+@media not (forced-colors: active) {
+  .own-bars ::-webkit-scrollbar { width: 10px; height: 10px; }
+  .own-bars ::-webkit-scrollbar-track, .own-bars ::-webkit-scrollbar-corner { background: transparent; }
+  .own-bars ::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 5px; background: color-mix(in oklab, var(--control) 60%, transparent) content-box; }
+  .own-bars ::-webkit-scrollbar-thumb:hover, .own-bars ::-webkit-scrollbar-thumb:active { border-width: 2px; background-color: var(--control); }
+}
+
+/* A part being tried on (PartPage) wears a dashed outline until it's added, and then a ring marks where it landed. */
+[data-trying="taskbar"] [data-part="taskbar"], [data-trying="launcher"] [data-part="launcher"], [data-trying="start"] [data-part="start"], [data-trying="tray"] [data-part="tray"],
+[data-trying="notifications"] [data-part="notifications"], [data-trying="island"] [data-part="island"], [data-trying="windows"] [data-part="window"], [data-trying="desktop"] [data-part="shortcut"] { outline: 2px dashed var(--accent); outline-offset: 2px; }
+[data-trying="taskbar"] [data-part="taskbar"] { outline-offset: -2px; } /* it fills the screen's edge, where an outside line would be cut off */
+
+/* An empty page's cloud naps, and wakes to look at you when you point at the card */
+.lids { transform-origin: 513px 566px; transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1); }
+.naps .lids { transform: scaleY(0.14); }
+.naps:hover .lids, .naps:focus-within .lids { transform: none; }
+@media (prefers-reduced-motion: reduce) { .lids { transition: none; } }
 :root:not([data-theme="light"]) aside [data-pill] { background: color-mix(in oklab, var(--accent-fill) 26%, transparent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px color-mix(in oklab, var(--accent) 28%, transparent); }
 aside nav a[aria-current="page"] { color: var(--accent); font-weight: 600; }
 @media (prefers-reduced-transparency: reduce) { aside:not(dialog aside), [data-theme="light"] aside:not(dialog aside) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface); } }

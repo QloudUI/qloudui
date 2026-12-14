@@ -133,7 +133,7 @@ export function AiPage() {
 
             <div className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
               {premium ? <PremiumSheet onBack={() => { setPremium(false); setBack(true); }} />
-                : <PremiumEntry onOpen={() => { setPremium(true); setBack(false); }} autoFocus={back} className="-m-2 w-[calc(100%+16px)]" />}
+                : <PremiumEntry onOpen={() => { setPremium(true); setBack(false); }} autoFocus={back} className="-m-2 w-[calc(100%+16px)]!" />}
             </div>
 
             <section aria-labelledby="ai-moods" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">

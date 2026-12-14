@@ -204,7 +204,7 @@ export function ThemesPage() {
               <SaveTheme onSaid={say} primary />
               <button onClick={() => file.current?.click()} className="btn btn-secondary"><FileUp size={14} aria-hidden /> Import a theme file</button>
             </div>
-            <p className="mt-3 text-[12px] text-ink-3">Want a different start? <Link to="/dashboard" className="text-accent underline-offset-2 hover:underline">Pick a template</Link> first.</p>
+            <p className="mt-3 text-[12px] text-ink-3">Want a different start? <Link to="/dashboard" className="text-accent underline underline-offset-2">Pick a template</Link> first.</p>
           </div>
         </section>}
         <input ref={file} type="file" accept=".json,.crackedui,application/json" multiple hidden onChange={(e) => take(e.target.files)} aria-label="Theme file to import" />

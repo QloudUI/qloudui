@@ -12,7 +12,9 @@ import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { startCloudCursor } from "./cloud-cursor";
 import { restWhileAway } from "./away";
+import { isMac } from "./keys";
 
+document.documentElement.classList.toggle("own-bars", !isMac()); // App.css, the scrollbars
 const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
 const label = isTauri() ? getCurrentWindow().label : "main";
 if (label === "dock" || label === "island" || label === "desk" || label === "launcher" || label === "taskbar") {

@@ -106,7 +106,7 @@ export function TypographyPage() {
         </div>
         <p className="text-[12px] text-ink-3">
           {!clock ? "The clock is switched off, so the font is saved for when it comes back. " : to.kind === "token" ? `The clock uses the shared ${to.name} style, so the font goes there. ` : "The clock has its own font, so the font goes there. "}
-          The clock is the only part with text for now; the launcher and widgets will use this font when they arrive. Change the clock's size in the <Link to="/studio" className="text-accent underline-offset-2 hover:underline">Studio</Link>.
+          The clock is the only part with text for now; the launcher and widgets will use this font when they arrive. Change the clock's size in the <Link to="/studio" className="text-accent underline underline-offset-2">Studio</Link>.
         </p>
       </div>
     </>

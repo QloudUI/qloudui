@@ -16,6 +16,7 @@ import { Assistant } from "./assistant";
 import { NavTip, TipText, tipId } from "./nav-tip";
 import "./prefs";
 import { useDraft, useDraftSaving } from "./theme-state";
+import { isOff } from "./off-parts";
 import { useWallUrl } from "./pictures";
 import { useLibrary } from "./library";
 import { byKeyboard, canAnimate, EASE_OUT, reduced } from "./motion";
@@ -58,6 +59,7 @@ function Sidebar({ built, close }: { built: Set<string>; close?: () => void }) {
   const applied = usePast((p) => p.items.length > 0); // Desktops you loved shows up once a theme reached the desktop
   // Profile isn't in the list: it has its own button at the foot, beside the light and dark switch
   const shown = useMemo(() => MODULES.filter((m) => m.id !== "profile" && (m.id !== "past" || applied) && m.name.toLowerCase().includes(q.trim().toLowerCase())), [q, applied]);
+  const off = useDraft((d) => MODULES.filter((m) => isOff(d.draft, m.id)).map((m) => m.id).join(" ")).split(" "); // joined, so a change that adds or takes no part doesn't redraw the list
   const [folded, setFolded] = useState(foldedAtStart);
   const fold = (s: string) => setFolded((f) => { const n = f.includes(s) ? f.filter((x) => x !== s) : [...f, s]; try { localStorage.setItem(FOLD_KEY, JSON.stringify(n)); } catch { /* blocked: still applies now */ } return n; });
   const saved = useLibrary((l) => l.items.length) - useFlight((f) => f.hold), { pathname } = useLocation();
@@ -84,6 +86,12 @@ function Sidebar({ built, close }: { built: Set<string>; close?: () => void }) {
     seen.observe(n);
     return () => seen.disconnect();
   }, [pathname, open, shown, folded]);
+
+  // a page opened from elsewhere (search, a link) can sit below the fold of the list: bring its link into view
+  useEffect(() => {
+    const n = nav.current, a = n?.querySelector<HTMLElement>('a[aria-current="page"]');
+    if (n && a) n.scrollTop = Math.max(a.offsetTop + a.offsetHeight + 28 - n.clientHeight, Math.min(n.scrollTop, a.offsetTop - 28)); // 28: clear of the faded edges
+  }, [pathname, open]);
 
   // the saved count grows with a small pulse when a theme lands in the library (from the keyboard, it just changes)
   const counted = useRef(saved);
@@ -147,14 +155,18 @@ function Sidebar({ built, close }: { built: Set<string>; close?: () => void }) {
             <div key={s} className="mt-3 first:mt-1">
               {open && (FOLDS.includes(s) && !q
                 ? <button type="button" onClick={() => fold(s)} aria-expanded={!shut} aria-controls={`nav-${s}`} aria-label={shut ? `${s}, ${all.length} pages` : s}
-                    className="group flex w-full items-center gap-1 rounded-md px-2 pb-1 text-left text-[12px] leading-4 font-semibold uppercase tracking-wider text-ink-3 hover:text-ink-2">
+                    className="group flex w-full items-center gap-1 rounded-md px-2 py-1 text-left text-[12px] leading-4 font-semibold uppercase tracking-wider text-ink-3 hover:text-ink-2">
                     {s}<ChevronRight size={12} aria-hidden className={`transition-transform duration-150 ${shut ? "" : "rotate-90"}`} />
                     {shut && <span className="ml-auto font-normal normal-case tracking-normal tabular-nums">{all.length}</span>}
                   </button>
                 : <p aria-hidden className="px-2 pb-1 text-[12px] leading-4 font-semibold uppercase tracking-wider text-ink-3">{s}</p>)}
               <ul id={`nav-${s}`} aria-label={s} hidden={!items.length}>
-                {items.map((m) => (
+                {items.map((m, i) => (
                   <li key={m.id}>
+                    {/* the parts come in groups: a name above each, or a line between them when the sidebar is icons only */}
+                    {m.group && !q && !shut && m.group !== items[i - 1]?.group && (open
+                      ? <p className={`px-2 pb-1 text-[12px] leading-4 text-ink-3 ${i ? "pt-2.5" : "pt-0.5"}`}>{m.group}</p>
+                      : i > 0 && <span aria-hidden className="mx-2 my-1.5 block h-px bg-line" />)}
                     <NavLink
                       to={`/${m.id}`}
                       data-module={m.id}
@@ -167,12 +179,13 @@ function Sidebar({ built, close }: { built: Set<string>; close?: () => void }) {
                     >
                       <m.icon size={16} aria-hidden className="shrink-0" />
                       {open && <span className="truncate">{forOs(m, os).name}</span>}
+                      {open && off.includes(m.id) && <span aria-hidden className="ml-auto text-[12px] leading-4 text-ink-3">off</span>}
                       {open && !built.has(m.id) && <span className="ml-auto text-[12px] leading-4 text-ink-3"><span className="sr-only">, </span>Coming soon</span>}
                       {m.id === "themes" && saved > 0 && (open
                         ? <span data-count className="ml-auto rounded-full bg-surface-2 px-1.5 text-[12px] leading-4 tabular-nums text-ink-2"><span className="sr-only">, </span>{saved}<span className="sr-only"> saved</span></span>
                         : <span data-count aria-hidden className="absolute top-0 right-0 min-w-4 rounded-full border border-line bg-surface-2 px-1 text-center text-[12px] leading-4 tabular-nums text-ink">{saved}</span>)}
                     </NavLink>
-                    <TipText id={m.id} soon={!built.has(m.id)} />
+                    <TipText id={m.id} soon={!built.has(m.id)} off={off.includes(m.id)} />
                   </li>
                 ))}
               </ul>

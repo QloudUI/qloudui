@@ -161,10 +161,10 @@ export function GuidePage() {
           {/* moved from the Dashboard: what the app can do is what a new person reads this page for */}
           <Card title="What works today">
             <ul className="space-y-1.5 text-[13px] text-ink-2">
-              <li>{TEMPLATES.length} templates to start from, <Link to="/customize" className="text-accent underline-offset-2 hover:underline">Quick edit</Link> for the main choices, and the <Link to="/studio" className="text-accent underline-offset-2 hover:underline">Studio</Link> for every detail, with undo.</li>
+              <li>{TEMPLATES.length} templates to start from, <Link to="/customize" className="text-accent underline underline-offset-2">Quick edit</Link> for the main choices, and the <Link to="/studio" className="text-accent underline underline-offset-2">Studio</Link> for every detail, with undo.</li>
               <li>Every change is a real theme file, checked against the theme format.</li>
               <li>Your theme stays here when you switch pages or restart.</li>
-              <li>Dark and light mode in <Link to="/settings" className="text-accent underline-offset-2 hover:underline">Settings</Link>.</li>
+              <li>Dark and light mode in <Link to="/settings" className="text-accent underline underline-offset-2">Settings</Link>.</li>
             </ul>
           </Card>
           </div>

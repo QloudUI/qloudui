@@ -14,6 +14,7 @@ import { dragHint, useDragParts } from "./drag-parts";
  */
 const field = "rounded-md border border-control bg-bg px-2 py-1 text-[12px] text-ink";
 
+const DRAGGED = "crackedui.dragged";
 export function ScreenFit({ children }: { children: ReactNode }) {
   const { shape, scale, pick } = useScreenFit();
   const draft = useDraft((s) => s.draft), edit = useDraft((s) => s.edit);
@@ -29,7 +30,12 @@ export function ScreenFit({ children }: { children: ReactNode }) {
     setDone({ text: `${f.did}.`, on: useDraft.getState().draft });
     requestAnimationFrame(() => status.current?.focus()); // the pressed button goes away with its problem; keep the place here
   };
-  const { grab, overlay } = useDragParts(s, (text) => setDone({ text, on: useDraft.getState().draft }));
+  // the hint goes for good once you've dragged something: it sits under every preview, and the Studio keeps the words
+  const [dragged, setDragged] = useState(() => { try { return localStorage.getItem(DRAGGED) === "1"; } catch { return false; } });
+  const { grab, overlay } = useDragParts(s, (text) => {
+    setDone({ text, on: useDraft.getState().draft });
+    setDragged(true); try { localStorage.setItem(DRAGGED, "1"); } catch { /* blocked: it goes until the next page */ }
+  });
   const words = screenWords(shape, scale, s);
   const summary = problems.length ? `${problems.length === 1 ? "One thing doesn't" : `${problems.length} things don't`} fit on ${words}.` : `Everything fits on ${words}.`;
 
@@ -55,7 +61,7 @@ export function ScreenFit({ children }: { children: ReactNode }) {
               </select>
             </label>
           )}
-          <span className="text-ink-3">{dragHint(draft)}</span>
+          {!dragged && <span className="text-ink-3">{dragHint(draft)}</span>}
         </div>
         <p ref={status} tabIndex={-1} role="status" className="mt-2 text-[12px] text-ink-3 outline-none">{done.on === draft && done.text ? `${done.text} ` : ""}{summary}</p>
         {problems.length > 0 && (

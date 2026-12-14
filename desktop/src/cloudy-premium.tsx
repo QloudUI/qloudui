@@ -14,7 +14,7 @@ export function PremiumEntry({ onOpen, className = "", autoFocus }: { onOpen: ()
     <button ref={me} onClick={onOpen} className={`premium-entry flex w-full items-center gap-2.5 rounded-[14px] px-3 py-2 text-left text-[13px] ${className}`}>
       <PremiumCloud className="size-7 shrink-0" />
       <span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{on ? "Qloudy Premium" : "Switch to Qloudy Premium"}</span>
-        <span className="block truncate text-[12px] text-ink-3">{on ? "On for your account" : "AI that makes wallpapers, icons and themes, coming soon"}</span></span>
+        <span className="block text-[12px] leading-snug text-ink-3">{on ? "On for your account" : "AI that makes wallpapers, icons and themes, coming soon"}</span></span>
     </button>
   );
 }
@@ -44,7 +44,7 @@ export function PremiumSheet({ onBack }: { onBack?: () => void }) {
       <ol className="space-y-3">
         <Step n={1} done={s !== "guest"} title="Create a free account">
           {!server ? "Accounts open when the QloudUI server is switched on."
-            : s === "guest" ? <>Sign in with a code sent to your email, no password. <Link to="/profile" className="font-medium text-accent underline-offset-2 hover:underline">Create an account or sign in</Link></>
+            : s === "guest" ? <>Sign in with a code sent to your email, no password. <Link to="/profile" className="font-medium text-accent underline underline-offset-2">Create an account or sign in</Link></>
             : `Signed in as ${me?.name || me?.email}.`}
         </Step>
         {/* shortcut: no Subscribe button until a payment provider is chosen (PAYMENTS_READY in premium.ts) */}

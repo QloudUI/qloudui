@@ -75,8 +75,8 @@ export function useSeenItem(entry: Entry, src: Source) {
 }
 
 /** A card's picture. A theme shows its parts together on one small desktop. */
-export function Thumb({ entry, src }: { entry: Entry; src: Source }) {
-  const { ref, seen, url, item } = useSeenItem(entry, src);
+export function Thumb({ entry, state }: { entry: Entry; state: ReturnType<typeof useSeenItem> }) {
+  const { ref, seen, url, item } = state;
   const parts = useMemo(() => (item && item !== "failed" ? looksOf(item) : {}), [item]), kinds = Object.keys(parts) as PartKind[];
   const c = item && item !== "failed" && item.kind === "theme" ? item.palette : COLOURS;
   return (

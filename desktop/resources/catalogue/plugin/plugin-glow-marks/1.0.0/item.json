@@ -1,0 +1,3 @@
+{
+ "format": 1, "kind": "plugin", "name": "Glow Marks", "when": { "type": "switch" }, "do": [ { "do": "running-marks", "then": "glow" } ]
+}

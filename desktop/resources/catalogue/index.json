@@ -759,11 +759,372 @@
     "disabled": false
   },
   {
+    "id": "plugin-app-one-key",
+    "kind": "plugin",
+    "name": "App One Key",
+    "line": "Press Ctrl + Alt + 5 to open the app in your slot 1. You pick the app in Tools.",
+    "tags": [
+      "keys",
+      "key",
+      "app",
+      "slot"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-app-one-key/1.0.0/item.json",
+    "bytes": 153,
+    "sha256": "1839ff90023102180b5f9edbaf945a5f4c6700afb9f09c0383984f43746cf47b",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 29,
+    "added": "2026-12-05",
+    "disabled": false
+  },
+  {
+    "id": "plugin-app-three-key",
+    "kind": "plugin",
+    "name": "App Three Key",
+    "line": "Press Ctrl + Alt + 7 to open the app in your slot 3.",
+    "tags": [
+      "keys",
+      "key",
+      "app",
+      "slot"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-app-three-key/1.0.0/item.json",
+    "bytes": 155,
+    "sha256": "d39216dcba6e8ba39ffffa7507d14fd45ab7aadc80853b6b998e2504871ea8bf",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 18,
+    "added": "2026-12-03",
+    "disabled": false
+  },
+  {
+    "id": "plugin-app-two-key",
+    "kind": "plugin",
+    "name": "App Two Key",
+    "line": "Press Ctrl + Alt + 6 to open the app in your slot 2.",
+    "tags": [
+      "keys",
+      "key",
+      "app",
+      "slot"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-app-two-key/1.0.0/item.json",
+    "bytes": 153,
+    "sha256": "454a033725f7e5839fdde0beb42741fb9a1a6987d177ec6480a14b1a6b281ce9",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 24,
+    "added": "2026-12-04",
+    "disabled": false
+  },
+  {
+    "id": "plugin-awake-key",
+    "kind": "plugin",
+    "name": "Awake Key",
+    "line": "Press Ctrl + Alt + 9 to keep the PC awake, and again to let it sleep.",
+    "tags": [
+      "keys",
+      "awake",
+      "key",
+      "toggle"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-awake-key/1.0.0/item.json",
+    "bytes": 160,
+    "sha256": "cd140b07226b0a32d8ba6cdf1308fc703dcb48eca664589f5655892f82da0369",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 22,
+    "added": "2026-12-10",
+    "disabled": false
+  },
+  {
+    "id": "plugin-awake-while-working",
+    "kind": "plugin",
+    "name": "Awake While Working",
+    "line": "Keeps the PC awake from 9 to 6 on weekdays.",
+    "tags": [
+      "power",
+      "awake",
+      "work",
+      "weekdays"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-awake-while-working/1.0.0/item.json",
+    "bytes": 221,
+    "sha256": "fb8aa7c479c9706a53592235b1a3cf1ec3ed1ae3daeefcad7d33983109f2f52c",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 23,
+    "added": "2026-12-11",
+    "disabled": false
+  },
+  {
+    "id": "plugin-battery-calm",
+    "kind": "plugin",
+    "name": "Battery Calm",
+    "line": "On battery under 30 percent: animations stop and the look turns dark to save power.",
+    "tags": [
+      "power",
+      "battery",
+      "calm",
+      "dark"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-battery-calm/1.0.0/item.json",
+    "bytes": 202,
+    "sha256": "55edfda165f75d060d2bdccf45f7e3de2b1d3096a51a3936c65433c4737ccdee",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 38,
+    "added": "2026-12-11",
+    "disabled": false
+  },
+  {
+    "id": "plugin-battery-saver-look",
+    "kind": "plugin",
+    "name": "Battery Saver Look",
+    "line": "Whenever the PC is unplugged, animations stop. They come back when it is plugged in.",
+    "tags": [
+      "power",
+      "battery",
+      "motion",
+      "quiet"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-battery-saver-look/1.0.0/item.json",
+    "bytes": 173,
+    "sha256": "74f4d3506d75713fed9723835079e774c690e7e5aab691b871b7c079fbbc61a1",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 33,
+    "added": "2026-12-10",
+    "disabled": false
+  },
+  {
+    "id": "plugin-clear-bar",
+    "kind": "plugin",
+    "name": "Clear Bar",
+    "line": "The bar is see-through, so the wallpaper shows right through it.",
+    "tags": [
+      "bar",
+      "clear",
+      "glass",
+      "bar"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-clear-bar/1.0.0/item.json",
+    "bytes": 139,
+    "sha256": "002227071e5481c43f5c95498e2db84c48293c3a7b3f7cd4f4284a2ae7c4a2c9",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 42,
+    "added": "2026-12-05",
+    "disabled": false
+  },
+  {
+    "id": "plugin-clock-24-hour",
+    "kind": "plugin",
+    "name": "Clock 24 Hour",
+    "line": "The bar clock reads in 24 hours.",
+    "tags": [
+      "bar",
+      "clock",
+      "24-hour",
+      "bar"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-clock-24-hour/1.0.0/item.json",
+    "bytes": 138,
+    "sha256": "4fd0862075c65eddc8196bb0e8805a2bf751565c0586e38f3c106376a47f8667",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 34,
+    "added": "2026-12-02",
+    "disabled": false
+  },
+  {
+    "id": "plugin-clock-plus-new-york",
+    "kind": "plugin",
+    "name": "Clock plus New York",
+    "line": "A second time on the bar clock: New York.",
+    "tags": [
+      "bar",
+      "clock",
+      "zone",
+      "america"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-clock-plus-new-york/1.0.0/item.json",
+    "bytes": 149,
+    "sha256": "cf40d9b783c33144c2a809900f8674c5a49057877c0cf1030598df6e641769da",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 17,
+    "added": "2026-12-10",
+    "disabled": false
+  },
+  {
+    "id": "plugin-clock-plus-tokyo",
+    "kind": "plugin",
+    "name": "Clock plus Tokyo",
+    "line": "A second time on the bar clock: Tokyo.",
+    "tags": [
+      "bar",
+      "clock",
+      "zone",
+      "asia"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-clock-plus-tokyo/1.0.0/item.json",
+    "bytes": 143,
+    "sha256": "7b0bb9b3ad7f81c26c05b191feea993ad930929150560c1312daa87081d3c08f",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 16,
+    "added": "2026-12-09",
+    "disabled": false
+  },
+  {
+    "id": "plugin-clock-plus-utc",
+    "kind": "plugin",
+    "name": "Clock plus UTC",
+    "line": "A second time on the bar clock: UTC.",
+    "tags": [
+      "bar",
+      "clock",
+      "zone",
+      "utc"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-clock-plus-utc/1.0.0/item.json",
+    "bytes": 139,
+    "sha256": "858dfd01d3c4acced5c0d2b23e8991bb1d57cd63820ec36a38497e4085c21b23",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 18,
+    "added": "2026-12-11",
+    "disabled": false
+  },
+  {
+    "id": "plugin-clock-with-seconds",
+    "kind": "plugin",
+    "name": "Clock With Seconds",
+    "line": "The bar clock counts the seconds.",
+    "tags": [
+      "bar",
+      "clock",
+      "seconds",
+      "bar"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-clock-with-seconds/1.0.0/item.json",
+    "bytes": 147,
+    "sha256": "a5c1ed924315f03c641d21266beb4406a393dd3c0aa94e903a2f6d09881dc2ee",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 32,
+    "added": "2026-12-14",
+    "disabled": false
+  },
+  {
+    "id": "plugin-dark-key",
+    "kind": "plugin",
+    "name": "Dark Key",
+    "line": "Press Ctrl + Alt + 1 to switch between light and dark.",
+    "tags": [
+      "keys",
+      "key",
+      "dark",
+      "light"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-dark-key/1.0.0/item.json",
+    "bytes": 155,
+    "sha256": "139133ca280405e989ceaea75af13a9b208349e194ba0a5e8e18be27ca34fc53",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 37,
+    "added": "2026-12-09",
+    "disabled": false
+  },
+  {
+    "id": "plugin-date-and-time",
+    "kind": "plugin",
+    "name": "Date and Time",
+    "line": "The bar clock shows the day and month with the time.",
+    "tags": [
+      "bar",
+      "clock",
+      "date",
+      "bar"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-date-and-time/1.0.0/item.json",
+    "bytes": 140,
+    "sha256": "ef439e3a15aef73177c226486edcf776bac20caa1c7a3ef92fba973d56a7c772",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 28,
+    "added": "2026-12-12",
+    "disabled": false
+  },
+  {
     "id": "plugin-day-and-night",
     "kind": "plugin",
     "name": "Day and Night",
     "line": "Light from 7 in the morning, dark from 7 at night.",
     "tags": [
+      "time",
       "light",
       "dark",
       "daily"
@@ -782,11 +1143,36 @@
     "disabled": false
   },
   {
+    "id": "plugin-dot-marks",
+    "kind": "plugin",
+    "name": "Dot Marks",
+    "line": "A small dot under each running app.",
+    "tags": [
+      "bar",
+      "marks",
+      "dot",
+      "running"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-dot-marks/1.0.0/item.json",
+    "bytes": 138,
+    "sha256": "f169e9487fc4441e7f3ca5581631510c08f5e2474092735a1aadd65c98cbfdd8",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 30,
+    "added": "2026-12-08",
+    "disabled": false
+  },
+  {
     "id": "plugin-dusk-shift",
     "kind": "plugin",
     "name": "Dusk Shift",
     "line": "Dark, the timetable on and widgets hidden from 8 at night to 6.",
     "tags": [
+      "time",
       "dusk",
       "dark",
       "timetable"
@@ -810,6 +1196,7 @@
     "name": "Early Bird",
     "line": "Light from 5 until noon, then dark for the rest of the day.",
     "tags": [
+      "time",
       "light",
       "morning",
       "daily"
@@ -833,6 +1220,7 @@
     "name": "Evening Dim",
     "line": "Turns dark between 8 in the evening and midnight, then leaves it be.",
     "tags": [
+      "time",
       "dark",
       "evening",
       "dim"
@@ -856,6 +1244,7 @@
     "name": "Focus Mode",
     "line": "Hides your widgets while it is on. Turn it off to bring them back.",
     "tags": [
+      "desk",
       "focus",
       "widgets",
       "hide"
@@ -874,11 +1263,276 @@
     "disabled": false
   },
   {
+    "id": "plugin-frosted-bar",
+    "kind": "plugin",
+    "name": "Frosted Bar",
+    "line": "The bar is frosted glass that blurs what is behind it.",
+    "tags": [
+      "bar",
+      "frosted",
+      "glass",
+      "bar"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-frosted-bar/1.0.0/item.json",
+    "bytes": 143,
+    "sha256": "f639aee9d9baeffc9bce0aa9b21020edc63d3d48153ad7f2a066cd61d5027e6a",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 37,
+    "added": "2026-12-04",
+    "disabled": false
+  },
+  {
+    "id": "plugin-full-screen-hush",
+    "kind": "plugin",
+    "name": "Full-Screen Hush",
+    "line": "While a game or film fills the screen, the widgets hide and the animations stop. They return after.",
+    "tags": [
+      "desk",
+      "fullscreen",
+      "games",
+      "quiet"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-full-screen-hush/1.0.0/item.json",
+    "bytes": 220,
+    "sha256": "aae6cc2056bedfed38d9c13cafd8e7aa116808db23ef7318794502625f8a92a8",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 41,
+    "added": "2026-12-13",
+    "disabled": false
+  },
+  {
+    "id": "plugin-glow-marks",
+    "kind": "plugin",
+    "name": "Glow Marks",
+    "line": "A soft glowing dot under each running app, brighter for the one in front.",
+    "tags": [
+      "bar",
+      "marks",
+      "glow",
+      "running"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-glow-marks/1.0.0/item.json",
+    "bytes": 140,
+    "sha256": "7a809d80162a5cb90e67b74493b07162a2b8cb42d0217f989ecbb9d313b7666d",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 21,
+    "added": "2026-12-06",
+    "disabled": false
+  },
+  {
+    "id": "plugin-icons-only",
+    "kind": "plugin",
+    "name": "Icons Only",
+    "line": "App buttons on the bar show only their icons.",
+    "tags": [
+      "bar",
+      "icons",
+      "minimal",
+      "bar"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-icons-only/1.0.0/item.json",
+    "bytes": 136,
+    "sha256": "27e9836c7c8d726aa39469462d0d3968991ac975b6ac3aeec8c326077e4ffacf",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 20,
+    "added": "2026-12-06",
+    "disabled": false
+  },
+  {
+    "id": "plugin-keep-awake",
+    "kind": "plugin",
+    "name": "Keep Awake",
+    "line": "Keeps the PC and its screen awake while it is on. Turn it off and the PC may sleep again.",
+    "tags": [
+      "power",
+      "awake",
+      "sleep",
+      "screen"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-keep-awake/1.0.0/item.json",
+    "bytes": 135,
+    "sha256": "e1e452dbc354290ca5c37259e882c993d9e30b6edc24ac3218448cdec408a0b2",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 38,
+    "added": "2026-12-12",
+    "disabled": false
+  },
+  {
+    "id": "plugin-large-bar",
+    "kind": "plugin",
+    "name": "Large Bar",
+    "line": "A tall bar, 56 pixels, easy to hit.",
+    "tags": [
+      "bar",
+      "size",
+      "large",
+      "bar"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-large-bar/1.0.0/item.json",
+    "bytes": 135,
+    "sha256": "84a75e4a263f513994421014f42e4f4c9ad67e7f14496e11076312f7454c2bdd",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 26,
+    "added": "2026-12-03",
+    "disabled": false
+  },
+  {
+    "id": "plugin-low-battery-hush",
+    "kind": "plugin",
+    "name": "Low Battery Hush",
+    "line": "Under 15 percent unplugged: dark, still, and the widgets hidden.",
+    "tags": [
+      "power",
+      "battery",
+      "dark",
+      "widgets"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-low-battery-hush/1.0.0/item.json",
+    "bytes": 266,
+    "sha256": "bd578e3adaeaba08f84d7c7e021027e8df615508d6a40fc33f12c83bba3557c8",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 22,
+    "added": "2026-12-09",
+    "disabled": false
+  },
+  {
+    "id": "plugin-low-battery-volume",
+    "kind": "plugin",
+    "name": "Low Battery Volume",
+    "line": "Under 15 percent unplugged, the volume drops to 30 percent.",
+    "tags": [
+      "keys",
+      "volume",
+      "battery",
+      "low"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-low-battery-volume/1.0.0/item.json",
+    "bytes": 151,
+    "sha256": "2a70c70683c9269327b474fc952736a995afcab267692231d80eabd1db13d884",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 15,
+    "added": "2026-12-12",
+    "disabled": false
+  },
+  {
+    "id": "plugin-middle-click-close",
+    "kind": "plugin",
+    "name": "Middle-Click Close",
+    "line": "Middle-click an app button on the bar to close that app, as its own close button would.",
+    "tags": [
+      "bar",
+      "middle-click",
+      "close",
+      "bar"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-middle-click-close/1.0.0/item.json",
+    "bytes": 151,
+    "sha256": "314cf071819d6026575f0053c32008c8cefbbf215061824d511e38facfeabf5e",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 35,
+    "added": "2026-12-14",
+    "disabled": false
+  },
+  {
+    "id": "plugin-morning-app",
+    "kind": "plugin",
+    "name": "Morning App",
+    "line": "At 8 in the morning on weekdays, opens the app in your slot 1.",
+    "tags": [
+      "keys",
+      "app",
+      "morning",
+      "work"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-morning-app/1.0.0/item.json",
+    "bytes": 188,
+    "sha256": "ca9ee54916369930a781c21f40fe6852ad0b1cd3b751bbdecbfc64f5943903cb",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 21,
+    "added": "2026-12-02",
+    "disabled": false
+  },
+  {
+    "id": "plugin-mute-key",
+    "kind": "plugin",
+    "name": "Mute Key",
+    "line": "Press Ctrl + Alt + 3 to mute the sound, and again to unmute.",
+    "tags": [
+      "keys",
+      "key",
+      "mute",
+      "sound"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-mute-key/1.0.0/item.json",
+    "bytes": 153,
+    "sha256": "9a372880caf6ea3b5e56cd69a24e1ad69d44152a33cfdbe7ec43f8812a80e94c",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 31,
+    "added": "2026-12-07",
+    "disabled": false
+  },
+  {
     "id": "plugin-night-owl",
     "kind": "plugin",
     "name": "Night Owl",
     "line": "Dark from 6 in the evening until 6 in the morning, light by day.",
     "tags": [
+      "time",
       "dark",
       "evening",
       "daily"
@@ -897,11 +1551,36 @@
     "disabled": false
   },
   {
+    "id": "plugin-night-volume",
+    "kind": "plugin",
+    "name": "Night Volume",
+    "line": "From 10 at night to 7 in the morning the volume is 20 percent; otherwise 50.",
+    "tags": [
+      "keys",
+      "volume",
+      "night",
+      "quiet"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-night-volume/1.0.0/item.json",
+    "bytes": 178,
+    "sha256": "07475a8b3e667449d95c35726486153a2d007d9f326cba7914e6fca8d3781dd9",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 27,
+    "added": "2026-12-14",
+    "disabled": false
+  },
+  {
     "id": "plugin-quiet-evenings",
     "kind": "plugin",
     "name": "Quiet Evenings",
     "line": "Hides widgets from 9 at night until 7 in the morning.",
     "tags": [
+      "desk",
       "quiet",
       "widgets",
       "night"
@@ -920,11 +1599,252 @@
     "disabled": false
   },
   {
+    "id": "plugin-quiet-hours-mute",
+    "kind": "plugin",
+    "name": "Quiet Hours Mute",
+    "line": "Mutes the sound at 11 at night and unmutes it at 7 in the morning.",
+    "tags": [
+      "keys",
+      "mute",
+      "night",
+      "sleep"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-quiet-hours-mute/1.0.0/item.json",
+    "bytes": 185,
+    "sha256": "ad3f6957bd86f996b990f8cde907fb497b3d3a95869c414161e12949c4183493",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 19,
+    "added": "2026-12-13",
+    "disabled": false
+  },
+  {
+    "id": "plugin-quiet-volume-key",
+    "kind": "plugin",
+    "name": "Quiet Volume Key",
+    "line": "Press Ctrl + Alt + 4 to set the volume to 20 percent.",
+    "tags": [
+      "keys",
+      "key",
+      "volume",
+      "quiet"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-quiet-volume-key/1.0.0/item.json",
+    "bytes": 157,
+    "sha256": "5cad6bc4e2e9bd7016f65df8feb68bde8a8e3634b6effaa62cb27daf9be5c6f3",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 20,
+    "added": "2026-12-06",
+    "disabled": false
+  },
+  {
+    "id": "plugin-scroll-for-volume",
+    "kind": "plugin",
+    "name": "Scroll for Volume",
+    "line": "Scroll over the bar or dock to change the volume. Click the bar's clock to mute.",
+    "tags": [
+      "bar",
+      "scroll",
+      "volume",
+      "bar"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-scroll-for-volume/1.0.0/item.json",
+    "bytes": 145,
+    "sha256": "7e8ef2092a4d63ee1e84aa12db8b2fede26ed4abd0e8ff2d8f56ee3a12603d1d",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 39,
+    "added": "2026-12-08",
+    "disabled": false
+  },
+  {
+    "id": "plugin-small-bar",
+    "kind": "plugin",
+    "name": "Small Bar",
+    "line": "A bar a little smaller than usual, 40 pixels high.",
+    "tags": [
+      "bar",
+      "size",
+      "small",
+      "bar"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-small-bar/1.0.0/item.json",
+    "bytes": 135,
+    "sha256": "dbd90404edaa30950a2086077354f113df7f596517667d5cbc1321702bf24b8a",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 29,
+    "added": "2026-12-04",
+    "disabled": false
+  },
+  {
+    "id": "plugin-solid-bar",
+    "kind": "plugin",
+    "name": "Solid Bar",
+    "line": "A solid bar, no see-through at all.",
+    "tags": [
+      "bar",
+      "solid",
+      "plain",
+      "bar"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-solid-bar/1.0.0/item.json",
+    "bytes": 139,
+    "sha256": "39040a78964c63bcc91f11d801ad37ef9231f02c51032676309dd49f099666c6",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 19,
+    "added": "2026-12-02",
+    "disabled": false
+  },
+  {
+    "id": "plugin-sunset-switch",
+    "kind": "plugin",
+    "name": "Sunset Switch",
+    "line": "Light while the sun is up, dark after sunset, worked out on your PC for the place you pick.",
+    "tags": [
+      "time",
+      "sun",
+      "light",
+      "dark"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-sunset-switch/1.0.0/item.json",
+    "bytes": 170,
+    "sha256": "46a5ec8f1e680eb8d425f6378931d26a65d7bdfde4e560d4aa71c7d6fd346ae7",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 40,
+    "added": "2026-12-12",
+    "disabled": false
+  },
+  {
+    "id": "plugin-taskbar-labels",
+    "kind": "plugin",
+    "name": "Taskbar Labels",
+    "line": "Every app button on the bar shows its name next to its icon.",
+    "tags": [
+      "bar",
+      "labels",
+      "names",
+      "bar"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-taskbar-labels/1.0.0/item.json",
+    "bytes": 139,
+    "sha256": "452f7ae482f1bdf04f7aefefd0b252ae14c14b1efbe9e4b171ff5284bfa17669",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 36,
+    "added": "2026-12-07",
+    "disabled": false
+  },
+  {
+    "id": "plugin-tinted-bar",
+    "kind": "plugin",
+    "name": "Tinted Bar",
+    "line": "A lightly tinted bar with a little blur.",
+    "tags": [
+      "bar",
+      "tinted",
+      "glass",
+      "bar"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-tinted-bar/1.0.0/item.json",
+    "bytes": 141,
+    "sha256": "11e8bc859f20db7040757fc91223f9028bb33f686b6d93780345380e96a60142",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 27,
+    "added": "2026-12-03",
+    "disabled": false
+  },
+  {
+    "id": "plugin-tiny-bar",
+    "kind": "plugin",
+    "name": "Tiny Bar",
+    "line": "The slimmest bar there is: 32 pixels high.",
+    "tags": [
+      "bar",
+      "size",
+      "slim",
+      "bar"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-tiny-bar/1.0.0/item.json",
+    "bytes": 133,
+    "sha256": "9e170ce9caad843fc38c8a9f93449e9b06a61d81ba7c59e917a6b8a022d1265b",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 31,
+    "added": "2026-12-05",
+    "disabled": false
+  },
+  {
+    "id": "plugin-underline-marks",
+    "kind": "plugin",
+    "name": "Underline Marks",
+    "line": "A fine line under each running app.",
+    "tags": [
+      "bar",
+      "marks",
+      "line",
+      "running"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-underline-marks/1.0.0/item.json",
+    "bytes": 150,
+    "sha256": "fb88745425dc26acbd8dce9c3229b54bae5d2e919c6b523ad7528b06f422f9d4",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 24,
+    "added": "2026-12-07",
+    "disabled": false
+  },
+  {
     "id": "plugin-wallpaper-through-the-day",
     "kind": "plugin",
     "name": "Wallpaper Through the Day",
     "line": "Turns on your wallpaper timetable so the picture follows the hour.",
     "tags": [
+      "desk",
       "wallpaper",
       "timetable",
       "daily"
@@ -943,11 +1863,36 @@
     "disabled": false
   },
   {
+    "id": "plugin-week-number",
+    "kind": "plugin",
+    "name": "Week Number",
+    "line": "The bar clock adds the week of the year.",
+    "tags": [
+      "bar",
+      "clock",
+      "week",
+      "bar"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-week-number/1.0.0/item.json",
+    "bytes": 137,
+    "sha256": "cf153850256f86b78cd9c5dd5d4a4881317ca39550958c1c8b7bf98fcfa86512",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 25,
+    "added": "2026-12-13",
+    "disabled": false
+  },
+  {
     "id": "plugin-weekend-light",
     "kind": "plugin",
     "name": "Weekend Light",
     "line": "Light all weekend, dark on weekdays.",
     "tags": [
+      "time",
       "weekend",
       "light",
       "dark"
@@ -966,11 +1911,36 @@
     "disabled": false
   },
   {
+    "id": "plugin-widgets-key",
+    "kind": "plugin",
+    "name": "Widgets Key",
+    "line": "Press Ctrl + Alt + 2 to hide your widgets, and again to bring them back.",
+    "tags": [
+      "keys",
+      "key",
+      "widgets",
+      "toggle"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-widgets-key/1.0.0/item.json",
+    "bytes": 164,
+    "sha256": "5bb1664b4a69bc8e34fee385033dfb5728e652b59cf1b4859d9b55a4fa4d0485",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 30,
+    "added": "2026-12-08",
+    "disabled": false
+  },
+  {
     "id": "plugin-work-hours-focus",
     "kind": "plugin",
     "name": "Work Hours Focus",
     "line": "Hides widgets from 9 to 5 on weekdays, shows them otherwise.",
     "tags": [
+      "desk",
       "focus",
       "work",
       "widgets"

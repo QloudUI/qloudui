@@ -28,3 +28,8 @@ export async function listenNative(on: { fullscreen: (b: boolean) => void; hotke
   const off = await Promise.all([listen<boolean>("qloud-fullscreen", (e) => on.fullscreen(e.payload === true)), listen<string>("qloud-hotkey", (e) => on.hotkey(String(e.payload)))]);
   return () => off.forEach((f) => f());
 }
+/** The names of the apps on this PC, for the three app slots. Empty outside the Windows app. */
+export async function listApps(): Promise<string[]> {
+  if (!isTauri()) return [];
+  try { return await invoke<string[]>("find_apps"); } catch { return []; }
+}

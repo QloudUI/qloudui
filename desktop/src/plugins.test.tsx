@@ -47,7 +47,7 @@ describe("plugin recipe validation", () => {
   it("every recipe in the fixture is valid, and says in plain words what it does", async () => {
     const list = (await fixtureSource.list()).filter((e) => e.kind === "plugin");
     expect(list.length).toBeGreaterThanOrEqual(10);
-    for (const e of list) { const { p } = await plugin(e.name); const w = plainWords(p); expect(w, e.id).toMatch(/^(From \d\d:\d\d to \d\d:\d\d[^,]*|While it is on), /); expect(w).toMatch(/puts (everything|back what you had)/); }
+    for (const e of list) { const { p } = await plugin(e.name); const w = plainWords(p); expect(w, e.id).toMatch(/^[A-Z][^,]+, .+\.( |$)/); expect(w).toMatch(/(puts everything back|puts back what you had|gives the key back)\.$/); }
   });
 });
 
@@ -124,9 +124,11 @@ describe("the Plugins shelf", () => {
   it("shows what each does in plain words first, then Turn on and Turn off", async () => {
     render(<Catalogue />);
     fireEvent.click(await screen.findByRole("tab", { name: /^Plugins/ }));
+    fireEvent.change(screen.getByLabelText("Search the Catalogue"), { target: { value: "Day and Night" } });
     expect(await screen.findByText(/^From 07:00 to 19:00, QloudUI is light/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Try on/ })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Turn on Focus Mode" }));
+    fireEvent.change(screen.getByLabelText("Search the Catalogue"), { target: { value: "Focus Mode" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Turn on Focus Mode" }));
     await screen.findByRole("button", { name: "Turn off Focus Mode" });
     expect(useCatalogue.getState().on.plugin).toEqual(["plugin-focus-mode"]);
     fireEvent.click(screen.getByRole("button", { name: "Turn off Focus Mode" }));

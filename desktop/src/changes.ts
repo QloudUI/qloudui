@@ -1,0 +1,31 @@
+import { usedReadings } from "./dock-look";
+import { actWords, keyName, whenWords } from "./plugins";
+import { THEME_PARTS, type Item, type PartItem } from "./schema/catalogue";
+
+/*
+ * "What it changes", shown before anything is installed: which parts of QloudUI change, what the item reads from this PC, and what it
+ * can do. Built only from the item's own fields (the same checked data the app will use), so it cannot say more or less than the item
+ * does. A look item can only draw; a recipe can only do what its actions list says, and those are the app's own fixed actions.
+ */
+export type Changes = { changes: string[]; reads: string[]; can: string[] };
+const READS: Record<string, string> = { time: "the time", date: "the date", battery: "your battery level", cpu: "how busy the processor is", memory: "how full the memory is", disk: "how full the system drive is", network: "network speed", volume: "the volume", media: "what is playing", weather: "the weather", calendar: "your calendar", countdown: "a countdown" };
+const PART: Record<string, string> = { dock: "dock", taskbar: "taskbar", island: "island", start: "Start panel", launcher: "launcher", widget: "desktop widgets" };
+const DRAW = "Draws shapes and numbers inside that part. It cannot run code, open anything, or send anything anywhere.";
+
+const readsOf = (item: PartItem) => [...usedReadings(item)].map((r) => READS[r] ?? r);
+export function changesOf(item: Item): Changes {
+  if (item.kind === "theme") {
+    const parts = THEME_PARTS.filter((p) => item.parts[p]);
+    const reads = new Set(parts.flatMap((p) => readsOf({ format: 1, kind: p, name: item.name, look: item.parts[p]! })));
+    return { changes: [`The look of your ${parts.map((p) => PART[p]).join(", ")}, all at once`, "The colours those looks are drawn in"], reads: [...reads], can: [DRAW, "Remove puts every part back as it was. Your theme file is not changed."] };
+  }
+  if (item.kind === "plugin") {
+    const need = item.when.type === "fullscreen" || item.when.type === "hotkey" || item.do.some((a) => ["keep-awake", "volume", "mute", "open-app", "middle-click-close"].includes(a.do));
+    const reads = [item.when.type === "sun" ? "the date, and the place you pick" : item.when.type === "battery" ? "your battery level and whether it is plugged in" : item.when.type === "time" ? "the time" : item.when.type === "fullscreen" ? "whether a full-screen app is running" : item.when.type === "hotkey" ? `takes the key ${keyName(item.when.keys)} while it is on` : ""].filter(Boolean);
+    return {
+      changes: item.do.map((a) => actWords(a, a.then)), reads,
+      can: [`${whenWords(item.when)}, it does only what is listed above, from the app's own fixed list.`, ...(need ? ["Needs the Windows app for part of this; on a Mac it shows but does nothing."] : []), ...(item.do.some((a) => a.do === "open-app") ? ["It only opens an app you put in a slot yourself, never one it names."] : []), "Nothing in it can run code or reach the internet."],
+    };
+  }
+  return { changes: [item.kind === "widget" ? "Adds a widget to your desktop" : `The look of your ${PART[item.kind]}`, "Everything else is left as it is"], reads: readsOf(item), can: [DRAW] };
+}

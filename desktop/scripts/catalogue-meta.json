@@ -773,6 +773,7 @@
   "kind": "plugin",
   "line": "Light from 7 in the morning, dark from 7 at night.",
   "tags": [
+   "time",
    "light",
    "dark",
    "daily"
@@ -784,6 +785,7 @@
   "kind": "plugin",
   "line": "Dark from 6 in the evening until 6 in the morning, light by day.",
   "tags": [
+   "time",
    "dark",
    "evening",
    "daily"
@@ -795,6 +797,7 @@
   "kind": "plugin",
   "line": "Light from 5 until noon, then dark for the rest of the day.",
   "tags": [
+   "time",
    "light",
    "morning",
    "daily"
@@ -806,6 +809,7 @@
   "kind": "plugin",
   "line": "Turns dark between 8 in the evening and midnight, then leaves it be.",
   "tags": [
+   "time",
    "dark",
    "evening",
    "dim"
@@ -817,6 +821,7 @@
   "kind": "plugin",
   "line": "Hides your widgets while it is on. Turn it off to bring them back.",
   "tags": [
+   "desk",
    "focus",
    "widgets",
    "hide"
@@ -828,6 +833,7 @@
   "kind": "plugin",
   "line": "Hides widgets from 9 to 5 on weekdays, shows them otherwise.",
   "tags": [
+   "desk",
    "focus",
    "work",
    "widgets"
@@ -839,6 +845,7 @@
   "kind": "plugin",
   "line": "Turns on your wallpaper timetable so the picture follows the hour.",
   "tags": [
+   "desk",
    "wallpaper",
    "timetable",
    "daily"
@@ -850,6 +857,7 @@
   "kind": "plugin",
   "line": "Hides widgets from 9 at night until 7 in the morning.",
   "tags": [
+   "desk",
    "quiet",
    "widgets",
    "night"
@@ -861,6 +869,7 @@
   "kind": "plugin",
   "line": "Light all weekend, dark on weekdays.",
   "tags": [
+   "time",
    "weekend",
    "light",
    "dark"
@@ -872,6 +881,7 @@
   "kind": "plugin",
   "line": "Dark, the timetable on and widgets hidden from 8 at night to 6.",
   "tags": [
+   "time",
    "dusk",
    "dark",
    "timetable"
@@ -911,5 +921,485 @@
   ],
   "popular": 10,
   "added": "2026-12-14"
+ },
+ "plugin-sunset-switch": {
+  "kind": "plugin",
+  "line": "Light while the sun is up, dark after sunset, worked out on your PC for the place you pick.",
+  "tags": [
+   "time",
+   "sun",
+   "light",
+   "dark"
+  ],
+  "popular": 40,
+  "added": "2026-12-12"
+ },
+ "plugin-battery-calm": {
+  "kind": "plugin",
+  "line": "On battery under 30 percent: animations stop and the look turns dark to save power.",
+  "tags": [
+   "power",
+   "battery",
+   "calm",
+   "dark"
+  ],
+  "popular": 38,
+  "added": "2026-12-11"
+ },
+ "plugin-battery-saver-look": {
+  "kind": "plugin",
+  "line": "Whenever the PC is unplugged, animations stop. They come back when it is plugged in.",
+  "tags": [
+   "power",
+   "battery",
+   "motion",
+   "quiet"
+  ],
+  "popular": 33,
+  "added": "2026-12-10"
+ },
+ "plugin-low-battery-hush": {
+  "kind": "plugin",
+  "line": "Under 15 percent unplugged: dark, still, and the widgets hidden.",
+  "tags": [
+   "power",
+   "battery",
+   "dark",
+   "widgets"
+  ],
+  "popular": 22,
+  "added": "2026-12-09"
+ },
+ "plugin-scroll-for-volume": {
+  "kind": "plugin",
+  "line": "Scroll over the bar or dock to change the volume. Click the bar's clock to mute.",
+  "tags": [
+   "bar",
+   "scroll",
+   "volume",
+   "bar"
+  ],
+  "popular": 39,
+  "added": "2026-12-08"
+ },
+ "plugin-taskbar-labels": {
+  "kind": "plugin",
+  "line": "Every app button on the bar shows its name next to its icon.",
+  "tags": [
+   "bar",
+   "labels",
+   "names",
+   "bar"
+  ],
+  "popular": 36,
+  "added": "2026-12-07"
+ },
+ "plugin-icons-only": {
+  "kind": "plugin",
+  "line": "App buttons on the bar show only their icons.",
+  "tags": [
+   "bar",
+   "icons",
+   "minimal",
+   "bar"
+  ],
+  "popular": 20,
+  "added": "2026-12-06"
+ },
+ "plugin-tiny-bar": {
+  "kind": "plugin",
+  "line": "The slimmest bar there is: 32 pixels high.",
+  "tags": [
+   "bar",
+   "size",
+   "slim",
+   "bar"
+  ],
+  "popular": 31,
+  "added": "2026-12-05"
+ },
+ "plugin-small-bar": {
+  "kind": "plugin",
+  "line": "A bar a little smaller than usual, 40 pixels high.",
+  "tags": [
+   "bar",
+   "size",
+   "small",
+   "bar"
+  ],
+  "popular": 29,
+  "added": "2026-12-04"
+ },
+ "plugin-large-bar": {
+  "kind": "plugin",
+  "line": "A tall bar, 56 pixels, easy to hit.",
+  "tags": [
+   "bar",
+   "size",
+   "large",
+   "bar"
+  ],
+  "popular": 26,
+  "added": "2026-12-03"
+ },
+ "plugin-clock-24-hour": {
+  "kind": "plugin",
+  "line": "The bar clock reads in 24 hours.",
+  "tags": [
+   "bar",
+   "clock",
+   "24-hour",
+   "bar"
+  ],
+  "popular": 34,
+  "added": "2026-12-02"
+ },
+ "plugin-clock-with-seconds": {
+  "kind": "plugin",
+  "line": "The bar clock counts the seconds.",
+  "tags": [
+   "bar",
+   "clock",
+   "seconds",
+   "bar"
+  ],
+  "popular": 32,
+  "added": "2026-12-14"
+ },
+ "plugin-week-number": {
+  "kind": "plugin",
+  "line": "The bar clock adds the week of the year.",
+  "tags": [
+   "bar",
+   "clock",
+   "week",
+   "bar"
+  ],
+  "popular": 25,
+  "added": "2026-12-13"
+ },
+ "plugin-date-and-time": {
+  "kind": "plugin",
+  "line": "The bar clock shows the day and month with the time.",
+  "tags": [
+   "bar",
+   "clock",
+   "date",
+   "bar"
+  ],
+  "popular": 28,
+  "added": "2026-12-12"
+ },
+ "plugin-clock-plus-utc": {
+  "kind": "plugin",
+  "line": "A second time on the bar clock: UTC.",
+  "tags": [
+   "bar",
+   "clock",
+   "zone",
+   "utc"
+  ],
+  "popular": 18,
+  "added": "2026-12-11"
+ },
+ "plugin-clock-plus-new-york": {
+  "kind": "plugin",
+  "line": "A second time on the bar clock: New York.",
+  "tags": [
+   "bar",
+   "clock",
+   "zone",
+   "america"
+  ],
+  "popular": 17,
+  "added": "2026-12-10"
+ },
+ "plugin-clock-plus-tokyo": {
+  "kind": "plugin",
+  "line": "A second time on the bar clock: Tokyo.",
+  "tags": [
+   "bar",
+   "clock",
+   "zone",
+   "asia"
+  ],
+  "popular": 16,
+  "added": "2026-12-09"
+ },
+ "plugin-dot-marks": {
+  "kind": "plugin",
+  "line": "A small dot under each running app.",
+  "tags": [
+   "bar",
+   "marks",
+   "dot",
+   "running"
+  ],
+  "popular": 30,
+  "added": "2026-12-08"
+ },
+ "plugin-underline-marks": {
+  "kind": "plugin",
+  "line": "A fine line under each running app.",
+  "tags": [
+   "bar",
+   "marks",
+   "line",
+   "running"
+  ],
+  "popular": 24,
+  "added": "2026-12-07"
+ },
+ "plugin-glow-marks": {
+  "kind": "plugin",
+  "line": "A soft glowing dot under each running app, brighter for the one in front.",
+  "tags": [
+   "bar",
+   "marks",
+   "glow",
+   "running"
+  ],
+  "popular": 21,
+  "added": "2026-12-06"
+ },
+ "plugin-clear-bar": {
+  "kind": "plugin",
+  "line": "The bar is see-through, so the wallpaper shows right through it.",
+  "tags": [
+   "bar",
+   "clear",
+   "glass",
+   "bar"
+  ],
+  "popular": 42,
+  "added": "2026-12-05"
+ },
+ "plugin-frosted-bar": {
+  "kind": "plugin",
+  "line": "The bar is frosted glass that blurs what is behind it.",
+  "tags": [
+   "bar",
+   "frosted",
+   "glass",
+   "bar"
+  ],
+  "popular": 37,
+  "added": "2026-12-04"
+ },
+ "plugin-tinted-bar": {
+  "kind": "plugin",
+  "line": "A lightly tinted bar with a little blur.",
+  "tags": [
+   "bar",
+   "tinted",
+   "glass",
+   "bar"
+  ],
+  "popular": 27,
+  "added": "2026-12-03"
+ },
+ "plugin-solid-bar": {
+  "kind": "plugin",
+  "line": "A solid bar, no see-through at all.",
+  "tags": [
+   "bar",
+   "solid",
+   "plain",
+   "bar"
+  ],
+  "popular": 19,
+  "added": "2026-12-02"
+ },
+ "plugin-middle-click-close": {
+  "kind": "plugin",
+  "line": "Middle-click an app button on the bar to close that app, as its own close button would.",
+  "tags": [
+   "bar",
+   "middle-click",
+   "close",
+   "bar"
+  ],
+  "popular": 35,
+  "added": "2026-12-14"
+ },
+ "plugin-full-screen-hush": {
+  "kind": "plugin",
+  "line": "While a game or film fills the screen, the widgets hide and the animations stop. They return after.",
+  "tags": [
+   "desk",
+   "fullscreen",
+   "games",
+   "quiet"
+  ],
+  "popular": 41,
+  "added": "2026-12-13"
+ },
+ "plugin-keep-awake": {
+  "kind": "plugin",
+  "line": "Keeps the PC and its screen awake while it is on. Turn it off and the PC may sleep again.",
+  "tags": [
+   "power",
+   "awake",
+   "sleep",
+   "screen"
+  ],
+  "popular": 38,
+  "added": "2026-12-12"
+ },
+ "plugin-awake-while-working": {
+  "kind": "plugin",
+  "line": "Keeps the PC awake from 9 to 6 on weekdays.",
+  "tags": [
+   "power",
+   "awake",
+   "work",
+   "weekdays"
+  ],
+  "popular": 23,
+  "added": "2026-12-11"
+ },
+ "plugin-awake-key": {
+  "kind": "plugin",
+  "line": "Press Ctrl + Alt + 9 to keep the PC awake, and again to let it sleep.",
+  "tags": [
+   "keys",
+   "awake",
+   "key",
+   "toggle"
+  ],
+  "popular": 22,
+  "added": "2026-12-10"
+ },
+ "plugin-dark-key": {
+  "kind": "plugin",
+  "line": "Press Ctrl + Alt + 1 to switch between light and dark.",
+  "tags": [
+   "keys",
+   "key",
+   "dark",
+   "light"
+  ],
+  "popular": 37,
+  "added": "2026-12-09"
+ },
+ "plugin-widgets-key": {
+  "kind": "plugin",
+  "line": "Press Ctrl + Alt + 2 to hide your widgets, and again to bring them back.",
+  "tags": [
+   "keys",
+   "key",
+   "widgets",
+   "toggle"
+  ],
+  "popular": 30,
+  "added": "2026-12-08"
+ },
+ "plugin-mute-key": {
+  "kind": "plugin",
+  "line": "Press Ctrl + Alt + 3 to mute the sound, and again to unmute.",
+  "tags": [
+   "keys",
+   "key",
+   "mute",
+   "sound"
+  ],
+  "popular": 31,
+  "added": "2026-12-07"
+ },
+ "plugin-quiet-volume-key": {
+  "kind": "plugin",
+  "line": "Press Ctrl + Alt + 4 to set the volume to 20 percent.",
+  "tags": [
+   "keys",
+   "key",
+   "volume",
+   "quiet"
+  ],
+  "popular": 20,
+  "added": "2026-12-06"
+ },
+ "plugin-app-one-key": {
+  "kind": "plugin",
+  "line": "Press Ctrl + Alt + 5 to open the app in your slot 1. You pick the app in Tools.",
+  "tags": [
+   "keys",
+   "key",
+   "app",
+   "slot"
+  ],
+  "popular": 29,
+  "added": "2026-12-05"
+ },
+ "plugin-app-two-key": {
+  "kind": "plugin",
+  "line": "Press Ctrl + Alt + 6 to open the app in your slot 2.",
+  "tags": [
+   "keys",
+   "key",
+   "app",
+   "slot"
+  ],
+  "popular": 24,
+  "added": "2026-12-04"
+ },
+ "plugin-app-three-key": {
+  "kind": "plugin",
+  "line": "Press Ctrl + Alt + 7 to open the app in your slot 3.",
+  "tags": [
+   "keys",
+   "key",
+   "app",
+   "slot"
+  ],
+  "popular": 18,
+  "added": "2026-12-03"
+ },
+ "plugin-morning-app": {
+  "kind": "plugin",
+  "line": "At 8 in the morning on weekdays, opens the app in your slot 1.",
+  "tags": [
+   "keys",
+   "app",
+   "morning",
+   "work"
+  ],
+  "popular": 21,
+  "added": "2026-12-02"
+ },
+ "plugin-night-volume": {
+  "kind": "plugin",
+  "line": "From 10 at night to 7 in the morning the volume is 20 percent; otherwise 50.",
+  "tags": [
+   "keys",
+   "volume",
+   "night",
+   "quiet"
+  ],
+  "popular": 27,
+  "added": "2026-12-14"
+ },
+ "plugin-quiet-hours-mute": {
+  "kind": "plugin",
+  "line": "Mutes the sound at 11 at night and unmutes it at 7 in the morning.",
+  "tags": [
+   "keys",
+   "mute",
+   "night",
+   "sleep"
+  ],
+  "popular": 19,
+  "added": "2026-12-13"
+ },
+ "plugin-low-battery-volume": {
+  "kind": "plugin",
+  "line": "Under 15 percent unplugged, the volume drops to 30 percent.",
+  "tags": [
+   "keys",
+   "volume",
+   "battery",
+   "low"
+  ],
+  "popular": 15,
+  "added": "2026-12-12"
  }
 }

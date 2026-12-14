@@ -8,6 +8,8 @@ import { useCatalogue } from "./catalogue-store";
 import { useOs } from "./computer";
 import { Thumb, useSeenItem } from "./shelf-thumb";
 import { plainWords } from "./plugins";
+import { changesOf } from "./changes";
+import { ToolsPanel } from "./tools-panel";
 import type { Entry, Item, PluginItem } from "./schema/catalogue";
 import type { Theme } from "./schema/theme";
 
@@ -32,15 +34,18 @@ export const SHELVES: ShelfKind[] = [
   { kind: "plugin", tab: "Plugins", noun: "plugin", about: "Recipes: when something happens, QloudUI does something. Each one says what it does before you turn it on." },
 ];
 const PAGE = 12;
+/** A plugin's first tag says what kind of recipe it is, so the shelf can be narrowed to one. */
+const GROUPS = [{ v: "", label: "All" }, { v: "bar", label: "Bar" }, { v: "time", label: "Time of day" }, { v: "power", label: "Power" }, { v: "keys", label: "Keys, sound, apps" }, { v: "desk", label: "Desktop" }];
 
 function Card({ e, src, busy, on, mine, trying, onTry, onPut, onRemove }: { e: Entry; src: Source; busy: string; on: boolean; mine: boolean; trying: boolean; onTry: () => void; onPut: () => void; onRemove: () => void }) {
-  const plugin = e.kind === "plugin", verb = plugin ? "Turn on" : "Install", off = plugin ? "Turn off" : "Remove";
+  const plugin = e.kind === "plugin", verb = plugin ? "Turn on" : "Install", off = plugin ? "Turn off" : "Remove", state = useSeenItem(e, src);
   return (
     <li className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--edge)]" data-trying-card={trying || undefined}>
-      {plugin ? <PluginFace e={e} src={src} /> : <Thumb entry={e} src={src} />}
+      {plugin ? <PluginFace e={e} state={state} /> : <Thumb entry={e} state={state} />}
       <div className="flex flex-1 flex-col p-3">
         <h3 className="truncate text-[14px] font-semibold text-ink">{e.name}{on && <Check size={13} aria-label={plugin ? "On" : "On your desktop"} className="ml-1.5 inline text-accent" />}</h3>
         <p className="mt-0.5 line-clamp-2 text-[13px] text-ink-2">{e.line}</p>
+        {state.item && state.item !== "failed" && <ChangesNote item={state.item} />}
         <div className="mt-auto flex flex-wrap gap-2 pt-3">
           {!plugin && <button type="button" className="btn btn-secondary btn-sm" disabled={!!busy} onClick={onTry} aria-label={`Try on ${e.name}`}>{busy === e.id ? "Working…" : "Try on"}</button>}
           {mine ? <button type="button" className="btn btn-secondary btn-sm" onClick={onRemove} aria-label={`${off} ${e.name}`}>{off}</button>
@@ -51,9 +56,24 @@ function Card({ e, src, busy, on, mine, trying, onTry, onPut, onRemove }: { e: E
   );
 }
 
+/** Before installing: which parts change, what it reads, what it can do. */
+function ChangesNote({ item }: { item: Item }) {
+  const c = changesOf(item);
+  return (
+    <details className="mt-2 text-[12px] text-ink-2">
+      <summary className="cursor-pointer select-none text-ink-2 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent">What it changes</summary>
+      <dl className="mt-1.5 space-y-1.5">
+        <div><dt className="font-semibold text-ink">Changes</dt><dd><ul className="list-disc pl-4">{c.changes.map((x) => <li key={x}>{x}</li>)}</ul></dd></div>
+        <div><dt className="font-semibold text-ink">Reads</dt><dd>{c.reads.length ? c.reads.join(", ") : "Nothing from your PC"}</dd></div>
+        <div><dt className="font-semibold text-ink">Can do</dt><dd>{c.can.join(" ")}</dd></div>
+      </dl>
+    </details>
+  );
+}
+
 /** A plugin's card face: what it does, in plain words, once the card is in view. */
-function PluginFace({ e, src }: { e: Entry; src: Source }) {
-  const { ref, item } = useSeenItem(e, src), p = item && item !== "failed" && item.kind === "plugin" ? (item as PluginItem) : null;
+function PluginFace({ e, state }: { e: Entry; state: ReturnType<typeof useSeenItem> }) {
+  const { ref, item } = state, p = item && item !== "failed" && item.kind === "plugin" ? (item as PluginItem) : null;
   return (
     <div ref={ref} data-plugin-face={e.id} className="flex min-h-[7.5rem] items-start gap-3 border-b border-line bg-surface-2 p-4">
       <CirclePlay size={20} aria-hidden className="mt-0.5 shrink-0 text-accent" />
@@ -64,11 +84,11 @@ function PluginFace({ e, src }: { e: Entry; src: Source }) {
 
 export function Shelf({ s, entries, q, by, src, reload }: { s: ShelfKind; entries: Entry[] | string | null; q: string; by: "popular" | "new"; src: Source; reload: () => void }) {
   const mac = useOs() === "mac" && s.kind === "dock"; // a Mac keeps Apple's own Dock: the preview draws none of these there
-  const [trying, setTrying] = useState<{ entry: Entry; item: Item; worn: Theme } | null>(null), [busy, setBusy] = useState(""), [said, setSaid] = useState({ text: "", n: 0 }), [shownN, setShownN] = useState(PAGE);
+  const [trying, setTrying] = useState<{ entry: Entry; item: Item; worn: Theme } | null>(null), [busy, setBusy] = useState(""), [said, setSaid] = useState({ text: "", n: 0 }), [shownN, setShownN] = useState(PAGE), [group, setGroup] = useState("");
   const draft = useDraft((x) => x.draft), mine = useCatalogue((x) => x.items), tops = useCatalogue((x) => x.on);
-  useEffect(() => setShownN(PAGE), [q, by]);
+  useEffect(() => setShownN(PAGE), [q, by, group]);
   const say = (text: string) => setSaid((x) => ({ text, n: x.n + 1 }));
-  const all = useMemo(() => (Array.isArray(entries) ? plainSort(entries, s.kind, q, by) : []), [entries, s.kind, q, by]);
+  const all = useMemo(() => (Array.isArray(entries) ? plainSort(entries, s.kind, q, by).filter((e) => !group || e.tags[0] === group) : []), [entries, s.kind, q, by, group]);
   const isOn = (e: Entry) => (e.kind === "widget" || e.kind === "plugin" ? !!mine[e.id] : Object.values(tops).some((st) => st?.[st.length - 1] === e.id));
   const tryOn = async (e: Entry) => {
     setBusy(e.id); const v = await fetchItem(src, e);
@@ -85,6 +105,7 @@ export function Shelf({ s, entries, q, by, src, reload }: { s: ShelfKind; entrie
         <h2 id={`${s.kind}-h`} className="text-[15px] font-semibold text-ink">{s.tab}</h2>
         <p className="mt-0.5 text-[13px] text-ink-2">{s.about}</p>
       </div>
+      {s.kind === "plugin" && <Segmented name="Kind of plugin" value={group} options={GROUPS} onChange={setGroup} />}
       {mac && <p className="text-[13px] text-ink-2">These docks replace the dock QloudUI draws on Windows. A Mac keeps Apple's own Dock, so to see one here, pick Windows on the Dashboard.</p>}
       <p role="status" className={`text-[13px] text-ink [overflow-wrap:anywhere] ${said.text ? "" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
       {trying && (
@@ -140,6 +161,7 @@ export function Catalogue({ src = source }: { src?: Source }) {
           <Segmented name="Order by" value={by} options={[{ v: "popular", label: "Popular" }, { v: "new", label: "New" }]} onChange={setBy} />
         </div>
       </div>
+      <ToolsPanel />
       <div role="tablist" aria-label="Catalogue shelves" onKeyDown={key} className="flex gap-1 overflow-x-auto border-b border-line pb-px" style={{ scrollbarWidth: "thin" }}>
         {SHELVES.map((x, i) => (
           <button key={x.kind} ref={(el) => { tabs.current[i] = el; }} type="button" role="tab" id={`tab-${x.kind}`} aria-selected={at === i} aria-controls="shelf-panel" tabIndex={at === i ? 0 : -1} onClick={() => setAt(i)}

@@ -1,6 +1,7 @@
-//! The theme's taskbar on the real screen (src/taskbar-window.tsx draws it). Its window spans the main screen's top or bottom edge
-//! and is registered as an app bar, the same Windows feature its own taskbar and bars like it use, so maximised windows stop at
-//! its edge instead of sliding under it. Windows takes the space back when the bar is hidden or the app closes.
+//! The theme's taskbar on the real screen (src/taskbar-window.tsx draws it). Its window spans the main screen's top or bottom edge,
+//! or, when a taskbar look stands the bar up, the full height of its left edge. It is registered as an app bar, the same Windows
+//! feature its own taskbar and bars like it use, so maximised windows stop at its edge instead of sliding under it. Windows takes
+//! the space back when the bar is hidden or the app closes.
 //! The bar's page can open a few parts of Windows, by pressing the keys a person would, and see and bring forward the open apps
 //! (src/open_apps.rs).
 
@@ -11,34 +12,41 @@ pub const LABEL: &str = "taskbar";
 static REGISTERED: AtomicBool = AtomicBool::new(false);
 /// Where that setting is kept while the bar is up.
 static KEPT: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
-/// Where the bar belongs while it's up: its corner in physical px, and what it was measured for.
+/// The edge of the main screen the bar sits on: the theme's top or bottom, or the left when a taskbar look asks for it.
 #[derive(Clone, Copy, PartialEq, Debug)]
-struct Spot { at: (i32, i32), screen: Screen, top: bool, height: f64 }
+pub enum Side { Bottom, Top, Left }
+/// Where the bar belongs while it's up: its corner in physical px, and what it was measured for. `height` is its thickness: its
+/// height on the top or bottom edge, its width on the left one.
+#[derive(Clone, Copy, PartialEq, Debug)]
+struct Spot { at: (i32, i32), screen: Screen, side: Side, height: f64 }
 /// The main screen: `[left, top, right, bottom]` in physical px, and its scale.
 type Screen = ([i32; 4], f64);
 static SPOT: std::sync::Mutex<Option<Spot>> = std::sync::Mutex::new(None);
 /// Windows' own taskbar setting (auto-hide or not) from before the theme's bar went up, so it can be put back exactly.
 static WIN_BAR: std::sync::Mutex<Option<u32>> = std::sync::Mutex::new(None);
 
-/// The bar's strip of the main screen in physical px: `[left, top, right, bottom]`, `height` logical px tall at the top or bottom.
-pub fn strip(screen: [i32; 4], top: bool, height: f64, scale: f64) -> [i32; 4] {
+/// The bar's strip of the main screen in physical px: `[left, top, right, bottom]`, `height` logical px thick: tall at the top or
+/// bottom, wide (and the screen's full height) on the left.
+pub fn strip(screen: [i32; 4], side: Side, height: f64, scale: f64) -> [i32; 4] {
     let h = (height * scale).round() as i32;
     let [l, t, r, b] = screen;
-    if top { [l, t, r, t + h] } else { [l, b - h, r, b] }
+    match side { Side::Top => [l, t, r, t + h], Side::Bottom => [l, b - h, r, b], Side::Left => [l, t, l + h, b] }
 }
 
-/// Where the bar is, for the previews above or below its icons: at the top or not, its strip and the screen (both `[left, top,
-/// right, bottom]` in physical px) and the screen's scale. None while no bar is up.
-pub fn edge() -> Option<(bool, [i32; 4], [i32; 4], f64)> {
+/// Where the bar is, for the previews beside its icons: its edge, its strip and the screen (both `[left, top, right, bottom]` in
+/// physical px) and the screen's scale. None while no bar is up.
+pub fn edge() -> Option<(Side, [i32; 4], [i32; 4], f64)> {
     let s = SPOT.lock().ok().and_then(|s| *s)?;
-    Some((s.top, strip(s.screen.0, s.top, s.height, s.screen.1), s.screen.0, s.screen.1))
+    Some((s.side, strip(s.screen.0, s.side, s.height, s.screen.1), s.screen.0, s.screen.1))
 }
 
 #[tauri::command]
-pub async fn show_bar(app: AppHandle, top: bool, height: f64) -> Result<(), String> {
+pub async fn show_bar(app: AppHandle, top: bool, height: f64, left: Option<bool>) -> Result<(), String> {
     if !height.is_finite() || !(24.0..=96.0).contains(&height) {
         return Err("the taskbar's height doesn't fit".into());
     }
+    // `left` is sent only when a taskbar look stands the bar up; left out, it's the top or bottom as always
+    let side = if left == Some(true) { Side::Left } else if top { Side::Top } else { Side::Bottom };
     let w = match app.get_webview_window(LABEL) {
         Some(w) => { w.eval("location.reload()").map_err(|e| e.to_string())?; w }
         None => WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App("index.html".into()))
@@ -55,7 +63,7 @@ pub async fn show_bar(app: AppHandle, top: bool, height: f64) -> Result<(), Stri
             .build()
             .map_err(|e| e.to_string())?,
     };
-    let up = lay(&app, &w, top, height).and_then(|_| w.show().map_err(|e| e.to_string()));
+    let up = lay(&app, &w, side, height).and_then(|_| w.show().map_err(|e| e.to_string()));
     if up.is_ok() {
         crate::desk::part_up(LABEL, true);
         windows_bar(true); // the theme's bar takes over: Windows' own one hides itself until pointed at
@@ -74,11 +82,11 @@ fn screen(app: &AppHandle) -> Result<Screen, String> {
 }
 
 /// Reserves the bar's strip of the main screen and puts the bar in it.
-fn lay(app: &AppHandle, w: &tauri::WebviewWindow, top: bool, height: f64) -> Result<(), String> {
+fn lay(app: &AppHandle, w: &tauri::WebviewWindow, side: Side, height: f64) -> Result<(), String> {
     let on = screen(app)?;
     if let Ok(mut s) = SPOT.lock() { *s = None } // a move while Windows makes room must not start this again
-    let got = reserve(w, top, strip(on.0, top, height, on.1))?;
-    if let Ok(mut s) = SPOT.lock() { *s = Some(Spot { at: (got[0], got[1]), screen: on, top, height }) }
+    let got = reserve(w, side, strip(on.0, side, height, on.1))?;
+    if let Ok(mut s) = SPOT.lock() { *s = Some(Spot { at: (got[0], got[1]), screen: on, side, height }) }
     w.set_position(PhysicalPosition::new(got[0], got[1]))
         .and_then(|_| w.set_size(PhysicalSize::new((got[2] - got[0]).max(1) as u32, (got[3] - got[1]).max(1) as u32)))
         .map_err(|e| e.to_string())
@@ -113,7 +121,7 @@ pub fn moved(app: &AppHandle, to: PhysicalPosition<i32>) {
     match homeward(spot, (to.x, to.y), now) {
         Home::There => {}
         Home::Back => { let _ = w.set_position(PhysicalPosition::new(spot.at.0, spot.at.1)); }
-        Home::Measure => { let _ = lay(app, &w, spot.top, spot.height); }
+        Home::Measure => { let _ = lay(app, &w, spot.side, spot.height); }
     }
 }
 
@@ -222,8 +230,8 @@ fn bar_data(w: &tauri::WebviewWindow) -> Result<windows_sys::Win32::UI::Shell::A
 
 /// Registers the window as an app bar on the edge and asks Windows for the strip; returns the strip Windows gave.
 #[cfg(windows)]
-fn reserve(w: &tauri::WebviewWindow, top: bool, want: [i32; 4]) -> Result<[i32; 4], String> {
-    use windows_sys::Win32::UI::Shell::{SHAppBarMessage, ABE_BOTTOM, ABE_TOP, ABM_NEW, ABM_QUERYPOS, ABM_SETPOS};
+fn reserve(w: &tauri::WebviewWindow, side: Side, want: [i32; 4]) -> Result<[i32; 4], String> {
+    use windows_sys::Win32::UI::Shell::{SHAppBarMessage, ABE_BOTTOM, ABE_LEFT, ABE_TOP, ABM_NEW, ABM_QUERYPOS, ABM_SETPOS};
     let mut d = bar_data(w)?;
     // SAFETY: d is a valid APPBARDATA for this window for every call below
     if !REGISTERED.load(Ordering::SeqCst) {
@@ -232,15 +240,20 @@ fn reserve(w: &tauri::WebviewWindow, top: bool, want: [i32; 4]) -> Result<[i32; 
         }
         REGISTERED.store(true, Ordering::SeqCst);
     }
-    let h = want[3] - want[1];
-    d.uEdge = if top { ABE_TOP } else { ABE_BOTTOM };
+    let (h, wide) = (want[3] - want[1], want[2] - want[0]);
+    d.uEdge = match side { Side::Top => ABE_TOP, Side::Bottom => ABE_BOTTOM, Side::Left => ABE_LEFT };
     d.rc.left = want[0]; d.rc.top = want[1]; d.rc.right = want[2]; d.rc.bottom = want[3];
     unsafe { SHAppBarMessage(ABM_QUERYPOS, &mut d) }; // Windows moves the strip clear of other bars, its own taskbar too
     // The bar stays on the screen's own edge, top or bottom. At the top, Windows may still count a strip left behind by a copy
     // of the app that was closed without giving it back (an update, a crash). At the bottom, Windows answers with the strip
-    // above its own taskbar, which hides itself a moment later: the bar was left floating over an empty strip. Left and right
-    // keep Windows' answer, so a Windows taskbar on the side still has its room.
-    if top { d.rc.top = want[1]; d.rc.bottom = want[1] + h } else { d.rc.bottom = want[3]; d.rc.top = want[3] - h }
+    // above its own taskbar, which hides itself a moment later: the bar was left floating over an empty strip. On the left, the bar
+    // keeps Windows' answer for its own edge (so another bar on that side still has its room, and the bar sits clear of it), but
+    // the screen's full height, for the same reason: Windows' taskbar, at the bottom, would otherwise cut it short.
+    match side {
+        Side::Top => { d.rc.top = want[1]; d.rc.bottom = want[1] + h }
+        Side::Bottom => { d.rc.bottom = want[3]; d.rc.top = want[3] - h }
+        Side::Left => { d.rc.right = d.rc.left + wide; d.rc.top = want[1]; d.rc.bottom = want[3] }
+    }
     unsafe { SHAppBarMessage(ABM_SETPOS, &mut d) };
     Ok([d.rc.left, d.rc.top, d.rc.right, d.rc.bottom])
 }
@@ -391,7 +404,7 @@ fn keys(vks: &[u16]) -> Result<(), String> {
 }
 
 #[cfg(not(windows))]
-fn reserve(_: &tauri::WebviewWindow, _: bool, want: [i32; 4]) -> Result<[i32; 4], String> { Ok(want) }
+fn reserve(_: &tauri::WebviewWindow, _: Side, want: [i32; 4]) -> Result<[i32; 4], String> { Ok(want) }
 #[cfg(not(windows))]
 fn release(_: &tauri::WebviewWindow) {}
 #[cfg(not(windows))]
@@ -404,7 +417,7 @@ mod tests {
     #[test]
     fn a_moved_bar_goes_back_and_is_measured_again_on_another_screen() {
         let here: Screen = ([0, 0, 1920, 1080], 1.5);
-        let s = Spot { at: (0, 0), screen: here, top: true, height: 60.0 };
+        let s = Spot { at: (0, 0), screen: here, side: Side::Top, height: 60.0 };
         assert_eq!(homeward(s, (0, 0), here), Home::There);
         assert_eq!(homeward(s, (0, 90), here), Home::Back);
         assert_eq!(homeward(s, (0, 0), ([0, 0, 3840, 2160], 2.0)), Home::Measure);
@@ -421,8 +434,10 @@ mod tests {
 
     #[test]
     fn the_strip_sits_on_the_chosen_edge_at_the_screens_scale() {
-        assert_eq!(strip([0, 0, 1920, 1080], true, 40.0, 1.0), [0, 0, 1920, 40]);
-        assert_eq!(strip([0, 0, 2880, 1620], false, 40.0, 1.5), [0, 1560, 2880, 1620]);
+        assert_eq!(strip([0, 0, 1920, 1080], Side::Top, 40.0, 1.0), [0, 0, 1920, 40]);
+        assert_eq!(strip([0, 0, 2880, 1620], Side::Bottom, 40.0, 1.5), [0, 1560, 2880, 1620]);
+        assert_eq!(strip([0, 0, 2880, 1620], Side::Left, 64.0, 1.5), [0, 0, 96, 1620]); // the screen's full height, the bar's width
+        assert_eq!(strip([-1920, 0, 0, 1080], Side::Left, 64.0, 1.0), [-1920, 0, -1856, 1080]); // on a screen left of the main one
     }
 
     #[test]

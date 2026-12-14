@@ -1,9 +1,10 @@
-//! The live preview of an open app's window, shown above (or, with the bar at the top, below) its icon on the theme's taskbar
-//! (src/taskbar-window.tsx), as Windows' own taskbar does. The picture is a DWM thumbnail: Windows draws the app's real window
+//! The live preview of an open app's window, shown above (or, with the bar at the top, below, or on the left, to the right of) its icon
+//! on the theme's taskbar (src/taskbar-window.tsx), as Windows' own taskbar does. The picture is a DWM thumbnail: Windows draws the app's real window
 //! into ours, so nothing is copied or saved and nothing leaves the PC. The bar names an app only by a window from the last list
 //! (open_apps.rs), so it can't preview any other window. Windows only; elsewhere the commands say so.
 
 use crate::open_apps::{name_of, Open};
+use crate::taskbar::Side;
 use serde::Serialize;
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewUrl, WebviewWindowBuilder};
@@ -29,14 +30,18 @@ fn fit(src: (i32, i32), scale: f64) -> (i32, i32) {
     (((w * k).round() as i32).max(1), ((h * k).round() as i32).max(1))
 }
 
-/// The preview window's top left corner in physical px: centred on the icon, kept on the screen, on the side of the bar that faces
-/// the screen's middle (above a bottom bar, below a top one).
-fn place(centre: i32, size: (i32, i32), strip: [i32; 4], screen: [i32; 4], top: bool, gap: i32) -> (i32, i32) {
+/// The preview window's top left corner in physical px: centred on the icon (`centre` is along the bar), kept on the screen, on the
+/// side of the bar that faces the screen's middle (above a bottom bar, below a top one, to the right of a bar on the left).
+fn place(centre: i32, size: (i32, i32), strip: [i32; 4], screen: [i32; 4], side: Side, gap: i32) -> (i32, i32) {
+    if side == Side::Left {
+        return (strip[2] + gap, (centre - size.1 / 2).min(screen[3] - size.1).max(screen[1]));
+    }
     let x = (centre - size.0 / 2).min(screen[2] - size.0).max(screen[0]);
-    (x, if top { strip[3] + gap } else { strip[1] - size.1 - gap })
+    (x, if side == Side::Top { strip[3] + gap } else { strip[1] - size.1 - gap })
 }
 
-/// Shows the preview of the app `id` belongs to, above its icon. `x` is the icon's centre in the bar's own px, from its left edge.
+/// Shows the preview of the app `id` belongs to, beside its icon. `x` is the icon's centre along the bar in the bar's own px: from
+/// its left edge, or from its top edge when the bar stands on the left.
 // async: on Windows, making a window inside a plain command can deadlock (tauri's WebviewWindowBuilder::build says so)
 #[tauri::command]
 pub async fn show_preview(app: AppHandle, open: State<'_, Open>, id: isize, x: f64) -> Result<(), String> {
@@ -47,7 +52,7 @@ pub async fn show_preview(app: AppHandle, open: State<'_, Open>, id: isize, x: f
         return Err("no place for the preview".into());
     }
     let title = name_of(&open, id)?;
-    let (top, strip, screen, scale) = crate::taskbar::edge().ok_or("the taskbar isn't up")?;
+    let (side, strip, screen, scale) = crate::taskbar::edge().ok_or("the taskbar isn't up")?;
     let w = match app.get_webview_window(LABEL) {
         Some(w) => w,
         None => WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App("index.html".into()))
@@ -71,7 +76,8 @@ pub async fn show_preview(app: AppHandle, open: State<'_, Open>, id: isize, x: f
         let size = (tw.max((MIN_W * scale).round() as i32) + 2 * pad, pad + th + line + pad);
         let left = (size.0 - tw) / 2;
         draw(&[left, pad, left + tw, pad + th])?;
-        let at = place(strip[0] + (x * scale).round() as i32, size, strip, screen, top, (GAP * scale).round() as i32);
+        let start = if side == Side::Left { strip[1] } else { strip[0] };
+        let at = place(start + (x * scale).round() as i32, size, strip, screen, side, (GAP * scale).round() as i32);
         w.set_size(PhysicalSize::new(size.0 as u32, size.1 as u32)).map_err(|e| e.to_string())?;
         w.set_position(PhysicalPosition::new(at.0, at.1)).map_err(|e| e.to_string())?;
         w.show().map_err(|e| e.to_string())
@@ -175,9 +181,12 @@ mod tests {
     #[test]
     fn the_preview_sits_above_a_bottom_bar_and_below_a_top_one_and_stays_on_the_screen() {
         let screen = [0, 0, 1920, 1080];
-        assert_eq!(place(960, (256, 190), [0, 1032, 1920, 1080], screen, false, 6), (832, 836));
-        assert_eq!(place(960, (256, 190), [0, 0, 1920, 48], screen, true, 6), (832, 54));
-        assert_eq!(place(10, (256, 190), [0, 1032, 1920, 1080], screen, false, 6).0, 0); // an icon at the left edge
-        assert_eq!(place(1915, (256, 190), [0, 1032, 1920, 1080], screen, false, 6).0, 1664); // and at the right edge
+        assert_eq!(place(960, (256, 190), [0, 1032, 1920, 1080], screen, Side::Bottom, 6), (832, 836));
+        assert_eq!(place(960, (256, 190), [0, 0, 1920, 48], screen, Side::Top, 6), (832, 54));
+        assert_eq!(place(10, (256, 190), [0, 1032, 1920, 1080], screen, Side::Bottom, 6).0, 0); // an icon at the left edge
+        assert_eq!(place(1915, (256, 190), [0, 1032, 1920, 1080], screen, Side::Bottom, 6).0, 1664); // and at the right edge
+        assert_eq!(place(540, (256, 190), [0, 0, 64, 1080], screen, Side::Left, 6), (70, 445)); // beside a bar on the left, level with the icon
+        assert_eq!(place(10, (256, 190), [0, 0, 64, 1080], screen, Side::Left, 6).1, 0); // an icon at the top of it
+        assert_eq!(place(1075, (256, 190), [0, 0, 64, 1080], screen, Side::Left, 6).1, 890); // and at the foot
     }
 }

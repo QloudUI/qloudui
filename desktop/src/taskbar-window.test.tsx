@@ -11,6 +11,8 @@ vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true, invoke: vi.fn(asyn
   if (cmd === "open_app_icon") throw new Error("no icon here");
   calls.push([cmd, args]); return null;
 }) }));
+const ev = vi.hoisted(() => ({ over: null as null | ((e: { payload: boolean }) => void) }));
+vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async (_n: string, cb: (e: { payload: boolean }) => void) => { ev.over = cb; return () => {}; }) }));
 vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });
 
 import { settleVersion } from "./schema/theme";
@@ -38,6 +40,32 @@ describe("the taskbar on the real screen", () => {
     expect(music.getAttribute("aria-current")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Notes" }));
     expect(calls[calls.length - 1]).toEqual(["focus_app", { id: 11 }]);
+  });
+
+  it("resting on an open app's icon shows its live preview after a moment, and leaving takes it away unless the pointer went into the preview", async () => {
+    open.apps = [{ id: 11, key: "C:\\A\\notes.exe", name: "Notes", front: false }];
+    await showBar(templateById("catppuccin-mocha"));
+    render(<TaskbarWindow />);
+    const notes = await screen.findByRole("button", { name: "Notes" });
+    vi.useFakeTimers();
+    try {
+      calls.length = 0;
+      fireEvent.pointerEnter(notes);
+      act(() => { vi.advanceTimersByTime(300); });
+      expect(calls).toEqual([]); // not yet
+      act(() => { vi.advanceTimersByTime(150); });
+      expect(calls.map(([c, a]) => [c, (a as { id: number }).id])).toEqual([["show_preview", 11]]);
+      fireEvent.pointerLeave(notes);
+      act(() => { ev.over?.({ payload: true }); vi.advanceTimersByTime(300); }); // it went into the preview
+      expect(calls.map(([c]) => c)).toEqual(["show_preview"]);
+      act(() => { ev.over?.({ payload: false }); vi.advanceTimersByTime(200); });
+      expect(calls.map(([c]) => c)).toEqual(["show_preview", "hide_preview"]);
+      calls.length = 0;
+      fireEvent.pointerEnter(notes); // passing over an icon without resting on it shows nothing
+      fireEvent.pointerLeave(notes);
+      act(() => { vi.advanceTimersByTime(1000); });
+      expect(calls.map(([c]) => c)).toEqual(["hide_preview"]);
+    } finally { vi.useRealTimers(); }
   });
 
   it("keeps the theme's icons, and each opens the part of Windows it stands for", async () => {

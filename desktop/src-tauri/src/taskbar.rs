@@ -27,6 +27,13 @@ pub fn strip(screen: [i32; 4], top: bool, height: f64, scale: f64) -> [i32; 4] {
     if top { [l, t, r, t + h] } else { [l, b - h, r, b] }
 }
 
+/// Where the bar is, for the previews above or below its icons: at the top or not, its strip and the screen (both `[left, top,
+/// right, bottom]` in physical px) and the screen's scale. None while no bar is up.
+pub fn edge() -> Option<(bool, [i32; 4], [i32; 4], f64)> {
+    let s = SPOT.lock().ok().and_then(|s| *s)?;
+    Some((s.top, strip(s.screen.0, s.top, s.height, s.screen.1), s.screen.0, s.screen.1))
+}
+
 #[tauri::command]
 pub async fn show_bar(app: AppHandle, top: bool, height: f64) -> Result<(), String> {
     if !height.is_finite() || !(24.0..=96.0).contains(&height) {

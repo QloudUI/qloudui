@@ -1,0 +1,15 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "preview",
+  "description": "The preview window over a taskbar icon: it can ask what it shows, bring that app's window forward when clicked, take itself away, and tell the taskbar whether the pointer is over it",
+  "windows": [
+    "preview"
+  ],
+  "local": true,
+  "permissions": [
+    "allow-preview-now",
+    "allow-focus-app",
+    "allow-hide-preview",
+    "core:event:default"
+  ]
+}

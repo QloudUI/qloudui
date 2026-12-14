@@ -69,12 +69,15 @@ export type BarApp = { id: number; key: string; name: string; front: boolean; ic
 /** Set for the taskbar as the real screen draws it (src/taskbar-window.tsx, and Apply's picture of it): only true things show.
  *  On the real screen, press opens a part of Windows, apps are the ones really open and focus brings one forward. The speaker knows
  *  how loud it is (`loud`) and turn changes it; `stats` are this PC's own readings, for the extras you switched on. */
-export const LiveBarCtx = createContext<{ press?: (k: ShellKey) => void; apps?: BarApp[]; focus?: (id: number) => void; loud?: Loudness | null; turn?: (s: VolumeStep) => void; stats?: PcStats | null } | null>(null);
+export const LiveBarCtx = createContext<{ press?: (k: ShellKey) => void; apps?: BarApp[]; focus?: (id: number) => void; hover?: (id: number, at: DOMRect | null) => void; loud?: Loudness | null; turn?: (s: VolumeStep) => void; stats?: PcStats | null } | null>(null);
 type LiveBar = { press?: (k: ShellKey) => void; loud?: Loudness | null; turn?: (s: VolumeStep) => void } | null;
 const button = (label: string, act: () => void) => ({
   role: "button", tabIndex: 0, "aria-label": label, title: label, onClick: act,
   onKeyDown: (e: { key: string; preventDefault(): void }) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(); } },
 });
+/** Pointer over an open app's icon: the real bar shows a live preview of its window (src-tauri/src/preview.rs). */
+const hovers = (live: { hover?: (id: number, at: DOMRect | null) => void } | null, id: number) => live?.hover
+  ? { onPointerEnter: (e: { currentTarget: HTMLElement }) => live.hover!(id, e.currentTarget.getBoundingClientRect()), onPointerLeave: () => live.hover!(id, null) } : {};
 const pressable = (live: LiveBar, k: ShellKey, label: string) => (live?.press ? button(label, () => live.press!(k)) : {});
 /** What an icon on the real bar opens: its own part of Windows, never all of Quick settings (that has its own button). */
 const opens = (live: LiveBar, k: Toggle) => {
@@ -213,7 +216,7 @@ function Pills({ t, b, now, open, L }: { t: Theme; b: TaskbarComponent; now: Dat
         <span data-item="apps" style={{ ...pill(tall * 0.3), gap: px(6), ...(live?.press ? FULL : {}) }}>
           {joined && <span data-item="start" className="flex" {...pressable(live, "start", "Start")}><LayoutGrid aria-hidden style={icon(size, accent)} /></span>}
           {live?.press ? (live.apps ?? []).map((a) => (
-            <span key={a.key} className="relative flex shrink-0 items-center" style={{ gap: px(5) }} aria-current={a.front || undefined} {...button(a.name, () => live.focus?.(a.id))}>
+            <span key={a.key} className="relative flex shrink-0 items-center" style={{ gap: px(5) }} aria-current={a.front || undefined} {...button(a.name, () => live.focus?.(a.id))} {...hovers(live, a.id)}>
               <AppPic a={a} size={size * 1.3} blank={`${text}38`} />
               {b.props.labels && a.front && <span className="truncate" style={{ maxWidth: px(120) }}>{a.name}</span>}
               {a.front && <span className="absolute left-1/2 -translate-x-1/2" style={{ bottom: px(-5), ...bar(px(size * 0.7), 3, accent) }} />}
@@ -282,7 +285,7 @@ export function Taskbar({ t, b: b0, now, open }: { t: Theme; b: TaskbarComponent
       {left.length > 0 && <div className="flex items-center" style={group}>{left.map(one)}</div>}
       {apps ? <div data-item="apps" className="flex min-w-0 flex-1" style={{ justifyContent: b.props.centered ? "center" : "flex-start", gap: px(4), ...(live?.press ? { ...FULL, justifyContent: b.props.centered ? "safe center" : "flex-start" } : {}) }}>
         {live?.press ? (live.apps ?? []).map((a) => (
-          <span key={a.key} className="relative flex shrink-0 items-center" aria-current={a.front || undefined} {...button(a.name, () => live.focus?.(a.id))}
+          <span key={a.key} className="relative flex shrink-0 items-center" aria-current={a.front || undefined} {...button(a.name, () => live.focus?.(a.id))} {...hovers(live, a.id)}
             {...(o.middleClose ? { onMouseDown: (e: { button: number; preventDefault(): void }) => { if (e.button === 1) e.preventDefault(); }, onAuxClick: (e: { button: number }) => { if (e.button === 1) void closeApp(a.id); } } : {})}
             style={{ height: px(h - 10), gap: px(6), padding: `0 ${px(6)}`, borderRadius: px(Math.min(r, 8) + 4), background: a.front ? `${text}14` : undefined }}>
             <AppPic a={a} size={size} blank={`${text}38`} />

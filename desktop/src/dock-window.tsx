@@ -4,6 +4,8 @@ import { dockIcons, dockRect, type Rect } from "./dock-fit";
 import { REACH, useDockMagnify } from "./dock-magnify";
 import { DOCK_KEY, dockApps, keepApps, readMyApps, savedDock, usePinIcons, withApps } from "./my-apps";
 import { dockTile } from "./preview";
+import { DockLook, plateStyle, useDockClock, useDockReadings } from "./dock-look";
+import { useActiveDock } from "./catalogue-store";
 import { resolve, type DockComponent, type Theme } from "./schema/theme";
 
 /*
@@ -66,12 +68,13 @@ export function DockWindow() {
   const [t] = useState(savedDock), stage = useRef<HTMLDivElement>(null), [failed, setFailed] = useState<{ i: number; why: string } | null>(null), timer = useRef(0);
   const pics = usePinIcons(t ? dockOf(t).props.pinned.map((p) => p.path) : [], true);
   useDockMagnify(stage, t ?? ({ components: [] } as unknown as Theme), !!t);
+  const look = useActiveDock(), readings = useDockReadings(look, useDockClock(look)); // a Catalogue dock, if one is installed: it draws behind the icons
   useEffect(() => () => clearTimeout(timer.current), []);
   if (!t) return null;
   const area = savedArea(), w = onWindows(t);
   const d = dockOf(t), r = dockRect(w, area, 1), { icon, slots, side } = dockIcons(w, area, 1), a = d.frame.anchor;
   const accent = resolve(t, d.style.accent), surface = resolve(t, d.style.background), radius = Number(resolve(t, d.style.radius));
-  const text = t.designTokens.color.text ?? "#ffffff";
+  const text = t.designTokens.color.text ?? "#ffffff", colours = { accent, text, surface };
   // pinned to the window's edge the dock grows away from: the window was sized around it with room on that side (dockWindow)
   const at: CSSProperties = side
     ? { top: "50%", translate: "0 -50%", [a.endsWith("left") ? "left" : "right"]: 0 }
@@ -85,8 +88,9 @@ export function DockWindow() {
       <nav data-part="dock" aria-label="Dock" style={{
         position: "absolute", ...at, width: r.w, height: r.h, boxSizing: "border-box", display: "flex", flexDirection: side ? "column" : "row",
         alignItems: "center", justifyContent: "center", gap: 10, padding: 10, borderRadius: radius + 8, background: `${surface}ee`, border: `1px solid ${text}22`,
-        fontFamily: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif',
+        fontFamily: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif', ...plateStyle(look, colours),
       }}>
+        {look && <DockLook item={look} colours={colours} readings={readings} />}
         {Array.from({ length: slots }, (_, i) => {
           const app = d.props.pinned[i];
           const tile: CSSProperties = { flex: "none", width: icon, height: icon, borderRadius: Math.min(radius, icon / 2), ...dockTile(!!app, { accent, text }) };

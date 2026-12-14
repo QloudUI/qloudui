@@ -468,7 +468,7 @@ aside nav a[aria-current="page"] { color: var(--accent); font-weight: 600; }
 .cur-cloud.is-idle .cur-body { animation: cur-float 3.2s steps(6) infinite; }
 .cur-cloud.is-idle .cur-eyes i { animation: cur-blink 4.2s steps(4) infinite; transform-origin: 50% 60%; }
 /* you are away (away.ts): every endless loop pauses where it is */
-.away :is(.cur-body, .cur-eyes i, .cloud-bob, .sky-cloud, .peek-box, .dot) { animation-play-state: paused !important; }
+.away :is(.cur-body, .cur-eyes i, .cloud-bob, .sky-cloud, .peek-box, .dot, .look-pulse, .look-drift) { animation-play-state: paused !important; }
 @keyframes cur-float { 50% { translate: 0 -1.5px; } }
 @keyframes cur-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.12); } }
 @media (forced-colors: active) { .cur-cloud, .cur-puff { display: none; } .has-cursor, .has-cursor * { cursor: auto !important; } }
@@ -838,3 +838,11 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 .profile-danger > summary::marker { color: var(--text-3); }
 @media (prefers-reduced-motion: reduce) { .desk-screen, .medal { transition: none; } }
 @media (forced-colors: active) { .medal { forced-color-adjust: none; } .profile-chip, .discord-card, .profile-hero { border: 1px solid CanvasText; } }
+
+/* Catalogue dock looks (dock-look.tsx): only opacity and transform move, and nothing moves under reduced motion */
+@media (prefers-reduced-motion: no-preference) {
+  .look-pulse { animation: look-pulse 3.2s ease-in-out infinite; }
+  .look-drift { animation: look-drift 6s ease-in-out infinite; }
+}
+@keyframes look-pulse { 50% { opacity: 0.45; } }
+@keyframes look-drift { 50% { transform: translateX(3%); } }

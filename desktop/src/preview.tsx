@@ -17,6 +17,9 @@ import { ScrubLabel, type Num } from "./scrub";
 import { ScreenFit } from "./screen-fit-card";
 import { useOs, type Os } from "./computer";
 import { MacMenuBar, macDock, macIcon, MENU_H } from "./mac-draw";
+import { DockLook, plateStyle, useDockReadings } from "./dock-look";
+import { useActiveDock } from "./catalogue-store";
+import type { Item } from "./schema/catalogue";
 const LiveWall = lazy(() => import("./live-wall").then((m) => ({ default: m.LiveWall }))); // after the first paint: the still picture shows meanwhile
 /*
  * The theme preview and the small controls the pages share. Kept apart from the Quick edit page (customize.tsx),
@@ -82,7 +85,8 @@ export const dockTile = (pinned: boolean, c: { accent: string; text: string }): 
  *  `dashboard` shows a format 4 dashboard already open. `below` draws the real screen after Apply instead (apply-here.tsx): a strip
  *  that tall (screen px) stays free at the bottom for Windows' own taskbar, the theme's bar takes its strip next, and the parts sit
  *  in the room that's left, as their windows do. Only what Apply puts up shows: no empty dock, no moving or scheduled wallpaper. */
-export function Preview({ t, canvas, open, layer, dashboard, os, below }: { t: Theme; canvas?: Canvas; open?: Popup; layer?: ReactNode; dashboard?: boolean; os?: Os; below?: number }) {
+/** `dockLook`: a Catalogue dock drawn in place of the installed one (Try on); null shows the theme's own dock; left out, the installed one shows. */
+export function Preview({ t, canvas, open, layer, dashboard, os, below, dockLook }: { t: Theme; canvas?: Canvas; open?: Popup; layer?: ReactNode; dashboard?: boolean; os?: Os; below?: number; dockLook?: Item | null }) {
   const picked = useOs(), mac = (os ?? picked) === "mac"; // drawn as on the computer picked on the Dashboard, unless the page says which
   const fig = useRef<HTMLElement>(null);
   // a preview drawn small (a card, a thumbnail) takes the wallpaper's 480 px copy. null until measured, so nothing is fetched twice
@@ -101,6 +105,7 @@ export function Preview({ t, canvas, open, layer, dashboard, os, below }: { t: T
   const now = useNow(), screen = useContext(ScreenCtx), own = screen.w !== 1280 || screen.h !== 720; // own: another screen than the default
   const own1 = dockOf(t), dock = own1 ?? dockOf(TEMPLATES[0]), clock = clockOf(t), wall = t.displays[0].wallpaper, color = t.designTokens.color;
   const accent = resolve(t, dock.style.accent), surface = resolve(t, dock.style.background), radius = Number(resolve(t, dock.style.radius));
+  const installed = useActiveDock(), look0 = dockLook === undefined ? installed : dockLook, look = mac ? null : look0; // a Mac keeps Apple's own dock
   const text = clock ? resolve(t, clock.style.color) : color.text ?? "#ffffff";
   // Drawn as on a Mac, the desktop's parts sit in the area under the menu bar and QloudUI's bar, as macOS keeps windows out of
   // that strip: inside it, every layer places its parts on a shorter screen with no taskbar in the way
@@ -117,8 +122,9 @@ export function Preview({ t, canvas, open, layer, dashboard, os, below }: { t: T
   useSlotFade(fig, background, sched?.sha ?? null);
   usePreviewMotion(fig, t.metadata.id, background, { // what each part's look depends on: when one changes, a ring shows where
     ...Object.fromEntries(t.components.map((c) => [c.type, JSON.stringify(c)])),
-    wallpaper: JSON.stringify([wall, color.background]), dock: JSON.stringify([dock, accent, surface, radius, text]), clock: JSON.stringify([clock, text]),
+    wallpaper: JSON.stringify([wall, color.background]), dock: JSON.stringify([dock, accent, surface, radius, text, look]), clock: JSON.stringify([clock, text]),
   });
+  const dockColours = { accent, text: color.text ?? "#ffffff", surface }, readings = useDockReadings(look, now);
   const parts = (
     <>
       <DesktopLayer t={tv} />
@@ -141,8 +147,9 @@ export function Preview({ t, canvas, open, layer, dashboard, os, below }: { t: T
         data-part="dock"
         onPointerDown={canvas && ((e) => { e.stopPropagation(); canvas.grab("dock", e); })}
         className={`flex items-center justify-center transition-opacity ${side ? "flex-col" : ""} ${dock.props.autoHide && !real ? "opacity-40" : ""} ${canvas ? "cursor-grab touch-none select-none active:cursor-grabbing" : ""}`}
-        style={{ ...place({ ...dock.frame, y: dock.frame.y - lift + shift, ...(side ? { width: icon + 24 } : {}) }), ...ring(canvas?.selected === "dock"), ...(mac ? macDock(icon) : { gap: px(10), padding: px(10), borderRadius: px(radius + 8), background: `${surface}cc`, border: `1px solid ${text}22`, backdropFilter: "blur(10px)" }), boxSizing: "border-box" }}
+        style={{ ...place({ ...dock.frame, y: dock.frame.y - lift + shift, ...(side ? { width: icon + 24 } : {}) }), ...ring(canvas?.selected === "dock"), ...(mac ? macDock(icon) : { gap: px(10), padding: px(10), borderRadius: px(radius + 8), background: `${surface}cc`, border: `1px solid ${text}22`, backdropFilter: "blur(10px)" }), boxSizing: "border-box", ...plateStyle(look, dockColours) }}
       >
+        {look && <DockLook item={look} colours={dockColours} readings={readings} />}
         {Array.from({ length: slots }, (_, i) => (
           <span
             key={i}
@@ -193,12 +200,12 @@ export const taskbarWords = (t: Theme) => { const b = partOf(t, "taskbar"); retu
 /** The preview in a frame, with a caption bar: what it is on the left, View full size on the right. Under it, Screen fit draws it at
  *  the shape and scaling of a real screen and says what stops fitting; `fit={false}` leaves that out (the Studio drags in 1280 × 720).
  *  `trying`: the drawing has a part the theme goes without; the bar says so and offers it. */
-export function Stage({ children, describedBy, fit = true, trying }: { children: ReactNode; describedBy?: string; fit?: boolean; trying?: { theme: Theme; add: () => void } }) {
+export function Stage({ children, describedBy, fit = true, trying }: { children: ReactNode; describedBy?: string; fit?: boolean; trying?: { theme: Theme; add: () => void; word?: string } }) {
   return (
     <div className="rounded-[16px] border border-line bg-surface-2 p-1.5 shadow-[var(--edge)]">
       <div className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1 pb-1.5 pl-2 text-[12px] text-ink-2">
         <Monitor size={14} aria-hidden className="shrink-0 text-ink-3" /> <span className={`min-w-0 flex-1 ${trying ? "basis-60" : ""}`}>{trying ? "Not on your theme yet. This is how it would look." : "Desktop preview"}</span>
-        {trying && <button type="button" onClick={trying.add} className="btn btn-primary btn-sm shrink-0"><Plus size={14} aria-hidden /> Add to my theme</button>}
+        {trying && <button type="button" onClick={trying.add} className="btn btn-primary btn-sm shrink-0"><Plus size={14} aria-hidden /> {trying.word ?? "Add to my theme"}</button>}
         <button onClick={() => useTrial.getState().view()} aria-describedby={describedBy} className="btn btn-ghost btn-sm shrink-0"><Maximize2 size={14} aria-hidden /> View full size</button>
       </div>
       {fit ? <ScreenFit trying={trying?.theme}>{children}</ScreenFit> : children}

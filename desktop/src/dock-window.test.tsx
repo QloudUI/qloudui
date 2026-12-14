@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { templateById } from "./theme-state";
 import { dockRect } from "./dock-fit";
 import type { DockComponent, Theme } from "./schema/theme";
@@ -75,6 +75,22 @@ describe("the dock window's page", () => {
     fireEvent.keyDown(tile, { key: "Enter" });
     await waitFor(() => expect(launches()).toHaveLength(2));
     expect(tauri.calls).toContainEqual(["pin_icon", { i: 0, size: 64 }]); // its own icon, asked for once
+  });
+
+  it("draws an installed Catalogue dock behind the tiles, and hears when the main window installs or removes one", async () => {
+    localStorage.setItem("crackedui.dock", JSON.stringify(withDock((d) => { d.props.pinned = [pin]; })));
+    const { DockWindow } = await import("./dock-window"), { useCatalogue, KEY } = await import("./catalogue-store"), { installItem, fixtureSource } = await import("./catalogue");
+    useCatalogue.setState({ items: {}, docks: [] }, true);
+    render(<DockWindow />);
+    const nav = () => document.querySelector<HTMLElement>('[data-part="dock"]')!;
+    expect(nav().querySelector("[data-dock-look]")).toBeNull();
+    await installItem((await fixtureSource.list()).find((e) => e.id === "dock-pebble")!); // what the main window does
+    await waitFor(() => expect(nav().querySelector("[data-dock-look='Pebble']")).toBeTruthy());
+    expect(nav().firstElementChild!.hasAttribute("data-dock-look")).toBe(true); // first, so it sits behind the tiles
+    expect(screen.getAllByRole("button")).toHaveLength(1); // the tiles still work
+    act(() => useCatalogue.setState({ items: {}, docks: [] }, true)); // removed in the main window
+    expect(nav().querySelector("[data-dock-look]")).toBeNull();
+    expect(KEY).toBe("qloudui.catalogue");
   });
 
   it("says when an app couldn't be opened", async () => {

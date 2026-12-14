@@ -340,19 +340,13 @@ h3 { margin: 0; font-size: 22px; letter-spacing: -0.02em; line-height: 1.2; font
 .manual { transition: opacity 400ms ease-out; }
 
 /* features bento: real screenshots of the app */
-.bento { display: grid; grid-template-columns: 1fr 1fr 0.9fr; grid-template-areas: "tile tile qs" "launch bar qs" "launch dock dock"; gap: 16px; margin-top: 40px; }
+.bento { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "mix mix" "read try" "past bar"; gap: 16px; margin-top: 40px; }
 .cell { margin: 0; position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 18px; padding: 26px 26px 0; border-radius: var(--radius);
   background: linear-gradient(180deg, #f4faff, #e3f1ff); border: 1px solid var(--line); box-shadow: var(--shadow); }
 .cell figcaption p { margin: 6px 0 0; color: var(--ink-2); font-size: 15.5px; max-width: 30em; }
 .cell img { display: block; width: 100%; height: auto; margin-top: auto; border-radius: 16px 16px 0 0; box-shadow: 0 -6px 30px rgba(11, 27, 58, 0.18); }
-.c-tile { grid-area: tile; } .c-qs { grid-area: qs; } .c-launch { grid-area: launch; } .c-bar { grid-area: bar; } .c-dock { grid-area: dock; }
-.c-bar img, .c-dock img { border-radius: 14px; margin-bottom: 26px; }
-.c-dock img { width: auto; max-width: 100%; align-self: center; }
-.c-qs img { width: 88%; align-self: center; }
-.c-dock { flex-direction: row; align-items: center; justify-content: space-between; padding-bottom: 26px; }
-.c-dock figcaption { max-width: 22em; }
-.c-dock img { margin: 0 !important; width: min(55%, 405px) !important; }
-.c-launch img { flex: 1; min-height: 0; object-fit: cover; object-position: top left; }
+.c-mix { grid-area: mix; } .c-read { grid-area: read; } .c-try { grid-area: try; } .c-past { grid-area: past; } .c-bar { grid-area: bar; }
+.c-past img, .c-bar img { border-radius: 14px; margin-bottom: 26px; }
 
 /* templates (radio cards) */
 .themes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 26px; max-width: 460px; }
@@ -563,7 +557,7 @@ details p { margin: -6px 0 22px; color: var(--ink-2); max-width: 40em; }
   .hero-facts li:nth-child(3) { border-left: 0; padding-left: 0; }
   .ways, .dl-grid, .faq-wrap { grid-template-columns: 1fr; }
   .faq-side { position: static; }
-  .bento { grid-template-columns: 1fr; grid-template-areas: "tile" "launch" "qs" "bar" "dock"; }
+  .bento { grid-template-columns: 1fr; grid-template-areas: "mix" "try" "read" "past" "bar"; }
   .story-grid { grid-template-columns: 1fr; gap: 0; }
   .stage { position: sticky; top: 84px; z-index: 5; padding: 12px 0; background: color-mix(in oklab, var(--bg) 96%, transparent); order: -1; }
   .step { min-height: 0; padding: 40px 0; }
@@ -656,8 +650,6 @@ details p { margin: -6px 0 22px; color: var(--ink-2); max-width: 40em; }
   .theme .nm { font-size: 14px; }
   .theme .nm em { font-size: 12px; }
   .chat { height: 420px; }
-  .c-dock { flex-direction: column; align-items: flex-start; }
-  .c-dock img { width: 100% !important; }
   .cell { padding: 22px 22px 0; }
 }
 @media (max-width: 960px) and (pointer: coarse), (max-width: 480px) {

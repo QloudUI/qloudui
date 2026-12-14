@@ -18,7 +18,8 @@ export function changesOf(item: Item): Changes {
   if (item.kind === "theme") {
     const parts = THEME_PARTS.filter((p) => item.parts[p]);
     const reads = new Set(parts.flatMap((p) => readsOf({ format: 1, kind: p, name: item.name, look: item.parts[p]! })));
-    return { changes: [`The look of your ${parts.map((p) => PART[p]).join(", ")}, all at once`, "The colours those looks are drawn in"], reads: [...reads], can: [DRAW, "Remove puts every part back as it was. Your theme file is not changed."] };
+    const pics = item.scenes ? [`Adds ${item.scenes.length} wallpapers to your own pictures and makes the first one your wallpaper`] : [];
+    return { changes: [`The look of your ${parts.map((p) => PART[p]).join(", ")}, all at once`, "The colours those looks are drawn in", ...pics], reads: [...reads], can: [DRAW, ...(item.scenes ? ["The wallpapers are painted on this PC from the colours in the item."] : []), `Remove puts every part back as it was${item.scenes ? " and takes the wallpapers out" : ""}. Your theme file is not changed.`] };
   }
   if (item.kind === "plugin") {
     const rotates = item.do.some((a) => a.do === "wallpaper-rotate"), need = item.when.type === "fullscreen" || item.when.type === "hotkey" || item.do.some((a) => ["keep-awake", "volume", "mute", "open-app", "middle-click-close"].includes(a.do));

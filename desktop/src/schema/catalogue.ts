@@ -99,10 +99,20 @@ export const PartItem = z.strictObject({ ...head, kind: z.enum(PART_KINDS), look
   .refine((p) => p.app === undefined || p.kind === "widget", { path: ["app"], message: "only a widget can be a timer or a to-do card" })
   .refine((p) => p.minutes === undefined || p.app === "timer", { path: ["minutes"], message: "minutes are for a timer" });
 export type PartItem = z.infer<typeof PartItem>;
-/** A theme: looks for several parts, put on together. */
+/* A wallpaper pack: scenes painted by the app from gradients, a soft glow and a little grain. Data only; the picture is made on this PC. */
+const Scene = z.strictObject({
+  angle: whole(0, 359), stops: z.array(z.strictObject({ at: whole(0, 100), color: hex })).min(2).max(4),
+  glow: z.strictObject({ x: whole(0, 100), y: whole(0, 100), r: whole(10, 100), color: hex, opacity: whole(10, 100) }).optional(), grain: whole(0, 40).optional(),
+  // ink-wash brush strokes (x, y, len, thick in % of the picture's width; angle in degrees) and one small seal, painted on this PC
+  strokes: z.array(z.strictObject({ x: whole(0, 100), y: whole(0, 100), len: whole(5, 120), thick: whole(1, 40), angle: whole(0, 359), opacity: whole(5, 100), color: hex })).max(8).optional(),
+  seal: z.strictObject({ x: whole(0, 100), y: whole(0, 100), size: whole(1, 12), color: hex, opacity: whole(10, 100) }).optional(),
+});
+export type Scene = z.infer<typeof Scene>;
+/** A theme: looks for several parts, put on together. With `scenes` it also brings a wallpaper pack, painted and removed with it. */
 export const ThemeItem = z.strictObject({
   ...head, kind: z.literal("theme"), palette: Palette,
   parts: z.strictObject({ dock: Look.optional(), taskbar: Look.optional(), island: Look.optional(), start: Look.optional(), launcher: Look.optional() }),
+  scenes: z.array(Scene).min(6).max(12).optional(),
 }).refine((t) => Object.keys(t.parts).length >= 2, { path: ["parts"], message: "a theme gives looks to at least two parts" });
 export type ThemeItem = z.infer<typeof ThemeItem>;
 
@@ -167,12 +177,6 @@ export const PluginItem = z.strictObject({ ...head, kind: z.literal("plugin"), w
   .refine((p) => p.when.type !== "switch" || p.do.every((a) => !isEdge(a.do)), { path: ["do"], message: "a switch holds things; volume, mute and open-app happen once" });
 export type PluginItem = z.infer<typeof PluginItem>;
 
-/* A wallpaper pack: scenes painted by the app from gradients, a soft glow and a little grain. Data only; the picture is made on this PC. */
-const Scene = z.strictObject({
-  angle: whole(0, 359), stops: z.array(z.strictObject({ at: whole(0, 100), color: hex })).min(2).max(4),
-  glow: z.strictObject({ x: whole(0, 100), y: whole(0, 100), r: whole(10, 100), color: hex, opacity: whole(10, 100) }).optional(), grain: whole(0, 40).optional(),
-});
-export type Scene = z.infer<typeof Scene>;
 export const WallpaperItem = z.strictObject({ ...head, kind: z.literal("wallpaper"), scenes: z.array(Scene).min(6).max(12) });
 export type WallpaperItem = z.infer<typeof WallpaperItem>;
 

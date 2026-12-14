@@ -106,13 +106,17 @@ export async function installItem(e: Entry, src: Source = source): Promise<strin
   }
   keep(e, v.item);
   if (e.kind === "widget") void refreshDesk();
+  if (v.item.kind === "theme" && v.item.scenes) { // a theme with its own wallpapers: painted on this PC, the first becomes the wallpaper
+    const { installWallpapers } = await import("./wallpapers");
+    return `${installed(e)} ${await installWallpapers(e.id, { format: 1, kind: "wallpaper", name: v.item.name, scenes: v.item.scenes })}`;
+  }
   return installed(e);
 }
 /** Remove: whatever it replaced comes back. */
 export function removeItem(e: Entry): string {
   drop(e.id);
   if (e.kind === "widget") void refreshDesk();
-  if (e.kind === "wallpaper") void import("./wallpapers").then((m) => m.removeWallpapers(e.id));
+  if (e.kind === "wallpaper" || e.kind === "theme") void import("./wallpapers").then((m) => m.removeWallpapers(e.id)); // a theme with no wallpapers has none to take out
   return removed(e);
 }
 export { installed as installedWords, removed as removedWords };

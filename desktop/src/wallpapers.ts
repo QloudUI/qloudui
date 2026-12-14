@@ -12,7 +12,13 @@ import type { Scene, WallpaperItem } from "./schema/catalogue";
  */
 export const W = 1280, H = 720;
 
-/** One scene as an SVG: a gradient, an optional soft glow, an optional film of grain. */
+/** One brush stroke: a tapered shape with wet, uneven edges (a displaced, softly blurred outline). Lengths are % of the width. */
+const stroke = (t: NonNullable<Scene["strokes"]>[number], w: number, h: number) => {
+  const L = t.len * w / 100, T = t.thick * w / 100, f = (n: number) => +n.toFixed(1);
+  const d = `M${f(-L / 2)} 0Q${f(-L * .3)} ${f(-T / 2)} 0 ${f(-T / 2)}Q${f(L * .35)} ${f(-T * .45)} ${f(L / 2)} 0Q${f(L * .2)} ${f(T * .5)} ${f(-L * .05)} ${f(T / 2)}Q${f(-L * .35)} ${f(T * .45)} ${f(-L / 2)} 0Z`;
+  return `<path transform="translate(${f(t.x * w / 100)} ${f(t.y * h / 100)}) rotate(${t.angle})" d="${d}" fill="${t.color}" fill-opacity="${t.opacity / 100}" filter="url(#ink)"/>`;
+};
+/** One scene as an SVG: a gradient, an optional soft glow, an optional film of grain, brush strokes and a seal on top. */
 export function sceneSvg(s: Scene, w = W, h = H): string {
   const a = (s.angle - 90) * Math.PI / 180, x = Math.cos(a) / 2, y = Math.sin(a) / 2, id = Math.abs(s.angle * 7 + s.stops.length).toString(36);
   const stops = s.stops.map((t) => `<stop offset="${t.at}%" stop-color="${t.color}"/>`).join("");
@@ -20,14 +26,24 @@ export function sceneSvg(s: Scene, w = W, h = H): string {
     + `<linearGradient id="g${id}" x1="${0.5 - x}" y1="${0.5 - y}" x2="${0.5 + x}" y2="${0.5 + y}">${stops}</linearGradient>`
     + (s.glow ? `<radialGradient id="r${id}" cx="${s.glow.x}%" cy="${s.glow.y}%" r="${s.glow.r}%"><stop offset="0" stop-color="${s.glow.color}" stop-opacity="${s.glow.opacity / 100}"/><stop offset="1" stop-color="${s.glow.color}" stop-opacity="0"/></radialGradient>` : "")
     + (s.grain ? `<filter id="n${id}"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 ${s.grain / 100} 0"/></filter>` : "")
+    + (s.seal ? `<filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3"/></filter>` : "")
+    + (s.strokes?.length ? `<filter id="ink" x="-10%" y="-60%" width="120%" height="220%"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.05" numOctaves="3" seed="${s.angle}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="${Math.round(w / 64)}"/><feGaussianBlur stdDeviation="${(w / 640).toFixed(1)}"/></filter>` : "")
     + `</defs><rect width="100%" height="100%" fill="url(#g${id})"/>`
     + (s.glow ? `<rect width="100%" height="100%" fill="url(#r${id})"/>` : "")
     + (s.grain ? `<rect width="100%" height="100%" filter="url(#n${id})"/>` : "")
+    + (s.strokes ?? []).map((t) => stroke(t, w, h)).join("")
+    + (s.seal ? seal(s.seal, w, h) : "")
     + `</svg>`;
 }
-/** The same scene as CSS, for the small pictures on a card. */
+/** A small square seal with a rough edge and a bare ring cut into it (a mark, no letters). */
+const seal = (k: NonNullable<Scene["seal"]>, w: number, h: number) => {
+  const S = k.size * w / 100, x = k.x * w / 100 - S / 2, y = k.y * h / 100 - S / 2, c = (n: number) => +(n).toFixed(1);
+  return `<g filter="url(#rough)" opacity="${k.opacity / 100}"><rect x="${c(x)}" y="${c(y)}" width="${c(S)}" height="${c(S)}" rx="${c(S * .08)}" fill="${k.color}"/>`
+    + `<circle cx="${c(x + S / 2)}" cy="${c(y + S / 2)}" r="${c(S * .22)}" stroke="#efe9dc" stroke-width="${c(S * .09)}" fill="none"/></g>`;
+};
+/** The same scene as CSS, for the small pictures on a card: strokes as soft ink ovals (not turned), the seal as a dot. */
 export const sceneCss = (s: Scene): string =>
-  `${s.glow ? `radial-gradient(circle at ${s.glow.x}% ${s.glow.y}%, ${s.glow.color}${Math.round(s.glow.opacity * 2.55).toString(16).padStart(2, "0")}, transparent ${s.glow.r}%), ` : ""}linear-gradient(${s.angle}deg, ${s.stops.map((t) => `${t.color} ${t.at}%`).join(", ")})`;
+  `${(s.strokes ?? []).slice(0, 3).map((t) => `radial-gradient(ellipse ${t.len / 2}% ${Math.max(t.thick * 1.2, 4)}% at ${t.x}% ${t.y}%, ${t.color}${Math.round(t.opacity * 2.55).toString(16).padStart(2, "0")}, transparent), `).join("")}${s.seal ? `radial-gradient(circle at ${s.seal.x}% ${s.seal.y}%, ${s.seal.color} ${s.seal.size / 2}%, transparent ${s.seal.size / 2 + 0.5}%), ` : ""}${s.glow ? `radial-gradient(circle at ${s.glow.x}% ${s.glow.y}%, ${s.glow.color}${Math.round(s.glow.opacity * 2.55).toString(16).padStart(2, "0")}, transparent ${s.glow.r}%), ` : ""}linear-gradient(${s.angle}deg, ${s.stops.map((t) => `${t.color} ${t.at}%`).join(", ")})`;
 
 /** SVG to PNG, in a window that can draw. Replaceable so a test (which can't) can stand in. */
 export let rasterize = async (svg: string, w = W, h = H): Promise<Blob | null> => {

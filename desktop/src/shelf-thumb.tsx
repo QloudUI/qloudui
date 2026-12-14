@@ -95,7 +95,7 @@ export function Thumb({ entry, state }: { entry: Entry; state: ReturnType<typeof
           {item.scenes.slice(0, 4).map((s, i) => <span key={i} style={{ background: sceneCss(s) }} />)}
         </div>
       ) : kinds.length ? (
-        <div aria-hidden style={stand(c)}>
+        <div aria-hidden style={item && item !== "failed" && item.kind === "theme" && item.scenes ? { position: "absolute", inset: 0, background: sceneCss(item.scenes[1]) } : stand(c)}>
           {item && item !== "failed" && item.kind === "theme"
             ? // a small desktop: the island on top, one panel (Start, else the launcher) in the middle, then the dock and the bar
               (["island", parts.start ? "start" : "launcher", "dock", "taskbar"] as PartKind[]).filter((k) => parts[k]).map((k) => <Mock key={k} kind={k} look={parts[k]!} c={c} scene />)

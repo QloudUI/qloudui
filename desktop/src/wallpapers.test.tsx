@@ -112,3 +112,59 @@ describe("wallpaper rotation", () => {
     vi.useRealTimers();
   });
 });
+
+describe("Sumi: ink strokes, a seal, and a theme that brings its wallpapers", () => {
+  it("paints strokes and a seal as plain shapes, nothing that runs or fetches, and the schema holds them in bounds", async () => {
+    const v = await fetchItem(fixtureSource, await entry("wallpaper", "Sumi Ink"));
+    if (!v.ok || v.item.kind !== "wallpaper") throw new Error("no pack");
+    expect(v.item.scenes.length).toBeGreaterThanOrEqual(6);
+    expect(new Set(v.item.scenes.map((s) => JSON.stringify(s))).size).toBe(v.item.scenes.length);
+    const svg = sceneSvg(v.item.scenes[0]);
+    expect(svg).toContain("<path"); expect(svg).toContain("feDisplacementMap"); expect(svg).toContain("#c8402f");
+    expect(svg).not.toMatch(/<script|href|http:\/\/(?!www\.w3\.org)/);
+    expect(sceneCss(v.item.scenes[0])).toContain("radial-gradient");
+    const scene = { angle: 10, stops: [{ at: 0, color: "#000000" }, { at: 100, color: "#ffffff" }] };
+    const ok = (x: object) => WallpaperItem.safeParse({ format: 1, kind: "wallpaper", name: "P", scenes: Array(6).fill({ ...scene, ...x }) }).success;
+    expect(ok({ strokes: [{ x: 1, y: 1, len: 50, thick: 3, angle: 10, opacity: 50, color: "#111111" }] })).toBe(true);
+    expect(ok({ strokes: Array(9).fill({ x: 1, y: 1, len: 50, thick: 3, angle: 10, opacity: 50, color: "#111111" }) })).toBe(false);
+    expect(ok({ strokes: [{ x: 1, y: 1, len: 50, thick: 3, angle: 10, opacity: 50, color: "red" }] })).toBe(false);
+    expect(ok({ seal: { x: 5, y: 5, size: 40, color: "#c8402f", opacity: 80 } })).toBe(false);
+  });
+  it("the Sumi theme puts its looks and its wallpapers on, and Remove takes both away again", async () => {
+    const theme = await entry("theme", "Sumi"), was = JSON.stringify(useDraft.getState().draft.displays[0].wallpaper);
+    const said = await installItem(theme);
+    expect(said).toContain("Sumi is on"); expect(said).toContain("6 wallpapers");
+    expect(useWallPacks.getState().packs[theme.id]).toHaveLength(6);
+    expect(usePictures.getState().items).toHaveLength(6);
+    expect(Object.keys(useCatalogue.getState().on).sort()).toEqual(["dock", "island", "launcher", "start", "taskbar"]);
+    removeItem(theme);
+    await waitFor(() => expect(usePictures.getState().items).toHaveLength(0));
+    expect(useWallPacks.getState().packs).toEqual({}); expect(useCatalogue.getState()).toMatchObject({ items: {}, on: {} });
+    void was; // the wallpaper the theme used stays until Undo, as with any pack
+  });
+  it("installing the theme and the Sumi Ink pack together keeps one copy of each picture, and removing one leaves the other's", async () => {
+    setRasterizer(async (svg) => { const b = new Uint8Array(33); b.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]); new DataView(b.buffer).setUint32(16, 1280); new DataView(b.buffer).setUint32(20, 720); b[32] = svg.length % 251; b[31] = svg.length % 13; return new Blob([b], { type: "image/png" }); });
+    const theme = await entry("theme", "Sumi"), pack = await entry("wallpaper", "Sumi Ink");
+    await installItem(theme); await installItem(pack);
+    expect(usePictures.getState().items.length).toBeLessThanOrEqual(6);
+    removeItem(theme);
+    await waitFor(() => expect(useWallPacks.getState().packs[theme.id]).toBeUndefined());
+    expect(usePictures.getState().items.length).toBeGreaterThan(0);
+    removeItem(pack);
+    await waitFor(() => expect(usePictures.getState().items).toHaveLength(0));
+  });
+});
+
+describe("Sumi's card", () => {
+  it("draws the theme's small desktop on its own paper picture, not the dark stand-in", async () => {
+    const { Thumb, useSeenItem } = await import("./shelf-thumb");
+    const e = await entry("theme", "Sumi");
+    const Card = () => <Thumb entry={e} state={useSeenItem(e, fixtureSource)} />;
+    const { container } = render(<Card />);
+    await waitFor(() => expect(container.querySelector("[data-part], [style*='radial-gradient']")).toBeTruthy());
+    const bg = (container.querySelector("[aria-hidden]") as HTMLElement).style.background;
+    expect(bg).toContain("rgb(240, 234, 221)"); // the paper scene's cream, with its strokes and seal
+    expect(bg).toContain("rgb(200, 64, 47)");
+    expect(bg).not.toMatch(/13, 16, 24/); // not the dark stand-in
+  });
+});

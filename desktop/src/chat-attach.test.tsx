@@ -196,6 +196,17 @@ describe("voice typing", () => {
     expect(useDraft.getState().baseId).toBe("arena");
   });
 
+  it("stops listening when you switch to Premium, where the box is out of sight", async () => {
+    const abort = vi.fn();
+    (window as { SpeechRecognition?: unknown }).SpeechRecognition = class { start() {} stop() {} abort = abort; };
+    await openPage();
+    fireEvent.click(screen.getAllByRole("button", { name: "Type with your voice" })[0]);
+    fireEvent.click(screen.getByRole("radio", { name: "Premium" }));
+    expect(abort).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("radio", { name: "Chat" }));
+    expect(screen.queryByRole("button", { name: "Stop voice typing" })).toBeNull();
+  });
+
   it("where the window has no speech service, points to the voice typing built into the computer", async () => {
     await openPage();
     fireEvent.click(screen.getAllByRole("button", { name: "Type with your voice" })[0]);

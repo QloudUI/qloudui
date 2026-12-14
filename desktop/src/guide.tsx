@@ -53,7 +53,7 @@ export const HOW: Record<string, string> = {
 /** The same help where a Mac does it differently, for someone who picked Mac on the Dashboard. */
 const HOW_MAC: Record<string, string> = {
   apply: "Shows your Mac after Apply and what changes, then downloads the wallpaper and says where to set light or dark and the nearest Mac accent in System Settings. A web page can't change those settings itself.",
-  taskbar: "A bar the app draws under Apple's menu bar: its height, icons and colours. Apple's menu bar stays as it is.",
+  taskbar: "A bar the app draws under Apple's menu bar: its height, icons and colours. Apple's menu bar and Dock hide while it's up and come back after.",
   dock: "Where the Dock sits, its icon size and whether it hides, shown in the preview. Apple's Dock stays, with its own glass and icons.",
   launcher: "On a Mac, Spotlight does this job and stays as it is. The page still sets the search box for anyone who uses the theme on Windows.",
   start: "A Mac has no Start menu: apps open from the Dock, Launchpad or Spotlight. The page still sets the panel for Windows.",

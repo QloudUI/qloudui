@@ -83,7 +83,7 @@ describe("Marketplace and Profile", () => {
     await edit();
     expect((screen.getByRole("textbox", { name: "Your name on the Marketplace" }) as HTMLInputElement).value).toBe("Sam");
     expect(screen.getByText("(only you see this)")).toBeTruthy();
-    expect(screen.getByText("No. Qloudy Premium adds AI that makes wallpapers, icons and themes.")).toBeTruthy();
+    expect(screen.getByText("No. Qloudy Premium will add AI that makes wallpapers, icons and themes. It isn't open yet.")).toBeTruthy();
   });
 
   it("shows your badges: First light from the day you joined, the rest with how to earn them", async () => {
@@ -689,17 +689,17 @@ describe("Qloudy Premium and the account", () => {
     expect(screen.getAllByText(/isn't open yet\. A free account now gets you ready for it\./)[0]).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Switch to Qloudy Premium" })); // the button under that reply
     expect(screen.getByRole("link", { name: "Create an account or sign in" }).getAttribute("href")).toBe("/profile");
-    expect(screen.getByText("After you have an account. Subscriptions aren't open yet.")).toBeTruthy();
+    expect(screen.getByText("Subscriptions aren't open yet.")).toBeTruthy();
     cleanup();
     await ready({ premium: false, name: "Sam" });
     await at("/ai", "Qloudy Agent");
-    fireEvent.click(screen.getByRole("button", { name: /^Switch to Qloudy Premium/ }));
+    fireEvent.click(screen.getByRole("radio", { name: "Premium" })); // the switch above the chat
     expect(screen.getByText("Signed in as Sam.")).toBeTruthy();
     expect(screen.getByText("Subscriptions aren't open yet.")).toBeTruthy();
     cleanup();
     await ready({ premium: true, name: "Sam" });
     await at("/ai", "Qloudy Agent");
-    fireEvent.click(screen.getByRole("button", { name: /^Qloudy Premium/ }));
+    fireEvent.click(screen.getByRole("radio", { name: "Premium" }));
     expect(screen.getByText("Your subscription is active.")).toBeTruthy();
     expect(screen.getByText(/opens when the AI server is switched on/)).toBeTruthy();
   });

@@ -67,14 +67,23 @@ pub async fn open_app_icon(open: State<'_, Open>, id: isize, size: u32) -> Resul
     Ok(tauri::ipc::Response::new(px))
 }
 
-/// Brings an app's window forward, out of the taskbar first if it was minimised.
+/// Brings an app's window forward, out of the taskbar first if it was minimised. The app already in front goes down to the
+/// taskbar instead, so a second click puts it away, as on Windows' own taskbar.
 #[tauri::command]
 pub fn focus_app(open: State<Open>, id: isize) -> Result<(), String> {
-    if !open.0.lock().map_err(|e| e.to_string())?.iter().any(|a| a.wins.contains(&id)) {
-        return Err("that app isn't open".into());
-    }
-    raise(id)
+    let front = open.0.lock().map_err(|e| e.to_string())?.iter().find(|a| a.wins.contains(&id)).ok_or("that app isn't open")?.front;
+    if front { lower(id) } else { raise(id) }
 }
+
+#[cfg(windows)]
+fn lower(id: isize) -> Result<(), String> {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{ShowWindowAsync, SW_MINIMIZE};
+    // SAFETY: a plain call on a window handle; Windows turns down one that's gone. Async, so an app that hangs can't hang this one.
+    unsafe { ShowWindowAsync(id as windows_sys::Win32::Foundation::HWND, SW_MINIMIZE) };
+    Ok(())
+}
+#[cfg(not(windows))]
+fn lower(_: isize) -> Result<(), String> { Err("opening apps from the taskbar works on Windows only".into()) }
 
 #[cfg(windows)]
 fn raise(id: isize) -> Result<(), String> {

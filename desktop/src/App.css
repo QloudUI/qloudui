@@ -626,6 +626,8 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 /* the profile's code: a sculpture of drops in a cloud. The cloud is white well past the code on every side, the quiet edge a scanner needs */
 .qr-stage { position: relative; flex: none; width: min(64vw, 304px); aspect-ratio: 1; margin: 44px 0 64px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .qr-stage[data-live] { cursor: grab; } .qr-stage[data-live]:active { cursor: grabbing; }
+.drag-parts [data-part="widget"]::after { content: ""; position: absolute; right: -5px; bottom: -5px; width: 14px; height: 14px; border-right: 2px solid #fff; border-bottom: 2px solid #fff; border-radius: 0 0 5px 0; filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.6)); cursor: nwse-resize; opacity: 0; transition: opacity 0.15s; } /* the corner that resizes a widget in a preview */
+.drag-parts [data-part="widget"]:hover::after, .drag-parts[data-dragging] [data-part="widget"]::after { opacity: 0.85; }
 .qr-bank { position: absolute; inset: 0; overflow: visible; will-change: transform; } /* its own layer: the noise filters of the cloud are drawn once, not again on every frame of the turn */
 .qr-stage .qr-tile { position: absolute; inset: 0; width: auto; height: auto; padding: 0; background: none; box-shadow: none; }
 .qr-stage[data-live] .qr-tile { color: inherit; } .qr-stage[data-live] .qr-dots { opacity: 0; } .qr-stage[data-live] :is(.qr-eyes, .qr-cloud) { opacity: var(--near); } .qr-stage[data-live] .qr-cloud { scale: calc(0.6 + 0.4 * var(--near)); }

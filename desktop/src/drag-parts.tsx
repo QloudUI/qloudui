@@ -2,6 +2,7 @@ import { useRef, useState, type PointerEvent } from "react";
 import type { Frame, Screen } from "./frame";
 import type { Theme } from "./schema/theme";
 import { WIDGET_NAME } from "./schema/widgets";
+import { MAX_SCALE, MIN_SCALE, scaled, widgetSize } from "./widgets-draw";
 import { altWord } from "./keys";
 import { useDraft } from "./theme-state";
 import { forgetName, nameChange } from "./change-words";
@@ -76,6 +77,8 @@ export function useDragParts(screen: Screen, done: (words: string) => void) {
     const fb = fig.getBoundingClientRect(), fr = { left: fb.left + fig.clientLeft, top: area ? area.getBoundingClientRect().top : fb.top + fig.clientTop, width: fig.clientWidth || fb.width };
     const k = s.w / fr.width, er = el.getBoundingClientRect();
     const r0 = { x: (er.left - fr.left) * k, y: (er.top - fr.top) * k, w: er.width * k, h: er.height * k };
+    // a widget pressed in its bottom-right corner is resized, not moved: it keeps its top-left corner and its look's shape
+    const sizing = part === "widget" && er.right - e.clientX < 16 && er.bottom - e.clientY < 16;
     const name = cut ? `the ${cut.label} shortcut` : part === "widget" ? `the ${WIDGET_NAME[(c0!.props as { kind: keyof typeof WIDGET_NAME }).kind].toLowerCase()} widget` : `the ${part}`;
     const x0 = e.clientX, y0 = e.clientY, at = (ev: globalThis.PointerEvent) => keepOn({ ...r0, x: r0.x + (ev.clientX - x0) * k, y: r0.y + (ev.clientY - y0) * k }, s);
     // the clock and widgets snap to the other parts as drawn when the drag starts; Alt (Option) lets one go anywhere
@@ -101,12 +104,19 @@ export function useDragParts(screen: Screen, done: (words: string) => void) {
     // the Undo note is worded the moment the pointer is let go, and again for the last frame that lands after it,
     // so each frame carries the drag's name, both from before the drag and from the frame before it
     let named: [Theme, Theme] | null = null;
+    const verb = sizing ? "Resized" : "Moved";
+    const resize = (ev: globalThis.PointerEvent): Partial<Frame> => { // the new size from how far the corner went, kept between 60% and 200%
+      const { kind, look } = c0!.props as { kind: Parameters<typeof widgetSize>[0]; look: Parameters<typeof widgetSize>[1] }, b = widgetSize(kind, look);
+      const z = Math.min(MAX_SCALE, Math.max(MIN_SCALE, Math.max((r0.w + (ev.clientX - x0) * k) / b.width, (r0.h + (ev.clientY - y0) * k) / b.height)));
+      const size = scaled(kind, look, Math.round(z * 20) / 20); // in steps of 5%, like the Size slider
+      return { ...size, ...pinNearest(start!, { x: r0.x, y: r0.y, w: size.width, h: size.height }, s) };
+    };
     const put = (f: (from: Frame) => Partial<Frame>) => { const cur = useDraft.getState().draft; edit((d) => {
       const c = d.components.find((x) => x.id === id);
       if (!c) return;
       c.frame = { ...c.frame, ...f(start!) };
       if (named) { forgetName(d0, named[1]); forgetName(...named); }
-      nameChange(d0, d, `Moved ${name}`); nameChange(cur, d, `Moved ${name}`); named = [cur, d];
+      nameChange(d0, d, `${verb} ${name}`); nameChange(cur, d, `${verb} ${name}`); named = [cur, d];
     }, key); };
     const follows = part === "dock" || part === "taskbar" || part === "shortcut"; // these move as a picture, and land when let go
     let moved = false, frame = 0, last: globalThis.PointerEvent | null = null;
@@ -120,6 +130,7 @@ export function useDragParts(screen: Screen, done: (words: string) => void) {
       if (part === "dock") { el.style.translate = `${ev.clientX - x0}px ${ev.clientY - y0}px`; setDrop(sideAt((ev.clientX - fr.left) / fr.width)); return; }
       if (part === "taskbar") { el.style.translate = `0 ${ev.clientY - y0}px`; setBarDrop(barAt((ev.clientY - fr.top) / (fig.clientHeight || fb.height))); return; } // it only goes up or down
       if (part === "shortcut") { el.style.translate = `${ev.clientX - x0}px ${ev.clientY - y0}px`; el.style.opacity = "0.85"; return; }
+      if (sizing) { last = ev; frame ||= requestAnimationFrame(() => { frame = 0; if (last) { const l = last; put(() => resize(l)); } }); return; }
       last = ev; // pinned as it goes, so letting go changes nothing more and the Undo note is worded once
       frame ||= requestAnimationFrame(() => { frame = 0; if (last) { const b = place(last); put((f) => pinNearest(f, b, s)); } }); // at most once a frame
     };
@@ -153,8 +164,8 @@ export function useDragParts(screen: Screen, done: (words: string) => void) {
         if (useDraft.getState().draft !== was) did = `Moved ${name}`; // let go in its own place: nothing changed
       }
       else { // the whole drag is one undo step; a frame still waiting lands now
-        if (pending) { const b = place(ev, false); put((f) => pinNearest(f, b, s)); } // let go: no lines left behind
-        did = `Moved ${name}`;
+        if (pending) { if (sizing) put(() => resize(ev)); else { const b = place(ev, false); put((f) => pinNearest(f, b, s)); } } // let go: no lines left behind
+        did = `${verb} ${name}`;
       }
       if (did) done(`${did}.`);
     };

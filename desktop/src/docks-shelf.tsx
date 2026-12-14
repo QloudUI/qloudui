@@ -6,6 +6,7 @@ import { useDraft } from "./theme-state";
 import { DockLook, plateStyle, useDockReadings } from "./dock-look";
 import { fetchItem, installItem, listItems, matches, removeItem, sorted, source, type Source } from "./catalogue";
 import { useCatalogue } from "./catalogue-store";
+import { useOs } from "./computer";
 import type { Entry, Item } from "./schema/catalogue";
 
 /*
@@ -46,6 +47,7 @@ export function DockThumb({ entry, src }: { entry: Entry; src: Source }) {
 }
 
 export function DocksShelf({ src = source }: { src?: Source }) {
+  const mac = useOs() === "mac"; // a Mac keeps Apple's own Dock: the preview draws none of these there
   const [list, setList] = useState<Entry[] | string | null>(null), [q, setQ] = useState(""), [by, setBy] = useState<"popular" | "new">("popular");
   const [trying, setTrying] = useState<{ entry: Entry; item: Item } | null>(null), [busy, setBusy] = useState(""), [said, setSaid] = useState({ text: "", n: 0 });
   const draft = useDraft((s) => s.draft), mine = useCatalogue((s) => s.items), on = useCatalogue((s) => s.docks[s.docks.length - 1]);
@@ -68,6 +70,7 @@ export function DocksShelf({ src = source }: { src?: Source }) {
           <Segmented name="Order docks by" value={by} options={[{ v: "popular", label: "Popular" }, { v: "new", label: "New" }]} onChange={setBy} />
         </div>
       </div>
+      {mac && <p className="text-[13px] text-ink-2">These docks replace the dock QloudUI draws on Windows. A Mac keeps Apple's own Dock, so to see one here, pick Windows on the Dashboard.</p>}
       <p role="status" className={`text-[13px] text-ink [overflow-wrap:anywhere] ${said.text ? "" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
       {trying && (
         <div data-trying-dock={trying.entry.id}>

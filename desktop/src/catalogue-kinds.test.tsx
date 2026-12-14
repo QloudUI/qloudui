@@ -50,11 +50,11 @@ describe("every item in the fixture", () => {
     const text = JSON.stringify(await all()).toLowerCase();
     for (const w of ["price", "buy", "premium", "subscription", "$", "eur"]) expect(text, w).not.toContain(w);
   });
-  it("a widget only reads what the app can report", async () => {
+  it("a widget only reads what the app can report (the time, date, battery, processor, memory and system drive)", async () => {
     for (const e of (await all()).filter((x) => x.kind === "widget")) {
       const b = await fixtureSource.file(e), c = checkItemBytes(b);
       const used = new Set(JSON.stringify(c.ok ? c.item : {}).match(/"reading":"(\w+)"/g) ?? []);
-      for (const u of used) expect(["time", "date", "battery", "cpu", "memory"].some((r) => u.includes(`"${r}"`)), `${e.id} ${u}`).toBe(true);
+      for (const u of used) expect(["time", "date", "battery", "cpu", "memory", "disk"].some((r) => u.includes(`"${r}"`)), `${e.id} ${u}`).toBe(true);
     }
   });
 });

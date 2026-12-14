@@ -15,6 +15,8 @@ pub struct Gauge(pub Mutex<Option<(System, Networks, Instant)>>);
 pub struct Stats {
     cpu: u8,
     memory: u8,
+    /// How full the system drive is, in percent. Only read when asked (0 otherwise), so nothing walks the drives unless a widget shows it.
+    disk: u8,
     /// Bytes a second.
     down: u64,
     up: u64,
@@ -22,7 +24,7 @@ pub struct Stats {
 
 /// How busy this PC is, for the bar's readings. Nothing is kept and nothing leaves the PC. The first look only sets the start, so it says None.
 #[tauri::command]
-pub async fn pc_stats(gauge: State<'_, Gauge>) -> Result<Option<Stats>, String> {
+pub async fn pc_stats(gauge: State<'_, Gauge>, disk: Option<bool>) -> Result<Option<Stats>, String> {
     let mut g = gauge.0.lock().map_err(|e| e.to_string())?;
     let first = g.is_none();
     if first {
@@ -43,9 +45,18 @@ pub async fn pc_stats(gauge: State<'_, Gauge>) -> Result<Option<Stats>, String> 
     Ok(Some(Stats {
         cpu: sys.global_cpu_usage().round().clamp(0.0, 100.0) as u8,
         memory: share(sys.used_memory(), sys.total_memory()),
+        disk: if disk.unwrap_or(false) { system_drive_used() } else { 0 },
         down: most(|n| n.received()),
         up: most(|n| n.transmitted()),
     }))
+}
+
+/// How full the drive Windows lives on is (C:, or the biggest drive when there is no C:).
+fn system_drive_used() -> u8 {
+    let disks = sysinfo::Disks::new_with_refreshed_list();
+    let list = disks.list();
+    let pick = list.iter().find(|d| d.mount_point().to_string_lossy().to_uppercase().starts_with("C:")).or_else(|| list.iter().max_by_key(|d| d.total_space()));
+    pick.map_or(0, |d| share(d.total_space().saturating_sub(d.available_space()), d.total_space()))
 }
 
 fn share(used: u64, total: u64) -> u8 {

@@ -19,17 +19,18 @@ export const useAside = create<{ on: boolean; set: (on: boolean) => void }>((put
   },
 }));
 
-export type PcStats = { cpu: number; memory: number; down: number; up: number };
+export type PcStats = { cpu: number; memory: number; disk: number; down: number; up: number };
 /** How busy this PC is, asked every two seconds while the bar shows it. */
-export function usePcStats(on: boolean): PcStats | null {
+/** `disk`: also read how full the system drive is (a Catalogue widget shows it); left out, the drives are not looked at. */
+export function usePcStats(on: boolean, disk = false): PcStats | null {
   const [v, setV] = useState<PcStats | null>(null);
   useEffect(() => {
     if (!on) { setV(null); return; }
     let live = true;
-    const ask = () => invoke<PcStats | null>("pc_stats").then((s) => { if (live && s) setV(s); }).catch(() => { if (live) setV(null); }); // an old reading shown as a live one would be a lie
+    const ask = () => invoke<PcStats | null>("pc_stats", { disk }).then((s) => { if (live && s) setV(s); }).catch(() => { if (live) setV(null); }); // an old reading shown as a live one would be a lie
     ask();
     const timer = setInterval(ask, 2000);
     return () => { live = false; clearInterval(timer); };
-  }, [on]);
+  }, [on, disk]);
   return v;
 }

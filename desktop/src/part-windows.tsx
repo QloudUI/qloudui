@@ -52,13 +52,21 @@ export function islandWindow(p: IslandComponent, area: Area): { place: Rect; ins
   return { place: box, inside, frame: inWindow(f) }; // the same anchor inside the window, so it grows the way it does on the preview
 }
 
-/** Where the desk takes the pointer: over the first music widget, so its buttons can be pressed. The desk window covers the work area. */
+/** Where the desk takes the pointer: over the first music widget, so its buttons can be pressed, and over the Catalogue widgets you can
+ *  tap (the Focus Timer, the To-Do Card), which sit first in their column at the right edge (catalogue-widgets.tsx). One area, so when
+ *  both exist it is the box around them. The desk window covers the work area. */
 export function deskHot(t: Theme, area: Area): { inside?: Rect } {
   const m = t.components.find((c): c is WidgetComponent => c.type === "widget" && c.props.kind === "media");
-  const f = m?.frame;
-  if (!f || f.width === "auto" || f.height === "auto") return {};
-  const r = anchored(f, f.width, f.height, area);
-  return { inside: { x: r.x + MARGIN, y: r.y + MARGIN, w: f.width, h: f.height } };
+  const f = m?.frame, rects: Rect[] = [];
+  if (f && f.width !== "auto" && f.height !== "auto") { const r = anchored(f, f.width, f.height, area); rects.push({ x: r.x + MARGIN, y: r.y + MARGIN, w: f.width, h: f.height }); }
+  const have = useCatalogue.getState(), taps = (have.on.widget ?? []).map((id) => have.items[id]).filter((x) => x?.item.kind === "widget" && x.item.app); // in the order the column draws them
+  if (taps.length) {
+    const sizes = taps.map((x) => (x.item as { look: { box: { w: number; h: number } } }).look.box), w = Math.max(...sizes.map((b) => b.w)), gap = 12;
+    rects.push({ x: Math.round(area.w - 24 - w), y: 72, w, h: Math.min(sizes.reduce((n, b) => n + b.h + gap, -gap), Math.max(0, area.h - 144)) });
+  }
+  if (!rects.length) return {};
+  const x0 = Math.min(...rects.map((r) => r.x)), y0 = Math.min(...rects.map((r) => r.y)), x1 = Math.max(...rects.map((r) => r.x + r.w)), y1 = Math.max(...rects.map((r) => r.y + r.h));
+  return { inside: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } };
 }
 
 /** Puts the theme's island, clock and widgets on the screen, or takes away the ones it has none of. A part's failure is said, not thrown. */

@@ -8,6 +8,7 @@ import { resetTools, setPlace, setSlot, setToggle, useTools } from "./tools-stat
 import { PLACES } from "./places";
 import { listApps } from "./native-actions";
 import { applyEffects } from "./plugin-runner";
+import { addTodo, MAX_TEXT, MAX_TODOS, removeTodo, useDeskApps } from "./desk-apps";
 
 /*
  * Catalogue tools (docs/catalogue-plan.md, section 9): the switches people flip every day in one place, the two settings recipes need
@@ -26,6 +27,24 @@ export async function resetEverything() {
   await import("./taskbar-window").then((m) => m.hideBar()).catch(() => {});
   await import("./dock-window").then((m) => m.hideDock()).catch(() => {});
   await import("./part-windows").then((m) => m.hideParts()).catch(() => {});
+}
+
+/** The To-Do Card's tasks: added here, ticked on the desk. */
+function TodoEditor() {
+  const todos = useDeskApps((s) => s.todos), [text, setText] = useState("");
+  const add = () => { if (addTodo(text)) setText(""); };
+  return (
+    <div>
+      <h4 className="text-[13px] font-semibold text-ink">To-do list</h4>
+      <p className="mt-0.5 text-[12px] text-ink-3">For the To-Do Card. Up to {MAX_TODOS} tasks, kept on this PC.</p>
+      <form className="mt-1.5 flex gap-2" onSubmit={(e) => { e.preventDefault(); add(); }}>
+        <label className="sr-only" htmlFor="todo-new">New task</label>
+        <input id="todo-new" value={text} maxLength={MAX_TEXT} onChange={(e) => setText(e.target.value)} placeholder="A task" disabled={todos.length >= MAX_TODOS} className={`${field} min-w-0 flex-1`} />
+        <button type="submit" className="btn btn-secondary btn-sm" disabled={!text.trim() || todos.length >= MAX_TODOS}>Add</button>
+      </form>
+      <ul className="mt-1.5 space-y-1">{todos.map((x) => <li key={x.id} className="flex items-center justify-between gap-2 text-[13px] text-ink"><span className={`truncate ${x.done ? "line-through opacity-60" : ""}`}>{x.text}</span><button type="button" className="text-[12px] text-accent underline" onClick={() => removeTodo(x.id)} aria-label={`Remove task ${x.text}`}>Remove</button></li>)}</ul>
+    </div>
+  );
 }
 
 export function ToolsPanel() {
@@ -80,6 +99,7 @@ export function ToolsPanel() {
               </label>
             ))}
           </div>
+          <TodoEditor />
         </section>
       </div>
       <div className="mt-5 border-t border-line pt-4">

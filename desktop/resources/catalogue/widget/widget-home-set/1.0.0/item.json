@@ -1,0 +1,3 @@
+{
+ "format": 1, "kind": "widget", "name": "Home Set", "look": { "box": { "w": 340, "h": 180, "radius": "pill", "plate": "glass" }, "blocks": [ { "block": "picture", "art": "glow", "at": [ 0, 0, 340, 180 ], "color": "#ffb347", "opacity": 28, "motion": "drift" }, { "block": "text", "reading": "time", "at": [ 34, 30, 200, 64 ], "size": "lg" }, { "block": "text", "reading": "date", "at": [ 36, 100, 200, 28 ], "size": "md", "color": "muted" }, { "block": "ring", "at": [ 252, 40, 70, 70 ], "reading": "battery", "color": "#ffb347" }, { "block": "text", "reading": "battery", "at": [ 262, 66, 52, 20 ], "size": "sm" } ] }
+}

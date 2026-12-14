@@ -338,7 +338,7 @@
    "light"
   ],
   "popular": 30,
-  "added": "2026-12-10"
+  "added": "2026-12-13"
  },
  "island-bean": {
   "kind": "island",
@@ -349,7 +349,7 @@
    "highlight"
   ],
   "popular": 28,
-  "added": "2026-12-09"
+  "added": "2026-12-12"
  },
  "island-spark": {
   "kind": "island",
@@ -360,7 +360,7 @@
    "bright"
   ],
   "popular": 26,
-  "added": "2026-12-08"
+  "added": "2026-12-11"
  },
  "island-tide": {
   "kind": "island",
@@ -371,7 +371,7 @@
    "calm"
   ],
   "popular": 24,
-  "added": "2026-12-07"
+  "added": "2026-12-10"
  },
  "island-lantern": {
   "kind": "island",
@@ -382,7 +382,7 @@
    "glow"
   ],
   "popular": 22,
-  "added": "2026-12-06"
+  "added": "2026-12-09"
  },
  "island-loop": {
   "kind": "island",
@@ -393,7 +393,7 @@
    "fine"
   ],
   "popular": 20,
-  "added": "2026-12-05"
+  "added": "2026-12-08"
  },
  "island-ember": {
   "kind": "island",
@@ -404,7 +404,7 @@
    "breathe"
   ],
   "popular": 18,
-  "added": "2026-12-04"
+  "added": "2026-12-07"
  },
  "island-mist": {
   "kind": "island",
@@ -415,7 +415,7 @@
    "dots"
   ],
   "popular": 16,
-  "added": "2026-12-03"
+  "added": "2026-12-06"
  },
  "island-pebble-pill": {
   "kind": "island",
@@ -426,7 +426,7 @@
    "rounded"
   ],
   "popular": 13,
-  "added": "2026-12-02"
+  "added": "2026-12-05"
  },
  "island-orbit-dot": {
   "kind": "island",
@@ -437,7 +437,7 @@
    "minimal"
   ],
   "popular": 11,
-  "added": "2026-12-14"
+  "added": "2026-12-04"
  },
  "start-open-shelf": {
   "kind": "start",
@@ -448,7 +448,7 @@
    "light"
   ],
   "popular": 30,
-  "added": "2026-12-13"
+  "added": "2026-12-03"
  },
  "start-grid-calm": {
   "kind": "start",
@@ -459,7 +459,7 @@
    "tidy"
   ],
   "popular": 28,
-  "added": "2026-12-12"
+  "added": "2026-12-02"
  },
  "start-list-plain": {
   "kind": "start",
@@ -470,7 +470,7 @@
    "plain"
   ],
   "popular": 26,
-  "added": "2026-12-11"
+  "added": "2026-12-14"
  },
  "start-wide-tiles": {
   "kind": "start",
@@ -481,7 +481,7 @@
    "block"
   ],
   "popular": 24,
-  "added": "2026-12-10"
+  "added": "2026-12-13"
  },
  "start-compact": {
   "kind": "start",
@@ -492,7 +492,7 @@
    "tight"
   ],
   "popular": 22,
-  "added": "2026-12-09"
+  "added": "2026-12-12"
  },
  "start-search-first": {
   "kind": "start",
@@ -503,7 +503,7 @@
    "calm"
   ],
   "popular": 20,
-  "added": "2026-12-08"
+  "added": "2026-12-11"
  },
  "start-aurora": {
   "kind": "start",
@@ -514,7 +514,7 @@
    "motion"
   ],
   "popular": 18,
-  "added": "2026-12-07"
+  "added": "2026-12-10"
  },
  "start-paper-sheet": {
   "kind": "start",
@@ -525,7 +525,7 @@
    "grain"
   ],
   "popular": 16,
-  "added": "2026-12-06"
+  "added": "2026-12-09"
  },
  "start-night-stack": {
   "kind": "start",
@@ -536,7 +536,7 @@
    "glass"
   ],
   "popular": 13,
-  "added": "2026-12-05"
+  "added": "2026-12-08"
  },
  "start-garden-row": {
   "kind": "start",
@@ -547,7 +547,7 @@
    "leaf"
   ],
   "popular": 11,
-  "added": "2026-12-04"
+  "added": "2026-12-07"
  },
  "launcher-spot": {
   "kind": "launcher",
@@ -558,7 +558,7 @@
    "search"
   ],
   "popular": 30,
-  "added": "2026-12-03"
+  "added": "2026-12-06"
  },
  "launcher-hush": {
   "kind": "launcher",
@@ -569,7 +569,7 @@
    "line"
   ],
   "popular": 28,
-  "added": "2026-12-02"
+  "added": "2026-12-05"
  },
  "launcher-ribbon-search": {
   "kind": "launcher",
@@ -580,7 +580,7 @@
    "motion"
   ],
   "popular": 26,
-  "added": "2026-12-14"
+  "added": "2026-12-04"
  },
  "launcher-corner-bar": {
   "kind": "launcher",
@@ -591,7 +591,7 @@
    "clear"
   ],
   "popular": 24,
-  "added": "2026-12-13"
+  "added": "2026-12-03"
  },
  "launcher-big-type": {
   "kind": "launcher",
@@ -602,7 +602,7 @@
    "grain"
   ],
   "popular": 22,
-  "added": "2026-12-12"
+  "added": "2026-12-02"
  },
  "launcher-quick-rows": {
   "kind": "launcher",
@@ -613,7 +613,7 @@
    "table"
   ],
   "popular": 20,
-  "added": "2026-12-11"
+  "added": "2026-12-14"
  },
  "launcher-glow-box": {
   "kind": "launcher",
@@ -624,7 +624,7 @@
    "pulse"
   ],
   "popular": 18,
-  "added": "2026-12-10"
+  "added": "2026-12-13"
  },
  "launcher-thin-line": {
   "kind": "launcher",
@@ -635,7 +635,7 @@
    "minimal"
   ],
   "popular": 16,
-  "added": "2026-12-09"
+  "added": "2026-12-12"
  },
  "launcher-soft-card": {
   "kind": "launcher",
@@ -646,7 +646,7 @@
    "soft"
   ],
   "popular": 14,
-  "added": "2026-12-08"
+  "added": "2026-12-11"
  },
  "launcher-signal": {
   "kind": "launcher",
@@ -657,7 +657,7 @@
    "lines"
   ],
   "popular": 11,
-  "added": "2026-12-07"
+  "added": "2026-12-10"
  },
  "theme-lantern-hour": {
   "kind": "theme",
@@ -668,7 +668,7 @@
    "amber"
   ],
   "popular": 30,
-  "added": "2026-12-06"
+  "added": "2026-12-09"
  },
  "theme-paper-fog": {
   "kind": "theme",
@@ -679,7 +679,7 @@
    "quiet"
   ],
   "popular": 29,
-  "added": "2026-12-05"
+  "added": "2026-12-08"
  },
  "theme-copper-night": {
   "kind": "theme",
@@ -690,7 +690,7 @@
    "metal"
   ],
   "popular": 27,
-  "added": "2026-12-04"
+  "added": "2026-12-07"
  },
  "theme-mint-ledger": {
   "kind": "theme",
@@ -701,7 +701,7 @@
    "lines"
   ],
   "popular": 25,
-  "added": "2026-12-03"
+  "added": "2026-12-06"
  },
  "theme-quiet-tide": {
   "kind": "theme",
@@ -712,7 +712,7 @@
    "water"
   ],
   "popular": 24,
-  "added": "2026-12-02"
+  "added": "2026-12-05"
  },
  "theme-ember-desk": {
   "kind": "theme",
@@ -723,7 +723,7 @@
    "bold"
   ],
   "popular": 22,
-  "added": "2026-12-14"
+  "added": "2026-12-04"
  },
  "theme-slate-bloom": {
   "kind": "theme",
@@ -734,7 +734,7 @@
    "soft"
   ],
   "popular": 20,
-  "added": "2026-12-13"
+  "added": "2026-12-03"
  },
  "theme-salt-and-pine": {
   "kind": "theme",
@@ -745,7 +745,7 @@
    "lines"
   ],
   "popular": 18,
-  "added": "2026-12-12"
+  "added": "2026-12-02"
  },
  "theme-dusk-atlas": {
   "kind": "theme",
@@ -756,7 +756,7 @@
    "orange"
   ],
   "popular": 15,
-  "added": "2026-12-11"
+  "added": "2026-12-14"
  },
  "theme-pale-signal": {
   "kind": "theme",
@@ -767,7 +767,7 @@
    "sharp"
   ],
   "popular": 12,
-  "added": "2026-12-10"
+  "added": "2026-12-13"
  },
  "plugin-day-and-night": {
   "kind": "plugin",
@@ -779,7 +779,7 @@
    "daily"
   ],
   "popular": 30,
-  "added": "2026-12-09"
+  "added": "2026-12-12"
  },
  "plugin-night-owl": {
   "kind": "plugin",
@@ -791,7 +791,7 @@
    "daily"
   ],
   "popular": 28,
-  "added": "2026-12-08"
+  "added": "2026-12-11"
  },
  "plugin-early-bird": {
   "kind": "plugin",
@@ -803,7 +803,7 @@
    "daily"
   ],
   "popular": 26,
-  "added": "2026-12-07"
+  "added": "2026-12-10"
  },
  "plugin-evening-dim": {
   "kind": "plugin",
@@ -815,7 +815,7 @@
    "dim"
   ],
   "popular": 24,
-  "added": "2026-12-06"
+  "added": "2026-12-09"
  },
  "plugin-focus-mode": {
   "kind": "plugin",
@@ -827,7 +827,7 @@
    "hide"
   ],
   "popular": 23,
-  "added": "2026-12-05"
+  "added": "2026-12-08"
  },
  "plugin-work-hours-focus": {
   "kind": "plugin",
@@ -839,7 +839,7 @@
    "widgets"
   ],
   "popular": 21,
-  "added": "2026-12-04"
+  "added": "2026-12-07"
  },
  "plugin-wallpaper-through-the-day": {
   "kind": "plugin",
@@ -851,7 +851,7 @@
    "daily"
   ],
   "popular": 19,
-  "added": "2026-12-03"
+  "added": "2026-12-06"
  },
  "plugin-quiet-evenings": {
   "kind": "plugin",
@@ -863,7 +863,7 @@
    "night"
   ],
   "popular": 17,
-  "added": "2026-12-02"
+  "added": "2026-12-05"
  },
  "plugin-weekend-light": {
   "kind": "plugin",
@@ -875,7 +875,7 @@
    "dark"
   ],
   "popular": 14,
-  "added": "2026-12-14"
+  "added": "2026-12-04"
  },
  "plugin-dusk-shift": {
   "kind": "plugin",
@@ -887,7 +887,7 @@
    "timetable"
   ],
   "popular": 11,
-  "added": "2026-12-13"
+  "added": "2026-12-03"
  },
  "dock-harbor": {
   "kind": "dock",
@@ -932,7 +932,7 @@
    "dark"
   ],
   "popular": 40,
-  "added": "2026-12-12"
+  "added": "2026-12-02"
  },
  "plugin-battery-calm": {
   "kind": "plugin",
@@ -944,7 +944,7 @@
    "dark"
   ],
   "popular": 38,
-  "added": "2026-12-11"
+  "added": "2026-12-14"
  },
  "plugin-battery-saver-look": {
   "kind": "plugin",
@@ -956,7 +956,7 @@
    "quiet"
   ],
   "popular": 33,
-  "added": "2026-12-10"
+  "added": "2026-12-13"
  },
  "plugin-low-battery-hush": {
   "kind": "plugin",
@@ -968,7 +968,7 @@
    "widgets"
   ],
   "popular": 22,
-  "added": "2026-12-09"
+  "added": "2026-12-12"
  },
  "plugin-scroll-for-volume": {
   "kind": "plugin",
@@ -980,7 +980,7 @@
    "bar"
   ],
   "popular": 39,
-  "added": "2026-12-08"
+  "added": "2026-12-11"
  },
  "plugin-taskbar-labels": {
   "kind": "plugin",
@@ -992,7 +992,7 @@
    "bar"
   ],
   "popular": 36,
-  "added": "2026-12-07"
+  "added": "2026-12-10"
  },
  "plugin-icons-only": {
   "kind": "plugin",
@@ -1004,7 +1004,7 @@
    "bar"
   ],
   "popular": 20,
-  "added": "2026-12-06"
+  "added": "2026-12-09"
  },
  "plugin-tiny-bar": {
   "kind": "plugin",
@@ -1016,7 +1016,7 @@
    "bar"
   ],
   "popular": 31,
-  "added": "2026-12-05"
+  "added": "2026-12-08"
  },
  "plugin-small-bar": {
   "kind": "plugin",
@@ -1028,7 +1028,7 @@
    "bar"
   ],
   "popular": 29,
-  "added": "2026-12-04"
+  "added": "2026-12-07"
  },
  "plugin-large-bar": {
   "kind": "plugin",
@@ -1040,7 +1040,7 @@
    "bar"
   ],
   "popular": 26,
-  "added": "2026-12-03"
+  "added": "2026-12-06"
  },
  "plugin-clock-24-hour": {
   "kind": "plugin",
@@ -1052,7 +1052,7 @@
    "bar"
   ],
   "popular": 34,
-  "added": "2026-12-02"
+  "added": "2026-12-05"
  },
  "plugin-clock-with-seconds": {
   "kind": "plugin",
@@ -1064,7 +1064,7 @@
    "bar"
   ],
   "popular": 32,
-  "added": "2026-12-14"
+  "added": "2026-12-04"
  },
  "plugin-week-number": {
   "kind": "plugin",
@@ -1076,7 +1076,7 @@
    "bar"
   ],
   "popular": 25,
-  "added": "2026-12-13"
+  "added": "2026-12-03"
  },
  "plugin-date-and-time": {
   "kind": "plugin",
@@ -1088,7 +1088,7 @@
    "bar"
   ],
   "popular": 28,
-  "added": "2026-12-12"
+  "added": "2026-12-02"
  },
  "plugin-clock-plus-utc": {
   "kind": "plugin",
@@ -1100,7 +1100,7 @@
    "utc"
   ],
   "popular": 18,
-  "added": "2026-12-11"
+  "added": "2026-12-14"
  },
  "plugin-clock-plus-new-york": {
   "kind": "plugin",
@@ -1112,7 +1112,7 @@
    "america"
   ],
   "popular": 17,
-  "added": "2026-12-10"
+  "added": "2026-12-13"
  },
  "plugin-clock-plus-tokyo": {
   "kind": "plugin",
@@ -1124,7 +1124,7 @@
    "asia"
   ],
   "popular": 16,
-  "added": "2026-12-09"
+  "added": "2026-12-12"
  },
  "plugin-dot-marks": {
   "kind": "plugin",
@@ -1136,7 +1136,7 @@
    "running"
   ],
   "popular": 30,
-  "added": "2026-12-08"
+  "added": "2026-12-11"
  },
  "plugin-underline-marks": {
   "kind": "plugin",
@@ -1148,7 +1148,7 @@
    "running"
   ],
   "popular": 24,
-  "added": "2026-12-07"
+  "added": "2026-12-10"
  },
  "plugin-glow-marks": {
   "kind": "plugin",
@@ -1160,7 +1160,7 @@
    "running"
   ],
   "popular": 21,
-  "added": "2026-12-06"
+  "added": "2026-12-09"
  },
  "plugin-clear-bar": {
   "kind": "plugin",
@@ -1172,7 +1172,7 @@
    "bar"
   ],
   "popular": 42,
-  "added": "2026-12-05"
+  "added": "2026-12-08"
  },
  "plugin-frosted-bar": {
   "kind": "plugin",
@@ -1184,7 +1184,7 @@
    "bar"
   ],
   "popular": 37,
-  "added": "2026-12-04"
+  "added": "2026-12-07"
  },
  "plugin-tinted-bar": {
   "kind": "plugin",
@@ -1196,7 +1196,7 @@
    "bar"
   ],
   "popular": 27,
-  "added": "2026-12-03"
+  "added": "2026-12-06"
  },
  "plugin-solid-bar": {
   "kind": "plugin",
@@ -1208,7 +1208,7 @@
    "bar"
   ],
   "popular": 19,
-  "added": "2026-12-02"
+  "added": "2026-12-05"
  },
  "plugin-middle-click-close": {
   "kind": "plugin",
@@ -1220,7 +1220,7 @@
    "bar"
   ],
   "popular": 35,
-  "added": "2026-12-14"
+  "added": "2026-12-04"
  },
  "plugin-full-screen-hush": {
   "kind": "plugin",
@@ -1232,7 +1232,7 @@
    "quiet"
   ],
   "popular": 41,
-  "added": "2026-12-13"
+  "added": "2026-12-03"
  },
  "plugin-keep-awake": {
   "kind": "plugin",
@@ -1244,7 +1244,7 @@
    "screen"
   ],
   "popular": 38,
-  "added": "2026-12-12"
+  "added": "2026-12-02"
  },
  "plugin-awake-while-working": {
   "kind": "plugin",
@@ -1256,7 +1256,7 @@
    "weekdays"
   ],
   "popular": 23,
-  "added": "2026-12-11"
+  "added": "2026-12-14"
  },
  "plugin-awake-key": {
   "kind": "plugin",
@@ -1268,7 +1268,7 @@
    "toggle"
   ],
   "popular": 22,
-  "added": "2026-12-10"
+  "added": "2026-12-13"
  },
  "plugin-dark-key": {
   "kind": "plugin",
@@ -1280,7 +1280,7 @@
    "light"
   ],
   "popular": 37,
-  "added": "2026-12-09"
+  "added": "2026-12-12"
  },
  "plugin-widgets-key": {
   "kind": "plugin",
@@ -1292,7 +1292,7 @@
    "toggle"
   ],
   "popular": 30,
-  "added": "2026-12-08"
+  "added": "2026-12-11"
  },
  "plugin-mute-key": {
   "kind": "plugin",
@@ -1304,7 +1304,7 @@
    "sound"
   ],
   "popular": 31,
-  "added": "2026-12-07"
+  "added": "2026-12-10"
  },
  "plugin-quiet-volume-key": {
   "kind": "plugin",
@@ -1316,7 +1316,7 @@
    "quiet"
   ],
   "popular": 20,
-  "added": "2026-12-06"
+  "added": "2026-12-09"
  },
  "plugin-app-one-key": {
   "kind": "plugin",
@@ -1328,7 +1328,7 @@
    "slot"
   ],
   "popular": 29,
-  "added": "2026-12-05"
+  "added": "2026-12-08"
  },
  "plugin-app-two-key": {
   "kind": "plugin",
@@ -1340,7 +1340,7 @@
    "slot"
   ],
   "popular": 24,
-  "added": "2026-12-04"
+  "added": "2026-12-07"
  },
  "plugin-app-three-key": {
   "kind": "plugin",
@@ -1352,7 +1352,7 @@
    "slot"
   ],
   "popular": 18,
-  "added": "2026-12-03"
+  "added": "2026-12-06"
  },
  "plugin-morning-app": {
   "kind": "plugin",
@@ -1364,7 +1364,7 @@
    "work"
   ],
   "popular": 21,
-  "added": "2026-12-02"
+  "added": "2026-12-05"
  },
  "plugin-night-volume": {
   "kind": "plugin",
@@ -1376,7 +1376,7 @@
    "quiet"
   ],
   "popular": 27,
-  "added": "2026-12-14"
+  "added": "2026-12-04"
  },
  "plugin-quiet-hours-mute": {
   "kind": "plugin",
@@ -1388,7 +1388,7 @@
    "sleep"
   ],
   "popular": 19,
-  "added": "2026-12-13"
+  "added": "2026-12-03"
  },
  "plugin-low-battery-volume": {
   "kind": "plugin",
@@ -1400,6 +1400,116 @@
    "low"
   ],
   "popular": 15,
-  "added": "2026-12-12"
+  "added": "2026-12-02"
+ },
+ "widget-work-set": {
+  "kind": "widget",
+  "line": "Time, processor, memory and the date together: a small dashboard for working.",
+  "tags": [
+   "set",
+   "work",
+   "dashboard"
+  ],
+  "popular": 36,
+  "added": "2026-12-10"
+ },
+ "widget-home-set": {
+  "kind": "widget",
+  "line": "A warm evening corner: a big clock, the date and your charge.",
+  "tags": [
+   "set",
+   "home",
+   "warm"
+  ],
+  "popular": 34,
+  "added": "2026-12-09"
+ },
+ "widget-focus-set": {
+  "kind": "widget",
+  "line": "Almost nothing: the time, large, and one line for how full your memory is.",
+  "tags": [
+   "set",
+   "focus",
+   "minimal"
+  ],
+  "popular": 31,
+  "added": "2026-12-08"
+ },
+ "widget-minimal-set": {
+  "kind": "widget",
+  "line": "The date and the time on two quiet lines, with a thin rule between.",
+  "tags": [
+   "set",
+   "minimal",
+   "quiet"
+  ],
+  "popular": 27,
+  "added": "2026-12-07"
+ },
+ "widget-drive-bar": {
+  "kind": "widget",
+  "line": "How full your system drive is, as one bar.",
+  "tags": [
+   "drive",
+   "disk",
+   "storage"
+  ],
+  "popular": 35,
+  "added": "2026-12-06"
+ },
+ "widget-focus-timer": {
+  "kind": "widget",
+  "line": "A 25 minute focus timer with a 5 minute rest and a soft chime. Tap Start.",
+  "tags": [
+   "timer",
+   "pomodoro",
+   "chime"
+  ],
+  "popular": 37,
+  "added": "2026-12-05"
+ },
+ "widget-sprint-timer": {
+  "kind": "widget",
+  "line": "A short 15 minute sprint with a 3 minute rest.",
+  "tags": [
+   "timer",
+   "sprint",
+   "short"
+  ],
+  "popular": 25,
+  "added": "2026-12-04"
+ },
+ "widget-deep-work-timer": {
+  "kind": "widget",
+  "line": "A long 50 minute block with a 10 minute break.",
+  "tags": [
+   "timer",
+   "deep",
+   "long"
+  ],
+  "popular": 22,
+  "added": "2026-12-03"
+ },
+ "widget-to-do-card": {
+  "kind": "widget",
+  "line": "A short checklist kept on this PC. Tap a task to tick it. Add tasks in Tools.",
+  "tags": [
+   "todo",
+   "checklist",
+   "tasks"
+  ],
+  "popular": 36,
+  "added": "2026-12-02"
+ },
+ "widget-sticky-tasks": {
+  "kind": "widget",
+  "line": "The same checklist on a pale yellow note.",
+  "tags": [
+   "todo",
+   "note",
+   "yellow"
+  ],
+  "popular": 24,
+  "added": "2026-12-14"
  }
 }

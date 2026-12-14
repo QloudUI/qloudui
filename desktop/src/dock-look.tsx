@@ -40,11 +40,11 @@ export function useDockClock(item: Item | null) {
 /** What the computer says now, for the readings the look uses. The clock, the battery and (in the app) the processor and memory are wired; the rest say not available. */
 export function useDockReadings(item: Item | null, now: Date): Readings {
   const used = useMemo(() => usedReadings(item), [item]);
-  const battery = useBattery(used.has("battery")), stats = usePcStats((used.has("cpu") || used.has("memory")) && isTauri()); // asked only while a look on screen uses them
+  const battery = useBattery(used.has("battery")), stats = usePcStats((used.has("cpu") || used.has("memory") || used.has("disk")) && isTauri(), used.has("disk")); // asked only while a look on screen uses them
   const time = used.has("time") ? now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : undefined;
   const date = used.has("date") ? now.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }) : undefined;
-  const level = battery?.level ?? null, cpu = stats?.cpu ?? null, memory = stats?.memory ?? null;
-  return useMemo(() => Object.fromEntries([...used].map((r) => [r, r === "time" ? time : r === "date" ? date : r === "battery" ? level : r === "cpu" ? cpu : r === "memory" ? memory : null])) as Readings, [used, time, date, level, cpu, memory]);
+  const level = battery?.level ?? null, cpu = stats?.cpu ?? null, memory = stats?.memory ?? null, disk = stats?.disk ?? null;
+  return useMemo(() => Object.fromEntries([...used].map((r) => [r, r === "time" ? time : r === "date" ? date : r === "battery" ? level : r === "cpu" ? cpu : r === "memory" ? memory : r === "disk" ? disk : null])) as Readings, [used, time, date, level, cpu, memory, disk]);
 }
 
 /** An item that carries its own palette draws in it; otherwise it follows the theme's colours. */

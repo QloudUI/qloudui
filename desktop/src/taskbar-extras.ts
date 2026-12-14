@@ -41,7 +41,7 @@ addEventListener("storage", (e) => { if (e.key === KEY) useExtras.setState({ on:
 /** Bytes a second as a person reads them: "0 KB/s", "340 KB/s", "2.4 MB/s". */
 export const speed = (n: number) => (n < 999_500 ? `${Math.round(n / 1000)} KB/s` : `${(n / 1e6).toFixed(n < 9_950_000 ? 1 : 0)} MB/s`);
 
-const EXAMPLE: PcStats = { cpu: 12, memory: 41, down: 2_400_000, up: 310_000 };
+const EXAMPLE: PcStats = { cpu: 12, memory: 41, disk: 58, down: 2_400_000, up: 310_000 };
 /** What each extra shows. `battery` is the real reading or null where the browser can't tell; `pc` the PC's own readings, null
  *  while they aren't in yet. Left out, as in the previews, network, processor and memory are example numbers. */
 export function extraText(id: Extra, now: Date, battery: { level: number; charging: boolean } | null, pc: PcStats | null = EXAMPLE): string | null {

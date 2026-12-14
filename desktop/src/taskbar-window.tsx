@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { readIcon } from "./my-apps";
 import { barHeight, LiveBarCtx, partOf, Taskbar, taskbarItems, trayIconsOf, type BarApp, type ShellKey, type VolumeStep } from "./shell-draw";
 import { usePcStats } from "./desk-prefs";
@@ -62,6 +63,25 @@ function useOpenApps(on: boolean): BarApp[] {
   return apps.map((a) => ({ ...a, icon: pics[a.key] }));
 }
 
+/** The live preview over an open app's icon (src-tauri/src/preview.rs): shown after a short rest on the icon, and taken away shortly
+ *  after the pointer leaves it, unless it went into the preview itself, which says so with an event. Off Windows, or when the
+ *  preview can't show, the calls fail and nothing happens. */
+function usePreview() {
+  const [t] = useState(() => ({ show: 0, hide: 0, over: false }));
+  const away = () => { clearTimeout(t.hide); t.hide = window.setTimeout(() => { if (!t.over) invoke("hide_preview").catch(() => {}); }, 150); };
+  useEffect(() => {
+    let off: (() => void) | undefined, live = true;
+    try { listen<boolean>("preview-over", (e) => { t.over = e.payload; if (e.payload) clearTimeout(t.hide); else away(); }).then((f) => { if (live) off = f; else f(); }).catch(() => {}); } catch { /* no events here */ }
+    return () => { live = false; off?.(); clearTimeout(t.show); clearTimeout(t.hide); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return (id: number, at: DOMRect | null) => {
+    clearTimeout(t.show);
+    if (!at) return away();
+    clearTimeout(t.hide);
+    t.show = window.setTimeout(() => { invoke("show_preview", { id, x: at.left + at.width / 2 }).catch(() => {}); }, 400);
+  };
+}
+
 /** How loud the PC is, asked every two seconds while the bar has a speaker, and the way to change it. One change at a time: a fast
  *  scroll would queue up and go on after you stop. */
 function useVolume(on: boolean) {
@@ -86,10 +106,10 @@ function useVolume(on: boolean) {
 export function TaskbarWindow() {
   const [t] = useState(savedBar), now = useNow(), b = t && partOf(t, "taskbar");
   const apps = useOpenApps(!!b && taskbarItems(b).includes("apps"));
-  const { loud, turn } = useVolume(!!t && !!b && trayIconsOf(t, b).includes("volume")), stats = usePcStats(useExtras((s) => s.on.some((id) => !EXTRAS.find((e) => e.id === id)!.real)));
+  const hover = usePreview(), { loud, turn } = useVolume(!!t && !!b && trayIconsOf(t, b).includes("volume")), stats = usePcStats(useExtras((s) => s.on.some((id) => !EXTRAS.find((e) => e.id === id)!.real)));
   if (!t || !b) return null;
   return (
-    <LiveBarCtx.Provider value={{ press, apps, focus, loud, turn, stats }}>
+    <LiveBarCtx.Provider value={{ press, apps, focus, hover, loud, turn, stats }}>
       <div data-stage style={stage(t)}><Taskbar t={t} b={liveBar(b)} now={now} /></div>
     </LiveBarCtx.Provider>
   );

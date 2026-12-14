@@ -67,12 +67,18 @@ pub async fn open_app_icon(open: State<'_, Open>, id: isize, size: u32) -> Resul
     Ok(tauri::ipc::Response::new(px))
 }
 
+/// The name of the app a window from the last list belongs to, for the taskbar's previews.
+pub fn name_of(open: &Open, id: isize) -> Result<String, String> {
+    open.0.lock().map_err(|e| e.to_string())?.iter().find(|a| a.wins.contains(&id)).map(|a| a.name.clone()).ok_or_else(|| "that app isn't open".into())
+}
+
 /// Brings an app's window forward, out of the taskbar first if it was minimised. The app already in front goes down to the
-/// taskbar instead, so a second click puts it away, as on Windows' own taskbar.
+/// taskbar instead, so a second click puts it away, as on Windows' own taskbar. With `raise` it only ever brings forward: the
+/// preview uses that, so clicking the picture of the app already in front doesn't put it away.
 #[tauri::command]
-pub fn focus_app(open: State<Open>, id: isize) -> Result<(), String> {
+pub fn focus_app(open: State<Open>, id: isize, raise: Option<bool>) -> Result<(), String> {
     let front = open.0.lock().map_err(|e| e.to_string())?.iter().find(|a| a.wins.contains(&id)).ok_or("that app isn't open")?.front;
-    if front { lower(id) } else { raise(id) }
+    if front && raise != Some(true) { lower(id) } else { self::raise(id) }
 }
 
 #[cfg(windows)]

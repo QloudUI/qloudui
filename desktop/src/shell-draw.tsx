@@ -1,7 +1,7 @@
 import { useBattery, WidgetView, type WidgetPart } from "./widgets-draw";
 import { EXTRAS, extraText, useExtras } from "./taskbar-extras";
 import { IslandView } from "./island-draw";
-import { useLookLayer } from "./dock-look";
+import { hour12Of, useLookLayer } from "./dock-look";
 import { BarClock, markStyle, materialStyle, sized, useBarOptions } from "./bar-options";
 import { closeApp } from "./native-actions";
 import { HideWidgets, CatalogueWidgets } from "./catalogue-widgets";
@@ -259,7 +259,7 @@ function Extras({ color, size, now, style, pills }: { color: string; size: numbe
 export function Taskbar({ t, b: b0, now, open }: { t: Theme; b: TaskbarComponent; now: Date; open?: Popup }) {
   const ons = useContext(TogglesCtx), live = useContext(LiveBarCtx), o = useBarOptions(), b = sized(b0, o);
   const bg = resolve(t, b.style.background), accent = resolve(t, b.style.accent), text = resolve(t, b.style.text), r = Number(resolve(t, b.style.radius));
-  const L = useLookLayer("taskbar", { accent, text, surface: bg }, now); // a Catalogue taskbar, if one is on: it replaces the pills too
+  const L = useLookLayer("taskbar", { accent, text, surface: bg }, now, hour12Of(t)); // a Catalogue taskbar, if one is on: it replaces the pills too
   if (b.props.look === "pills") return <Pills t={t} b={b} now={now} open={open} L={L} />; // a look restyles the pills bar; the date, quick settings and the rest stay
   const h = b.props.height, top = b.props.position === "top", float = r > 0, size = Math.round(h * 0.5), edge = float ? 8 : 0;
   const items = taskbarItems(b), { left, apps, right } = sides(items), group: CSSProperties = { gap: px(8), fontSize: px(h * 0.26), whiteSpace: "nowrap" };
@@ -309,7 +309,7 @@ export const LauncherPlayCtx = createContext<((t: Theme, l: LauncherComponent) =
 function Launcher({ t, l }: { t: Theme; l: LauncherComponent }) {
   const play = useContext(LauncherPlayCtx);
   const bg = resolve(t, l.style.background), accent = resolve(t, l.style.accent), r = Number(resolve(t, l.style.radius));
-  const text = t.designTokens.color.text ?? "#ffffff", L = useLookLayer("launcher", { accent, text, surface: bg });
+  const text = t.designTokens.color.text ?? "#ffffff", L = useLookLayer("launcher", { accent, text, surface: bg }, undefined, hour12Of(t));
   return (
     <div ref={usePanelMotion(t)} data-part="launcher" style={{
       ...place({ ...l.frame, width: l.props.width }), textAlign: "left", fontFamily: FONT[resolve(t, l.style.font) as UiFont], color: text,
@@ -351,7 +351,7 @@ export function panel(t: Theme, p: StartComponent | TrayComponent | Notification
 }
 
 function Start({ t, s }: { t: Theme; s: StartComponent }) {
-  const text = t.designTokens.color.text ?? "#ffffff", accent = resolve(t, s.style.accent), n = s.props.columns, L = useLookLayer("start", { accent, text, surface: resolve(t, s.style.background) });
+  const text = t.designTokens.color.text ?? "#ffffff", accent = resolve(t, s.style.accent), n = s.props.columns, L = useLookLayer("start", { accent, text, surface: resolve(t, s.style.background) }, undefined, hour12Of(t));
   const tile = Math.min(44, Math.floor((Number(s.frame.width === "auto" ? 620 : s.frame.width) - 36) / n) - 22);
   return (
     <div ref={usePanelMotion(t)} data-part="start" className="flex flex-col" style={{ ...panel(t, s), gap: px(16), ...L.style }}>

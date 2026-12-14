@@ -3,7 +3,7 @@ import { BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, Music2, Volume
 import { place, px } from "./frame";
 import { canAnimate, EASE_OUT, motionOf, partMotion, reduced } from "./motion";
 import { useBattery } from "./widgets-draw";
-import { useLookLayer } from "./dock-look";
+import { hour12Of, useLookLayer } from "./dock-look";
 import { resolve, type IslandComponent, type Theme } from "./schema/theme";
 import { isLive, press, useLoudness, useNowPlaying } from "./system-media";
 
@@ -40,7 +40,7 @@ const batteryIcon = (b: { level: number; charging: boolean }) => (b.charging ? B
 
 export function IslandView({ t, p }: { t: Theme; p: IslandComponent }) {
   const bg = resolve(t, p.style.background), accent = resolve(t, p.style.accent), text = resolve(t, p.style.text);
-  const L = useLookLayer("island", { accent, text, surface: bg });
+  const L = useLookLayer("island", { accent, text, surface: bg }, undefined, hour12Of(t));
   const { shows, expandOnHover } = p.props;
   const { vol: shared, n } = useVolumeStore(), bat = useBattery(), loud = useLoudness(), song = useNowPlaying();
   const vol = loud ?? shared; // on the desktop, Windows' own volume

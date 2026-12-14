@@ -1,10 +1,11 @@
 import type { CSSProperties } from "react";
 import { memo, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { px } from "./frame";
+import { FONT, px } from "./frame";
+import { resolve } from "./schema/theme";
 import { RADII } from "./schema/catalogue";
 import type { Theme } from "./schema/theme";
 import { useWidgets } from "./catalogue-store";
-import { LookCtx, PartLook, plateStyle, useDockClock, useDockReadings, inks, type Colours } from "./dock-look";
+import { hour12Of, LookCtx, PartLook, plateStyle, useDockClock, useDockReadings, inks, type Colours } from "./dock-look";
 import { usePluginEffects } from "./plugins";
 import { useSlideshow, usePhotoCount } from "./photo-frame";
 import { clearDone, clock, finishTimer, leftNow, pauseTimer, resetTimer, running, startTimer, tickTodo, useDeskApps } from "./desk-apps";
@@ -15,6 +16,8 @@ import { clearDone, clock, finishTimer, leftNow, pauseTimer, resetTimer, running
  * Each one reads only what its blocks name, and a clock ticks only for a widget that shows the time or the date. Nothing is drawn, and
  * nothing ticks, when none is installed.
  */
+/** The theme's own font for its clock, so a widget reads in the same type as the rest of the desktop. */
+const fontOf = (t: Theme) => { const c = t.components.find((x) => x.type === "clock") as { style?: { font?: unknown } } | undefined; return FONT[(c?.style?.font ? resolve(t, c.style.font as never) : "system") as keyof typeof FONT] ?? FONT.system; };
 const hex = (v: unknown, or: string) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : or);
 const coloursOf = (t: Theme): Colours => {
   const c = t.designTokens.color as Record<string, unknown>;
@@ -90,11 +93,11 @@ function PhotoCard({ c }: { c: Colours }) {
   );
 }
 
-const One = memo(function One({ item, colours }: { item: ReturnType<typeof useWidgets>[number]; colours: Colours }) {
-  const readings = useDockReadings(item, useDockClock(item)), c = inks(item, colours), { w, h } = item.look.box;
+const One = memo(function One({ item, colours, hour12, font }: { item: ReturnType<typeof useWidgets>[number]; colours: Colours; hour12?: boolean; font: string }) {
+  const readings = useDockReadings(item, useDockClock(item), hour12), c = inks(item, colours), { w, h } = item.look.box;
   return (
     <div data-part="widget" data-widget-look={item.name} role="group" aria-label={item.name}
-      style={{ position: "relative", flex: "none", width: px(w), height: px(h), boxSizing: "border-box", borderRadius: px(RADII[item.look.box.radius]), background: `${c.surface}d9`, boxShadow: `inset 0 0 0 1px ${c.text}1f, 0 ${px(12)} ${px(32)} rgba(0,0,0,.28)`, backdropFilter: "blur(16px)", color: c.text, fontFamily: "system-ui, sans-serif", ...plateStyle(item, colours) }}>
+      style={{ position: "relative", flex: "none", width: px(w), height: px(h), boxSizing: "border-box", borderRadius: px(RADII[item.look.box.radius]), background: `${c.surface}d9`, boxShadow: `inset 0 0 0 1px ${c.text}1f, 0 ${px(12)} ${px(32)} rgba(0,0,0,.28)`, backdropFilter: "blur(16px)", color: c.text, fontFamily: font, ...plateStyle(item, colours) }}>
       <PartLook item={item} colours={colours} readings={readings} />
       {item.app === "timer" && <TimerCard minutes={item.minutes ?? [25, 5]} c={c} />}
       {item.app === "todo" && <TodoCard c={c} />}
@@ -111,7 +114,7 @@ export function CatalogueWidgets({ t }: { t: Theme }) {
   return (
     <div data-catalogue-widgets aria-label="Widgets" role="group" className="pointer-events-none absolute flex flex-col items-end"
       style={{ right: px(24), top: px(72), bottom: px(72), gap: px(12), flexWrap: "wrap", alignContent: "flex-end", overflow: "hidden" }}>
-      {list.map((it) => <One key={it.name} item={it} colours={colours} />)}
+      {list.map((it) => <One key={it.name} item={it} colours={colours} hour12={hour12Of(t)} font={fontOf(t)} />)}
     </div>
   );
 }

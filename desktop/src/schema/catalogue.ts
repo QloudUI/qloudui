@@ -41,11 +41,14 @@ const NumberReading = z.enum(NUMBER_READINGS);
 export const COLOURS = ["accent", "text", "surface", "muted"] as const;
 const colour = z.union([z.enum(COLOURS), z.string().regex(/^#[0-9a-f]{6}$/i, "a colour like #5fe3cf")]);
 export const ICONS = ["dot", "bolt", "wave", "star", "chevron"] as const;
-export const ARTS = ["grain", "lines", "dots", "glow"] as const;
+export const ARTS = ["grain", "lines", "dots", "glow", "stripes", "grid", "rings", "waves", "checks"] as const;
+export const SHAPES = ["circle", "square", "diamond", "triangle", "cross", "ring"] as const;
+/** How rounded a block's own corners are: none, sm 3, md 8, pill. A bar is a pill unless it says otherwise. */
+export const BLOCK_RADII = { none: 0, sm: 3, md: 8, pill: 999 } as const;
 export const RADII = { sm: 8, md: 14, lg: 22, pill: 999 } as const;
 
 const at = z.tuple([whole(0, 2000), whole(0, 2000), whole(1, 2000), whole(1, 2000)]); // x, y, width, height, in the box's own units
-const common = { at, color: colour.optional(), opacity: whole(10, 100).optional(), motion: z.enum(["pulse", "drift"]).optional() };
+const common = { at, color: colour.optional(), opacity: whole(10, 100).optional(), motion: z.enum(["pulse", "drift", "sweep", "bob", "spin"]).optional(), radius: z.enum(["none", "sm", "md", "pill"]).optional() };
 const Block = z.discriminatedUnion("block", [
   z.strictObject({ block: z.literal("text"), ...common, reading: Reading.optional(), text: words(24).optional(), size: z.enum(["sm", "md", "lg"]).optional() })
     .refine((b) => (b.reading === undefined) !== (b.text === undefined), "give either a reading or a text, not both"),
@@ -57,12 +60,20 @@ const Block = z.discriminatedUnion("block", [
   z.strictObject({ block: z.literal("picture"), ...common, art: z.enum(ARTS) }),
   z.strictObject({ block: z.literal("list"), ...common, rows: z.array(Reading).min(1).max(4) }),
   z.strictObject({ block: z.literal("button"), ...common, label: words(16) }),
+  // a plain shape, filled or only its outline
+  z.strictObject({ block: z.literal("shape"), ...common, shape: z.enum(SHAPES), outline: z.boolean().optional() }),
+  // a smooth blend from this block's colour to `to`
+  z.strictObject({ block: z.literal("gradient"), ...common, to: colour, angle: whole(0, 359) }),
 ]);
 export type Block = z.infer<typeof Block>;
 
 const Look = z.strictObject({
   // w and h are the units the blocks' `at` is measured in; the engine scales them to the real size, so one look fits any dock
-  box: z.strictObject({ w: whole(40, 2000), h: whole(20, 2000), radius: z.enum(["sm", "md", "lg", "pill"]), plate: z.enum(["glass", "solid", "none"]).optional() }),
+  // shape: the surface's outline (round corners, an arch, a drop, a leaf, a tab). border and shadow make it stand off the desktop.
+  box: z.strictObject({
+    w: whole(40, 2000), h: whole(20, 2000), radius: z.enum(["sm", "md", "lg", "pill"]), plate: z.enum(["glass", "solid", "none"]).optional(),
+    shape: z.enum(["round", "arch", "drop", "leaf", "tab"]).optional(), border: z.strictObject({ w: whole(1, 3), color: colour }).optional(), shadow: z.enum(["none", "soft", "lift", "hard"]).optional(),
+  }),
   blocks: z.array(Block).max(MAX_BLOCKS),
 }).superRefine((l, ctx) => l.blocks.forEach((b, i) => {
   const [x, y, w, h] = b.at;

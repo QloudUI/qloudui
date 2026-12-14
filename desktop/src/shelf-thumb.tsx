@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { PartLook, inks, plateStyle, useDockReadings, type Colours } from "./dock-look";
+import { PartLook, SAMPLE, SampleCtx, inks, plateStyle, type Colours } from "./dock-look";
 import { fetchItem, looksOf, type Source } from "./catalogue";
 import { sceneCss } from "./wallpapers";
 import { THEME_PARTS, type Entry, type Item, type PartItem, type PartKind } from "./schema/catalogue";
@@ -14,19 +14,27 @@ const tile = (c: Colours, on: boolean, size: string): CSSProperties => ({ flex: 
 
 /** A part's surface with its look inside, and the stand-in content on top. */
 function Piece({ look, base, style, children }: { look: PartItem; base: Colours; style: CSSProperties; children: ReactNode }) {
-  const now = useMemo(() => new Date(), []), readings = useDockReadings(look, now), c = inks(look, base);
+  const c = inks(look, base); // a card reads nothing from this PC: sample numbers, no timers
   return (
+    <SampleCtx.Provider value={true}>
     <div style={{ position: "relative", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", gap: "4%", color: c.text, background: `${c.surface}cc`, border: `1px solid ${c.text}22`, ...style, ...plateStyle(look, base) }}>
-      <PartLook item={look} colours={base} readings={readings} />
+      <PartLook item={look} colours={base} readings={SAMPLE} />
       {children}
     </div>
+    </SampleCtx.Provider>
   );
 }
 
 const Tiles = ({ c, n, size, on = 3 }: { c: Colours; n: number; size: string; on?: number }) => <>{Array.from({ length: n }, (_, i) => <span key={i} style={tile(c, i < on, size)} />)}</>;
 
-function Mock({ kind, look, c }: { kind: PartKind; look: PartItem; c: Colours }) {
+/** `scene`: part of a theme's small desktop. At most one panel, never over the dock or the bar. */
+function Mock({ kind, look, c, scene }: { kind: PartKind; look: PartItem; c: Colours; scene?: boolean }) {
   const k = inks(look, c), { w, h } = look.look.box;
+  if (scene && kind === "dock") return <Piece look={look} base={c} style={{ position: "absolute", left: "24%", width: "52%", bottom: "17%", height: "14%", padding: "0 3%" }}><Tiles c={k} n={5} size="14%" /></Piece>;
+  if (scene && kind === "taskbar") return <Piece look={look} base={c} style={{ position: "absolute", left: "3%", right: "3%", bottom: "3.5%", height: "10%", padding: "0 3%", justifyContent: "flex-start" }}><Tiles c={k} n={4} size="5%" on={1} /><span style={{ marginLeft: "auto", fontSize: "7px", opacity: 0.85 }}>10:24</span></Piece>;
+  if (scene && kind === "island") return <Piece look={look} base={c} style={{ position: "absolute", top: "5%", left: "50%", translate: "-50% 0", width: "28%", aspectRatio: "5", padding: "0 5%" }}><Tiles c={k} n={2} size="12%" on={1} /></Piece>;
+  if (scene && kind === "start") return <Piece look={look} base={c} style={{ position: "absolute", left: "31%", top: "17%", width: "38%", height: "44%", flexDirection: "column", alignItems: "stretch", justifyContent: "flex-start", padding: "4% 5%", gap: "4%" }}><span style={{ height: "10%", borderRadius: 99, background: `${k.text}1f` }} /><span style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "8%", alignContent: "start" }}>{Array.from({ length: 8 }, (_, i) => <span key={i} style={tile(k, i < 2, "100%")} />)}</span></Piece>;
+  if (scene && kind === "launcher") return <Piece look={look} base={c} style={{ position: "absolute", left: "27%", top: "20%", width: "46%", height: "34%", flexDirection: "column", alignItems: "stretch", justifyContent: "flex-start", padding: "4% 5%", gap: "7%" }}><span style={{ height: "24%", borderRadius: 99, background: `${k.text}1f` }} />{[0, 1].map((i) => <span key={i} style={{ height: "14%", width: `${60 - i * 14}%`, borderRadius: 99, background: `${k.text}${i ? "44" : "88"}` }} />)}</Piece>;
   if (kind === "dock") return <Piece look={look} base={c} style={{ position: "absolute", left: "19%", width: "62%", bottom: "14%", height: "28%", padding: "0 3%" }}><Tiles c={k} n={5} size="15%" /></Piece>;
   if (kind === "taskbar") return (
     <Piece look={look} base={c} style={{ position: "absolute", left: "4%", right: "4%", bottom: "10%", height: "17%", padding: "0 3%", justifyContent: "flex-start" }}>
@@ -55,7 +63,7 @@ function Mock({ kind, look, c }: { kind: PartKind; look: PartItem; c: Colours })
   return <Piece look={look} base={c} style={{ position: "absolute", left: "50%", top: "50%", translate: "-50% -50%", ...(wide ? { width: "64%", aspectRatio: `${w} / ${h}` } : { height: "70%", aspectRatio: `${w} / ${h}` }) }}>{null}</Piece>;
 }
 
-const stand = (c: Colours): CSSProperties => ({ position: "absolute", inset: 0, background: `linear-gradient(150deg, ${c.accent}33, ${c.surface} 55%, #0d1018)` });
+const stand = (c: Colours): CSSProperties => ({ position: "absolute", inset: 0, background: `radial-gradient(ellipse at 20% 15%, ${c.accent}55, transparent 55%), radial-gradient(ellipse at 85% 80%, ${c.accent}33, transparent 50%), linear-gradient(150deg, ${c.surface}, #0d1018)` });
 
 /** Fetches and checks an item once its card is near the screen; before that, nothing. `url`: a ready-made picture needs no fetch. */
 export function useSeenItem(entry: Entry, src: Source) {
@@ -88,7 +96,10 @@ export function Thumb({ entry, state }: { entry: Entry; state: ReturnType<typeof
         </div>
       ) : kinds.length ? (
         <div aria-hidden style={stand(c)}>
-          {(THEME_PARTS as readonly PartKind[]).concat("widget").filter((k) => parts[k]).map((k) => <Mock key={k} kind={k} look={parts[k]!} c={c} />)}
+          {item && item !== "failed" && item.kind === "theme"
+            ? // a small desktop: the island on top, one panel (Start, else the launcher) in the middle, then the dock and the bar
+              (["island", parts.start ? "start" : "launcher", "dock", "taskbar"] as PartKind[]).filter((k) => parts[k]).map((k) => <Mock key={k} kind={k} look={parts[k]!} c={c} scene />)
+            : (THEME_PARTS as readonly PartKind[]).concat("widget").filter((k) => parts[k]).map((k) => <Mock key={k} kind={k} look={parts[k]!} c={c} />)}
         </div>
       ) : item === "failed" ? <span className="text-[12px] text-ink-3">Couldn't load</span> : null}
     </div>

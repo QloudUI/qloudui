@@ -7,7 +7,7 @@ import { usePanelMotion } from "./motion";
 import { savedDock } from "./my-apps";
 import { inWindow, savedArea, savedParts, stage, startFrame } from "./part-windows";
 import { panel, partOf } from "./shell-draw";
-import { useLookLayer } from "./dock-look";
+import { hour12Of, useLookLayer } from "./dock-look";
 import { resolve, type StartComponent, type Theme } from "./schema/theme";
 
 /*
@@ -64,7 +64,7 @@ function Panel({ t, s, names, err }: { t: Theme; s: StartComponent; names: strin
   const go = (i: number) => { invoke("open_app", { i }).then(() => setSay(""), (e) => setSay(String(e))); };
   const frame = inWindow(startFrame(t, s, savedArea())), w = Number(frame.width);
   const size = Math.min(40, Math.floor((w - 36) / n) - 22); // as the preview sizes its tiles
-  const L = useLookLayer("start", { accent, text, surface: resolve(t, s.style.background) });
+  const L = useLookLayer("start", { accent, text, surface: resolve(t, s.style.background) }, undefined, hour12Of(t));
   // on the whole panel: a click on a heading takes the focus off the search, and typing goes on there
   const keys = (e: KeyboardEvent) => {
     if (e.key === "Escape") { e.preventDefault(); return put(); }

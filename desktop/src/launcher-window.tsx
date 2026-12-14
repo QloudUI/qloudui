@@ -4,7 +4,7 @@ import { Globe, Search } from "lucide-react";
 import { AppPic } from "./app-pic";
 import { FONT, place } from "./frame";
 import { HOTKEY, partOf } from "./shell-draw";
-import { useLookLayer } from "./dock-look";
+import { hour12Of, useLookLayer } from "./dock-look";
 import { inWindow, savedParts, stage } from "./part-windows";
 import { resolve, type Theme, type UiFont } from "./schema/theme";
 
@@ -39,7 +39,7 @@ export function LauncherWindow() {
     return () => { delete (window as { launcherReset?: () => void }).launcherReset; };
   }, []);
   const found = useMemo(() => (names && l ? matches(names, q, l.props.results) : []), [names, q, l]);
-  const L = useLookLayer("launcher", l && t ? { accent: resolve(t, l.style.accent), text: t.designTokens.color.text ?? "#ffffff", surface: resolve(t, l.style.background) } : { accent: "#fff", text: "#fff", surface: "#000" });
+  const L = useLookLayer("launcher", l && t ? { accent: resolve(t, l.style.accent), text: t.designTokens.color.text ?? "#ffffff", surface: resolve(t, l.style.background) } : { accent: "#fff", text: "#fff", surface: "#000" }, undefined, t ? hour12Of(t) : undefined);
   if (!t || !l) return null;
   const rows = found.length + (l.props.webSearch && q.trim() ? 1 : 0), sel = Math.min(at, Math.max(0, rows - 1));
   const go = (k: number) => (k < found.length ? invoke("open_app", { i: found[k] }) : invoke("search_web", { q })).then(() => setSay(""), (e) => setSay(String(e)));

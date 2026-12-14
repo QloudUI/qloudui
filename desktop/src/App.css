@@ -468,7 +468,7 @@ aside nav a[aria-current="page"] { color: var(--accent); font-weight: 600; }
 .cur-cloud.is-idle .cur-body { animation: cur-float 3.2s steps(6) infinite; }
 .cur-cloud.is-idle .cur-eyes i { animation: cur-blink 4.2s steps(4) infinite; transform-origin: 50% 60%; }
 /* you are away (away.ts): every endless loop pauses where it is */
-.away :is(.cur-body, .cur-eyes i, .cloud-bob, .sky-cloud, .peek-box, .dot, .look-pulse, .look-drift) { animation-play-state: paused !important; }
+.away :is(.cur-body, .cur-eyes i, .cloud-bob, .sky-cloud, .peek-box, .dot, .look-pulse, .look-drift, .look-sweep, .look-bob, .look-spin) { animation-play-state: paused !important; }
 @keyframes cur-float { 50% { translate: 0 -1.5px; } }
 @keyframes cur-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.12); } }
 @media (forced-colors: active) { .cur-cloud, .cur-puff { display: none; } .has-cursor, .has-cursor * { cursor: auto !important; } }
@@ -843,6 +843,12 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 @media (prefers-reduced-motion: no-preference) {
   .look-pulse { animation: look-pulse 3.2s ease-in-out infinite; }
   .look-drift { animation: look-drift 6s ease-in-out infinite; }
+  .look-sweep { animation: look-sweep 7s linear infinite; }
+  .look-bob { animation: look-bob 3.6s ease-in-out infinite; }
+  .look-spin { animation: look-spin 14s linear infinite; }
 }
 @keyframes look-pulse { 50% { opacity: 0.45; } }
 @keyframes look-drift { 50% { transform: translateX(3%); } }
+@keyframes look-sweep { from { transform: translateX(-110%); } to { transform: translateX(110%); } }
+@keyframes look-bob { 50% { transform: translateY(-8%); } }
+@keyframes look-spin { to { transform: rotate(360deg); } }

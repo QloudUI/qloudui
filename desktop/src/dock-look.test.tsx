@@ -73,7 +73,7 @@ describe("the drawing engine", () => {
     expect([...layer(container).children].map((e) => e.className)).toEqual(["look-drift", "look-pulse"]);
     const css: string = readFileSync("src/App.css", "utf8");
     const frames = [...css.matchAll(/@keyframes (look-[a-z]+) \{([^]*?\})\s*\}/g)];
-    expect(frames.map((m) => m[1]).sort()).toEqual(["look-drift", "look-pulse"]);
+    expect(frames.map((m) => m[1]).sort()).toEqual(["look-bob", "look-drift", "look-pulse", "look-spin", "look-sweep"]);
     for (const m of frames) for (const prop of m[2].matchAll(/([a-z-]+)\s*:/g)) expect(["opacity", "transform"], `${m[1]} ${prop[1]}`).toContain(prop[1]);
     expect(css).toMatch(/@media \(prefers-reduced-motion: no-preference\) \{\s*\.look-pulse[^]*?\.look-drift/); // and none of it under reduced motion
   });

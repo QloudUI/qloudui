@@ -443,8 +443,12 @@ aside nav a[aria-current="page"] { color: var(--accent); font-weight: 600; }
 .cur-cloud.is-hot .cur-eyes i { transform: scaleY(0.4); } /* a happy squint over anything you can press */
 .cur-puff { width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff, #d4e7ff 70%); box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.25); }
 /* still for a moment: a slow float and a blink every few seconds; both stop the instant the pointer moves */
-.cur-cloud.is-idle svg { animation: cur-float 3.2s ease-in-out infinite; }
+/* on the box around the drawing: moving an svg itself redraws the whole page every frame */
+.cur-body { display: block; width: 100%; height: 100%; }
+.cur-cloud.is-idle .cur-body { animation: cur-float 3.2s ease-in-out infinite; }
 .cur-cloud.is-idle .cur-eyes i { animation: cur-blink 4.2s ease-in-out infinite; transform-origin: 50% 60%; }
+/* another app is in front (away.ts): every endless loop pauses where it is */
+.away :is(.cur-body, .cur-eyes i, .cloud-bob, .sky-cloud, .peek-box, .dot) { animation-play-state: paused !important; }
 @keyframes cur-float { 50% { translate: 0 -1.5px; } }
 @keyframes cur-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.12); } }
 @media (forced-colors: active) { .cur-cloud, .cur-puff { display: none; } .has-cursor, .has-cursor * { cursor: auto !important; } }

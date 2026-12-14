@@ -2,6 +2,7 @@ import { useContext, useEffect, useId, useRef, useState, type CSSProperties, typ
 import { Pause, SkipBack, SkipForward, X } from "lucide-react";
 import { FONT, px, ScreenCtx } from "./frame";
 import { partOf } from "./shell-draw";
+import { motionOf } from "./motion";
 import { resolve, type Theme, type UiFont } from "./schema/theme";
 
 /*
@@ -14,15 +15,7 @@ type Tab = Dash["props"]["tabs"][number];
 const TAB_NAME: Record<Tab, string> = { overview: "Overview", media: "Media", performance: "Performance", workspaces: "Workspaces" };
 export const DASH_HOTKEY: Record<Dash["props"]["hotkey"], string> = { "win+shift+d": "Win + Shift + D", "ctrl+alt+shift+d": "Ctrl + Alt + Shift + D" };
 
-const EASE = { spring: "cubic-bezier(.34,1.4,.64,1)", glide: "cubic-bezier(.22,1,.36,1)" } as const;
-const MS = { calm: 520, normal: 360, quick: 220 } as const;
-/** How panels move, from the theme's motion part. Reduced motion in Windows always wins and gives a short fade. */
-export function motionOf(t: Theme) {
-  const m = t.motion ?? { panels: "glide" as const, speed: "normal" as const };
-  const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduced) return { move: false, ms: 150, ease: "ease" };
-  return m.panels === "still" ? { move: false, ms: 0, ease: "linear" } : { move: true, ms: MS[m.speed], ease: EASE[m.panels] };
-}
+export { motionOf };
 
 /** A curved inner corner: a square filled with the panel's colour except for a quarter circle, so the panel flows into the frame. */
 const fillet = (r: number, color: string, at: string): CSSProperties => ({

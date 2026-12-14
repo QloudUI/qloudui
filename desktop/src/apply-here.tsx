@@ -226,13 +226,16 @@ async function readPc(): Promise<Pc> {
 }
 /** The room the theme's parts get on it, as offsets from the screen's edges. */
 function roomOn(t: Theme, s: Pc) {
-  const b = partOf(t, "taskbar"), strip = b && liveBar(b).props.items!.length ? barHeight(t, b) : 0, top = b?.props.position === "top" ? strip : 0;
-  return { w: s.w, h: s.h, top, bottom: s.below + strip - top };
+  const b = partOf(t, "taskbar"), strip = ownBar(t) ? barHeight(t, b!) : 0, top = b?.props.position === "top" ? strip : 0;
+  return { w: s.w, h: s.h, top, bottom: (strip ? 0 : s.below) + strip - top }; // with the theme's bar up, Windows' own one hides
 }
+/** The theme brings a bar of its own that goes up: Windows' taskbar then hides itself, so the screen after Apply has no room kept for it. */
+const ownBar = (t: Theme) => { const b = partOf(t, "taskbar"); return !!b && !!liveBar(b).props.items!.length; };
 
 /** The screen after Apply: the theme's own wallpaper, a sketch of the taskbar in light or dark with the accent, and the lock screen beside it.
  *  drawn: in the app, the parts QloudUI puts on screen too, drawn by the Dashboard's own preview, so the two never disagree. */
 function AfterApply({ t, urls, lockToo, mac, drawn, screen = USUAL }: { screen?: Pc; t: Theme; urls: Record<string, string>; lockToo: boolean; mac?: boolean; drawn?: boolean }) {
+  if (drawn && ownBar(t)) screen = { ...screen, below: 0 }; // Windows' taskbar hides while the theme's bar is up: no second taskbar drawn under it
   const onBar = useMyApps((s) => s.bar).slice(0, 12), pics = usePinIcons(drawn ? onBar.map((p) => p.path) : []);
   const wall = pictureUrl(wallOf(t), urls), lock = lockToo ? lockOf(t) : undefined, lockUrl = lock ? pictureUrl(lock, urls, true) : null;
   // left as it is: a grey taskbar and an empty tile, so the sketch never shows a change that won't happen
@@ -504,7 +507,7 @@ export function ApplyHerePage() {
                 {row(<Search size={16} aria-hidden className="text-ink-2" />, "Launcher", !app ? "Needs the QloudUI app" : launcherWords(t))}
                 {partOf(t, "taskbar") && row(<PanelBottom size={16} aria-hidden className="text-ink-2" />, "Taskbar", !app ? "Needs the QloudUI app" : barWords(partOf(t, "taskbar")!))}
               </ul>
-              <p className="mt-2 text-[12px] text-ink-3">{app ? "These stay on screen when you close this window. QloudUI keeps running next to the clock; quit it there to take them away." : "These need the QloudUI desktop app, which isn't out yet. The button below already sets your wallpaper, light or dark and accent."}</p>
+              <p className="mt-2 text-[12px] text-ink-3">{app ? "These stay on screen when you close this window. QloudUI keeps running next to the clock, or behind the ^ arrow there. To take them away, right-click its icon and choose Quit." : "These need the QloudUI desktop app, which isn't out yet. The button below already sets your wallpaper, light or dark and accent."}</p>
               <button type="button" data-apply-main className="btn btn-primary mt-5 w-full justify-center" disabled={busy} onClick={apply}>
                 <MonitorUp size={16} aria-hidden /> {busy ? "Applying…" : "Apply to my PC"}
               </button>

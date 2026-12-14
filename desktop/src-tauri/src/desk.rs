@@ -86,12 +86,13 @@ pub fn watch_full_screen(app: AppHandle) {
         loop {
             std::thread::sleep(std::time::Duration::from_secs(1));
             let now = STEP_ASIDE.load(Ordering::SeqCst) && full_screen();
-            // twice in a row before they go: a screenshot tool or a window on its way past isn't a film
-            let full = now && (was || seen);
+            // twice the same before anything moves: a screenshot tool isn't a film, and a quick Alt + Tab isn't the end of a game
+            let steady = now == seen;
             seen = now;
-            if !full && !was {
+            if !steady || (!now && !was) {
                 continue;
             }
+            let full = now;
             was = full;
             for label in parts_up() {
                 let Some(w) = app.get_webview_window(label) else { continue };
@@ -113,14 +114,14 @@ pub fn watch_full_screen(app: AppHandle) {
 #[cfg(not(windows))]
 pub fn watch_full_screen(_: AppHandle) {}
 
-/// A game, a film or a slide show has the main screen: the window in front covers all of it and has no title bar. Windows' own word
+/// A game, a film or a slide show has the main screen: the window in front covers all of it and has no frame. Windows' own word
 /// (QUNS_BUSY) isn't enough: it also says so for a plain maximised window (seen on Windows 11, build 26300).
-/// shortcut: a Store app's full screen may keep its title bar and go unseen; ask Windows per app if someone reports one.
+/// shortcut: a Store app's full screen may keep its frame and go unseen; ask Windows per app if someone reports one.
 #[cfg(windows)]
 fn full_screen() -> bool {
     use windows_sys::Win32::Foundation::RECT;
     use windows_sys::Win32::UI::Shell::{SHQueryUserNotificationState, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN};
-    use windows_sys::Win32::UI::WindowsAndMessaging::{GetClassNameW, GetForegroundWindow, GetSystemMetrics, GetWindowLongW, GetWindowRect, GWL_STYLE, SM_CXSCREEN, SM_CYSCREEN, WS_CAPTION};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetClassNameW, GetForegroundWindow, GetSystemMetrics, GetWindowLongW, GetWindowRect, GWL_STYLE, SM_CXSCREEN, SM_CYSCREEN, WS_CAPTION, WS_THICKFRAME};
     // SAFETY: every pointer is to a live local with its own size; a window that just closed makes the calls fail, nothing more
     unsafe {
         let mut s = 0;
@@ -133,16 +134,18 @@ fn full_screen() -> bool {
             return false;
         }
         let n = GetClassNameW(h, class.as_mut_ptr(), class.len() as i32).max(0) as usize;
-        let titled = GetWindowLongW(h, GWL_STYLE) as u32 & WS_CAPTION == WS_CAPTION;
-        fills([r.left, r.top, r.right, r.bottom], titled, &String::from_utf16_lossy(&class[..n]), (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)))
+        // a maximised app that draws its own title bar still has the edges you resize it by; a full-screen one gives up both
+        let style = GetWindowLongW(h, GWL_STYLE) as u32;
+        let framed = style & WS_CAPTION == WS_CAPTION || style & WS_THICKFRAME != 0;
+        fills([r.left, r.top, r.right, r.bottom], framed, &String::from_utf16_lossy(&class[..n]), (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)))
     }
 }
 
 /// The main screen starts at 0, 0. The desktop, Alt + Tab, Start and search cover it too, but they're Windows itself.
 #[cfg(any(windows, test))]
-fn fills(r: [i32; 4], titled: bool, class: &str, screen: (i32, i32)) -> bool {
+fn fills(r: [i32; 4], framed: bool, class: &str, screen: (i32, i32)) -> bool {
     const WINDOWS: [&str; 5] = ["Progman", "WorkerW", "XamlExplorerHostIslandWindow", "MultitaskingViewFrame", "Windows.UI.Core.CoreWindow"];
-    !titled && !WINDOWS.contains(&class) && r[0] <= 0 && r[1] <= 0 && r[2] >= screen.0 && r[3] >= screen.1
+    !framed && !WINDOWS.contains(&class) && r[0] <= 0 && r[1] <= 0 && r[2] >= screen.0 && r[3] >= screen.1
 }
 
 /// Windows starts the app with this: no window, only the parts you applied.
@@ -237,7 +240,7 @@ mod tests {
     }
 
     #[test]
-    fn only_a_window_over_the_whole_screen_without_a_title_bar_is_full_screen() {
+    fn only_a_window_over_the_whole_screen_without_a_frame_is_full_screen() {
         let screen = (1920, 1080);
         assert!(fills([0, 0, 1920, 1080], false, "Chrome_WidgetWin_1", screen)); // a film in the browser
         assert!(!fills([-11, -11, 1931, 1019], true, "Chrome_WidgetWin_1", screen)); // maximised, as measured on a real PC

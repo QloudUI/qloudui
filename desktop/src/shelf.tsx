@@ -134,8 +134,8 @@ export function Shelf({ s, entries, q, by, src, reload }: { s: ShelfKind; entrie
 }
 
 /** The whole Catalogue: a header, one search and one order for every shelf, and the shelves as tabs. */
-export function Catalogue({ src = source }: { src?: Source }) {
-  const [list, setList] = useState<Entry[] | string | null>(null), [q, setQ] = useState(""), [by, setBy] = useState<"popular" | "new">("popular"), [at, setAt] = useState(0);
+export function Catalogue({ src = source, first }: { src?: Source; first?: Entry["kind"] }) {
+  const [list, setList] = useState<Entry[] | string | null>(null), [q, setQ] = useState(""), [by, setBy] = useState<"popular" | "new">("popular"), [at, setAt] = useState(() => Math.max(0, SHELVES.findIndex((x) => x.kind === first)));
   const load = () => { setList(null); void Promise.all(SHELVES.map((s) => listItems(src, s.kind))).then((r) => setList(r.find((x): x is string => typeof x === "string") ?? r.flat() as Entry[])); };
   useEffect(load, [src]); // eslint-disable-line react-hooks/exhaustive-deps -- load only reads src
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -159,7 +159,7 @@ export function Catalogue({ src = source }: { src?: Source }) {
             <Search size={14} aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-3" />
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the Catalogue" className="w-56 rounded-md border border-control bg-bg py-1.5 pl-8 pr-2.5 text-[13px] text-ink outline-none focus:border-accent" />
           </label>
-          <Segmented name="Order by" value={by} options={[{ v: "popular", label: "Popular" }, { v: "new", label: "New" }]} onChange={setBy} />
+          <Segmented name="Order by" value={by} options={[{ v: "popular", label: "Picks" }, { v: "new", label: "New" }]} onChange={setBy} />
         </div>
       </div>
       <ToolsPanel />

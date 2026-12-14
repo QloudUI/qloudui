@@ -77,12 +77,12 @@ export function useSeenItem(entry: Entry, src: Source) {
 
 /** A card's picture. A theme shows its parts together on one small desktop. */
 export function Thumb({ entry, state }: { entry: Entry; state: ReturnType<typeof useSeenItem> }) {
-  const { ref, seen, url, item } = state;
+  const { ref, url, item } = state;
   const parts = useMemo(() => (item && item !== "failed" ? looksOf(item) : {}), [item]), kinds = Object.keys(parts) as PartKind[];
   const c = item && item !== "failed" && item.kind === "theme" ? item.palette : COLOURS;
   return (
     <div ref={ref} data-thumb={entry.id} className="theme-pic" style={{ overflow: "hidden", cursor: "default" }}>
-      {seen && url ? <img src={url} alt="" loading="lazy" className="size-full object-cover" /> : item && item !== "failed" && item.kind === "wallpaper" ? (
+      {url ? <img src={url} alt="" loading="lazy" className="size-full object-cover" /> : item && item !== "failed" && item.kind === "wallpaper" ? (
         <div aria-hidden style={{ position: "absolute", inset: 0, display: "grid", gridTemplateColumns: "1fr 1fr", gridTemplateRows: "1fr 1fr", gap: 2 }}>
           {item.scenes.slice(0, 4).map((s, i) => <span key={i} style={{ background: sceneCss(s) }} />)}
         </div>

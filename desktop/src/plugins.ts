@@ -23,6 +23,8 @@ export type Env = { battery: { level: number; charging: boolean } | null; fullsc
 export const NO_ENV: Env = { battery: null, fullscreen: false, place: null };
 
 const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
+/** 23:59 as an end means the end of the day: the last minute of it is inside, not left out. */
+const endOf = (hhmm: string) => (hhmm === "23:59" ? 1440 : minutes(hhmm));
 /** Is `now` inside the trigger? A time window may run past midnight (22:00 to 07:00). A hotkey has no inside: it fires. */
 export function inside(w: When, now: Date, env: Env = NO_ENV): boolean {
   switch (w.type) {
@@ -32,7 +34,7 @@ export function inside(w: When, now: Date, env: Env = NO_ENV): boolean {
     case "battery": return !!env.battery && !env.battery.charging && env.battery.level <= w.below;
     case "sun": return sunIsUp(now, env.place) === (w.while === "up");
     case "time": {
-      const m = now.getHours() * 60 + now.getMinutes(), a = minutes(w.from), b = minutes(w.to), day = now.getDay();
+      const m = now.getHours() * 60 + now.getMinutes(), a = minutes(w.from), b = endOf(w.to), day = now.getDay();
       if (a < b) return m >= a && m < b && (!w.days || w.days.includes(day));
       // past midnight: the evening part is on the day it starts, the morning part on the day after
       return (m >= a && (!w.days || w.days.includes(day))) || (m < b && (!w.days || w.days.includes((day + 6) % 7)));

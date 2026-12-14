@@ -26,8 +26,8 @@ describe("sidebar tooltips", () => {
       const said = document.getElementById(a.getAttribute("aria-describedby")!)!.textContent!;
       expect(said).toContain(m.about);
     }
-    // an upcoming page says so first
-    expect(document.getElementById(link("Plugins").getAttribute("aria-describedby")!)!.textContent).toMatch(/^Coming soon\. It will:/);
+    // every page is built now, so none says "Coming soon"
+    expect(document.getElementById(link("Plugins").getAttribute("aria-describedby")!)!.textContent).not.toMatch(/Coming soon/);
     expect(tip().getAttribute("aria-hidden")).toBe("true"); // the drawn one is for eyes only
   });
 
@@ -41,7 +41,7 @@ describe("sidebar tooltips", () => {
     expect(tip().textContent).toContain(MODULES.find((m) => m.id === "studio")!.about);
     hover(link("Plugins"));
     expect(tip().dataset.navTip).toBe("plugins");
-    expect(tip().textContent).toMatch(/Coming soon.*It will:/);
+    expect(tip().textContent).toContain(MODULES.find((m) => m.id === "plugins")!.about);
     act(() => { fireEvent.keyDown(window, { key: "Escape" }); });
     expect(tip().dataset.navTip).toBeUndefined();
   });

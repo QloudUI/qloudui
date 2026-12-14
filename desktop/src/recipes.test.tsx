@@ -53,6 +53,17 @@ describe("sunrise and sunset", () => {
   });
 });
 
+describe("a window that ends at 23:59", () => {
+  it("includes the last minute of the day, for Weekend Light and any recipe like it", async () => {
+    const { p } = await plugin("Weekend Light"); // Saturday and Sunday, 00:00 to 23:59, dark on weekdays
+    for (const [h, m] of [[0, 0], [12, 0], [23, 58], [23, 59]]) expect(effectsAt([p], at(h, m, 6)), `${h}:${m}`).toEqual({ scheme: "light" });
+    expect(effectsAt([p], at(23, 59, 3))).toEqual({ scheme: "dark" }); // a weekday stays dark
+    const w = { type: "time", from: "20:00", to: "23:59" } as const;
+    expect(inside(w, at(23, 59))).toBe(true); expect(inside(w, at(19, 59))).toBe(false);
+    expect(inside({ type: "time", from: "20:00", to: "23:58" }, at(23, 58))).toBe(false); // any other end time stays exclusive
+  });
+});
+
 describe("the other triggers", () => {
   it("Battery Calm: on battery under 30, never while charging or with no battery", async () => {
     const { p } = await plugin("Battery Calm");

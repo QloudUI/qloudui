@@ -182,7 +182,7 @@ const AppPic = ({ a, size, blank }: { a: BarApp; size: number; blank: string }) 
  * left, the apps in the middle, and each quick settings button in its own pill on the right, ending with the pill that opens
  * Quick settings. Shapes only: the battery shows its icon, not a made-up charge. Taskbar extras you switch on (Extras below) mark their example numbers.
  */
-function Pills({ t, b, now, open }: { t: Theme; b: TaskbarComponent; now: Date; open?: Popup }) {
+function Pills({ t, b, now, open, L }: { t: Theme; b: TaskbarComponent; now: Date; open?: Popup; L: { style: CSSProperties | undefined; layer: ReactNode } }) {
   const ons = useContext(TogglesCtx), live = useContext(LiveBarCtx), o = useBarOptions();
   const bg = resolve(t, b.style.background), accent = resolve(t, b.style.accent), text = resolve(t, b.style.text);
   const h = b.props.height, top = b.props.position === "top", tall = h - 8, size = Math.round(h * 0.36);
@@ -206,7 +206,8 @@ function Pills({ t, b, now, open }: { t: Theme; b: TaskbarComponent; now: Date; 
   const group = (ks: TaskbarItem[], end: boolean) => <span className="flex items-center" style={{ justifySelf: end ? "end" : "start", gap: px(6) }}>{ks.map(one)}</span>;
   return (
     <div data-part="taskbar" data-look="pills" aria-hidden={!live?.press} className={`absolute grid items-center transition-opacity ${b.props.autoHide ? "opacity-40" : ""}`}
-      style={{ left: px(8), right: px(8), [top ? "top" : "bottom"]: px(6), height: px(h), gridTemplateColumns: "1fr minmax(0,auto) 1fr", gap: px(8), fontSize: px(h * 0.3), fontWeight: 600 }}>
+      style={{ left: px(8), right: px(8), [top ? "top" : "bottom"]: px(6), height: px(h), gridTemplateColumns: "1fr minmax(0,auto) 1fr", gap: px(8), fontSize: px(h * 0.3), fontWeight: 600, ...L.style }}>
+      {L.layer}
       {group(joined ? left.slice(0, -1) : left, false)}
       {apps ? (
         <span data-item="apps" style={{ ...pill(tall * 0.3), gap: px(6), ...(live?.press ? FULL : {}) }}>
@@ -259,7 +260,7 @@ export function Taskbar({ t, b: b0, now, open }: { t: Theme; b: TaskbarComponent
   const ons = useContext(TogglesCtx), live = useContext(LiveBarCtx), o = useBarOptions(), b = sized(b0, o);
   const bg = resolve(t, b.style.background), accent = resolve(t, b.style.accent), text = resolve(t, b.style.text), r = Number(resolve(t, b.style.radius));
   const L = useLookLayer("taskbar", { accent, text, surface: bg }, now); // a Catalogue taskbar, if one is on: it replaces the pills too
-  if (b.props.look === "pills" && !L.layer) return <Pills t={t} b={b} now={now} open={open} />;
+  if (b.props.look === "pills") return <Pills t={t} b={b} now={now} open={open} L={L} />; // a look restyles the pills bar; the date, quick settings and the rest stay
   const h = b.props.height, top = b.props.position === "top", float = r > 0, size = Math.round(h * 0.5), edge = float ? 8 : 0;
   const items = taskbarItems(b), { left, apps, right } = sides(items), group: CSSProperties = { gap: px(8), fontSize: px(h * 0.26), whiteSpace: "nowrap" };
   const one = (k: TaskbarItem, i: number, ks: TaskbarItem[]) =>

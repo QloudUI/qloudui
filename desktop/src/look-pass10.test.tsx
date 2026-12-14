@@ -59,8 +59,7 @@ describe("pass 10: Dashboard, How to use, Files and Community", () => {
   });
 
   it("the Community pages' badge and the Files page's \"Wallpaper now\" keep the 12 px floor", async () => {
-    await open("/plugins", "Plugins");
-    expect(screen.getByText("In the app").className).toContain("text-[12px]");
+    await open("/plugins", "Plugins"); // built now: no "Coming soon" badge left in Community, and nothing on it under 12 px
     expect(under12()).toEqual([]);
     cleanup();
     await open("/assets", "Files");

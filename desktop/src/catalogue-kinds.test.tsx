@@ -230,3 +230,22 @@ describe("the shelves", () => {
     expect([...kinds]).toEqual(["theme"]);
   });
 });
+
+describe("a taskbar look on a pills bar", () => {
+  it("restyles it and keeps the date and every button it had", async () => {
+    const { show } = await import("./shell-parts");
+    const d = structuredClone(templateById("midnight-city")), edit = (fn: (x: typeof d) => void) => fn(d);
+    show(edit, "taskbar", true); const bar = d.components.find((c) => c.type === "taskbar")!; (bar.props as { look?: string }).look = "pills";
+    settleVersion(d);
+    const { container } = render(<Preview t={d} os="windows" />);
+    const parts = () => [...container.querySelectorAll('[data-part="taskbar"] [data-item], [data-part="taskbar"] [data-toggle]')].map((e) => e.getAttribute("data-item") ?? e.getAttribute("data-toggle")), before = parts();
+    expect(before).toContain("clock"); expect(before).toContain("tray");
+    expect(container.querySelector('[data-part="taskbar"][data-look="pills"]')).toBeTruthy();
+    await act(async () => { await installItem(await byName("taskbar", "Floating Pill")); });
+    const bar2 = container.querySelector('[data-part="taskbar"]')!;
+    expect(bar2.getAttribute("data-look")).toBe("pills"); // still the pills bar
+    expect(bar2.querySelector('[data-dock-look="Floating Pill"]')).toBeTruthy();
+    expect(bar2.querySelector('[data-item="clock"]')?.textContent).toMatch(/\d/); // the date and time
+    expect(parts()).toEqual(before); // every item it had is still there
+  });
+});

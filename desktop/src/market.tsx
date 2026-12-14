@@ -107,6 +107,17 @@ function Pointed({ id, round, onChange }: { id: string; round: number; onChange:
   );
 }
 
+/** The sidebar's Plugins page: the Catalogue, opened on its Plugins shelf. */
+export function PluginsPage() {
+  const m = byId("plugins")!;
+  return (
+    <>
+      <Header m={m} />
+      <div className="max-w-6xl space-y-6 px-8 py-6"><Catalogue first="plugin" /></div>
+    </>
+  );
+}
+
 export function MarketPage() {
   const m = byId("market")!, [q] = useSearchParams(), at = q.get("theme")?.toLowerCase(), [list, setList] = useState<Listed[] | string | null>(null), [round, setRound] = useState(0);
   const load = useCallback(() => { setList(null); setRound((n) => n + 1); void listThemes().then(setList); }, []);

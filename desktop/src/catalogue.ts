@@ -1,7 +1,7 @@
 import { catalogueUrl, CATALOGUE_HOST, CATALOGUE_KEY } from "./community";
 import { checkItemBytes, Entry, EntryList, MAX_FILE_BYTES, THEME_PARTS, type Item, type PartItem, type PartKind } from "./schema/catalogue";
 import { APP_VERSION, newer } from "./schema/theme";
-import { drop, keep } from "./catalogue-store";
+import { barPlaceNow, drop, keep } from "./catalogue-store";
 
 /*
  * The Catalogue client (docs/catalogue-plan.md). It asks a Source for the list and the files, and checks every file the way a
@@ -95,6 +95,12 @@ async function refreshDesk() {
   try { const m = await import("./part-windows"), t = m.savedParts(); if (t) await m.showParts(t); } catch { /* not in the app, or not applied: nothing is on the screen to change */ }
 }
 
+/** A taskbar look that stands the bar on another edge moves the real bar (and where Start opens): the bar is laid again, and the parts. */
+async function refreshBar() {
+  try { const m = await import("./taskbar-window"), t = m.savedBar(); if (t) await m.showBar(t); } catch { /* not in the app, or no bar up: nothing on the screen to move */ }
+  void refreshDesk();
+}
+
 /** Install: check the file, then put it in place. Only the parts it is for change; what it replaces is remembered for Remove. */
 export async function installItem(e: Entry, src: Source = source): Promise<string> {
   const v = await fetchItem(src, e);
@@ -104,8 +110,10 @@ export async function installItem(e: Entry, src: Source = source): Promise<strin
     if (useWallPacks.getState().packs[e.id]) keep(e, v.item);
     return said;
   }
+  const was = barPlaceNow();
   keep(e, v.item);
   if (e.kind === "widget") void refreshDesk();
+  if (barPlaceNow() !== was) void refreshBar(); // this look, or the one it replaced, stood the bar on another edge
   if (v.item.kind === "theme" && v.item.scenes) { // a theme with its own wallpapers: painted on this PC, the first becomes the wallpaper
     const { installWallpapers } = await import("./wallpapers");
     return `${installed(e)} ${await installWallpapers(e.id, { format: 1, kind: "wallpaper", name: v.item.name, scenes: v.item.scenes })}`;
@@ -114,7 +122,9 @@ export async function installItem(e: Entry, src: Source = source): Promise<strin
 }
 /** Remove: whatever it replaced comes back. */
 export function removeItem(e: Entry): string {
+  const was = barPlaceNow();
   drop(e.id);
+  if (barPlaceNow() !== was) void refreshBar();
   if (e.kind === "widget") void refreshDesk();
   if (e.kind === "wallpaper" || e.kind === "theme") void import("./wallpapers").then((m) => m.removeWallpapers(e.id)); // a theme with no wallpapers has none to take out
   return removed(e);

@@ -10,7 +10,7 @@ import { goLive } from "./system-media";
 import type { Rect } from "./dock-fit";
 import { isMac } from "./keys";
 import { edge } from "./taskbar-edge";
-import { useCatalogue } from "./catalogue-store";
+import { barPlaceNow, useCatalogue } from "./catalogue-store";
 
 /*
  * The island, the desktop clock and the widgets on the real screen (docs/plans/native-apply.md, order of work, step 3), drawn the
@@ -103,6 +103,8 @@ export const startOf = (t: Theme) => { const b = partOf(t, "taskbar"); return b 
 /** The Start panel on the work area: just clear of the bar's edge, and never bigger than the screen. */
 export function startFrame(t: Theme, s: StartComponent, area: Area) {
   const { v } = edge(t), f = s.frame, w = Math.min(f.width === "auto" ? 620 : f.width, area.w - 2 * GAP), h = Math.min(f.height === "auto" ? 540 : f.height, area.h - 2 * GAP);
+  // a bar standing on the left has its edge reserved, so the work area starts at its right side: Start opens from the top, just clear of it
+  if (barPlaceNow() === "left") return { ...f, anchor: "top-left" as Anchor, x: GAP, y: GAP, width: w, height: h };
   return { ...f, anchor: (f.anchor.startsWith(v) ? f.anchor : `${v}-center`) as Anchor, y: v === "top" ? GAP : -GAP, width: w, height: h };
 }
 const GAP = 12;

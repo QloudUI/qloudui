@@ -8,6 +8,7 @@ import { EXTRAS, useExtras } from "./taskbar-extras";
 import { barOptionsNow, sized } from "./bar-options";
 import type { Loudness } from "./system-media";
 import { stage } from "./part-windows";
+import { barPlaceNow } from "./catalogue-store";
 import { useNow } from "./preview";
 import { checkTheme, type TaskbarComponent, type Theme } from "./schema/theme";
 
@@ -29,7 +30,8 @@ export async function showBar(t: Theme) {
   const b = partOf(t, "taskbar");
   if (!b || !liveBar(b).props.items!.length) return hideBar(); // an empty bar would only take room
   localStorage.setItem(KEY, JSON.stringify(t)); // first: the window's page reads it as soon as it opens
-  try { await invoke("show_bar", { top: b.props.position === "top", height: barHeight(t, sized(b, barOptionsNow())) }); }
+  const left = barPlaceNow() === "left"; // a taskbar look on the desktop stands the bar up on the left edge: the native side reserves that edge instead
+  try { await invoke("show_bar", { top: b.props.position === "top" && !left, height: barHeight(t, sized(b, barOptionsNow())), ...(left && { left: true }) }); }
   catch (e) { localStorage.removeItem(KEY); throw e; } // a bar that can't show isn't tried again at every start
 }
 export async function hideBar() {
@@ -67,7 +69,7 @@ function useOpenApps(on: boolean): BarApp[] {
 /** The live preview over an open app's icon (src-tauri/src/preview.rs): shown after a short rest on the icon, and taken away shortly
  *  after the pointer leaves it, unless it went into the preview itself, which says so with an event. Off Windows, or when the
  *  preview can't show, the calls fail and nothing happens. */
-function usePreview() {
+function usePreview(up: boolean) {
   const [t] = useState(() => ({ show: 0, hide: 0, over: false }));
   const away = () => { clearTimeout(t.hide); t.hide = window.setTimeout(() => { if (!t.over) invoke("hide_preview").catch(() => {}); }, 150); };
   useEffect(() => {
@@ -79,7 +81,8 @@ function usePreview() {
     clearTimeout(t.show);
     if (!at) return away();
     clearTimeout(t.hide);
-    t.show = window.setTimeout(() => { invoke("show_preview", { id, x: at.left + at.width / 2 }).catch(() => {}); }, 400);
+    // x is the icon's centre along the bar: from its left edge, or from its top when the bar stands up
+    t.show = window.setTimeout(() => { invoke("show_preview", { id, x: up ? at.top + at.height / 2 : at.left + at.width / 2 }).catch(() => {}); }, 400);
   };
 }
 
@@ -107,7 +110,7 @@ function useVolume(on: boolean) {
 export function TaskbarWindow() {
   const [t] = useState(savedBar), now = useNow(), b = t && partOf(t, "taskbar");
   const apps = useOpenApps(!!b && taskbarItems(b).includes("apps"));
-  const hover = usePreview(), { loud, turn } = useVolume(!!t && !!b && trayIconsOf(t, b).includes("volume")), stats = usePcStats(useExtras((s) => s.on.some((id) => !EXTRAS.find((e) => e.id === id)!.real)));
+  const hover = usePreview(barPlaceNow() === "left"), { loud, turn } = useVolume(!!t && !!b && trayIconsOf(t, b).includes("volume")), stats = usePcStats(useExtras((s) => s.on.some((id) => !EXTRAS.find((e) => e.id === id)!.real)));
   if (!t || !b) return null;
   return (
     <LiveBarCtx.Provider value={{ press, apps, focus, hover, loud, turn, stats }}>

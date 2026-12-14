@@ -137,6 +137,12 @@ pub fn run() {
                 let _ = w.hide();
             }
         })
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while running tauri application")
+        .run(|app, e| {
+            // Windows shutting down, or an installer closing the app, ends it without the window ever closing
+            if matches!(e, tauri::RunEvent::Exit) {
+                taskbar::close(app);
+            }
+        });
 }

@@ -1,0 +1,77 @@
+# Catalogue plan
+
+Date: 14 Dec 2026. Status: plan only. No SQL has run, nothing is deployed. Read: supabase README and migrations, community.ts, market.tsx, bundle.ts, import-review.ts, schema/theme.ts, schema/widgets.ts, parts.tsx, agent.ts, premium.ts, cloudy-premium.tsx, crates/theme, docs/plans/native-apply.md, the three research files. Nothing listed was missing. Ideas only; every name, picture and line is ours.
+
+## 1. The table
+`catalogue` is separate from `themes` (what strangers publish). One row per official item.
+
+| column | meaning |
+|---|---|
+| id (text, slug) | `dock-harbor` |
+| kind | theme, dock, taskbar, widget, island, start, launcher, cursor, icons, sound, motion, wallpaper |
+| name, line, tags[] | name, one-liner, search words |
+| preview, file | paths in the bucket |
+| bytes, sha256 | checked by the app before use |
+| version, min_app | item version, lowest app version |
+| systems[] | `windows`, later `mac` |
+| popular (int), added (date), disabled (bool) | sort keys and a kill switch |
+
+Rules: public `select` where `disabled = false`. No insert, update or delete policy for anyone; default grants revoked; we write with the secret key from a local script. Index on (kind, added). `community.test.ts` style PGlite test for each rule. The SQL is written first and run live only after Manuel's yes. Never `supabase db push`.
+
+Personal data: none. The table holds no user text, so it needs nothing in delete-account or export-data. If a later step adds per-user rows (installs, likes), those go in a separate table with RLS, cascade on account delete, and a line in export-data.
+
+## 2. The bucket
+Public bucket `catalogue`, 5 MB per file, allowed types json, webp, png, ogg, cur, ani. Paths: `<kind>/<id>/<version>/item.json`, `preview.webp`. The host address lives in one constant, `CATALOGUE_HOST`, next to `fileUrl` in community.ts; the CSP `img-src` and `connect-src` are changed in that one step if the host moves (R2 needs its address added). Installed items are cached on disk, so the shelf works offline after first use.
+
+## 3. Item format: data, one small engine
+An item is JSON, never code. One engine (`draw.tsx`) draws blocks: text, icon, ring, bar, graph, waveform, picture, list, button. A block binds to a reading from a fixed list the app owns: time, date, cpu, memory, network, battery, volume, media, weather, calendar, countdown, disk. A reading that the computer does not report shows "not available", never a made-up number.
+
+```json
+{ "format": 1, "kind": "widget", "name": "Pulse",
+  "box": { "w": 220, "h": 110, "radius": "lg" },
+  "blocks": [
+    { "block": "ring", "reading": "cpu", "at": [12, 12, 86, 86], "color": "accent" },
+    { "block": "text", "reading": "time", "at": [110, 20, 100, 30], "size": "lg" },
+    { "block": "graph", "reading": "network", "at": [110, 60, 100, 36] } ] }
+```
+
+Fit with the theme schema. The item is not a new kind of theme. Its `kind` maps onto a part the theme already has: dock, taskbar, island, start, launcher, widget. A new optional `look` field on those parts holds the item (or its id), so it rides inside the theme as data. That is a schema bump (format 8), mirrored rule for rule in `crates/theme`, with new fixtures in `resources/theme-fixtures`; `parity.test.ts` must give the same verdict in TS and Rust on every one. Colours and radii link to theme tokens (`accent`, `lg`), so one item follows any theme. Colour variants are one item with a colour setting. Limits: at most 24 blocks, 20 KB of JSON, no URLs, no paths, no text with hidden control characters (reuse `shown`). The app checks size and SHA-256, then runs the same `parseThemeBytes`-style checks used for a stranger's file.
+
+Speed rules: draw only when a reading changes; animate transform and opacity only; slow or stop when away (`away.ts`) or when a full-screen app runs.
+
+## 4. Try on, install, remove
+- Try on: the existing `parts.tsx` flow lays the item over the user's current theme as a draft. Nothing is saved.
+- Install: replaces only that part (a dock changes the dock, nothing else), after storing the previous part value.
+- Remove: puts the stored value back. The Windows taskbar always returns if the app stops.
+
+## 5. Shelves
+Grouped like the sidebar: Look (Themes, Wallpapers, Cursors, Icon packs, Sounds, Motion), Bars and panels (Docks, Taskbars, Start panels, Launchers, Quick settings, Notification panels, Islands), On the desktop (Widgets). Each has search, filters, Popular, New; lists paged, thumbnails lazy.
+
+Open in wave 1, because they work for real on Windows today: Themes, Docks, Taskbars, Widgets, Islands, Start panels, Launchers. Closed until they work for real: Cursors (preview-only on Mac, real on Windows but the scheme needs more tests), Quick settings, Notification panels, Sounds, Motion, Wallpapers (painted or photo only, needs the image decision, see questions). Icon packs open only once the licence list for pictures exists.
+
+## 6. First wave, by name
+Themes (10): Lantern Hour, Paper Fog, Copper Night, Mint Ledger, Quiet Tide, Ember Desk, Slate Bloom, Salt and Pine, Dusk Atlas, Pale Signal.
+Docks (10): Harbor, Pebble, Glass Rail, Ribbon, Tidepool, Notch Row, Ember Bar, Soft Shelf, Lumen, Stack.
+Taskbars (10): Slim Line, Floating Pill, Edge Glass, Ledger, Compact Two, Quiet Strip, Beacon, Wide Calm, Linen, Pillar.
+Widgets (10): Pulse, Orbit Clock, Tape Graph, Battery Ring, Memory Bar, Net Sparks, Day Sheet, Focus Timer, Sound Wave, Quick Note.
+Islands (6): Drift, Bean, Spark, Tide, Lantern, Loop.
+Start panels (6): Open Shelf, Grid Calm, List Plain, Wide Tiles, Compact, Search First.
+Launchers (6): Spot, Hush, Ribbon Search, Corner Bar, Big Type, Quick Rows.
+Total 58 items. Each carries a provenance line (who drew it, licence) in the licence list.
+
+## 7. Plugins
+A recipe is data: `when` (one trigger plus optional conditions) and `do` (one or more actions), both picked from lists the app owns. Before enabling, the app shows a plain-words sentence built from the recipe. Recipes from others carry no code; code plugins wait for a sandbox, a later round.
+
+When-list: scroll over the taskbar; a window is maximised or touches the bar; time of day or sunrise/sunset; battery under a level; plugged in or not; a named app opens or closes; a full-screen app starts; the screen locks; Wi-Fi network changes; hotkey pressed.
+Do-list: change volume; change brightness; switch light or dark; hide or show the bar or dock; apply a saved theme; start or stop a timer; mute media; open an app; show a toast; change one part (for example the dock).
+
+Starter recipes (6):
+1. Scroll over the taskbar changes volume.
+2. Hide the bar only when a window is maximised.
+3. Light theme in the morning, dark at night.
+4. Battery under 20 percent: show a toast and switch to the quiet theme.
+5. Full-screen app starts: hide the dock and widgets, back when it ends.
+6. Screen locks: mute media.
+
+## 8. Build step one: one dock, all the way
+Before scaling: (1) write `catalogue` SQL and its PGlite test, ask Manuel, run it; (2) make the bucket and upload `dock-harbor` with a local script; (3) list it in a minimal Catalogue shelf (Docks only) with lazy preview; (4) try on via `parts.tsx`; (5) Install changes only the dock, cached offline; (6) Remove restores the old dock; (7) tests in TS and Rust parity, clean console, measured idle CPU and installer size (now 3.75 MB, limit 5). Only then the other items.

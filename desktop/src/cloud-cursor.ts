@@ -31,9 +31,9 @@ export function startCloudCursor() {
     cur = document.createElement("div");
     cur.className = "cur-cloud";
     cur.setAttribute("aria-hidden", "true");
-    cur.innerHTML = `<svg viewBox="0 0 38 28" aria-hidden="true" focusable="false"><defs><linearGradient id="curG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".97"/><stop offset="1" stop-color="#d4e7ff" stop-opacity=".88"/></linearGradient></defs>`
+    cur.innerHTML = `<span class="cur-body"><svg viewBox="0 0 38 28" aria-hidden="true" focusable="false"><defs><linearGradient id="curG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".97"/><stop offset="1" stop-color="#d4e7ff" stop-opacity=".88"/></linearGradient></defs>`
       + `<g fill="none" stroke="rgba(37,99,235,.55)" stroke-width="2.2" stroke-linejoin="round">${SHAPES}</g><g fill="url(#curG)">${SHAPES}</g>`
-      + `<ellipse cx="16" cy="5.4" rx="4.2" ry="1.8" fill="#fff" transform="rotate(-18 16 5.4)"/></svg><span class="cur-eyes"><i></i><i></i></span>`;
+      + `<ellipse cx="16" cy="5.4" rx="4.2" ry="1.8" fill="#fff" transform="rotate(-18 16 5.4)"/></svg></span><span class="cur-eyes"><i></i><i></i></span>`;
     eyes = cur.lastElementChild as HTMLElement;
     document.body.append(cur);
     Object.assign(r, p);

@@ -11,6 +11,7 @@ import App from "./App";
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { startCloudCursor } from "./cloud-cursor";
+import { restWhileAway } from "./away";
 
 const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
 const label = isTauri() ? getCurrentWindow().label : "main";
@@ -24,6 +25,7 @@ if (label === "dock" || label === "island" || label === "desk" || label === "lau
     : import("./part-windows").then((m) => (label === "island" ? m.IslandWindow : m.DeskWindow));
   page.then((Page) => root.render(<React.StrictMode><Page /></React.StrictMode>));
 } else {
+  restWhileAway();
   startCloudCursor(); // the main window only: the dock, island and desk windows keep the real pointer
   if (isTauri()) {
     // a theme file Windows opened the app with goes straight to Apply to this PC; the dock, island, clock and widgets you applied last come back

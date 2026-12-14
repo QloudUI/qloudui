@@ -73,6 +73,8 @@ const Look = z.strictObject({
   box: z.strictObject({
     w: whole(40, 2000), h: whole(20, 2000), radius: z.enum(["sm", "md", "lg", "pill"]), plate: z.enum(["glass", "solid", "none"]).optional(),
     shape: z.enum(["round", "arch", "drop", "leaf", "tab"]).optional(), border: z.strictObject({ w: whole(1, 3), color: colour }).optional(), shadow: z.enum(["none", "soft", "lift", "hard"]).optional(),
+    // a taskbar look only: "left" stands the bar up along the screen's left edge (its box is then drawn tall and slim); left out, the theme's own top or bottom
+    place: z.enum(["left"]).optional(),
   }),
   blocks: z.array(Block).max(MAX_BLOCKS),
 }).superRefine((l, ctx) => l.blocks.forEach((b, i) => {
@@ -96,6 +98,7 @@ const head = { format: z.literal(ITEM_FORMAT), name: words(40) };
 /** A widget may behave: a timer, a to-do card or a photo frame (shows the pictures the person kept in Tools), drawn and run by the app on top of its look (catalogue-widgets.tsx). `minutes` is a timer's focus and rest. */
 export const APPS = ["timer", "todo", "photos"] as const;
 export const PartItem = z.strictObject({ ...head, kind: z.enum(PART_KINDS), look: Look, palette: Palette.optional(), app: z.enum(APPS).optional(), minutes: z.tuple([whole(1, 120), whole(1, 60)]).optional() })
+  .refine((p) => p.look.box.place === undefined || p.kind === "taskbar", { path: ["look", "box", "place"], message: "only a taskbar can stand on the left" })
   .refine((p) => p.app === undefined || p.kind === "widget", { path: ["app"], message: "only a widget can be a timer or a to-do card" })
   .refine((p) => p.minutes === undefined || p.app === "timer", { path: ["minutes"], message: "minutes are for a timer" });
 export type PartItem = z.infer<typeof PartItem>;
@@ -113,7 +116,8 @@ export const ThemeItem = z.strictObject({
   ...head, kind: z.literal("theme"), palette: Palette,
   parts: z.strictObject({ dock: Look.optional(), taskbar: Look.optional(), island: Look.optional(), start: Look.optional(), launcher: Look.optional() }),
   scenes: z.array(Scene).min(6).max(12).optional(),
-}).refine((t) => Object.keys(t.parts).length >= 2, { path: ["parts"], message: "a theme gives looks to at least two parts" });
+}).refine((t) => Object.keys(t.parts).length >= 2, { path: ["parts"], message: "a theme gives looks to at least two parts" })
+  .refine((t) => (Object.keys(t.parts) as (keyof typeof t.parts)[]).every((k) => k === "taskbar" || t.parts[k]?.box.place === undefined), { path: ["parts"], message: "only a taskbar can stand on the left" });
 export type ThemeItem = z.infer<typeof ThemeItem>;
 
 /* A plugin is a recipe: when X, do Y, each picked from a list this app owns. Nothing in it can run code. */

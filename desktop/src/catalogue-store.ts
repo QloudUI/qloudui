@@ -68,6 +68,11 @@ export const useActiveLook = (kind: PartKind) => useCatalogue((s) => activeLook(
 export const activeDock = (s: State) => (topId(s, "dock") ? s.items[topId(s, "dock")!] ?? null : null);
 export const useActiveDock = () => useActiveLook("dock");
 
+/** The edge a taskbar look asks to stand on (a theme's taskbar part, or a taskbar item): "left", or undefined for the theme's own top or bottom. */
+export const placeOf = (item: Item | null | undefined): "left" | undefined => (item?.kind === "theme" ? item.parts.taskbar?.box.place : item?.kind === "taskbar" ? item.look.box.place : undefined);
+/** The same for what is on the desktop now, read without a component (the real bar and Start windows ask this). */
+export const barPlaceNow = () => placeOf(activeLook(useCatalogue.getState(), "taskbar"));
+
 /** The ids of what is on for a kind that adds up. Equal while nothing changes, so a selector on it doesn't redraw. */
 export const idsOn = (kind: "widget" | "plugin") => (s: State) => s.on[kind];
 export const useWidgets = () => { const ids = useCatalogue(idsOn("widget")), items = useCatalogue((s) => s.items); return useMemoList(ids, items, "widget") as PartItem[]; };

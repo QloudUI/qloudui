@@ -147,7 +147,7 @@ export function useLook(kind: PartKind): Item | null {
 
 /** For a part's own drawing: `style` goes last on its surface (corners, plate, a stacking context), `layer` first inside it. Both are
  *  null when the theme's own part is on, so a part without a look draws exactly as it did. `now` is the page's clock; left out, the look keeps its own. */
-export function useLookLayer(kind: PartKind, c: Colours, now?: Date, hour12?: boolean): { style: CSSProperties | undefined; layer: ReactNode } {
+export function useLookLayer(kind: PartKind, c: Colours, now?: Date, hour12?: boolean): { style: CSSProperties | undefined; layer: ReactNode; place?: "left" } {
   const look = useLook(kind), own = useDockClock(now ? null : look), readings = useDockReadings(look, now ?? own, hour12);
-  return look ? { style: plateStyle(look, c) ?? undefined, layer: <DockLook item={look} colours={c} readings={readings} /> } : { style: undefined, layer: null };
+  return look ? { style: plateStyle(look, c) ?? undefined, layer: <DockLook item={look} colours={c} readings={readings} />, place: look.look.box.place } : { style: undefined, layer: null };
 }

@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { AppWindow, Plus } from "lucide-react";
+import { AppPic } from "./app-pic";
 import { PickList } from "./pick-list";
 import { dockOf } from "./preview";
-import { dockApps, dropApps, useMyApps, wantApps } from "./my-apps";
+import { dockApps, dropApps, useMyApps, usePinIcons, wantApps } from "./my-apps";
 import { PinnedApp, type Theme } from "./schema/theme";
 import type { Edit } from "./studio";
 
@@ -21,11 +22,11 @@ export function DockPins({ t, edit }: { t: Theme; edit: Edit }) {
   const inBar = (name: string) => bar.some((b) => b.name === name), fromBar = bar.filter((b) => !pinned.some((p) => p.path.toLowerCase() === b.path.toLowerCase() || p.name === b.name));
   const [gone, setGone] = useState<StartApp[]>([]), [apps, setApps] = useState<StartApp[] | "loading" | null>(null);
   const [q, setQ] = useState(""), [err, setErr] = useState(""), [said, setSaid] = useState({ text: "", n: 0 }), search = useRef<HTMLInputElement>(null);
+  const known = [...pinned, ...gone.filter((g) => !pinned.some((p) => p.path === g.path))], pics = usePinIcons(isTauri() ? known.map((a) => a.path) : []);
   if (!isTauri()) return <p className="border-t border-line pt-3 text-[12px] text-ink-3">Pinning apps needs the QloudUI desktop app, which reads your Start menu. Here the dock shows empty slots.</p>;
 
-  const known = [...pinned, ...gone.filter((g) => !pinned.some((p) => p.path === g.path))];
   const byPath = Object.fromEntries(known.map((a) => [a.path, a]));
-  const names = Object.fromEntries(known.map((a) => [a.path, { label: a.name, icon: AppWindow }]));
+  const names = Object.fromEntries(known.map((a) => [a.path, { label: a.name, icon: AppWindow, pic: pics[a.path] }]));
   const set = (next: string[]) => {
     setGone((g) => [...g.filter((a) => !next.includes(a.path)), ...pinned.filter((p) => !next.includes(p.path) && !g.some((a) => a.path === p.path))]);
     edit((d) => { dockOf(d).props.pinned = next.map((p) => ({ name: byPath[p].name, path: byPath[p].path })); });
@@ -66,7 +67,8 @@ export function DockPins({ t, edit }: { t: Theme; edit: Edit }) {
               <li key={a.path}>
                 <button type="button" onClick={() => add(a)} disabled={full} title={a.path}
                   className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] text-ink-2 hover:bg-surface-2 disabled:opacity-50">
-                  <Plus size={14} aria-hidden className="text-ink-3" /><span className="truncate">{a.name}</span>
+                  <AppPic id={a.path.toLowerCase()} ask={() => invoke<ArrayBuffer>("app_icon", { path: a.path, size: 64 })} size={20}><AppWindow size={16} aria-hidden className="mx-0.5 shrink-0 text-ink-3" /></AppPic>
+                  <span className="min-w-0 flex-1 truncate">{a.name}</span><Plus size={14} aria-hidden className="shrink-0 text-ink-3" />
                 </button>
               </li>
             ))}

@@ -85,6 +85,7 @@ pub fn watch_full_screen(app: AppHandle) {
         let (mut was, mut seen) = (false, false);
         loop {
             std::thread::sleep(std::time::Duration::from_secs(1));
+            crate::taskbar::keep_away();
             let now = STEP_ASIDE.load(Ordering::SeqCst) && full_screen();
             // twice the same before anything moves: a screenshot tool isn't a film, and a quick Alt + Tab isn't the end of a game
             let steady = now == seen;

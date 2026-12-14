@@ -220,6 +220,8 @@ fn watch(app: AppHandle, label: String, taking: bool) {
                 taking = over;
                 if !over {
                     let _ = w.eval(LEFT);
+                } else if label == LABEL {
+                    crate::open_apps::note_front();
                 }
                 let _ = w.set_ignore_cursor_events(!over);
             }
@@ -307,12 +309,15 @@ fn reads_a_real_apps_icon_as_rgba() {
 #[cfg(not(windows))]
 pub(crate) fn icon_px(_: &str, _: i32) -> Result<Vec<u8>, String> { Err("app icons are read on Windows only".into()) }
 
-/// Opens the pinned app in place `i` of the dock, as a double-click in Explorer would.
+/// A click on the pinned app in place `i` of the dock: its window if it's open, or the app starts, as a double-click in Explorer would.
 #[tauri::command]
-pub fn launch_pin(pins: State<Pins>, i: usize) -> Result<(), String> {
+pub fn launch_pin(app: AppHandle, pins: State<Pins>, i: usize) -> Result<(), String> {
     let path = pins.0.lock().map_err(|e| e.to_string())?.get(i).cloned().ok_or("no app pinned there")?;
     if !pin_ok(&path) || !std::path::Path::new(&path).is_file() {
         return Err(format!("{path} isn't on this computer"));
+    }
+    if crate::open_apps::show_pinned(&app, &path) {
+        return Ok(());
     }
     open(&path)
 }

@@ -254,7 +254,7 @@ label > :is(input:not([type]), input[type="text"], input[type="search"]):focus-v
   input[role="switch"]:checked { background: Highlight; border-color: Highlight; }
   input[role="switch"]:checked::before { background: HighlightText; }
   input[role="switch"]:focus-visible { outline-color: Highlight; }
-  [role="radiogroup"] label:has(:checked), [role="radio"][aria-checked="true"], a[aria-current="page"] { outline: 2px solid Highlight; outline-offset: -2px; }
+  [role="radiogroup"] label:has(:checked), [role="radio"][aria-checked="true"], a[aria-current="page"], :is([data-part="start"], [data-part="launcher"]) [role="option"][aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
   .palette :is(label, div):has(> input:focus-visible) { outline: 2px solid Highlight; outline-offset: -2px; }
   .btn { border-color: ButtonText; }
   [data-swatch] { forced-color-adjust: none; border: 2px solid ButtonText; } /* a swatch is its colour: keep it in high contrast */

@@ -169,7 +169,14 @@ fn address(key: &str) -> Option<&'static str> {
 
 /// Opens the one part of Windows a button on the bar stands for.
 #[tauri::command]
-pub fn press_shell(key: String) -> Result<(), String> {
+pub fn press_shell(app: AppHandle, key: String) -> Result<(), String> {
+    if key == "start" && crate::launcher::press_start(&app) {
+        return Ok(()); // the theme has a Start panel of its own
+    }
+    open_shell(key)
+}
+
+fn open_shell(key: String) -> Result<(), String> {
     if key == "power" {
         // on its own thread: should Windows wait for the box to close, the bar and the app must not wait with it
         std::thread::spawn(power);
@@ -257,24 +264,45 @@ fn windows_bar(hide: bool) {
     if let (false, Some(p)) = (hide, KEPT.get()) { let _ = std::fs::remove_file(p); } // after: only once it's really back
 }
 
-/// Shows or hides Windows' own taskbar on every screen: the main one and each other monitor's. Should the app be killed while
-/// they're hidden, `recover` shows them at the next start, and restarting Explorer brings them back too.
+/// Windows brings its taskbar back by itself when its Start menu or search opens, so while the theme's bar is up it's put away again.
+/// Asked once a second (desk::watch_full_screen). Not while Start or search is open: they'd lose the place they grow from.
 #[cfg(windows)]
-fn trays(show: bool) {
-    use windows_sys::Win32::UI::WindowsAndMessaging::{FindWindowExW, FindWindowW, ShowWindow, SW_HIDE, SW_SHOWNOACTIVATE};
-    let main: Vec<u16> = "Shell_TrayWnd\0".encode_utf16().collect();
-    let more: Vec<u16> = "Shell_SecondaryTrayWnd\0".encode_utf16().collect();
-    let how = if show { SW_SHOWNOACTIVATE } else { SW_HIDE };
-    // SAFETY: the class names are valid null-terminated UTF-16 strings; a null window is skipped
-    unsafe {
-        let w = FindWindowW(main.as_ptr(), std::ptr::null());
-        if !w.is_null() { ShowWindow(w, how); }
+pub fn keep_away() {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetClassNameW, GetForegroundWindow, IsWindowVisible};
+    let Ok(up) = WIN_BAR.lock() else { return };
+    if up.is_none() { return }
+    let mut front = [0u16; 64];
+    // SAFETY: plain calls on window handles, and the buffer is as long as it says
+    let (shown, n) = unsafe { (tray_windows().iter().any(|&w| IsWindowVisible(w as _) != 0), GetClassNameW(GetForegroundWindow(), front.as_mut_ptr(), 64)) };
+    if shown && String::from_utf16_lossy(&front[..n.max(0) as usize]) != "Windows.UI.Core.CoreWindow" { trays(false) }
+}
+
+/// Windows' own taskbar on every screen: the main one and each other monitor's.
+#[cfg(windows)]
+fn tray_windows() -> Vec<isize> {
+    use windows_sys::Win32::UI::WindowsAndMessaging::FindWindowExW;
+    let mut found = Vec::new();
+    for class in ["Shell_TrayWnd\0", "Shell_SecondaryTrayWnd\0"] {
+        let class: Vec<u16> = class.encode_utf16().collect();
         let mut after = std::ptr::null_mut();
         loop {
-            after = FindWindowExW(std::ptr::null_mut(), after, more.as_ptr(), std::ptr::null());
-            if after.is_null() { break; }
-            ShowWindow(after, how);
+            // SAFETY: the class name is a valid null-terminated UTF-16 string
+            after = unsafe { FindWindowExW(std::ptr::null_mut(), after, class.as_ptr(), std::ptr::null()) };
+            if after.is_null() { break }
+            found.push(after as isize);
         }
+    }
+    found
+}
+
+/// Shows or hides them. Should the app be killed while they're hidden, `recover` shows them at the next start, and restarting Explorer
+/// brings them back too. Async and always so: a busy Explorer can't hold this app up, and the calls still reach it in order.
+#[cfg(windows)]
+fn trays(show: bool) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{ShowWindowAsync, SW_HIDE, SW_SHOWNOACTIVATE};
+    for w in tray_windows() {
+        // SAFETY: a plain call on a window handle; Windows turns down one that's gone
+        unsafe { ShowWindowAsync(w as _, if show { SW_SHOWNOACTIVATE } else { SW_HIDE }) };
     }
 }
 #[cfg(all(not(windows), not(target_os = "macos")))]
@@ -403,7 +431,7 @@ mod tests {
         for key in ["wifi", "bluetooth", "volume", "brightness", "night-light", "focus", "battery", "notifications", "language", "power"] {
             assert!(key == "power" || super::address(key).is_some() || super::combo(key).is_some(), "{key}");
         }
-        assert!(super::press_shell("ms-settings:display".into()).is_err()); // a button's name, never an address
-        assert!(super::press_shell("delete".into()).is_err());
+        assert!(super::open_shell("ms-settings:display".into()).is_err()); // a button's name, never an address
+        assert!(super::open_shell("delete".into()).is_err());
     }
 }

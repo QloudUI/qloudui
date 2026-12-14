@@ -201,7 +201,7 @@ export function StartInspector({ t, edit }: { t: Theme; edit: Edit }) {
       {colour("background", "Background", "Start panel")}
       {colour("accent", "Accent", "Start panel")}
       {corners("Start panel", 32)}
-      <p className="pt-3 text-[12px] text-ink-3">Pinning apps needs the desktop app to open a file picker, so the grid shows empty slots here.</p>
+      <p className="pt-3 text-[12px] text-ink-3">The grid shows plain shapes here. On your PC it lists your dock's apps first, then every app you have.</p>
     </>
   );
 }
@@ -346,7 +346,7 @@ export const LauncherPage = () => (
 
 export const StartPage = () => (
   <PartPage id="start" title="Start panel" add={(e) => show(e, "start", true)} Inspector={StartInspector} open="start" about="A start panel the app draws itself: apps per row, size, recent files and colours."
-    notes={["The preview shows it open. The Windows Start menu stays as it is, because Windows offers no supported way to restyle it."]}
+    notes={["The preview shows it open. After Apply to my PC, the Start button on your taskbar opens it with your own apps and their icons. Recent files show in the preview only. The Windows key still opens Windows' own Start menu, because Windows offers no supported way to restyle that one."]}
     onMac={{ windowsOnly: "A Mac has no Start menu: apps open from the Dock, Launchpad or Spotlight." }} />
 );
 

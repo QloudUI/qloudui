@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { LOOK_CHANGED } from "./look-guard";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { MAX_BUNDLE, ownAssets, readBundle, writeZip, type Read } from "./bundle";
-import { Check, Clock, Dock, Image, PanelBottom, Pill, Search, LockKeyhole, MonitorUp, Palette, SunMoon } from "lucide-react";
+import { Check, Clock, Dock, Image, LayoutGrid, PanelBottom, Pill, Search, LockKeyhole, MonitorUp, Palette, SunMoon } from "lucide-react";
 import { useOs } from "./computer";
 import { byId, forOs } from "./modules";
 import { Card, Header } from "./pages";
@@ -15,7 +15,8 @@ import { resolve, settleVersion, type TaskbarComponent, type Theme } from "./sch
 import { toJpeg, windowsThemePack } from "./windows-theme";
 import { hideDock, showDock } from "./dock-window";
 import { dockApps, readMyApps, useMyApps, usePinIcons, withApps } from "./my-apps";
-import { hideParts, showParts } from "./part-windows";
+import { hideParts, showParts, startOf } from "./part-windows";
+import { isMac } from "./keys";
 import { hideBar, liveBar, savedBar, showBar } from "./taskbar-window";
 import { barHeight, HOTKEY, LiveBarCtx, partOf, themeAccent, themeMode } from "./shell-draw";
 import { usePast } from "./past";
@@ -211,8 +212,8 @@ const MODE = (t: Theme) => {
 const FIT = { cover: "fills the screen", contain: "fits inside the screen", center: "centred", tile: "tiled" } as const;
 const BG = { cover: "center/cover no-repeat", contain: "center/contain no-repeat", center: "center/auto no-repeat", tile: "0 0/auto repeat" } as const;
 
-/** What the app keeps on the real screen (src/dock-window.tsx, src/part-windows.tsx, src/taskbar-window.tsx). The theme's Start, quick
- *  settings and desktop icons stay in the previews, and the launcher waits for its key. */
+/** What the app keeps on the real screen (src/dock-window.tsx, src/part-windows.tsx, src/taskbar-window.tsx). The theme's quick
+ *  settings and desktop icons stay in the previews, the launcher waits for its key, and Start for the bar's Start button. */
 const ON_SCREEN = new Set(["dock", "clock", "island", "widget", "taskbar"]);
 const onScreen = (t: Theme): Theme => ({ ...t, desktop: undefined, shortcuts: undefined, edge: undefined, components: t.components.filter((c) => ON_SCREEN.has(c.type)).map((c) => (c.type === "taskbar" ? liveBar(c) : c)).filter((c) => c.type !== "taskbar" || c.props.items!.length > 0) });
 /** This PC's main screen, where everything goes up, and the strip Windows' own taskbar keeps at the bottom of it (0 while it hides
@@ -506,6 +507,7 @@ export function ApplyHerePage() {
                 {row(<Clock size={16} aria-hidden className="text-ink-2" />, "Clock and widgets", !app ? "Needs the QloudUI app" : deskWords(t))}
                 {row(<Search size={16} aria-hidden className="text-ink-2" />, "Launcher", !app ? "Needs the QloudUI app" : launcherWords(t))}
                 {partOf(t, "taskbar") && row(<PanelBottom size={16} aria-hidden className="text-ink-2" />, "Taskbar", !app ? "Needs the QloudUI app" : barWords(partOf(t, "taskbar")!))}
+                {partOf(t, "start") && !isMac() && row(<LayoutGrid size={16} aria-hidden className="text-ink-2" />, "Start panel", !app ? "Needs the QloudUI app" : startOf(t) ? "Opens from the taskbar's Start button, with your apps. The Windows key still opens Windows' own" : "Stays away: the theme has no taskbar with a Start button to open it")}
               </ul>
               <p className="mt-2 text-[12px] text-ink-3">{app ? "These stay on screen when you close this window. QloudUI keeps running next to the clock, or behind the ^ arrow there. To take them away, right-click its icon and choose Quit." : "These need the QloudUI desktop app, which isn't out yet. The button below already sets your wallpaper, light or dark and accent."}</p>
               <button type="button" data-apply-main className="btn btn-primary mt-5 w-full justify-center" disabled={busy} onClick={apply}>

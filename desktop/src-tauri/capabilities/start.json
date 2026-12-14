@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "start",
+  "description": "The theme's Start panel: it can list the apps on this PC with their icons, open one from that list, open one of the parts of Windows the taskbar's buttons do (a fixed list; the panel uses the shut-down box), and put itself away",
+  "windows": [
+    "start"
+  ],
+  "local": true,
+  "permissions": [
+    "allow-find-apps",
+    "allow-open-app",
+    "allow-found-icon",
+    "allow-press-shell",
+    "allow-hide-launcher"
+  ]
+}

@@ -105,7 +105,7 @@ pub fn run() {
         .manage(open_apps::Open(Mutex::new(Vec::new())))
         .manage(desk::Gauge(Mutex::new(None)))
         .manage(helper::Opened(Mutex::new(helper::theme_arg(std::env::args_os()))))
-        .invoke_handler(tauri::generate_handler![system_check, helper::opened_theme, helper::opened_theme_bytes, helper::apply_look, helper::apply_lock, helper::has_old_look, helper::restore_look, helper::look_drift, helper::look_fix, helper::look_accept, dock::work_area, dock::show_dock, dock::hide_dock, dock::show_part, dock::hide_part, dock::launch_pin, dock::pin_icon, dock::app_icon, taskbar::show_bar, taskbar::hide_bar, taskbar::press_shell, open_apps::open_apps, open_apps::open_app_icon, open_apps::focus_app, launcher::set_launcher, launcher::hide_launcher, launcher::find_apps, launcher::start_apps, launcher::taskbar_pins, desk_icons::desktop_state, desk_icons::show_desktop_icons, launcher::open_app, launcher::search_web, keychain::session_get, keychain::session_set, keychain::session_remove, media::media_now, media::media_act, media::volume_now, media::volume_act, desk::pc_stats, desk::set_aside, desk::starts_with_windows, desk::start_with_windows, discord::discord_link, discord::discord_cancel, discord::open_link])
+        .invoke_handler(tauri::generate_handler![system_check, helper::opened_theme, helper::opened_theme_bytes, helper::apply_look, helper::apply_lock, helper::has_old_look, helper::restore_look, helper::look_drift, helper::look_fix, helper::look_accept, dock::work_area, dock::show_dock, dock::hide_dock, dock::show_part, dock::hide_part, dock::launch_pin, dock::pin_icon, dock::app_icon, taskbar::show_bar, taskbar::hide_bar, taskbar::press_shell, open_apps::open_apps, open_apps::open_app_icon, open_apps::focus_app, launcher::set_launcher, launcher::hide_launcher, launcher::find_apps, launcher::start_apps, launcher::taskbar_pins, desk_icons::desktop_state, desk_icons::show_desktop_icons, launcher::open_app, launcher::found_icon, launcher::set_start, launcher::search_web, keychain::session_get, keychain::session_set, keychain::session_remove, media::media_now, media::media_act, media::volume_now, media::volume_act, desk::pc_stats, desk::set_aside, desk::starts_with_windows, desk::start_with_windows, discord::discord_link, discord::discord_cancel, discord::open_link])
         .setup(|app| {
             taskbar::recover(app.handle()); // after a crash, Windows' own taskbar is still set to hide
             let icon = tray(app); // without its icon the app still works: closing the window quits, as below
@@ -129,12 +129,19 @@ pub fn run() {
                     _ => {}
                 }
             }
+            // Alt + F4 on a part would end its window until the next Apply: the launcher and the Start panel only go away, the rest stay
+            if let (true, tauri::WindowEvent::CloseRequested { api, .. }) = (w.label() != "main", e) {
+                api.prevent_close();
+                if [launcher::LABEL, launcher::START].contains(&w.label()) {
+                    let _ = w.hide();
+                }
+            }
             if let (taskbar::LABEL, tauri::WindowEvent::Moved(to)) = (w.label(), e) {
                 taskbar::moved(w.app_handle(), *to);
             }
-            // the launcher goes away when you click anywhere else, as Windows' own search does; done here, it works mid-load too
-            if w.label() == launcher::LABEL && matches!(e, tauri::WindowEvent::Focused(false)) {
-                let _ = w.hide();
+            // the launcher and the Start panel go away when you click anywhere else, as Windows' own do; done here, it works mid-load too
+            if [launcher::LABEL, launcher::START].contains(&w.label()) && matches!(e, tauri::WindowEvent::Focused(false)) {
+                launcher::left(w);
             }
         })
         .build(tauri::generate_context!())

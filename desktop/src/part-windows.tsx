@@ -4,10 +4,12 @@ import { FONT, place } from "./frame";
 import { ISLAND_MAX, IslandView } from "./island-draw";
 import { ClockFace } from "./clock-faces";
 import { clockOf, useNow } from "./preview";
-import { partOf, WidgetsLayer } from "./shell-draw";
-import { checkTheme, resolve, type Anchor, type IslandComponent, type LauncherComponent, type Theme, type UiFont, type WidgetComponent } from "./schema/theme";
+import { partOf, taskbarItems, WidgetsLayer } from "./shell-draw";
+import { checkTheme, resolve, type Anchor, type IslandComponent, type LauncherComponent, type StartComponent, type Theme, type UiFont, type WidgetComponent } from "./schema/theme";
 import { goLive } from "./system-media";
 import type { Rect } from "./dock-fit";
+import { isMac } from "./keys";
+import { edge } from "./taskbar-edge";
 
 /*
  * The island, the desktop clock and the widgets on the real screen (docs/plans/native-apply.md, order of work, step 3), drawn the
@@ -75,6 +77,9 @@ export async function showParts(t: Theme): Promise<string> {
   await run("clock and widgets", desk ? invoke("show_part", { part: "desk", place: { x: 0, y: 0, w: area.w, h: area.h }, ...deskHot(kept, area) }) : invoke("hide_part", { part: "desk" }));
   const l = partOf(kept, "launcher");
   await run("launcher", invoke("set_launcher", l ? { hotkey: l.props.hotkey, place: launcherWindow(l, area) } : {}));
+  // opened by the Start button on the theme's bar, so only with one; a theme without a panel leaves that button to Windows' own Start
+  const s = !isMac() && startOf(kept);
+  await run("Start panel", invoke("set_start", s ? { place: startWindow(kept, s, area) } : {}));
   return said.map((s) => ` ${s}`).join("");
 }
 
@@ -84,10 +89,19 @@ export function launcherWindow(l: LauncherComponent, area: Area): Rect {
 }
 // padding, the search box, the gap, the rows, the web row (40 + 4 margin + 1 line), one status line, padding
 export const launcherHeight = (l: LauncherComponent) => 10 + 48 + 8 + l.props.results * 40 + (l.props.webSearch ? 45 : 0) + 28 + 10;
+/** The theme's Start panel, when its bar has the button that opens it. */
+export const startOf = (t: Theme) => { const b = partOf(t, "taskbar"); return b && taskbarItems(b).includes("start") ? partOf(t, "start") : undefined; };
+/** The Start panel on the work area: just clear of the bar's edge, and never bigger than the screen. */
+export function startFrame(t: Theme, s: StartComponent, area: Area) {
+  const { v } = edge(t), f = s.frame, w = Math.min(f.width === "auto" ? 620 : f.width, area.w - 2 * GAP), h = Math.min(f.height === "auto" ? 540 : f.height, area.h - 2 * GAP);
+  return { ...f, anchor: (f.anchor.startsWith(v) ? f.anchor : `${v}-center`) as Anchor, y: v === "top" ? GAP : -GAP, width: w, height: h };
+}
+const GAP = 12;
+export function startWindow(t: Theme, s: StartComponent, area: Area): Rect { const f = startFrame(t, s, area); return anchored(f, f.width, f.height, area); }
 export async function hideParts() {
   localStorage.removeItem(PARTS_KEY);
   localStorage.removeItem(AREA_KEY);
-  await Promise.all([invoke("hide_part", { part: "island" }), invoke("hide_part", { part: "desk" }), invoke("set_launcher", {})]);
+  await Promise.all([invoke("hide_part", { part: "island" }), invoke("hide_part", { part: "desk" }), invoke("set_launcher", {}), invoke("set_start", {})]);
 }
 /** The theme the part windows draw; one that no longer passes the rules draws nothing. */
 export function savedParts(): Theme | null {

@@ -1,17 +1,25 @@
 //! The launcher on the real screen (docs/plans/native-apply.md, order of work, step 4): the theme's hotkey opens a search box
-//! that finds the apps in your Start menu and opens the one you pick. Its window (label "launcher") may call only the four
-//! commands below (capabilities/launcher.json). It opens apps by their place in the list it was given, never by a path it sends.
+//! that finds the apps on your PC and opens the one you pick. Its window (label "launcher") may call only the commands below
+//! (capabilities/launcher.json). It opens apps by their place in the list it was given, never by a path it sends.
+//! The theme's Start panel (label "start", src/start-window.tsx) works the same way, opened by the Start button on the theme's bar.
 
 use crate::dock::{self, Hot, Place};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use tauri::{AppHandle, Manager, State};
+use std::time::{Duration, Instant};
+use tauri::{AppHandle, Manager, State, WebviewWindow};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut};
 
 pub const LABEL: &str = "launcher";
 
-/// The Start menu's apps, in the order find_apps returned their names.
-pub struct Apps(pub Mutex<Vec<PathBuf>>);
+/// The label of the theme's Start panel.
+pub const START: &str = "start";
+
+/// The apps on this PC, in the order find_apps returned their names: each name, with a place in Windows' own list of apps or a shortcut's path.
+pub struct Apps(pub Mutex<Vec<(String, String)>>);
+
+/// When a click elsewhere last put the Start panel away.
+static START_LEFT: Mutex<Option<Instant>> = Mutex::new(None);
 
 /// The hotkeys a theme may pick (the same list as src/schema/theme.ts, LauncherHotkey).
 pub fn shortcut(key: &str) -> Option<Shortcut> {
@@ -36,12 +44,12 @@ pub async fn set_launcher(app: AppHandle, hot: State<'_, Hot>, hotkey: Option<St
     let keys = app.global_shortcut();
     keys.unregister_all().map_err(|e| e.to_string())?;
     let (Some(key), Some(place)) = (hotkey, place) else {
-        return hide_launcher(app);
+        return hide(&app, LABEL);
     };
     let s = shortcut(&key).ok_or("that hotkey isn't one a theme may use")?;
     // the window is made now, hidden, so the hotkey shows it at once
     dock::put(&app, &hot, LABEL, place, Some(Place { x: 0.0, y: 0.0, w: place.w, h: place.h }), true)?;
-    hide_launcher(app.clone())?;
+    hide(&app, LABEL)?;
     keys.register(s).map_err(|e| format!("couldn't take {key}: Windows or another app uses it ({e})"))
 }
 
@@ -58,22 +66,116 @@ pub fn toggle(app: &AppHandle) {
     let _ = w.set_focus();
 }
 
-#[tauri::command]
-pub fn hide_launcher(app: AppHandle) -> Result<(), String> {
-    match app.get_webview_window(LABEL) {
+fn hide(app: &AppHandle, label: &str) -> Result<(), String> {
+    match app.get_webview_window(label) {
         Some(w) => w.hide().map_err(|e| e.to_string()),
         None => Ok(()),
     }
 }
 
-/// The names of the apps in your Start menu, yours and the ones for everyone on this PC, A to Z.
-// async, so reading a big Start menu never stalls the other windows
+/// The launcher or the Start panel puts itself away.
+#[tauri::command]
+pub fn hide_launcher(window: WebviewWindow) -> Result<(), String> {
+    window.hide().map_err(|e| e.to_string())
+}
+
+/// Where the theme's Start panel opens, or None for a theme without one: the bar's Start button then opens Windows' own. Called by
+/// the main window on Apply; the window is made now, hidden, so the button shows it at once.
+#[tauri::command]
+pub async fn set_start(app: AppHandle, hot: State<'_, Hot>, place: Option<Place>) -> Result<(), String> {
+    let Some(place) = place else {
+        hot.0.lock().map_err(|e| e.to_string())?.remove(START);
+        return hide(&app, START);
+    };
+    dock::put(&app, &hot, START, place, Some(Place { x: 0.0, y: 0.0, w: place.w, h: place.h }), true)?;
+    hide(&app, START)
+}
+
+/// The bar's Start button: the theme's Start panel opens, or goes away when it's up. False when the theme has none.
+pub fn press_start(app: &AppHandle) -> bool {
+    let set = app.state::<Hot>().0.lock().is_ok_and(|h| h.contains_key(START));
+    let Some(w) = app.get_webview_window(START).filter(|_| set) else { return false };
+    // pressing the button already took the panel away, because the click landed outside it: that press was to close it
+    let just_left = START_LEFT.lock().ok().and_then(|mut l| l.take()).is_some_and(|t| t.elapsed() < Duration::from_millis(600));
+    if w.is_visible().unwrap_or(false) {
+        let _ = w.hide();
+    } else if !just_left {
+        let _ = w.eval("window.startReset?.()"); // src/start-window.tsx: an empty search, the app list read again
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+    true
+}
+
+/// A click anywhere else puts the launcher or the Start panel away, as Windows' own do.
+pub fn left(w: &tauri::Window) {
+    if w.label() == START && w.is_visible().unwrap_or(false) {
+        if let Ok(mut l) = START_LEFT.lock() { *l = Some(Instant::now()) }
+    }
+    let _ = w.hide();
+}
+
+/// The names of the apps on this PC, A to Z.
+// async, so reading a long list never stalls the other windows
 #[tauri::command]
 pub async fn find_apps(apps: State<'_, Apps>) -> Result<Vec<String>, String> {
-    let found = start_menu();
+    let mut found = all_apps();
+    if found.is_empty() {
+        found = start_menu().into_iter().map(|(n, p)| (n, p.to_string_lossy().into_owned())).collect();
+    }
     let names = found.iter().map(|(n, _)| n.clone()).collect();
-    *apps.0.lock().map_err(|e| e.to_string())? = found.into_iter().map(|(_, p)| p).collect();
+    *apps.0.lock().map_err(|e| e.to_string())? = found;
     Ok(names)
+}
+
+/// The icon of an app of the last find_apps list, as dock::pin_icon gives the dock's. By name, not place: the pages ask for icons
+/// one after another, and the list may be read again meanwhile.
+#[tauri::command]
+pub async fn found_icon(apps: State<'_, Apps>, name: String, size: u32) -> Result<tauri::ipc::Response, String> {
+    if !(16..=256).contains(&size) {
+        return Err("no icon that size".into());
+    }
+    let at = apps.0.lock().map_err(|e| e.to_string())?.iter().find(|(n, _)| *n == name).map(|(_, at)| at.clone()).ok_or("no app there")?;
+    let px = tauri::async_runtime::spawn_blocking(move || dock::icon_px(&at, size as i32)).await.map_err(|e| e.to_string())??;
+    Ok(tauri::ipc::Response::new(px))
+}
+
+const STORE: &str = r"shell:AppsFolder\";
+
+/// Windows' own list of every app, the one its Start menu shows, Store apps too: names A to Z, one per name, each with its place in
+/// that list, which opens it. Links to web pages and manuals that came with a program are left out.
+#[cfg(windows)]
+fn all_apps() -> Vec<(String, String)> {
+    use windows::core::HSTRING;
+    use windows::Win32::System::Com::{CoInitializeEx, CoTaskMemFree, COINIT_APARTMENTTHREADED};
+    use windows::Win32::UI::Shell::{BHID_EnumItems, IEnumShellItems, IShellItem, SHCreateItemFromParsingName, SIGDN, SIGDN_NORMALDISPLAY, SIGDN_PARENTRELATIVEPARSING};
+    let mut found = Vec::new();
+    // SAFETY: COM is started on this thread first; every name Windows hands over is freed after it's copied
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED); // already started on this thread is fine
+        let name = |i: &IShellItem, how: SIGDN| i.GetDisplayName(how).ok().map(|p| { let s = p.to_string().unwrap_or_default(); CoTaskMemFree(Some(p.0 as *const _)); s }).filter(|s| !s.is_empty());
+        let Ok(folder) = SHCreateItemFromParsingName::<_, _, IShellItem>(&HSTRING::from("shell:AppsFolder"), None) else { return found };
+        let Ok(items) = folder.BindToHandler::<_, IEnumShellItems>(None, &BHID_EnumItems) else { return found };
+        loop {
+            let mut one = [None];
+            if items.Next(&mut one, None).is_err() { break }
+            let Some(i) = one[0].take() else { break };
+            if let (Some(n), Some(at)) = (name(&i, SIGDN_NORMALDISPLAY), name(&i, SIGDN_PARENTRELATIVEPARSING)) {
+                if app_not_page(&n, &at) { found.push((n, format!("{STORE}{at}"))) }
+            }
+        }
+    }
+    found.sort_by_key(|(n, _)| n.to_lowercase());
+    found.dedup_by(|a, b| a.0.eq_ignore_ascii_case(&b.0));
+    found
+}
+#[cfg(not(windows))]
+fn all_apps() -> Vec<(String, String)> { Vec::new() }
+
+#[cfg(any(windows, test))]
+fn app_not_page(name: &str, at: &str) -> bool {
+    let at = at.to_ascii_lowercase();
+    !name.to_lowercase().starts_with("uninstall") && !at.starts_with("http") && ![".html", ".htm", ".chm", ".pdf", ".txt", ".url"].iter().any(|e| at.ends_with(e))
 }
 
 /// The Start menu's apps, yours and the ones for everyone on this PC, A to Z, one per name.
@@ -129,26 +231,26 @@ fn walk(dir: &Path, depth: u8, found: &mut Vec<(String, PathBuf)>) {
     }
 }
 
-/// Opens the app in place `i` of the last find_apps list, and puts the launcher away.
+/// Opens the app in place `i` of the last find_apps list, and puts the window that asked away.
 #[tauri::command]
-pub fn open_app(app: AppHandle, apps: State<Apps>, i: usize) -> Result<(), String> {
-    let path = apps.0.lock().map_err(|e| e.to_string())?.get(i).cloned().ok_or("no app there")?;
-    if !path.is_file() {
+pub fn open_app(window: WebviewWindow, apps: State<Apps>, i: usize) -> Result<(), String> {
+    let (_, at) = apps.0.lock().map_err(|e| e.to_string())?.get(i).cloned().ok_or("no app there")?;
+    if !at.starts_with(STORE) && !Path::new(&at).is_file() {
         return Err("that app isn't in the Start menu any more".into());
     }
-    dock::open(&path.to_string_lossy())?;
-    hide_launcher(app)
+    dock::open(&at)?;
+    hide_launcher(window)
 }
 
 /// Searches the web for what was typed, in the default browser, on one fixed search page. Only when the theme turns it on.
 #[tauri::command]
-pub fn search_web(app: AppHandle, q: String) -> Result<(), String> {
+pub fn search_web(window: WebviewWindow, q: String) -> Result<(), String> {
     let q = q.trim();
     if q.is_empty() || q.chars().count() > 200 {
         return Err("type up to 200 characters to search for".into());
     }
     dock::open(&format!("https://www.bing.com/search?q={}", encode(q)))?;
-    hide_launcher(app)
+    hide_launcher(window)
 }
 
 /// Percent-encodes everything but letters, digits and -_.~, so the typed words can only ever be the search words.
@@ -182,5 +284,24 @@ mod tests {
         assert!(!apps.is_empty());
         assert!(apps.iter().all(|a| dock::pin_ok(&a.path) && a.path.to_lowercase().ends_with(".lnk")));
         assert!(apps.windows(2).all(|w| w[0].name.to_lowercase() <= w[1].name.to_lowercase()), "A to Z");
+    }
+
+    #[test]
+    fn manuals_and_web_links_are_not_apps() {
+        assert!(app_not_page("Discord", "com.squirrel.Discord.Discord"));
+        assert!(app_not_page("HTML Editor", "C:\\editor.exe"));
+        for (n, at) in [("Git FAQs", "https://gitforwindows.org/faq"), ("Python Manuals", "C:\\py\\Doc\\index.HTML"), ("Uninstall Thing", "C:\\thing.exe")] {
+            assert!(!app_not_page(n, at), "{n}");
+        }
+    }
+
+    // reads this PC's real list of apps: every Windows has Settings in it, a Store app no shortcut leads to
+    #[cfg(windows)]
+    #[test]
+    fn windows_own_list_has_store_apps_with_icons() {
+        let apps = all_apps();
+        assert!(apps.windows(2).all(|w| w[0].0.to_lowercase() <= w[1].0.to_lowercase()), "A to Z");
+        let (_, at) = apps.iter().find(|(_, at)| at.contains("windows.immersivecontrolpanel")).expect("Settings is there");
+        assert!(dock::icon_px(at, 48).is_ok());
     }
 }

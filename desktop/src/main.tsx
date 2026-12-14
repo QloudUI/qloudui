@@ -16,12 +16,13 @@ import { isMac } from "./keys";
 
 const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
 const label = isTauri() ? getCurrentWindow().label : "main";
-if (label === "dock" || label === "island" || label === "desk" || label === "launcher" || label === "taskbar") {
+if (label === "dock" || label === "island" || label === "desk" || label === "launcher" || label === "start" || label === "taskbar") {
   // a part's own see-through window (src-tauri/src/dock.rs): just that part, none of the app around it
   // App.css paints the page's background, and App is imported above, so the window is made see-through here
   document.documentElement.style.background = document.body.style.background = "transparent";
   const page = label === "dock" ? import("./dock-window").then((m) => m.DockWindow)
     : label === "launcher" ? import("./launcher-window").then((m) => m.LauncherWindow)
+    : label === "start" ? import("./start-window").then((m) => m.StartWindow)
     : label === "taskbar" ? import("./taskbar-window").then((m) => m.TaskbarWindow)
     : import("./part-windows").then((m) => (label === "island" ? m.IslandWindow : m.DeskWindow));
   page.then((Page) => root.render(<React.StrictMode><Page /></React.StrictMode>));

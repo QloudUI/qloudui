@@ -27,6 +27,7 @@
     "allow-show-bar",
     "allow-hide-bar",
     "allow-set-launcher",
+    "allow-set-start",
     "allow-start-apps",
     "allow-taskbar-pins",
     "allow-app-icon",

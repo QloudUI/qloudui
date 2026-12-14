@@ -2,7 +2,7 @@
 //! bring one forward. It names an app only by a window from the last list, so it can't reach any other window. Nothing leaves the PC.
 
 use serde::Serialize;
-use std::sync::Mutex;
+use std::sync::{atomic::Ordering, Mutex};
 use tauri::{AppHandle, State};
 
 /// What the bar was last told, in its order: the app's key (its .exe, or a Store app's place in Windows' app list) and its windows.
@@ -99,6 +99,91 @@ fn raise(id: isize) -> Result<(), String> {
     }
 }
 
+/// What a pin on the dock starts: its program, the id Windows groups that app's windows under (often none), and whether it starts
+/// the program in a way of its own, such as one web app inside Chrome.
+#[derive(Debug, PartialEq)]
+pub struct Starts { exe: String, id: String, own: bool }
+
+/// The open window that belongs to a pin, the one used last when there are several. The windows come front to back, each with its
+/// program and its own id. The id decides first. Then the program: a browser's window carries its profile's id ("Chrome.UserData.Profile1"),
+/// never the pin's plain "Chrome". A web app's window ("_crx_") runs in the browser too, but isn't the browser.
+fn pinned(pin: &Starts, wins: &[(isize, String, String)]) -> Option<isize> {
+    let by_id = wins.iter().find(|(_, _, id)| !pin.id.is_empty() && id.eq_ignore_ascii_case(&pin.id));
+    by_id.or_else(|| wins.iter().find(|(_, exe, id)| !pin.own && exe.eq_ignore_ascii_case(&pin.exe) && !id.contains("_crx_"))).map(|w| w.0)
+}
+
+/// Words a shortcut may add that still mean "the app itself": where the shortcut sits, and an updater starting the app it keeps.
+fn own_way(args: &str) -> bool {
+    let mut words = args.split_whitespace();
+    while let Some(w) = words.next() {
+        if w == "--processStart" { words.next(); } else if !w.starts_with("--source-shortcut-location=") { return true }
+    }
+    false
+}
+
+/// The window in front as the pointer came onto the dock, or the one a dock click brought up since. The click itself puts the dock in
+/// front, and the order of the windows can't tell an app you're in from one left behind by a click on the desktop.
+static BEFORE: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
+
+/// Whether a dock click puts the app's window away: only when it was the one in front. A minimised one always comes back up, also when it
+/// was in front as the pointer last came onto the dock.
+fn goes_down(id: isize, front: Option<isize>, before: isize, minimised: bool) -> bool { !minimised && front.unwrap_or(before) == id }
+
+/// The pointer came onto the dock (dock::watch).
+#[cfg(windows)]
+pub fn note_front() {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetAncestor, GetForegroundWindow, GA_ROOTOWNER};
+    // SAFETY: plain calls; no window in front gives 0, which is no app's
+    BEFORE.store(unsafe { GetAncestor(GetForegroundWindow(), GA_ROOTOWNER) } as isize, Ordering::SeqCst);
+}
+#[cfg(not(windows))]
+pub fn note_front() {}
+
+/// A click on a pinned app that's already open: its window comes forward, or goes down when it was the one in front, as on Windows'
+/// own taskbar. False when it isn't open, so the dock starts it.
+#[cfg(windows)]
+pub fn show_pinned(app: &AppHandle, path: &str) -> bool {
+    let (wins, front) = list(app);
+    let all: Vec<_> = wins.iter().map(|w| {
+        let id = store_app(w.id).map(|s| s.trim_start_matches("shell:AppsFolder\\").to_string()).unwrap_or_default();
+        (w.id, w.key.clone(), id)
+    }).collect();
+    let Some(id) = pinned(&starts(path), &all) else { return false };
+    // SAFETY: a plain call on a window handle; one that's gone isn't minimised
+    let minimised = unsafe { windows_sys::Win32::UI::WindowsAndMessaging::IsIconic(id as _) } != 0;
+    let down = goes_down(id, front, BEFORE.load(Ordering::SeqCst), minimised);
+    BEFORE.store(if down { 0 } else { id }, Ordering::SeqCst); // what's in front after this click, for the next one
+    // Windows may refuse to bring it forward; it's open all the same, so never start a second one
+    let _ = if down { lower(id) } else { raise(id) };
+    true
+}
+#[cfg(not(windows))]
+pub fn show_pinned(_: &AppHandle, _: &str) -> bool { false }
+
+/// Reads what a shortcut or program starts, from Windows' own record of it. Nothing is started.
+#[cfg(windows)]
+fn starts(path: &str) -> Starts {
+    use windows::core::{GUID, HSTRING};
+    use windows::Win32::System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED};
+    use windows::Win32::UI::Shell::PropertiesSystem::PROPERTYKEY;
+    use windows::Win32::UI::Shell::{IShellItem2, SHCreateItemFromParsingName};
+    const TARGET: PROPERTYKEY = PROPERTYKEY { fmtid: GUID::from_u128(0xb9b4b3fc_2b51_4a42_b5d8_324146afcf25), pid: 2 };
+    const ARGS: PROPERTYKEY = PROPERTYKEY { fmtid: GUID::from_u128(0x436f2667_14e2_4feb_b30a_146c53b5b674), pid: 100 };
+    // SAFETY: COM is started on this thread first; already started is fine
+    let item: Option<IShellItem2> = unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        SHCreateItemFromParsingName(&HSTRING::from(path), None).ok()
+    };
+    // SAFETY: a plain call on the item above
+    let read = |key| item.as_ref().and_then(|i| unsafe { i.GetProperty(&key) }.ok()).map(|v| v.to_string()).unwrap_or_default();
+    let (id, target) = (read(APP_ID), read(TARGET));
+    let exe = if id == "Microsoft.Windows.Explorer" {
+        // File Explorer's shortcut names a place in Windows, not a program
+        format!("{}\\explorer.exe", std::env::var("WINDIR").unwrap_or_else(|_| "C:\\Windows".into()))
+    } else if target.is_empty() { path.to_string() } else { target };
+    Starts { exe, id, own: own_way(&read(ARGS)) }
+}
+
 /// The windows Windows' own taskbar would show, front to back, and the one in front (None: one of our own bars). Of QloudUI's, only
 /// the main one: the bar, the dock and the clock aren't apps.
 #[cfg(windows)]
@@ -164,14 +249,16 @@ fn window(id: isize) -> Option<Win> {
     }
 }
 
+/// The id an app gives itself (System.AppUserModel.ID), on its windows and on its shortcuts.
+#[cfg(windows)]
+const APP_ID: windows::Win32::UI::Shell::PropertiesSystem::PROPERTYKEY = windows::Win32::UI::Shell::PropertiesSystem::PROPERTYKEY { fmtid: windows::core::GUID::from_u128(0x9f4c2855_9f79_4b39_a8d0_e1d42de1d5f3), pid: 5 };
+
 /// A Store app's place in Windows' list of apps, which Windows can draw an icon for.
 #[cfg(windows)]
 fn store_app(id: isize) -> Option<String> {
-    use windows::core::GUID;
     use windows::Win32::Foundation::HWND;
     use windows::Win32::System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED};
-    use windows::Win32::UI::Shell::PropertiesSystem::{IPropertyStore, SHGetPropertyStoreForWindow, PROPERTYKEY};
-    const APP_ID: PROPERTYKEY = PROPERTYKEY { fmtid: GUID::from_u128(0x9f4c2855_9f79_4b39_a8d0_e1d42de1d5f3), pid: 5 };
+    use windows::Win32::UI::Shell::PropertiesSystem::{IPropertyStore, SHGetPropertyStoreForWindow};
     // SAFETY: COM is started on this thread first
     let id = unsafe {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED); // already started on this thread is fine
@@ -214,5 +301,40 @@ mod tests {
         assert_eq!(front(&before), ["b"]);
         assert_eq!(front(&group(&before, vec![win(1, "a"), win(2, "b")], None)), ["b"]); // None: one of our own bars is in front
         assert!(front(&group(&before, vec![win(1, "a"), win(2, "b")], Some(77))).is_empty()); // the desktop, or Start
+    }
+
+    #[test]
+    fn a_pin_finds_its_apps_open_window() {
+        let pin = |exe: &str, id: &str, own| Starts { exe: exe.into(), id: id.into(), own };
+        let wins = |w: &[(isize, &str, &str)]| w.iter().map(|(i, e, d)| (*i, e.to_string(), d.to_string())).collect::<Vec<_>>();
+        let open = wins(&[(1, "C:\\chrome.exe", "Chrome._crx_notes"), (2, "C:\\Chrome.exe", "Chrome.UserData.Profile1"), (3, "C:\\chrome.exe", "Chrome"), (4, "C:\\notes.exe", "")]);
+        assert_eq!(pinned(&pin("C:\\chrome.exe", "Chrome", false), &open), Some(3)); // its own id wins over the window in front of it
+        assert_eq!(pinned(&pin("C:\\chrome.exe", "Chrome", false), &open[..2]), Some(2)); // another profile of the same browser, not the web app
+        assert_eq!(pinned(&pin("C:\\chrome.exe", "Chrome", false), &open[..1]), None); // only a web app is open: the browser still has to start
+        assert_eq!(pinned(&pin("C:\\chrome_proxy.exe", "Chrome._crx_notes", true), &open), Some(1)); // and the web app's own pin finds it
+        assert_eq!(pinned(&pin("C:\\chrome.exe", "Chrome._crx_mail", true), &open), None); // a web app that isn't open never brings up the browser
+        assert_eq!(pinned(&pin("c:\\NOTES.exe", "", false), &open), Some(4));
+        assert_eq!(pinned(&pin("C:\\paint.exe", "", false), &open), None); // a pin without an id never matches windows without one
+    }
+
+    #[test]
+    fn a_dock_click_puts_away_only_the_window_that_was_in_front() {
+        assert!(goes_down(5, None, 5, false)); // the dock has the focus, and this was in front before
+        assert!(!goes_down(5, None, 5, true)); // minimised since
+        assert!(!goes_down(5, None, 9, false)); // another app was, or the desktop
+        assert!(!goes_down(5, Some(9), 5, false)); // another app came in front since
+    }
+
+    #[test]
+    fn a_shortcut_with_words_of_its_own_is_its_own_thing() {
+        for a in ["", "--source-shortcut-location=taskbar", "--processStart Discord.exe"] { assert!(!own_way(a), "{a}"); }
+        for a in ["--app-id=abc", "-settings", "--source-shortcut-location=taskbar --app=https://x"] { assert!(own_way(a), "{a}"); }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_program_pinned_by_itself_starts_itself() {
+        let s = starts("C:\\Windows\\notepad.exe");
+        assert_eq!((s.exe.to_lowercase().as_str(), s.own), ("c:\\windows\\notepad.exe", false));
     }
 }

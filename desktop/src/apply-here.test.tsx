@@ -312,7 +312,7 @@ describe("Apply to my PC, the dock", () => {
     const web = screen.getByText(/^Your screen after Apply/).closest("figure")!;
     expect(web.querySelector('[data-part="dock"]')).toBeTruthy(); // the website draws the whole theme, as the Studio does
     expect(screen.getByText(/as in the Studio/)).toBeTruthy();
-    expect(screen.getAllByText("Needs the QloudUI app")).toHaveLength(5); // the taskbar too, on the website
+    expect(screen.getAllByText("Needs the QloudUI app")).toHaveLength(6); // the taskbar too, on the website
     cleanup(); tauri.app = true;
     await at("/apply", "Apply to my PC");
     const app = (await screen.findByText(/^Your screen after Apply/)).closest("figure")!;

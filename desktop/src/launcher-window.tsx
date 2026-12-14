@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Globe, Search } from "lucide-react";
+import { AppPic } from "./app-pic";
 import { FONT, place } from "./frame";
 import { HOTKEY, partOf } from "./shell-draw";
 import { inWindow, savedParts, stage } from "./part-windows";
@@ -8,7 +9,7 @@ import { resolve, type Theme, type UiFont } from "./schema/theme";
 
 /*
  * The launcher on the real screen (docs/plans/native-apply.md, order of work, step 4). The theme's hotkey shows this window
- * (src-tauri/src/launcher.rs); it lists the apps in your Start menu, finds them as you type and opens the one you pick.
+ * (src-tauri/src/launcher.rs); it lists the apps on your PC, finds them as you type and opens the one you pick.
  * It looks like the preview's launcher (shell-draw.tsx), with real names where the preview draws bars.
  */
 
@@ -20,12 +21,16 @@ export function matches(names: string[], q: string, n: number): number[] {
   return names.map((name, i) => ({ i, r: rank(name) })).filter((x) => x.r < 3).sort((a, b) => a.r - b.r).slice(0, n).map((x) => x.i);
 }
 
+/** The pointer itself moved. The page also says it moved when a list changes or scrolls under a still one, and that must not pick an app. */
+let was = "";
+export const moved = (e: { screenX: number; screenY: number }) => { const at = `${e.screenX},${e.screenY}`, yes = was !== "" && at !== was; was = at; return yes; };
+
 export function LauncherWindow() {
   const [t] = useState(savedParts), l = t && partOf(t, "launcher");
   const [names, setNames] = useState<string[] | null>(null), [q, setQ] = useState(""), [at, setAt] = useState(0), [say, setSay] = useState("");
   const box = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    const read = () => invoke<string[]>("find_apps").then((n) => { setNames(n); setSay(""); }, (e) => { setNames((was) => was ?? []); setSay(`The Start menu couldn't be read: ${String(e)}`); });
+    const read = () => invoke<string[]>("find_apps").then((n) => { setNames(n); setSay(""); }, (e) => { setNames((was) => was ?? []); setSay(`Your apps couldn't be read: ${String(e)}`); });
     read();
     // the hotkey calls this as it shows the window (src-tauri/src/launcher.rs, toggle): the page stays loaded, so it opens at once
     // with an empty search; the list is read again behind it, keeping the last one meanwhile (clicking elsewhere hides it in Rust)
@@ -42,7 +47,7 @@ export function LauncherWindow() {
     // the window is the panel's full height; the panel fits what it shows, and a click on the empty rest puts it away
     <div data-stage style={stage(t as Theme)} onPointerDown={(e) => { if (e.target === e.currentTarget) invoke("hide_launcher").catch(() => {}); }}>
       <div data-part="launcher" role="dialog" aria-label="Find an app" style={{
-        ...place({ ...inWindow(l.frame), width: l.props.width, height: "auto" }), boxSizing: "border-box", textAlign: "left", fontFamily: FONT[resolve(t, l.style.font) as UiFont], color: text,
+        ...place({ ...inWindow(l.frame), width: l.props.width, height: "auto" }), boxSizing: "border-box", textAlign: "left", fontFamily: FONT[resolve(t, l.style.font) as UiFont], color: text, ["--accent" as string]: accent, // the focus ring, App.css
         background: `${bg}f2`, borderRadius: r + 6, padding: 10, boxShadow: `inset 0 0 0 1px ${text}24, 0 12px 24px rgba(0,0,0,.35)`,
       }}>
         <label style={{ display: "flex", alignItems: "center", gap: 10, height: 48, padding: "0 12px", borderRadius: r, background: `${text}0f` }}>
@@ -60,13 +65,15 @@ export function LauncherWindow() {
         </label>
         <div id="found" role="listbox" aria-label="Apps found" style={{ marginTop: 8 }}>
           {found.map((i, k) => (
-            <div key={i} id={`found-${k}`} role="option" aria-selected={k === sel} onPointerEnter={() => setAt(k)} onClick={() => go(k)} style={row(k)}>
-              <span aria-hidden style={{ width: 24, height: 24, flex: "none", borderRadius: 6, display: "grid", placeItems: "center", fontSize: 12, fontWeight: 600, background: k === sel ? accent : `${text}2e`, color: k === sel ? bg : text }}>{[...names![i]][0]?.toUpperCase()}</span>
+            <div key={i} id={`found-${k}`} role="option" aria-selected={k === sel} onPointerMove={(e) => { if (moved(e)) setAt(k); }} onClick={() => go(k)} style={row(k)}>
+              <AppPic id={`app:${names![i]}`} ask={() => invoke<ArrayBuffer>("found_icon", { name: names![i], size: 48 })} size={24}>
+                <span aria-hidden style={{ width: 24, height: 24, flex: "none", borderRadius: 6, display: "grid", placeItems: "center", fontSize: 12, fontWeight: 600, background: k === sel ? accent : `${text}2e`, color: k === sel ? bg : text }}>{[...names![i]][0]?.toUpperCase()}</span>
+              </AppPic>
               <span style={{ fontSize: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{names![i]}</span>
             </div>
           ))}
           {l.props.webSearch && q.trim() && (
-            <div id={`found-${found.length}`} role="option" aria-selected={sel === found.length} onPointerEnter={() => setAt(found.length)} onClick={() => go(found.length)}
+            <div id={`found-${found.length}`} role="option" aria-selected={sel === found.length} onPointerMove={(e) => { if (moved(e)) setAt(found.length); }} onClick={() => go(found.length)}
               style={{ ...row(found.length), marginTop: 4, borderTop: `1px solid ${text}1a` }}>
               <Globe aria-hidden style={{ width: 20, height: 20, flex: "none", color: accent }} />
               <span style={{ fontSize: 14, opacity: 0.85, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Search the web for "{q.trim()}"</span>
@@ -74,7 +81,7 @@ export function LauncherWindow() {
           )}
         </div>
         <p role="status" style={{ margin: "0 10px", fontSize: 13, opacity: 0.75, lineHeight: "28px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={say || undefined}>
-          {say || (names === null ? "Reading your Start menu…" : q.trim() && !found.length ? `No app called "${q.trim()}"` : "")}
+          {say || (names === null ? "Reading your apps…" : q.trim() && !found.length ? `No app called "${q.trim()}"` : "")}
         </p>
       </div>
     </div>

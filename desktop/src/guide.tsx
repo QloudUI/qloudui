@@ -27,7 +27,7 @@ export const HOW: Record<string, string> = {
   taskbar: "A taskbar the app draws: its edge, height, icons and colours. While it's on your screen, the Windows taskbar hides itself until you point at the bottom edge.",
   dock: "Where the dock sits, its icon size and gap from the edge, auto-hide and colours.",
   launcher: "The key that will open the search box, its size, how many results it lists and its colours. The preview shows it open." + (isTauri() ? " After Apply to my PC, it finds the apps in your Start menu." : " Searching comes with the desktop app."),
-  start: "Apps per row, size, recent files and colours of the app's own start panel. The Windows Start menu stays as it is.",
+  start: "Apps per row, size, recent files and colours of the app's own start panel." + (isTauri() ? " After Apply to my PC, your bar's Start button opens it with your own apps." : "") + " The Windows Start menu stays as it is.",
   tray: "Where Quick settings opens, which buttons it shows and in what order, what's playing, and its colours.",
   island: "Add a small pill at the top of the screen. Pick whether it reacts to music, volume and battery, whether it grows when pointed at, how far down it sits, and its colours.",
   notifications: "A panel that opens from the taskbar clock: sample notifications drawn as shapes, a calendar if you want one, and its colours. The Windows panel stays as it is.",

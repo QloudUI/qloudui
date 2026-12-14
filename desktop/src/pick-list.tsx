@@ -8,7 +8,7 @@ import { ArrowDown, ArrowUp, GripVertical, type LucideIcon } from "lucide-react"
  */
 export type PickListProps<K extends string> = {
   id: string; title: string; hint: string;
-  all: readonly K[]; names: Record<K, { label: string; icon: LucideIcon }>;
+  all: readonly K[]; names: Record<K, { label: string; icon: LucideIcon; /** A picture instead of the icon, such as an app's own. */ pic?: string }>;
   on: readonly K[]; set: (next: K[]) => void;
   /** Where a newly ticked row joins, in words: "at the end". */
   end: string;
@@ -80,7 +80,7 @@ export function PickList<K extends string>({ id, title, hint, all, names, on: sa
       <p className="mb-2 text-[12px] text-ink-3">{hint}</p>
       <ul className="space-y-1">
         {[...on, ...off].map((k) => {
-          const i = on.indexOf(k), Icon = names[k].icon, label = names[k].label;
+          const i = on.indexOf(k), { icon: Icon, label, pic } = names[k];
           return (
             <li key={k} data-item={k} data-on={i >= 0 ? "" : undefined} className={`flex h-8 items-center gap-2 rounded-md pl-1 text-[13px] text-ink-2 hover:bg-surface-2 ${held === k ? "bg-surface-2 ring-1 ring-accent" : ""}`}>
               {i >= 0
@@ -88,7 +88,7 @@ export function PickList<K extends string>({ id, title, hint, all, names, on: sa
                 : <span aria-hidden className="w-6 shrink-0" />}
               <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
                 <input id={`${id}-${k}`} type="checkbox" checked={i >= 0} disabled={i < 0 && max !== undefined && on.length >= max} onChange={(e) => flip(k, e.target.checked)} className="size-4 shrink-0 accent-accent" />
-                <Icon size={14} aria-hidden className={`shrink-0 ${i >= 0 ? "text-ink" : "text-ink-3"}`} /><span className="truncate">{label}</span>
+                {pic ? <img src={pic} alt="" className={`size-5 shrink-0 object-contain ${i >= 0 ? "" : "opacity-60"}`} /> : <Icon size={14} aria-hidden className={`shrink-0 ${i >= 0 ? "text-ink" : "text-ink-3"}`} />}<span className="truncate">{label}</span>
               </label>
               {i >= 0 && (
                 <span className="flex">

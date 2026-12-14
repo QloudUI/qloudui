@@ -238,3 +238,34 @@ describe("Tools: quick toggles, place, slots and Reset everything", () => {
     await resetEverything(); // and twice is harmless
   });
 });
+
+describe("no lag: idle costs nothing", () => {
+  it("recipes that don't watch the clock, the battery or Windows start no timer and no listener", async () => {
+    vi.useFakeTimers();
+    const { PluginRunner } = await import("./plugin-runner");
+    const getBattery = vi.fn(() => Promise.resolve({ level: 0.5, charging: false, addEventListener() {}, removeEventListener() {} }));
+    Object.defineProperty(navigator, "getBattery", { value: getBattery, configurable: true });
+    render(<PluginRunner />);
+    const base = vi.getTimerCount(), asked = getBattery.mock.calls.length;
+    for (const name of ["Tiny Bar", "Clear Bar", "Dot Marks", "Scroll for Volume", "Taskbar Labels", "Focus Mode", "Clock 24 Hour"]) await act(async () => { await installItem((await plugin(name)).e); });
+    expect(vi.getTimerCount()).toBe(base);          // nothing new is ticking
+    expect(getBattery.mock.calls.length).toBe(asked); // and no recipe asked the battery
+    await act(async () => { await installItem((await plugin("Battery Calm")).e); });
+    expect(getBattery.mock.calls.length).toBeGreaterThan(asked); // a recipe that watches it does
+    await act(async () => { await installItem((await plugin("Sunset Switch")).e); });
+    expect(vi.getTimerCount()).toBeGreaterThan(base); // a sun trigger needs the clock
+    await act(async () => { await resetEverything(); });
+    act(() => { vi.advanceTimersByTime(5000); });
+    expect(vi.getTimerCount()).toBe(base);          // Reset everything stops them all
+    vi.useRealTimers();
+  });
+  it("removing one recipe of two leaves the other running", async () => {
+    const a = (await plugin("Tiny Bar")).e, b = (await plugin("Clear Bar")).e;
+    await installItem(a); await installItem(b);
+    const { removeItem } = await import("./catalogue");
+    removeItem(a);
+    expect(barOptionsNow()).toEqual({ barMaterial: "clear" });
+    removeItem(b);
+    expect(barOptionsNow()).toEqual({});
+  });
+});

@@ -10,7 +10,8 @@ export const isAway = () => document.documentElement.classList.contains("away");
 /** While you're away, everything that moves by itself rests: the small endless loops (App.css, `.away`) and the living wallpaper. One
  *  of them running makes the whole glass window redraw, and Windows doesn't tell the page when it's merely covered. */
 export function restWhileAway() {
-  let behind = isTauri() && !document.hasFocus(); // the app can start behind another window, and then never has a focus to lose
+  const covered = () => isTauri() && !document.hasFocus(); // the app can start behind another window, and then never has a focus to lose
+  let behind = covered();
   let last = performance.now(), timer = 0;
   const set = (away: boolean) => {
     if (away === isAway()) return;
@@ -30,6 +31,8 @@ export function restWhileAway() {
   };
   addEventListener("blur", () => { behind = true; set(true); });
   addEventListener("focus", () => { behind = false; touched(); });
-  for (const e of ["pointermove", "pointerdown", "wheel", "keydown"]) addEventListener(e, touched, { passive: true, capture: true });
+  // back on its browser tab: a click on the tab leaves the focus with the browser, so no focus event comes
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { behind = covered(); touched(); } });
+  for (const e of ["pointermove", "pointerdown", "wheel", "keydown", "scroll"]) addEventListener(e, touched, { passive: true, capture: true });
   if (behind) set(true); else touched();
 }

@@ -42,6 +42,18 @@ it("rests after a minute without a touch, and the first move wakes it", () => {
   window.removeEventListener(AWAKE, woke);
 });
 
+it("scrolling counts as a touch, also by the scrollbar, which sends no pointer events", () => {
+  restWhileAway();
+  vi.advanceTimersByTime(REST_MS); expect(isAway()).toBe(true);
+  document.body.dispatchEvent(new Event("scroll")); expect(isAway()).toBe(false); // an inner list's scroll doesn't bubble
+});
+
+it("a tab you come back to wakes, even when the click went to the browser and not the page", () => {
+  restWhileAway();
+  on("blur"); vi.advanceTimersByTime(REST_MS); expect(isAway()).toBe(true);
+  document.dispatchEvent(new Event("visibilitychange")); expect(isAway()).toBe(false);
+});
+
 it("every endless loop in App.css is on the resting list", () => {
   const rest = css.match(/\.away :is\(([^{]*)\) \{ animation-play-state: paused !important; \}/)![1];
   const loops = [...css.matchAll(/([^{}\n]+)\{ animation: [^;}]*infinite/g)].map((m) => m[1].trim().split(/[ .:]/).filter(Boolean).pop()!);

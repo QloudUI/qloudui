@@ -1,5 +1,5 @@
 import { useEffect, useState, type KeyboardEvent, type PointerEvent, type ReactNode, useRef } from "react";
-import { Clock3, Dock, Grid3x3, Image, Layers, LayoutDashboard, PanelBottom, PanelLeft, Pill } from "lucide-react";
+import { Clock3, Dock, Grid3x3, Image, Layers, LayoutDashboard, PanelBottom, PanelLeft, Pill, Wind } from "lucide-react";
 import { isTauri } from "@tauri-apps/api/core";
 import { byId, forOs } from "./modules";
 import { Header } from "./pages";
@@ -27,6 +27,7 @@ import { DockPins } from "./dock-pins";
 import { AddWidget, KIND, WidgetSettings } from "./widgets";
 import { DesktopInspector, ShortcutsInspector } from "./desktop";
 import { EdgeShellCard } from "./edge-shell-card";
+import { MotionCard } from "./motion-card";
 import { menuHint, menuItems, PartMenu, type Item, type Target } from "./part-menu";
 import { hasEdgeShell } from "./edge-shell";
 import { partOf, type Popup } from "./shell-draw";
@@ -39,7 +40,7 @@ import { useOs } from "./computer";
  * Studio: every part of the theme on one screen. Pick a part (in the list or on the canvas), change it in the inspector.
  * It edits the same draft as the Dashboard and Quick edit, and every change can be undone (Ctrl+Z) and redone (Ctrl+Y).
  */
-export type Part = "wallpaper" | "dock" | "clock" | "taskbar" | "launcher" | "start" | "tray" | "notifications" | "island" | "widgets" | "desktop" | "shortcuts" | "edge"
+export type Part = "wallpaper" | "dock" | "clock" | "taskbar" | "launcher" | "start" | "tray" | "notifications" | "island" | "widgets" | "desktop" | "shortcuts" | "edge" | "motion"
   | "windows" | "layouts" | "cursor" | "sounds" | "system" | "shared";
 // every page under Parts in the sidebar has its part here, with the same name and icon (Typography is in Colours and fonts)
 const page = (id: Part) => ({ id, label: byId(id)!.name, icon: byId(id)!.icon as typeof Image });
@@ -54,6 +55,7 @@ const PARTS: { id: Part; label: string; icon: typeof Image }[] = [
   page("desktop"),
   { id: "shortcuts", label: "Desktop shortcuts", icon: Grid3x3 },
   { id: "edge", label: "Edge shell", icon: PanelLeft },
+  { id: "motion", label: "Motion", icon: Wind },
   page("windows"), page("layouts"), page("cursor"), page("sounds"), page("system"),
   { id: "shared", label: "Colours and fonts", icon: Layers },
 ];
@@ -287,9 +289,10 @@ function WidgetsPart({ t, edit, id, pick }: { t: Theme; edit: Edit; id: string |
 /** The frame round the screen, the side bar and the dashboard: the Quick edit card's settings. */
 const EdgePart = (p: { t: Theme; edit: Edit }) => <EdgeShellCard {...p} bare />;
 
+const MotionPart = (p: { t: Theme; edit: Edit }) => <MotionCard {...p} bare />;
 const CursorPart = () => <FilesEditor kind="cursor" bare />, SoundsPart = () => <FilesEditor kind="sound" bare />;
 const LayoutsPart = () => <LayoutInspector screen={SCREEN} />; // judged on the canvas beside it, not the screen picked on the Layouts page
-export const INSPECTORS = { wallpaper: WallpaperInspector, dock: DockInspector, clock: ClockInspector, taskbar: TaskbarPart, shortcuts: ShortcutsPart, edge: EdgePart, island: IslandInspector, shared: SharedInspector,
+export const INSPECTORS = { wallpaper: WallpaperInspector, dock: DockInspector, clock: ClockInspector, taskbar: TaskbarPart, shortcuts: ShortcutsPart, edge: EdgePart, motion: MotionPart, island: IslandInspector, shared: SharedInspector,
   launcher: LauncherInspector, start: StartInspector, tray: TraySettings, notifications: NotificationsInspector, desktop: DesktopInspector, windows: WindowsInspector,
   layouts: LayoutsPart, cursor: CursorPart, sounds: SoundsPart, system: SystemInspector };
 

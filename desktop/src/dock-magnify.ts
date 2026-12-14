@@ -1,5 +1,5 @@
 ﻿import { useEffect, type RefObject } from "react";
-import { reduced } from "./motion";
+import { EASE_OUT, partMotion, reduced } from "./motion";
 import type { Theme } from "./schema/theme";
 
 /*
@@ -32,14 +32,15 @@ export function setMagnify(dock: Theme["components"][number], percent: number | 
 }
 
 const ICONS = '[data-part="dock"] > span:not([aria-hidden])', BUTTONS = 'button[aria-label^="Dock icon"]';
-const SETTLE = "transform 180ms cubic-bezier(0.23, 1, 0.32, 1)";
+/** How the icons settle back, in the theme's motion style (180 ms ease-out when it has none; a still theme snaps). */
+export const settleOf = (t: Theme) => { const m = partMotion(t, { ms: 180, ease: EASE_OUT }); return m.ms ? `transform ${m.ms}ms ${m.ease}` : "none"; };
 
 /** Magnifies the dock inside `stage` while the pointer moves over it or an icon's button has the keyboard. */
 export function useDockMagnify(stage: RefObject<HTMLElement | null>, t: Theme, on: boolean) {
   const dock = t.components.find((c) => c.type === "dock"), magnify = dock?.type === "dock" ? dock.props.magnify : undefined;
   const anchor = dock?.frame.anchor ?? "", side = /(left|right)$/.test(anchor);
   useEffect(() => {
-    const el = stage.current;
+    const el = stage.current, SETTLE = settleOf(t);
     if (!on || !el || !magnify || reduced()) return; // reduced motion: no growing, the buttons keep their plain focus ring
     // icons grow out from the dock's edge: up from a bottom dock, down from a top one, sideways from a side dock
     const origin = side ? (anchor.endsWith("left") ? "0% 50%" : "100% 50%") : anchor.startsWith("top") ? "50% 0%" : "50% 100%";
@@ -82,5 +83,5 @@ export function useDockMagnify(stage: RefObject<HTMLElement | null>, t: Theme, o
       el.removeEventListener("focusin", focused); el.removeEventListener("focusout", focused);
       rest("none");
     };
-  }, [stage, on, magnify, side, anchor]);
+  }, [stage, on, magnify, side, anchor, t.motion?.panels, t.motion?.speed]); // eslint-disable-line react-hooks/exhaustive-deps -- t itself changes on every edit
 }

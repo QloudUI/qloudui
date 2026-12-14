@@ -9,6 +9,7 @@ import { checkTheme, type Theme } from "./schema/theme";
 import { EditBar } from "./edit-bar";
 import { FaceSelect, setFace } from "./clock-faces";
 import { EdgeShellCard } from "./edge-shell-card";
+import { MotionCard } from "./motion-card";
 import { Slider } from "./scrub";
 import { Swatches } from "./swatches";
 import { CLOCK, type ClockAt, type DockAt, Pictures, Preview, Row, Segmented, Stage, Switch, WallpaperPicker, clockOf, dockAt, dockOf, moveDock, setDock } from "./preview";
@@ -87,6 +88,7 @@ export function QuickCustomize() {
             <p className="pt-3 text-[12px] text-ink-3">{isTauri() ? "Your dock opens the apps pinned to your Windows taskbar. Add more in Studio, under Dock." : "You can pin apps in the desktop app. Here the dock stays empty."}</p>
           </Card>
           <EdgeShellCard t={t} edit={edit} />
+          <MotionCard t={t} edit={edit} />
           <Card title="Clock">
             <Row label="Show the clock"><Switch label="Show the clock" checked={!!clock} onChange={setClock} /></Row>
             <Row label="Position">

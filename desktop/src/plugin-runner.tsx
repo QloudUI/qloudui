@@ -5,6 +5,7 @@ import { useSchedule } from "./wall-schedule";
 import { useCatalogue, pluginsOn, usePlugins } from "./catalogue-store";
 import { effectsAt, firesAt, inside, pressed, needs, useClock, usePluginEnv, usePluginEffects, type Effects, type Fire } from "./plugins";
 import { setFullscreen, setToggle, useTools } from "./tools-state";
+import { rotateMs } from "./wallpapers";
 import { keepAwake, listenNative, muteNow, openSlot, setRecipeKeys, setVolume, watchFullscreen } from "./native-actions";
 
 const BEFORE = "qloudui.plugins.before";
@@ -47,6 +48,12 @@ export function runFire(f: Fire) {
 export function PluginRunner() {
   const e = usePluginEffects(), list = usePlugins(), env = usePluginEnv(list), clock = useClock(needs(list).clock), was = useRef(new Map<string, boolean>());
   useEffect(() => { applyEffects(e); }, [e]);
+  // wallpaper rotation: one timer, only while a recipe asks for it
+  useEffect(() => {
+    if (!e.rotate) return;
+    const id = setInterval(() => { void import("./wallpapers").then((m) => m.rotateWallpaper(e.rotate === "shuffle")); }, rotateMs(e.rotate));
+    return () => clearInterval(id);
+  }, [e.rotate]);
   // edges: a trigger turned on or off since last look
   useEffect(() => {
     const now = clock, seen = new Map<string, boolean>();

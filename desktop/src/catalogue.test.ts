@@ -60,7 +60,7 @@ describe("checking a file before it is used", () => {
     const taskbar = enc(new TextDecoder().decode(bytes).replace('"dock"', '"taskbar"'));
     expect((await fetchItem(serving(taskbar), { ...e, bytes: taskbar.length, sha256: await sha(taskbar) })).ok).toBe(false);
     expect(await fetchItem(serving(bytes), { ...e, kind: "cursor", file: "cursor/dock-harbor/1.0.0/item.json" })).toEqual({ ok: false, say: "This kind isn't open yet." });
-    expect(INSTALLABLE).toEqual(["dock", "taskbar", "widget", "island", "start", "launcher", "theme", "plugin"]);
+    expect(INSTALLABLE).toEqual(["dock", "taskbar", "widget", "island", "start", "launcher", "theme", "plugin", "wallpaper"]);
     expect(await fetchItem(serving(bytes), { ...e, min_app: "99.0.0" })).toEqual({ ok: false, say: "It needs QloudUI 99.0.0 or newer. Update QloudUI to use it." });
   });
 

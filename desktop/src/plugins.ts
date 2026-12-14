@@ -16,7 +16,7 @@ import { isEdge, type Act, type PluginItem, type When } from "./schema/catalogue
 export type Effects = {
   scheme?: "light" | "dark"; wallpaperTimetable?: boolean; hideWidgets?: boolean; quiet?: boolean; barSize?: "tiny" | "small" | "normal" | "large"; barLabels?: boolean;
   barClock?: Extract<Act, { do: "bar-clock" }>["then"]; barMaterial?: "clear" | "frosted" | "tinted" | "solid"; scrollVolume?: boolean; middleClose?: boolean;
-  marks?: "dot" | "bar" | "underline" | "glow"; keepAwake?: boolean;
+  marks?: "dot" | "bar" | "underline" | "glow"; keepAwake?: boolean; rotate?: "5" | "15" | "60" | "shuffle";
 };
 /** What the triggers need to know about the PC and the person. */
 export type Env = { battery: { level: number; charging: boolean } | null; fullscreen: boolean; place: { lat: number; lon: number } | null };
@@ -43,7 +43,7 @@ export function inside(w: When, now: Date, env: Env = NO_ENV): boolean {
 type Value = Act extends infer A ? (A extends { then: infer T } ? T : never) : never;
 const KEYS: Record<string, keyof Effects> = {
   scheme: "scheme", "wallpaper-timetable": "wallpaperTimetable", "hide-widgets": "hideWidgets", quiet: "quiet", "bar-size": "barSize", "bar-labels": "barLabels", "bar-clock": "barClock",
-  "bar-material": "barMaterial", "scroll-volume": "scrollVolume", "middle-click-close": "middleClose", "running-marks": "marks", "keep-awake": "keepAwake",
+  "bar-material": "barMaterial", "scroll-volume": "scrollVolume", "middle-click-close": "middleClose", "running-marks": "marks", "keep-awake": "keepAwake", "wallpaper-rotate": "rotate",
 };
 /** What the recipes that are on ask for at `now`, held for as long as they last. A later recipe wins where two ask for the same thing.
  *  `by` is what was switched by hand (Quick toggles): it comes last, so the person always has the final say. */
@@ -106,6 +106,7 @@ export function actWords(a: Act, v: unknown): string {
     case "middle-click-close": return on ? "a middle click on an app button closes that app" : "a middle click on an app button does nothing";
     case "running-marks": return `running apps are marked with a ${v}`;
     case "keep-awake": return tog ? "the PC stays awake, or goes back to sleeping as it wants" : on ? "the PC stays awake" : "the PC may sleep again";
+    case "wallpaper-rotate": return v === "shuffle" ? "the wallpaper changes every 15 minutes, in a different order each time" : `the wallpaper changes every ${v === "60" ? "hour" : `${v} minutes`}`;
     case "volume": return `the volume is set to ${v}%`;
     case "mute": return tog ? "the sound is muted or unmuted" : on ? "the sound is muted" : "the sound is unmuted";
     case "open-app": return `the app in slot ${v} opens`;

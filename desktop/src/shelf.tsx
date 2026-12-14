@@ -32,13 +32,14 @@ export const SHELVES: ShelfKind[] = [
   { kind: "start", tab: "Start panels", noun: "Start panel", about: "The panel the Start button opens, with every app on this PC." },
   { kind: "launcher", tab: "Launchers", noun: "launcher", about: "The search box a keystroke away." },
   { kind: "plugin", tab: "Plugins", noun: "plugin", about: "Recipes: when something happens, QloudUI does something. Each one says what it does before you turn it on." },
+  { kind: "wallpaper", tab: "Wallpapers", noun: "wallpaper pack", about: "Sets of painted wallpapers that go together. They are painted on your PC and kept with your own pictures; nothing is downloaded." },
 ];
 const PAGE = 12;
 /** A plugin's first tag says what kind of recipe it is, so the shelf can be narrowed to one. */
 const GROUPS = [{ v: "", label: "All" }, { v: "bar", label: "Bar" }, { v: "time", label: "Time of day" }, { v: "power", label: "Power" }, { v: "keys", label: "Keys, sound, apps" }, { v: "desk", label: "Desktop" }];
 
 function Card({ e, src, busy, on, mine, trying, onTry, onPut, onRemove }: { e: Entry; src: Source; busy: string; on: boolean; mine: boolean; trying: boolean; onTry: () => void; onPut: () => void; onRemove: () => void }) {
-  const plugin = e.kind === "plugin", verb = plugin ? "Turn on" : "Install", off = plugin ? "Turn off" : "Remove", state = useSeenItem(e, src);
+  const plugin = e.kind === "plugin", verb = plugin ? "Turn on" : e.kind === "wallpaper" ? "Add" : "Install", off = plugin ? "Turn off" : "Remove", state = useSeenItem(e, src);
   return (
     <li className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--edge)]" data-trying-card={trying || undefined}>
       {plugin ? <PluginFace e={e} state={state} /> : <Thumb entry={e} state={state} />}
@@ -47,9 +48,9 @@ function Card({ e, src, busy, on, mine, trying, onTry, onPut, onRemove }: { e: E
         <p className="mt-0.5 line-clamp-2 text-[13px] text-ink-2">{e.line}</p>
         {state.item && state.item !== "failed" && <ChangesNote item={state.item} />}
         <div className="mt-auto flex flex-wrap gap-2 pt-3">
-          {!plugin && <button type="button" className="btn btn-secondary btn-sm" disabled={!!busy} onClick={onTry} aria-label={`Try on ${e.name}`}>{busy === e.id ? "Working…" : "Try on"}</button>}
+          {!plugin && e.kind !== "wallpaper" && <button type="button" className="btn btn-secondary btn-sm" disabled={!!busy} onClick={onTry} aria-label={`Try on ${e.name}`}>{busy === e.id ? "Working…" : "Try on"}</button>}
           {mine ? <button type="button" className="btn btn-secondary btn-sm" onClick={onRemove} aria-label={`${off} ${e.name}`}>{off}</button>
-            : <button type="button" className="btn btn-primary btn-sm" disabled={!!busy} onClick={onPut} aria-label={`${verb} ${e.name}`}>{plugin && busy === e.id ? "Working…" : verb}</button>}
+            : <button type="button" className="btn btn-primary btn-sm" disabled={!!busy} onClick={onPut} aria-label={`${verb} ${e.name}`}>{(plugin || e.kind === "wallpaper") && busy === e.id ? "Working…" : verb}</button>}
         </div>
       </div>
     </li>
@@ -89,7 +90,7 @@ export function Shelf({ s, entries, q, by, src, reload }: { s: ShelfKind; entrie
   useEffect(() => setShownN(PAGE), [q, by, group]);
   const say = (text: string) => setSaid((x) => ({ text, n: x.n + 1 }));
   const all = useMemo(() => (Array.isArray(entries) ? plainSort(entries, s.kind, q, by).filter((e) => !group || e.tags[0] === group) : []), [entries, s.kind, q, by, group]);
-  const isOn = (e: Entry) => (e.kind === "widget" || e.kind === "plugin" ? !!mine[e.id] : Object.values(tops).some((st) => st?.[st.length - 1] === e.id));
+  const isOn = (e: Entry) => (e.kind === "widget" || e.kind === "plugin" || e.kind === "wallpaper" ? !!mine[e.id] : Object.values(tops).some((st) => st?.[st.length - 1] === e.id));
   const tryOn = async (e: Entry) => {
     setBusy(e.id); const v = await fetchItem(src, e);
     const worn = v.ok ? (await import("./catalogue-try")).wornWith(draft, v.item) : null; setBusy("");

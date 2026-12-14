@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { PartLook, inks, plateStyle, useDockReadings, type Colours } from "./dock-look";
 import { fetchItem, looksOf, type Source } from "./catalogue";
+import { sceneCss } from "./wallpapers";
 import { THEME_PARTS, type Entry, type Item, type PartItem, type PartKind } from "./schema/catalogue";
 
 /*
@@ -81,7 +82,11 @@ export function Thumb({ entry, state }: { entry: Entry; state: ReturnType<typeof
   const c = item && item !== "failed" && item.kind === "theme" ? item.palette : COLOURS;
   return (
     <div ref={ref} data-thumb={entry.id} className="theme-pic" style={{ overflow: "hidden", cursor: "default" }}>
-      {seen && url ? <img src={url} alt="" loading="lazy" className="size-full object-cover" /> : kinds.length ? (
+      {seen && url ? <img src={url} alt="" loading="lazy" className="size-full object-cover" /> : item && item !== "failed" && item.kind === "wallpaper" ? (
+        <div aria-hidden style={{ position: "absolute", inset: 0, display: "grid", gridTemplateColumns: "1fr 1fr", gridTemplateRows: "1fr 1fr", gap: 2 }}>
+          {item.scenes.slice(0, 4).map((s, i) => <span key={i} style={{ background: sceneCss(s) }} />)}
+        </div>
+      ) : kinds.length ? (
         <div aria-hidden style={stand(c)}>
           {(THEME_PARTS as readonly PartKind[]).concat("widget").filter((k) => parts[k]).map((k) => <Mock key={k} kind={k} look={parts[k]!} c={c} />)}
         </div>

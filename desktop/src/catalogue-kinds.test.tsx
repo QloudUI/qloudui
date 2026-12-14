@@ -161,7 +161,7 @@ describe("the shelves", () => {
   it("are tabs in the set order, each with the same heading and cards", async () => {
     render(<Catalogue />);
     const tabs = await screen.findAllByRole("tab");
-    expect(tabs.map((t) => t.textContent!.replace(/\d+$/, ""))).toEqual(["Themes", "Docks", "Taskbars", "Widgets", "Islands", "Start panels", "Launchers", "Plugins"]);
+    expect(tabs.map((t) => t.textContent!.replace(/\d+$/, ""))).toEqual(["Themes", "Docks", "Taskbars", "Widgets", "Islands", "Start panels", "Launchers", "Plugins", "Wallpapers"]);
     for (const [i, s] of SHELVES.entries()) {
       fireEvent.click(tabs[i]);
       expect(await screen.findByRole("heading", { level: 2, name: s.tab })).toBeTruthy();
@@ -174,7 +174,7 @@ describe("the shelves", () => {
     first.focus(); fireEvent.keyDown(first, { key: "ArrowRight" });
     expect((await screen.findByRole("tab", { name: /^Docks/ })).getAttribute("aria-selected")).toBe("true");
     fireEvent.keyDown(document.activeElement!, { key: "End" });
-    expect(screen.getByRole("tab", { name: /^Plugins/ }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: /^Wallpapers/ }).getAttribute("aria-selected")).toBe("true");
     fireEvent.keyDown(document.activeElement!, { key: "Home" });
     expect(screen.getByRole("tab", { name: /^Themes/ }).getAttribute("aria-selected")).toBe("true");
   });

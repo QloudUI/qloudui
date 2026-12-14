@@ -17,7 +17,7 @@ type Stacks = Partial<Record<string, string[]>>;
 type State = { items: Record<string, Stored>; on: Stacks };
 
 /** The stacks an item goes into: its own kind, or for a theme every part it has a look for. */
-export const stacksOf = (item: Item): string[] => (item.kind === "theme" ? THEME_PARTS.filter((p) => item.parts[p]) : [item.kind]);
+export const stacksOf = (item: Item): string[] => (item.kind === "theme" ? THEME_PARTS.filter((p) => item.parts[p]) : item.kind === "wallpaper" ? [] : [item.kind]);
 /** Widgets and plugins are all on at once; every other kind shows only its last. */
 export const ADDS = (kind: string) => kind === "widget" || kind === "plugin";
 
@@ -48,7 +48,7 @@ if (typeof window !== "undefined") window.addEventListener("storage", (e) => { i
 /** What `kind` looks like as a part item: the item itself, or the theme's look for it. Cached so the same object comes back each time. */
 const pieces = new WeakMap<object, Partial<Record<PartKind, PartItem>>>();
 function pieceOf(item: Item, kind: PartKind): PartItem | null {
-  if (item.kind === "plugin") return null;
+  if (item.kind === "plugin" || item.kind === "wallpaper") return null;
   if (item.kind !== "theme") return item.kind === kind ? item : null;
   const look = (item.parts as Partial<Record<PartKind, PartItem["look"]>>)[kind];
   if (!look) return null;

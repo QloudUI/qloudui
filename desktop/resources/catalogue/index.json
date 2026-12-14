@@ -1647,6 +1647,78 @@
     "disabled": false
   },
   {
+    "id": "plugin-rotate-every-15-minutes",
+    "kind": "plugin",
+    "name": "Rotate Every 15 Minutes",
+    "line": "Changes your wallpaper every 15 minutes, in order.",
+    "tags": [
+      "desk",
+      "wallpaper",
+      "rotate",
+      "calm"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-rotate-every-15-minutes/1.0.0/item.json",
+    "bytes": 154,
+    "sha256": "e06b48ddee34f8cc65051bdc02b2dbf0e1e44c87ad47260af3aea791d71fe65e",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 36,
+    "added": "2026-12-03",
+    "disabled": false
+  },
+  {
+    "id": "plugin-rotate-every-5-minutes",
+    "kind": "plugin",
+    "name": "Rotate Every 5 Minutes",
+    "line": "Changes your wallpaper every 5 minutes, through the packs you installed.",
+    "tags": [
+      "desk",
+      "wallpaper",
+      "rotate",
+      "fast"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-rotate-every-5-minutes/1.0.0/item.json",
+    "bytes": 152,
+    "sha256": "9df3e08185969202e7c7266f1a8fa5e4e8021764d3c48dbe0d24b63d629e6630",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 32,
+    "added": "2026-12-04",
+    "disabled": false
+  },
+  {
+    "id": "plugin-rotate-every-hour",
+    "kind": "plugin",
+    "name": "Rotate Every Hour",
+    "line": "A new wallpaper each hour, in order.",
+    "tags": [
+      "desk",
+      "wallpaper",
+      "rotate",
+      "slow"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-rotate-every-hour/1.0.0/item.json",
+    "bytes": 148,
+    "sha256": "f24ff32eede209d2deb6878aa381c608efab01e87bba1800cad6379a152b45d9",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 29,
+    "added": "2026-12-02",
+    "disabled": false
+  },
+  {
     "id": "plugin-scroll-for-volume",
     "kind": "plugin",
     "name": "Scroll for Volume",
@@ -1668,6 +1740,30 @@
     ],
     "popular": 39,
     "added": "2026-12-11",
+    "disabled": false
+  },
+  {
+    "id": "plugin-shuffle-wallpapers",
+    "kind": "plugin",
+    "name": "Shuffle Wallpapers",
+    "line": "A different wallpaper every 15 minutes, in a different order each time.",
+    "tags": [
+      "desk",
+      "wallpaper",
+      "shuffle",
+      "random"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-shuffle-wallpapers/1.0.0/item.json",
+    "bytes": 154,
+    "sha256": "2c130acc2f4d61906adc9dd63edd146fe33578ff41d1303f39ad964504d5b7ba",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 31,
+    "added": "2026-12-14",
     "disabled": false
   },
   {
@@ -2646,6 +2742,236 @@
     ],
     "popular": 20,
     "added": "2026-12-03",
+    "disabled": false
+  },
+  {
+    "id": "wallpaper-atlas-night",
+    "kind": "wallpaper",
+    "name": "Atlas Night",
+    "line": "Eight dusk skies from purple to orange.",
+    "tags": [
+      "dusk",
+      "purple",
+      "orange"
+    ],
+    "preview": null,
+    "file": "wallpaper/wallpaper-atlas-night/1.0.0/item.json",
+    "bytes": 1832,
+    "sha256": "1b3b745df1ef3c58978d63e1893947dfefefa0b935ac8371a6fcbae0e95b3272",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 24,
+    "added": "2026-12-06",
+    "disabled": false
+  },
+  {
+    "id": "wallpaper-copper-hour",
+    "kind": "wallpaper",
+    "name": "Copper Hour",
+    "line": "Eight dark metal scenes with copper light.",
+    "tags": [
+      "dark",
+      "copper",
+      "metal"
+    ],
+    "preview": null,
+    "file": "wallpaper/wallpaper-copper-hour/1.0.0/item.json",
+    "bytes": 1832,
+    "sha256": "9ca34fbc508ffa1b66086c4fa4cd3c8d2f6dcf560b883d59851f0b71d69e410c",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 35,
+    "added": "2026-12-12",
+    "disabled": false
+  },
+  {
+    "id": "wallpaper-ember-glow",
+    "kind": "wallpaper",
+    "name": "Ember Glow",
+    "line": "Eight charcoal skies with a live orange glow.",
+    "tags": [
+      "charcoal",
+      "orange",
+      "bold"
+    ],
+    "preview": null,
+    "file": "wallpaper/wallpaper-ember-glow/1.0.0/item.json",
+    "bytes": 1831,
+    "sha256": "d2245f0831ec264c978c4692d217822dbcf8456e6cace1c52c6d99d8342816ce",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 30,
+    "added": "2026-12-09",
+    "disabled": false
+  },
+  {
+    "id": "wallpaper-lantern-dusk",
+    "kind": "wallpaper",
+    "name": "Lantern Dusk",
+    "line": "Eight warm evenings in amber and plum.",
+    "tags": [
+      "warm",
+      "evening",
+      "amber"
+    ],
+    "preview": null,
+    "file": "wallpaper/wallpaper-lantern-dusk/1.0.0/item.json",
+    "bytes": 1833,
+    "sha256": "67f4b5e1460e9b09e75ad877aa687a7f9b74186e5711503318626a883b92aad5",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 40,
+    "added": "2026-12-14",
+    "disabled": false
+  },
+  {
+    "id": "wallpaper-mint-dew",
+    "kind": "wallpaper",
+    "name": "Mint Dew",
+    "line": "Eight fresh greens with a morning shine.",
+    "tags": [
+      "green",
+      "fresh",
+      "mint"
+    ],
+    "preview": null,
+    "file": "wallpaper/wallpaper-mint-dew/1.0.0/item.json",
+    "bytes": 1829,
+    "sha256": "ac0d1662a3866f5affde4fe4fd31c5dedb1c5dc1ad6d2a07a33d566614e71772",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 33,
+    "added": "2026-12-11",
+    "disabled": false
+  },
+  {
+    "id": "wallpaper-paper-mist",
+    "kind": "wallpaper",
+    "name": "Paper Mist",
+    "line": "Eight pale mornings, soft as fog on paper.",
+    "tags": [
+      "pale",
+      "light",
+      "morning"
+    ],
+    "preview": null,
+    "file": "wallpaper/wallpaper-paper-mist/1.0.0/item.json",
+    "bytes": 1831,
+    "sha256": "4d0c0c627b33ea441246dc598a312f2aa932cc01d93bed068a5f98c770b79f9f",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 38,
+    "added": "2026-12-13",
+    "disabled": false
+  },
+  {
+    "id": "wallpaper-pine-salt",
+    "kind": "wallpaper",
+    "name": "Pine Salt",
+    "line": "Eight deep pine greens with salt-white light.",
+    "tags": [
+      "green",
+      "pine",
+      "forest"
+    ],
+    "preview": null,
+    "file": "wallpaper/wallpaper-pine-salt/1.0.0/item.json",
+    "bytes": 1830,
+    "sha256": "ab2dd0ea601ee3e85cd584b4b66a21ec7e29abbb124ce1ba300fd7968041370d",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 26,
+    "added": "2026-12-07",
+    "disabled": false
+  },
+  {
+    "id": "wallpaper-signal-sky",
+    "kind": "wallpaper",
+    "name": "Signal Sky",
+    "line": "Eight near-white skies with one sharp red line of light.",
+    "tags": [
+      "white",
+      "red",
+      "sharp"
+    ],
+    "preview": null,
+    "file": "wallpaper/wallpaper-signal-sky/1.0.0/item.json",
+    "bytes": 1828,
+    "sha256": "a5a7dc53253bc1432be3ab4d002476f301100cabc6c3b76de28583bc9b113a9f",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 21,
+    "added": "2026-12-05",
+    "disabled": false
+  },
+  {
+    "id": "wallpaper-slate-meadow",
+    "kind": "wallpaper",
+    "name": "Slate Meadow",
+    "line": "Eight slate and violet fields in bloom.",
+    "tags": [
+      "slate",
+      "violet",
+      "soft"
+    ],
+    "preview": null,
+    "file": "wallpaper/wallpaper-slate-meadow/1.0.0/item.json",
+    "bytes": 1833,
+    "sha256": "579d6124806198bb58270ae5818f2f53257faf0c9aeb17f3fcdaab181e731cbe",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 28,
+    "added": "2026-12-08",
+    "disabled": false
+  },
+  {
+    "id": "wallpaper-tide-pool",
+    "kind": "wallpaper",
+    "name": "Tide Pool",
+    "line": "Eight cool blue waters, slow and deep.",
+    "tags": [
+      "blue",
+      "water",
+      "calm"
+    ],
+    "preview": null,
+    "file": "wallpaper/wallpaper-tide-pool/1.0.0/item.json",
+    "bytes": 1830,
+    "sha256": "4df77ff2b8f72ddf994be1cd640fbab1ae3283359e8b0b09728e2d80a2cb13d2",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 32,
+    "added": "2026-12-10",
     "disabled": false
   },
   {

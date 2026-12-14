@@ -1511,5 +1511,163 @@
   ],
   "popular": 24,
   "added": "2026-12-14"
+ },
+ "wallpaper-lantern-dusk": {
+  "kind": "wallpaper",
+  "line": "Eight warm evenings in amber and plum.",
+  "tags": [
+   "warm",
+   "evening",
+   "amber"
+  ],
+  "popular": 40,
+  "added": "2026-12-14"
+ },
+ "wallpaper-paper-mist": {
+  "kind": "wallpaper",
+  "line": "Eight pale mornings, soft as fog on paper.",
+  "tags": [
+   "pale",
+   "light",
+   "morning"
+  ],
+  "popular": 38,
+  "added": "2026-12-13"
+ },
+ "wallpaper-copper-hour": {
+  "kind": "wallpaper",
+  "line": "Eight dark metal scenes with copper light.",
+  "tags": [
+   "dark",
+   "copper",
+   "metal"
+  ],
+  "popular": 35,
+  "added": "2026-12-12"
+ },
+ "wallpaper-mint-dew": {
+  "kind": "wallpaper",
+  "line": "Eight fresh greens with a morning shine.",
+  "tags": [
+   "green",
+   "fresh",
+   "mint"
+  ],
+  "popular": 33,
+  "added": "2026-12-11"
+ },
+ "wallpaper-tide-pool": {
+  "kind": "wallpaper",
+  "line": "Eight cool blue waters, slow and deep.",
+  "tags": [
+   "blue",
+   "water",
+   "calm"
+  ],
+  "popular": 32,
+  "added": "2026-12-10"
+ },
+ "wallpaper-ember-glow": {
+  "kind": "wallpaper",
+  "line": "Eight charcoal skies with a live orange glow.",
+  "tags": [
+   "charcoal",
+   "orange",
+   "bold"
+  ],
+  "popular": 30,
+  "added": "2026-12-09"
+ },
+ "wallpaper-slate-meadow": {
+  "kind": "wallpaper",
+  "line": "Eight slate and violet fields in bloom.",
+  "tags": [
+   "slate",
+   "violet",
+   "soft"
+  ],
+  "popular": 28,
+  "added": "2026-12-08"
+ },
+ "wallpaper-pine-salt": {
+  "kind": "wallpaper",
+  "line": "Eight deep pine greens with salt-white light.",
+  "tags": [
+   "green",
+   "pine",
+   "forest"
+  ],
+  "popular": 26,
+  "added": "2026-12-07"
+ },
+ "wallpaper-atlas-night": {
+  "kind": "wallpaper",
+  "line": "Eight dusk skies from purple to orange.",
+  "tags": [
+   "dusk",
+   "purple",
+   "orange"
+  ],
+  "popular": 24,
+  "added": "2026-12-06"
+ },
+ "wallpaper-signal-sky": {
+  "kind": "wallpaper",
+  "line": "Eight near-white skies with one sharp red line of light.",
+  "tags": [
+   "white",
+   "red",
+   "sharp"
+  ],
+  "popular": 21,
+  "added": "2026-12-05"
+ },
+ "plugin-rotate-every-5-minutes": {
+  "kind": "plugin",
+  "line": "Changes your wallpaper every 5 minutes, through the packs you installed.",
+  "tags": [
+   "desk",
+   "wallpaper",
+   "rotate",
+   "fast"
+  ],
+  "popular": 32,
+  "added": "2026-12-04"
+ },
+ "plugin-rotate-every-15-minutes": {
+  "kind": "plugin",
+  "line": "Changes your wallpaper every 15 minutes, in order.",
+  "tags": [
+   "desk",
+   "wallpaper",
+   "rotate",
+   "calm"
+  ],
+  "popular": 36,
+  "added": "2026-12-03"
+ },
+ "plugin-rotate-every-hour": {
+  "kind": "plugin",
+  "line": "A new wallpaper each hour, in order.",
+  "tags": [
+   "desk",
+   "wallpaper",
+   "rotate",
+   "slow"
+  ],
+  "popular": 29,
+  "added": "2026-12-02"
+ },
+ "plugin-shuffle-wallpapers": {
+  "kind": "plugin",
+  "line": "A different wallpaper every 15 minutes, in a different order each time.",
+  "tags": [
+   "desk",
+   "wallpaper",
+   "shuffle",
+   "random"
+  ],
+  "popular": 31,
+  "added": "2026-12-14"
  }
 }

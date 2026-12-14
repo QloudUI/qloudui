@@ -20,12 +20,13 @@ export function changesOf(item: Item): Changes {
     return { changes: [`The look of your ${parts.map((p) => PART[p]).join(", ")}, all at once`, "The colours those looks are drawn in"], reads: [...reads], can: [DRAW, "Remove puts every part back as it was. Your theme file is not changed."] };
   }
   if (item.kind === "plugin") {
-    const need = item.when.type === "fullscreen" || item.when.type === "hotkey" || item.do.some((a) => ["keep-awake", "volume", "mute", "open-app", "middle-click-close"].includes(a.do));
+    const rotates = item.do.some((a) => a.do === "wallpaper-rotate"), need = item.when.type === "fullscreen" || item.when.type === "hotkey" || item.do.some((a) => ["keep-awake", "volume", "mute", "open-app", "middle-click-close"].includes(a.do));
     const reads = [item.when.type === "sun" ? "the date, and the place you pick" : item.when.type === "battery" ? "your battery level and whether it is plugged in" : item.when.type === "time" ? "the time" : item.when.type === "fullscreen" ? "whether a full-screen app is running" : item.when.type === "hotkey" ? `takes the key ${keyName(item.when.keys)} while it is on` : ""].filter(Boolean);
     return {
       changes: item.do.map((a) => actWords(a, a.then)), reads,
-      can: [`${whenWords(item.when)}, it does only what is listed above, from the app's own fixed list.`, ...(need ? ["Needs the Windows app for part of this; on a Mac it shows but does nothing."] : []), ...(item.do.some((a) => a.do === "open-app") ? ["It only opens an app you put in a slot yourself, never one it names."] : []), "Nothing in it can run code or reach the internet."],
+      can: [`${whenWords(item.when)}, it does only what is listed above, from the app's own fixed list.`, ...(need ? ["Needs the Windows app for part of this; on a Mac it shows but does nothing."] : []), ...(rotates ? ["Uses the pictures of the wallpaper packs you have installed; with none, it does nothing."] : []), ...(item.do.some((a) => a.do === "open-app") ? ["It only opens an app you put in a slot yourself, never one it names."] : []), "Nothing in it can run code or reach the internet."],
     };
   }
+  if (item.kind === "wallpaper") return { changes: [`Adds ${item.scenes.length} pictures to your own pictures and makes the first one your wallpaper`], reads: [], can: ["The pictures are painted on this PC from the colours in the item. Remove takes them out again."] };
   return { changes: [item.kind === "widget" ? "Adds a widget to your desktop" : `The look of your ${PART[item.kind]}`, "Everything else is left as it is"], reads: readsOf(item), can: [DRAW] };
 }

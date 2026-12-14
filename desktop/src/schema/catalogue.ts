@@ -134,6 +134,8 @@ export const Act = z.discriminatedUnion("do", [
   z.strictObject({ do: z.literal("middle-click-close"), then: z.boolean(), otherwise: z.boolean().optional() }),
   z.strictObject({ do: z.literal("running-marks"), then: z.enum(["dot", "bar", "underline", "glow"]), otherwise: z.enum(["dot", "bar", "underline", "glow"]).optional() }),
   z.strictObject({ do: z.literal("keep-awake"), then: tog, otherwise: z.boolean().optional() }),
+  // changes the theme's wallpaper through the pictures of the wallpaper packs you installed, every 5, 15 or 60 minutes, in order or shuffled
+  z.strictObject({ do: z.literal("wallpaper-rotate"), then: z.enum(["5", "15", "60", "shuffle"]), otherwise: z.enum(["5", "15", "60", "shuffle"]).optional() }),
   // done once, when the trigger turns on (and, with `otherwise`, when it turns off), or each time the key is pressed
   z.strictObject({ do: z.literal("volume"), then: whole(0, 100), otherwise: whole(0, 100).optional() }),
   z.strictObject({ do: z.literal("mute"), then: tog, otherwise: z.boolean().optional() }),
@@ -154,7 +156,16 @@ export const PluginItem = z.strictObject({ ...head, kind: z.literal("plugin"), w
   .refine((p) => p.when.type !== "switch" || p.do.every((a) => !isEdge(a.do)), { path: ["do"], message: "a switch holds things; volume, mute and open-app happen once" });
 export type PluginItem = z.infer<typeof PluginItem>;
 
-export const ItemFile = z.discriminatedUnion("kind", [PartItem, ThemeItem, PluginItem]);
+/* A wallpaper pack: scenes painted by the app from gradients, a soft glow and a little grain. Data only; the picture is made on this PC. */
+const Scene = z.strictObject({
+  angle: whole(0, 359), stops: z.array(z.strictObject({ at: whole(0, 100), color: hex })).min(2).max(4),
+  glow: z.strictObject({ x: whole(0, 100), y: whole(0, 100), r: whole(10, 100), color: hex, opacity: whole(10, 100) }).optional(), grain: whole(0, 40).optional(),
+});
+export type Scene = z.infer<typeof Scene>;
+export const WallpaperItem = z.strictObject({ ...head, kind: z.literal("wallpaper"), scenes: z.array(Scene).min(6).max(12) });
+export type WallpaperItem = z.infer<typeof WallpaperItem>;
+
+export const ItemFile = z.discriminatedUnion("kind", [PartItem, ThemeItem, PluginItem, WallpaperItem]);
 export type Item = z.infer<typeof ItemFile>;
 
 const path = z.string().max(120).regex(/^[a-z]+\/[a-z0-9]+(-[a-z0-9]+)*\/\d+\.\d+\.\d+\/(item\.json|preview\.webp)$/, "a path like dock/dock-harbor/1.0.0/item.json");

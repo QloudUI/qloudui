@@ -60,7 +60,7 @@ describe("every item in the fixture", () => {
 });
 
 describe("Install replaces one part and Remove restores what was there", () => {
-  for (const [kind, first, second] of [["taskbar", "Slim Line", "Ledger"], ["island", "Drift", "Bean"], ["start", "Open Shelf", "Compact"], ["launcher", "Spot", "Hush"], ["dock", "Harbor", "Stack"]] as const) {
+  for (const [kind, first, second] of [["taskbar", "Slim Line", "Ledger"], ["island", "Drift", "Bean"], ["start", "Open Shelf", "Side Stripe"], ["launcher", "Spot", "Hush"], ["dock", "Harbor", "Stack"]] as const) {
     it(`${kind}: the last one shows, and removing it brings the one before it, then the theme's own`, async () => {
       const a = await byName(kind, first), b = await byName(kind, second);
       expect(look(kind)).toBeNull();

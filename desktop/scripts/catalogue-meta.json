@@ -1,894 +1,4 @@
 {
- "dock-glass-rail": {
-  "kind": "dock",
-  "line": "A thin pane of frosted glass with a bright edge along the top.",
-  "tags": [
-   "glass",
-   "thin",
-   "edge"
-  ],
-  "popular": 28,
-  "added": "2026-12-14"
- },
- "dock-tidepool": {
-  "kind": "dock",
-  "line": "A shallow pool of soft light that slowly drifts under the icons.",
-  "tags": [
-   "calm",
-   "motion",
-   "light"
-  ],
-  "popular": 24,
-  "added": "2026-12-13"
- },
- "dock-notch-row": {
-  "kind": "dock",
-  "line": "A solid dark shelf with a small notch of colour in the middle.",
-  "tags": [
-   "solid",
-   "dark",
-   "minimal"
-  ],
-  "popular": 22,
-  "added": "2026-12-12"
- },
- "dock-ember-bar": {
-  "kind": "dock",
-  "line": "A warm glow that pulses gently along the bottom edge.",
-  "tags": [
-   "warm",
-   "glow",
-   "pulse"
-  ],
-  "popular": 21,
-  "added": "2026-12-11"
- },
- "dock-soft-shelf": {
-  "kind": "dock",
-  "line": "A pale rounded shelf with a quiet shadow of dots.",
-  "tags": [
-   "pale",
-   "soft",
-   "rounded"
-  ],
-  "popular": 19,
-  "added": "2026-12-10"
- },
- "dock-lumen": {
-  "kind": "dock",
-  "line": "A clean strip with a ring of light behind the middle icon.",
-  "tags": [
-   "light",
-   "ring",
-   "centre"
-  ],
-  "popular": 18,
-  "added": "2026-12-09"
- },
- "dock-stack": {
-  "kind": "dock",
-  "line": "Three fine lines stacked like paper under the icons.",
-  "tags": [
-   "lines",
-   "paper",
-   "stack"
-  ],
-  "popular": 16,
-  "added": "2026-12-08"
- },
- "dock-reef": {
-  "kind": "dock",
-  "line": "Cool blue water with small bubbles rising.",
-  "tags": [
-   "blue",
-   "water",
-   "dots"
-  ],
-  "popular": 14,
-  "added": "2026-12-07"
- },
- "dock-frost-bench": {
-  "kind": "dock",
-  "line": "A flat frosted bench with a wide fade at each end.",
-  "tags": [
-   "frost",
-   "flat",
-   "wide"
-  ],
-  "popular": 12,
-  "added": "2026-12-06"
- },
- "dock-meadow-line": {
-  "kind": "dock",
-  "line": "A grass-green line with a slow ribbon of light.",
-  "tags": [
-   "green",
-   "ribbon",
-   "calm"
-  ],
-  "popular": 10,
-  "added": "2026-12-05"
- },
- "taskbar-slim-line": {
-  "kind": "taskbar",
-  "line": "A hairline bar with only a thin line of colour on top.",
-  "tags": [
-   "slim",
-   "minimal",
-   "line"
-  ],
-  "popular": 30,
-  "added": "2026-12-04"
- },
- "taskbar-floating-pill": {
-  "kind": "taskbar",
-  "line": "A rounded pill that floats off the edge with soft light inside.",
-  "tags": [
-   "pill",
-   "float",
-   "glass"
-  ],
-  "popular": 29,
-  "added": "2026-12-03"
- },
- "taskbar-edge-glass": {
-  "kind": "taskbar",
-  "line": "Clear glass with a bright rim and a faint grid of dots.",
-  "tags": [
-   "glass",
-   "clear",
-   "rim"
-  ],
-  "popular": 27,
-  "added": "2026-12-02"
- },
- "taskbar-ledger": {
-  "kind": "taskbar",
-  "line": "Ruled like a notebook page: fine lines, calm and ordered.",
-  "tags": [
-   "lines",
-   "paper",
-   "notebook"
-  ],
-  "popular": 25,
-  "added": "2026-12-14"
- },
- "taskbar-compact-two": {
-  "kind": "taskbar",
-  "line": "A dense dark bar with two colour ticks at each end.",
-  "tags": [
-   "dark",
-   "dense",
-   "ticks"
-  ],
-  "popular": 23,
-  "added": "2026-12-13"
- },
- "taskbar-quiet-strip": {
-  "kind": "taskbar",
-  "line": "Nearly invisible: a pale strip that lets the wallpaper through.",
-  "tags": [
-   "quiet",
-   "clear",
-   "pale"
-  ],
-  "popular": 22,
-  "added": "2026-12-12"
- },
- "taskbar-beacon": {
-  "kind": "taskbar",
-  "line": "A bright spot that sweeps slowly along the bar.",
-  "tags": [
-   "motion",
-   "glow",
-   "bright"
-  ],
-  "popular": 20,
-  "added": "2026-12-11"
- },
- "taskbar-wide-calm": {
-  "kind": "taskbar",
-  "line": "A broad rounded bar with a soft wash of colour.",
-  "tags": [
-   "wide",
-   "calm",
-   "rounded"
-  ],
-  "popular": 18,
-  "added": "2026-12-10"
- },
- "taskbar-linen": {
-  "kind": "taskbar",
-  "line": "A woven texture of fine lines on a muted ground.",
-  "tags": [
-   "texture",
-   "woven",
-   "muted"
-  ],
-  "popular": 15,
-  "added": "2026-12-09"
- },
- "taskbar-pillar": {
-  "kind": "taskbar",
-  "line": "Tall tick marks every so often, like a ruler.",
-  "tags": [
-   "ruler",
-   "ticks",
-   "dark"
-  ],
-  "popular": 13,
-  "added": "2026-12-08"
- },
- "widget-pulse": {
-  "kind": "widget",
-  "line": "Your processor as a ring, with the time beside it.",
-  "tags": [
-   "cpu",
-   "ring",
-   "time"
-  ],
-  "popular": 30,
-  "added": "2026-12-07"
- },
- "widget-orbit-clock": {
-  "kind": "widget",
-  "line": "A big quiet time with a slow dot circling it.",
-  "tags": [
-   "clock",
-   "time",
-   "big"
-  ],
-  "popular": 29,
-  "added": "2026-12-06"
- },
- "widget-tape-graph": {
-  "kind": "widget",
-  "line": "A running line of how busy your processor has been.",
-  "tags": [
-   "cpu",
-   "graph",
-   "line"
-  ],
-  "popular": 26,
-  "added": "2026-12-05"
- },
- "widget-battery-ring": {
-  "kind": "widget",
-  "line": "Your charge as a ring, with the number inside.",
-  "tags": [
-   "battery",
-   "ring",
-   "charge"
-  ],
-  "popular": 24,
-  "added": "2026-12-04"
- },
- "widget-memory-bar": {
-  "kind": "widget",
-  "line": "How full your memory is, as one calm bar.",
-  "tags": [
-   "memory",
-   "bar",
-   "simple"
-  ],
-  "popular": 22,
-  "added": "2026-12-03"
- },
- "widget-day-sheet": {
-  "kind": "widget",
-  "line": "Today's date on a clean page, with the time under it.",
-  "tags": [
-   "date",
-   "page",
-   "time"
-  ],
-  "popular": 21,
-  "added": "2026-12-02"
- },
- "widget-stat-stack": {
-  "kind": "widget",
-  "line": "Processor, memory and battery in one small list.",
-  "tags": [
-   "cpu",
-   "memory",
-   "battery"
-  ],
-  "popular": 19,
-  "added": "2026-12-14"
- },
- "widget-slow-clock": {
-  "kind": "widget",
-  "line": "Just the time, very large and very still.",
-  "tags": [
-   "clock",
-   "minimal",
-   "time"
-  ],
-  "popular": 17,
-  "added": "2026-12-13"
- },
- "widget-heat-strip": {
-  "kind": "widget",
-  "line": "Processor and memory as two thin heat bars.",
-  "tags": [
-   "cpu",
-   "memory",
-   "bars"
-  ],
-  "popular": 14,
-  "added": "2026-12-12"
- },
- "widget-wave-time": {
-  "kind": "widget",
-  "line": "A soft wave behind the time and date.",
-  "tags": [
-   "wave",
-   "time",
-   "date"
-  ],
-  "popular": 11,
-  "added": "2026-12-11"
- },
- "island-drift": {
-  "kind": "island",
-  "line": "A pill with a slow ribbon of light passing through.",
-  "tags": [
-   "ribbon",
-   "motion",
-   "light"
-  ],
-  "popular": 30,
-  "added": "2026-12-13"
- },
- "island-bean": {
-  "kind": "island",
-  "line": "A plain dark bean with a soft highlight on top.",
-  "tags": [
-   "dark",
-   "plain",
-   "highlight"
-  ],
-  "popular": 28,
-  "added": "2026-12-12"
- },
- "island-spark": {
-  "kind": "island",
-  "line": "A small bright spark that pulses at one end.",
-  "tags": [
-   "spark",
-   "pulse",
-   "bright"
-  ],
-  "popular": 26,
-  "added": "2026-12-11"
- },
- "island-tide": {
-  "kind": "island",
-  "line": "A low swell of blue light along the bottom.",
-  "tags": [
-   "blue",
-   "swell",
-   "calm"
-  ],
-  "popular": 24,
-  "added": "2026-12-10"
- },
- "island-lantern": {
-  "kind": "island",
-  "line": "Warm amber glow, as if lit from inside.",
-  "tags": [
-   "warm",
-   "amber",
-   "glow"
-  ],
-  "popular": 22,
-  "added": "2026-12-09"
- },
- "island-loop": {
-  "kind": "island",
-  "line": "A fine ring outline that never quite closes.",
-  "tags": [
-   "ring",
-   "outline",
-   "fine"
-  ],
-  "popular": 20,
-  "added": "2026-12-08"
- },
- "island-ember": {
-  "kind": "island",
-  "line": "Dark with a thin orange line that breathes.",
-  "tags": [
-   "dark",
-   "orange",
-   "breathe"
-  ],
-  "popular": 18,
-  "added": "2026-12-07"
- },
- "island-mist": {
-  "kind": "island",
-  "line": "A frosted pill, nearly see-through, with fine dots.",
-  "tags": [
-   "frost",
-   "clear",
-   "dots"
-  ],
-  "popular": 16,
-  "added": "2026-12-06"
- },
- "island-pebble-pill": {
-  "kind": "island",
-  "line": "A rounded stone with a grain of speckles.",
-  "tags": [
-   "stone",
-   "grain",
-   "rounded"
-  ],
-  "popular": 13,
-  "added": "2026-12-05"
- },
- "island-orbit-dot": {
-  "kind": "island",
-  "line": "A single dot that sways beside the glyphs.",
-  "tags": [
-   "dot",
-   "sway",
-   "minimal"
-  ],
-  "popular": 11,
-  "added": "2026-12-04"
- },
- "start-open-shelf": {
-  "kind": "start",
-  "line": "A bright header band, then plenty of open space.",
-  "tags": [
-   "open",
-   "header",
-   "light"
-  ],
-  "popular": 30,
-  "added": "2026-12-03"
- },
- "start-grid-calm": {
-  "kind": "start",
-  "line": "A faint grid of dots that tidies the tiles.",
-  "tags": [
-   "grid",
-   "dots",
-   "tidy"
-  ],
-  "popular": 28,
-  "added": "2026-12-02"
- },
- "start-list-plain": {
-  "kind": "start",
-  "line": "Ruled lines like a list; nothing else.",
-  "tags": [
-   "list",
-   "lines",
-   "plain"
-  ],
-  "popular": 26,
-  "added": "2026-12-14"
- },
- "start-wide-tiles": {
-  "kind": "start",
-  "line": "A big colour block at the top for the pinned tiles.",
-  "tags": [
-   "wide",
-   "tiles",
-   "block"
-  ],
-  "popular": 24,
-  "added": "2026-12-13"
- },
- "start-compact": {
-  "kind": "start",
-  "line": "A narrow side stripe and a tight frame.",
-  "tags": [
-   "compact",
-   "stripe",
-   "tight"
-  ],
-  "popular": 22,
-  "added": "2026-12-12"
- },
- "start-search-first": {
-  "kind": "start",
-  "line": "A glowing bar where you type, with calm below it.",
-  "tags": [
-   "search",
-   "glow",
-   "calm"
-  ],
-  "popular": 20,
-  "added": "2026-12-11"
- },
- "start-aurora": {
-  "kind": "start",
-  "line": "A slow green and blue wash across the top third.",
-  "tags": [
-   "wash",
-   "aurora",
-   "motion"
-  ],
-  "popular": 18,
-  "added": "2026-12-10"
- },
- "start-paper-sheet": {
-  "kind": "start",
-  "line": "A pale sheet with a fold line and a soft grain.",
-  "tags": [
-   "paper",
-   "pale",
-   "grain"
-  ],
-  "popular": 16,
-  "added": "2026-12-09"
- },
- "start-night-stack": {
-  "kind": "start",
-  "line": "Layers of dark glass, each a little lighter.",
-  "tags": [
-   "dark",
-   "layers",
-   "glass"
-  ],
-  "popular": 13,
-  "added": "2026-12-08"
- },
- "start-garden-row": {
-  "kind": "start",
-  "line": "Leafy green line work along the bottom edge.",
-  "tags": [
-   "green",
-   "lines",
-   "leaf"
-  ],
-  "popular": 11,
-  "added": "2026-12-07"
- },
- "launcher-spot": {
-  "kind": "launcher",
-  "line": "A single spotlight over the search box.",
-  "tags": [
-   "spotlight",
-   "glow",
-   "search"
-  ],
-  "popular": 30,
-  "added": "2026-12-06"
- },
- "launcher-hush": {
-  "kind": "launcher",
-  "line": "Very quiet: solid, with one soft line.",
-  "tags": [
-   "quiet",
-   "solid",
-   "line"
-  ],
-  "popular": 28,
-  "added": "2026-12-05"
- },
- "launcher-ribbon-search": {
-  "kind": "launcher",
-  "line": "A ribbon of colour running under the search box.",
-  "tags": [
-   "ribbon",
-   "colour",
-   "motion"
-  ],
-  "popular": 26,
-  "added": "2026-12-04"
- },
- "launcher-corner-bar": {
-  "kind": "launcher",
-  "line": "A bright bar in the top corner, the rest clear.",
-  "tags": [
-   "corner",
-   "bar",
-   "clear"
-  ],
-  "popular": 24,
-  "added": "2026-12-03"
- },
- "launcher-big-type": {
-  "kind": "launcher",
-  "line": "Roomy and plain, with large grain and no clutter.",
-  "tags": [
-   "roomy",
-   "plain",
-   "grain"
-  ],
-  "popular": 22,
-  "added": "2026-12-02"
- },
- "launcher-quick-rows": {
-  "kind": "launcher",
-  "line": "Rows divided by thin rules, like a table.",
-  "tags": [
-   "rows",
-   "rules",
-   "table"
-  ],
-  "popular": 20,
-  "added": "2026-12-14"
- },
- "launcher-glow-box": {
-  "kind": "launcher",
-  "line": "A pulsing frame of light around the whole box.",
-  "tags": [
-   "frame",
-   "glow",
-   "pulse"
-  ],
-  "popular": 18,
-  "added": "2026-12-13"
- },
- "launcher-thin-line": {
-  "kind": "launcher",
-  "line": "Almost nothing: a thin tinted pane.",
-  "tags": [
-   "thin",
-   "tint",
-   "minimal"
-  ],
-  "popular": 16,
-  "added": "2026-12-12"
- },
- "launcher-soft-card": {
-  "kind": "launcher",
-  "line": "A rounded card with dots and a gentle glow.",
-  "tags": [
-   "card",
-   "dots",
-   "soft"
-  ],
-  "popular": 14,
-  "added": "2026-12-11"
- },
- "launcher-signal": {
-  "kind": "launcher",
-  "line": "A bright dot and fine lines, like a radio dial.",
-  "tags": [
-   "dial",
-   "dot",
-   "lines"
-  ],
-  "popular": 11,
-  "added": "2026-12-10"
- },
- "theme-lantern-hour": {
-  "kind": "theme",
-  "line": "Amber evening light: a warm dock, taskbar and island that glow together.",
-  "tags": [
-   "warm",
-   "evening",
-   "amber"
-  ],
-  "popular": 30,
-  "added": "2026-12-09"
- },
- "theme-paper-fog": {
-  "kind": "theme",
-  "line": "Pale and quiet, like morning fog on paper.",
-  "tags": [
-   "pale",
-   "light",
-   "quiet"
-  ],
-  "popular": 29,
-  "added": "2026-12-08"
- },
- "theme-copper-night": {
-  "kind": "theme",
-  "line": "Dark metal with copper edges.",
-  "tags": [
-   "dark",
-   "copper",
-   "metal"
-  ],
-  "popular": 27,
-  "added": "2026-12-07"
- },
- "theme-mint-ledger": {
-  "kind": "theme",
-  "line": "Fresh mint on clean ruled lines.",
-  "tags": [
-   "mint",
-   "fresh",
-   "lines"
-  ],
-  "popular": 25,
-  "added": "2026-12-06"
- },
- "theme-quiet-tide": {
-  "kind": "theme",
-  "line": "Cool blues that move slowly.",
-  "tags": [
-   "blue",
-   "calm",
-   "water"
-  ],
-  "popular": 24,
-  "added": "2026-12-05"
- },
- "theme-ember-desk": {
-  "kind": "theme",
-  "line": "Charcoal with a live orange line.",
-  "tags": [
-   "charcoal",
-   "orange",
-   "bold"
-  ],
-  "popular": 22,
-  "added": "2026-12-04"
- },
- "theme-slate-bloom": {
-  "kind": "theme",
-  "line": "Slate grey with a soft violet bloom.",
-  "tags": [
-   "slate",
-   "violet",
-   "soft"
-  ],
-  "popular": 20,
-  "added": "2026-12-03"
- },
- "theme-salt-and-pine": {
-  "kind": "theme",
-  "line": "Deep pine green with salt-white lines.",
-  "tags": [
-   "green",
-   "pine",
-   "lines"
-  ],
-  "popular": 18,
-  "added": "2026-12-02"
- },
- "theme-dusk-atlas": {
-  "kind": "theme",
-  "line": "Purple-to-orange dusk across every part.",
-  "tags": [
-   "dusk",
-   "purple",
-   "orange"
-  ],
-  "popular": 15,
-  "added": "2026-12-14"
- },
- "theme-pale-signal": {
-  "kind": "theme",
-  "line": "Near-white with one sharp red signal.",
-  "tags": [
-   "white",
-   "red",
-   "sharp"
-  ],
-  "popular": 12,
-  "added": "2026-12-13"
- },
- "plugin-day-and-night": {
-  "kind": "plugin",
-  "line": "Light from 7 in the morning, dark from 7 at night.",
-  "tags": [
-   "time",
-   "light",
-   "dark",
-   "daily"
-  ],
-  "popular": 30,
-  "added": "2026-12-12"
- },
- "plugin-night-owl": {
-  "kind": "plugin",
-  "line": "Dark from 6 in the evening until 6 in the morning, light by day.",
-  "tags": [
-   "time",
-   "dark",
-   "evening",
-   "daily"
-  ],
-  "popular": 28,
-  "added": "2026-12-11"
- },
- "plugin-early-bird": {
-  "kind": "plugin",
-  "line": "Light from 5 until noon, then dark for the rest of the day.",
-  "tags": [
-   "time",
-   "light",
-   "morning",
-   "daily"
-  ],
-  "popular": 26,
-  "added": "2026-12-10"
- },
- "plugin-evening-dim": {
-  "kind": "plugin",
-  "line": "Turns dark between 8 in the evening and midnight, then leaves it be.",
-  "tags": [
-   "time",
-   "dark",
-   "evening",
-   "dim"
-  ],
-  "popular": 24,
-  "added": "2026-12-09"
- },
- "plugin-focus-mode": {
-  "kind": "plugin",
-  "line": "Hides your widgets while it is on. Turn it off to bring them back.",
-  "tags": [
-   "desk",
-   "focus",
-   "widgets",
-   "hide"
-  ],
-  "popular": 23,
-  "added": "2026-12-08"
- },
- "plugin-work-hours-focus": {
-  "kind": "plugin",
-  "line": "Hides widgets from 9 to 5 on weekdays, shows them otherwise.",
-  "tags": [
-   "desk",
-   "focus",
-   "work",
-   "widgets"
-  ],
-  "popular": 21,
-  "added": "2026-12-07"
- },
- "plugin-wallpaper-through-the-day": {
-  "kind": "plugin",
-  "line": "Turns on your wallpaper timetable so the picture follows the hour.",
-  "tags": [
-   "desk",
-   "wallpaper",
-   "timetable",
-   "daily"
-  ],
-  "popular": 19,
-  "added": "2026-12-06"
- },
- "plugin-quiet-evenings": {
-  "kind": "plugin",
-  "line": "Hides widgets from 9 at night until 7 in the morning.",
-  "tags": [
-   "desk",
-   "quiet",
-   "widgets",
-   "night"
-  ],
-  "popular": 17,
-  "added": "2026-12-05"
- },
- "plugin-weekend-light": {
-  "kind": "plugin",
-  "line": "Light all weekend, dark on weekdays.",
-  "tags": [
-   "time",
-   "weekend",
-   "light",
-   "dark"
-  ],
-  "popular": 14,
-  "added": "2026-12-04"
- },
- "plugin-dusk-shift": {
-  "kind": "plugin",
-  "line": "Dark, the timetable on and widgets hidden from 8 at night to 6.",
-  "tags": [
-   "time",
-   "dusk",
-   "dark",
-   "timetable"
-  ],
-  "popular": 11,
-  "added": "2026-12-03"
- },
  "dock-harbor": {
   "kind": "dock",
   "line": "A calm shelf with a soft light under the icons.",
@@ -922,6 +32,1017 @@
   "popular": 10,
   "added": "2026-12-14"
  },
+ "dock-glass-rail": {
+  "kind": "dock",
+  "line": "A tab of frosted glass hanging from the top edge, with a bright rim.",
+  "tags": [
+   "glass",
+   "tab",
+   "rim"
+  ],
+  "popular": 28,
+  "added": "2026-12-14"
+ },
+ "dock-tidepool": {
+  "kind": "dock",
+  "line": "A drop-shaped pool with ripples that spread slowly outward.",
+  "tags": [
+   "water",
+   "ripples",
+   "drop"
+  ],
+  "popular": 24,
+  "added": "2026-12-13"
+ },
+ "dock-notch-row": {
+  "kind": "dock",
+  "line": "A flat dark shelf with a hard shadow and one diamond set in the top.",
+  "tags": [
+   "flat",
+   "dark",
+   "diamond"
+  ],
+  "popular": 22,
+  "added": "2026-12-12"
+ },
+ "dock-ember-bar": {
+  "kind": "dock",
+  "line": "A bar that burns from the bottom: orange fading up into the dark.",
+  "tags": [
+   "warm",
+   "gradient",
+   "burn"
+  ],
+  "popular": 21,
+  "added": "2026-12-11"
+ },
+ "dock-soft-shelf": {
+  "kind": "dock",
+  "line": "A pale leaf-shaped shelf that lifts off the desktop, checked like linen.",
+  "tags": [
+   "pale",
+   "leaf",
+   "lift"
+  ],
+  "popular": 19,
+  "added": "2026-12-10"
+ },
+ "dock-lumen": {
+  "kind": "dock",
+  "line": "A clear pill with an accent edge and a ring of light behind the middle icon.",
+  "tags": [
+   "light",
+   "ring",
+   "outline"
+  ],
+  "popular": 18,
+  "added": "2026-12-09"
+ },
+ "dock-stack": {
+  "kind": "dock",
+  "line": "An arched dock built of three paper layers, each a little narrower.",
+  "tags": [
+   "layers",
+   "arch",
+   "paper"
+  ],
+  "popular": 16,
+  "added": "2026-12-08"
+ },
+ "dock-reef": {
+  "kind": "dock",
+  "line": "Deep water with little bubbles bobbing up through it.",
+  "tags": [
+   "blue",
+   "water",
+   "bubbles"
+  ],
+  "popular": 14,
+  "added": "2026-12-07"
+ },
+ "dock-frost-bench": {
+  "kind": "dock",
+  "line": "A frosted bench with a fine grid, held by a small triangle at each end.",
+  "tags": [
+   "frost",
+   "grid",
+   "bench"
+  ],
+  "popular": 12,
+  "added": "2026-12-06"
+ },
+ "dock-meadow-line": {
+  "kind": "dock",
+  "line": "Just an outline, with grass-green stripes and a ribbon of light.",
+  "tags": [
+   "outline",
+   "green",
+   "stripes"
+  ],
+  "popular": 10,
+  "added": "2026-12-05"
+ },
+ "taskbar-slim-line": {
+  "kind": "taskbar",
+  "line": "A hairline bar with a single thin line of colour on top.",
+  "tags": [
+   "slim",
+   "minimal",
+   "line"
+  ],
+  "popular": 30,
+  "added": "2026-12-04"
+ },
+ "taskbar-floating-pill": {
+  "kind": "taskbar",
+  "line": "A rounded pill that floats off the edge, with a soft light along its floor.",
+  "tags": [
+   "pill",
+   "float",
+   "outline"
+  ],
+  "popular": 29,
+  "added": "2026-12-03"
+ },
+ "taskbar-edge-glass": {
+  "kind": "taskbar",
+  "line": "Clear glass with a bright rim and a faint grid of dots.",
+  "tags": [
+   "glass",
+   "clear",
+   "rim"
+  ],
+  "popular": 27,
+  "added": "2026-12-02"
+ },
+ "taskbar-ledger": {
+  "kind": "taskbar",
+  "line": "Ruled like a notebook page, with a hard shadow under it.",
+  "tags": [
+   "lines",
+   "paper",
+   "notebook"
+  ],
+  "popular": 25,
+  "added": "2026-12-14"
+ },
+ "taskbar-compact-two": {
+  "kind": "taskbar",
+  "line": "A dense dark bar, with two small colour ticks and a soft glow at each end.",
+  "tags": [
+   "dark",
+   "dense",
+   "ticks"
+  ],
+  "popular": 23,
+  "added": "2026-12-13"
+ },
+ "taskbar-quiet-strip": {
+  "kind": "taskbar",
+  "line": "Nearly invisible: a pale strip that lets the wallpaper through.",
+  "tags": [
+   "quiet",
+   "clear",
+   "pale"
+  ],
+  "popular": 22,
+  "added": "2026-12-12"
+ },
+ "taskbar-beacon": {
+  "kind": "taskbar",
+  "line": "A bright patch that sweeps slowly along the bar.",
+  "tags": [
+   "motion",
+   "glow",
+   "bright"
+  ],
+  "popular": 20,
+  "added": "2026-12-11"
+ },
+ "taskbar-wide-calm": {
+  "kind": "taskbar",
+  "line": "A broad arched bar with a wash of colour from one end to the other.",
+  "tags": [
+   "wide",
+   "arch",
+   "wash"
+  ],
+  "popular": 18,
+  "added": "2026-12-10"
+ },
+ "taskbar-linen": {
+  "kind": "taskbar",
+  "line": "A woven texture of fine lines and checks on a muted ground.",
+  "tags": [
+   "texture",
+   "woven",
+   "muted"
+  ],
+  "popular": 15,
+  "added": "2026-12-09"
+ },
+ "taskbar-pillar": {
+  "kind": "taskbar",
+  "line": "Tall tick marks every so often, like a ruler.",
+  "tags": [
+   "ruler",
+   "ticks",
+   "dark"
+  ],
+  "popular": 13,
+  "added": "2026-12-08"
+ },
+ "taskbar-dash-board": {
+  "kind": "taskbar",
+  "line": "A bar made of short dashes, like a road at night.",
+  "tags": [
+   "road",
+   "dashes",
+   "dark"
+  ],
+  "popular": 12,
+  "added": "2026-12-07"
+ },
+ "widget-pulse": {
+  "kind": "widget",
+  "line": "Your processor as a ring, with the time beside it.",
+  "tags": [
+   "cpu",
+   "ring",
+   "time"
+  ],
+  "popular": 30,
+  "added": "2026-12-06"
+ },
+ "widget-orbit-clock": {
+  "kind": "widget",
+  "line": "A big quiet time inside a ring, with a slow sweep turning behind it.",
+  "tags": [
+   "clock",
+   "time",
+   "round"
+  ],
+  "popular": 29,
+  "added": "2026-12-05"
+ },
+ "widget-tape-graph": {
+  "kind": "widget",
+  "line": "A running line of how busy your processor has been, under an arch.",
+  "tags": [
+   "cpu",
+   "graph",
+   "line"
+  ],
+  "popular": 26,
+  "added": "2026-12-04"
+ },
+ "widget-battery-ring": {
+  "kind": "widget",
+  "line": "Your charge as a ring, with the number inside.",
+  "tags": [
+   "battery",
+   "ring",
+   "charge"
+  ],
+  "popular": 24,
+  "added": "2026-12-03"
+ },
+ "widget-memory-bar": {
+  "kind": "widget",
+  "line": "How full your memory is, as one calm bar on a tab.",
+  "tags": [
+   "memory",
+   "bar",
+   "simple"
+  ],
+  "popular": 22,
+  "added": "2026-12-02"
+ },
+ "widget-day-sheet": {
+  "kind": "widget",
+  "line": "Today's date on a torn-off page, with the time under it.",
+  "tags": [
+   "date",
+   "page",
+   "time"
+  ],
+  "popular": 21,
+  "added": "2026-12-14"
+ },
+ "widget-stat-stack": {
+  "kind": "widget",
+  "line": "Processor, memory and battery in one small list, on a leaf.",
+  "tags": [
+   "cpu",
+   "memory",
+   "battery"
+  ],
+  "popular": 19,
+  "added": "2026-12-13"
+ },
+ "widget-slow-clock": {
+  "kind": "widget",
+  "line": "Just the time, very large and very still, with no panel at all.",
+  "tags": [
+   "clock",
+   "minimal",
+   "time"
+  ],
+  "popular": 17,
+  "added": "2026-12-12"
+ },
+ "widget-heat-strip": {
+  "kind": "widget",
+  "line": "Processor and memory as two heat bars in a drop-shaped card.",
+  "tags": [
+   "cpu",
+   "memory",
+   "bars"
+  ],
+  "popular": 14,
+  "added": "2026-12-11"
+ },
+ "widget-wave-time": {
+  "kind": "widget",
+  "line": "A soft wave behind the time and date, with a diamond floating by.",
+  "tags": [
+   "wave",
+   "time",
+   "date"
+  ],
+  "popular": 11,
+  "added": "2026-12-10"
+ },
+ "widget-work-set": {
+  "kind": "widget",
+  "line": "Time, processor, memory and the date together: a small dashboard for working.",
+  "tags": [
+   "set",
+   "work",
+   "dashboard"
+  ],
+  "popular": 36,
+  "added": "2026-12-09"
+ },
+ "widget-home-set": {
+  "kind": "widget",
+  "line": "A warm evening corner: a big clock, the date and your charge.",
+  "tags": [
+   "set",
+   "home",
+   "warm"
+  ],
+  "popular": 34,
+  "added": "2026-12-08"
+ },
+ "widget-focus-set": {
+  "kind": "widget",
+  "line": "Almost nothing: the time, large, and one line for how full your memory is.",
+  "tags": [
+   "set",
+   "focus",
+   "minimal"
+  ],
+  "popular": 31,
+  "added": "2026-12-07"
+ },
+ "widget-minimal-set": {
+  "kind": "widget",
+  "line": "The date and the time on two quiet lines, with a thin rule between.",
+  "tags": [
+   "set",
+   "minimal",
+   "quiet"
+  ],
+  "popular": 27,
+  "added": "2026-12-06"
+ },
+ "widget-drive-bar": {
+  "kind": "widget",
+  "line": "How full your system drive is, as one bar.",
+  "tags": [
+   "drive",
+   "disk",
+   "storage"
+  ],
+  "popular": 35,
+  "added": "2026-12-05"
+ },
+ "widget-focus-timer": {
+  "kind": "widget",
+  "line": "A 25 minute focus timer with a 5 minute rest and a soft chime. Tap Start.",
+  "tags": [
+   "timer",
+   "pomodoro",
+   "chime"
+  ],
+  "popular": 37,
+  "added": "2026-12-04"
+ },
+ "widget-sprint-timer": {
+  "kind": "widget",
+  "line": "A short 15 minute sprint with a 3 minute rest.",
+  "tags": [
+   "timer",
+   "sprint",
+   "short"
+  ],
+  "popular": 25,
+  "added": "2026-12-03"
+ },
+ "widget-deep-work-timer": {
+  "kind": "widget",
+  "line": "A long 50 minute block with a 10 minute break.",
+  "tags": [
+   "timer",
+   "deep",
+   "long"
+  ],
+  "popular": 22,
+  "added": "2026-12-02"
+ },
+ "widget-to-do-card": {
+  "kind": "widget",
+  "line": "A short checklist kept on this PC. Tap a task to tick it. Add tasks in Tools.",
+  "tags": [
+   "todo",
+   "checklist",
+   "tasks"
+  ],
+  "popular": 36,
+  "added": "2026-12-14"
+ },
+ "widget-sticky-tasks": {
+  "kind": "widget",
+  "line": "The same checklist on a pale yellow note.",
+  "tags": [
+   "todo",
+   "note",
+   "yellow"
+  ],
+  "popular": 24,
+  "added": "2026-12-13"
+ },
+ "island-drift": {
+  "kind": "island",
+  "line": "A pill with a slow ribbon of light passing through.",
+  "tags": [
+   "ribbon",
+   "motion",
+   "light"
+  ],
+  "popular": 30,
+  "added": "2026-12-12"
+ },
+ "island-bean": {
+  "kind": "island",
+  "line": "A plain dark bean with a soft highlight on top and a gentle shadow.",
+  "tags": [
+   "dark",
+   "plain",
+   "highlight"
+  ],
+  "popular": 28,
+  "added": "2026-12-11"
+ },
+ "island-spark": {
+  "kind": "island",
+  "line": "A small bright star that pulses at one end.",
+  "tags": [
+   "spark",
+   "pulse",
+   "star"
+  ],
+  "popular": 26,
+  "added": "2026-12-10"
+ },
+ "island-tide": {
+  "kind": "island",
+  "line": "A low swell of blue light with ripples along the bottom.",
+  "tags": [
+   "blue",
+   "swell",
+   "ripples"
+  ],
+  "popular": 24,
+  "added": "2026-12-09"
+ },
+ "island-lantern": {
+  "kind": "island",
+  "line": "Warm amber glow, as if lit from inside, with a hanging tab shape.",
+  "tags": [
+   "warm",
+   "amber",
+   "tab"
+  ],
+  "popular": 22,
+  "added": "2026-12-08"
+ },
+ "island-loop": {
+  "kind": "island",
+  "line": "Only an outline: a clear pill with a thin accent edge.",
+  "tags": [
+   "outline",
+   "clear",
+   "fine"
+  ],
+  "popular": 20,
+  "added": "2026-12-07"
+ },
+ "island-ember": {
+  "kind": "island",
+  "line": "A square-cornered slab with a hard shadow and an orange line that breathes.",
+  "tags": [
+   "dark",
+   "orange",
+   "slab"
+  ],
+  "popular": 18,
+  "added": "2026-12-06"
+ },
+ "island-mist": {
+  "kind": "island",
+  "line": "A frosted leaf with fine dots and a clear edge.",
+  "tags": [
+   "frost",
+   "leaf",
+   "dots"
+  ],
+  "popular": 16,
+  "added": "2026-12-05"
+ },
+ "island-pebble-pill": {
+  "kind": "island",
+  "line": "A rounded stone speckled with grain, lifted off the screen.",
+  "tags": [
+   "stone",
+   "grain",
+   "lift"
+  ],
+  "popular": 13,
+  "added": "2026-12-04"
+ },
+ "island-orbit-dot": {
+  "kind": "island",
+  "line": "A single diamond that bobs beside the glyphs.",
+  "tags": [
+   "diamond",
+   "bob",
+   "minimal"
+  ],
+  "popular": 11,
+  "added": "2026-12-03"
+ },
+ "start-open-shelf": {
+  "kind": "start",
+  "line": "A bright header band, then plenty of open space.",
+  "tags": [
+   "open",
+   "header",
+   "light"
+  ],
+  "popular": 30,
+  "added": "2026-12-02"
+ },
+ "start-grid-calm": {
+  "kind": "start",
+  "line": "A faint grid under everything, so the tiles line up by eye.",
+  "tags": [
+   "grid",
+   "tidy",
+   "plain"
+  ],
+  "popular": 28,
+  "added": "2026-12-14"
+ },
+ "start-list-plain": {
+  "kind": "start",
+  "line": "Ruled lines like a list; nothing else, square and flat.",
+  "tags": [
+   "list",
+   "lines",
+   "flat"
+  ],
+  "popular": 26,
+  "added": "2026-12-13"
+ },
+ "start-wide-tiles": {
+  "kind": "start",
+  "line": "A big colour block at the top that holds the pinned tiles.",
+  "tags": [
+   "wide",
+   "tiles",
+   "block"
+  ],
+  "popular": 24,
+  "added": "2026-12-12"
+ },
+ "start-side-stripe": {
+  "kind": "start",
+  "line": "A narrow stripe down the left and a tight frame.",
+  "tags": [
+   "compact",
+   "stripe",
+   "tight"
+  ],
+  "popular": 22,
+  "added": "2026-12-11"
+ },
+ "start-search-first": {
+  "kind": "start",
+  "line": "A glowing frame around the place you type, with calm below it.",
+  "tags": [
+   "search",
+   "glow",
+   "frame"
+  ],
+  "popular": 20,
+  "added": "2026-12-10"
+ },
+ "start-aurora": {
+  "kind": "start",
+  "line": "Slow green and blue light across the top third.",
+  "tags": [
+   "wash",
+   "aurora",
+   "motion"
+  ],
+  "popular": 18,
+  "added": "2026-12-09"
+ },
+ "start-paper-sheet": {
+  "kind": "start",
+  "line": "A pale sheet with a fold line and a turned-up corner.",
+  "tags": [
+   "paper",
+   "pale",
+   "fold"
+  ],
+  "popular": 16,
+  "added": "2026-12-08"
+ },
+ "start-night-stack": {
+  "kind": "start",
+  "line": "Layers of dark glass, each a little lighter, under an arched top.",
+  "tags": [
+   "dark",
+   "layers",
+   "arch"
+  ],
+  "popular": 13,
+  "added": "2026-12-07"
+ },
+ "start-garden-row": {
+  "kind": "start",
+  "line": "A leaf-shaped panel with green line work along the bottom edge.",
+  "tags": [
+   "green",
+   "leaf",
+   "garden"
+  ],
+  "popular": 11,
+  "added": "2026-12-06"
+ },
+ "launcher-spot": {
+  "kind": "launcher",
+  "line": "A single spotlight over the search box.",
+  "tags": [
+   "spotlight",
+   "glow",
+   "search"
+  ],
+  "popular": 30,
+  "added": "2026-12-05"
+ },
+ "launcher-hush": {
+  "kind": "launcher",
+  "line": "Very quiet: solid, with one soft line under the search.",
+  "tags": [
+   "quiet",
+   "solid",
+   "line"
+  ],
+  "popular": 28,
+  "added": "2026-12-04"
+ },
+ "launcher-ribbon-search": {
+  "kind": "launcher",
+  "line": "A ribbon of colour sliding along under the search box.",
+  "tags": [
+   "ribbon",
+   "colour",
+   "motion"
+  ],
+  "popular": 26,
+  "added": "2026-12-03"
+ },
+ "launcher-corner-bar": {
+  "kind": "launcher",
+  "line": "Bright corner brackets, the rest clear.",
+  "tags": [
+   "corner",
+   "brackets",
+   "clear"
+  ],
+  "popular": 24,
+  "added": "2026-12-02"
+ },
+ "launcher-big-type": {
+  "kind": "launcher",
+  "line": "Roomy and plain, with a hard shadow and fine grain.",
+  "tags": [
+   "roomy",
+   "plain",
+   "grain"
+  ],
+  "popular": 22,
+  "added": "2026-12-14"
+ },
+ "launcher-quick-rows": {
+  "kind": "launcher",
+  "line": "Rows divided by thin rules, like a timetable.",
+  "tags": [
+   "rows",
+   "rules",
+   "table"
+  ],
+  "popular": 20,
+  "added": "2026-12-13"
+ },
+ "launcher-glow-box": {
+  "kind": "launcher",
+  "line": "A pulsing line of light along the top and bottom.",
+  "tags": [
+   "frame",
+   "glow",
+   "pulse"
+  ],
+  "popular": 18,
+  "added": "2026-12-12"
+ },
+ "launcher-thin-line": {
+  "kind": "launcher",
+  "line": "Almost nothing: a thin pane tinted by the accent, in a drop shape.",
+  "tags": [
+   "thin",
+   "tint",
+   "drop"
+  ],
+  "popular": 16,
+  "added": "2026-12-11"
+ },
+ "launcher-soft-card": {
+  "kind": "launcher",
+  "line": "A rounded card with dots and a gentle glow, lifted off the desktop.",
+  "tags": [
+   "card",
+   "dots",
+   "lift"
+  ],
+  "popular": 14,
+  "added": "2026-12-10"
+ },
+ "launcher-signal": {
+  "kind": "launcher",
+  "line": "A bright dot and fine lines, like a radio dial.",
+  "tags": [
+   "dial",
+   "dot",
+   "lines"
+  ],
+  "popular": 11,
+  "added": "2026-12-09"
+ },
+ "theme-lantern-hour": {
+  "kind": "theme",
+  "line": "Amber evening light: a warm tab dock, bar and island that glow together.",
+  "tags": [
+   "warm",
+   "evening",
+   "amber"
+  ],
+  "popular": 30,
+  "added": "2026-12-08"
+ },
+ "theme-paper-fog": {
+  "kind": "theme",
+  "line": "Pale and quiet, like morning fog on paper: leaf dock, ruled bar, plain panels.",
+  "tags": [
+   "pale",
+   "light",
+   "quiet"
+  ],
+  "popular": 29,
+  "added": "2026-12-07"
+ },
+ "theme-copper-night": {
+  "kind": "theme",
+  "line": "Dark metal with copper edges, square and heavy.",
+  "tags": [
+   "dark",
+   "copper",
+   "metal"
+  ],
+  "popular": 27,
+  "added": "2026-12-06"
+ },
+ "theme-mint-ledger": {
+  "kind": "theme",
+  "line": "Fresh mint on clean ruled lines, in clear glass.",
+  "tags": [
+   "mint",
+   "fresh",
+   "lines"
+  ],
+  "popular": 25,
+  "added": "2026-12-05"
+ },
+ "theme-quiet-tide": {
+  "kind": "theme",
+  "line": "Cool blues that move slowly, with a drop-shaped dock.",
+  "tags": [
+   "blue",
+   "calm",
+   "water"
+  ],
+  "popular": 24,
+  "added": "2026-12-04"
+ },
+ "theme-ember-desk": {
+  "kind": "theme",
+  "line": "Charcoal with a live orange line and hard shadows.",
+  "tags": [
+   "charcoal",
+   "orange",
+   "bold"
+  ],
+  "popular": 22,
+  "added": "2026-12-03"
+ },
+ "theme-slate-bloom": {
+  "kind": "theme",
+  "line": "Slate grey with a soft violet bloom and leaf-shaped glass.",
+  "tags": [
+   "slate",
+   "violet",
+   "soft"
+  ],
+  "popular": 20,
+  "added": "2026-12-02"
+ },
+ "theme-salt-and-pine": {
+  "kind": "theme",
+  "line": "Deep pine green with salt-white lines and stripes.",
+  "tags": [
+   "green",
+   "pine",
+   "lines"
+  ],
+  "popular": 18,
+  "added": "2026-12-14"
+ },
+ "theme-dusk-atlas": {
+  "kind": "theme",
+  "line": "Purple-to-orange dusk across every part.",
+  "tags": [
+   "dusk",
+   "purple",
+   "orange"
+  ],
+  "popular": 15,
+  "added": "2026-12-13"
+ },
+ "theme-pale-signal": {
+  "kind": "theme",
+  "line": "Near-white with one sharp red signal and no softness.",
+  "tags": [
+   "white",
+   "red",
+   "sharp"
+  ],
+  "popular": 12,
+  "added": "2026-12-12"
+ },
+ "plugin-day-and-night": {
+  "kind": "plugin",
+  "line": "Light from 7 in the morning, dark from 7 at night.",
+  "tags": [
+   "time",
+   "light",
+   "dark",
+   "daily"
+  ],
+  "popular": 30,
+  "added": "2026-12-11"
+ },
+ "plugin-night-owl": {
+  "kind": "plugin",
+  "line": "Dark from 6 in the evening until 6 in the morning, light by day.",
+  "tags": [
+   "time",
+   "dark",
+   "evening",
+   "daily"
+  ],
+  "popular": 28,
+  "added": "2026-12-10"
+ },
+ "plugin-early-bird": {
+  "kind": "plugin",
+  "line": "Light from 5 until noon, then dark for the rest of the day.",
+  "tags": [
+   "time",
+   "light",
+   "morning",
+   "daily"
+  ],
+  "popular": 26,
+  "added": "2026-12-09"
+ },
+ "plugin-evening-dim": {
+  "kind": "plugin",
+  "line": "Turns dark between 8 in the evening and midnight, then leaves it be.",
+  "tags": [
+   "time",
+   "dark",
+   "evening",
+   "dim"
+  ],
+  "popular": 24,
+  "added": "2026-12-08"
+ },
+ "plugin-focus-mode": {
+  "kind": "plugin",
+  "line": "Hides your widgets while it is on. Turn it off to bring them back.",
+  "tags": [
+   "desk",
+   "focus",
+   "widgets",
+   "hide"
+  ],
+  "popular": 23,
+  "added": "2026-12-07"
+ },
+ "plugin-work-hours-focus": {
+  "kind": "plugin",
+  "line": "Hides widgets from 9 to 5 on weekdays, shows them otherwise.",
+  "tags": [
+   "desk",
+   "focus",
+   "work",
+   "widgets"
+  ],
+  "popular": 21,
+  "added": "2026-12-06"
+ },
+ "plugin-wallpaper-through-the-day": {
+  "kind": "plugin",
+  "line": "Turns on your wallpaper timetable so the picture follows the hour.",
+  "tags": [
+   "desk",
+   "wallpaper",
+   "timetable",
+   "daily"
+  ],
+  "popular": 19,
+  "added": "2026-12-05"
+ },
+ "plugin-quiet-evenings": {
+  "kind": "plugin",
+  "line": "Hides widgets from 9 at night until 7 in the morning.",
+  "tags": [
+   "desk",
+   "quiet",
+   "widgets",
+   "night"
+  ],
+  "popular": 17,
+  "added": "2026-12-04"
+ },
+ "plugin-weekend-light": {
+  "kind": "plugin",
+  "line": "Light all weekend, dark on weekdays.",
+  "tags": [
+   "time",
+   "weekend",
+   "light",
+   "dark"
+  ],
+  "popular": 14,
+  "added": "2026-12-03"
+ },
+ "plugin-dusk-shift": {
+  "kind": "plugin",
+  "line": "Dark, the timetable on and widgets hidden from 8 at night to 6.",
+  "tags": [
+   "time",
+   "dusk",
+   "dark",
+   "timetable"
+  ],
+  "popular": 11,
+  "added": "2026-12-02"
+ },
  "plugin-sunset-switch": {
   "kind": "plugin",
   "line": "Light while the sun is up, dark after sunset, worked out on your PC for the place you pick.",
@@ -932,7 +1053,7 @@
    "dark"
   ],
   "popular": 40,
-  "added": "2026-12-02"
+  "added": "2026-12-14"
  },
  "plugin-battery-calm": {
   "kind": "plugin",
@@ -944,7 +1065,7 @@
    "dark"
   ],
   "popular": 38,
-  "added": "2026-12-14"
+  "added": "2026-12-13"
  },
  "plugin-battery-saver-look": {
   "kind": "plugin",
@@ -956,7 +1077,7 @@
    "quiet"
   ],
   "popular": 33,
-  "added": "2026-12-13"
+  "added": "2026-12-12"
  },
  "plugin-low-battery-hush": {
   "kind": "plugin",
@@ -968,7 +1089,7 @@
    "widgets"
   ],
   "popular": 22,
-  "added": "2026-12-12"
+  "added": "2026-12-11"
  },
  "plugin-scroll-for-volume": {
   "kind": "plugin",
@@ -980,7 +1101,7 @@
    "bar"
   ],
   "popular": 39,
-  "added": "2026-12-11"
+  "added": "2026-12-10"
  },
  "plugin-taskbar-labels": {
   "kind": "plugin",
@@ -992,7 +1113,7 @@
    "bar"
   ],
   "popular": 36,
-  "added": "2026-12-10"
+  "added": "2026-12-09"
  },
  "plugin-icons-only": {
   "kind": "plugin",
@@ -1004,7 +1125,7 @@
    "bar"
   ],
   "popular": 20,
-  "added": "2026-12-09"
+  "added": "2026-12-08"
  },
  "plugin-tiny-bar": {
   "kind": "plugin",
@@ -1016,7 +1137,7 @@
    "bar"
   ],
   "popular": 31,
-  "added": "2026-12-08"
+  "added": "2026-12-07"
  },
  "plugin-small-bar": {
   "kind": "plugin",
@@ -1028,7 +1149,7 @@
    "bar"
   ],
   "popular": 29,
-  "added": "2026-12-07"
+  "added": "2026-12-06"
  },
  "plugin-large-bar": {
   "kind": "plugin",
@@ -1040,7 +1161,7 @@
    "bar"
   ],
   "popular": 26,
-  "added": "2026-12-06"
+  "added": "2026-12-05"
  },
  "plugin-clock-24-hour": {
   "kind": "plugin",
@@ -1052,7 +1173,7 @@
    "bar"
   ],
   "popular": 34,
-  "added": "2026-12-05"
+  "added": "2026-12-04"
  },
  "plugin-clock-with-seconds": {
   "kind": "plugin",
@@ -1064,7 +1185,7 @@
    "bar"
   ],
   "popular": 32,
-  "added": "2026-12-04"
+  "added": "2026-12-03"
  },
  "plugin-week-number": {
   "kind": "plugin",
@@ -1076,7 +1197,7 @@
    "bar"
   ],
   "popular": 25,
-  "added": "2026-12-03"
+  "added": "2026-12-02"
  },
  "plugin-date-and-time": {
   "kind": "plugin",
@@ -1088,7 +1209,7 @@
    "bar"
   ],
   "popular": 28,
-  "added": "2026-12-02"
+  "added": "2026-12-14"
  },
  "plugin-clock-plus-utc": {
   "kind": "plugin",
@@ -1100,7 +1221,7 @@
    "utc"
   ],
   "popular": 18,
-  "added": "2026-12-14"
+  "added": "2026-12-13"
  },
  "plugin-clock-plus-new-york": {
   "kind": "plugin",
@@ -1112,7 +1233,7 @@
    "america"
   ],
   "popular": 17,
-  "added": "2026-12-13"
+  "added": "2026-12-12"
  },
  "plugin-clock-plus-tokyo": {
   "kind": "plugin",
@@ -1124,7 +1245,7 @@
    "asia"
   ],
   "popular": 16,
-  "added": "2026-12-12"
+  "added": "2026-12-11"
  },
  "plugin-dot-marks": {
   "kind": "plugin",
@@ -1136,7 +1257,7 @@
    "running"
   ],
   "popular": 30,
-  "added": "2026-12-11"
+  "added": "2026-12-10"
  },
  "plugin-underline-marks": {
   "kind": "plugin",
@@ -1148,7 +1269,7 @@
    "running"
   ],
   "popular": 24,
-  "added": "2026-12-10"
+  "added": "2026-12-09"
  },
  "plugin-glow-marks": {
   "kind": "plugin",
@@ -1160,7 +1281,7 @@
    "running"
   ],
   "popular": 21,
-  "added": "2026-12-09"
+  "added": "2026-12-08"
  },
  "plugin-clear-bar": {
   "kind": "plugin",
@@ -1172,7 +1293,7 @@
    "bar"
   ],
   "popular": 42,
-  "added": "2026-12-08"
+  "added": "2026-12-07"
  },
  "plugin-frosted-bar": {
   "kind": "plugin",
@@ -1184,7 +1305,7 @@
    "bar"
   ],
   "popular": 37,
-  "added": "2026-12-07"
+  "added": "2026-12-06"
  },
  "plugin-tinted-bar": {
   "kind": "plugin",
@@ -1196,7 +1317,7 @@
    "bar"
   ],
   "popular": 27,
-  "added": "2026-12-06"
+  "added": "2026-12-05"
  },
  "plugin-solid-bar": {
   "kind": "plugin",
@@ -1208,7 +1329,7 @@
    "bar"
   ],
   "popular": 19,
-  "added": "2026-12-05"
+  "added": "2026-12-04"
  },
  "plugin-middle-click-close": {
   "kind": "plugin",
@@ -1220,7 +1341,7 @@
    "bar"
   ],
   "popular": 35,
-  "added": "2026-12-04"
+  "added": "2026-12-03"
  },
  "plugin-full-screen-hush": {
   "kind": "plugin",
@@ -1232,7 +1353,7 @@
    "quiet"
   ],
   "popular": 41,
-  "added": "2026-12-03"
+  "added": "2026-12-02"
  },
  "plugin-keep-awake": {
   "kind": "plugin",
@@ -1244,7 +1365,7 @@
    "screen"
   ],
   "popular": 38,
-  "added": "2026-12-02"
+  "added": "2026-12-14"
  },
  "plugin-awake-while-working": {
   "kind": "plugin",
@@ -1256,7 +1377,7 @@
    "weekdays"
   ],
   "popular": 23,
-  "added": "2026-12-14"
+  "added": "2026-12-13"
  },
  "plugin-awake-key": {
   "kind": "plugin",
@@ -1268,7 +1389,7 @@
    "toggle"
   ],
   "popular": 22,
-  "added": "2026-12-13"
+  "added": "2026-12-12"
  },
  "plugin-dark-key": {
   "kind": "plugin",
@@ -1280,7 +1401,7 @@
    "light"
   ],
   "popular": 37,
-  "added": "2026-12-12"
+  "added": "2026-12-11"
  },
  "plugin-widgets-key": {
   "kind": "plugin",
@@ -1292,7 +1413,7 @@
    "toggle"
   ],
   "popular": 30,
-  "added": "2026-12-11"
+  "added": "2026-12-10"
  },
  "plugin-mute-key": {
   "kind": "plugin",
@@ -1304,7 +1425,7 @@
    "sound"
   ],
   "popular": 31,
-  "added": "2026-12-10"
+  "added": "2026-12-09"
  },
  "plugin-quiet-volume-key": {
   "kind": "plugin",
@@ -1316,7 +1437,7 @@
    "quiet"
   ],
   "popular": 20,
-  "added": "2026-12-09"
+  "added": "2026-12-08"
  },
  "plugin-app-one-key": {
   "kind": "plugin",
@@ -1328,7 +1449,7 @@
    "slot"
   ],
   "popular": 29,
-  "added": "2026-12-08"
+  "added": "2026-12-07"
  },
  "plugin-app-two-key": {
   "kind": "plugin",
@@ -1340,7 +1461,7 @@
    "slot"
   ],
   "popular": 24,
-  "added": "2026-12-07"
+  "added": "2026-12-06"
  },
  "plugin-app-three-key": {
   "kind": "plugin",
@@ -1352,7 +1473,7 @@
    "slot"
   ],
   "popular": 18,
-  "added": "2026-12-06"
+  "added": "2026-12-05"
  },
  "plugin-morning-app": {
   "kind": "plugin",
@@ -1364,7 +1485,7 @@
    "work"
   ],
   "popular": 21,
-  "added": "2026-12-05"
+  "added": "2026-12-04"
  },
  "plugin-night-volume": {
   "kind": "plugin",
@@ -1376,7 +1497,7 @@
    "quiet"
   ],
   "popular": 27,
-  "added": "2026-12-04"
+  "added": "2026-12-03"
  },
  "plugin-quiet-hours-mute": {
   "kind": "plugin",
@@ -1388,7 +1509,7 @@
    "sleep"
   ],
   "popular": 19,
-  "added": "2026-12-03"
+  "added": "2026-12-02"
  },
  "plugin-low-battery-volume": {
   "kind": "plugin",
@@ -1400,116 +1521,6 @@
    "low"
   ],
   "popular": 15,
-  "added": "2026-12-02"
- },
- "widget-work-set": {
-  "kind": "widget",
-  "line": "Time, processor, memory and the date together: a small dashboard for working.",
-  "tags": [
-   "set",
-   "work",
-   "dashboard"
-  ],
-  "popular": 36,
-  "added": "2026-12-10"
- },
- "widget-home-set": {
-  "kind": "widget",
-  "line": "A warm evening corner: a big clock, the date and your charge.",
-  "tags": [
-   "set",
-   "home",
-   "warm"
-  ],
-  "popular": 34,
-  "added": "2026-12-09"
- },
- "widget-focus-set": {
-  "kind": "widget",
-  "line": "Almost nothing: the time, large, and one line for how full your memory is.",
-  "tags": [
-   "set",
-   "focus",
-   "minimal"
-  ],
-  "popular": 31,
-  "added": "2026-12-08"
- },
- "widget-minimal-set": {
-  "kind": "widget",
-  "line": "The date and the time on two quiet lines, with a thin rule between.",
-  "tags": [
-   "set",
-   "minimal",
-   "quiet"
-  ],
-  "popular": 27,
-  "added": "2026-12-07"
- },
- "widget-drive-bar": {
-  "kind": "widget",
-  "line": "How full your system drive is, as one bar.",
-  "tags": [
-   "drive",
-   "disk",
-   "storage"
-  ],
-  "popular": 35,
-  "added": "2026-12-06"
- },
- "widget-focus-timer": {
-  "kind": "widget",
-  "line": "A 25 minute focus timer with a 5 minute rest and a soft chime. Tap Start.",
-  "tags": [
-   "timer",
-   "pomodoro",
-   "chime"
-  ],
-  "popular": 37,
-  "added": "2026-12-05"
- },
- "widget-sprint-timer": {
-  "kind": "widget",
-  "line": "A short 15 minute sprint with a 3 minute rest.",
-  "tags": [
-   "timer",
-   "sprint",
-   "short"
-  ],
-  "popular": 25,
-  "added": "2026-12-04"
- },
- "widget-deep-work-timer": {
-  "kind": "widget",
-  "line": "A long 50 minute block with a 10 minute break.",
-  "tags": [
-   "timer",
-   "deep",
-   "long"
-  ],
-  "popular": 22,
-  "added": "2026-12-03"
- },
- "widget-to-do-card": {
-  "kind": "widget",
-  "line": "A short checklist kept on this PC. Tap a task to tick it. Add tasks in Tools.",
-  "tags": [
-   "todo",
-   "checklist",
-   "tasks"
-  ],
-  "popular": 36,
-  "added": "2026-12-02"
- },
- "widget-sticky-tasks": {
-  "kind": "widget",
-  "line": "The same checklist on a pale yellow note.",
-  "tags": [
-   "todo",
-   "note",
-   "yellow"
-  ],
-  "popular": 24,
   "added": "2026-12-14"
  },
  "wallpaper-lantern-dusk": {
@@ -1521,7 +1532,7 @@
    "amber"
   ],
   "popular": 40,
-  "added": "2026-12-14"
+  "added": "2026-12-13"
  },
  "wallpaper-paper-mist": {
   "kind": "wallpaper",
@@ -1532,7 +1543,7 @@
    "morning"
   ],
   "popular": 38,
-  "added": "2026-12-13"
+  "added": "2026-12-12"
  },
  "wallpaper-copper-hour": {
   "kind": "wallpaper",
@@ -1543,7 +1554,7 @@
    "metal"
   ],
   "popular": 35,
-  "added": "2026-12-12"
+  "added": "2026-12-11"
  },
  "wallpaper-mint-dew": {
   "kind": "wallpaper",
@@ -1554,7 +1565,7 @@
    "mint"
   ],
   "popular": 33,
-  "added": "2026-12-11"
+  "added": "2026-12-10"
  },
  "wallpaper-tide-pool": {
   "kind": "wallpaper",
@@ -1565,7 +1576,7 @@
    "calm"
   ],
   "popular": 32,
-  "added": "2026-12-10"
+  "added": "2026-12-09"
  },
  "wallpaper-ember-glow": {
   "kind": "wallpaper",
@@ -1576,7 +1587,7 @@
    "bold"
   ],
   "popular": 30,
-  "added": "2026-12-09"
+  "added": "2026-12-08"
  },
  "wallpaper-slate-meadow": {
   "kind": "wallpaper",
@@ -1587,7 +1598,7 @@
    "soft"
   ],
   "popular": 28,
-  "added": "2026-12-08"
+  "added": "2026-12-07"
  },
  "wallpaper-pine-salt": {
   "kind": "wallpaper",
@@ -1598,7 +1609,7 @@
    "forest"
   ],
   "popular": 26,
-  "added": "2026-12-07"
+  "added": "2026-12-06"
  },
  "wallpaper-atlas-night": {
   "kind": "wallpaper",
@@ -1609,7 +1620,7 @@
    "orange"
   ],
   "popular": 24,
-  "added": "2026-12-06"
+  "added": "2026-12-05"
  },
  "wallpaper-signal-sky": {
   "kind": "wallpaper",
@@ -1620,7 +1631,7 @@
    "sharp"
   ],
   "popular": 21,
-  "added": "2026-12-05"
+  "added": "2026-12-04"
  },
  "plugin-rotate-every-5-minutes": {
   "kind": "plugin",
@@ -1632,7 +1643,7 @@
    "fast"
   ],
   "popular": 32,
-  "added": "2026-12-04"
+  "added": "2026-12-03"
  },
  "plugin-rotate-every-15-minutes": {
   "kind": "plugin",
@@ -1644,7 +1655,7 @@
    "calm"
   ],
   "popular": 36,
-  "added": "2026-12-03"
+  "added": "2026-12-02"
  },
  "plugin-rotate-every-hour": {
   "kind": "plugin",
@@ -1656,7 +1667,7 @@
    "slow"
   ],
   "popular": 29,
-  "added": "2026-12-02"
+  "added": "2026-12-14"
  },
  "plugin-shuffle-wallpapers": {
   "kind": "plugin",
@@ -1668,6 +1679,6 @@
    "random"
   ],
   "popular": 31,
-  "added": "2026-12-14"
+  "added": "2026-12-13"
  }
 }

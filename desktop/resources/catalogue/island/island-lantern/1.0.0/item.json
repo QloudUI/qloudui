@@ -1,3 +1,3 @@
 {
- "format": 1, "kind": "island", "name": "Lantern", "look": { "box": { "w": 240, "h": 40, "radius": "pill", "plate": "solid" }, "blocks": [ { "block": "picture", "art": "glow", "at": [ 0, 0, 240, 40 ], "color": "#ffb347", "opacity": 45, "motion": "pulse" } ] }
+ "format": 1, "kind": "island", "name": "Lantern", "look": { "box": { "w": 240, "h": 40, "radius": "lg", "plate": "solid", "shape": "tab" }, "blocks": [ { "block": "picture", "art": "glow", "at": [ 0, 0, 240, 40 ], "color": "#ffb347", "opacity": 45, "motion": "pulse" } ] }
 }

@@ -1,3 +1,3 @@
 {
- "format": 1, "kind": "start", "name": "List Plain", "look": { "box": { "w": 560, "h": 520, "radius": "sm", "plate": "solid" }, "blocks": [ { "block": "picture", "art": "lines", "at": [ 0, 0, 560, 520 ], "color": "text", "opacity": 12 } ] }
+ "format": 1, "kind": "start", "name": "List Plain", "look": { "box": { "w": 560, "h": 520, "radius": "sm", "plate": "solid", "shadow": "hard" }, "blocks": [ { "block": "picture", "art": "lines", "at": [ 0, 0, 560, 520 ], "color": "text", "opacity": 12 } ] }
 }

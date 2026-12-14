@@ -3,16 +3,16 @@
     "id": "dock-ember-bar",
     "kind": "dock",
     "name": "Ember Bar",
-    "line": "A warm glow that pulses gently along the bottom edge.",
+    "line": "A bar that burns from the bottom: orange fading up into the dark.",
     "tags": [
       "warm",
-      "glow",
-      "pulse"
+      "gradient",
+      "burn"
     ],
     "preview": null,
     "file": "dock/dock-ember-bar/1.0.0/item.json",
-    "bytes": 344,
-    "sha256": "c38d7f590ec380ee12918935d4d2b4e23533f23c634b56d534471b4ce62cf9f2",
+    "bytes": 359,
+    "sha256": "496a23bc50e17e51f8310bfd35c5ff983d1c4db3d97c5a4281b7b5b92aa3f105",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -26,16 +26,16 @@
     "id": "dock-frost-bench",
     "kind": "dock",
     "name": "Frost Bench",
-    "line": "A flat frosted bench with a wide fade at each end.",
+    "line": "A frosted bench with a fine grid, held by a small triangle at each end.",
     "tags": [
       "frost",
-      "flat",
-      "wide"
+      "grid",
+      "bench"
     ],
     "preview": null,
     "file": "dock/dock-frost-bench/1.0.0/item.json",
-    "bytes": 416,
-    "sha256": "aaf69954b83ecb6885634e1deaa2819732bb80d222fde8187c855c9677ab6f48",
+    "bytes": 539,
+    "sha256": "e3774faa024968a472db3241666e041a8fd3f81fbf17448664bffe9703a97cb6",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -49,16 +49,16 @@
     "id": "dock-glass-rail",
     "kind": "dock",
     "name": "Glass Rail",
-    "line": "A thin pane of frosted glass with a bright edge along the top.",
+    "line": "A tab of frosted glass hanging from the top edge, with a bright rim.",
     "tags": [
       "glass",
-      "thin",
-      "edge"
+      "tab",
+      "rim"
     ],
     "preview": null,
     "file": "dock/dock-glass-rail/1.0.0/item.json",
-    "bytes": 319,
-    "sha256": "2631f38c9ad98d8a25e44a457397a56ea771a0daacf1b4675925cd459f44ce1e",
+    "bytes": 374,
+    "sha256": "d7875e24d7aa1e5ce10c652c8fe6663533c222d4516d0c3cf433052c8817d4ab",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -95,16 +95,16 @@
     "id": "dock-lumen",
     "kind": "dock",
     "name": "Lumen",
-    "line": "A clean strip with a ring of light behind the middle icon.",
+    "line": "A clear pill with an accent edge and a ring of light behind the middle icon.",
     "tags": [
       "light",
       "ring",
-      "centre"
+      "outline"
     ],
     "preview": null,
     "file": "dock/dock-lumen/1.0.0/item.json",
-    "bytes": 242,
-    "sha256": "5d9e924f292c67eabceabc27da436f5c8a5669de83525885a93abd04bb27568b",
+    "bytes": 283,
+    "sha256": "48d368ea2564aff86f78bd713a89e3a1c0afeaa0fe5d6a5f4cd73ec4e9a93a14",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -118,16 +118,16 @@
     "id": "dock-meadow-line",
     "kind": "dock",
     "name": "Meadow Line",
-    "line": "A grass-green line with a slow ribbon of light.",
+    "line": "Just an outline, with grass-green stripes and a ribbon of light.",
     "tags": [
+      "outline",
       "green",
-      "ribbon",
-      "calm"
+      "stripes"
     ],
     "preview": null,
     "file": "dock/dock-meadow-line/1.0.0/item.json",
-    "bytes": 428,
-    "sha256": "3d84b4aae6239c820000a6c6919d136cfde9ba907f616202d788fb86bdd0f9c2",
+    "bytes": 472,
+    "sha256": "6abe26b60ecc36f46f6f91a82e64dbb105fe12386a8a98867ff74d54d28f78d7",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -141,16 +141,16 @@
     "id": "dock-notch-row",
     "kind": "dock",
     "name": "Notch Row",
-    "line": "A solid dark shelf with a small notch of colour in the middle.",
+    "line": "A flat dark shelf with a hard shadow and one diamond set in the top.",
     "tags": [
-      "solid",
+      "flat",
       "dark",
-      "minimal"
+      "diamond"
     ],
     "preview": null,
     "file": "dock/dock-notch-row/1.0.0/item.json",
-    "bytes": 321,
-    "sha256": "5c19e74cba777d69dad0281dc19058f4f5ab20a8e62b1495ceda1b5c87d1333e",
+    "bytes": 401,
+    "sha256": "6432e0bf87bbb0cfe7332da6f01ecbbe340c4bbe8eaf29f25b17e2c6acb50ad6",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -187,16 +187,16 @@
     "id": "dock-reef",
     "kind": "dock",
     "name": "Reef",
-    "line": "Cool blue water with small bubbles rising.",
+    "line": "Deep water with little bubbles bobbing up through it.",
     "tags": [
       "blue",
       "water",
-      "dots"
+      "bubbles"
     ],
     "preview": null,
     "file": "dock/dock-reef/1.0.0/item.json",
-    "bytes": 353,
-    "sha256": "967ceaaab97ec5bceee4d4a7e498cbd8a11ff087028907739257cf859148c80e",
+    "bytes": 696,
+    "sha256": "4fdfa39cf1170e1c82dafab1a48959d8476cc6f1d2fa0b95b7fcb93d7abea9ec",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -233,16 +233,16 @@
     "id": "dock-soft-shelf",
     "kind": "dock",
     "name": "Soft Shelf",
-    "line": "A pale rounded shelf with a quiet shadow of dots.",
+    "line": "A pale leaf-shaped shelf that lifts off the desktop, checked like linen.",
     "tags": [
       "pale",
-      "soft",
-      "rounded"
+      "leaf",
+      "lift"
     ],
     "preview": null,
     "file": "dock/dock-soft-shelf/1.0.0/item.json",
-    "bytes": 320,
-    "sha256": "2233e91167e90b3483f3934df978f3199d3ad8f12302472dbd9727d5e45d0ee9",
+    "bytes": 375,
+    "sha256": "8946bd1e1902ca44e39caaa824838405a093d7457b445f353cdb935eb1b27b3c",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -256,16 +256,16 @@
     "id": "dock-stack",
     "kind": "dock",
     "name": "Stack",
-    "line": "Three fine lines stacked like paper under the icons.",
+    "line": "An arched dock built of three paper layers, each a little narrower.",
     "tags": [
-      "lines",
-      "paper",
-      "stack"
+      "layers",
+      "arch",
+      "paper"
     ],
     "preview": null,
     "file": "dock/dock-stack/1.0.0/item.json",
-    "bytes": 374,
-    "sha256": "44871ea713845db82448a4610301e45eadf1e4e501d901400a310478561f99ed",
+    "bytes": 543,
+    "sha256": "4ba4e302b43651e9c09c40b316fbf8d73450f8d32a13923c1b16811698da71fc",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -279,16 +279,16 @@
     "id": "dock-tidepool",
     "kind": "dock",
     "name": "Tidepool",
-    "line": "A shallow pool of soft light that slowly drifts under the icons.",
+    "line": "A drop-shaped pool with ripples that spread slowly outward.",
     "tags": [
-      "calm",
-      "motion",
-      "light"
+      "water",
+      "ripples",
+      "drop"
     ],
     "preview": null,
     "file": "dock/dock-tidepool/1.0.0/item.json",
-    "bytes": 360,
-    "sha256": "8ef5b111176b3a69ce79d01214bb76c489823adb7c325de9bcb727d7a1c380cb",
+    "bytes": 396,
+    "sha256": "2a8a91ac07b3a639a816354502099e741050d5513b4df5327ce954ee998bc6c5",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -302,7 +302,7 @@
     "id": "island-bean",
     "kind": "island",
     "name": "Bean",
-    "line": "A plain dark bean with a soft highlight on top.",
+    "line": "A plain dark bean with a soft highlight on top and a gentle shadow.",
     "tags": [
       "dark",
       "plain",
@@ -310,15 +310,15 @@
     ],
     "preview": null,
     "file": "island/island-bean/1.0.0/item.json",
-    "bytes": 220,
-    "sha256": "4b773be2234a7b5f78222eb3a96fd664e54d1c8631014db4fa2aa96991c743cc",
+    "bytes": 238,
+    "sha256": "7db4c39b4742c937b862feb3df2fb23a7b11f2020cafc5dfbe1f01ce40d2a308",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 28,
-    "added": "2026-12-12",
+    "added": "2026-12-11",
     "disabled": false
   },
   {
@@ -334,205 +334,205 @@
     "preview": null,
     "file": "island/island-drift/1.0.0/item.json",
     "bytes": 261,
-    "sha256": "3962386f87b7e8ad9507b6ba55ac58f93319672ac30a83ee1b91982b1e28fa77",
+    "sha256": "5eedece0d50f3f44df990940bd5b7019331c582e8d67d576a15808bc5f437213",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 30,
-    "added": "2026-12-13",
+    "added": "2026-12-12",
     "disabled": false
   },
   {
     "id": "island-ember",
     "kind": "island",
     "name": "Ember",
-    "line": "Dark with a thin orange line that breathes.",
+    "line": "A square-cornered slab with a hard shadow and an orange line that breathes.",
     "tags": [
       "dark",
       "orange",
-      "breathe"
+      "slab"
     ],
     "preview": null,
     "file": "island/island-ember/1.0.0/item.json",
-    "bytes": 242,
-    "sha256": "103c329f9629ddca8226a6d0170cd5e75ff6302ff1a72c7d261faab827c5c31e",
+    "bytes": 317,
+    "sha256": "e33c7440bdc625939efa54d4c2d635369458dc2c5b32a4f95af7dfdaf60341dd",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 18,
-    "added": "2026-12-07",
+    "added": "2026-12-06",
     "disabled": false
   },
   {
     "id": "island-lantern",
     "kind": "island",
     "name": "Lantern",
-    "line": "Warm amber glow, as if lit from inside.",
+    "line": "Warm amber glow, as if lit from inside, with a hanging tab shape.",
     "tags": [
       "warm",
       "amber",
-      "glow"
+      "tab"
     ],
     "preview": null,
     "file": "island/island-lantern/1.0.0/item.json",
-    "bytes": 264,
-    "sha256": "ff9568f6b76f95c9ac9699ac788b3ca26aaaa6341bdf05b08cd8946f1fbdc59f",
+    "bytes": 278,
+    "sha256": "00e999489256c6a0f0253750aff1ca3a78d9f987d601d8806ea64d49ed278a99",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 22,
-    "added": "2026-12-09",
+    "added": "2026-12-08",
     "disabled": false
   },
   {
     "id": "island-loop",
     "kind": "island",
     "name": "Loop",
-    "line": "A fine ring outline that never quite closes.",
+    "line": "Only an outline: a clear pill with a thin accent edge.",
     "tags": [
-      "ring",
       "outline",
+      "clear",
       "fine"
     ],
     "preview": null,
     "file": "island/island-loop/1.0.0/item.json",
-    "bytes": 379,
-    "sha256": "6b1d2e39be224dd265914e939663ce294cef4304787eb97fcb42c1ef9d146bc2",
+    "bytes": 263,
+    "sha256": "d611e535fe36b9c8cd273cb9f02c43d4821e532a154a72fa346660c7ccde9468",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 20,
-    "added": "2026-12-08",
+    "added": "2026-12-07",
     "disabled": false
   },
   {
     "id": "island-mist",
     "kind": "island",
     "name": "Mist",
-    "line": "A frosted pill, nearly see-through, with fine dots.",
+    "line": "A frosted leaf with fine dots and a clear edge.",
     "tags": [
       "frost",
-      "clear",
+      "leaf",
       "dots"
     ],
     "preview": null,
     "file": "island/island-mist/1.0.0/item.json",
-    "bytes": 239,
-    "sha256": "6410710bde09c7e6cb391586eca53fb33891ab56d2ecb9233d38773ab1dbfdb8",
+    "bytes": 293,
+    "sha256": "f3c33979e2cd05ff078d88be9c1fc0691e42bd52c698a7fa2fd3ebc0c706776c",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 16,
-    "added": "2026-12-06",
+    "added": "2026-12-05",
     "disabled": false
   },
   {
     "id": "island-orbit-dot",
     "kind": "island",
     "name": "Orbit Dot",
-    "line": "A single dot that sways beside the glyphs.",
+    "line": "A single diamond that bobs beside the glyphs.",
     "tags": [
-      "dot",
-      "sway",
+      "diamond",
+      "bob",
       "minimal"
     ],
     "preview": null,
     "file": "island/island-orbit-dot/1.0.0/item.json",
-    "bytes": 265,
-    "sha256": "50b29fbf5e758f32729fb12177c9d250061380165cfe8aacd783969a41622d02",
+    "bytes": 269,
+    "sha256": "8123401c39c3b5a412b3ae91271f593c9e3d94e2b754c6379e18165c5ebe3c6f",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 11,
-    "added": "2026-12-04",
+    "added": "2026-12-03",
     "disabled": false
   },
   {
     "id": "island-pebble-pill",
     "kind": "island",
     "name": "Pebble Pill",
-    "line": "A rounded stone with a grain of speckles.",
+    "line": "A rounded stone speckled with grain, lifted off the screen.",
     "tags": [
       "stone",
       "grain",
-      "rounded"
+      "lift"
     ],
     "preview": null,
     "file": "island/island-pebble-pill/1.0.0/item.json",
-    "bytes": 245,
-    "sha256": "043af5737b3ba4e455bb330879e9ae17e617c3a9fc298b88db1e4a6ff1246166",
+    "bytes": 263,
+    "sha256": "0b9b454324c75cffbeab2ca0d770ee2284f596fbf7fa9d34b5dfaa7eba0397c6",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 13,
-    "added": "2026-12-05",
+    "added": "2026-12-04",
     "disabled": false
   },
   {
     "id": "island-spark",
     "kind": "island",
     "name": "Spark",
-    "line": "A small bright spark that pulses at one end.",
+    "line": "A small bright star that pulses at one end.",
     "tags": [
       "spark",
       "pulse",
-      "bright"
+      "star"
     ],
     "preview": null,
     "file": "island/island-spark/1.0.0/item.json",
-    "bytes": 261,
-    "sha256": "b30be072d15667c9e4297bac6a7d89f08a6d5d7919adb3c30f1aeb68aadd7727",
+    "bytes": 259,
+    "sha256": "284512eb3b2022f3aead7df6e34f7c28311593176e5ba29684a8048eecf433c6",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 26,
-    "added": "2026-12-11",
+    "added": "2026-12-10",
     "disabled": false
   },
   {
     "id": "island-tide",
     "kind": "island",
     "name": "Tide",
-    "line": "A low swell of blue light along the bottom.",
+    "line": "A low swell of blue light with ripples along the bottom.",
     "tags": [
       "blue",
       "swell",
-      "calm"
+      "ripples"
     ],
     "preview": null,
     "file": "island/island-tide/1.0.0/item.json",
-    "bytes": 262,
-    "sha256": "40fbb425d327411e192a660601b98169e1551cf7451a834f22fa1028106e2018",
+    "bytes": 376,
+    "sha256": "c7aeacf954a3718a01d7a315f11a2c4367a2e04324f74e9fe9742f31515f5176",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 24,
-    "added": "2026-12-10",
+    "added": "2026-12-09",
     "disabled": false
   },
   {
     "id": "launcher-big-type",
     "kind": "launcher",
     "name": "Big Type",
-    "line": "Roomy and plain, with large grain and no clutter.",
+    "line": "Roomy and plain, with a hard shadow and fine grain.",
     "tags": [
       "roomy",
       "plain",
@@ -540,45 +540,45 @@
     ],
     "preview": null,
     "file": "launcher/launcher-big-type/1.0.0/item.json",
-    "bytes": 246,
-    "sha256": "1cbae1b7ba39e4541f5f6cd0738dddaa8a164d500f7a2aa53d986360399fe386",
+    "bytes": 303,
+    "sha256": "9dfa665a7a345b62c7e77bd70e7ee4d89fff29edbcc0299c976033bcd27043e8",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 22,
-    "added": "2026-12-02",
+    "added": "2026-12-14",
     "disabled": false
   },
   {
     "id": "launcher-corner-bar",
     "kind": "launcher",
     "name": "Corner Bar",
-    "line": "A bright bar in the top corner, the rest clear.",
+    "line": "Bright corner brackets, the rest clear.",
     "tags": [
       "corner",
-      "bar",
+      "brackets",
       "clear"
     ],
     "preview": null,
     "file": "launcher/launcher-corner-bar/1.0.0/item.json",
-    "bytes": 307,
-    "sha256": "7f7f6af173d07108830a8d26ef68a9eef2721d6f5eaa1e14fd8bfcbe85fd4d11",
+    "bytes": 544,
+    "sha256": "a19f08d4b28a8e5d3223efa4f9087453fa11d5c281ab29d98ad35438ee89680f",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 24,
-    "added": "2026-12-03",
+    "added": "2026-12-02",
     "disabled": false
   },
   {
     "id": "launcher-glow-box",
     "kind": "launcher",
     "name": "Glow Box",
-    "line": "A pulsing frame of light around the whole box.",
+    "line": "A pulsing line of light along the top and bottom.",
     "tags": [
       "frame",
       "glow",
@@ -586,22 +586,22 @@
     ],
     "preview": null,
     "file": "launcher/launcher-glow-box/1.0.0/item.json",
-    "bytes": 344,
-    "sha256": "fd4084c3af596fb3bb3948739018733bd862b2131034fa6454ca126c94ffe411",
+    "bytes": 380,
+    "sha256": "9b71d604116c2e3d1a31887f4693168c53960251c24314cff8e16d6549fc8353",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 18,
-    "added": "2026-12-13",
+    "added": "2026-12-12",
     "disabled": false
   },
   {
     "id": "launcher-hush",
     "kind": "launcher",
     "name": "Hush",
-    "line": "Very quiet: solid, with one soft line.",
+    "line": "Very quiet: solid, with one soft line under the search.",
     "tags": [
       "quiet",
       "solid",
@@ -609,22 +609,22 @@
     ],
     "preview": null,
     "file": "launcher/launcher-hush/1.0.0/item.json",
-    "bytes": 222,
-    "sha256": "a07e2d78dcb391335d65ea63cdc30ff35b4f5e71debac0ed2df1b24d172e9ded",
+    "bytes": 240,
+    "sha256": "68ecad1d924215e4680604626553155257581e5bb9eca813230806f68cc8cb51",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 28,
-    "added": "2026-12-05",
+    "added": "2026-12-04",
     "disabled": false
   },
   {
     "id": "launcher-quick-rows",
     "kind": "launcher",
     "name": "Quick Rows",
-    "line": "Rows divided by thin rules, like a table.",
+    "line": "Rows divided by thin rules, like a timetable.",
     "tags": [
       "rows",
       "rules",
@@ -632,22 +632,22 @@
     ],
     "preview": null,
     "file": "launcher/launcher-quick-rows/1.0.0/item.json",
-    "bytes": 466,
-    "sha256": "f7ccaefab3b1bd7cc2ec23ef6322285190023bde50aefc8091035799e519be5b",
+    "bytes": 635,
+    "sha256": "a74bf40a18f841eb3d9ed66183dfe179eba9c12c253117fd5c003d756ada2c5b",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 20,
-    "added": "2026-12-14",
+    "added": "2026-12-13",
     "disabled": false
   },
   {
     "id": "launcher-ribbon-search",
     "kind": "launcher",
     "name": "Ribbon Search",
-    "line": "A ribbon of colour running under the search box.",
+    "line": "A ribbon of colour sliding along under the search box.",
     "tags": [
       "ribbon",
       "colour",
@@ -663,7 +663,7 @@
       "windows"
     ],
     "popular": 26,
-    "added": "2026-12-04",
+    "added": "2026-12-03",
     "disabled": false
   },
   {
@@ -678,38 +678,38 @@
     ],
     "preview": null,
     "file": "launcher/launcher-signal/1.0.0/item.json",
-    "bytes": 366,
-    "sha256": "b09a6c5dc1c7d351380834ffab510641601f7e56e9d57f02edf849918672c8d3",
+    "bytes": 371,
+    "sha256": "63fceda9be432037957d4af6774d54eb977be59ab0dc65a73ecc36042d526b9e",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 11,
-    "added": "2026-12-10",
+    "added": "2026-12-09",
     "disabled": false
   },
   {
     "id": "launcher-soft-card",
     "kind": "launcher",
     "name": "Soft Card",
-    "line": "A rounded card with dots and a gentle glow.",
+    "line": "A rounded card with dots and a gentle glow, lifted off the desktop.",
     "tags": [
       "card",
       "dots",
-      "soft"
+      "lift"
     ],
     "preview": null,
     "file": "launcher/launcher-soft-card/1.0.0/item.json",
-    "bytes": 348,
-    "sha256": "589f7096097f22d87682b0317b4211b35f373e3274ac2b5d8b9e4cc533471e15",
+    "bytes": 366,
+    "sha256": "b19350319fbf361776dec67bf42598006144b7f446bff623041cdab564aa799b",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 14,
-    "added": "2026-12-11",
+    "added": "2026-12-10",
     "disabled": false
   },
   {
@@ -732,30 +732,30 @@
       "windows"
     ],
     "popular": 30,
-    "added": "2026-12-06",
+    "added": "2026-12-05",
     "disabled": false
   },
   {
     "id": "launcher-thin-line",
     "kind": "launcher",
     "name": "Thin Line",
-    "line": "Almost nothing: a thin tinted pane.",
+    "line": "Almost nothing: a thin pane tinted by the accent, in a drop shape.",
     "tags": [
       "thin",
       "tint",
-      "minimal"
+      "drop"
     ],
     "preview": null,
     "file": "launcher/launcher-thin-line/1.0.0/item.json",
-    "bytes": 229,
-    "sha256": "f84b9f6a1864aa9036c27b9ea856c514a1dc2571d6deb1a0cfacf921dba785db",
+    "bytes": 264,
+    "sha256": "6b71e1afb2e7b0449a90dcc58e65bb4ced306dc6aa5ed22f9b9be1290c1b7075",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 16,
-    "added": "2026-12-12",
+    "added": "2026-12-11",
     "disabled": false
   },
   {
@@ -779,7 +779,7 @@
       "windows"
     ],
     "popular": 29,
-    "added": "2026-12-08",
+    "added": "2026-12-07",
     "disabled": false
   },
   {
@@ -803,7 +803,7 @@
       "windows"
     ],
     "popular": 18,
-    "added": "2026-12-06",
+    "added": "2026-12-05",
     "disabled": false
   },
   {
@@ -827,7 +827,7 @@
       "windows"
     ],
     "popular": 24,
-    "added": "2026-12-07",
+    "added": "2026-12-06",
     "disabled": false
   },
   {
@@ -851,7 +851,7 @@
       "windows"
     ],
     "popular": 22,
-    "added": "2026-12-13",
+    "added": "2026-12-12",
     "disabled": false
   },
   {
@@ -875,7 +875,7 @@
       "windows"
     ],
     "popular": 23,
-    "added": "2026-12-14",
+    "added": "2026-12-13",
     "disabled": false
   },
   {
@@ -899,7 +899,7 @@
       "windows"
     ],
     "popular": 38,
-    "added": "2026-12-14",
+    "added": "2026-12-13",
     "disabled": false
   },
   {
@@ -923,7 +923,7 @@
       "windows"
     ],
     "popular": 33,
-    "added": "2026-12-13",
+    "added": "2026-12-12",
     "disabled": false
   },
   {
@@ -947,7 +947,7 @@
       "windows"
     ],
     "popular": 42,
-    "added": "2026-12-08",
+    "added": "2026-12-07",
     "disabled": false
   },
   {
@@ -971,7 +971,7 @@
       "windows"
     ],
     "popular": 34,
-    "added": "2026-12-05",
+    "added": "2026-12-04",
     "disabled": false
   },
   {
@@ -995,7 +995,7 @@
       "windows"
     ],
     "popular": 17,
-    "added": "2026-12-13",
+    "added": "2026-12-12",
     "disabled": false
   },
   {
@@ -1019,7 +1019,7 @@
       "windows"
     ],
     "popular": 16,
-    "added": "2026-12-12",
+    "added": "2026-12-11",
     "disabled": false
   },
   {
@@ -1043,7 +1043,7 @@
       "windows"
     ],
     "popular": 18,
-    "added": "2026-12-14",
+    "added": "2026-12-13",
     "disabled": false
   },
   {
@@ -1067,7 +1067,7 @@
       "windows"
     ],
     "popular": 32,
-    "added": "2026-12-04",
+    "added": "2026-12-03",
     "disabled": false
   },
   {
@@ -1091,7 +1091,7 @@
       "windows"
     ],
     "popular": 37,
-    "added": "2026-12-12",
+    "added": "2026-12-11",
     "disabled": false
   },
   {
@@ -1115,7 +1115,7 @@
       "windows"
     ],
     "popular": 28,
-    "added": "2026-12-02",
+    "added": "2026-12-14",
     "disabled": false
   },
   {
@@ -1139,7 +1139,7 @@
       "windows"
     ],
     "popular": 30,
-    "added": "2026-12-12",
+    "added": "2026-12-11",
     "disabled": false
   },
   {
@@ -1163,7 +1163,7 @@
       "windows"
     ],
     "popular": 30,
-    "added": "2026-12-11",
+    "added": "2026-12-10",
     "disabled": false
   },
   {
@@ -1187,7 +1187,7 @@
       "windows"
     ],
     "popular": 11,
-    "added": "2026-12-03",
+    "added": "2026-12-02",
     "disabled": false
   },
   {
@@ -1211,7 +1211,7 @@
       "windows"
     ],
     "popular": 26,
-    "added": "2026-12-10",
+    "added": "2026-12-09",
     "disabled": false
   },
   {
@@ -1235,7 +1235,7 @@
       "windows"
     ],
     "popular": 24,
-    "added": "2026-12-09",
+    "added": "2026-12-08",
     "disabled": false
   },
   {
@@ -1259,7 +1259,7 @@
       "windows"
     ],
     "popular": 23,
-    "added": "2026-12-08",
+    "added": "2026-12-07",
     "disabled": false
   },
   {
@@ -1283,7 +1283,7 @@
       "windows"
     ],
     "popular": 37,
-    "added": "2026-12-07",
+    "added": "2026-12-06",
     "disabled": false
   },
   {
@@ -1307,7 +1307,7 @@
       "windows"
     ],
     "popular": 41,
-    "added": "2026-12-03",
+    "added": "2026-12-02",
     "disabled": false
   },
   {
@@ -1331,7 +1331,7 @@
       "windows"
     ],
     "popular": 21,
-    "added": "2026-12-09",
+    "added": "2026-12-08",
     "disabled": false
   },
   {
@@ -1355,7 +1355,7 @@
       "windows"
     ],
     "popular": 20,
-    "added": "2026-12-09",
+    "added": "2026-12-08",
     "disabled": false
   },
   {
@@ -1379,7 +1379,7 @@
       "windows"
     ],
     "popular": 38,
-    "added": "2026-12-02",
+    "added": "2026-12-14",
     "disabled": false
   },
   {
@@ -1403,7 +1403,7 @@
       "windows"
     ],
     "popular": 26,
-    "added": "2026-12-06",
+    "added": "2026-12-05",
     "disabled": false
   },
   {
@@ -1427,7 +1427,7 @@
       "windows"
     ],
     "popular": 22,
-    "added": "2026-12-12",
+    "added": "2026-12-11",
     "disabled": false
   },
   {
@@ -1451,7 +1451,7 @@
       "windows"
     ],
     "popular": 15,
-    "added": "2026-12-02",
+    "added": "2026-12-14",
     "disabled": false
   },
   {
@@ -1475,7 +1475,7 @@
       "windows"
     ],
     "popular": 35,
-    "added": "2026-12-04",
+    "added": "2026-12-03",
     "disabled": false
   },
   {
@@ -1499,7 +1499,7 @@
       "windows"
     ],
     "popular": 21,
-    "added": "2026-12-05",
+    "added": "2026-12-04",
     "disabled": false
   },
   {
@@ -1523,7 +1523,7 @@
       "windows"
     ],
     "popular": 31,
-    "added": "2026-12-10",
+    "added": "2026-12-09",
     "disabled": false
   },
   {
@@ -1547,7 +1547,7 @@
       "windows"
     ],
     "popular": 28,
-    "added": "2026-12-11",
+    "added": "2026-12-10",
     "disabled": false
   },
   {
@@ -1571,7 +1571,7 @@
       "windows"
     ],
     "popular": 27,
-    "added": "2026-12-04",
+    "added": "2026-12-03",
     "disabled": false
   },
   {
@@ -1595,7 +1595,7 @@
       "windows"
     ],
     "popular": 17,
-    "added": "2026-12-05",
+    "added": "2026-12-04",
     "disabled": false
   },
   {
@@ -1619,7 +1619,7 @@
       "windows"
     ],
     "popular": 19,
-    "added": "2026-12-03",
+    "added": "2026-12-02",
     "disabled": false
   },
   {
@@ -1643,7 +1643,7 @@
       "windows"
     ],
     "popular": 20,
-    "added": "2026-12-09",
+    "added": "2026-12-08",
     "disabled": false
   },
   {
@@ -1667,7 +1667,7 @@
       "windows"
     ],
     "popular": 36,
-    "added": "2026-12-03",
+    "added": "2026-12-02",
     "disabled": false
   },
   {
@@ -1691,7 +1691,7 @@
       "windows"
     ],
     "popular": 32,
-    "added": "2026-12-04",
+    "added": "2026-12-03",
     "disabled": false
   },
   {
@@ -1715,7 +1715,7 @@
       "windows"
     ],
     "popular": 29,
-    "added": "2026-12-02",
+    "added": "2026-12-14",
     "disabled": false
   },
   {
@@ -1739,7 +1739,7 @@
       "windows"
     ],
     "popular": 39,
-    "added": "2026-12-11",
+    "added": "2026-12-10",
     "disabled": false
   },
   {
@@ -1763,7 +1763,7 @@
       "windows"
     ],
     "popular": 31,
-    "added": "2026-12-14",
+    "added": "2026-12-13",
     "disabled": false
   },
   {
@@ -1787,7 +1787,7 @@
       "windows"
     ],
     "popular": 29,
-    "added": "2026-12-07",
+    "added": "2026-12-06",
     "disabled": false
   },
   {
@@ -1811,7 +1811,7 @@
       "windows"
     ],
     "popular": 19,
-    "added": "2026-12-05",
+    "added": "2026-12-04",
     "disabled": false
   },
   {
@@ -1835,7 +1835,7 @@
       "windows"
     ],
     "popular": 40,
-    "added": "2026-12-02",
+    "added": "2026-12-14",
     "disabled": false
   },
   {
@@ -1859,7 +1859,7 @@
       "windows"
     ],
     "popular": 36,
-    "added": "2026-12-10",
+    "added": "2026-12-09",
     "disabled": false
   },
   {
@@ -1883,7 +1883,7 @@
       "windows"
     ],
     "popular": 27,
-    "added": "2026-12-06",
+    "added": "2026-12-05",
     "disabled": false
   },
   {
@@ -1907,7 +1907,7 @@
       "windows"
     ],
     "popular": 31,
-    "added": "2026-12-08",
+    "added": "2026-12-07",
     "disabled": false
   },
   {
@@ -1931,7 +1931,7 @@
       "windows"
     ],
     "popular": 24,
-    "added": "2026-12-10",
+    "added": "2026-12-09",
     "disabled": false
   },
   {
@@ -1955,7 +1955,7 @@
       "windows"
     ],
     "popular": 19,
-    "added": "2026-12-06",
+    "added": "2026-12-05",
     "disabled": false
   },
   {
@@ -1979,7 +1979,7 @@
       "windows"
     ],
     "popular": 25,
-    "added": "2026-12-03",
+    "added": "2026-12-02",
     "disabled": false
   },
   {
@@ -2003,7 +2003,7 @@
       "windows"
     ],
     "popular": 14,
-    "added": "2026-12-04",
+    "added": "2026-12-03",
     "disabled": false
   },
   {
@@ -2027,7 +2027,7 @@
       "windows"
     ],
     "popular": 30,
-    "added": "2026-12-11",
+    "added": "2026-12-10",
     "disabled": false
   },
   {
@@ -2051,14 +2051,14 @@
       "windows"
     ],
     "popular": 21,
-    "added": "2026-12-07",
+    "added": "2026-12-06",
     "disabled": false
   },
   {
     "id": "start-aurora",
     "kind": "start",
     "name": "Aurora",
-    "line": "A slow green and blue wash across the top third.",
+    "line": "Slow green and blue light across the top third.",
     "tags": [
       "wash",
       "aurora",
@@ -2067,129 +2067,106 @@
     "preview": null,
     "file": "start/start-aurora/1.0.0/item.json",
     "bytes": 383,
-    "sha256": "1f136e1bd3609c98b693781c9c969086bf60cf2642e892c4871ca60e448423c5",
+    "sha256": "51151e2725211859537fa126bb47a5c3a9d36de960a68357b97e617450d3f2a5",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 18,
-    "added": "2026-12-10",
-    "disabled": false
-  },
-  {
-    "id": "start-compact",
-    "kind": "start",
-    "name": "Compact",
-    "line": "A narrow side stripe and a tight frame.",
-    "tags": [
-      "compact",
-      "stripe",
-      "tight"
-    ],
-    "preview": null,
-    "file": "start/start-compact/1.0.0/item.json",
-    "bytes": 224,
-    "sha256": "d15aafaab0c3b89b2765d46a7693670d99eccd7521c74330853fd6fa7db621a3",
-    "version": "1.0.0",
-    "min_app": "0.1.0",
-    "systems": [
-      "windows"
-    ],
-    "popular": 22,
-    "added": "2026-12-12",
+    "added": "2026-12-09",
     "disabled": false
   },
   {
     "id": "start-garden-row",
     "kind": "start",
     "name": "Garden Row",
-    "line": "Leafy green line work along the bottom edge.",
+    "line": "A leaf-shaped panel with green line work along the bottom edge.",
     "tags": [
       "green",
-      "lines",
-      "leaf"
+      "leaf",
+      "garden"
     ],
     "preview": null,
     "file": "start/start-garden-row/1.0.0/item.json",
-    "bytes": 351,
-    "sha256": "ae7e4d0ffec9766790be08a6884b11fe8f4a24d247452d73a6772b53221e5d13",
+    "bytes": 368,
+    "sha256": "02db515fd0881089a0108f76191440b54db62b1e0b19b29c436e4c06a96f2e9c",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 11,
-    "added": "2026-12-07",
+    "added": "2026-12-06",
     "disabled": false
   },
   {
     "id": "start-grid-calm",
     "kind": "start",
     "name": "Grid Calm",
-    "line": "A faint grid of dots that tidies the tiles.",
+    "line": "A faint grid under everything, so the tiles line up by eye.",
     "tags": [
       "grid",
-      "dots",
-      "tidy"
+      "tidy",
+      "plain"
     ],
     "preview": null,
     "file": "start/start-grid-calm/1.0.0/item.json",
-    "bytes": 243,
-    "sha256": "1f88ffca9ae24598ac3ed3ebc8958e9571efd14d48e1ba32bcd0db8933e637d9",
+    "bytes": 283,
+    "sha256": "620d75bdb9011cb33c62aa28b2f4a156224141f8c839f21e853a925d898206ed",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 28,
-    "added": "2026-12-02",
+    "added": "2026-12-14",
     "disabled": false
   },
   {
     "id": "start-list-plain",
     "kind": "start",
     "name": "List Plain",
-    "line": "Ruled lines like a list; nothing else.",
+    "line": "Ruled lines like a list; nothing else, square and flat.",
     "tags": [
       "list",
       "lines",
-      "plain"
+      "flat"
     ],
     "preview": null,
     "file": "start/start-list-plain/1.0.0/item.json",
-    "bytes": 245,
-    "sha256": "719a1498d7c99d540835c8781dc21e07e49440238e8f9c99059d21415724c277",
+    "bytes": 263,
+    "sha256": "d9fc8919d4d4236111cd5c75a7136a048b805d25dd7a569c0b61d2a73c3da745",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 26,
-    "added": "2026-12-14",
+    "added": "2026-12-13",
     "disabled": false
   },
   {
     "id": "start-night-stack",
     "kind": "start",
     "name": "Night Stack",
-    "line": "Layers of dark glass, each a little lighter.",
+    "line": "Layers of dark glass, each a little lighter, under an arched top.",
     "tags": [
       "dark",
       "layers",
-      "glass"
+      "arch"
     ],
     "preview": null,
     "file": "start/start-night-stack/1.0.0/item.json",
-    "bytes": 386,
-    "sha256": "5c4d88266e6c278026677240780bf07e3aee9594de6942e0fb3375b484520f7f",
+    "bytes": 457,
+    "sha256": "1bf9b3ee74eeac792e70cbcc39fbba90092cbd4fa3e7b18e9074a37d84b3d964",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 13,
-    "added": "2026-12-08",
+    "added": "2026-12-07",
     "disabled": false
   },
   {
@@ -2204,60 +2181,83 @@
     ],
     "preview": null,
     "file": "start/start-open-shelf/1.0.0/item.json",
-    "bytes": 325,
-    "sha256": "9f1720d2d167b21e58299ddf6336a5792013cf8bd1a7cf06948e126b32abbe6b",
+    "bytes": 342,
+    "sha256": "f975bb2595621e9c5a6ee72036bd2211de0a8d055edb3b12a4514b06b5e28514",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 30,
-    "added": "2026-12-03",
+    "added": "2026-12-02",
     "disabled": false
   },
   {
     "id": "start-paper-sheet",
     "kind": "start",
     "name": "Paper Sheet",
-    "line": "A pale sheet with a fold line and a soft grain.",
+    "line": "A pale sheet with a fold line and a turned-up corner.",
     "tags": [
       "paper",
       "pale",
-      "grain"
+      "fold"
     ],
     "preview": null,
     "file": "start/start-paper-sheet/1.0.0/item.json",
-    "bytes": 324,
-    "sha256": "290568dbc9f06b912812cd540c317137253cb6e02e8df660d15d7ff9136338ec",
+    "bytes": 463,
+    "sha256": "a218eec1731ffd90c3cb1e15bcc6b9cc44d62d8fd5fdacd6ad5a7c43258204bd",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 16,
-    "added": "2026-12-09",
+    "added": "2026-12-08",
     "disabled": false
   },
   {
     "id": "start-search-first",
     "kind": "start",
     "name": "Search First",
-    "line": "A glowing bar where you type, with calm below it.",
+    "line": "A glowing frame around the place you type, with calm below it.",
     "tags": [
       "search",
       "glow",
-      "calm"
+      "frame"
     ],
     "preview": null,
     "file": "start/start-search-first/1.0.0/item.json",
-    "bytes": 268,
-    "sha256": "c075124b4a0bd1992a326436b9be7d305e0f977b8fd6933c7e1b1808405591f9",
+    "bytes": 267,
+    "sha256": "da198ab4c686842160a07439c44ed06625c09c1d7e98fbbc65b5c2eaabddd250",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 20,
+    "added": "2026-12-10",
+    "disabled": false
+  },
+  {
+    "id": "start-side-stripe",
+    "kind": "start",
+    "name": "Side Stripe",
+    "line": "A narrow stripe down the left and a tight frame.",
+    "tags": [
+      "compact",
+      "stripe",
+      "tight"
+    ],
+    "preview": null,
+    "file": "start/start-side-stripe/1.0.0/item.json",
+    "bytes": 341,
+    "sha256": "82a89db03b4278d093ce5062b6b32ec6d6e2b4412b26e004c2259f064fe4a9d9",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 22,
     "added": "2026-12-11",
     "disabled": false
   },
@@ -2265,7 +2265,7 @@
     "id": "start-wide-tiles",
     "kind": "start",
     "name": "Wide Tiles",
-    "line": "A big colour block at the top for the pinned tiles.",
+    "line": "A big colour block at the top that holds the pinned tiles.",
     "tags": [
       "wide",
       "tiles",
@@ -2273,22 +2273,22 @@
     ],
     "preview": null,
     "file": "start/start-wide-tiles/1.0.0/item.json",
-    "bytes": 329,
-    "sha256": "ff35700b3049b5fa0754fec8260c4fcc9f6adc08d03cd18b6afab195f6ca26d6",
+    "bytes": 381,
+    "sha256": "d1bb1b3a39352f41f092b3de5d02748b8a1748c318b77c90827d40b1aa196977",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 24,
-    "added": "2026-12-13",
+    "added": "2026-12-12",
     "disabled": false
   },
   {
     "id": "taskbar-beacon",
     "kind": "taskbar",
     "name": "Beacon",
-    "line": "A bright spot that sweeps slowly along the bar.",
+    "line": "A bright patch that sweeps slowly along the bar.",
     "tags": [
       "motion",
       "glow",
@@ -2296,8 +2296,8 @@
     ],
     "preview": null,
     "file": "taskbar/taskbar-beacon/1.0.0/item.json",
-    "bytes": 342,
-    "sha256": "0e60300dcf31a27f3408a2f5447ce9a15a2ef8d27c48532f820d8080b87ef995",
+    "bytes": 360,
+    "sha256": "f13a99c2bed65a4e7b15a750184ae4b9d05410c71176cb7fd888597c7c23dbb5",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -2311,7 +2311,7 @@
     "id": "taskbar-compact-two",
     "kind": "taskbar",
     "name": "Compact Two",
-    "line": "A dense dark bar with two colour ticks at each end.",
+    "line": "A dense dark bar, with two small colour ticks and a soft glow at each end.",
     "tags": [
       "dark",
       "dense",
@@ -2319,8 +2319,8 @@
     ],
     "preview": null,
     "file": "taskbar/taskbar-compact-two/1.0.0/item.json",
-    "bytes": 408,
-    "sha256": "ed3103fce32a3642d3d7df6cbd84e9837e14119e103f066b9f73c1e362a4e2bc",
+    "bytes": 576,
+    "sha256": "e51c9d6fa4083d6a58d061bd0303efb79c9008cd5e0bcc9f028fb4d5d1bdf905",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -2328,6 +2328,29 @@
     ],
     "popular": 23,
     "added": "2026-12-13",
+    "disabled": false
+  },
+  {
+    "id": "taskbar-dash-board",
+    "kind": "taskbar",
+    "name": "Dash Board",
+    "line": "A bar made of short dashes, like a road at night.",
+    "tags": [
+      "road",
+      "dashes",
+      "dark"
+    ],
+    "preview": null,
+    "file": "taskbar/taskbar-dash-board/1.0.0/item.json",
+    "bytes": 1280,
+    "sha256": "58e01f7693aa4fe4ac3b651c782ecdea52ddeade345293ad34e7279013fc92d4",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 12,
+    "added": "2026-12-07",
     "disabled": false
   },
   {
@@ -2342,8 +2365,8 @@
     ],
     "preview": null,
     "file": "taskbar/taskbar-edge-glass/1.0.0/item.json",
-    "bytes": 323,
-    "sha256": "859b2cdf571d75cfd54d8d29c8ef06ccdf5e65fd9ca8abe49f804d932a39fbe8",
+    "bytes": 341,
+    "sha256": "9864db74ddaf10ccf5d4a7776d0c5708d0034a6143597ca396f2ef3b3428db17",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -2357,16 +2380,16 @@
     "id": "taskbar-floating-pill",
     "kind": "taskbar",
     "name": "Floating Pill",
-    "line": "A rounded pill that floats off the edge with soft light inside.",
+    "line": "A rounded pill that floats off the edge, with a soft light along its floor.",
     "tags": [
       "pill",
       "float",
-      "glass"
+      "outline"
     ],
     "preview": null,
     "file": "taskbar/taskbar-floating-pill/1.0.0/item.json",
-    "bytes": 333,
-    "sha256": "ae4ea3dedf20da0e366aabacef5495e5e50df7db6a569dc878923c3a9ba2ba00",
+    "bytes": 390,
+    "sha256": "f9cbe122c3cae37a081b0172a5155c5e16b83c2686030db9b2614a1ab775d62e",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -2380,7 +2403,7 @@
     "id": "taskbar-ledger",
     "kind": "taskbar",
     "name": "Ledger",
-    "line": "Ruled like a notebook page: fine lines, calm and ordered.",
+    "line": "Ruled like a notebook page, with a hard shadow under it.",
     "tags": [
       "lines",
       "paper",
@@ -2388,8 +2411,8 @@
     ],
     "preview": null,
     "file": "taskbar/taskbar-ledger/1.0.0/item.json",
-    "bytes": 379,
-    "sha256": "1308ef0a008315a9c234c96b86477a5a38f8c21ef12c362e6ffef8aabf666a3e",
+    "bytes": 490,
+    "sha256": "dfc8f894e42564733c298bd144f3487d5111e8f927b77d0731488676fc23c874",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -2403,7 +2426,7 @@
     "id": "taskbar-linen",
     "kind": "taskbar",
     "name": "Linen",
-    "line": "A woven texture of fine lines on a muted ground.",
+    "line": "A woven texture of fine lines and checks on a muted ground.",
     "tags": [
       "texture",
       "woven",
@@ -2411,8 +2434,8 @@
     ],
     "preview": null,
     "file": "taskbar/taskbar-linen/1.0.0/item.json",
-    "bytes": 341,
-    "sha256": "5835c9949ad037ad0d255cf91b25bb326711d942db4bf42cca939df79a89a7da",
+    "bytes": 358,
+    "sha256": "71cfe18291ffdb6cc891dc1a900b9dab53f38799854190c7c86a0aec51fde1bd",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -2434,8 +2457,8 @@
     ],
     "preview": null,
     "file": "taskbar/taskbar-pillar/1.0.0/item.json",
-    "bytes": 698,
-    "sha256": "44da6585a5b60b90dbd712a428d33e1741de291816060007e0e44372ad1e6c9a",
+    "bytes": 824,
+    "sha256": "19ca93c9169baca2abaf1cc21aa43983681bda7beebdae463b7f768a067981d5",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -2457,8 +2480,8 @@
     ],
     "preview": null,
     "file": "taskbar/taskbar-quiet-strip/1.0.0/item.json",
-    "bytes": 305,
-    "sha256": "6f49c958e93503c081a1cb041e8cfa60f0091f2a6acb323cca307534ad3c4b4b",
+    "bytes": 341,
+    "sha256": "bd5ef3a3a4a90b1f29af5619c1f97ee6e0d5415ab8b994a1ffdd9709b63b9b96",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -2472,7 +2495,7 @@
     "id": "taskbar-slim-line",
     "kind": "taskbar",
     "name": "Slim Line",
-    "line": "A hairline bar with only a thin line of colour on top.",
+    "line": "A hairline bar with a single thin line of colour on top.",
     "tags": [
       "slim",
       "minimal",
@@ -2480,8 +2503,8 @@
     ],
     "preview": null,
     "file": "taskbar/taskbar-slim-line/1.0.0/item.json",
-    "bytes": 228,
-    "sha256": "5bfefeeecc201b4401ca65735da3f5bdba5fecf0114cc5ef1059bc38513bfed0",
+    "bytes": 246,
+    "sha256": "795d157e0cf21237900abeb4b2a5082b3f9c6c1efcc575b4004130b6367e50c3",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -2495,16 +2518,16 @@
     "id": "taskbar-wide-calm",
     "kind": "taskbar",
     "name": "Wide Calm",
-    "line": "A broad rounded bar with a soft wash of colour.",
+    "line": "A broad arched bar with a wash of colour from one end to the other.",
     "tags": [
       "wide",
-      "calm",
-      "rounded"
+      "arch",
+      "wash"
     ],
     "preview": null,
     "file": "taskbar/taskbar-wide-calm/1.0.0/item.json",
-    "bytes": 345,
-    "sha256": "3b8487d34d342c8c7c2af92701b8880c28e6b158a970ba6b5a7b29ad77b899ce",
+    "bytes": 280,
+    "sha256": "e7e5d48d6b5ebe209b8dc64d31cc2d5c3cb5774a4d353f936617782ca0d07cbd",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -2518,7 +2541,7 @@
     "id": "theme-copper-night",
     "kind": "theme",
     "name": "Copper Night",
-    "line": "Dark metal with copper edges.",
+    "line": "Dark metal with copper edges, square and heavy.",
     "tags": [
       "dark",
       "copper",
@@ -2526,15 +2549,15 @@
     ],
     "preview": null,
     "file": "theme/theme-copper-night/1.0.0/item.json",
-    "bytes": 933,
-    "sha256": "3d539b7e1bc7df139c0ab79bed34fb2fd5c67316cd6f38345297f4ca666c2a66",
+    "bytes": 1167,
+    "sha256": "64001afba8dae29cb268fe775a85c0e06837ec12727e567eadc7635300843095",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 27,
-    "added": "2026-12-07",
+    "added": "2026-12-06",
     "disabled": false
   },
   {
@@ -2549,22 +2572,22 @@
     ],
     "preview": null,
     "file": "theme/theme-dusk-atlas/1.0.0/item.json",
-    "bytes": 1408,
-    "sha256": "ffd42f26743784b4d06462f88d6b8a611e63c8dc242dc717c801d9e68735bb5d",
+    "bytes": 1170,
+    "sha256": "f99d4570f700a9a53f15889577a5be11d82a46d1f2935ba22067c36a40322479",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 15,
-    "added": "2026-12-14",
+    "added": "2026-12-13",
     "disabled": false
   },
   {
     "id": "theme-ember-desk",
     "kind": "theme",
     "name": "Ember Desk",
-    "line": "Charcoal with a live orange line.",
+    "line": "Charcoal with a live orange line and hard shadows.",
     "tags": [
       "charcoal",
       "orange",
@@ -2572,22 +2595,22 @@
     ],
     "preview": null,
     "file": "theme/theme-ember-desk/1.0.0/item.json",
-    "bytes": 872,
-    "sha256": "dc5e9a9759b740b3845809728c89efce85b704e42d0010c73e99dead30d6ec00",
+    "bytes": 998,
+    "sha256": "3cad5f95f9dc8eaa3e8a857246660b74e444f6af39cdd57e36b3ace1a3fd6504",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 22,
-    "added": "2026-12-04",
+    "added": "2026-12-03",
     "disabled": false
   },
   {
     "id": "theme-lantern-hour",
     "kind": "theme",
     "name": "Lantern Hour",
-    "line": "Amber evening light: a warm dock, taskbar and island that glow together.",
+    "line": "Amber evening light: a warm tab dock, bar and island that glow together.",
     "tags": [
       "warm",
       "evening",
@@ -2595,22 +2618,22 @@
     ],
     "preview": null,
     "file": "theme/theme-lantern-hour/1.0.0/item.json",
-    "bytes": 760,
-    "sha256": "06904234fb9193943c8a055795ac4466fefed5572db17204bbe5aa8b130fc8b7",
+    "bytes": 776,
+    "sha256": "c4eafa49e40a8295241fe0f076da590c8c504938e98860d5488fcf50544620f1",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 30,
-    "added": "2026-12-09",
+    "added": "2026-12-08",
     "disabled": false
   },
   {
     "id": "theme-mint-ledger",
     "kind": "theme",
     "name": "Mint Ledger",
-    "line": "Fresh mint on clean ruled lines.",
+    "line": "Fresh mint on clean ruled lines, in clear glass.",
     "tags": [
       "mint",
       "fresh",
@@ -2618,22 +2641,22 @@
     ],
     "preview": null,
     "file": "theme/theme-mint-ledger/1.0.0/item.json",
-    "bytes": 958,
-    "sha256": "da870bc707f0f28a8180f22a99aff689d35d9ce076dc457912454ef183ab313c",
+    "bytes": 1035,
+    "sha256": "4bf394dabec68e2e626b7d46648aee4a90df458a696da5a8145dfd5e7bf9eedd",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 25,
-    "added": "2026-12-06",
+    "added": "2026-12-05",
     "disabled": false
   },
   {
     "id": "theme-pale-signal",
     "kind": "theme",
     "name": "Pale Signal",
-    "line": "Near-white with one sharp red signal.",
+    "line": "Near-white with one sharp red signal and no softness.",
     "tags": [
       "white",
       "red",
@@ -2641,22 +2664,22 @@
     ],
     "preview": null,
     "file": "theme/theme-pale-signal/1.0.0/item.json",
-    "bytes": 664,
-    "sha256": "92aecb57d81ac4f9f733dc90c29fecc4ad52f9bc945dee5e2dd23f00bac9c64d",
+    "bytes": 835,
+    "sha256": "2eca5844649460f8552b4e41d688b53f59591b2d919a927d87a56d6204e85f42",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 12,
-    "added": "2026-12-13",
+    "added": "2026-12-12",
     "disabled": false
   },
   {
     "id": "theme-paper-fog",
     "kind": "theme",
     "name": "Paper Fog",
-    "line": "Pale and quiet, like morning fog on paper.",
+    "line": "Pale and quiet, like morning fog on paper: leaf dock, ruled bar, plain panels.",
     "tags": [
       "pale",
       "light",
@@ -2664,22 +2687,22 @@
     ],
     "preview": null,
     "file": "theme/theme-paper-fog/1.0.0/item.json",
-    "bytes": 869,
-    "sha256": "188af1c4a1b0e2323028bf05408d9bc94263468dc6f2469929ec17018c63fa3b",
+    "bytes": 958,
+    "sha256": "6afd0b2dc40f425a85652b768ed4217ebc7e9ccc4683d7ef3ce1f3ff9f29471e",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 29,
-    "added": "2026-12-08",
+    "added": "2026-12-07",
     "disabled": false
   },
   {
     "id": "theme-quiet-tide",
     "kind": "theme",
     "name": "Quiet Tide",
-    "line": "Cool blues that move slowly.",
+    "line": "Cool blues that move slowly, with a drop-shaped dock.",
     "tags": [
       "blue",
       "calm",
@@ -2687,22 +2710,22 @@
     ],
     "preview": null,
     "file": "theme/theme-quiet-tide/1.0.0/item.json",
-    "bytes": 779,
-    "sha256": "cb03ba31fcdd2e211f0da73ff7d7147cf7782a3a8b30004a450686200927b592",
+    "bytes": 813,
+    "sha256": "31f0fa1a000c1ab3683f8a511137be6b560824af0cf273a60350e233d6d6570c",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 24,
-    "added": "2026-12-05",
+    "added": "2026-12-04",
     "disabled": false
   },
   {
     "id": "theme-salt-and-pine",
     "kind": "theme",
     "name": "Salt and Pine",
-    "line": "Deep pine green with salt-white lines.",
+    "line": "Deep pine green with salt-white lines and stripes.",
     "tags": [
       "green",
       "pine",
@@ -2710,22 +2733,22 @@
     ],
     "preview": null,
     "file": "theme/theme-salt-and-pine/1.0.0/item.json",
-    "bytes": 917,
-    "sha256": "06c49c2345950dca9ca4fd4cba7bba9732b01c58cc60dcd5f4534b93d4d5a200",
+    "bytes": 921,
+    "sha256": "b8f4d09ae81e66d21e77510f8d70ecb519b39c1cc8ee3d791dc31a9d43c3e2c4",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 18,
-    "added": "2026-12-02",
+    "added": "2026-12-14",
     "disabled": false
   },
   {
     "id": "theme-slate-bloom",
     "kind": "theme",
     "name": "Slate Bloom",
-    "line": "Slate grey with a soft violet bloom.",
+    "line": "Slate grey with a soft violet bloom and leaf-shaped glass.",
     "tags": [
       "slate",
       "violet",
@@ -2733,15 +2756,15 @@
     ],
     "preview": null,
     "file": "theme/theme-slate-bloom/1.0.0/item.json",
-    "bytes": 915,
-    "sha256": "3e92e6c0af9cc61966b96f8fcc157ed5234b5d25f200bc039f78796282109b7f",
+    "bytes": 964,
+    "sha256": "914ae1430930f0b6219f00ae16ead2a23818f13bdf7991a53eeef8e2337c490d",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 20,
-    "added": "2026-12-03",
+    "added": "2026-12-02",
     "disabled": false
   },
   {
@@ -2764,7 +2787,7 @@
       "windows"
     ],
     "popular": 24,
-    "added": "2026-12-06",
+    "added": "2026-12-05",
     "disabled": false
   },
   {
@@ -2787,7 +2810,7 @@
       "windows"
     ],
     "popular": 35,
-    "added": "2026-12-12",
+    "added": "2026-12-11",
     "disabled": false
   },
   {
@@ -2810,7 +2833,7 @@
       "windows"
     ],
     "popular": 30,
-    "added": "2026-12-09",
+    "added": "2026-12-08",
     "disabled": false
   },
   {
@@ -2833,7 +2856,7 @@
       "windows"
     ],
     "popular": 40,
-    "added": "2026-12-14",
+    "added": "2026-12-13",
     "disabled": false
   },
   {
@@ -2856,7 +2879,7 @@
       "windows"
     ],
     "popular": 33,
-    "added": "2026-12-11",
+    "added": "2026-12-10",
     "disabled": false
   },
   {
@@ -2879,7 +2902,7 @@
       "windows"
     ],
     "popular": 38,
-    "added": "2026-12-13",
+    "added": "2026-12-12",
     "disabled": false
   },
   {
@@ -2902,7 +2925,7 @@
       "windows"
     ],
     "popular": 26,
-    "added": "2026-12-07",
+    "added": "2026-12-06",
     "disabled": false
   },
   {
@@ -2925,7 +2948,7 @@
       "windows"
     ],
     "popular": 21,
-    "added": "2026-12-05",
+    "added": "2026-12-04",
     "disabled": false
   },
   {
@@ -2948,7 +2971,7 @@
       "windows"
     ],
     "popular": 28,
-    "added": "2026-12-08",
+    "added": "2026-12-07",
     "disabled": false
   },
   {
@@ -2971,7 +2994,7 @@
       "windows"
     ],
     "popular": 32,
-    "added": "2026-12-10",
+    "added": "2026-12-09",
     "disabled": false
   },
   {
@@ -2986,22 +3009,22 @@
     ],
     "preview": null,
     "file": "widget/widget-battery-ring/1.0.0/item.json",
-    "bytes": 325,
-    "sha256": "4bd0f3f469a33721e5ed826b0dcf76ef81001470dd9e6dee406ac45c7d82847c",
+    "bytes": 343,
+    "sha256": "1d3b8d7dcaa3f3a035b9625704e557cf617121579ae3f682dad3c620ea94aeb7",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 24,
-    "added": "2026-12-04",
+    "added": "2026-12-03",
     "disabled": false
   },
   {
     "id": "widget-day-sheet",
     "kind": "widget",
     "name": "Day Sheet",
-    "line": "Today's date on a clean page, with the time under it.",
+    "line": "Today's date on a torn-off page, with the time under it.",
     "tags": [
       "date",
       "page",
@@ -3009,15 +3032,15 @@
     ],
     "preview": null,
     "file": "widget/widget-day-sheet/1.0.0/item.json",
-    "bytes": 508,
-    "sha256": "f459ec392b7292ea2e07ef72349e3812c16fb52aad99fcb1cb9492a1cb72f829",
+    "bytes": 583,
+    "sha256": "18a90d9a4ef83e2183e3f1f2b45ff17e7ebf66bbf4d4a1695d78bcbaeaae8580",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 21,
-    "added": "2026-12-02",
+    "added": "2026-12-14",
     "disabled": false
   },
   {
@@ -3040,7 +3063,7 @@
       "windows"
     ],
     "popular": 22,
-    "added": "2026-12-03",
+    "added": "2026-12-02",
     "disabled": false
   },
   {
@@ -3063,7 +3086,7 @@
       "windows"
     ],
     "popular": 35,
-    "added": "2026-12-06",
+    "added": "2026-12-05",
     "disabled": false
   },
   {
@@ -3086,7 +3109,7 @@
       "windows"
     ],
     "popular": 31,
-    "added": "2026-12-08",
+    "added": "2026-12-07",
     "disabled": false
   },
   {
@@ -3109,14 +3132,14 @@
       "windows"
     ],
     "popular": 37,
-    "added": "2026-12-05",
+    "added": "2026-12-04",
     "disabled": false
   },
   {
     "id": "widget-heat-strip",
     "kind": "widget",
     "name": "Heat Strip",
-    "line": "Processor and memory as two thin heat bars.",
+    "line": "Processor and memory as two heat bars in a drop-shaped card.",
     "tags": [
       "cpu",
       "memory",
@@ -3124,15 +3147,15 @@
     ],
     "preview": null,
     "file": "widget/widget-heat-strip/1.0.0/item.json",
-    "bytes": 537,
-    "sha256": "fdf8041789e8d27478ddd3d7818cd94584c73fd96a6dde310f238ee0162df894",
+    "bytes": 591,
+    "sha256": "75634339c661f2959c2b69d9df04353e9414223236a6e9f992d7c12387d4f390",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 14,
-    "added": "2026-12-12",
+    "added": "2026-12-11",
     "disabled": false
   },
   {
@@ -3155,14 +3178,14 @@
       "windows"
     ],
     "popular": 34,
-    "added": "2026-12-09",
+    "added": "2026-12-08",
     "disabled": false
   },
   {
     "id": "widget-memory-bar",
     "kind": "widget",
     "name": "Memory Bar",
-    "line": "How full your memory is, as one calm bar.",
+    "line": "How full your memory is, as one calm bar on a tab.",
     "tags": [
       "memory",
       "bar",
@@ -3170,15 +3193,15 @@
     ],
     "preview": null,
     "file": "widget/widget-memory-bar/1.0.0/item.json",
-    "bytes": 348,
-    "sha256": "f6ae51d7fffe20159686ab38a11e774efb89e7185608367aa548896494ba1308",
+    "bytes": 380,
+    "sha256": "28482eaebd5eedb0aceb0a5e789a49bb32e765650ba3810ae50f83e91e182350",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 22,
-    "added": "2026-12-03",
+    "added": "2026-12-02",
     "disabled": false
   },
   {
@@ -3201,30 +3224,30 @@
       "windows"
     ],
     "popular": 27,
-    "added": "2026-12-07",
+    "added": "2026-12-06",
     "disabled": false
   },
   {
     "id": "widget-orbit-clock",
     "kind": "widget",
     "name": "Orbit Clock",
-    "line": "A big quiet time with a slow dot circling it.",
+    "line": "A big quiet time inside a ring, with a slow sweep turning behind it.",
     "tags": [
       "clock",
       "time",
-      "big"
+      "round"
     ],
     "preview": null,
     "file": "widget/widget-orbit-clock/1.0.0/item.json",
-    "bytes": 428,
-    "sha256": "2bae31f788de1f91f857cffc6e818c1c42dca7c048659b3dd178b7a2fc2e3588",
+    "bytes": 505,
+    "sha256": "b09eff0625f3eb958453afd2aa39c9c511566ac7693e335fb0f66f042490435c",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 29,
-    "added": "2026-12-06",
+    "added": "2026-12-05",
     "disabled": false
   },
   {
@@ -3240,21 +3263,21 @@
     "preview": null,
     "file": "widget/widget-pulse/1.0.0/item.json",
     "bytes": 404,
-    "sha256": "e162325e78e562863377c884127a3ec6b42039409889d33282ede9cb6ab6f8b8",
+    "sha256": "2bbf87e614efc186066112dd41c7c744ccb98a8d06b6a5c3917f76d569029820",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 30,
-    "added": "2026-12-07",
+    "added": "2026-12-06",
     "disabled": false
   },
   {
     "id": "widget-slow-clock",
     "kind": "widget",
     "name": "Slow Clock",
-    "line": "Just the time, very large and very still.",
+    "line": "Just the time, very large and very still, with no panel at all.",
     "tags": [
       "clock",
       "minimal",
@@ -3270,7 +3293,7 @@
       "windows"
     ],
     "popular": 17,
-    "added": "2026-12-13",
+    "added": "2026-12-12",
     "disabled": false
   },
   {
@@ -3293,14 +3316,14 @@
       "windows"
     ],
     "popular": 25,
-    "added": "2026-12-04",
+    "added": "2026-12-03",
     "disabled": false
   },
   {
     "id": "widget-stat-stack",
     "kind": "widget",
     "name": "Stat Stack",
-    "line": "Processor, memory and battery in one small list.",
+    "line": "Processor, memory and battery in one small list, on a leaf.",
     "tags": [
       "cpu",
       "memory",
@@ -3308,15 +3331,15 @@
     ],
     "preview": null,
     "file": "widget/widget-stat-stack/1.0.0/item.json",
-    "bytes": 254,
-    "sha256": "a6fca71e391c352eee130432b5fbae84cc13813b68b0b720a08b99cb4c6cf927",
+    "bytes": 270,
+    "sha256": "29708b6c2ca956cd053f1a4504ade51570fb2af8f477fc7f9f4889c78efd714a",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 19,
-    "added": "2026-12-14",
+    "added": "2026-12-13",
     "disabled": false
   },
   {
@@ -3339,14 +3362,14 @@
       "windows"
     ],
     "popular": 24,
-    "added": "2026-12-14",
+    "added": "2026-12-13",
     "disabled": false
   },
   {
     "id": "widget-tape-graph",
     "kind": "widget",
     "name": "Tape Graph",
-    "line": "A running line of how busy your processor has been.",
+    "line": "A running line of how busy your processor has been, under an arch.",
     "tags": [
       "cpu",
       "graph",
@@ -3354,15 +3377,15 @@
     ],
     "preview": null,
     "file": "widget/widget-tape-graph/1.0.0/item.json",
-    "bytes": 335,
-    "sha256": "6857eddcab771a17502d5a1f300e3ff3f11f038b29c8c2c105cfb7ef77bb278a",
+    "bytes": 352,
+    "sha256": "4fa79e8a94792cce49b245276d14f7f6405d3c55f065bccea71f807fdfd6ecd7",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 26,
-    "added": "2026-12-05",
+    "added": "2026-12-04",
     "disabled": false
   },
   {
@@ -3385,14 +3408,14 @@
       "windows"
     ],
     "popular": 36,
-    "added": "2026-12-02",
+    "added": "2026-12-14",
     "disabled": false
   },
   {
     "id": "widget-wave-time",
     "kind": "widget",
     "name": "Wave Time",
-    "line": "A soft wave behind the time and date.",
+    "line": "A soft wave behind the time and date, with a diamond floating by.",
     "tags": [
       "wave",
       "time",
@@ -3400,15 +3423,15 @@
     ],
     "preview": null,
     "file": "widget/widget-wave-time/1.0.0/item.json",
-    "bytes": 432,
-    "sha256": "4ccc7f84aaddf3222eb8d6497f77f84a84d833c7ef52a61eba8f9a9241d3e525",
+    "bytes": 552,
+    "sha256": "4d3d4dd34f21eba58bedc2fa9bd9202486e40b07e4142d9d2fb8639e94306b58",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
       "windows"
     ],
     "popular": 11,
-    "added": "2026-12-11",
+    "added": "2026-12-10",
     "disabled": false
   },
   {
@@ -3431,7 +3454,7 @@
       "windows"
     ],
     "popular": 36,
-    "added": "2026-12-10",
+    "added": "2026-12-09",
     "disabled": false
   }
 ]

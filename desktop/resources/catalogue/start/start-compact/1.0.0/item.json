@@ -1,3 +1,0 @@
-{
- "format": 1, "kind": "start", "name": "Compact", "look": { "box": { "w": 560, "h": 520, "radius": "sm", "plate": "solid" }, "blocks": [ { "block": "bar", "at": [ 0, 0, 10, 520 ], "color": "accent", "opacity": 100 } ] }
-}

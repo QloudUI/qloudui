@@ -82,10 +82,13 @@ pub fn set_aside(on: bool) {
 pub fn watch_full_screen(app: AppHandle) {
     use windows_sys::Win32::UI::WindowsAndMessaging::{IsWindowVisible, ShowWindowAsync, SW_HIDE, SW_SHOWNOACTIVATE};
     std::thread::spawn(move || {
-        let mut was = false;
+        let (mut was, mut seen) = (false, false);
         loop {
             std::thread::sleep(std::time::Duration::from_secs(1));
-            let full = STEP_ASIDE.load(Ordering::SeqCst) && full_screen();
+            let now = STEP_ASIDE.load(Ordering::SeqCst) && full_screen();
+            // twice in a row before they go: a screenshot tool or a window on its way past isn't a film
+            let full = now && (was || seen);
+            seen = now;
             if !full && !was {
                 continue;
             }
@@ -110,13 +113,36 @@ pub fn watch_full_screen(app: AppHandle) {
 #[cfg(not(windows))]
 pub fn watch_full_screen(_: AppHandle) {}
 
-/// Windows' own word for it: a full-screen app, a full-screen game, or presentation mode.
+/// A game, a film or a slide show has the main screen: the window in front covers all of it and has no title bar. Windows' own word
+/// (QUNS_BUSY) isn't enough: it also says so for a plain maximised window (seen on Windows 11, build 26300).
+/// shortcut: a Store app's full screen may keep its title bar and go unseen; ask Windows per app if someone reports one.
 #[cfg(windows)]
 fn full_screen() -> bool {
-    use windows_sys::Win32::UI::Shell::{SHQueryUserNotificationState, QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN};
-    let mut s = 0;
-    // SAFETY: `s` is a live local for the whole call
-    unsafe { SHQueryUserNotificationState(&mut s) == 0 && matches!(s, QUNS_BUSY | QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_PRESENTATION_MODE) }
+    use windows_sys::Win32::Foundation::RECT;
+    use windows_sys::Win32::UI::Shell::{SHQueryUserNotificationState, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetClassNameW, GetForegroundWindow, GetSystemMetrics, GetWindowLongW, GetWindowRect, GWL_STYLE, SM_CXSCREEN, SM_CYSCREEN, WS_CAPTION};
+    // SAFETY: every pointer is to a live local with its own size; a window that just closed makes the calls fail, nothing more
+    unsafe {
+        let mut s = 0;
+        if SHQueryUserNotificationState(&mut s) == 0 && matches!(s, QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_PRESENTATION_MODE) {
+            return true;
+        }
+        let h = GetForegroundWindow();
+        let (mut r, mut class) = (RECT { left: 0, top: 0, right: 0, bottom: 0 }, [0u16; 64]);
+        if h.is_null() || GetWindowRect(h, &mut r) == 0 {
+            return false;
+        }
+        let n = GetClassNameW(h, class.as_mut_ptr(), class.len() as i32).max(0) as usize;
+        let titled = GetWindowLongW(h, GWL_STYLE) as u32 & WS_CAPTION == WS_CAPTION;
+        fills([r.left, r.top, r.right, r.bottom], titled, &String::from_utf16_lossy(&class[..n]), (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)))
+    }
+}
+
+/// The main screen starts at 0, 0. The desktop, Alt + Tab, Start and search cover it too, but they're Windows itself.
+#[cfg(any(windows, test))]
+fn fills(r: [i32; 4], titled: bool, class: &str, screen: (i32, i32)) -> bool {
+    const WINDOWS: [&str; 5] = ["Progman", "WorkerW", "XamlExplorerHostIslandWindow", "MultitaskingViewFrame", "Windows.UI.Core.CoreWindow"];
+    !titled && !WINDOWS.contains(&class) && r[0] <= 0 && r[1] <= 0 && r[2] >= screen.0 && r[3] >= screen.1
 }
 
 /// Windows starts the app with this: no window, only the parts you applied.
@@ -208,6 +234,16 @@ mod tests {
         assert!(run_key::has(name));
         run_key::set(name, None).unwrap();
         assert!(!run_key::has(name));
+    }
+
+    #[test]
+    fn only_a_window_over_the_whole_screen_without_a_title_bar_is_full_screen() {
+        let screen = (1920, 1080);
+        assert!(fills([0, 0, 1920, 1080], false, "Chrome_WidgetWin_1", screen)); // a film in the browser
+        assert!(!fills([-11, -11, 1931, 1019], true, "Chrome_WidgetWin_1", screen)); // maximised, as measured on a real PC
+        assert!(!fills([-11, -11, 1931, 1091], true, "Chrome_WidgetWin_1", screen)); // maximised over a taskbar that hides itself
+        assert!(!fills([0, 0, 1920, 1080], false, "WorkerW", screen)); // the desktop
+        assert!(!fills([1920, 0, 3840, 1080], false, "UnityWndClass", screen)); // a game on the second screen
     }
 
     #[test]

@@ -1,6 +1,8 @@
 import { useBattery, WidgetView, type WidgetPart } from "./widgets-draw";
 import { EXTRAS, extraText, useExtras } from "./taskbar-extras";
 import { IslandView } from "./island-draw";
+import { useLookLayer } from "./dock-look";
+import { HideWidgets, CatalogueWidgets } from "./catalogue-widgets";
 import type { Loudness } from "./system-media";
 import type { PcStats } from "./desk-prefs";
 import { createContext, Fragment, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -253,8 +255,9 @@ function Extras({ color, size, now, style, pills }: { color: string; size: numbe
 
 export function Taskbar({ t, b, now, open }: { t: Theme; b: TaskbarComponent; now: Date; open?: Popup }) {
   const ons = useContext(TogglesCtx), live = useContext(LiveBarCtx);
-  if (b.props.look === "pills") return <Pills t={t} b={b} now={now} open={open} />;
   const bg = resolve(t, b.style.background), accent = resolve(t, b.style.accent), text = resolve(t, b.style.text), r = Number(resolve(t, b.style.radius));
+  const L = useLookLayer("taskbar", { accent, text, surface: bg }, now); // a Catalogue taskbar, if one is on: it replaces the pills too
+  if (b.props.look === "pills" && !L.layer) return <Pills t={t} b={b} now={now} open={open} />;
   const h = b.props.height, top = b.props.position === "top", float = r > 0, size = Math.round(h * 0.5), edge = float ? 8 : 0;
   const items = taskbarItems(b), { left, apps, right } = sides(items), group: CSSProperties = { gap: px(8), fontSize: px(h * 0.26), whiteSpace: "nowrap" };
   const one = (k: TaskbarItem, i: number, ks: TaskbarItem[]) =>
@@ -268,8 +271,9 @@ export function Taskbar({ t, b, now, open }: { t: Theme; b: TaskbarComponent; no
     <div data-part="taskbar" className={`absolute flex items-center transition-opacity ${b.props.autoHide ? "opacity-40" : ""}`}
       style={{
         left: px(edge), right: px(edge), [top ? "top" : "bottom"]: px(edge), height: px(h), padding: `0 ${px(10)}`, gap: px(8), color: text,
-        background: `${bg}d9`, borderRadius: px(r), backdropFilter: "blur(14px)", boxShadow: `inset 0 0 0 1px ${text}1a`,
+        background: `${bg}d9`, borderRadius: px(r), backdropFilter: "blur(14px)", boxShadow: `inset 0 0 0 1px ${text}1a`, ...L.style,
       }}>
+      {L.layer}
       {left.length > 0 && <div className="flex items-center" style={group}>{left.map(one)}</div>}
       {apps ? <div data-item="apps" className="flex min-w-0 flex-1" style={{ justifyContent: b.props.centered ? "center" : "flex-start", gap: px(4), ...(live?.press ? { ...FULL, justifyContent: b.props.centered ? "safe center" : "flex-start" } : {}) }}>
         {live?.press ? (live.apps ?? []).map((a) => (
@@ -299,12 +303,13 @@ export const LauncherPlayCtx = createContext<((t: Theme, l: LauncherComponent) =
 function Launcher({ t, l }: { t: Theme; l: LauncherComponent }) {
   const play = useContext(LauncherPlayCtx);
   const bg = resolve(t, l.style.background), accent = resolve(t, l.style.accent), r = Number(resolve(t, l.style.radius));
-  const text = t.designTokens.color.text ?? "#ffffff";
+  const text = t.designTokens.color.text ?? "#ffffff", L = useLookLayer("launcher", { accent, text, surface: bg });
   return (
     <div ref={usePanelMotion(t)} data-part="launcher" style={{
       ...place({ ...l.frame, width: l.props.width }), textAlign: "left", fontFamily: FONT[resolve(t, l.style.font) as UiFont], color: text,
-      background: `${bg}f2`, borderRadius: px(r + 6), padding: px(10), boxShadow: `inset 0 0 0 1px ${text}24, 0 ${px(24)} ${px(64)} rgba(0,0,0,.45)`, backdropFilter: "blur(18px)",
+      background: `${bg}f2`, borderRadius: px(r + 6), padding: px(10), boxShadow: `inset 0 0 0 1px ${text}24, 0 ${px(24)} ${px(64)} rgba(0,0,0,.45)`, backdropFilter: "blur(18px)", ...L.style,
     }}>
+      {L.layer}
       {play ? play(t, l) : <>
       <div className="flex items-center" style={{ gap: px(10), height: px(48), padding: `0 ${px(12)}`, borderRadius: px(r), background: `${text}0f` }}>
         <Search aria-hidden style={icon(18, accent)} />
@@ -340,10 +345,11 @@ export function panel(t: Theme, p: StartComponent | TrayComponent | Notification
 }
 
 function Start({ t, s }: { t: Theme; s: StartComponent }) {
-  const text = t.designTokens.color.text ?? "#ffffff", accent = resolve(t, s.style.accent), n = s.props.columns;
+  const text = t.designTokens.color.text ?? "#ffffff", accent = resolve(t, s.style.accent), n = s.props.columns, L = useLookLayer("start", { accent, text, surface: resolve(t, s.style.background) });
   const tile = Math.min(44, Math.floor((Number(s.frame.width === "auto" ? 620 : s.frame.width) - 36) / n) - 22);
   return (
-    <div ref={usePanelMotion(t)} data-part="start" className="flex flex-col" style={{ ...panel(t, s), gap: px(16) }}>
+    <div ref={usePanelMotion(t)} data-part="start" className="flex flex-col" style={{ ...panel(t, s), gap: px(16), ...L.style }}>
+      {L.layer}
       <div className="flex items-center" style={{ gap: px(10), height: px(36), padding: `0 ${px(12)}`, borderRadius: 99, background: `${text}0f` }}>
         <Search aria-hidden style={icon(15, accent)} /><span style={{ fontSize: px(13), opacity: 0.55 }}>Search apps and files</span>
       </div>
@@ -424,8 +430,12 @@ function AppWindow({ t, w, mac }: { t: Theme; w: NonNullable<Theme["windows"]>; 
 }
 
 /** The theme's widgets, on the wallpaper. */
-export const WidgetsLayer = ({ t, now }: { t: Theme; now: Date }) =>
-  <>{(t.components as unknown as WidgetPart[]).filter((c) => (c as { type?: string }).type === "widget").map((w) => <WidgetView key={w.id} t={t} w={w} now={now} />)}</>;
+export const WidgetsLayer = ({ t, now }: { t: Theme; now: Date }) => (
+  <HideWidgets>
+    {(t.components as unknown as WidgetPart[]).filter((c) => (c as { type?: string }).type === "widget").map((w) => <WidgetView key={w.id} t={t} w={w} now={now} />)}
+    <CatalogueWidgets t={t} />
+  </HideWidgets>
+);
 
 /** Every format 2 part in the theme, plus the pop-up the page asked to show open. Drawn as on a Mac, the preview draws the widgets
  *  itself, in the area under the menu bar, and the bar sits under the menu bar where it can't be dragged to another edge. */

@@ -1,5 +1,5 @@
 import { catalogueUrl, CATALOGUE_HOST, CATALOGUE_KEY } from "./community";
-import { checkItemBytes, Entry, EntryList, MAX_FILE_BYTES, type Item } from "./schema/catalogue";
+import { checkItemBytes, Entry, EntryList, MAX_FILE_BYTES, THEME_PARTS, type Item, type PartItem, type PartKind } from "./schema/catalogue";
 import { APP_VERSION, newer } from "./schema/theme";
 import { drop, keep } from "./catalogue-store";
 
@@ -17,7 +17,7 @@ export type Source = {
 };
 
 /** The kinds this version of the app can draw for real. The rest of the table stays closed in the shelf (plan, section 5). */
-export const INSTALLABLE: readonly string[] = ["dock"];
+export const INSTALLABLE: readonly string[] = ["dock", "taskbar", "widget", "island", "start", "launcher", "theme", "plugin"];
 
 /* ---------- the committed fixture: the same rows and files the live table will hold ---------- */
 const files = import.meta.glob<string>("../resources/catalogue/*/*/*/item.json", { query: "?raw", import: "default" });
@@ -76,16 +76,40 @@ export async function listItems(src: Source = source, kind = "dock"): Promise<En
   catch { return "The Catalogue couldn't be loaded. Check your connection and try again."; }
 }
 
-/** Install: check the file, then replace only the dock. The dock it replaces is remembered for Remove. */
+/** What each kind is called in a sentence, and what Install and Remove do to it. */
+const NOUN: Record<string, string> = { dock: "dock", taskbar: "taskbar", island: "island", start: "Start panel", launcher: "launcher" };
+const installed = (e: Entry) => e.kind === "theme" ? `${e.name} is on. Its parts replace your dock, taskbar and the rest it covers, all at once, and your theme file is as it was.`
+  : e.kind === "widget" ? `${e.name} is on your desktop.` : e.kind === "plugin" ? `${e.name} is on.` : `${e.name} is your ${NOUN[e.kind]} now. Your theme is as it was.`;
+const removed = (e: Entry) => e.kind === "theme" ? `${e.name} is removed. Every part it changed is as it was.`
+  : e.kind === "widget" ? `${e.name} is removed.` : e.kind === "plugin" ? `${e.name} is off. What it changed is back as it was.` : `${e.name} is removed. Your previous ${NOUN[e.kind]} is back.`;
+
+/** The looks a theme or part item puts on, by part: what Try on draws in the preview. */
+export function looksOf(item: Item): Partial<Record<PartKind, PartItem>> {
+  if (item.kind === "plugin") return {};
+  if (item.kind !== "theme") return { [item.kind]: item };
+  return Object.fromEntries(THEME_PARTS.filter((p) => item.parts[p]).map((p) => [p, { format: 1, kind: p, name: item.name, look: item.parts[p]!, palette: item.palette } satisfies PartItem]));
+}
+
+/** The desk window shows the widgets: after one is installed or removed it is shown or hidden again, if parts were applied to the screen. */
+async function refreshDesk() {
+  try { const m = await import("./part-windows"), t = m.savedParts(); if (t) await m.showParts(t); } catch { /* not in the app, or not applied: nothing is on the screen to change */ }
+}
+
+/** Install: check the file, then put it in place. Only the parts it is for change; what it replaces is remembered for Remove. */
 export async function installItem(e: Entry, src: Source = source): Promise<string> {
   const v = await fetchItem(src, e);
   if (!v.ok) return v.say;
   keep(e, v.item);
-  return `${e.name} is your dock now. Your theme is as it was.`;
+  if (e.kind === "widget") void refreshDesk();
+  return installed(e);
 }
-/** Remove: the previous dock comes back. */
-export function removeItem(e: Entry): string { drop(e.id); return `${e.name} is removed. Your previous dock is back.`; }
+/** Remove: whatever it replaced comes back. */
+export function removeItem(e: Entry): string { drop(e.id); if (e.kind === "widget") void refreshDesk(); return removed(e); }
+export { installed as installedWords, removed as removedWords };
 
 /** Search words: the name, the line and the tags, any order. */
 export const matches = (e: Entry, q: string) => q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => `${e.name} ${e.line} ${e.tags.join(" ")}`.toLowerCase().includes(w));
 export const sorted = (list: Entry[], by: "popular" | "new") => [...list].sort((a, b) => (by === "popular" ? b.popular - a.popular : b.added.localeCompare(a.added)) || a.name.localeCompare(b.name));
+
+/** One shelf's entries for a search, in the order asked: Popular (most used first) or New (latest first). */
+export const plainSort = (list: Entry[], kind: string, q: string, by: "popular" | "new") => sorted(list.filter((e) => e.kind === kind && matches(e, q)), by);

@@ -7,14 +7,14 @@ import { Preview } from "./preview";
 import { templateById } from "./theme-state";
 import { useCatalogue } from "./catalogue-store";
 import { installItem, fixtureSource } from "./catalogue";
-import { ItemFile, type Block, type Item } from "./schema/catalogue";
+import { ItemFile, type Block, type PartItem as Item } from "./schema/catalogue";
 
 vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });
-beforeEach(() => { localStorage.clear(); useCatalogue.setState({ items: {}, docks: [] }, true); });
+beforeEach(() => { localStorage.clear(); useCatalogue.setState({ items: {}, on: {} }, true); });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); cleanup(); });
 
 const C = { accent: "#5cd2ff", text: "#ffffff", surface: "#1c2230" };
-const item = (blocks: Block[], box: Partial<Item["look"]["box"]> = {}): Item => ItemFile.parse({ format: 1, kind: "dock", name: "Test", look: { box: { w: 400, h: 80, radius: "lg", ...box }, blocks } });
+const item = (blocks: Block[], box: Partial<Item["look"]["box"]> = {}): Item => ItemFile.parse({ format: 1, kind: "dock", name: "Test", look: { box: { w: 400, h: 80, radius: "lg", ...box }, blocks } }) as Item;
 const layer = (c: HTMLElement) => c.querySelector<HTMLElement>("[data-dock-look]")!;
 
 describe("the drawing engine", () => {

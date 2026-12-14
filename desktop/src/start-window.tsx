@@ -7,6 +7,7 @@ import { usePanelMotion } from "./motion";
 import { savedDock } from "./my-apps";
 import { inWindow, savedArea, savedParts, stage, startFrame } from "./part-windows";
 import { panel, partOf } from "./shell-draw";
+import { useLookLayer } from "./dock-look";
 import { resolve, type StartComponent, type Theme } from "./schema/theme";
 
 /*
@@ -63,6 +64,7 @@ function Panel({ t, s, names, err }: { t: Theme; s: StartComponent; names: strin
   const go = (i: number) => { invoke("open_app", { i }).then(() => setSay(""), (e) => setSay(String(e))); };
   const frame = inWindow(startFrame(t, s, savedArea())), w = Number(frame.width);
   const size = Math.min(40, Math.floor((w - 36) / n) - 22); // as the preview sizes its tiles
+  const L = useLookLayer("start", { accent, text, surface: resolve(t, s.style.background) });
   // on the whole panel: a click on a heading takes the focus off the search, and typing goes on there
   const keys = (e: KeyboardEvent) => {
     if (e.key === "Escape") { e.preventDefault(); return put(); }
@@ -75,7 +77,8 @@ function Panel({ t, s, names, err }: { t: Theme; s: StartComponent; names: strin
   };
   let k = -1;
   return (
-    <div ref={usePanelMotion(t)} data-part="start" role="dialog" aria-label="Start" onKeyDown={keys} style={{ ...panel(t, { ...s, frame }), boxShadow: `inset 0 0 0 1px ${text}24, 0 6px 18px rgba(0,0,0,.4)`, /* the window leaves 24 px for it */ ["--accent" as string]: accent, /* the focus rings, App.css */ boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 12 }}>
+    <div ref={usePanelMotion(t)} data-part="start" role="dialog" aria-label="Start" onKeyDown={keys} style={{ ...panel(t, { ...s, frame }), boxShadow: `inset 0 0 0 1px ${text}24, 0 6px 18px rgba(0,0,0,.4)`, /* the window leaves 24 px for it */ ["--accent" as string]: accent, /* the focus rings, App.css */ boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 12, ...L.style }}>
+      {L.layer}
       <label style={{ display: "flex", alignItems: "center", gap: 10, height: 40, flex: "none", padding: "0 14px", borderRadius: 99, background: `${text}0f`, boxShadow: `inset 0 0 0 1px ${text}1f` }}>
         <Search aria-hidden style={{ width: 16, height: 16, flex: "none", color: accent }} />
         <input ref={box} autoFocus value={q} placeholder="Search apps" aria-label="Search apps" role="combobox" aria-autocomplete="list" aria-expanded={flat.length > 0} aria-controls="start-apps"

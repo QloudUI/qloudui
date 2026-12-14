@@ -4,7 +4,7 @@ import { activeDock, KEY, useCatalogue } from "./catalogue-store";
 import type { Entry } from "./schema/catalogue";
 
 const sha = async (b: Uint8Array) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b as Uint8Array<ArrayBuffer>))].map((x) => x.toString(16).padStart(2, "0")).join("");
-const reset = () => { localStorage.clear(); useCatalogue.setState({ items: {}, docks: [] }, true); };
+const reset = () => { localStorage.clear(); useCatalogue.setState({ items: {}, on: {} }, true); };
 beforeEach(reset);
 afterEach(() => vi.unstubAllGlobals());
 
@@ -15,9 +15,11 @@ async function harbor() { const e = (await entries()).find((x) => x.id === "dock
 const enc = (s: string) => new TextEncoder().encode(s);
 
 describe("the fixture, behind the same interface as the live table", () => {
-  it("lists the three first docks, each file matching its size and fingerprint", async () => {
+  it("lists at least ten items of every kind that is open, each file matching its size and fingerprint", async () => {
     const list = await entries();
-    expect(list.map((e) => e.name).sort()).toEqual(["Harbor", "Pebble", "Ribbon"]);
+    for (const k of INSTALLABLE) expect(list.filter((e) => e.kind === k).length, k).toBeGreaterThanOrEqual(10);
+    expect(new Set(list.map((e) => e.id)).size).toBe(list.length);
+    expect(list.filter((e) => e.kind === "dock").map((e) => e.name)).toEqual(expect.arrayContaining(["Harbor", "Pebble", "Ribbon"]));
     for (const e of list) { const b = await fixtureSource.file(e); expect([b.length, await sha(b)]).toEqual([e.bytes, e.sha256]); }
   });
   it("names no Apple, Microsoft, game or anime product", async () => {
@@ -57,8 +59,8 @@ describe("checking a file before it is used", () => {
     const { e, bytes } = await harbor();
     const taskbar = enc(new TextDecoder().decode(bytes).replace('"dock"', '"taskbar"'));
     expect((await fetchItem(serving(taskbar), { ...e, bytes: taskbar.length, sha256: await sha(taskbar) })).ok).toBe(false);
-    expect(await fetchItem(serving(bytes), { ...e, kind: "taskbar", file: "taskbar/dock-harbor/1.0.0/item.json" })).toEqual({ ok: false, say: "This kind isn't open yet." });
-    expect(INSTALLABLE).toEqual(["dock"]);
+    expect(await fetchItem(serving(bytes), { ...e, kind: "cursor", file: "cursor/dock-harbor/1.0.0/item.json" })).toEqual({ ok: false, say: "This kind isn't open yet." });
+    expect(INSTALLABLE).toEqual(["dock", "taskbar", "widget", "island", "start", "launcher", "theme", "plugin"]);
     expect(await fetchItem(serving(bytes), { ...e, min_app: "99.0.0" })).toEqual({ ok: false, say: "It needs QloudUI 99.0.0 or newer. Update QloudUI to use it." });
   });
 
@@ -67,7 +69,7 @@ describe("checking a file before it is used", () => {
     const v = await fetchItem({ ...serving(new Uint8Array()), file: () => Promise.reject(new Error("offline")) }, e);
     expect(v.ok).toBe(false);
     expect(await installItem(e, { ...serving(new Uint8Array()), file: () => Promise.reject(new Error("offline")) })).toMatch(/couldn't be loaded/);
-    expect(useCatalogue.getState().docks).toEqual([]);
+    expect((useCatalogue.getState().on.dock ?? [])).toEqual([]);
   });
 });
 
@@ -102,7 +104,7 @@ describe("install and remove", () => {
   it("installing the same dock twice keeps one copy and puts it on top", async () => {
     const a = await all();
     await installItem(a["dock-harbor"]); await installItem(a["dock-pebble"]); await installItem(a["dock-harbor"]);
-    expect(useCatalogue.getState().docks).toEqual(["dock-pebble", "dock-harbor"]);
+    expect((useCatalogue.getState().on.dock ?? [])).toEqual(["dock-pebble", "dock-harbor"]);
   });
 });
 
@@ -111,7 +113,7 @@ describe("working offline: what is installed is kept on this computer", () => {
     await installItem((await entries())[0]);
     const saved = localStorage.getItem(KEY)!;
     vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new Error("offline"))));
-    useCatalogue.setState({ items: {}, docks: [] }, true);
+    useCatalogue.setState({ items: {}, on: {} }, true);
     localStorage.setItem(KEY, saved); // a fresh start of the app: the store reads what was kept (here through the event the dock's own window hears)
     window.dispatchEvent(Object.assign(new Event("storage"), { key: KEY }));
     expect(activeDock(useCatalogue.getState())?.item.kind).toBe("dock");
@@ -124,10 +126,10 @@ describe("working offline: what is installed is kept on this computer", () => {
     kept.items[id].item.look.blocks.push({ block: "text", text: "https://x.example", at: [0, 0, 5, 5] });
     localStorage.setItem(KEY, JSON.stringify(kept));
     window.dispatchEvent(Object.assign(new Event("storage"), { key: KEY }));
-    expect(useCatalogue.getState()).toMatchObject({ items: {}, docks: [] });
+    expect(useCatalogue.getState()).toMatchObject({ items: {}, on: {} });
     localStorage.setItem(KEY, "{not json");
     window.dispatchEvent(Object.assign(new Event("storage"), { key: KEY }));
-    expect(useCatalogue.getState().docks).toEqual([]);
+    expect((useCatalogue.getState().on.dock ?? [])).toEqual([]);
   });
 });
 
@@ -164,16 +166,17 @@ describe("the live host, behind the same interface", () => {
 describe("the shelf's list", () => {
   it("lists docks that are on, for Windows, and searches name, line and tags", async () => {
     const list = (await listItems()) as Entry[];
-    expect(list).toHaveLength(3);
+    expect(list).toHaveLength(13);
     const off = { ...list[0], id: "dock-off", disabled: true, file: "dock/dock-off/1.0.0/item.json" };
-    expect(await listItems({ ...fixtureSource, list: async () => [...list, off, { ...list[0], id: "dock-mac", systems: ["mac"], file: "dock/dock-mac/1.0.0/item.json" }] })).toHaveLength(3);
-    expect(list.filter((e) => matches(e, "pill")).map((e) => e.name).sort()).toEqual(["Pebble", "Ribbon"]);
+    expect(await listItems({ ...fixtureSource, list: async () => [...list, off, { ...list[0], id: "dock-mac", systems: ["mac"], file: "dock/dock-mac/1.0.0/item.json" }] })).toHaveLength(13);
+    expect(list.filter((e) => matches(e, "pill")).map((e) => e.name)).toEqual(expect.arrayContaining(["Pebble", "Ribbon"]));
     expect(list.filter((e) => matches(e, "pill battery")).map((e) => e.name)).toEqual(["Pebble"]);
     expect(list.filter((e) => matches(e, "nothing like this"))).toEqual([]);
   });
   it("orders by Popular or New", async () => {
     const list = (await listItems()) as Entry[];
-    expect(sorted(list, "popular").map((e) => e.name)).toEqual(["Harbor", "Pebble", "Ribbon"]);
+    const pop = sorted(list, "popular").map((e) => e.name);
+    expect([pop[0], pop[pop.length - 1]]).toEqual(["Harbor", "Ribbon"]);
     const newer = list.map((e) => (e.name === "Ribbon" ? { ...e, added: "2026-12-20" } : e));
     expect(sorted(newer, "new")[0].name).toBe("Ribbon");
   });

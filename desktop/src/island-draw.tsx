@@ -3,6 +3,7 @@ import { BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, Music2, Volume
 import { place, px } from "./frame";
 import { canAnimate, EASE_OUT, motionOf, partMotion, reduced } from "./motion";
 import { useBattery } from "./widgets-draw";
+import { useLookLayer } from "./dock-look";
 import { resolve, type IslandComponent, type Theme } from "./schema/theme";
 import { isLive, press, useLoudness, useNowPlaying } from "./system-media";
 
@@ -39,6 +40,7 @@ const batteryIcon = (b: { level: number; charging: boolean }) => (b.charging ? B
 
 export function IslandView({ t, p }: { t: Theme; p: IslandComponent }) {
   const bg = resolve(t, p.style.background), accent = resolve(t, p.style.accent), text = resolve(t, p.style.text);
+  const L = useLookLayer("island", { accent, text, surface: bg });
   const { shows, expandOnHover } = p.props;
   const { vol: shared, n } = useVolumeStore(), bat = useBattery(), loud = useLoudness(), song = useNowPlaying();
   const vol = loud ?? shared; // on the desktop, Windows' own volume
@@ -137,8 +139,9 @@ ${song.artist}` : null, was = track.current;
       style={{
         ...place({ ...p.frame, width: width, height: open === "rest" ? REST_H : OPEN_H }), cursor: isLive() && song && shows.includes("media") ? "pointer" : undefined, minWidth: "24px", minHeight: "24px", transformOrigin: "50% 0", translate: drop ? `0 ${drop}px` : undefined, color: text, fontSize: px(12), fontWeight: 600, whiteSpace: "nowrap",
         gap: px(8), padding: `0 ${px(14)}`, borderRadius: 999, background: `${bg}f2`, backdropFilter: "blur(14px)",
-        boxShadow: `inset 0 0 0 1px ${text}1f, 0 ${px(6)} ${px(18)} rgba(0,0,0,.3)`,
+        boxShadow: `inset 0 0 0 1px ${text}1f, 0 ${px(6)} ${px(18)} rgba(0,0,0,.3)`, ...L.style,
       }}>
+      {L.layer}
       <span ref={body} className="flex w-full items-center justify-center" style={{ gap: px(open === "rest" ? 8 : 14) }}>{content}</span>
     </div>
   );

@@ -1,0 +1,3 @@
+{
+ "format": 1, "kind": "start", "name": "Aurora", "look": { "box": { "w": 560, "h": 520, "radius": "lg", "plate": "solid" }, "blocks": [ { "block": "picture", "art": "glow", "at": [ 0, 0, 560, 200 ], "color": "#5ee0a0", "opacity": 40, "motion": "drift" }, { "block": "picture", "art": "glow", "at": [ 160, 0, 400, 180 ], "color": "#2aa6ff", "opacity": 40, "motion": "drift" } ] }
+}

@@ -1,0 +1,149 @@
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Check, CirclePlay, Search } from "lucide-react";
+import { Empty } from "./pages";
+import { Preview, Segmented, Stage } from "./preview";
+import { useDraft } from "./theme-state";
+import { fetchItem, installItem, listItems, looksOf, matches, plainSort, removeItem, removedWords, source, type Source } from "./catalogue";
+import { useCatalogue } from "./catalogue-store";
+import { useOs } from "./computer";
+import { Thumb, useSeenItem } from "./shelf-thumb";
+import { plainWords } from "./plugins";
+import type { Entry, Item, PluginItem } from "./schema/catalogue";
+
+/*
+ * The Catalogue (docs/catalogue-plan.md, sections 4 and 5): one Shelf component for every kind, in tabs in a fixed order, with one search
+ * and one Popular or New switch for all of them. Every shelf has the same parts: a heading with what it holds, cards, and the same
+ * buttons. Try on lays an item over your own theme and saves nothing; Install replaces only the part it is for; Remove puts the previous
+ * one back. A plugin shows what it will do in plain words first, and has no Try on. Pictures are fetched and drawn only when a card
+ * scrolls into view, and a shelf that isn't open draws nothing. It works with no server: the list comes from the committed fixture
+ * until the live table exists (catalogue.ts, `source`).
+ */
+export type ShelfKind = { kind: Entry["kind"]; tab: string; noun: string; about: string };
+/** The order, as Shimul set it: the most used first. */
+export const SHELVES: ShelfKind[] = [
+  { kind: "theme", tab: "Themes", noun: "theme", about: "A whole look at once: a dock, taskbar and more, put on together and taken off together." },
+  { kind: "dock", tab: "Docks", noun: "dock", about: "The row of apps at the edge of your screen." },
+  { kind: "taskbar", tab: "Taskbars", noun: "taskbar", about: "The bar with your clock, your open apps and Start." },
+  { kind: "widget", tab: "Widgets", noun: "widget", about: "Clocks and small readouts that sit on your desktop. Each one you add stays until you remove it." },
+  { kind: "island", tab: "Islands", noun: "island", about: "The small pill at the top that grows for a moment to tell you something." },
+  { kind: "start", tab: "Start panels", noun: "Start panel", about: "The panel the Start button opens, with every app on this PC." },
+  { kind: "launcher", tab: "Launchers", noun: "launcher", about: "The search box a keystroke away." },
+  { kind: "plugin", tab: "Plugins", noun: "plugin", about: "Recipes: when something happens, QloudUI does something. Each one says what it does before you turn it on." },
+];
+const PAGE = 12;
+
+function Card({ e, src, busy, on, mine, trying, onTry, onPut, onRemove }: { e: Entry; src: Source; busy: string; on: boolean; mine: boolean; trying: boolean; onTry: () => void; onPut: () => void; onRemove: () => void }) {
+  const plugin = e.kind === "plugin", verb = plugin ? "Turn on" : "Install", off = plugin ? "Turn off" : "Remove";
+  return (
+    <li className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--edge)]" data-trying-card={trying || undefined}>
+      {plugin ? <PluginFace e={e} src={src} /> : <Thumb entry={e} src={src} />}
+      <div className="flex flex-1 flex-col p-3">
+        <h3 className="truncate text-[14px] font-semibold text-ink">{e.name}{on && <Check size={13} aria-label={plugin ? "On" : "On your desktop"} className="ml-1.5 inline text-accent" />}</h3>
+        <p className="mt-0.5 line-clamp-2 text-[13px] text-ink-2">{e.line}</p>
+        <div className="mt-auto flex flex-wrap gap-2 pt-3">
+          {!plugin && <button type="button" className="btn btn-secondary btn-sm" disabled={!!busy} onClick={onTry} aria-label={`Try on ${e.name}`}>{busy === e.id ? "Working…" : "Try on"}</button>}
+          {mine ? <button type="button" className="btn btn-secondary btn-sm" onClick={onRemove} aria-label={`${off} ${e.name}`}>{off}</button>
+            : <button type="button" className="btn btn-primary btn-sm" disabled={!!busy} onClick={onPut} aria-label={`${verb} ${e.name}`}>{plugin && busy === e.id ? "Working…" : verb}</button>}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+/** A plugin's card face: what it does, in plain words, once the card is in view. */
+function PluginFace({ e, src }: { e: Entry; src: Source }) {
+  const { ref, item } = useSeenItem(e, src), p = item && item !== "failed" && item.kind === "plugin" ? (item as PluginItem) : null;
+  return (
+    <div ref={ref} data-plugin-face={e.id} className="flex min-h-[7.5rem] items-start gap-3 border-b border-line bg-surface-2 p-4">
+      <CirclePlay size={20} aria-hidden className="mt-0.5 shrink-0 text-accent" />
+      <p className="text-[13px] text-ink">{p ? plainWords(p) : item === "failed" ? "Couldn't load" : "Reading the recipe…"}</p>
+    </div>
+  );
+}
+
+export function Shelf({ s, entries, q, by, src, reload }: { s: ShelfKind; entries: Entry[] | string | null; q: string; by: "popular" | "new"; src: Source; reload: () => void }) {
+  const mac = useOs() === "mac" && s.kind === "dock"; // a Mac keeps Apple's own Dock: the preview draws none of these there
+  const [trying, setTrying] = useState<{ entry: Entry; item: Item } | null>(null), [busy, setBusy] = useState(""), [said, setSaid] = useState({ text: "", n: 0 }), [shownN, setShownN] = useState(PAGE);
+  const draft = useDraft((x) => x.draft), mine = useCatalogue((x) => x.items), tops = useCatalogue((x) => x.on);
+  useEffect(() => setShownN(PAGE), [q, by]);
+  const say = (text: string) => setSaid((x) => ({ text, n: x.n + 1 }));
+  const all = useMemo(() => (Array.isArray(entries) ? plainSort(entries, s.kind, q, by) : []), [entries, s.kind, q, by]);
+  const isOn = (e: Entry) => (e.kind === "widget" || e.kind === "plugin" ? !!mine[e.id] : Object.values(tops).some((st) => st?.[st.length - 1] === e.id));
+  const tryOn = async (e: Entry) => { setBusy(e.id); const v = await fetchItem(src, e); setBusy(""); if (v.ok) { setTrying({ entry: e, item: v.item }); say(`Trying ${e.name} on your theme. Nothing is saved.`); } else say(v.say); };
+  const put = async (e: Entry) => { setBusy(e.id); const text = await installItem(e, src); setBusy(""); say(text); if (useCatalogue.getState().items[e.id]) setTrying(null); };
+  const looks = useMemo(() => (trying ? looksOf(trying.item) : undefined), [trying]);
+  return (
+    <section aria-labelledby={`${s.kind}-h`} className="space-y-4">
+      <div>
+        <h2 id={`${s.kind}-h`} className="text-[15px] font-semibold text-ink">{s.tab}</h2>
+        <p className="mt-0.5 text-[13px] text-ink-2">{s.about}</p>
+      </div>
+      {mac && <p className="text-[13px] text-ink-2">These docks replace the dock QloudUI draws on Windows. A Mac keeps Apple's own Dock, so to see one here, pick Windows on the Dashboard.</p>}
+      <p role="status" className={`text-[13px] text-ink [overflow-wrap:anywhere] ${said.text ? "" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
+      {trying && (
+        <div data-trying-dock={trying.entry.kind === "dock" ? trying.entry.id : undefined} data-trying={trying.entry.id}>
+          <Stage trying={{ theme: draft, add: () => void put(trying.entry), word: `Install ${trying.entry.name}` }}><Preview t={draft} looks={looks} open={trying.entry.kind === "start" ? "start" : trying.entry.kind === "launcher" ? "launcher" : undefined} /></Stage>
+          <button type="button" className="btn btn-ghost btn-sm mt-2" onClick={() => { setTrying(null); say(`Stopped trying. Your ${s.noun} is as it was.`); }}>Stop trying</button>
+        </div>
+      )}
+      {entries === null ? <ul className="theme-grid" aria-busy="true" aria-label={`Loading ${s.tab.toLowerCase()}`}>{Array.from({ length: 6 }, (_, i) => <li key={i} className="h-56 rounded-xl border border-line bg-surface-2" />)}</ul>
+        : typeof entries === "string" ? <p role="alert" className="text-[13px] text-ink">{entries} <button type="button" className="text-accent underline" onClick={reload}>Try again</button></p>
+        : !all.length ? <Empty icon={Search} title={q ? `No ${s.noun} matches` : `No ${s.tab.toLowerCase()} yet`}>{q ? "Try another word, or look in another tab." : `${s.tab} show up here as they are added.`}</Empty>
+        : (
+          <>
+            <ul className="theme-grid">
+              {all.slice(0, shownN).map((e) => (
+                <Card key={e.id} e={e} src={src} busy={busy} on={isOn(e)} mine={!!mine[e.id]} trying={trying?.entry.id === e.id} onTry={() => void tryOn(e)} onPut={() => void put(e)}
+                  onRemove={() => { removeItem(e); if (trying?.entry.id === e.id) setTrying(null); say(removedWords(e)); }} />
+              ))}
+            </ul>
+            {all.length > shownN && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShownN((n) => n + PAGE)}>Show {Math.min(PAGE, all.length - shownN)} more {s.tab.toLowerCase()}</button>}
+          </>
+        )}
+    </section>
+  );
+}
+
+/** The whole Catalogue: a header, one search and one order for every shelf, and the shelves as tabs. */
+export function Catalogue({ src = source }: { src?: Source }) {
+  const [list, setList] = useState<Entry[] | string | null>(null), [q, setQ] = useState(""), [by, setBy] = useState<"popular" | "new">("popular"), [at, setAt] = useState(0);
+  const load = () => { setList(null); void Promise.all(SHELVES.map((s) => listItems(src, s.kind))).then((r) => setList(r.find((x): x is string => typeof x === "string") ?? r.flat() as Entry[])); };
+  useEffect(load, [src]); // eslint-disable-line react-hooks/exhaustive-deps -- load only reads src
+  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const count = (k: string) => (Array.isArray(list) ? list.filter((e) => e.kind === k && matches(e, q)).length : null);
+  const go = (n: number) => { setAt(n); tabs.current[n]?.focus(); };
+  const key = (e: KeyboardEvent) => {
+    const to = e.key === "ArrowRight" ? (at + 1) % SHELVES.length : e.key === "ArrowLeft" ? (at + SHELVES.length - 1) % SHELVES.length : e.key === "Home" ? 0 : e.key === "End" ? SHELVES.length - 1 : -1;
+    if (to >= 0) { e.preventDefault(); go(to); }
+  };
+  const s = SHELVES[at];
+  return (
+    <section aria-labelledby="catalogue-h" className="space-y-5 rounded-2xl border border-line bg-surface-2 p-5">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div>
+          <h2 id="catalogue-h" className="font-display text-[18px] font-semibold tracking-tight text-ink">Catalogue</h2>
+          <p className="mt-0.5 text-[13px] text-ink-2">Made by us, free to use, and checked before anything is used. Try one on first; nothing is saved until you install it.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="relative block">
+            <span className="sr-only">Search the Catalogue</span>
+            <Search size={14} aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-3" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the Catalogue" className="w-56 rounded-md border border-control bg-bg py-1.5 pl-8 pr-2.5 text-[13px] text-ink outline-none focus:border-accent" />
+          </label>
+          <Segmented name="Order by" value={by} options={[{ v: "popular", label: "Popular" }, { v: "new", label: "New" }]} onChange={setBy} />
+        </div>
+      </div>
+      <div role="tablist" aria-label="Catalogue shelves" onKeyDown={key} className="flex gap-1 overflow-x-auto border-b border-line pb-px" style={{ scrollbarWidth: "thin" }}>
+        {SHELVES.map((x, i) => (
+          <button key={x.kind} ref={(el) => { tabs.current[i] = el; }} type="button" role="tab" id={`tab-${x.kind}`} aria-selected={at === i} aria-controls="shelf-panel" tabIndex={at === i ? 0 : -1} onClick={() => setAt(i)}
+            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-accent ${at === i ? "border-accent text-ink" : "border-transparent text-ink-2 pointer-fine:hover:text-ink"}`}>
+            {x.tab}{count(x.kind) !== null && <span className="ml-1.5 text-[12px] text-ink-3">{count(x.kind)}</span>}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id="shelf-panel" aria-labelledby={`tab-${s.kind}`}>
+        <Shelf key={s.kind} s={s} entries={Array.isArray(list) ? list.filter((e) => e.kind === s.kind) : list} q={q} by={by} src={src} reload={load} />
+      </div>
+    </section>
+  );
+}

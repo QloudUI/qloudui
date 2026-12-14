@@ -1,4 +1,4 @@
-import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type ComponentType } from "react";
+import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type ComponentType } from "react";
 import { ImagePlus, Maximize2, Monitor, Plus } from "lucide-react";
 import { useTrial } from "./trial-state";
 import { useScheduledWall, useSlotFade } from "./wall-schedule-hook";
@@ -17,9 +17,9 @@ import { ScrubLabel, type Num } from "./scrub";
 import { ScreenFit } from "./screen-fit-card";
 import { useOs, type Os } from "./computer";
 import { MacMenuBar, macDock, macIcon, MENU_H } from "./mac-draw";
-import { DockLook, plateStyle, useDockReadings } from "./dock-look";
-import { useActiveDock } from "./catalogue-store";
-import type { Item } from "./schema/catalogue";
+import { DockLook, LookCtx, plateStyle, useDockReadings, type Looks } from "./dock-look";
+import { useActiveLook } from "./catalogue-store";
+import type { PartItem as Item } from "./schema/catalogue";
 const LiveWall = lazy(() => import("./live-wall").then((m) => ({ default: m.LiveWall }))); // after the first paint: the still picture shows meanwhile
 /*
  * The theme preview and the small controls the pages share. Kept apart from the Quick edit page (customize.tsx),
@@ -85,8 +85,8 @@ export const dockTile = (pinned: boolean, c: { accent: string; text: string }): 
  *  `dashboard` shows a format 4 dashboard already open. `below` draws the real screen after Apply instead (apply-here.tsx): a strip
  *  that tall (screen px) stays free at the bottom for Windows' own taskbar, the theme's bar takes its strip next, and the parts sit
  *  in the room that's left, as their windows do. Only what Apply puts up shows: no empty dock, no moving or scheduled wallpaper. */
-/** `dockLook`: a Catalogue dock drawn in place of the installed one (Try on); null shows the theme's own dock; left out, the installed one shows. */
-export function Preview({ t, canvas, open, layer, dashboard, os, below, dockLook }: { t: Theme; canvas?: Canvas; open?: Popup; layer?: ReactNode; dashboard?: boolean; os?: Os; below?: number; dockLook?: Item | null }) {
+/** `looks` (and `dockLook`, for the dock alone): Catalogue looks drawn in place of the installed ones (Try on); null shows the theme's own part; a part left out shows the installed one. */
+export function Preview({ t, canvas, open, layer, dashboard, os, below, dockLook, looks }: { t: Theme; canvas?: Canvas; open?: Popup; layer?: ReactNode; dashboard?: boolean; os?: Os; below?: number; dockLook?: Item | null; looks?: Looks }) {
   const picked = useOs(), mac = (os ?? picked) === "mac"; // drawn as on the computer picked on the Dashboard, unless the page says which
   const fig = useRef<HTMLElement>(null);
   // a preview drawn small (a card, a thumbnail) takes the wallpaper's 480 px copy. null until measured, so nothing is fetched twice
@@ -105,7 +105,8 @@ export function Preview({ t, canvas, open, layer, dashboard, os, below, dockLook
   const now = useNow(), screen = useContext(ScreenCtx), own = screen.w !== 1280 || screen.h !== 720; // own: another screen than the default
   const own1 = dockOf(t), dock = own1 ?? dockOf(TEMPLATES[0]), clock = clockOf(t), wall = t.displays[0].wallpaper, color = t.designTokens.color;
   const accent = resolve(t, dock.style.accent), surface = resolve(t, dock.style.background), radius = Number(resolve(t, dock.style.radius));
-  const installed = useActiveDock(), look0 = dockLook === undefined ? installed : dockLook, look = mac ? null : look0; // a Mac keeps Apple's own dock
+  const installed = useActiveLook("dock"), tried = useMemo<Looks>(() => ({ ...(dockLook !== undefined && { dock: dockLook }), ...looks }), [dockLook, looks]);
+  const look0 = tried.dock === undefined ? installed : tried.dock, look = mac ? null : look0; // a Mac keeps Apple's own dock
   const text = clock ? resolve(t, clock.style.color) : color.text ?? "#ffffff";
   // Drawn as on a Mac, the desktop's parts sit in the area under the menu bar and QloudUI's bar, as macOS keeps windows out of
   // that strip: inside it, every layer places its parts on a shorter screen with no taskbar in the way
@@ -171,6 +172,7 @@ export function Preview({ t, canvas, open, layer, dashboard, os, below, dockLook
     </>
   );
   return (
+    <LookCtx.Provider value={tried}>
     <figure
       ref={fig}
       aria-label={`Preview of ${t.metadata.name}`}
@@ -192,6 +194,7 @@ export function Preview({ t, canvas, open, layer, dashboard, os, below, dockLook
         {mac ? "As on a Mac. " : ""}{t.metadata.name}: {wallOf(t).file} wallpaper, {own1 && !(real && !apps.length) ? `dock on the ${dockAt(dock.frame)}${dock.props.autoHide && !real ? ", hides until you point at it" : ""}${yours ? ` with ${apps.map((p) => p.name).join(", ")}` : ""}` : "no dock"}, {clock ? `clock ${(CLOCK[clock.frame.anchor as ClockAt]?.label ?? "placed freely").toLowerCase()}` : "no clock"}{taskbarWords(t)}.
       </figcaption>
     </figure>
+    </LookCtx.Provider>
   );
 }
 

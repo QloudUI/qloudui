@@ -80,7 +80,7 @@ describe("the dock window's page", () => {
   it("draws an installed Catalogue dock behind the tiles, and hears when the main window installs or removes one", async () => {
     localStorage.setItem("crackedui.dock", JSON.stringify(withDock((d) => { d.props.pinned = [pin]; })));
     const { DockWindow } = await import("./dock-window"), { useCatalogue, KEY } = await import("./catalogue-store"), { installItem, fixtureSource } = await import("./catalogue");
-    useCatalogue.setState({ items: {}, docks: [] }, true);
+    useCatalogue.setState({ items: {}, on: {} }, true);
     render(<DockWindow />);
     const nav = () => document.querySelector<HTMLElement>('[data-part="dock"]')!;
     expect(nav().querySelector("[data-dock-look]")).toBeNull();
@@ -88,7 +88,7 @@ describe("the dock window's page", () => {
     await waitFor(() => expect(nav().querySelector("[data-dock-look='Pebble']")).toBeTruthy());
     expect(nav().firstElementChild!.hasAttribute("data-dock-look")).toBe(true); // first, so it sits behind the tiles
     expect(screen.getAllByRole("button")).toHaveLength(1); // the tiles still work
-    act(() => useCatalogue.setState({ items: {}, docks: [] }, true)); // removed in the main window
+    act(() => useCatalogue.setState({ items: {}, on: {} }, true)); // removed in the main window
     expect(nav().querySelector("[data-dock-look]")).toBeNull();
     expect(KEY).toBe("qloudui.catalogue");
   });

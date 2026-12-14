@@ -27,7 +27,7 @@ const hash = z.string().regex(/^[0-9a-f]{64}$/, "64 lowercase hex characters");
 const real = (s: string) => { const [y, m, d] = s.split("-").map(Number), t = new Date(Date.UTC(y, m - 1, d)); return t.getUTCMonth() === m - 1 && t.getUTCDate() === d; };
 
 /** What an item can be. Only the kinds the app draws for real are open in the shelf (INSTALLABLE in catalogue.ts). */
-export const Kind = z.enum(["theme", "dock", "taskbar", "widget", "island", "start", "launcher", "cursor", "icons", "sound", "motion", "wallpaper"]);
+export const Kind = z.enum(["theme", "dock", "taskbar", "widget", "island", "start", "launcher", "plugin", "cursor", "icons", "sound", "motion", "wallpaper"]);
 export type Kind = z.infer<typeof Kind>;
 /** The numbers the app can read, and the words. The list is the app's; an item can only pick from it. */
 export const NUMBER_READINGS = ["cpu", "memory", "network", "battery", "volume", "disk"] as const;
@@ -70,7 +70,51 @@ const Look = z.strictObject({
 }));
 export type Look = z.infer<typeof Look>;
 
-export const ItemFile = z.strictObject({ format: z.literal(ITEM_FORMAT), kind: Kind, name: words(40), look: Look });
+/** The parts an item can give a `look` to. Widgets and plugins add to the desktop; the rest each have one look on at a time. */
+export const PART_KINDS = ["dock", "taskbar", "widget", "island", "start", "launcher"] as const;
+export type PartKind = (typeof PART_KINDS)[number];
+/** The parts a theme item can carry a look for (widgets are added one by one, not swapped). */
+export const THEME_PARTS = ["dock", "taskbar", "island", "start", "launcher"] as const;
+const hex = z.string().regex(/^#[0-9a-f]{6}$/i, "a colour like #5fe3cf");
+/** Colours an item's blocks use in place of the theme's, so a theme item looks as it was drawn on any theme. */
+const Palette = z.strictObject({ accent: hex, text: hex, surface: hex });
+export type Palette = z.infer<typeof Palette>;
+
+const head = { format: z.literal(ITEM_FORMAT), name: words(40) };
+/** A look for one part. */
+export const PartItem = z.strictObject({ ...head, kind: z.enum(PART_KINDS), look: Look, palette: Palette.optional() });
+export type PartItem = z.infer<typeof PartItem>;
+/** A theme: looks for several parts, put on together. */
+export const ThemeItem = z.strictObject({
+  ...head, kind: z.literal("theme"), palette: Palette,
+  parts: z.strictObject({ dock: Look.optional(), taskbar: Look.optional(), island: Look.optional(), start: Look.optional(), launcher: Look.optional() }),
+}).refine((t) => Object.keys(t.parts).length >= 2, { path: ["parts"], message: "a theme gives looks to at least two parts" });
+export type ThemeItem = z.infer<typeof ThemeItem>;
+
+/* A plugin is a recipe: when X, do Y, each picked from a list this app owns. Nothing in it can run code. */
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "a time like 07:30");
+export const When = z.discriminatedUnion("type", [
+  // inside from..to (it may run past midnight); `then` applies inside, `otherwise` outside
+  // `days`: only on these days (0 is Sunday); left out, every day. A window that runs past midnight counts for the day it starts.
+  z.strictObject({ type: z.literal("time"), from: hhmm, to: hhmm, days: z.array(z.int().min(0).max(6)).min(1).max(7).optional() })
+    .refine((w) => w.from !== w.to, { message: "from and to are different times" })
+    .refine((w) => !w.days || new Set(w.days).size === w.days.length, { message: "each day once" }),
+  // inside for as long as the plugin is on
+  z.strictObject({ type: z.literal("switch") }),
+]);
+export type When = z.infer<typeof When>;
+export const Act = z.discriminatedUnion("do", [
+  z.strictObject({ do: z.literal("scheme"), then: z.enum(["light", "dark"]), otherwise: z.enum(["light", "dark"]).optional() }),
+  z.strictObject({ do: z.literal("wallpaper-timetable"), then: z.boolean(), otherwise: z.boolean().optional() }),
+  z.strictObject({ do: z.literal("hide-widgets"), then: z.boolean(), otherwise: z.boolean().optional() }),
+]);
+export type Act = z.infer<typeof Act>;
+export const PluginItem = z.strictObject({ ...head, kind: z.literal("plugin"), when: When, do: z.array(Act).min(1).max(3) })
+  .refine((p) => new Set(p.do.map((a) => a.do)).size === p.do.length, { path: ["do"], message: "each thing is done once" })
+  .refine((p) => p.when.type === "time" || p.do.every((a) => a.otherwise === undefined), { path: ["do"], message: "a switch has no outside" });
+export type PluginItem = z.infer<typeof PluginItem>;
+
+export const ItemFile = z.discriminatedUnion("kind", [PartItem, ThemeItem, PluginItem]);
 export type Item = z.infer<typeof ItemFile>;
 
 const path = z.string().max(120).regex(/^[a-z]+\/[a-z0-9]+(-[a-z0-9]+)*\/\d+\.\d+\.\d+\/(item\.json|preview\.webp)$/, "a path like dock/dock-harbor/1.0.0/item.json");

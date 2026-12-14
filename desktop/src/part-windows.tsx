@@ -10,6 +10,7 @@ import { goLive } from "./system-media";
 import type { Rect } from "./dock-fit";
 import { isMac } from "./keys";
 import { edge } from "./taskbar-edge";
+import { useCatalogue } from "./catalogue-store";
 
 /*
  * The island, the desktop clock and the widgets on the real screen (docs/plans/native-apply.md, order of work, step 3), drawn the
@@ -68,7 +69,7 @@ export async function showParts(t: Theme): Promise<string> {
   if (dock?.type === "dock") dock.props.pinned = []; // these windows never open apps
   localStorage.setItem(PARTS_KEY, JSON.stringify(kept));
   localStorage.setItem(AREA_KEY, JSON.stringify(area));
-  const isle = partOf(kept, "island"), desk = !!clockOf(kept) || kept.components.some((c) => c.type === "widget");
+  const isle = partOf(kept, "island"), desk = !!clockOf(kept) || kept.components.some((c) => c.type === "widget") || !!useCatalogue.getState().on.widget?.length;
   const said: string[] = [];
   const run = (name: string, p: Promise<unknown>) => p.catch((e) => { said.push(`The ${name} didn't show: ${String(e)}.`); });
   const iw = isle && islandWindow(isle, area);

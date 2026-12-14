@@ -1,0 +1,3 @@
+{
+ "format": 1, "kind": "plugin", "name": "Work Hours Focus", "when": { "type": "time", "from": "09:00", "to": "17:00", "days": [ 1, 2, 3, 4, 5 ] }, "do": [ { "do": "hide-widgets", "then": true, "otherwise": false } ]
+}

@@ -4,6 +4,7 @@ import { Globe, Search } from "lucide-react";
 import { AppPic } from "./app-pic";
 import { FONT, place } from "./frame";
 import { HOTKEY, partOf } from "./shell-draw";
+import { useLookLayer } from "./dock-look";
 import { inWindow, savedParts, stage } from "./part-windows";
 import { resolve, type Theme, type UiFont } from "./schema/theme";
 
@@ -38,6 +39,7 @@ export function LauncherWindow() {
     return () => { delete (window as { launcherReset?: () => void }).launcherReset; };
   }, []);
   const found = useMemo(() => (names && l ? matches(names, q, l.props.results) : []), [names, q, l]);
+  const L = useLookLayer("launcher", l && t ? { accent: resolve(t, l.style.accent), text: t.designTokens.color.text ?? "#ffffff", surface: resolve(t, l.style.background) } : { accent: "#fff", text: "#fff", surface: "#000" });
   if (!t || !l) return null;
   const rows = found.length + (l.props.webSearch && q.trim() ? 1 : 0), sel = Math.min(at, Math.max(0, rows - 1));
   const go = (k: number) => (k < found.length ? invoke("open_app", { i: found[k] }) : invoke("search_web", { q })).then(() => setSay(""), (e) => setSay(String(e)));
@@ -48,8 +50,9 @@ export function LauncherWindow() {
     <div data-stage style={stage(t as Theme)} onPointerDown={(e) => { if (e.target === e.currentTarget) invoke("hide_launcher").catch(() => {}); }}>
       <div data-part="launcher" role="dialog" aria-label="Find an app" style={{
         ...place({ ...inWindow(l.frame), width: l.props.width, height: "auto" }), boxSizing: "border-box", textAlign: "left", fontFamily: FONT[resolve(t, l.style.font) as UiFont], color: text, ["--accent" as string]: accent, // the focus ring, App.css
-        background: `${bg}f2`, borderRadius: r + 6, padding: 10, boxShadow: `inset 0 0 0 1px ${text}24, 0 12px 24px rgba(0,0,0,.35)`,
+        background: `${bg}f2`, borderRadius: r + 6, padding: 10, boxShadow: `inset 0 0 0 1px ${text}24, 0 12px 24px rgba(0,0,0,.35)`, ...L.style,
       }}>
+        {L.layer}
         <label style={{ display: "flex", alignItems: "center", gap: 10, height: 48, padding: "0 12px", borderRadius: r, background: `${text}0f` }}>
           <Search aria-hidden style={{ width: 18, height: 18, flex: "none", color: accent }} />
           <input ref={box} autoFocus value={q} aria-autocomplete="list" placeholder="Search apps" aria-label="Search apps" role="combobox" aria-expanded={rows > 0} aria-controls="found"

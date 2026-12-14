@@ -1,0 +1,3 @@
+{
+ "format": 1, "kind": "plugin", "name": "Dusk Shift", "when": { "type": "time", "from": "20:00", "to": "06:00" }, "do": [ { "do": "scheme", "then": "dark", "otherwise": "light" }, { "do": "wallpaper-timetable", "then": true, "otherwise": false }, { "do": "hide-widgets", "then": true, "otherwise": false } ]
+}

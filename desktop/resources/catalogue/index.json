@@ -1,5 +1,74 @@
 [
   {
+    "id": "dock-ember-bar",
+    "kind": "dock",
+    "name": "Ember Bar",
+    "line": "A warm glow that pulses gently along the bottom edge.",
+    "tags": [
+      "warm",
+      "glow",
+      "pulse"
+    ],
+    "preview": null,
+    "file": "dock/dock-ember-bar/1.0.0/item.json",
+    "bytes": 344,
+    "sha256": "c38d7f590ec380ee12918935d4d2b4e23533f23c634b56d534471b4ce62cf9f2",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 21,
+    "added": "2026-12-11",
+    "disabled": false
+  },
+  {
+    "id": "dock-frost-bench",
+    "kind": "dock",
+    "name": "Frost Bench",
+    "line": "A flat frosted bench with a wide fade at each end.",
+    "tags": [
+      "frost",
+      "flat",
+      "wide"
+    ],
+    "preview": null,
+    "file": "dock/dock-frost-bench/1.0.0/item.json",
+    "bytes": 416,
+    "sha256": "aaf69954b83ecb6885634e1deaa2819732bb80d222fde8187c855c9677ab6f48",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 12,
+    "added": "2026-12-06",
+    "disabled": false
+  },
+  {
+    "id": "dock-glass-rail",
+    "kind": "dock",
+    "name": "Glass Rail",
+    "line": "A thin pane of frosted glass with a bright edge along the top.",
+    "tags": [
+      "glass",
+      "thin",
+      "edge"
+    ],
+    "preview": null,
+    "file": "dock/dock-glass-rail/1.0.0/item.json",
+    "bytes": 319,
+    "sha256": "2631f38c9ad98d8a25e44a457397a56ea771a0daacf1b4675925cd459f44ce1e",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 28,
+    "added": "2026-12-14",
+    "disabled": false
+  },
+  {
     "id": "dock-harbor",
     "kind": "dock",
     "name": "Harbor",
@@ -20,6 +89,75 @@
     ],
     "popular": 30,
     "added": "2026-12-14",
+    "disabled": false
+  },
+  {
+    "id": "dock-lumen",
+    "kind": "dock",
+    "name": "Lumen",
+    "line": "A clean strip with a ring of light behind the middle icon.",
+    "tags": [
+      "light",
+      "ring",
+      "centre"
+    ],
+    "preview": null,
+    "file": "dock/dock-lumen/1.0.0/item.json",
+    "bytes": 242,
+    "sha256": "5d9e924f292c67eabceabc27da436f5c8a5669de83525885a93abd04bb27568b",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 18,
+    "added": "2026-12-09",
+    "disabled": false
+  },
+  {
+    "id": "dock-meadow-line",
+    "kind": "dock",
+    "name": "Meadow Line",
+    "line": "A grass-green line with a slow ribbon of light.",
+    "tags": [
+      "green",
+      "ribbon",
+      "calm"
+    ],
+    "preview": null,
+    "file": "dock/dock-meadow-line/1.0.0/item.json",
+    "bytes": 428,
+    "sha256": "3d84b4aae6239c820000a6c6919d136cfde9ba907f616202d788fb86bdd0f9c2",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 10,
+    "added": "2026-12-05",
+    "disabled": false
+  },
+  {
+    "id": "dock-notch-row",
+    "kind": "dock",
+    "name": "Notch Row",
+    "line": "A solid dark shelf with a small notch of colour in the middle.",
+    "tags": [
+      "solid",
+      "dark",
+      "minimal"
+    ],
+    "preview": null,
+    "file": "dock/dock-notch-row/1.0.0/item.json",
+    "bytes": 321,
+    "sha256": "5c19e74cba777d69dad0281dc19058f4f5ab20a8e62b1495ceda1b5c87d1333e",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 22,
+    "added": "2026-12-12",
     "disabled": false
   },
   {
@@ -46,6 +184,29 @@
     "disabled": false
   },
   {
+    "id": "dock-reef",
+    "kind": "dock",
+    "name": "Reef",
+    "line": "Cool blue water with small bubbles rising.",
+    "tags": [
+      "blue",
+      "water",
+      "dots"
+    ],
+    "preview": null,
+    "file": "dock/dock-reef/1.0.0/item.json",
+    "bytes": 353,
+    "sha256": "967ceaaab97ec5bceee4d4a7e498cbd8a11ff087028907739257cf859148c80e",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 14,
+    "added": "2026-12-07",
+    "disabled": false
+  },
+  {
     "id": "dock-ribbon",
     "kind": "dock",
     "name": "Ribbon",
@@ -66,6 +227,1685 @@
     ],
     "popular": 10,
     "added": "2026-12-14",
+    "disabled": false
+  },
+  {
+    "id": "dock-soft-shelf",
+    "kind": "dock",
+    "name": "Soft Shelf",
+    "line": "A pale rounded shelf with a quiet shadow of dots.",
+    "tags": [
+      "pale",
+      "soft",
+      "rounded"
+    ],
+    "preview": null,
+    "file": "dock/dock-soft-shelf/1.0.0/item.json",
+    "bytes": 320,
+    "sha256": "2233e91167e90b3483f3934df978f3199d3ad8f12302472dbd9727d5e45d0ee9",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 19,
+    "added": "2026-12-10",
+    "disabled": false
+  },
+  {
+    "id": "dock-stack",
+    "kind": "dock",
+    "name": "Stack",
+    "line": "Three fine lines stacked like paper under the icons.",
+    "tags": [
+      "lines",
+      "paper",
+      "stack"
+    ],
+    "preview": null,
+    "file": "dock/dock-stack/1.0.0/item.json",
+    "bytes": 374,
+    "sha256": "44871ea713845db82448a4610301e45eadf1e4e501d901400a310478561f99ed",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 16,
+    "added": "2026-12-08",
+    "disabled": false
+  },
+  {
+    "id": "dock-tidepool",
+    "kind": "dock",
+    "name": "Tidepool",
+    "line": "A shallow pool of soft light that slowly drifts under the icons.",
+    "tags": [
+      "calm",
+      "motion",
+      "light"
+    ],
+    "preview": null,
+    "file": "dock/dock-tidepool/1.0.0/item.json",
+    "bytes": 360,
+    "sha256": "8ef5b111176b3a69ce79d01214bb76c489823adb7c325de9bcb727d7a1c380cb",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 24,
+    "added": "2026-12-13",
+    "disabled": false
+  },
+  {
+    "id": "island-bean",
+    "kind": "island",
+    "name": "Bean",
+    "line": "A plain dark bean with a soft highlight on top.",
+    "tags": [
+      "dark",
+      "plain",
+      "highlight"
+    ],
+    "preview": null,
+    "file": "island/island-bean/1.0.0/item.json",
+    "bytes": 220,
+    "sha256": "4b773be2234a7b5f78222eb3a96fd664e54d1c8631014db4fa2aa96991c743cc",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 28,
+    "added": "2026-12-09",
+    "disabled": false
+  },
+  {
+    "id": "island-drift",
+    "kind": "island",
+    "name": "Drift",
+    "line": "A pill with a slow ribbon of light passing through.",
+    "tags": [
+      "ribbon",
+      "motion",
+      "light"
+    ],
+    "preview": null,
+    "file": "island/island-drift/1.0.0/item.json",
+    "bytes": 261,
+    "sha256": "3962386f87b7e8ad9507b6ba55ac58f93319672ac30a83ee1b91982b1e28fa77",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 30,
+    "added": "2026-12-10",
+    "disabled": false
+  },
+  {
+    "id": "island-ember",
+    "kind": "island",
+    "name": "Ember",
+    "line": "Dark with a thin orange line that breathes.",
+    "tags": [
+      "dark",
+      "orange",
+      "breathe"
+    ],
+    "preview": null,
+    "file": "island/island-ember/1.0.0/item.json",
+    "bytes": 242,
+    "sha256": "103c329f9629ddca8226a6d0170cd5e75ff6302ff1a72c7d261faab827c5c31e",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 18,
+    "added": "2026-12-04",
+    "disabled": false
+  },
+  {
+    "id": "island-lantern",
+    "kind": "island",
+    "name": "Lantern",
+    "line": "Warm amber glow, as if lit from inside.",
+    "tags": [
+      "warm",
+      "amber",
+      "glow"
+    ],
+    "preview": null,
+    "file": "island/island-lantern/1.0.0/item.json",
+    "bytes": 264,
+    "sha256": "ff9568f6b76f95c9ac9699ac788b3ca26aaaa6341bdf05b08cd8946f1fbdc59f",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 22,
+    "added": "2026-12-06",
+    "disabled": false
+  },
+  {
+    "id": "island-loop",
+    "kind": "island",
+    "name": "Loop",
+    "line": "A fine ring outline that never quite closes.",
+    "tags": [
+      "ring",
+      "outline",
+      "fine"
+    ],
+    "preview": null,
+    "file": "island/island-loop/1.0.0/item.json",
+    "bytes": 379,
+    "sha256": "6b1d2e39be224dd265914e939663ce294cef4304787eb97fcb42c1ef9d146bc2",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 20,
+    "added": "2026-12-05",
+    "disabled": false
+  },
+  {
+    "id": "island-mist",
+    "kind": "island",
+    "name": "Mist",
+    "line": "A frosted pill, nearly see-through, with fine dots.",
+    "tags": [
+      "frost",
+      "clear",
+      "dots"
+    ],
+    "preview": null,
+    "file": "island/island-mist/1.0.0/item.json",
+    "bytes": 239,
+    "sha256": "6410710bde09c7e6cb391586eca53fb33891ab56d2ecb9233d38773ab1dbfdb8",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 16,
+    "added": "2026-12-03",
+    "disabled": false
+  },
+  {
+    "id": "island-orbit-dot",
+    "kind": "island",
+    "name": "Orbit Dot",
+    "line": "A single dot that sways beside the glyphs.",
+    "tags": [
+      "dot",
+      "sway",
+      "minimal"
+    ],
+    "preview": null,
+    "file": "island/island-orbit-dot/1.0.0/item.json",
+    "bytes": 265,
+    "sha256": "50b29fbf5e758f32729fb12177c9d250061380165cfe8aacd783969a41622d02",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 11,
+    "added": "2026-12-14",
+    "disabled": false
+  },
+  {
+    "id": "island-pebble-pill",
+    "kind": "island",
+    "name": "Pebble Pill",
+    "line": "A rounded stone with a grain of speckles.",
+    "tags": [
+      "stone",
+      "grain",
+      "rounded"
+    ],
+    "preview": null,
+    "file": "island/island-pebble-pill/1.0.0/item.json",
+    "bytes": 245,
+    "sha256": "043af5737b3ba4e455bb330879e9ae17e617c3a9fc298b88db1e4a6ff1246166",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 13,
+    "added": "2026-12-02",
+    "disabled": false
+  },
+  {
+    "id": "island-spark",
+    "kind": "island",
+    "name": "Spark",
+    "line": "A small bright spark that pulses at one end.",
+    "tags": [
+      "spark",
+      "pulse",
+      "bright"
+    ],
+    "preview": null,
+    "file": "island/island-spark/1.0.0/item.json",
+    "bytes": 261,
+    "sha256": "b30be072d15667c9e4297bac6a7d89f08a6d5d7919adb3c30f1aeb68aadd7727",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 26,
+    "added": "2026-12-08",
+    "disabled": false
+  },
+  {
+    "id": "island-tide",
+    "kind": "island",
+    "name": "Tide",
+    "line": "A low swell of blue light along the bottom.",
+    "tags": [
+      "blue",
+      "swell",
+      "calm"
+    ],
+    "preview": null,
+    "file": "island/island-tide/1.0.0/item.json",
+    "bytes": 262,
+    "sha256": "40fbb425d327411e192a660601b98169e1551cf7451a834f22fa1028106e2018",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 24,
+    "added": "2026-12-07",
+    "disabled": false
+  },
+  {
+    "id": "launcher-big-type",
+    "kind": "launcher",
+    "name": "Big Type",
+    "line": "Roomy and plain, with large grain and no clutter.",
+    "tags": [
+      "roomy",
+      "plain",
+      "grain"
+    ],
+    "preview": null,
+    "file": "launcher/launcher-big-type/1.0.0/item.json",
+    "bytes": 246,
+    "sha256": "1cbae1b7ba39e4541f5f6cd0738dddaa8a164d500f7a2aa53d986360399fe386",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 22,
+    "added": "2026-12-12",
+    "disabled": false
+  },
+  {
+    "id": "launcher-corner-bar",
+    "kind": "launcher",
+    "name": "Corner Bar",
+    "line": "A bright bar in the top corner, the rest clear.",
+    "tags": [
+      "corner",
+      "bar",
+      "clear"
+    ],
+    "preview": null,
+    "file": "launcher/launcher-corner-bar/1.0.0/item.json",
+    "bytes": 307,
+    "sha256": "7f7f6af173d07108830a8d26ef68a9eef2721d6f5eaa1e14fd8bfcbe85fd4d11",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 24,
+    "added": "2026-12-13",
+    "disabled": false
+  },
+  {
+    "id": "launcher-glow-box",
+    "kind": "launcher",
+    "name": "Glow Box",
+    "line": "A pulsing frame of light around the whole box.",
+    "tags": [
+      "frame",
+      "glow",
+      "pulse"
+    ],
+    "preview": null,
+    "file": "launcher/launcher-glow-box/1.0.0/item.json",
+    "bytes": 344,
+    "sha256": "fd4084c3af596fb3bb3948739018733bd862b2131034fa6454ca126c94ffe411",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 18,
+    "added": "2026-12-10",
+    "disabled": false
+  },
+  {
+    "id": "launcher-hush",
+    "kind": "launcher",
+    "name": "Hush",
+    "line": "Very quiet: solid, with one soft line.",
+    "tags": [
+      "quiet",
+      "solid",
+      "line"
+    ],
+    "preview": null,
+    "file": "launcher/launcher-hush/1.0.0/item.json",
+    "bytes": 222,
+    "sha256": "a07e2d78dcb391335d65ea63cdc30ff35b4f5e71debac0ed2df1b24d172e9ded",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 28,
+    "added": "2026-12-02",
+    "disabled": false
+  },
+  {
+    "id": "launcher-quick-rows",
+    "kind": "launcher",
+    "name": "Quick Rows",
+    "line": "Rows divided by thin rules, like a table.",
+    "tags": [
+      "rows",
+      "rules",
+      "table"
+    ],
+    "preview": null,
+    "file": "launcher/launcher-quick-rows/1.0.0/item.json",
+    "bytes": 466,
+    "sha256": "f7ccaefab3b1bd7cc2ec23ef6322285190023bde50aefc8091035799e519be5b",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 20,
+    "added": "2026-12-11",
+    "disabled": false
+  },
+  {
+    "id": "launcher-ribbon-search",
+    "kind": "launcher",
+    "name": "Ribbon Search",
+    "line": "A ribbon of colour running under the search box.",
+    "tags": [
+      "ribbon",
+      "colour",
+      "motion"
+    ],
+    "preview": null,
+    "file": "launcher/launcher-ribbon-search/1.0.0/item.json",
+    "bytes": 254,
+    "sha256": "4d9f9d2ecf0cf8e0651fb0c331c5bdd7fbcd455db5f4c00480ca24bacb3f06e5",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 26,
+    "added": "2026-12-14",
+    "disabled": false
+  },
+  {
+    "id": "launcher-signal",
+    "kind": "launcher",
+    "name": "Signal",
+    "line": "A bright dot and fine lines, like a radio dial.",
+    "tags": [
+      "dial",
+      "dot",
+      "lines"
+    ],
+    "preview": null,
+    "file": "launcher/launcher-signal/1.0.0/item.json",
+    "bytes": 366,
+    "sha256": "b09a6c5dc1c7d351380834ffab510641601f7e56e9d57f02edf849918672c8d3",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 11,
+    "added": "2026-12-07",
+    "disabled": false
+  },
+  {
+    "id": "launcher-soft-card",
+    "kind": "launcher",
+    "name": "Soft Card",
+    "line": "A rounded card with dots and a gentle glow.",
+    "tags": [
+      "card",
+      "dots",
+      "soft"
+    ],
+    "preview": null,
+    "file": "launcher/launcher-soft-card/1.0.0/item.json",
+    "bytes": 348,
+    "sha256": "589f7096097f22d87682b0317b4211b35f373e3274ac2b5d8b9e4cc533471e15",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 14,
+    "added": "2026-12-08",
+    "disabled": false
+  },
+  {
+    "id": "launcher-spot",
+    "kind": "launcher",
+    "name": "Spot",
+    "line": "A single spotlight over the search box.",
+    "tags": [
+      "spotlight",
+      "glow",
+      "search"
+    ],
+    "preview": null,
+    "file": "launcher/launcher-spot/1.0.0/item.json",
+    "bytes": 244,
+    "sha256": "a2f28aa4b297ee9e9a7d32d6b272611c827e0063f29a543aa560581e76fa8dfa",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 30,
+    "added": "2026-12-03",
+    "disabled": false
+  },
+  {
+    "id": "launcher-thin-line",
+    "kind": "launcher",
+    "name": "Thin Line",
+    "line": "Almost nothing: a thin tinted pane.",
+    "tags": [
+      "thin",
+      "tint",
+      "minimal"
+    ],
+    "preview": null,
+    "file": "launcher/launcher-thin-line/1.0.0/item.json",
+    "bytes": 228,
+    "sha256": "2e5f3bd7f7d152c6cea68e312d6ac8af93c6be1422866cb42944ddba7d844156",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 16,
+    "added": "2026-12-09",
+    "disabled": false
+  },
+  {
+    "id": "plugin-day-and-night",
+    "kind": "plugin",
+    "name": "Day and Night",
+    "line": "Light from 7 in the morning, dark from 7 at night.",
+    "tags": [
+      "light",
+      "dark",
+      "daily"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-day-and-night/1.0.0/item.json",
+    "bytes": 188,
+    "sha256": "56f6cded8fd9a39ff430e5ac8c0c97f669b33e6d091121090bfcbb0d7a7d3a22",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 30,
+    "added": "2026-12-09",
+    "disabled": false
+  },
+  {
+    "id": "plugin-dusk-shift",
+    "kind": "plugin",
+    "name": "Dusk Shift",
+    "line": "Dark, the timetable on and widgets hidden from 8 at night to 6.",
+    "tags": [
+      "dusk",
+      "dark",
+      "timetable"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-dusk-shift/1.0.0/item.json",
+    "bytes": 312,
+    "sha256": "5fbed4344a255960e3875c4af6be7ccacef04f697de36117f385f00d2e5f4b27",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 11,
+    "added": "2026-12-13",
+    "disabled": false
+  },
+  {
+    "id": "plugin-early-bird",
+    "kind": "plugin",
+    "name": "Early Bird",
+    "line": "Light from 5 until noon, then dark for the rest of the day.",
+    "tags": [
+      "light",
+      "morning",
+      "daily"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-early-bird/1.0.0/item.json",
+    "bytes": 185,
+    "sha256": "a694e10bfee5373ef2c809aa33e26188fb169bb995733adfad34d07173cb4324",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 26,
+    "added": "2026-12-07",
+    "disabled": false
+  },
+  {
+    "id": "plugin-evening-dim",
+    "kind": "plugin",
+    "name": "Evening Dim",
+    "line": "Turns dark between 8 in the evening and midnight, then leaves it be.",
+    "tags": [
+      "dark",
+      "evening",
+      "dim"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-evening-dim/1.0.0/item.json",
+    "bytes": 164,
+    "sha256": "3c648ea72f7188a6d9e3c88fa2e375a7d62478af2d366905fb97ea544052e632",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 24,
+    "added": "2026-12-06",
+    "disabled": false
+  },
+  {
+    "id": "plugin-focus-mode",
+    "kind": "plugin",
+    "name": "Focus Mode",
+    "line": "Hides your widgets while it is on. Turn it off to bring them back.",
+    "tags": [
+      "focus",
+      "widgets",
+      "hide"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-focus-mode/1.0.0/item.json",
+    "bytes": 137,
+    "sha256": "fa0f5e9c075ffe7724b2431ca730670b93179ad2b5e3840fbe62703469236599",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 23,
+    "added": "2026-12-05",
+    "disabled": false
+  },
+  {
+    "id": "plugin-night-owl",
+    "kind": "plugin",
+    "name": "Night Owl",
+    "line": "Dark from 6 in the evening until 6 in the morning, light by day.",
+    "tags": [
+      "dark",
+      "evening",
+      "daily"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-night-owl/1.0.0/item.json",
+    "bytes": 184,
+    "sha256": "268e892a035e51059b5396e647f4619f9a41a9dade551a24485bed85457bfe12",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 28,
+    "added": "2026-12-08",
+    "disabled": false
+  },
+  {
+    "id": "plugin-quiet-evenings",
+    "kind": "plugin",
+    "name": "Quiet Evenings",
+    "line": "Hides widgets from 9 at night until 7 in the morning.",
+    "tags": [
+      "quiet",
+      "widgets",
+      "night"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-quiet-evenings/1.0.0/item.json",
+    "bytes": 191,
+    "sha256": "9fc65d3441dec18e90c6f85f3f8993ba71240a78232bdff68bd2c036563081b6",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 17,
+    "added": "2026-12-02",
+    "disabled": false
+  },
+  {
+    "id": "plugin-wallpaper-through-the-day",
+    "kind": "plugin",
+    "name": "Wallpaper Through the Day",
+    "line": "Turns on your wallpaper timetable so the picture follows the hour.",
+    "tags": [
+      "wallpaper",
+      "timetable",
+      "daily"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-wallpaper-through-the-day/1.0.0/item.json",
+    "bytes": 159,
+    "sha256": "912294573e52ad1f087b52e5e6ad3804cb54680d041152fa73d8f7939bcdad69",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 19,
+    "added": "2026-12-03",
+    "disabled": false
+  },
+  {
+    "id": "plugin-weekend-light",
+    "kind": "plugin",
+    "name": "Weekend Light",
+    "line": "Light all weekend, dark on weekdays.",
+    "tags": [
+      "weekend",
+      "light",
+      "dark"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-weekend-light/1.0.0/item.json",
+    "bytes": 206,
+    "sha256": "4e364e06f3f334b02ee7f80d10ed2733f354d40dcf1c284755d5de17b6eccd5d",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 14,
+    "added": "2026-12-14",
+    "disabled": false
+  },
+  {
+    "id": "plugin-work-hours-focus",
+    "kind": "plugin",
+    "name": "Work Hours Focus",
+    "line": "Hides widgets from 9 to 5 on weekdays, shows them otherwise.",
+    "tags": [
+      "focus",
+      "work",
+      "widgets"
+    ],
+    "preview": null,
+    "file": "plugin/plugin-work-hours-focus/1.0.0/item.json",
+    "bytes": 220,
+    "sha256": "335d18c8de00e707163e373c0df7ea4b44fd88dfa7b74ff3f08279f07cc22202",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 21,
+    "added": "2026-12-04",
+    "disabled": false
+  },
+  {
+    "id": "start-aurora",
+    "kind": "start",
+    "name": "Aurora",
+    "line": "A slow green and blue wash across the top third.",
+    "tags": [
+      "wash",
+      "aurora",
+      "motion"
+    ],
+    "preview": null,
+    "file": "start/start-aurora/1.0.0/item.json",
+    "bytes": 383,
+    "sha256": "1f136e1bd3609c98b693781c9c969086bf60cf2642e892c4871ca60e448423c5",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 18,
+    "added": "2026-12-07",
+    "disabled": false
+  },
+  {
+    "id": "start-compact",
+    "kind": "start",
+    "name": "Compact",
+    "line": "A narrow side stripe and a tight frame.",
+    "tags": [
+      "compact",
+      "stripe",
+      "tight"
+    ],
+    "preview": null,
+    "file": "start/start-compact/1.0.0/item.json",
+    "bytes": 224,
+    "sha256": "d15aafaab0c3b89b2765d46a7693670d99eccd7521c74330853fd6fa7db621a3",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 22,
+    "added": "2026-12-09",
+    "disabled": false
+  },
+  {
+    "id": "start-garden-row",
+    "kind": "start",
+    "name": "Garden Row",
+    "line": "Leafy green line work along the bottom edge.",
+    "tags": [
+      "green",
+      "lines",
+      "leaf"
+    ],
+    "preview": null,
+    "file": "start/start-garden-row/1.0.0/item.json",
+    "bytes": 351,
+    "sha256": "ae7e4d0ffec9766790be08a6884b11fe8f4a24d247452d73a6772b53221e5d13",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 11,
+    "added": "2026-12-04",
+    "disabled": false
+  },
+  {
+    "id": "start-grid-calm",
+    "kind": "start",
+    "name": "Grid Calm",
+    "line": "A faint grid of dots that tidies the tiles.",
+    "tags": [
+      "grid",
+      "dots",
+      "tidy"
+    ],
+    "preview": null,
+    "file": "start/start-grid-calm/1.0.0/item.json",
+    "bytes": 243,
+    "sha256": "1f88ffca9ae24598ac3ed3ebc8958e9571efd14d48e1ba32bcd0db8933e637d9",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 28,
+    "added": "2026-12-12",
+    "disabled": false
+  },
+  {
+    "id": "start-list-plain",
+    "kind": "start",
+    "name": "List Plain",
+    "line": "Ruled lines like a list; nothing else.",
+    "tags": [
+      "list",
+      "lines",
+      "plain"
+    ],
+    "preview": null,
+    "file": "start/start-list-plain/1.0.0/item.json",
+    "bytes": 245,
+    "sha256": "719a1498d7c99d540835c8781dc21e07e49440238e8f9c99059d21415724c277",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 26,
+    "added": "2026-12-11",
+    "disabled": false
+  },
+  {
+    "id": "start-night-stack",
+    "kind": "start",
+    "name": "Night Stack",
+    "line": "Layers of dark glass, each a little lighter.",
+    "tags": [
+      "dark",
+      "layers",
+      "glass"
+    ],
+    "preview": null,
+    "file": "start/start-night-stack/1.0.0/item.json",
+    "bytes": 385,
+    "sha256": "26058778e00abf275483272adb5fbdcf2b875bfddc872004baf9e9db05443c50",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 13,
+    "added": "2026-12-05",
+    "disabled": false
+  },
+  {
+    "id": "start-open-shelf",
+    "kind": "start",
+    "name": "Open Shelf",
+    "line": "A bright header band, then plenty of open space.",
+    "tags": [
+      "open",
+      "header",
+      "light"
+    ],
+    "preview": null,
+    "file": "start/start-open-shelf/1.0.0/item.json",
+    "bytes": 325,
+    "sha256": "9f1720d2d167b21e58299ddf6336a5792013cf8bd1a7cf06948e126b32abbe6b",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 30,
+    "added": "2026-12-13",
+    "disabled": false
+  },
+  {
+    "id": "start-paper-sheet",
+    "kind": "start",
+    "name": "Paper Sheet",
+    "line": "A pale sheet with a fold line and a soft grain.",
+    "tags": [
+      "paper",
+      "pale",
+      "grain"
+    ],
+    "preview": null,
+    "file": "start/start-paper-sheet/1.0.0/item.json",
+    "bytes": 324,
+    "sha256": "290568dbc9f06b912812cd540c317137253cb6e02e8df660d15d7ff9136338ec",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 16,
+    "added": "2026-12-06",
+    "disabled": false
+  },
+  {
+    "id": "start-search-first",
+    "kind": "start",
+    "name": "Search First",
+    "line": "A glowing bar where you type, with calm below it.",
+    "tags": [
+      "search",
+      "glow",
+      "calm"
+    ],
+    "preview": null,
+    "file": "start/start-search-first/1.0.0/item.json",
+    "bytes": 268,
+    "sha256": "c075124b4a0bd1992a326436b9be7d305e0f977b8fd6933c7e1b1808405591f9",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 20,
+    "added": "2026-12-08",
+    "disabled": false
+  },
+  {
+    "id": "start-wide-tiles",
+    "kind": "start",
+    "name": "Wide Tiles",
+    "line": "A big colour block at the top for the pinned tiles.",
+    "tags": [
+      "wide",
+      "tiles",
+      "block"
+    ],
+    "preview": null,
+    "file": "start/start-wide-tiles/1.0.0/item.json",
+    "bytes": 329,
+    "sha256": "ff35700b3049b5fa0754fec8260c4fcc9f6adc08d03cd18b6afab195f6ca26d6",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 24,
+    "added": "2026-12-10",
+    "disabled": false
+  },
+  {
+    "id": "taskbar-beacon",
+    "kind": "taskbar",
+    "name": "Beacon",
+    "line": "A bright spot that sweeps slowly along the bar.",
+    "tags": [
+      "motion",
+      "glow",
+      "bright"
+    ],
+    "preview": null,
+    "file": "taskbar/taskbar-beacon/1.0.0/item.json",
+    "bytes": 342,
+    "sha256": "0e60300dcf31a27f3408a2f5447ce9a15a2ef8d27c48532f820d8080b87ef995",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 20,
+    "added": "2026-12-11",
+    "disabled": false
+  },
+  {
+    "id": "taskbar-compact-two",
+    "kind": "taskbar",
+    "name": "Compact Two",
+    "line": "A dense dark bar with two colour ticks at each end.",
+    "tags": [
+      "dark",
+      "dense",
+      "ticks"
+    ],
+    "preview": null,
+    "file": "taskbar/taskbar-compact-two/1.0.0/item.json",
+    "bytes": 408,
+    "sha256": "ed3103fce32a3642d3d7df6cbd84e9837e14119e103f066b9f73c1e362a4e2bc",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 23,
+    "added": "2026-12-13",
+    "disabled": false
+  },
+  {
+    "id": "taskbar-edge-glass",
+    "kind": "taskbar",
+    "name": "Edge Glass",
+    "line": "Clear glass with a bright rim and a faint grid of dots.",
+    "tags": [
+      "glass",
+      "clear",
+      "rim"
+    ],
+    "preview": null,
+    "file": "taskbar/taskbar-edge-glass/1.0.0/item.json",
+    "bytes": 323,
+    "sha256": "859b2cdf571d75cfd54d8d29c8ef06ccdf5e65fd9ca8abe49f804d932a39fbe8",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 27,
+    "added": "2026-12-02",
+    "disabled": false
+  },
+  {
+    "id": "taskbar-floating-pill",
+    "kind": "taskbar",
+    "name": "Floating Pill",
+    "line": "A rounded pill that floats off the edge with soft light inside.",
+    "tags": [
+      "pill",
+      "float",
+      "glass"
+    ],
+    "preview": null,
+    "file": "taskbar/taskbar-floating-pill/1.0.0/item.json",
+    "bytes": 333,
+    "sha256": "ae4ea3dedf20da0e366aabacef5495e5e50df7db6a569dc878923c3a9ba2ba00",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 29,
+    "added": "2026-12-03",
+    "disabled": false
+  },
+  {
+    "id": "taskbar-ledger",
+    "kind": "taskbar",
+    "name": "Ledger",
+    "line": "Ruled like a notebook page: fine lines, calm and ordered.",
+    "tags": [
+      "lines",
+      "paper",
+      "notebook"
+    ],
+    "preview": null,
+    "file": "taskbar/taskbar-ledger/1.0.0/item.json",
+    "bytes": 379,
+    "sha256": "1308ef0a008315a9c234c96b86477a5a38f8c21ef12c362e6ffef8aabf666a3e",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 25,
+    "added": "2026-12-14",
+    "disabled": false
+  },
+  {
+    "id": "taskbar-linen",
+    "kind": "taskbar",
+    "name": "Linen",
+    "line": "A woven texture of fine lines on a muted ground.",
+    "tags": [
+      "texture",
+      "woven",
+      "muted"
+    ],
+    "preview": null,
+    "file": "taskbar/taskbar-linen/1.0.0/item.json",
+    "bytes": 341,
+    "sha256": "5835c9949ad037ad0d255cf91b25bb326711d942db4bf42cca939df79a89a7da",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 15,
+    "added": "2026-12-09",
+    "disabled": false
+  },
+  {
+    "id": "taskbar-pillar",
+    "kind": "taskbar",
+    "name": "Pillar",
+    "line": "Tall tick marks every so often, like a ruler.",
+    "tags": [
+      "ruler",
+      "ticks",
+      "dark"
+    ],
+    "preview": null,
+    "file": "taskbar/taskbar-pillar/1.0.0/item.json",
+    "bytes": 698,
+    "sha256": "44da6585a5b60b90dbd712a428d33e1741de291816060007e0e44372ad1e6c9a",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 13,
+    "added": "2026-12-08",
+    "disabled": false
+  },
+  {
+    "id": "taskbar-quiet-strip",
+    "kind": "taskbar",
+    "name": "Quiet Strip",
+    "line": "Nearly invisible: a pale strip that lets the wallpaper through.",
+    "tags": [
+      "quiet",
+      "clear",
+      "pale"
+    ],
+    "preview": null,
+    "file": "taskbar/taskbar-quiet-strip/1.0.0/item.json",
+    "bytes": 304,
+    "sha256": "c427057b5d8d8056bc01be6abddc16cad2c5e8c15ae90a29cafd7b242c53dba8",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 22,
+    "added": "2026-12-12",
+    "disabled": false
+  },
+  {
+    "id": "taskbar-slim-line",
+    "kind": "taskbar",
+    "name": "Slim Line",
+    "line": "A hairline bar with only a thin line of colour on top.",
+    "tags": [
+      "slim",
+      "minimal",
+      "line"
+    ],
+    "preview": null,
+    "file": "taskbar/taskbar-slim-line/1.0.0/item.json",
+    "bytes": 228,
+    "sha256": "5bfefeeecc201b4401ca65735da3f5bdba5fecf0114cc5ef1059bc38513bfed0",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 30,
+    "added": "2026-12-04",
+    "disabled": false
+  },
+  {
+    "id": "taskbar-wide-calm",
+    "kind": "taskbar",
+    "name": "Wide Calm",
+    "line": "A broad rounded bar with a soft wash of colour.",
+    "tags": [
+      "wide",
+      "calm",
+      "rounded"
+    ],
+    "preview": null,
+    "file": "taskbar/taskbar-wide-calm/1.0.0/item.json",
+    "bytes": 344,
+    "sha256": "c3d16ff88a1e37a214edbd3c09617b003b76d44844c273eb2087b7d226f51987",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 18,
+    "added": "2026-12-10",
+    "disabled": false
+  },
+  {
+    "id": "theme-copper-night",
+    "kind": "theme",
+    "name": "Copper Night",
+    "line": "Dark metal with copper edges.",
+    "tags": [
+      "dark",
+      "copper",
+      "metal"
+    ],
+    "preview": null,
+    "file": "theme/theme-copper-night/1.0.0/item.json",
+    "bytes": 933,
+    "sha256": "3d539b7e1bc7df139c0ab79bed34fb2fd5c67316cd6f38345297f4ca666c2a66",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 27,
+    "added": "2026-12-04",
+    "disabled": false
+  },
+  {
+    "id": "theme-dusk-atlas",
+    "kind": "theme",
+    "name": "Dusk Atlas",
+    "line": "Purple-to-orange dusk across every part.",
+    "tags": [
+      "dusk",
+      "purple",
+      "orange"
+    ],
+    "preview": null,
+    "file": "theme/theme-dusk-atlas/1.0.0/item.json",
+    "bytes": 1408,
+    "sha256": "ffd42f26743784b4d06462f88d6b8a611e63c8dc242dc717c801d9e68735bb5d",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 15,
+    "added": "2026-12-11",
+    "disabled": false
+  },
+  {
+    "id": "theme-ember-desk",
+    "kind": "theme",
+    "name": "Ember Desk",
+    "line": "Charcoal with a live orange line.",
+    "tags": [
+      "charcoal",
+      "orange",
+      "bold"
+    ],
+    "preview": null,
+    "file": "theme/theme-ember-desk/1.0.0/item.json",
+    "bytes": 872,
+    "sha256": "dc5e9a9759b740b3845809728c89efce85b704e42d0010c73e99dead30d6ec00",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 22,
+    "added": "2026-12-14",
+    "disabled": false
+  },
+  {
+    "id": "theme-lantern-hour",
+    "kind": "theme",
+    "name": "Lantern Hour",
+    "line": "Amber evening light: a warm dock, taskbar and island that glow together.",
+    "tags": [
+      "warm",
+      "evening",
+      "amber"
+    ],
+    "preview": null,
+    "file": "theme/theme-lantern-hour/1.0.0/item.json",
+    "bytes": 760,
+    "sha256": "06904234fb9193943c8a055795ac4466fefed5572db17204bbe5aa8b130fc8b7",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 30,
+    "added": "2026-12-06",
+    "disabled": false
+  },
+  {
+    "id": "theme-mint-ledger",
+    "kind": "theme",
+    "name": "Mint Ledger",
+    "line": "Fresh mint on clean ruled lines.",
+    "tags": [
+      "mint",
+      "fresh",
+      "lines"
+    ],
+    "preview": null,
+    "file": "theme/theme-mint-ledger/1.0.0/item.json",
+    "bytes": 958,
+    "sha256": "da870bc707f0f28a8180f22a99aff689d35d9ce076dc457912454ef183ab313c",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 25,
+    "added": "2026-12-03",
+    "disabled": false
+  },
+  {
+    "id": "theme-pale-signal",
+    "kind": "theme",
+    "name": "Pale Signal",
+    "line": "Near-white with one sharp red signal.",
+    "tags": [
+      "white",
+      "red",
+      "sharp"
+    ],
+    "preview": null,
+    "file": "theme/theme-pale-signal/1.0.0/item.json",
+    "bytes": 664,
+    "sha256": "92aecb57d81ac4f9f733dc90c29fecc4ad52f9bc945dee5e2dd23f00bac9c64d",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 12,
+    "added": "2026-12-10",
+    "disabled": false
+  },
+  {
+    "id": "theme-paper-fog",
+    "kind": "theme",
+    "name": "Paper Fog",
+    "line": "Pale and quiet, like morning fog on paper.",
+    "tags": [
+      "pale",
+      "light",
+      "quiet"
+    ],
+    "preview": null,
+    "file": "theme/theme-paper-fog/1.0.0/item.json",
+    "bytes": 869,
+    "sha256": "188af1c4a1b0e2323028bf05408d9bc94263468dc6f2469929ec17018c63fa3b",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 29,
+    "added": "2026-12-05",
+    "disabled": false
+  },
+  {
+    "id": "theme-quiet-tide",
+    "kind": "theme",
+    "name": "Quiet Tide",
+    "line": "Cool blues that move slowly.",
+    "tags": [
+      "blue",
+      "calm",
+      "water"
+    ],
+    "preview": null,
+    "file": "theme/theme-quiet-tide/1.0.0/item.json",
+    "bytes": 779,
+    "sha256": "cb03ba31fcdd2e211f0da73ff7d7147cf7782a3a8b30004a450686200927b592",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 24,
+    "added": "2026-12-02",
+    "disabled": false
+  },
+  {
+    "id": "theme-salt-and-pine",
+    "kind": "theme",
+    "name": "Salt and Pine",
+    "line": "Deep pine green with salt-white lines.",
+    "tags": [
+      "green",
+      "pine",
+      "lines"
+    ],
+    "preview": null,
+    "file": "theme/theme-salt-and-pine/1.0.0/item.json",
+    "bytes": 917,
+    "sha256": "06c49c2345950dca9ca4fd4cba7bba9732b01c58cc60dcd5f4534b93d4d5a200",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 18,
+    "added": "2026-12-12",
+    "disabled": false
+  },
+  {
+    "id": "theme-slate-bloom",
+    "kind": "theme",
+    "name": "Slate Bloom",
+    "line": "Slate grey with a soft violet bloom.",
+    "tags": [
+      "slate",
+      "violet",
+      "soft"
+    ],
+    "preview": null,
+    "file": "theme/theme-slate-bloom/1.0.0/item.json",
+    "bytes": 915,
+    "sha256": "3e92e6c0af9cc61966b96f8fcc157ed5234b5d25f200bc039f78796282109b7f",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 20,
+    "added": "2026-12-13",
+    "disabled": false
+  },
+  {
+    "id": "widget-battery-ring",
+    "kind": "widget",
+    "name": "Battery Ring",
+    "line": "Your charge as a ring, with the number inside.",
+    "tags": [
+      "battery",
+      "ring",
+      "charge"
+    ],
+    "preview": null,
+    "file": "widget/widget-battery-ring/1.0.0/item.json",
+    "bytes": 325,
+    "sha256": "4bd0f3f469a33721e5ed826b0dcf76ef81001470dd9e6dee406ac45c7d82847c",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 24,
+    "added": "2026-12-04",
+    "disabled": false
+  },
+  {
+    "id": "widget-day-sheet",
+    "kind": "widget",
+    "name": "Day Sheet",
+    "line": "Today's date on a clean page, with the time under it.",
+    "tags": [
+      "date",
+      "page",
+      "time"
+    ],
+    "preview": null,
+    "file": "widget/widget-day-sheet/1.0.0/item.json",
+    "bytes": 508,
+    "sha256": "f459ec392b7292ea2e07ef72349e3812c16fb52aad99fcb1cb9492a1cb72f829",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 21,
+    "added": "2026-12-02",
+    "disabled": false
+  },
+  {
+    "id": "widget-heat-strip",
+    "kind": "widget",
+    "name": "Heat Strip",
+    "line": "Processor and memory as two thin heat bars.",
+    "tags": [
+      "cpu",
+      "memory",
+      "bars"
+    ],
+    "preview": null,
+    "file": "widget/widget-heat-strip/1.0.0/item.json",
+    "bytes": 537,
+    "sha256": "fdf8041789e8d27478ddd3d7818cd94584c73fd96a6dde310f238ee0162df894",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 14,
+    "added": "2026-12-12",
+    "disabled": false
+  },
+  {
+    "id": "widget-memory-bar",
+    "kind": "widget",
+    "name": "Memory Bar",
+    "line": "How full your memory is, as one calm bar.",
+    "tags": [
+      "memory",
+      "bar",
+      "simple"
+    ],
+    "preview": null,
+    "file": "widget/widget-memory-bar/1.0.0/item.json",
+    "bytes": 348,
+    "sha256": "f6ae51d7fffe20159686ab38a11e774efb89e7185608367aa548896494ba1308",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 22,
+    "added": "2026-12-03",
+    "disabled": false
+  },
+  {
+    "id": "widget-orbit-clock",
+    "kind": "widget",
+    "name": "Orbit Clock",
+    "line": "A big quiet time with a slow dot circling it.",
+    "tags": [
+      "clock",
+      "time",
+      "big"
+    ],
+    "preview": null,
+    "file": "widget/widget-orbit-clock/1.0.0/item.json",
+    "bytes": 428,
+    "sha256": "2bae31f788de1f91f857cffc6e818c1c42dca7c048659b3dd178b7a2fc2e3588",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 29,
+    "added": "2026-12-06",
+    "disabled": false
+  },
+  {
+    "id": "widget-pulse",
+    "kind": "widget",
+    "name": "Pulse",
+    "line": "Your processor as a ring, with the time beside it.",
+    "tags": [
+      "cpu",
+      "ring",
+      "time"
+    ],
+    "preview": null,
+    "file": "widget/widget-pulse/1.0.0/item.json",
+    "bytes": 404,
+    "sha256": "e162325e78e562863377c884127a3ec6b42039409889d33282ede9cb6ab6f8b8",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 30,
+    "added": "2026-12-07",
+    "disabled": false
+  },
+  {
+    "id": "widget-slow-clock",
+    "kind": "widget",
+    "name": "Slow Clock",
+    "line": "Just the time, very large and very still.",
+    "tags": [
+      "clock",
+      "minimal",
+      "time"
+    ],
+    "preview": null,
+    "file": "widget/widget-slow-clock/1.0.0/item.json",
+    "bytes": 230,
+    "sha256": "ffbe27d15aa89568721639d6afb52d0f0563028a48adc0b1f7c683d78211470c",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 17,
+    "added": "2026-12-13",
+    "disabled": false
+  },
+  {
+    "id": "widget-stat-stack",
+    "kind": "widget",
+    "name": "Stat Stack",
+    "line": "Processor, memory and battery in one small list.",
+    "tags": [
+      "cpu",
+      "memory",
+      "battery"
+    ],
+    "preview": null,
+    "file": "widget/widget-stat-stack/1.0.0/item.json",
+    "bytes": 254,
+    "sha256": "a6fca71e391c352eee130432b5fbae84cc13813b68b0b720a08b99cb4c6cf927",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 19,
+    "added": "2026-12-14",
+    "disabled": false
+  },
+  {
+    "id": "widget-tape-graph",
+    "kind": "widget",
+    "name": "Tape Graph",
+    "line": "A running line of how busy your processor has been.",
+    "tags": [
+      "cpu",
+      "graph",
+      "line"
+    ],
+    "preview": null,
+    "file": "widget/widget-tape-graph/1.0.0/item.json",
+    "bytes": 335,
+    "sha256": "6857eddcab771a17502d5a1f300e3ff3f11f038b29c8c2c105cfb7ef77bb278a",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 26,
+    "added": "2026-12-05",
+    "disabled": false
+  },
+  {
+    "id": "widget-wave-time",
+    "kind": "widget",
+    "name": "Wave Time",
+    "line": "A soft wave behind the time and date.",
+    "tags": [
+      "wave",
+      "time",
+      "date"
+    ],
+    "preview": null,
+    "file": "widget/widget-wave-time/1.0.0/item.json",
+    "bytes": 432,
+    "sha256": "4ccc7f84aaddf3222eb8d6497f77f84a84d833c7ef52a61eba8f9a9241d3e525",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 11,
+    "added": "2026-12-11",
     "disabled": false
   }
 ]

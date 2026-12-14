@@ -1,6 +1,9 @@
-import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { RADII, type Block, type Item, type Reading } from "./schema/catalogue";
+import { createContext, memo, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { isTauri } from "@tauri-apps/api/core";
+import { RADII, type Block, type PartItem as Item, type PartKind, type Reading } from "./schema/catalogue";
 import { useBattery } from "./widgets-draw";
+import { usePcStats } from "./desk-prefs";
+import { useActiveLook } from "./catalogue-store";
 
 /*
  * The one small drawing engine for a Catalogue dock's `look` (docs/catalogue-plan.md, section 3). It draws blocks in a layer behind the
@@ -34,20 +37,23 @@ export function useDockClock(item: Item | null) {
   return now;
 }
 
-/** What the computer says now, for the readings the look uses. Only the clock and the battery are wired so far; the rest say not available. */
+/** What the computer says now, for the readings the look uses. The clock, the battery and (in the app) the processor and memory are wired; the rest say not available. */
 export function useDockReadings(item: Item | null, now: Date): Readings {
   const used = useMemo(() => usedReadings(item), [item]);
-  const battery = useBattery(used.has("battery"));
+  const battery = useBattery(used.has("battery")), stats = usePcStats((used.has("cpu") || used.has("memory")) && isTauri()); // asked only while a look on screen uses them
   const time = used.has("time") ? now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : undefined;
   const date = used.has("date") ? now.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }) : undefined;
-  const level = battery?.level ?? null;
-  return useMemo(() => Object.fromEntries([...used].map((r) => [r, r === "time" ? time : r === "date" ? date : r === "battery" ? level : null])) as Readings, [used, time, date, level]);
+  const level = battery?.level ?? null, cpu = stats?.cpu ?? null, memory = stats?.memory ?? null;
+  return useMemo(() => Object.fromEntries([...used].map((r) => [r, r === "time" ? time : r === "date" ? date : r === "battery" ? level : r === "cpu" ? cpu : r === "memory" ? memory : null])) as Readings, [used, time, date, level, cpu, memory]);
 }
 
+/** An item that carries its own palette draws in it; otherwise it follows the theme's colours. */
+export const inks = (item: Item, c: Colours): Colours => (item.palette ? { ...c, ...item.palette } : c);
+
 /** What the look changes about the dock's own surface: its corners and plate. Left out, the theme's dock is as it was. */
-export function plateStyle(item: Item | null, c: Colours): CSSProperties | null {
+export function plateStyle(item: Item | null, colours: Colours): CSSProperties | null {
   if (!item) return null;
-  const { radius, plate } = item.look.box;
+  const { radius, plate } = item.look.box, c = inks(item, colours);
   return { isolation: "isolate", borderRadius: RADII[radius], ...(plate === "solid" ? { background: c.surface, backdropFilter: "none" } : plate === "none" ? { background: "transparent", border: "none", backdropFilter: "none" } : {}) };
 }
 
@@ -91,8 +97,8 @@ function BlockView({ b, box, c, readings }: { b: Block; box: { w: number; h: num
 }
 
 /** The layer: put it first inside the dock, which must be a stacking context of its own (plateStyle makes it one). */
-export const DockLook = memo(function DockLook({ item, colours, readings }: { item: Item; colours: Colours; readings: Readings }) {
-  const { w, h } = item.look.box;
+export const DockLook = memo(function DockLook({ item, colours: theme, readings }: { item: Item; colours: Colours; readings: Readings }) {
+  const { w, h } = item.look.box, colours = inks(item, theme);
   return (
     <div aria-hidden data-dock-look={item.name} style={{ position: "absolute", inset: 0, zIndex: -1, pointerEvents: "none", overflow: "hidden", borderRadius: "inherit", containerType: "size" }}>
       {item.look.blocks.map((b, i) => <BlockView key={i} b={b} box={{ w, h }} c={colours} readings={readings} />)}
@@ -101,3 +107,21 @@ export const DockLook = memo(function DockLook({ item, colours, readings }: { it
 }, (a, b) => a.item === b.item && a.colours.accent === b.colours.accent && a.colours.text === b.colours.text && a.colours.surface === b.colours.surface
   && Object.keys(a.readings).length === Object.keys(b.readings).length && Object.entries(a.readings).every(([k, v]) => b.readings[k as Reading] === v));
 
+
+export { DockLook as PartLook };
+
+/* ---------- any part: which look it wears, and the layer + surface style to wear it ---------- */
+export type Looks = Partial<Record<PartKind, Item | null>>;
+/** The looks a Preview is trying on: a part named here (null for the theme's own) overrides the installed one; left out, the installed one shows. */
+export const LookCtx = createContext<Looks>({});
+export function useLook(kind: PartKind): Item | null {
+  const tried = useContext(LookCtx), installed = useActiveLook(kind);
+  return tried[kind] !== undefined ? tried[kind]! : installed;
+}
+
+/** For a part's own drawing: `style` goes last on its surface (corners, plate, a stacking context), `layer` first inside it. Both are
+ *  null when the theme's own part is on, so a part without a look draws exactly as it did. `now` is the page's clock; left out, the look keeps its own. */
+export function useLookLayer(kind: PartKind, c: Colours, now?: Date): { style: CSSProperties | undefined; layer: ReactNode } {
+  const look = useLook(kind), own = useDockClock(now ? null : look), readings = useDockReadings(look, now ?? own);
+  return look ? { style: plateStyle(look, c) ?? undefined, layer: <DockLook item={look} colours={c} readings={readings} /> } : { style: undefined, layer: null };
+}

@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "kind": "dock",
+  "name": "Pebble",
+  "look": {
+    "box": { "w": 400, "h": 80, "radius": "pill", "plate": "solid" },
+    "blocks": [
+      { "block": "picture", "art": "grain", "at": [0, 0, 400, 80], "color": "text", "opacity": 60 },
+      { "block": "bar", "reading": "battery", "at": [70, 74, 260, 3], "color": "muted" }
+    ]
+  }
+}

@@ -392,7 +392,7 @@ function crossCheck(t: Theme, ctx: z.RefinementCtx) {
 export const ThemeSchema = Shape.superRefine(crossCheck);
 export const SCHEMA_VERSION = 7;
 
-const newer = (a: string, b: string) => {
+export const newer = (a: string, b: string) => {
   const [x, y] = [a, b].map((v) => v.split(".").map(Number));
   for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
   return false;

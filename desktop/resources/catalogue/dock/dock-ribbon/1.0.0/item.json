@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "kind": "dock",
+  "name": "Ribbon",
+  "look": {
+    "box": { "w": 400, "h": 80, "radius": "pill", "plate": "none" },
+    "blocks": [
+      { "block": "bar", "at": [0, 0, 400, 80], "color": "surface", "opacity": 90 },
+      { "block": "picture", "art": "lines", "at": [20, 0, 360, 80], "color": "accent", "opacity": 35 },
+      { "block": "bar", "at": [40, 5, 320, 3], "color": "accent", "motion": "drift" }
+    ]
+  }
+}

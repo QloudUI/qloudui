@@ -1,0 +1,71 @@
+[
+  {
+    "id": "dock-harbor",
+    "kind": "dock",
+    "name": "Harbor",
+    "line": "A calm shelf with a soft light under the icons.",
+    "tags": [
+      "calm",
+      "light",
+      "glass"
+    ],
+    "preview": null,
+    "file": "dock/dock-harbor/1.0.0/item.json",
+    "bytes": 349,
+    "sha256": "457b75bb613f963296c08669c4bd08d4d1b625d09106e0db76fc336505cdc421",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 30,
+    "added": "2026-12-14",
+    "disabled": false
+  },
+  {
+    "id": "dock-pebble",
+    "kind": "dock",
+    "name": "Pebble",
+    "line": "A solid rounded pill with fine grain and a thin battery line.",
+    "tags": [
+      "solid",
+      "pill",
+      "battery"
+    ],
+    "preview": null,
+    "file": "dock/dock-pebble/1.0.0/item.json",
+    "bytes": 355,
+    "sha256": "86fe5b16eb136e2bddc628367caf97a4c6ec5dbfcff304a12efe0fd0c9b87812",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 20,
+    "added": "2026-12-14",
+    "disabled": false
+  },
+  {
+    "id": "dock-ribbon",
+    "kind": "dock",
+    "name": "Ribbon",
+    "line": "A pill with a ribbon of light that drifts along the top.",
+    "tags": [
+      "pill",
+      "motion",
+      "ribbon"
+    ],
+    "preview": null,
+    "file": "dock/dock-ribbon/1.0.0/item.json",
+    "bytes": 438,
+    "sha256": "63bdb3adc75f779d2ba5d97bd82d3e129c85f0887290ceb59df8acfe33a193b2",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 10,
+    "added": "2026-12-14",
+    "disabled": false
+  }
+]

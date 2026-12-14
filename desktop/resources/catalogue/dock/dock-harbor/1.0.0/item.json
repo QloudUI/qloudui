@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "kind": "dock",
+  "name": "Harbor",
+  "look": {
+    "box": { "w": 400, "h": 80, "radius": "lg", "plate": "glass" },
+    "blocks": [
+      { "block": "picture", "art": "glow", "at": [0, 24, 400, 56], "color": "accent", "opacity": 55 },
+      { "block": "bar", "at": [28, 72, 344, 3], "color": "accent", "opacity": 70 }
+    ]
+  }
+}

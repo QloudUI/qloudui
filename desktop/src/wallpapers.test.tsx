@@ -232,3 +232,16 @@ describe("rice themes: a whole setup in one install", () => {
     expect(missingParts(useDraft.getState().draft, v.item)).toEqual([]);
   });
 });
+
+describe("the Catalogue opens like a store", () => {
+  it("shows three featured themes with their kind, and See it opens its shelf on that item", async () => {
+    render(<Catalogue src={fixtureSource} />);
+    const featured = (await screen.findByRole("heading", { name: "Featured" })).closest("section")!;
+    const see = featured.querySelectorAll("button");
+    expect(see).toHaveLength(3); expect(featured.textContent).toContain("theme"); // the badge, capitalised by CSS
+    const name = see[0].getAttribute("aria-label")!.replace(/^See /, "");
+    fireEvent.click(see[0]);
+    expect((screen.getByRole("searchbox", { name: "Search the Catalogue" }) as HTMLInputElement).value).toBe(name);
+    expect(screen.queryByRole("heading", { name: "Featured" })).toBeNull(); // a search hides it
+  });
+});

@@ -7,7 +7,7 @@ import { useCatalogue } from "./catalogue-store";
 import { templateById, useDraft } from "./theme-state";
 import { usePictures } from "./pictures";
 import { Catalogue } from "./shelf";
-import { WallpaperItem } from "./schema/catalogue";
+import { WallpaperItem, type Scene } from "./schema/catalogue";
 import { applyEffects } from "./plugin-runner";
 
 vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });
@@ -166,5 +166,38 @@ describe("Sumi's card", () => {
     expect(bg).toContain("rgb(240, 234, 221)"); // the paper scene's cream, with its strokes and seal
     expect(bg).toContain("rgb(200, 64, 47)");
     expect(bg).not.toMatch(/13, 16, 24/); // not the dark stand-in
+  });
+});
+
+describe("landscapes: ridges, a sun and stars", () => {
+  const scene = { angle: 180, stops: [{ at: 0, color: "#000000" }, { at: 100, color: "#ffffff" }] };
+  const ridge: NonNullable<Scene["layers"]>[number] = { kind: "peaks", y: 60, amp: 20, detail: 4, seed: 3, color: "#333333", to: "#111111", opacity: 100 };
+  it("paints the same picture every time, ridges inside their band, the sun and stars as plain shapes", () => {
+    const s = { ...scene, layers: [ridge, { ...ridge, kind: "dunes", seed: 9 }, { ...ridge, kind: "hills", to: undefined }], sun: { x: 50, y: 30, size: 8, color: "#ffeeaa", opacity: 90, halo: 50 }, stars: { count: 50, seed: 1, top: 50, color: "#ffffff", opacity: 80 } } satisfies Scene;
+    const svg = sceneSvg(s);
+    expect(svg).toBe(sceneSvg(s)); // seeded: every PC paints the same
+    expect(svg.match(/<path d="M0 /g)).toHaveLength(3); expect(svg.match(/<circle/g)!.length).toBe(50 + 2);
+    for (const d of svg.match(/<path d="M0 [^"]+/g)!) { // each ridge stays between y - amp and the bottom edge
+      const ys = [...d.matchAll(/L[\d.]+ ([\d.]+)/g)].map((m) => +m[1]).filter((y) => y < H);
+      expect(Math.min(...ys)).toBeGreaterThanOrEqual(H * (60 - 20) / 100 - 0.1); expect(Math.max(...ys)).toBeLessThanOrEqual(H * 60 / 100 + 0.1);
+    }
+    expect(svg).not.toMatch(/<script|href|http:\/\/(?!www\.w3\.org)/);
+    expect(sceneCss(s)).toMatch(/^url\("data:image\/svg\+xml,/); // a card shows the real landscape, painted small
+    expect(sceneSvg({ ...s, layers: [{ ...ridge, seed: 4 }] })).not.toBe(sceneSvg({ ...s, layers: [ridge] }));
+  });
+  it("keeps ridges, sun and stars in bounds", () => {
+    const ok = (x: object) => WallpaperItem.safeParse({ format: 1, kind: "wallpaper", name: "P", scenes: Array(6).fill({ ...scene, ...x }) }).success;
+    expect(ok({ layers: Array(6).fill(ridge) })).toBe(true); expect(ok({ layers: Array(7).fill(ridge) })).toBe(false);
+    expect(ok({ layers: [{ ...ridge, kind: "waves" }] })).toBe(false); expect(ok({ layers: [{ ...ridge, amp: 61 }] })).toBe(false);
+    expect(ok({ sun: { x: 1, y: 1, size: 41, color: "#ffffff", opacity: 50 } })).toBe(false);
+    expect(ok({ stars: { count: 401, seed: 1, top: 50, color: "#ffffff", opacity: 50 } })).toBe(false);
+  });
+  it("the six landscape packs are in the Marketplace and all parse", async () => {
+    for (const name of ["Dune Hour", "Ridge Dusk", "Green Roll", "Mono Range", "Starfall", "Sand and Sage"]) {
+      const v = await fetchItem(fixtureSource, await entry("wallpaper", name));
+      if (!v.ok || v.item.kind !== "wallpaper") throw new Error(`${name} didn't load`);
+      expect(v.item.scenes.length).toBe(6); expect(v.item.scenes.every((s) => s.layers?.length)).toBe(true);
+      expect(new Set(v.item.scenes.map((s) => JSON.stringify(s))).size).toBe(6);
+    }
   });
 });

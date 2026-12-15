@@ -109,6 +109,11 @@ const Scene = z.strictObject({
   // ink-wash brush strokes (x, y, len, thick in % of the picture's width; angle in degrees) and one small seal, painted on this PC
   strokes: z.array(z.strictObject({ x: whole(0, 100), y: whole(0, 100), len: whole(5, 120), thick: whole(1, 40), angle: whole(0, 359), opacity: whole(5, 100), color: hex })).max(8).optional(),
   seal: z.strictObject({ x: whole(0, 100), y: whole(0, 100), size: whole(1, 12), color: hex, opacity: whole(10, 100) }).optional(),
+  // a landscape, back to front: ridges of peaks, hills or dunes (y and amp in % of the height), each filled from `color` down to `to`
+  layers: z.array(z.strictObject({ kind: z.enum(["peaks", "hills", "dunes"]), y: whole(0, 100), amp: whole(1, 60), detail: whole(1, 8), seed: whole(0, 9999), color: hex, to: hex.optional(), opacity: whole(10, 100) })).max(6).optional(),
+  // a sun or moon (size in % of the width) with an optional halo, and a field of stars down to `top` % of the height
+  sun: z.strictObject({ x: whole(0, 100), y: whole(0, 100), size: whole(1, 40), color: hex, opacity: whole(10, 100), halo: whole(0, 100).optional() }).optional(),
+  stars: z.strictObject({ count: whole(10, 400), seed: whole(0, 9999), top: whole(5, 100), color: hex, opacity: whole(10, 100) }).optional(),
 });
 export type Scene = z.infer<typeof Scene>;
 /** A theme: looks for several parts, put on together. With `scenes` it also brings a wallpaper pack, painted and removed with it. */

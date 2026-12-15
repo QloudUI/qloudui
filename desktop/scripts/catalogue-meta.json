@@ -1735,5 +1735,71 @@
   ],
   "popular": 24,
   "added": "2026-12-14"
+ },
+ "wallpaper-dune-hour": {
+  "kind": "wallpaper",
+  "line": "Sand dunes from golden hour to a moonlit night, in six skies.",
+  "tags": [
+   "dunes",
+   "desert",
+   "sunset"
+  ],
+  "popular": 30,
+  "added": "2026-12-15"
+ },
+ "wallpaper-ridge-dusk": {
+  "kind": "wallpaper",
+  "line": "Mountain ridges fading into haze at sunset, from peach to violet.",
+  "tags": [
+   "mountains",
+   "sunset",
+   "haze"
+  ],
+  "popular": 32,
+  "added": "2026-12-15"
+ },
+ "wallpaper-green-roll": {
+  "kind": "wallpaper",
+  "line": "Rolling green hills under soft blue skies, morning to starry night.",
+  "tags": [
+   "hills",
+   "green",
+   "sky"
+  ],
+  "popular": 28,
+  "added": "2026-12-15"
+ },
+ "wallpaper-mono-range": {
+  "kind": "wallpaper",
+  "line": "Grey mountain layers in light and dark: quiet, minimal, no colour.",
+  "tags": [
+   "mountains",
+   "minimal",
+   "grey"
+  ],
+  "popular": 31,
+  "added": "2026-12-15"
+ },
+ "wallpaper-starfall": {
+  "kind": "wallpaper",
+  "line": "Night mountains under a moon and a sky full of stars.",
+  "tags": [
+   "night",
+   "stars",
+   "mountains"
+  ],
+  "popular": 33,
+  "added": "2026-12-15"
+ },
+ "wallpaper-sand-and-sage": {
+  "kind": "wallpaper",
+  "line": "Beige and sage hills with a pale sun: calm, warm, minimal.",
+  "tags": [
+   "beige",
+   "sage",
+   "minimal"
+  ],
+  "popular": 29,
+  "added": "2026-12-15"
  }
 }

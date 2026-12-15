@@ -2837,6 +2837,29 @@
     "disabled": false
   },
   {
+    "id": "wallpaper-dune-hour",
+    "kind": "wallpaper",
+    "name": "Dune Hour",
+    "line": "Sand dunes from golden hour to a moonlit night, in six skies.",
+    "tags": [
+      "dunes",
+      "desert",
+      "sunset"
+    ],
+    "preview": null,
+    "file": "wallpaper/wallpaper-dune-hour/1.0.0/item.json",
+    "bytes": 4226,
+    "sha256": "8b04c267d79b0057937de1e56de8b850e64d9f68234dd40c7abffdffa09819a5",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 30,
+    "added": "2026-12-15",
+    "disabled": false
+  },
+  {
     "id": "wallpaper-ember-glow",
     "kind": "wallpaper",
     "name": "Ember Glow",
@@ -2857,6 +2880,29 @@
     ],
     "popular": 30,
     "added": "2026-12-05",
+    "disabled": false
+  },
+  {
+    "id": "wallpaper-green-roll",
+    "kind": "wallpaper",
+    "name": "Green Roll",
+    "line": "Rolling green hills under soft blue skies, morning to starry night.",
+    "tags": [
+      "hills",
+      "green",
+      "sky"
+    ],
+    "preview": null,
+    "file": "wallpaper/wallpaper-green-roll/1.0.0/item.json",
+    "bytes": 3543,
+    "sha256": "4b8a649d1a4f321a6b8c4ab8e10d7b96d165c5c81a5c22b7090dd540ef21ad47",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 28,
+    "added": "2026-12-15",
     "disabled": false
   },
   {
@@ -2906,6 +2952,29 @@
     "disabled": false
   },
   {
+    "id": "wallpaper-mono-range",
+    "kind": "wallpaper",
+    "name": "Mono Range",
+    "line": "Grey mountain layers in light and dark: quiet, minimal, no colour.",
+    "tags": [
+      "mountains",
+      "minimal",
+      "grey"
+    ],
+    "preview": null,
+    "file": "wallpaper/wallpaper-mono-range/1.0.0/item.json",
+    "bytes": 4352,
+    "sha256": "395d06b7b15c98f0538248c4d9e0f146d5ef63fade05496ffc2a9bc23d0b98a0",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 31,
+    "added": "2026-12-15",
+    "disabled": false
+  },
+  {
     "id": "wallpaper-paper-mist",
     "kind": "wallpaper",
     "name": "Paper Mist",
@@ -2952,6 +3021,52 @@
     "disabled": false
   },
   {
+    "id": "wallpaper-ridge-dusk",
+    "kind": "wallpaper",
+    "name": "Ridge Dusk",
+    "line": "Mountain ridges fading into haze at sunset, from peach to violet.",
+    "tags": [
+      "mountains",
+      "sunset",
+      "haze"
+    ],
+    "preview": null,
+    "file": "wallpaper/wallpaper-ridge-dusk/1.0.0/item.json",
+    "bytes": 4569,
+    "sha256": "7f1a9a39da6d8a493489d87e07526a3ac2651ca0b8545b7e9216fec0a359c6ca",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 32,
+    "added": "2026-12-15",
+    "disabled": false
+  },
+  {
+    "id": "wallpaper-sand-and-sage",
+    "kind": "wallpaper",
+    "name": "Sand and Sage",
+    "line": "Beige and sage hills with a pale sun: calm, warm, minimal.",
+    "tags": [
+      "beige",
+      "sage",
+      "minimal"
+    ],
+    "preview": null,
+    "file": "wallpaper/wallpaper-sand-and-sage/1.0.0/item.json",
+    "bytes": 3868,
+    "sha256": "7aa8d7537db8d520fd7c40bfdbd036f4adfdc69299ab11c310cd425c83c41108",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 29,
+    "added": "2026-12-15",
+    "disabled": false
+  },
+  {
     "id": "wallpaper-signal-sky",
     "kind": "wallpaper",
     "name": "Signal Sky",
@@ -2995,6 +3110,29 @@
     ],
     "popular": 28,
     "added": "2026-12-04",
+    "disabled": false
+  },
+  {
+    "id": "wallpaper-starfall",
+    "kind": "wallpaper",
+    "name": "Starfall",
+    "line": "Night mountains under a moon and a sky full of stars.",
+    "tags": [
+      "night",
+      "stars",
+      "mountains"
+    ],
+    "preview": null,
+    "file": "wallpaper/wallpaper-starfall/1.0.0/item.json",
+    "bytes": 4402,
+    "sha256": "706015812cca45d783c8f39cc1951c0f0cba8c5775df284dcedbc657d1d12221",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 33,
+    "added": "2026-12-15",
     "disabled": false
   },
   {

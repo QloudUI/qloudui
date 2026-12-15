@@ -255,10 +255,11 @@ describe("new widgets, looks and automations", () => {
     expect(useCatalogue.getState().items).toEqual(first);
   });
   it("builds an automation that is on, turns down one that can't work, and removes it", async () => {
-    await one("make_automation", { name: "Dark after eight", when: { type: "time", from: "20:00", to: "07:00", below: 5 }, actions: [{ do: "scheme", then: "dark", otherwise: "light" }] });
+    const made = await one("make_automation", { name: "Dark after eight", when: { type: "time", from: "20:00", to: "07:00", below: 5 }, actions: [{ do: "scheme", then: "dark", otherwise: "light" }] });
+    expect(made.said).toMatch(/"Dark after eight" is on: .*QloudUI is dark/); // the app says it, even when Claude doesn't
     expect(pluginsOn(useCatalogue.getState())).toEqual([{ format: 1, kind: "plugin", name: "Dark after eight", when: { type: "time", from: "20:00", to: "07:00" }, do: [{ do: "scheme", then: "dark", otherwise: "light" }] }]);
     expect((await one("make_automation", { name: "Run", when: { type: "time", from: "20:00", to: "07:00" }, actions: [{ do: "run-program", then: "cmd.exe" }] })).said).toMatch(/couldn't do this part: automation/);
-    await one("remove_added", { ids: ["made-plugin-dark-after-eight", "nope"] });
+    expect((await one("remove_added", { ids: ["made-plugin-dark-after-eight", "nope"] })).said).toMatch(/Removed: Dark after eight\./);
     expect(pluginsOn(useCatalogue.getState())).toEqual([]);
   });
   it("gives names in other alphabets, and long ones, ids of their own", async () => {

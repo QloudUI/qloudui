@@ -212,3 +212,23 @@ describe("themes that bring the landscape packs", () => {
     }
   });
 });
+
+describe("rice themes: a whole setup in one install", () => {
+  it("the six rice themes parse, bring six scenes each, and dress the bar on the left, the island, dock, Start and launcher", async () => {
+    for (const name of ["Washi", "Fjord", "Cocoa", "Neon Tide", "Ember Moss", "Rose Dawn"]) {
+      const v = await fetchItem(fixtureSource, await entry("theme", name));
+      if (!v.ok || v.item.kind !== "theme") throw new Error(`${name} didn't load: ${v.ok ? "" : v.say}`);
+      expect(v.item.scenes).toHaveLength(6); expect(v.item.parts.taskbar?.box.place).toBe("left");
+      expect(Object.keys(v.item.parts).sort()).toEqual(["dock", "island", "launcher", "start", "taskbar"]);
+    }
+  });
+  it("installing a theme switches on the parts it dresses that the theme went without", async () => {
+    const { switchOn, missingParts } = await import("./catalogue-try");
+    const v = await fetchItem(fixtureSource, await entry("theme", "Washi"));
+    if (!v.ok || v.item.kind !== "theme") throw new Error("no Washi");
+    const before = missingParts(useDraft.getState().draft, v.item);
+    expect(before.length).toBeGreaterThan(0);
+    expect(switchOn(useDraft.getState().edit, useDraft.getState().draft, v.item)).toEqual(before);
+    expect(missingParts(useDraft.getState().draft, v.item)).toEqual([]);
+  });
+});

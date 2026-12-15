@@ -2538,6 +2538,29 @@
     "disabled": false
   },
   {
+    "id": "theme-cocoa",
+    "kind": "theme",
+    "name": "Cocoa",
+    "line": "Warm mocha and peach: a slim glass bar on the left, soft brown panels, warm dusk hills.",
+    "tags": [
+      "rice",
+      "warm",
+      "brown"
+    ],
+    "preview": null,
+    "file": "theme/theme-cocoa/1.0.0/item.json",
+    "bytes": 7386,
+    "sha256": "9fd6b46129f0787fdf569789034fff9ffb97ac52b1628523635c2e5223584c74",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 40,
+    "added": "2026-12-15",
+    "disabled": false
+  },
+  {
     "id": "theme-copper-night",
     "kind": "theme",
     "name": "Copper Night",
@@ -2607,6 +2630,52 @@
     "disabled": false
   },
   {
+    "id": "theme-ember-moss",
+    "kind": "theme",
+    "name": "Ember Moss",
+    "line": "Earthy olive, cream and orange: a slim bar on the left, solid warm panels, quiet hills.",
+    "tags": [
+      "rice",
+      "earthy",
+      "warm"
+    ],
+    "preview": null,
+    "file": "theme/theme-ember-moss/1.0.0/item.json",
+    "bytes": 7298,
+    "sha256": "8c83171f4e69db78111b596bb5ed912c598a9d3e922729805ee90c97c089de37",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 40,
+    "added": "2026-12-15",
+    "disabled": false
+  },
+  {
+    "id": "theme-fjord",
+    "kind": "theme",
+    "name": "Fjord",
+    "line": "Icy Nordic blues: a slim glass bar on the left, frosted panels, mountains under the stars.",
+    "tags": [
+      "rice",
+      "blue",
+      "night"
+    ],
+    "preview": null,
+    "file": "theme/theme-fjord/1.0.0/item.json",
+    "bytes": 7350,
+    "sha256": "6c429afddb138b0e0af2a0dfb6667cce205146507c3183519dd87a0be461056a",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 40,
+    "added": "2026-12-15",
+    "disabled": false
+  },
+  {
     "id": "theme-lantern-hour",
     "kind": "theme",
     "name": "Lantern Hour",
@@ -2650,6 +2719,29 @@
     ],
     "popular": 25,
     "added": "2026-12-02",
+    "disabled": false
+  },
+  {
+    "id": "theme-neon-tide",
+    "kind": "theme",
+    "name": "Neon Tide",
+    "line": "Violet and pink neon at night: a slim glass bar on the left, a big retro sun over dunes.",
+    "tags": [
+      "rice",
+      "neon",
+      "night"
+    ],
+    "preview": null,
+    "file": "theme/theme-neon-tide/1.0.0/item.json",
+    "bytes": 7328,
+    "sha256": "79652bc691ad46f83537e6e5257c8b404b6246fe799b0b26aecb0bf014efc3d0",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 40,
+    "added": "2026-12-15",
     "disabled": false
   },
   {
@@ -2741,6 +2833,29 @@
       "windows"
     ],
     "popular": 32,
+    "added": "2026-12-15",
+    "disabled": false
+  },
+  {
+    "id": "theme-rose-dawn",
+    "kind": "theme",
+    "name": "Rose Dawn",
+    "line": "Muted rose, gold and lavender: a slim glass bar on the left, soft panels, pink dawns.",
+    "tags": [
+      "rice",
+      "rose",
+      "soft"
+    ],
+    "preview": null,
+    "file": "theme/theme-rose-dawn/1.0.0/item.json",
+    "bytes": 7202,
+    "sha256": "2605f9ad0161fb53a8decf067dca9fb8a300d50cbe3bf3a94529a09363e3a2a8",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 40,
     "added": "2026-12-15",
     "disabled": false
   },
@@ -2863,7 +2978,7 @@
     "id": "theme-washi",
     "kind": "theme",
     "name": "Washi",
-    "line": "Cream paper, rose and ink: a slim bar on the left, a media and stats panel on top, ink mountains.",
+    "line": "Cream paper, rose and ink: a slim bar on the left, a media pill on top, ink mountains.",
     "tags": [
       "rice",
       "cream",
@@ -2871,8 +2986,8 @@
     ],
     "preview": null,
     "file": "theme/theme-washi/1.0.0/item.json",
-    "bytes": 7701,
-    "sha256": "587b0c77d4ea68cd063f80d9cad0c0a314db203a6fb6e23f7727571359843868",
+    "bytes": 7549,
+    "sha256": "b460212a233af7cf9b5ae143911e155f3b7ac134c48bf01e4707762b3aae8f51",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [

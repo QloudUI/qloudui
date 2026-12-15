@@ -96,9 +96,10 @@ export function Shelf({ s, entries, q, by, src, reload }: { s: ShelfKind; entrie
     const worn = v.ok ? (await import("./catalogue-try")).wornWith(draft, v.item) : null; setBusy("");
     if (v.ok) { setTrying({ entry: e, item: v.item, worn: worn! }); say(`Trying ${e.name} on your theme. Nothing is saved.`); } else say(v.say);
   };
-  const put = async (e: Entry) => { setBusy(e.id); const text = await installItem(e, src), got = useCatalogue.getState().items[e.id]?.item;
-    const none = got ? (await import("./catalogue-try")).missingParts(draft, got) : [];
-    setBusy(""); say(none.length ? `${text} Your theme has no ${none.join(" or ")} yet, so it shows once you turn one on.` : text); if (got) setTrying(null); };
+  const put = async (e: Entry) => { setBusy(e.id); const text = await installItem(e, src), got = useCatalogue.getState().items[e.id]?.item, t = await import("./catalogue-try");
+    // a theme is a whole setup: it switches on the parts it dresses (Undo turns them off again); a single part only waits for its own
+    const on = got?.kind === "theme" ? t.switchOn(useDraft.getState().edit, useDraft.getState().draft, got) : [], none = got && got.kind !== "theme" ? t.missingParts(draft, got) : [];
+    setBusy(""); say(on.length ? `${text} It switched on your ${on.join(", ")}; Undo turns them off again.` : none.length ? `${text} Your theme has no ${none.join(" or ")} yet, so it shows once you turn one on.` : text); if (got) setTrying(null); };
   const looks = useMemo(() => (trying ? looksOf(trying.item) : undefined), [trying]);
   return (
     <section aria-labelledby={`${s.kind}-h`} className="space-y-4">

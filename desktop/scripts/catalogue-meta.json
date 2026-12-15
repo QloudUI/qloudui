@@ -1837,11 +1837,66 @@
  },
  "theme-washi": {
   "kind": "theme",
-  "line": "Cream paper, rose and ink: a slim bar on the left, a media and stats panel on top, ink mountains.",
+  "line": "Cream paper, rose and ink: a slim bar on the left, a media pill on top, ink mountains.",
   "tags": [
    "rice",
    "cream",
    "ink"
+  ],
+  "popular": 40,
+  "added": "2026-12-15"
+ },
+ "theme-fjord": {
+  "kind": "theme",
+  "line": "Icy Nordic blues: a slim glass bar on the left, frosted panels, mountains under the stars.",
+  "tags": [
+   "rice",
+   "blue",
+   "night"
+  ],
+  "popular": 40,
+  "added": "2026-12-15"
+ },
+ "theme-cocoa": {
+  "kind": "theme",
+  "line": "Warm mocha and peach: a slim glass bar on the left, soft brown panels, warm dusk hills.",
+  "tags": [
+   "rice",
+   "warm",
+   "brown"
+  ],
+  "popular": 40,
+  "added": "2026-12-15"
+ },
+ "theme-neon-tide": {
+  "kind": "theme",
+  "line": "Violet and pink neon at night: a slim glass bar on the left, a big retro sun over dunes.",
+  "tags": [
+   "rice",
+   "neon",
+   "night"
+  ],
+  "popular": 40,
+  "added": "2026-12-15"
+ },
+ "theme-ember-moss": {
+  "kind": "theme",
+  "line": "Earthy olive, cream and orange: a slim bar on the left, solid warm panels, quiet hills.",
+  "tags": [
+   "rice",
+   "earthy",
+   "warm"
+  ],
+  "popular": 40,
+  "added": "2026-12-15"
+ },
+ "theme-rose-dawn": {
+  "kind": "theme",
+  "line": "Muted rose, gold and lavender: a slim glass bar on the left, soft panels, pink dawns.",
+  "tags": [
+   "rice",
+   "rose",
+   "soft"
   ],
   "popular": 40,
   "added": "2026-12-15"

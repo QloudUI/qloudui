@@ -109,7 +109,7 @@ describe("the Studio page", () => {
   it("has every part the sidebar lists under Parts, each with its settings beside the canvas", async () => {
     const { MODULES } = await import("./modules");
     await open();
-    for (const m of MODULES.filter((x) => x.section === "Parts")) {
+    for (const m of MODULES.filter((x) => x.section === "Customize")) {
       const name = m.id === "typography" ? "Colours and fonts" : m.name; // the fonts live with the theme's colours here
       fireEvent.click(screen.getByRole("radio", { name: new RegExp(`^${name}\\s*(off|none)?$`) })); // the name, and "off" when the theme has none
       const region = screen.getByRole("region", { name: `${name} settings` });

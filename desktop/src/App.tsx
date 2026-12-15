@@ -37,8 +37,8 @@ const watchPhone = (on: () => void) => { const mq = typeof matchMedia === "funct
 const usePhone = () => useSyncExternalStore(watchPhone, () => typeof matchMedia === "function" && matchMedia(PHONE).matches);
 
 // sections that fold: Parts is long, Community is pages still to come. The choice is kept; Community starts folded.
-const FOLDS = ["Parts", "Community"], FOLD_KEY = "nav-folded";
-const foldedAtStart = (): string[] => { try { const v = JSON.parse(localStorage.getItem(FOLD_KEY) ?? "null"); if (Array.isArray(v)) return v.filter((x) => FOLDS.includes(x)); } catch { /* unreadable */ } return ["Community"]; };
+const FOLDS = ["Customize", "You"], FOLD_KEY = "nav-folded";
+const foldedAtStart = (): string[] => { try { const v = JSON.parse(localStorage.getItem(FOLD_KEY) ?? "null"); if (Array.isArray(v)) return v.filter((x) => FOLDS.includes(x)); } catch { /* unreadable */ } return ["Customize"]; };
 
 function Sidebar({ built, close }: { built: Set<string>; close?: () => void }) { // close: it is the phone's drawer, always full width
   const os = useOs(); // a Mac names some pages its own way (modules.ts, forOs)

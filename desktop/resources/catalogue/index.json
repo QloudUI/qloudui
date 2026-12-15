@@ -2860,6 +2860,29 @@
     "disabled": false
   },
   {
+    "id": "theme-washi",
+    "kind": "theme",
+    "name": "Washi",
+    "line": "Cream paper, rose and ink: a slim bar on the left, a media and stats panel on top, ink mountains.",
+    "tags": [
+      "rice",
+      "cream",
+      "ink"
+    ],
+    "preview": null,
+    "file": "theme/theme-washi/1.0.0/item.json",
+    "bytes": 7701,
+    "sha256": "587b0c77d4ea68cd063f80d9cad0c0a314db203a6fb6e23f7727571359843868",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 40,
+    "added": "2026-12-15",
+    "disabled": false
+  },
+  {
     "id": "wallpaper-atlas-night",
     "kind": "wallpaper",
     "name": "Atlas Night",

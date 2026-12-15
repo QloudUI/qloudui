@@ -1834,5 +1834,16 @@
   ],
   "popular": 29,
   "added": "2026-12-15"
+ },
+ "theme-washi": {
+  "kind": "theme",
+  "line": "Cream paper, rose and ink: a slim bar on the left, a media and stats panel on top, ink mountains.",
+  "tags": [
+   "rice",
+   "cream",
+   "ink"
+  ],
+  "popular": 40,
+  "added": "2026-12-15"
  }
 }

@@ -14,7 +14,7 @@ import { GlassThemeSwitch } from "./glass-switch";
 import { Cloud } from "./cloud";
 import { Assistant } from "./assistant";
 import { NavTip, TipText, tipId } from "./nav-tip";
-import "./prefs";
+import { useDevTools } from "./prefs";
 import { useDraft, useDraftSaving } from "./theme-state";
 import { isOff } from "./off-parts";
 import { useWallUrl } from "./pictures";
@@ -59,7 +59,8 @@ function Sidebar({ built, close }: { built: Set<string>; close?: () => void }) {
   const nav = useRef<HTMLElement>(null), toggle = useRef<HTMLButtonElement>(null);
   const applied = usePast((p) => p.items.length > 0); // Desktops you loved shows up once a theme reached the desktop
   // Profile isn't in the list: it has its own button at the foot, beside the light and dark switch
-  const shown = useMemo(() => MODULES.filter((m) => m.id !== "profile" && (m.id !== "past" || applied) && m.name.toLowerCase().includes(q.trim().toLowerCase())), [q, applied]);
+  const dev = useDevTools((d) => d.on);
+  const shown = useMemo(() => MODULES.filter((m) => m.id !== "profile" && (m.id !== "past" || applied) && (m.id !== "devtools" || dev) && m.name.toLowerCase().includes(q.trim().toLowerCase())), [q, applied, dev]);
   const off = useDraft((d) => MODULES.filter((m) => isOff(d.draft, m.id)).map((m) => m.id).join(" ")).split(" "); // joined, so a change that adds or takes no part doesn't redraw the list
   const [folded, setFolded] = useState(foldedAtStart);
   const fold = (s: string) => setFolded((f) => { const n = f.includes(s) ? f.filter((x) => x !== s) : [...f, s]; try { localStorage.setItem(FOLD_KEY, JSON.stringify(n)); } catch { /* blocked: still applies now */ } return n; });

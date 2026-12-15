@@ -138,3 +138,10 @@ if (typeof requestAnimationFrame === "function" && !slowReason && import.meta.en
   };
   setTimeout(() => requestAnimationFrame(tick), 2500);
 }
+
+/* ---------- Developer tools in the sidebar: off until someone asks for them in Settings ---------- */
+const DEV = "dev-tools-shown";
+export const useDevTools = create<{ on: boolean; set: (on: boolean) => void }>((set) => ({
+  on: (() => { try { return localStorage.getItem(DEV) === "1"; } catch { return false; } })(),
+  set: (on) => { try { localStorage.setItem(DEV, on ? "1" : "0"); } catch { /* blocked storage: it lasts until the app closes */ } set({ on }); },
+}));

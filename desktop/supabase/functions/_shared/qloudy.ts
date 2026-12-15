@@ -16,14 +16,15 @@ type Turn = { role: "user" | "assistant"; content: string };
 type Ask = { text: string; history: Turn[]; picture?: { media_type: string; data: string } };
 
 const MAX_PICTURE = 3_000_000; // base64 of the JPEG the app shrinks to 1568 px, with room to spare
-const MAX_BODY = MAX_PICTURE + 50_000;
+const MAX_TEXT = 102_000; // LONGEST in the app's src/chat-input.tsx, with room for the theme that goes with it
+const MAX_BODY = MAX_PICTURE + 400_000; // a text in Bangla takes three bytes a letter
 const words = (v: unknown, max: number): v is string => typeof v === "string" && v.trim().length > 0 && v.length <= max;
 
 /** The message when it's exactly what the app sends, else null. */
 function read(raw: string): Ask | null {
   let b: Ask;
   try { b = JSON.parse(raw); } catch { return null; }
-  if (!words(b?.text, 10_000) || !Array.isArray(b.history) || b.history.length > 12 || b.history.length % 2) return null;
+  if (!words(b?.text, MAX_TEXT) || !Array.isArray(b.history) || b.history.length > 12 || b.history.length % 2) return null;
   if (!b.history.every((t, i) => t?.role === (i % 2 ? "assistant" : "user") && words(t.content, 1000))) return null;
   const p = b.picture;
   if (p && !(/^image\/(jpeg|png|webp)$/.test(p.media_type) && words(p.data, MAX_PICTURE) && /^[A-Za-z0-9+/]+={0,2}$/.test(p.data))) return null;

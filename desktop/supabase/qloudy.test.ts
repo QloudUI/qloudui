@@ -55,12 +55,13 @@ describe("Qloudy Premium's chat on the server", () => {
   });
 
   it("takes a whole prompt", async () => {
-    expect((await send({ ...good, text: "x".repeat(10_000) })).status).toBe(200);
+    expect((await send({ ...good, text: "x".repeat(102_000) })).status).toBe(200);
+    expect((await send({ ...good, text: "আ".repeat(102_000), picture: { media_type: "image/jpeg", data: "a".repeat(2_999_999) } })).status).toBe(200); // three bytes a letter, beside the biggest picture
   });
 
   it("refuses anything but the app's own message, and nothing is spent", async () => {
     const turn = (role: string, content: unknown) => ({ role, content });
-    for (const bad of ["not json", "null", {}, { ...good, text: "" }, { ...good, text: "x".repeat(10_001) }, { ...good, text: ["x"] }, { text: "hi" },
+    for (const bad of ["not json", "null", {}, { ...good, text: "" }, { ...good, text: "x".repeat(102_001) }, { ...good, text: ["x"] }, { text: "hi" },
       { ...good, history: [turn("user", "a")] }, { ...good, history: [turn("assistant", "a"), turn("user", "b")] }, { ...good, history: [turn("system", "a"), turn("assistant", "b")] },
       { ...good, history: [turn("user", "x".repeat(1001)), turn("assistant", "b")] }, { ...good, history: [turn("user", [{ type: "image" }]), turn("assistant", "b")] },
       { ...good, history: Array(14).fill(0).map((_, i) => turn(i % 2 ? "assistant" : "user", "a")) },
@@ -68,7 +69,7 @@ describe("Qloudy Premium's chat on the server", () => {
       const r = await send(bad);
       expect([bad, r.status, r.spent, r.asked]).toEqual([bad, 400, [], []]);
     }
-    const big = await send({ ...good, picture: { media_type: "image/jpeg", data: "a".repeat(3_100_000) } });
+    const big = await send({ ...good, picture: { media_type: "image/jpeg", data: "a".repeat(3_500_000) } });
     expect([big.status, big.spent]).toEqual([413, []]);
   });
 

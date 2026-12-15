@@ -82,8 +82,12 @@ describe("files in a Qloudy Agent message", () => {
     act(() => useAgent.setState({ key: KEY })); // Claude reads it whole
     fireEvent.change(box, { target: { value: prompt } });
     expect(button().disabled).toBe(false);
-    fireEvent.change(box, { target: { value: "x".repeat(8000) } });
-    expect(screen.getByText(/8,000 characters is the most/)).toBeTruthy();
+    expect(box.maxLength).toBe(-1); // a limit on the box itself would cut a paste without a word
+    fireEvent.change(box, { target: { value: "x".repeat(100_000) } });
+    expect(button().disabled).toBe(false);
+    fireEvent.change(box, { target: { value: "x".repeat(100_001) } });
+    expect([button().disabled, box.value.length]).toEqual([true, 100_001]);
+    expect(screen.getByText(/This text is 100,001 characters, and one message holds 100,000/)).toBeTruthy();
   });
 
   it("with a key, Claude sees the picture and can make it the wallpaper; later turns keep only its name", async () => {

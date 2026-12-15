@@ -82,7 +82,7 @@ The app sends a Premium member's message to the `qloudy` function, which asks Cl
 4. Deploy: `supabase functions deploy qloudy --no-verify-jwt`, then `export-data` again. `export-data` reads the new table, so deploying it before step 1 breaks Download my data.
 5. Give an account Premium: `insert into premium (id, until) select id, now() + interval '30 days' from auth.users where email = '…' on conflict (id) do update set until = excluded.until;`
 
-- Limits: 8 messages a minute and 200 in any 31 days for each member, in `ask_qloudy()`. A message holds 8,000 characters (`LONGEST` in `src/chat-input.tsx`); the function takes 10,000, as the theme goes with it. A message counts once it's sent to Claude, also when the answer fails.
+- Limits: 8 messages a minute and 200 in any 31 days for each member, in `ask_qloudy()`. A message holds 100,000 characters (`LONGEST` in `src/chat-input.tsx`), about 5 cents of Sonnet 5.5; the function takes 102,000 (`MAX_TEXT` in `_shared/qloudy.ts`), as the theme goes with it. Raising the limit: deploy the function first, then the app. A message counts once it's sent to Claude, also when the answer fails.
 - To switch the chat off for everyone, remove the `ANTHROPIC_API_KEY` secret.
 - **Payments, later:** the payment provider's webhook writes the same `premium` row (`until` = the end of the paid month) and `PAYMENTS_READY` in `src/premium.ts` turns true. Nothing in the chat changes.
 - Claude can change the template, dock, clock and accent, and use a picture someone attaches. New wallpapers and icons need an image service with its own key.

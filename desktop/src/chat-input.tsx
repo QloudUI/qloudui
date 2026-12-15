@@ -28,7 +28,7 @@ const VOICE_TROUBLE: Record<string, string> = {
 };
 
 /** The longest message Claude gets, a full prompt. The built-in helper only knows short phrases: in a long text it would pick out stray words. */
-export const LONGEST = 8000, HELPER_LONGEST = 600;
+export const LONGEST = 100_000, HELPER_LONGEST = 600;
 
 export function ChatInput({ onSend, busy, label, placeholder, inputRef, className = "", away, helper, onPremium }: {
   /** Returns false when the message wasn't taken, so what you wrote stays in the box. */
@@ -42,10 +42,10 @@ export function ChatInput({ onSend, busy, label, placeholder, inputRef, classNam
   onPremium?: () => void;
 }) {
   const [text, setText] = useState(""), [files, setFiles] = useState<Attachment[]>([]), [note, setNote] = useState("");
-  const [listening, setListening] = useState(false), [over, setOver] = useState(false);
+  const [listening, setListening] = useState(false), [dropping, setDropping] = useState(false);
   const picker = useRef<HTMLInputElement>(null), rec = useRef<Speech | null>(null), said = useRef(""), count = useRef(0), held = useRef<Attachment[]>([]);
   count.current = files.length; held.current = files;
-  const long = !!helper && text.trim().length > HELPER_LONGEST, ready = (!!text.trim() || files.length > 0) && !busy && !long;
+  const long = !!helper && text.trim().length > HELPER_LONGEST, over = text.trim().length > LONGEST, ready = (!!text.trim() || files.length > 0) && !busy && !long && !over;
   useEffect(() => () => { rec.current?.abort(); held.current.forEach(release); }, []); // leaving stops the microphone and lets go of the tray
   useEffect(() => { if (away && rec.current) { rec.current.abort(); rec.current = null; setListening(false); } }, [away]);
 
@@ -81,7 +81,7 @@ export function ChatInput({ onSend, busy, label, placeholder, inputRef, classNam
       for (let i = e.resultIndex; i < e.results.length; i++) {
         if (e.results[i].isFinal) said.current += e.results[i][0].transcript; else heard += e.results[i][0].transcript;
       }
-      setText((said.current + heard).slice(0, LONGEST));
+      setText(said.current + heard);
     };
     r.onerror = (e) => { if (e.error !== "aborted") setNote(VOICE_TROUBLE[e.error] ?? voiceElsewhere()); };
     r.onend = () => { if (rec.current === r) { rec.current = null; setListening(false); } };
@@ -99,12 +99,12 @@ export function ChatInput({ onSend, busy, label, placeholder, inputRef, classNam
   return (
     <form
       onSubmit={submit}
-      onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }}
-      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false); }}
-      onDrop={(e) => { e.preventDefault(); setOver(false); void add([...e.dataTransfer.files]); }}
+      onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDropping(true); } }}
+      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false); }}
+      onDrop={(e) => { e.preventDefault(); setDropping(false); void add([...e.dataTransfer.files]); }}
       className={className}
     >
-      <div data-over={over || undefined} className="composer rounded-[20px] border border-control bg-bg p-1.5">
+      <div data-over={dropping || undefined} className="composer rounded-[20px] border border-control bg-bg p-1.5">
       {files.length > 0 && (
         <ul aria-label="Attached" className="mb-1 flex flex-wrap gap-1.5 p-1">
           {files.map((f) => (
@@ -116,7 +116,7 @@ export function ChatInput({ onSend, busy, label, placeholder, inputRef, classNam
           ))}
         </ul>
       )}
-      <textarea ref={inputRef} rows={1} value={text} onChange={(e) => setText(e.target.value)} maxLength={LONGEST} autoComplete="off" aria-label={label}
+      <textarea ref={inputRef} rows={1} value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" aria-label={label}
         placeholder={listening ? "Listening…" : placeholder}
         onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (ready) e.currentTarget.form!.requestSubmit(); } }} // isComposing: Enter that only picks a word in Japanese or Chinese typing doesn't send
         onPaste={(e) => { const pasted = [...e.clipboardData.files]; if (pasted.length) { e.preventDefault(); void add(pasted); } }}
@@ -129,8 +129,8 @@ export function ChatInput({ onSend, busy, label, placeholder, inputRef, classNam
         <button aria-label="Send" disabled={!ready} className="ml-auto grid size-9 shrink-0 place-items-center rounded-full bg-accent-fill text-on-accent transition-opacity disabled:opacity-40"><ArrowUp size={17} aria-hidden /></button>
       </div>
       </div>
-      {long && onPremium && <button type="button" onClick={() => { onPremium(); inputRef.current?.focus(); }} className="btn btn-primary mt-2">Switch to Premium and keep my text</button>}
-      <p role="status" className="mt-2 text-[12px] text-ink-2 empty:hidden">{long ? "That's too long for the free chat, which knows short phrases like “dock on the left”. Premium, above, reads a whole prompt." : text.length >= LONGEST ? "8,000 characters is the most one message can hold. Anything after that isn't in the box." : note}</p>
+      {long && !over && onPremium && <button type="button" onClick={() => { onPremium(); inputRef.current?.focus(); }} className="btn btn-primary mt-2">Switch to Premium and keep my text</button>}
+      <p role="status" className="mt-2 text-[12px] text-ink-2 empty:hidden">{over ? `This text is ${text.trim().length.toLocaleString("en-US")} characters, and one message holds ${LONGEST.toLocaleString("en-US")}. Shorten it, or send it in parts.` : long ? "That's too long for the free chat, which knows short phrases like “dock on the left”. Premium, above, reads a whole prompt." : note}</p>
     </form>
   );
 }

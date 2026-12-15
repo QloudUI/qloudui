@@ -71,14 +71,15 @@ const stroke = (t: NonNullable<Scene["strokes"]>[number], w: number, h: number) 
 };
 /** One scene as an SVG: a gradient, an optional soft glow, an optional film of grain, brush strokes and a seal on top. */
 export function sceneSvg(s: Scene, w = W, h = H): string {
-  const a = (s.angle - 90) * Math.PI / 180, x = Math.cos(a) / 2, y = Math.sin(a) / 2, id = Math.abs(s.angle * 7 + s.stops.length).toString(36);
+  // filter detail was tuned at 1280 wide: scale it with the picture, so a scene looks the same at any size
+  const k = 1280 / w, a = (s.angle - 90) * Math.PI / 180, x = Math.cos(a) / 2, y = Math.sin(a) / 2, id = Math.abs(s.angle * 7 + s.stops.length).toString(36);
   const stops = s.stops.map((t) => `<stop offset="${t.at}%" stop-color="${t.color}"/>`).join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>`
     + `<linearGradient id="g${id}" x1="${0.5 - x}" y1="${0.5 - y}" x2="${0.5 + x}" y2="${0.5 + y}">${stops}</linearGradient>`
     + (s.glow ? `<radialGradient id="r${id}" cx="${s.glow.x}%" cy="${s.glow.y}%" r="${s.glow.r}%"><stop offset="0" stop-color="${s.glow.color}" stop-opacity="${s.glow.opacity / 100}"/><stop offset="1" stop-color="${s.glow.color}" stop-opacity="0"/></radialGradient>` : "")
-    + (s.grain ? `<filter id="n${id}"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 ${s.grain / 100} 0"/></filter>` : "")
-    + (s.seal ? `<filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3"/></filter>` : "")
-    + (s.strokes?.length ? `<filter id="ink" x="-10%" y="-60%" width="120%" height="220%"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.05" numOctaves="3" seed="${s.angle}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="${Math.round(w / 64)}"/><feGaussianBlur stdDeviation="${(w / 640).toFixed(1)}"/></filter>` : "")
+    + (s.grain ? `<filter id="n${id}"><feTurbulence type="fractalNoise" baseFrequency="${+(0.9 * k).toFixed(3)}" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 ${s.grain / 100} 0"/></filter>` : "")
+    + (s.seal ? `<filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="${+(0.09 * k).toFixed(4)}" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="${+(3 / k).toFixed(1)}"/></filter>` : "")
+    + (s.strokes?.length ? `<filter id="ink" x="-10%" y="-60%" width="120%" height="220%"><feTurbulence type="fractalNoise" baseFrequency="${+(0.012 * k).toFixed(4)} ${+(0.05 * k).toFixed(4)}" numOctaves="3" seed="${s.angle}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="${Math.round(w / 64)}"/><feGaussianBlur stdDeviation="${(w / 640).toFixed(1)}"/></filter>` : "")
     + `</defs><rect width="100%" height="100%" fill="url(#g${id})"/>`
     + (s.glow ? `<rect width="100%" height="100%" fill="url(#r${id})"/>` : "")
     + (s.stars ? starsSvg(s.stars, w, h) : "")
@@ -97,8 +98,9 @@ const seal = (k: NonNullable<Scene["seal"]>, w: number, h: number) => {
 };
 /** The same scene as CSS, for the small pictures on a card: strokes as soft ink ovals (not turned), the seal as a dot. A landscape
  *  (ridges, a sun, stars) can't be drawn with gradients, so it goes in as the scene's own SVG, painted small. */
-export const sceneCss = (s: Scene): string => s.layers || s.sun || s.stars
-  ? `url("data:image/svg+xml,${encodeURIComponent(sceneSvg(s, 480, 270))}") center / cover no-repeat`
+const small = new WeakMap<Scene, string>(); // a card re-renders often; paint each landscape thumbnail once
+export const sceneCss = (s: Scene): string => s.layers?.length || s.sun || s.stars
+  ? small.get(s) ?? (small.set(s, `url("data:image/svg+xml,${encodeURIComponent(sceneSvg(s, 480, 270))}") center / cover no-repeat`), small.get(s)!)
   : `${(s.strokes ?? []).slice(0, 3).map((t) => `radial-gradient(ellipse ${t.len / 2}% ${Math.max(t.thick * 1.2, 4)}% at ${t.x}% ${t.y}%, ${t.color}${Math.round(t.opacity * 2.55).toString(16).padStart(2, "0")}, transparent), `).join("")}${s.seal ? `radial-gradient(circle at ${s.seal.x}% ${s.seal.y}%, ${s.seal.color} ${s.seal.size / 2}%, transparent ${s.seal.size / 2 + 0.5}%), ` : ""}${s.glow ? `radial-gradient(circle at ${s.glow.x}% ${s.glow.y}%, ${s.glow.color}${Math.round(s.glow.opacity * 2.55).toString(16).padStart(2, "0")}, transparent ${s.glow.r}%), ` : ""}linear-gradient(${s.angle}deg, ${s.stops.map((t) => `${t.color} ${t.at}%`).join(", ")})`;
 
 /** SVG to PNG, in a window that can draw. Replaceable so a test (which can't) can stand in. */

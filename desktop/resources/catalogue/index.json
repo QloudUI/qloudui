@@ -2722,6 +2722,29 @@
     "disabled": false
   },
   {
+    "id": "theme-ridge-dusk",
+    "kind": "theme",
+    "name": "Ridge Dusk",
+    "line": "Warm glass panels over mountain ridges at dusk, with its own six sunsets.",
+    "tags": [
+      "sunset",
+      "glass",
+      "mountains"
+    ],
+    "preview": null,
+    "file": "theme/theme-ridge-dusk/1.0.0/item.json",
+    "bytes": 6051,
+    "sha256": "5adafd97a715f0d540ff36f35cf267227f7bc55cb4f8bc31ad062bcc15100bd6",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 32,
+    "added": "2026-12-15",
+    "disabled": false
+  },
+  {
     "id": "theme-salt-and-pine",
     "kind": "theme",
     "name": "Salt and Pine",
@@ -2745,6 +2768,29 @@
     "disabled": false
   },
   {
+    "id": "theme-sand-and-sage",
+    "kind": "theme",
+    "name": "Sand and Sage",
+    "line": "Soft beige panels and a bark-brown accent, with calm sage and sand hills.",
+    "tags": [
+      "beige",
+      "light",
+      "calm"
+    ],
+    "preview": null,
+    "file": "theme/theme-sand-and-sage/1.0.0/item.json",
+    "bytes": 5239,
+    "sha256": "33b9a09434c9dd7ede4b987ecb57c536748175423fd36ef9a1ee8fd172802f20",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 29,
+    "added": "2026-12-15",
+    "disabled": false
+  },
+  {
     "id": "theme-slate-bloom",
     "kind": "theme",
     "name": "Slate Bloom",
@@ -2765,6 +2811,29 @@
     ],
     "popular": 20,
     "added": "2026-12-12",
+    "disabled": false
+  },
+  {
+    "id": "theme-starfall",
+    "kind": "theme",
+    "name": "Starfall",
+    "line": "Cool glass and a dusting of dots under night mountains and stars.",
+    "tags": [
+      "night",
+      "glass",
+      "stars"
+    ],
+    "preview": null,
+    "file": "theme/theme-starfall/1.0.0/item.json",
+    "bytes": 5883,
+    "sha256": "a7431a5f9cca8634487cddb05131f235fbe82855f7620965cf29dde35bb61416",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 33,
+    "added": "2026-12-15",
     "disabled": false
   },
   {

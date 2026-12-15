@@ -201,3 +201,14 @@ describe("landscapes: ridges, a sun and stars", () => {
     }
   });
 });
+
+describe("themes that bring the landscape packs", () => {
+  it("Ridge Dusk, Starfall and Sand and Sage are themes with their pack's scenes", async () => {
+    for (const name of ["Ridge Dusk", "Starfall", "Sand and Sage"]) {
+      const v = await fetchItem(fixtureSource, await entry("theme", name));
+      if (!v.ok || v.item.kind !== "theme") throw new Error(`${name} didn't load`);
+      expect(v.item.scenes?.every((s) => s.layers?.length)).toBe(true);
+      expect(Object.keys(v.item.parts).sort()).toEqual(["dock", "island", "launcher", "start", "taskbar"]);
+    }
+  });
+});

@@ -1801,5 +1801,38 @@
   ],
   "popular": 29,
   "added": "2026-12-15"
+ },
+ "theme-ridge-dusk": {
+  "kind": "theme",
+  "line": "Warm glass panels over mountain ridges at dusk, with its own six sunsets.",
+  "tags": [
+   "sunset",
+   "glass",
+   "mountains"
+  ],
+  "popular": 32,
+  "added": "2026-12-15"
+ },
+ "theme-starfall": {
+  "kind": "theme",
+  "line": "Cool glass and a dusting of dots under night mountains and stars.",
+  "tags": [
+   "night",
+   "glass",
+   "stars"
+  ],
+  "popular": 33,
+  "added": "2026-12-15"
+ },
+ "theme-sand-and-sage": {
+  "kind": "theme",
+  "line": "Soft beige panels and a bark-brown accent, with calm sage and sand hills.",
+  "tags": [
+   "beige",
+   "light",
+   "calm"
+  ],
+  "popular": 29,
+  "added": "2026-12-15"
  }
 }

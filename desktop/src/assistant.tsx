@@ -13,9 +13,9 @@ import { modelName, think, useAgent } from "./agent";
 import { isTauri } from "@tauri-apps/api/core";
 import { MODULES } from "./modules";
 import { partOf } from "./shell-draw";
-import { premiumAnswer, wantsMaking } from "./premium";
+import { premiumAnswer, useStanding, wantsMaking } from "./premium";
 import { PremiumSheet, ReplyActions } from "./cloudy-premium";
-import { ChatSides, ChatSky, CloudSays, Ideas, snapNow, takeBack, UndoReply, type ChatSide, type Snap } from "./chat-parts";
+import { ChatSides, ChatSky, CloudSays, Ideas, PREMIUM_NOTE, snapNow, takeBack, UndoReply, type ChatSide, type Snap } from "./chat-parts";
 
 /*
  * Qloudy Agent, floating on every page. Without a key it is the built-in helper below (answer): a handful of phrases that
@@ -41,7 +41,7 @@ const ANSWERS: [RegExp, string][] = [
   [/\b(help|what can you|how do(es)? (this|it|you) work)\b/, HELP],
   [/\b(are you|is (this|it|the cloud))\b.*\b(real|ai|gpt|claude|bot)\b|^(ai|gpt|claude)\b/, "I'm the built-in helper: I know phrases and run on this computer without any AI service, so nothing you type leaves it. Making new pictures, icons and themes with AI is Qloudy Premium."],
   [/\b(apply|install)\b/, isTauri() ? "Open Apply to my PC. It shows your screen after the change, one button puts the theme on your desktop, and Put my old look back undoes it." : "Open Apply to my PC. It saves a Windows theme file with your wallpaper, light or dark and accent. The dock and the other parts need the QloudUI desktop app."],
-  [/\b(save|saved|data|stored|privacy|upload)\b/, "Your theme is saved on this computer as you edit, and it's still here after a restart. I don't send anything anywhere."],
+  [/\b(save|saved|data|stored|privacy|upload)\b/, "Your theme is saved on this computer as you edit, and it's still here after a restart. This free chat doesn't send anything anywhere; only Qloudy Premium does."],
 ];
 
 /** Words I know, and the phrase to suggest for each, for a message I can't read. */
@@ -235,13 +235,14 @@ export function Assistant() {
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [typing, setTyping] = useState(false);
-  const [side, setSide] = useState<ChatSide>("chat"), premium = side === "premium", fromReply = useRef(false); // the Premium side takes the place of the messages
+  const [side, setSide] = useState<ChatSide>("chat"), fromReply = useRef(false);
+  const member = useStanding() === "premium", asks = side === "premium" && member, premium = side === "premium" && !member; // premium: the way to get it takes the place of the messages; asks: you have it, and Claude answers here
   const button = useRef<HTMLButtonElement>(null), body = useRef<HTMLSpanElement>(null);
   const input = useRef<HTMLTextAreaElement>(null), log = useRef<HTMLOListElement>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const later = (fn: () => void, ms: number) => { timers.current.push(setTimeout(fn, ms)); };
   const asking = useRef(0); // bumped to drop a Claude reply still on its way
-  const hush = () => { timers.current.forEach(clearTimeout); timers.current = []; asking.current++; setTyping(false); setSide("chat"); }; // closing, or taking its seat on its page, also leaves the premium panel
+  const hush = () => { timers.current.forEach(clearTimeout); timers.current = []; asking.current++; setTyping(false); if (!member) setSide("chat"); }; // closing, or taking its seat on its page, also leaves the way to Premium
   useEffect(() => () => { timers.current.forEach(clearTimeout); asking.current++; }, []); // closing the app mid-reply must not change the theme behind your back
   const replies = msgs.filter((m) => m.who === "cloud").length; // the greeting is the first
   const current = useDraft((s) => s.draft); // an Undo is offered only while the theme is still exactly what that reply made it
@@ -354,8 +355,8 @@ export function Assistant() {
 
   useEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; }, [msgs, typing]);
 
-  const send = (raw: string, files: Attachment[] = []) => {
-    const q = raw.trim().slice(0, 600);
+  const send = (raw: string, files: Attachment[] = [], ready = false) => {
+    const q = raw.trim();
     if ((!q && !files.length) || typing) return false;
     setMsgs((m) => [...m, { id: nextId++, who: "me" as const, text: q, files: sentOf(files) }].slice(-40)); // a long chat keeps its last 40 messages
     setTyping(true);
@@ -371,9 +372,10 @@ export function Assistant() {
       setTyping(false);
       bounce(false);
     };
-    later(() => { const next = think(q, files, () => trip === asking.current); if (typeof next === "function") finish(next); else void next.then(finish, () => finish(() => ({ say: "Something went wrong. Try again in a moment.", changed: false }))); }, reduced() ? 120 : 480);
+    later(() => { const next = ready && asks ? () => answer(q) : think(q, files, () => trip === asking.current, asks); if (typeof next === "function") finish(next); else void next.then(finish, () => finish(() => ({ say: "Something went wrong. Try again in a moment.", changed: false }))); }, reduced() ? 120 : 480);
     return true;
   };
+  const say = (phrase: string) => send(phrase, [], true); // as on its page (ai.tsx): the built-in helper knows these, so they don't spend a Premium message
   const undo = (m: Msg) => {
     if (!m.undo) return;
     takeBack(m.undo);
@@ -396,14 +398,14 @@ export function Assistant() {
         <header className="flex items-center gap-2.5 px-4 pt-3 pb-2">
           <Cloud kind="tile" className="size-7" />
           <h2 className="text-[14px] font-semibold">Qloudy Agent</h2>
-          <span className="rounded-full bg-bg px-2 py-0.5 text-[12px] text-ink-2">{key ? `Claude · ${modelName(model)}` : "Built-in, no key"}</span>
+          <span className="rounded-full bg-bg px-2 py-0.5 text-[12px] text-ink-2">{asks ? "Premium · Claude" : key ? `Claude · ${modelName(model)}` : "Built-in, no key"}</span>
           <button onClick={() => toggle(false)} aria-label="Close chat" className="-mr-1.5 ml-auto grid size-8 place-items-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"><X size={16} /></button>
         </header>
         <ChatSides name="Cloud chat or Premium" side={side} onSide={(s) => { fromReply.current = false; setSide(s); }} />
         {premium && <div className="min-h-0 flex-1 overflow-y-auto"><PremiumSheet focus={fromReply.current} /></div>}
         <ol ref={log} hidden={premium} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-2 pb-3 text-[13px] leading-5 motion-safe:scroll-smooth">
           {msgs.map((m, i) => m.who === "me"
-            ? <li key={m.id} className="msg max-w-[85%] self-end rounded-[18px] rounded-br-[6px] bg-accent-fill px-3.5 py-2 text-on-accent [overflow-wrap:anywhere]"><span className="sr-only">You: </span><SentFiles files={m.files} />{m.text}</li>
+            ? <li key={m.id} className="msg max-w-[85%] self-end rounded-[18px] rounded-br-[6px] bg-accent-fill px-3.5 py-2 text-on-accent [overflow-wrap:anywhere]"><span className="sr-only">You: </span><SentFiles files={m.files} /><span className="line-clamp-[10]">{m.text}</span></li>
             : <li key={m.id} className="msg flex gap-2">
                 <CloudSays newest={i === msgs.length - 1 && !typing}>
                   {m.text}
@@ -417,9 +419,10 @@ export function Assistant() {
         <p aria-live="polite" className="sr-only"><span key={msgs.length}>{msgs.length > 1 && msgs[msgs.length - 1].who === "cloud" ? msgs[msgs.length - 1].text : ""}</span></p>
         {/* the first four say what it can do; after a reply they are ideas for the theme as it is now */}
         <div hidden={premium} className="flex flex-wrap gap-1.5 px-4 pb-3">
-          {replies > 1 ? <Ideas turn={replies} onSay={send} /> : CHIPS.map((c) => <button key={c} onClick={() => send(c.replace(/^Try /, ""))} className="btn btn-secondary btn-sm">{c}</button>)}
+          {replies > 1 ? <Ideas turn={replies} onSay={say} /> : CHIPS.map((c) => <button key={c} onClick={() => say(c.replace(/^Try /, ""))} className="btn btn-secondary btn-sm">{c}</button>)}
         </div>
-        <ChatInput away={premium} onSend={send} busy={typing} inputRef={input} className={premium ? "hidden" : "px-3 pb-3"} label="Message Qloudy Agent" placeholder="Arena, dock on the left, pink…" />
+        <ChatInput away={premium} helper={!asks && !key} onSend={send} busy={typing} inputRef={input} className={premium ? "hidden" : asks ? "px-3" : "px-3 pb-3"} label="Message Qloudy Agent" placeholder={asks ? "Calm study setup, or add a picture you like" : "Arena, dock on the left, pink…"} />
+        {asks && <p className="px-4 pt-1.5 pb-3 text-center text-[12px] text-ink-3">{PREMIUM_NOTE}</p>}
       </section>
 
       <button

@@ -699,9 +699,63 @@ describe("Qloudy Premium and the account", () => {
     cleanup();
     await ready({ premium: true, name: "Sam" });
     await at("/ai", "Qloudy Agent");
+    send("generate a forest wallpaper"); // the free side points to the other one
+    expect(screen.getAllByText(/Choose Premium above the chat/)[0]).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "Premium" }));
-    expect(screen.getByText("Your subscription is active.")).toBeTruthy();
-    expect(screen.getByText(/opens when the AI server is switched on/)).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Premium makes what you describe" })).toBeNull(); // the chat, not the way to get it
+  });
+
+  it("with Premium, its side sends the message to the server and runs Claude's answer; the free side still sends nothing", async () => {
+    const asked: { text: string; history: unknown[]; picture?: unknown }[] = [];
+    let reply = () => json({ stop_reason: "tool_use", content: [{ type: "tool_use", id: "1", name: "move_dock", input: { side: "left" } }, { type: "tool_use", id: "2", name: "say", input: { message: "Dock on the left, calm and quiet." } }] });
+    vi.stubGlobal("fetch", srv(async (u, i) => { const url = String(u);
+      if (!url.endsWith("/functions/v1/qloudy")) return json(url.includes("/rest/v1/profiles") ? [{ id: ME, name: "Sam", created_at: "2026-12-10T09:20:00Z" }] : url.includes("/rest/v1/premium") ? [{ until: "2999-01-01T00:00:00Z" }] : []);
+      expect(new Headers(i?.headers).get("authorization")).toBe("Bearer a"); // the person's own sign-in, which the server checks
+      asked.push(JSON.parse(String(i?.body))); return reply(); }));
+    await session();
+    await at("/ai", "Qloudy Agent");
+    await vi.waitFor(async () => expect((await import("./community")).useCommunity.getState().me?.premium).toBe(true));
+    expect(screen.getByText(/Nothing you type leaves it/)).toBeTruthy();
+    send("arena");
+    expect(asked).toEqual([]);
+    fireEvent.click(screen.getByRole("radio", { name: "Premium" }));
+    expect(screen.getByText("Goes to Claude through QloudUI's server, which keeps no copy.")).toBeTruthy();
+    expect(screen.queryByText(/Nothing you type leaves it/)).toBeNull();
+    send("something calm");
+    expect((await screen.findAllByText("Dock on the left, calm and quiet.")).length).toBeGreaterThan(0);
+    expect(asked[0].text).toMatch(/^<theme>\{"template":"arena".*\}<\/theme>\n\nsomething calm$/);
+    expect(asked[0].history).toEqual([]);
+    const { useDraft } = await import("./theme-state"), { dockOf } = await import("./preview");
+    expect(dockOf(useDraft.getState().draft).frame.anchor).toBe("center-left");
+    reply = () => json({ error: "You've used your 200 Premium messages." }, 429); // the server's own words
+    send("now darker");
+    expect((await screen.findAllByText("You've used your 200 Premium messages.")).length).toBeGreaterThan(0);
+    expect(asked[1].history).toEqual([{ role: "user", content: "something calm" }, { role: "assistant", content: "Dock on the left, calm and quiet." }]);
+    reply = () => json({ code: "NOT_FOUND", message: "Requested function was not found" }, 404); // not deployed yet
+    send("and bigger");
+    expect((await screen.findAllByText(/Qloudy Premium didn't answer/)).length).toBeGreaterThan(0);
+    // a ready-made phrase is the built-in helper's: it never spends one of the month's messages, and the keyboard stays where it was
+    const idea = within(screen.getAllByRole("group", { name: "Ideas to try" })[0]).getAllByRole("button")[0];
+    idea.focus(); fireEvent.click(idea);
+    expect(document.activeElement).toBe(idea);
+    fireEvent.click(within(screen.getByRole("group", { name: "Look" })).getByRole("button", { name: "Square corners" }));
+    expect(asked).toHaveLength(3);
+    // someone else signs in: what the last person said isn't theirs to send
+    const { useCommunity } = await import("./community");
+    act(() => useCommunity.setState((c) => ({ me: { ...c.me!, id: "someone-else" } })));
+    send("make it warm");
+    await vi.waitFor(() => expect(asked).toHaveLength(4));
+    expect(asked[3].history).toEqual([]);
+    // a whole prompt goes out uncut; later turns carry only its start, which is all the server takes back
+    const prompt = `recreate this desktop ${"with calm paper colours ".repeat(300)}`.trim();
+    reply = () => json({ stop_reason: "end_turn", content: [{ type: "text", text: "All set." }] });
+    send(prompt);
+    await vi.waitFor(() => expect(asked).toHaveLength(5));
+    expect(asked[4].text.endsWith(`\n\n${prompt}`)).toBe(true);
+    await screen.findAllByText("All set.");
+    send("and mint");
+    await vi.waitFor(() => expect(asked).toHaveLength(6));
+    expect((asked[5].history[0] as { content: string }).content).toBe(prompt.slice(0, 1000));
   });
 
   it("without a server, premium says it isn't open and the rest keeps working", async () => {

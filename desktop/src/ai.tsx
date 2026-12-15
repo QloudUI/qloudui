@@ -4,7 +4,7 @@ import { Header } from "./pages";
 import { useDraft } from "./theme-state";
 import { Preview, Stage } from "./preview";
 import { EditBar } from "./edit-bar";
-import { type Reply } from "./assistant";
+import { answer, type Reply } from "./assistant";
 import { Lock } from "lucide-react";
 import { Cloud } from "./cloud";
 import { MOOD_HINT, MoodButtons } from "./moods-row";
@@ -12,7 +12,8 @@ import { ChatInput, SentFiles, sentOf, type Sent } from "./chat-input";
 import type { Attachment } from "./attach";
 import { forgetKey, MODELS, modelName, saveKey, think, useAgent, type ModelId } from "./agent";
 import { PremiumSheet, ReplyActions } from "./cloudy-premium";
-import { ChatSides, ChatSky, CloudSays, Ideas, snapNow, Starters, takeBack, UndoReply, type ChatSide, type Snap } from "./chat-parts";
+import { useStanding } from "./premium";
+import { ChatSides, ChatSky, CloudSays, Ideas, PREMIUM_NOTE, snapNow, Starters, takeBack, UndoReply, type ChatSide, type Snap } from "./chat-parts";
 import type { Theme } from "./schema/theme";
 
 /*
@@ -71,6 +72,7 @@ export function KeyPanel() {
 export function AiPage() {
   const m = byId("ai")!, t = useDraft((s) => s.draft), key = useAgent((s) => s.key), model = useAgent((s) => s.model);
   const [log, setLog] = useState<Line[]>([]), [busy, setBusy] = useState(false), [side, setSide] = useState<ChatSide>("chat");
+  const member = useStanding() === "premium", asks = side === "premium" && member, sheet = side === "premium" && !member; // with Premium, its side is this chat answered by Claude; without, the way to get it
   const input = useRef<HTMLTextAreaElement>(null), list = useRef<HTMLOListElement>(null), pane = useRef<HTMLDivElement>(null), alive = useRef(0), fromReply = useRef(false);
   useEffect(() => () => { alive.current++; }, []); // leaving the page drops a reply still on its way
   useEffect(() => {
@@ -78,10 +80,10 @@ export function AiPage() {
     list.current?.lastElementChild?.scrollIntoView?.({ block: "nearest" }); // a phrase pressed further down the page: bring its answer into view
   }, [log, busy]);
 
-  const send = (raw: string, files: Attachment[] = []) => {
-    const q = raw.trim().slice(0, 600);
+  const send = (raw: string, files: Attachment[] = [], ready = false) => {
+    const q = raw.trim();
     if ((!q && !files.length) || busy) return false;
-    setSide("chat"); // a phrase pressed below while Premium shows: its answer is in the chat
+    if (sheet) setSide("chat"); // a phrase pressed below while the way to Premium shows: its answer is in the chat
     setLog((l) => [...l, { id: nextId++, who: "me" as const, text: q, files: sentOf(files) }].slice(-30));
     const trip = alive.current;
     const finish = (apply: () => Reply) => {
@@ -93,11 +95,12 @@ export function AiPage() {
       setLog((l) => [...l, { id: nextId++, who: "cloud" as const, text: r.say, cost: r.cost, go: r.go, premium: r.premium, ...(r.changed && { before, after: useDraft.getState().draft }) }].slice(-30));
       setBusy(false);
     };
-    const next = think(q, files, () => trip === alive.current);
+    const next = ready && asks ? () => answer(q) : think(q, files, () => trip === alive.current, asks);
     if (typeof next === "function") finish(next);
     else { setBusy(true); void next.then(finish, () => finish(() => ({ say: "Something went wrong. Try again in a moment.", changed: false }))); }
     return true;
   };
+  const say = (phrase: string) => send(phrase, [], true); // a ready-made phrase is one the built-in helper knows, so on the Premium side it doesn't spend one of the month's messages
   const undo = (l: Line) => { if (l.before) takeBack(l.before); setLog((all) => all.map((x) => (x.id === l.id ? { ...x, undone: true } : x))); input.current?.focus(); };
   const said = log.filter((l) => l.who === "cloud"), last = said[said.length - 1];
 
@@ -119,21 +122,21 @@ export function AiPage() {
               <ChatSky side={side} />
               <h2 id="ai-chat" className="sr-only">Chat with the cloud</h2>
               <ChatSides name="Chat or Premium" side={side} onSide={(s) => { fromReply.current = false; setSide(s); }} />
-              {side === "premium" && <div className="min-h-0 flex-1 overflow-y-auto"><PremiumSheet focus={fromReply.current} /></div>}
-              <div ref={pane} hidden={side === "premium"} className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4">
+              {sheet && <div className="min-h-0 flex-1 overflow-y-auto"><PremiumSheet focus={fromReply.current} /></div>}
+              <div ref={pane} hidden={sheet} className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4">
                 {!log.length && (
                   <div className="my-auto flex flex-col items-center py-2">
                     {/* where the cloud lands when you come to this page: it lives here while you're on it */}
                     <span data-cloud-seat className="chat-hello size-32"><Cloud className="size-full drop-shadow-[0_8px_14px_rgba(30,70,160,.28)]" /></span>
                     <h3 className="chat-title -mt-5">How should your desktop feel?</h3>
                     <p className="mt-1 mb-4 text-center text-[13px] text-balance text-ink-2">Say it in a few words, or start from one of these.</p>
-                    <Starters onSay={send} />
-                    <Ideas turn={0} onSay={send} className="chat-first mt-3 justify-center" />
+                    <Starters onSay={say} />
+                    <Ideas turn={0} onSay={say} className="chat-first mt-3 justify-center" />
                   </div>
                 )}
                 <ol ref={list} aria-label="Chat with the cloud" className="flex flex-col gap-3 pt-2 text-[13px] leading-5 empty:hidden">
                   {log.map((l) => l.who === "me"
-                    ? <li key={l.id} className="msg max-w-[85%] self-end rounded-[18px] rounded-br-[6px] bg-accent-fill px-3.5 py-2 text-on-accent [overflow-wrap:anywhere]"><span className="sr-only">You: </span><SentFiles files={l.files} />{l.text}</li>
+                    ? <li key={l.id} className="msg max-w-[85%] self-end rounded-[18px] rounded-br-[6px] bg-accent-fill px-3.5 py-2 text-on-accent [overflow-wrap:anywhere]"><span className="sr-only">You: </span><SentFiles files={l.files} /><span className="line-clamp-[10]">{l.text}</span></li>
                     : <li key={l.id} className="msg flex gap-2">
                         <CloudSays newest={l === last && !busy}>
                           {l.text}
@@ -144,11 +147,11 @@ export function AiPage() {
                       </li>)}
                   {busy && <li aria-label="Thinking" className="msg flex gap-2"><CloudSays newest><span className="flex h-5 items-center gap-1"><i className="dot" /><i className="dot" /><i className="dot" /></span></CloudSays></li>}
                 </ol>
-                {log.length > 0 && !busy && <Ideas turn={said.length} onSay={send} className="mt-3 mb-1 pl-9" />}
+                {log.length > 0 && !busy && <Ideas turn={said.length} onSay={say} className="mt-3 mb-1 pl-9" />}
               </div>
-              <div hidden={side === "premium"} className="p-3 pt-2">
-                <ChatInput away={side === "premium"} onSend={send} busy={busy} inputRef={input} label="Describe your desktop" placeholder={key ? "Calm study setup, or add a picture you like" : "Arena, dock on the left, pink"} />
-                <p className="mt-2 flex items-center justify-center gap-1.5 text-[12px] text-ink-3">{key ? `Testing on your Claude key (${modelName(model)}).` : <><Lock size={12} aria-hidden className="shrink-0" /> Runs on this computer. Nothing you type leaves it.</>}</p>
+              <div hidden={sheet} className="p-3 pt-2">
+                <ChatInput away={sheet} helper={!asks && !key} onSend={send} busy={busy} inputRef={input} label="Describe your desktop" placeholder={key || asks ? "Calm study setup, or add a picture you like" : "Arena, dock on the left, pink"} />
+                <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-[12px] text-ink-3">{asks ? PREMIUM_NOTE : key ? `Testing on your Claude key (${modelName(model)}).` : <><Lock size={12} aria-hidden className="shrink-0" /> Runs on this computer. Nothing you type leaves it.</>}</p>
               </div>
               <p aria-live="polite" className="sr-only"><span key={last?.id}>{busy ? "" : last?.text ?? ""}</span></p>
             </section>
@@ -167,7 +170,7 @@ export function AiPage() {
                   <div key={g.part} role="group" aria-label={g.part}>
                     <h3 className="mb-1.5 text-[12px] font-medium text-ink-2">{g.part}</h3>
                     <div className="flex flex-wrap gap-1.5">
-                      {g.items.map((p) => <button key={p} onClick={() => send(p)} disabled={busy} className="rounded-full border border-line px-3 py-1 text-[12px] text-ink-2 hover:bg-surface-2 hover:text-ink disabled:opacity-40">{p}</button>)}
+                      {g.items.map((p) => <button key={p} onClick={() => say(p)} disabled={busy} className="rounded-full border border-line px-3 py-1 text-[12px] text-ink-2 hover:bg-surface-2 hover:text-ink disabled:opacity-40">{p}</button>)}
                     </div>
                   </div>
                 ))}

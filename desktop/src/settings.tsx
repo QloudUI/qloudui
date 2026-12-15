@@ -139,7 +139,7 @@ function YourData() {
 
   return (
     <div className="space-y-4 text-[13px]">
-      <p className="text-ink">Your themes stay on this computer. The app doesn't send them anywhere; you share one only by exporting its file. Two things go online, and only when you use them: the weather widget sends the city you type to Open-Meteo, and adding a widget from a link downloads that file.</p>
+      <p className="text-ink">Your themes stay on this computer until you share one, by exporting its file or publishing it to the Marketplace. Signing in keeps a profile on our server, and the Profile page lists what's in it. Other things go online when you use them: the weather widget sends the city you type to Open-Meteo, adding a widget from a link downloads that file, and Qloudy Premium sends what you write to it, with your last few messages, any picture you add and its file name, and your theme's template, accent, dock and clock, through QloudUI's server to Claude, made by Anthropic. Our server keeps when you asked, never what.</p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-ink-2">
         <dt>Saved themes</dt><dd className="text-ink">{items.length || "None yet"} <Link to="/themes" className="-my-1 ml-3 inline-block py-1 text-accent underline underline-offset-2">Open Themes</Link></dd>
         <dt>Working on</dt><dd className="text-ink">{draft.metadata.name}</dd>

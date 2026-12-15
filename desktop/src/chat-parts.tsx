@@ -10,6 +10,10 @@ import { snap, templateById, useDraft } from "./theme-state";
  * The chat has two sides under one sky: the free chat by day, Qloudy Premium at dusk (App.css, .chat-sky).
  */
 export type ChatSide = "chat" | "premium";
+const SIDE = "qloudy-side";
+/** The side of the chat used last, so someone with Premium comes back to their chats. */
+export const lastSide = () => { try { return localStorage.getItem(SIDE); } catch { return null; } };
+export const keepSide = (s: ChatSide) => { try { localStorage.setItem(SIDE, s); } catch { /* blocked: the free side next time */ } };
 /** Under the box on the Premium side, where the free chat says nothing leaves the computer. */
 export const PREMIUM_NOTE = "Goes to Claude through QloudUI's server, which keeps no copy.";
 const PremiumMark = () => <PremiumCloud className="-my-1 size-5 shrink-0" />;
@@ -22,9 +26,10 @@ export const ChatSides = ({ name, side, onSide }: { name: string; side: ChatSide
 );
 
 /** The cloud's side of the chat: plain words, with the one cloud beside its newest reply. */
-export const CloudSays = ({ newest, children }: { newest: boolean; children: React.ReactNode }) => (
+/** seat: on its page, the cloud flies in from its corner to here (assistant.tsx) when there's no greeting to land on. */
+export const CloudSays = ({ newest, seat, children }: { newest: boolean; seat?: boolean; children: React.ReactNode }) => (
   <>
-    <span className="size-7 shrink-0">{newest && <Cloud className="msg size-full -translate-x-0.5 scale-135 drop-shadow-[0_2px_4px_rgba(30,70,160,.4)]" />}</span>
+    <span data-cloud-seat={(seat && newest) || undefined} className="size-7 shrink-0">{newest && <Cloud className="msg size-full -translate-x-0.5 scale-135 drop-shadow-[0_2px_4px_rgba(30,70,160,.4)]" />}</span>
     <div className="min-w-0 flex-1 pt-1 text-ink [overflow-wrap:anywhere]">{children}</div>
   </>
 );
@@ -40,9 +45,9 @@ export function takeBack(before: Snap) {
 }
 
 /** Under a reply that changed the theme: take it back, or say that it was. Nothing once the theme has moved on. */
-export function UndoReply({ can, undone, onUndo }: { can: boolean; undone?: boolean; onUndo: () => void }) {
-  if (can) return <button onClick={onUndo} aria-label="Undo this change" className="mt-2 flex items-center gap-1 rounded-full border border-control px-2.5 py-1 text-[12px] text-ink-2 hover:text-ink"><Undo2 size={12} aria-hidden /> Undo</button>;
-  return undone ? <span className="mt-2 block text-[12px] text-ink-3">Undone.</span> : null;
+export function UndoReply({ can, undone, onUndo, inline }: { can: boolean; undone?: boolean; onUndo: () => void; /** In a row of buttons, not under the words. */ inline?: boolean }) {
+  if (can) return <button onClick={onUndo} aria-label="Undo this change" className={`${inline ? "" : "mt-2 "}flex items-center gap-1 rounded-full border border-control px-2.5 py-1 text-[12px] text-ink-2 hover:text-ink`}><Undo2 size={12} aria-hidden /> Undo</button>;
+  return undone ? <span className={`${inline ? "" : "mt-2 block "}text-[12px] text-ink-3`}>Undone.</span> : null;
 }
 
 /** Three things to say next that would change this theme. `turn` moves through the list, so they differ from reply to reply. */

@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useLocation } from "react-router";
-import { X } from "lucide-react";
+import { Link, useLocation } from "react-router";
+import { History, X } from "lucide-react";
 import { ChatInput, SentFiles, sentOf, type Sent } from "./chat-input";
 import type { Attachment } from "./attach";
+import { describe } from "./change-words";
+import { answered, asked, markUndone, newChat, openChat, useChats } from "./chats";
 import { Cloud } from "./cloud";
 import { lite } from "./prefs";
 import { CLOCK, dockOf, clockOf, moveDock, setDock, type DockAt } from "./preview";
@@ -15,7 +17,7 @@ import { MODULES } from "./modules";
 import { partOf } from "./shell-draw";
 import { premiumAnswer, useStanding, wantsMaking } from "./premium";
 import { PremiumSheet, ReplyActions } from "./cloudy-premium";
-import { ChatSides, ChatSky, CloudSays, Ideas, PREMIUM_NOTE, snapNow, takeBack, UndoReply, type ChatSide, type Snap } from "./chat-parts";
+import { ChatSides, ChatSky, CloudSays, Ideas, keepSide, PREMIUM_NOTE, snapNow, takeBack, UndoReply, type ChatSide, type Snap } from "./chat-parts";
 
 /*
  * Qloudy Agent, floating on every page. Without a key it is the built-in helper below (answer): a handful of phrases that
@@ -226,7 +228,7 @@ export function answer(raw: string): Reply {
   return { say: ANSWERS.find(([re]) => re.test(text))?.[1] ?? (near ? `I don't know that one yet. The closest I know is “${near}”. Say that and I'll do it.` : `I don't know that one yet. ${HELP}`), changed: false };
 }
 
-type Msg = { id: number; who: "me" | "cloud"; text: string; files?: Sent[]; undo?: Snap; after?: State["draft"]; undone?: boolean; go?: string; premium?: boolean };
+type Msg = { id: number; who: "me" | "cloud"; text: string; files?: Sent[]; undo?: Snap; after?: State["draft"]; undone?: boolean; go?: string; premium?: boolean; kept?: [chat: string, line: string] };
 const CHIPS = ["Try Arena", "Dock on the left", "Rounder corners", "What can you do?"];
 const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 let nextId = 1;
@@ -243,6 +245,7 @@ export function Assistant() {
   const later = (fn: () => void, ms: number) => { timers.current.push(setTimeout(fn, ms)); };
   const asking = useRef(0); // bumped to drop a Claude reply still on its way
   const hush = () => { timers.current.forEach(clearTimeout); timers.current = []; asking.current++; setTyping(false); if (!member) setSide("chat"); }; // closing, or taking its seat on its page, also leaves the way to Premium
+  useEffect(() => useChats.subscribe((s, was) => { if (was.owner && s.owner !== was.owner) { timers.current.forEach(clearTimeout); timers.current = []; asking.current++; setTyping(false); setMsgs([]); } }), []); // someone signed out: no late reply, and their words leave the screen
   useEffect(() => () => { timers.current.forEach(clearTimeout); asking.current++; }, []); // closing the app mid-reply must not change the theme behind your back
   const replies = msgs.filter((m) => m.who === "cloud").length; // the greeting is the first
   const current = useDraft((s) => s.draft); // an Undo is offered only while the theme is still exactly what that reply made it
@@ -360,14 +363,18 @@ export function Assistant() {
     if ((!q && !files.length) || typing) return false;
     setMsgs((m) => [...m, { id: nextId++, who: "me" as const, text: q, files: sentOf(files) }].slice(-40)); // a long chat keeps its last 40 messages
     setTyping(true);
-    const trip = asking.current;
+    const trip = asking.current, kept = asks;
+    if (kept) { const was = [...msgs].reverse().find((m) => m.kept)?.kept![0]; newChat(); if (was) openChat(was); } // the chat on show here goes on, whichever one its page has open since
+    const into = kept ? asked(q, sentOf(files)) : ""; // the Premium side's chats are kept, and its page lists them
     const finish = (apply: () => Reply) => {
       if (trip !== asking.current) return; // closed, or the app moved on, while Claude was thinking: a late reply must not change the theme
       const before = snapNow(), { past } = useDraft.getState();
       let r: Reply;
       try { r = apply(); } catch { r = { say: "Something went wrong. Try again in a moment.", changed: false }; }
       useDraft.getState().squash(past.length); // a reply that did three things is one undo step
-      const reply: Msg = { id: nextId++, who: "cloud", text: r.cost ? `${r.say} (${r.cost})` : r.say, go: r.go, premium: r.premium, ...(r.changed && { undo: before, after: useDraft.getState().draft }) };
+      const { draft: after, baseId } = useDraft.getState();
+      const line = kept ? answered(into, { text: r.say, go: r.go, ...(r.changed && { build: { baseId, theme: after, did: describe(before.draft, after) ?? "Changed the theme" } }) }) : "";
+      const reply: Msg = { id: nextId++, who: "cloud", text: r.cost ? `${r.say} (${r.cost})` : r.say, go: r.go, premium: r.premium, ...(kept && { kept: [into, line] as [string, string] }), ...(r.changed && { undo: before, after: useDraft.getState().draft }) };
       setMsgs((m) => [...(r.changed ? m.map((x) => ({ ...x, undo: undefined })) : m), reply]);
       setTyping(false);
       bounce(false);
@@ -379,6 +386,7 @@ export function Assistant() {
   const undo = (m: Msg) => {
     if (!m.undo) return;
     takeBack(m.undo);
+    if (m.kept) markUndone(...m.kept);
     setMsgs((all) => all.map((x) => (x.id === m.id ? { ...x, undo: undefined, undone: true } : x)));
     input.current?.focus();
   };
@@ -399,7 +407,8 @@ export function Assistant() {
           <Cloud kind="tile" className="size-7" />
           <h2 className="text-[14px] font-semibold">Qloudy Agent</h2>
           <span className="rounded-full bg-bg px-2 py-0.5 text-[12px] text-ink-2">{asks ? "Premium · Claude" : key ? `Claude · ${modelName(model)}` : "Built-in, no key"}</span>
-          <button onClick={() => toggle(false)} aria-label="Close chat" className="-mr-1.5 ml-auto grid size-8 place-items-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"><X size={16} /></button>
+          {asks && <Link to="/ai" onClick={() => keepSide("premium")} aria-label="Past chats and builds" title="Past chats and builds" className="ml-auto grid size-8 place-items-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"><History size={16} aria-hidden /></Link>}
+          <button onClick={() => toggle(false)} aria-label="Close chat" className={`-mr-1.5 ${asks ? "" : "ml-auto "}grid size-8 place-items-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink`}><X size={16} /></button>
         </header>
         <ChatSides name="Cloud chat or Premium" side={side} onSide={(s) => { fromReply.current = false; setSide(s); }} />
         {premium && <div className="min-h-0 flex-1 overflow-y-auto"><PremiumSheet focus={fromReply.current} /></div>}

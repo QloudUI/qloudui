@@ -5,21 +5,25 @@ import { useDraft } from "./theme-state";
 import { Preview, Stage } from "./preview";
 import { EditBar } from "./edit-bar";
 import { answer, type Reply } from "./assistant";
-import { Lock } from "lucide-react";
+import { Lock, PanelLeft, SquarePen, Undo2 } from "lucide-react";
 import { Cloud } from "./cloud";
 import { MOOD_HINT, MoodButtons } from "./moods-row";
-import { ChatInput, SentFiles, sentOf, type Sent } from "./chat-input";
+import { describe } from "./change-words";
+import { ChatInput, SentFiles, sentOf } from "./chat-input";
+import { answered, asked, buildsIn, markUndone, newChat, openChat, putBack, removeChat, themeOf, unask, useChats, type Build, type Chat, type Line } from "./chats";
+import { BuildCard, PastWork, saveBuild } from "./past-work";
 import type { Attachment } from "./attach";
 import { forgetKey, MODELS, modelName, saveKey, think, useAgent, type ModelId } from "./agent";
 import { PremiumSheet, ReplyActions } from "./cloudy-premium";
 import { useStanding } from "./premium";
-import { ChatSides, ChatSky, CloudSays, Ideas, PREMIUM_NOTE, snapNow, Starters, takeBack, UndoReply, type ChatSide, type Snap } from "./chat-parts";
+import { ChatSides, ChatSky, CloudSays, Ideas, keepSide, lastSide, PREMIUM_NOTE, snapNow, Starters, takeBack, UndoReply, type ChatSide, type Snap } from "./chat-parts";
 import type { Theme } from "./schema/theme";
 
 /*
  * The Qloudy Agent page: the cloud's own page, a chat like the website's agent (localhost:4433/prototype).
  * The built-in helper runs on this computer, free and with no account. Making new things with AI is Qloudy Premium
- * (premium.ts). A Claude key, for testing only, lives in Developer tools (KeyPanel). Each message is one undo step.
+ * (premium.ts); its side of the chat keeps every chat and what it built (chats.ts, past-work.tsx).
+ * A Claude key, for testing only, lives in Developer tools (KeyPanel). Each message is one undo step.
  */
 const PHRASES: { part: string; items: string[] }[] = [
   { part: "Templates", items: ["Arena", "Cloud Nine", "Ink", "Lo-fi", "Midnight", "Study", "Surprise me"] },
@@ -29,7 +33,8 @@ const PHRASES: { part: string; items: string[] }[] = [
   { part: "Look", items: ["Rounder corners", "Square corners", "Serif font", "Rounded font", "Dark mode", "Taskbar on top"] },
   { part: "Pages", items: ["Open the cursor page", "Sounds", "Widgets", "Publish my theme"] },
 ];
-type Line = { id: number; who: "me" | "cloud"; text: string; cost?: string; files?: Sent[]; go?: string; premium?: boolean; before?: Snap; after?: Theme; undone?: boolean }; // before, after: the theme around this reply, so its Undo shows only while that is still the theme
+/** A line as the page shows it. The free chat's live only here; the Premium side's are chats.ts's, which keeps them. */
+type Shown = Line & { cost?: string; premium?: boolean };
 let nextId = 1;
 
 /** For testing the Claude mode with your own key; it sits in Developer tools, out of everyone else's way. */
@@ -69,22 +74,62 @@ export function KeyPanel() {
   );
 }
 
+/** What you sent. A whole pasted prompt is folded to its first lines, with a way to read the rest. */
+function LongText({ text }: { text: string }) {
+  const [all, setAll] = useState(false), long = text.length > 600 || text.split("\n").length > 10;
+  return <><span className={`block whitespace-pre-line ${long && !all ? "line-clamp-[8]" : ""}`}>{text}</span>{long && <button onClick={() => setAll(!all)} aria-expanded={all} className="mt-1 text-[12px] font-semibold underline underline-offset-2">{all ? "Show less" : "Show all"}</button>}</>;
+}
+
+/** The dots while a reply is on its way, and after a while a word that it's still coming. */
+function Waiting() {
+  const [s, setS] = useState(0);
+  useEffect(() => { const t = setInterval(() => setS((n) => n + 1), 1000); return () => clearInterval(t); }, []);
+  return <span className="flex min-h-5 items-center gap-1"><i className="dot" /><i className="dot" /><i className="dot" />{s >= 6 && <span className="ml-2 text-[13px] text-ink-2 tabular-nums">Still working, {s} seconds so far</span>}</span>;
+}
+
+/** Brings a line of the chat into view and lights it up once. */
+function pointAt(id: string) {
+  const el = document.getElementById(`line-${id}`);
+  el?.scrollIntoView?.({ block: "center" }); el?.classList.add("line-found");
+  setTimeout(() => el?.classList.remove("line-found"), 1600);
+  return !!el;
+}
+const texts = new WeakMap<Theme, string>(); // a theme is never changed in place, so its text is worked out once
+const textOf = (t: Theme) => texts.get(t) ?? (texts.set(t, JSON.stringify(t)), texts.get(t)!);
+
 export function AiPage() {
   const m = byId("ai")!, t = useDraft((s) => s.draft), key = useAgent((s) => s.key), model = useAgent((s) => s.model);
-  const [log, setLog] = useState<Line[]>([]), [busy, setBusy] = useState(false), [side, setSide] = useState<ChatSide>("chat");
-  const member = useStanding() === "premium", asks = side === "premium" && member, sheet = side === "premium" && !member; // with Premium, its side is this chat answered by Claude; without, the way to get it
-  const input = useRef<HTMLTextAreaElement>(null), list = useRef<HTMLOListElement>(null), pane = useRef<HTMLDivElement>(null), alive = useRef(0), fromReply = useRef(false);
+  const { chats, current, trouble } = useChats(), chat = chats.find((c) => c.id === current);
+  const member = useStanding() === "premium", [picked, pickSide] = useState<ChatSide | null>(null);
+  const side = picked ?? (member && lastSide() === "premium" ? "premium" : "chat"), setSide = (s: ChatSide) => { pickSide(s); keepSide(s); };
+  const asks = side === "premium" && member, sheet = side === "premium" && !member; // with Premium, its side is this chat answered by Claude; without, the way to get it
+  const [free, setFree] = useState<Shown[]>([]), [busy, setBusy] = useState(false), [past, setPast] = useState(false), [back, setBack] = useState("");
+  const [note, setNote] = useState<{ text: string; n: number; undo?: () => void }>({ text: "", n: 0 });
+  const log: Shown[] = asks ? chat?.lines ?? [] : free;
+  const input = useRef<HTMLTextAreaElement>(null), list = useRef<HTMLOListElement>(null), pane = useRef<HTMLDivElement>(null), opener = useRef<HTMLButtonElement>(null), alive = useRef(0), fromReply = useRef(false), target = useRef(""), waitingOn = useRef(false), undoBtn = useRef<HTMLButtonElement>(null), deleted = useRef<Chat[]>([]);
+  const around = useRef(new Map<string, { before: Snap; after: Theme }>()); // the theme around each reply, so its Undo shows only while that is still the theme
+  const tell = (text: string, undo?: () => void) => setNote((x) => ({ text, undo, n: x.n + 1 }));
   useEffect(() => () => { alive.current++; }, []); // leaving the page drops a reply still on its way
+  useEffect(() => useChats.subscribe((s, was) => { if (was.owner && s.owner !== was.owner) { alive.current++; setBusy(false); setNote({ text: "", n: 0 }); deleted.current = []; } }), []); // so does signing out
+  const first = useRef(true);
   useEffect(() => {
-    if (pane.current) pane.current.scrollTop = pane.current.scrollHeight;
-    list.current?.lastElementChild?.scrollIntoView?.({ block: "nearest" }); // a phrase pressed further down the page: bring its answer into view
-  }, [log, busy]);
+    const found = !!target.current && pointAt(target.current);
+    target.current = "";
+    if (!found) {
+      if (pane.current) pane.current.scrollTop = pane.current.scrollHeight;
+      if (!first.current) list.current?.lastElementChild?.scrollIntoView?.({ block: "nearest" }); // a phrase pressed further down the page: bring its answer into view
+    }
+    first.current = false;
+  }, [log.length, busy, current, asks]);
 
   const send = (raw: string, files: Attachment[] = [], ready = false) => {
     const q = raw.trim();
     if ((!q && !files.length) || busy) return false;
+    const kept = asks; // the side it was sent on keeps it, wherever you are when the answer comes
     if (sheet) setSide("chat"); // a phrase pressed below while the way to Premium shows: its answer is in the chat
-    setLog((l) => [...l, { id: nextId++, who: "me" as const, text: q, files: sentOf(files) }].slice(-30));
+    setBack(""); setNote({ text: "", n: 0 }); deleted.current = [];
+    const into = kept ? asked(q, sentOf(files)) : "";
+    if (!kept) setFree((l) => [...l, { id: `free-${nextId++}`, who: "me" as const, text: q, at: Date.now(), files: sentOf(files) }].slice(-30));
     const trip = alive.current;
     const finish = (apply: () => Reply) => {
       if (trip !== alive.current) return;
@@ -92,69 +137,125 @@ export function AiPage() {
       let r: Reply;
       try { r = apply(); } catch { r = { say: "Something went wrong. Try again in a moment.", changed: false }; }
       useDraft.getState().squash(from); // a message that did three things is one undo step
-      setLog((l) => [...l, { id: nextId++, who: "cloud" as const, text: r.say, cost: r.cost, go: r.go, premium: r.premium, ...(r.changed && { before, after: useDraft.getState().draft }) }].slice(-30));
+      const { draft: after, baseId } = useDraft.getState();
+      const id = kept ? answered(into, { text: r.say, go: r.go, ...(r.changed && { build: { baseId, theme: after, did: describe(before.draft, after) ?? "Changed the theme" } }) }) : `free-${nextId++}`;
+      if (r.changed) around.current.set(id, { before, after });
+      if (!kept) setFree((l) => [...l, { id, who: "cloud" as const, text: r.say, at: Date.now(), cost: r.cost, go: r.go, premium: r.premium }].slice(-30));
       setBusy(false);
     };
     const next = ready && asks ? () => answer(q) : think(q, files, () => trip === alive.current, asks);
     if (typeof next === "function") finish(next);
-    else { setBusy(true); void next.then(finish, () => finish(() => ({ say: "Something went wrong. Try again in a moment.", changed: false }))); }
+    else { waitingOn.current = asks; setBusy(true); void next.then(finish, () => finish(() => ({ say: "Something went wrong. Try again in a moment.", changed: false }))); }
     return true;
   };
   const say = (phrase: string) => send(phrase, [], true); // a ready-made phrase is one the built-in helper knows, so on the Premium side it doesn't spend one of the month's messages
-  const undo = (l: Line) => { if (l.before) takeBack(l.before); setLog((all) => all.map((x) => (x.id === l.id ? { ...x, undone: true } : x))); input.current?.focus(); };
-  const said = log.filter((l) => l.who === "cloud"), last = said[said.length - 1];
+  /** Stops waiting: an answer that still comes changes nothing. */
+  const stop = () => { if (busy) { alive.current++; setBusy(false); } };
+  const undo = (l: Shown) => {
+    const a = around.current.get(l.id);
+    if (a) takeBack(a.before);
+    if (asks && chat) markUndone(chat.id, l.id); else setFree((all) => all.map((x) => (x.id === l.id ? { ...x, undone: true } : x)));
+    input.current?.focus();
+  };
+
+  /* past work */
+  const quiet = () => setNote((x) => (x.undo ? x : { text: "", n: 0 })); // an Undo on offer stays until the next message
+  const fresh = () => { stop(); if (asks) newChat(); else { setFree([]); if (useAgent.getState().by === "key") useAgent.setState({ history: [] }); } setPast(false); setBack(""); quiet(); input.current?.focus(); };
+  const goTo = (id: string, line?: string) => {
+    if (id !== current) { stop(); openChat(id); quiet(); setBack(id); }
+    target.current = id !== current && line ? line : ""; setPast(false);
+    if (line && id === current) requestAnimationFrame(() => pointAt(line));
+    input.current?.focus({ preventScroll: true });
+  };
+  const closePast = () => { setPast(false); opener.current?.focus(); };
+  const drop = async (c: Chat) => {
+    if (c.id === current) stop();
+    const gone = await removeChat(c.id);
+    if (!gone) return tell(`${c.title} couldn't be deleted. Try again.`);
+    const all = deleted.current = [...deleted.current, gone], what = all.length > 1 ? `${all.length} chats` : gone.title; // one Undo for everything deleted in a row
+    tell(`Deleted ${what}.`, () => void putBack(...all).then((ok) => { if (ok) deleted.current = []; tell(ok ? `Brought back ${what}.` : "That couldn't be brought back: this computer's storage for the app is full."); input.current?.focus(); }));
+    setPast(false); setTimeout(() => undoBtn.current?.focus()); // the row is gone, and where past work slid over the chat the Undo was under it
+  };
+  const openBuild = (b: Build) => { const theme = themeOf(b); if (theme) { useDraft.getState().open(b.baseId, theme); setBack(""); tell("Opened that version. Undo, above the preview, brings back what you had."); } };
+  const isNow = (b: Build) => textOf(b.theme) === textOf(t);
+  const latest = asks && chat ? buildsIn([chat])[0] : undefined, moved = !!latest && back === chat?.id && !!themeOf(latest.line.build) && !isNow(latest.line.build);
+  const recent = asks && !log.length ? buildsIn(chats).filter((b) => themeOf(b.line.build)).slice(0, 3) : [];
+  const waiting = busy && waitingOn.current === asks; // the dots show on the side that asked
+  const said = log.filter((l) => l.who === "cloud"), last = said[said.length - 1], end = log[log.length - 1], lost = asks && !busy && end?.who === "me" ? end : null;
 
   return (
-    <>
+    <div className="ai-page">
       <Header m={m}>
         <p className="mt-0.5 max-w-[68ch] text-ink-2">Tell the cloud how you want your desktop, and watch the preview change as you talk.</p>
       </Header>
-      <div data-ai-stage className="@container space-y-4 px-8 py-6">
-        <EditBar />
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 @3xl:grid-cols-[minmax(0,1fr)_380px]">
-          <div className="stage-col space-y-3 @3xl:sticky @3xl:top-6 @3xl:self-start">
-            <Stage><Preview t={t} /></Stage>
-            <p className="text-[12px] text-ink-3">Each message is one step, so one Undo takes back everything it changed.</p>
-          </div>
-
-          <div className="space-y-4">
-            <section aria-labelledby="ai-chat" className="chat-panel rounded-xl border border-line bg-surface shadow-[var(--edge)]">
-              <ChatSky side={side} />
-              <h2 id="ai-chat" className="sr-only">Chat with the cloud</h2>
-              <ChatSides name="Chat or Premium" side={side} onSide={(s) => { fromReply.current = false; setSide(s); }} />
-              {sheet && <div className="min-h-0 flex-1 overflow-y-auto"><PremiumSheet focus={fromReply.current} /></div>}
-              <div ref={pane} hidden={sheet} className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4">
-                {!log.length && (
-                  <div className="my-auto flex flex-col items-center py-2">
-                    {/* where the cloud lands when you come to this page: it lives here while you're on it */}
-                    <span data-cloud-seat className="chat-hello size-32"><Cloud className="size-full drop-shadow-[0_8px_14px_rgba(30,70,160,.28)]" /></span>
-                    <h3 className="chat-title -mt-5">How should your desktop feel?</h3>
-                    <p className="mt-1 mb-4 text-center text-[13px] text-balance text-ink-2">Say it in a few words, or start from one of these.</p>
-                    <Starters onSay={say} />
-                    <Ideas turn={0} onSay={say} className="chat-first mt-3 justify-center" />
-                  </div>
-                )}
-                <ol ref={list} aria-label="Chat with the cloud" className="flex flex-col gap-3 pt-2 text-[13px] leading-5 empty:hidden">
-                  {log.map((l) => l.who === "me"
-                    ? <li key={l.id} className="msg max-w-[85%] self-end rounded-[18px] rounded-br-[6px] bg-accent-fill px-3.5 py-2 text-on-accent [overflow-wrap:anywhere]"><span className="sr-only">You: </span><SentFiles files={l.files} /><span className="line-clamp-[10]">{l.text}</span></li>
-                    : <li key={l.id} className="msg flex gap-2">
-                        <CloudSays newest={l === last && !busy}>
-                          {l.text}
-                          {l.cost && <span className="mt-1 block text-[12px] text-ink-3">Cost {l.cost}</span>}
-                          <ReplyActions go={l.go} premium={l.premium} onPremium={() => { fromReply.current = true; setSide("premium"); }} />
-                          <UndoReply can={!!l.after && l.after === t} undone={l.undone} onUndo={() => undo(l)} />
-                        </CloudSays>
-                      </li>)}
-                  {busy && <li aria-label="Thinking" className="msg flex gap-2"><CloudSays newest><span className="flex h-5 items-center gap-1"><i className="dot" /><i className="dot" /><i className="dot" /></span></CloudSays></li>}
-                </ol>
-                {log.length > 0 && !busy && <Ideas turn={said.length} onSay={say} className="mt-3 mb-1 pl-9" />}
+      <div data-ai-stage className="@container px-8 py-6">
+        <div className="chat-work grid grid-cols-[minmax(0,1fr)] gap-6">
+          <section aria-labelledby="ai-chat" className="chat-panel rounded-2xl border border-line bg-surface shadow-[var(--edge)]">
+            <ChatSky side={side} />
+            <h2 id="ai-chat" className="sr-only">{asks && chat ? chat.title : "Chat with the cloud"}</h2>
+            {asks && <PastWork open={past} onClose={closePast} onNew={fresh} onChat={goTo} onDelete={(c) => void drop(c)} />}
+            <div className="chat-talk" onFocusCapture={() => { if (past) setPast(false); }} data-empty={(!sheet && !log.length) || undefined}>
+              <div className="chat-bar">
+                {asks ? <button ref={opener} onClick={() => setPast(true)} aria-expanded={past} aria-controls="past-work" aria-label="Past work" title="Past chats, builds and changes" className="past-opener btn btn-ghost btn-icon"><PanelLeft size={17} aria-hidden /></button> : <span className="size-9" />}
+                <ChatSides name="Chat or Premium" side={side} onSide={(s) => { fromReply.current = false; setSide(s); }} />
+                {log.length > 0 && !sheet ? <button onClick={fresh} aria-label="New chat" title="New chat" className="btn btn-ghost btn-icon"><SquarePen size={17} aria-hidden /></button> : <span className="size-9" />}
               </div>
-              <div hidden={sheet} className="p-3 pt-2">
-                <ChatInput away={sheet} helper={!asks && !key} onPremium={member ? () => setSide("premium") : undefined} onSend={send} busy={busy} inputRef={input} label="Describe your desktop" placeholder={key || asks ? "Calm study setup, or add a picture you like" : "Arena, dock on the left, pink"} />
+              {sheet && <div className="min-h-0 flex-1 overflow-y-auto"><div className="mx-auto max-w-[520px]"><PremiumSheet focus={fromReply.current} /></div></div>}
+              <div ref={pane} hidden={sheet} className="chat-pane">
+                <div className="chat-lane">
+                  {!log.length && (
+                    <div className="flex flex-col items-center">
+                      {/* where the cloud lands when you come to this page: it lives here while you're on it */}
+                      <span data-cloud-seat className="chat-hello size-36"><Cloud className="size-full drop-shadow-[0_8px_14px_rgba(30,70,160,.28)]" /></span>
+                      <h3 className="chat-title -mt-4">{asks ? "What should we build?" : "How should your desktop feel?"}</h3>
+                      <p className="mt-1.5 mb-4 max-w-[44ch] text-center text-[14px] text-balance text-ink-2">{asks ? "Describe a mood, a place or a picture you like. I'll change your desktop to match." : "Say it in a few words, or start from one of these."}</p>
+                    </div>
+                  )}
+                  <ol ref={list} aria-label="Chat with the cloud" className="flex flex-col gap-5 py-2 text-[14px] leading-[22px] empty:hidden">
+                    {log.map((l) => l.who === "me"
+                      ? <li key={l.id} id={`line-${l.id}`} className="msg max-w-[85%] self-end rounded-[20px] rounded-br-[6px] bg-accent-fill px-4 py-2.5 text-on-accent [overflow-wrap:anywhere]"><span className="sr-only">You: </span><SentFiles files={l.files} /><LongText text={l.text} /></li>
+                      : <li key={l.id} id={`line-${l.id}`} className="msg flex gap-3">
+                          <CloudSays newest={l === last && !busy && !lost} seat>
+                            <span className="whitespace-pre-line">{l.text}</span>
+                            {l.cost && <span className="mt-1 block text-[12px] text-ink-3">Cost {l.cost}</span>}
+                            <ReplyActions go={l.go} premium={l.premium} onPremium={() => { fromReply.current = true; setSide("premium"); }} />
+                            {l.build && asks
+                              ? <BuildCard build={l.build} on={!l.undone && isNow(l.build)} onOpen={() => openBuild(l.build!)} onSave={() => tell(saveBuild(l.build!, chat!.title))}><UndoReply inline can={around.current.get(l.id)?.after === t} undone={l.undone} onUndo={() => undo(l)} /></BuildCard>
+                              : <UndoReply can={around.current.get(l.id)?.after === t} undone={l.undone} onUndo={() => undo(l)} />}
+                          </CloudSays>
+                        </li>)}
+                    {waiting && <li aria-label="Thinking" className="msg flex gap-3"><CloudSays newest seat><Waiting /></CloudSays></li>}
+                    {lost && <li className="msg flex gap-3"><CloudSays newest seat><span className="text-ink-2">This one has no answer: it was stopped, or the chat was closed before it came.</span>
+                      {lost.text && !lost.files && <button onClick={() => { unask(chat!.id, lost.id); send(lost.text); }} className="btn btn-secondary btn-sm mt-2 flex">Send it again</button>}</CloudSays></li>}
+                  </ol>
+                  {log.length > 0 && !busy && !lost && <Ideas turn={said.length} onSay={say} className="mt-1 mb-1 pl-10" />}
+                </div>
+              </div>
+              <div hidden={sheet} className="chat-write">
+                {asks && trouble && <p role="alert" className="chat-note text-warn!">{trouble}</p>}
+                {moved && <p className="chat-note"><span className="min-w-0 flex-1">Your desktop has changed since this chat.</span><button onClick={() => openBuild(latest!.line.build)} className="btn btn-secondary btn-sm">Open this chat's build</button></p>}
+                <p role="status" className={note.text ? "chat-note" : "sr-only"}><span key={note.n} className="min-w-0 flex-1 [overflow-wrap:anywhere]">{note.text}</span>{note.undo && <button ref={undoBtn} onClick={note.undo} className="btn btn-secondary btn-sm"><Undo2 size={13} aria-hidden /> Undo</button>}</p>
+                <ChatInput away={sheet} helper={!asks && !key} onPremium={member ? () => setSide("premium") : undefined} onSend={send} onStop={stop} busy={busy} inputRef={input} label="Describe your desktop" placeholder={key || asks ? "Calm study setup, or add a picture you like" : "Arena, dock on the left, pink"} />
                 <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-[12px] text-ink-3">{asks ? PREMIUM_NOTE : key ? `Testing on your Claude key (${modelName(model)}).` : <><Lock size={12} aria-hidden className="shrink-0" /> Runs on this computer. Nothing you type leaves it.</>}</p>
               </div>
-              <p aria-live="polite" className="sr-only"><span key={last?.id}>{busy ? "" : last?.text ?? ""}</span></p>
-            </section>
+              {!sheet && !log.length && (
+                <div className="chat-lane chat-after">
+                  {recent.length > 0
+                    ? <section aria-label="Your latest builds"><h3 className="mb-2 text-[13px] font-semibold text-ink-2">Carry on with one of these</h3><ul className="grid grid-cols-3 gap-3">{recent.map(({ chat: c, line }) => (
+                        <li key={c.id} className="past-build"><div aria-hidden><Preview t={themeOf(line.build)!} /></div><button onClick={() => goTo(c.id)} title={c.title} className="past-cover mt-1.5 block w-full truncate px-1 text-left text-[12px] font-medium text-ink">{c.title}</button></li>
+                      ))}</ul></section>
+                    : <Starters onSay={say} />}
+                  <Ideas turn={0} onSay={say} className="chat-first mt-3 justify-center" />
+                </div>
+              )}
+            </div>
+            <p aria-live="polite" className="sr-only"><span key={last?.id}>{busy ? "" : last?.text ?? ""}</span></p>
+          </section>
+
+          <div className="stage-col space-y-4">
+            <EditBar />
+            <Stage><Preview t={t} /></Stage>
+            <p className="text-[12px] text-ink-3">Each message is one step, so one Undo takes back everything it changed.</p>
 
             <section aria-labelledby="ai-moods" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
               <h2 id="ai-moods" className="text-[13px] font-semibold text-ink-2">Or pick a mood</h2>
@@ -179,6 +280,6 @@ export function AiPage() {
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }

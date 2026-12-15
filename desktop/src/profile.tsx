@@ -15,6 +15,7 @@ import {
   backFromDiscord, BIO_MAX, cancelDiscord, checkCode, community, connected, deleteAccount, downloadMyData, fileUrl, INVITE, levelOf, linkDiscord, LINKED, listThemes, myRewards, nearestUsername, profileOf, saveProfile, sendCode,
   setName, setPicture, setPrivacy, signInWith, signOut, unlinkDiscord, useCommunity, USERNAME, type Community, type Level, type Listed, type Me, type Part, type Profile, type Reward,
 } from "./community";
+import { wipeChats } from "./chats";
 import { NotConnected, ThemeGrid } from "./market";
 import { Face, FollowButton, FollowSaid, PeopleSky, Puff, Small, usePeople } from "./people";
 
@@ -477,13 +478,13 @@ function Account() {
         <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => run(downloadMyData)}>Download my data</button>
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => void signOut().then(say)}>Sign out</button>
       </div>
-      <p className="mt-3 text-[12px] text-ink-3">QloudUI's server holds your email, your profile (name, username, photo, cover, bio and links), what you've published, who you follow and who follows you, your rewards, whether you have premium, when you sent Qloudy Premium a message, and, if you link it, your Discord and when you joined our server. Your themes, pictures and settings stay on this computer.</p>
+      <p className="mt-3 text-[12px] text-ink-3">QloudUI's server holds your email, your profile (name, username, photo, cover, bio and links), what you've published, who you follow and who follows you, your rewards, whether you have premium, when you sent Qloudy Premium a message, and, if you link it, your Discord and when you joined our server. Your themes, pictures, settings and Premium chats stay on this computer, also after you sign out.</p>
       <details className="profile-danger mt-4">
         <summary className="cursor-pointer text-[13px] font-medium text-ink-2">Delete my account</summary>
-        <p className="mt-2 text-[12px] text-ink-3">Removes your account, your profile, your follows and followers, your rewards and every theme you published. People who installed your themes keep their copies. To confirm, type your email.</p>
+        <p className="mt-2 text-[12px] text-ink-3">Removes your account, your profile, your follows and followers, your rewards and every theme you published. People who installed your themes keep their copies. Your Premium chats are deleted from this computer. To confirm, type your email.</p>
         <div className="mt-2 flex flex-wrap gap-2">
           <input aria-label="Type your email to confirm" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} className={`${field} min-w-0 flex-1`} />
-          <button type="button" className="btn btn-secondary" disabled={busy || typed.trim().toLowerCase() !== me.email.toLowerCase()} onClick={() => run(deleteAccount)}>Delete my account</button>
+          <button type="button" className="btn btn-secondary" disabled={busy || typed.trim().toLowerCase() !== me.email.toLowerCase()} onClick={() => run(async () => { const id = me.id, said = await deleteAccount(); const left = !useCommunity.getState().me && !(await wipeChats(id)); return left ? `${said} Your Premium chats couldn't be deleted from this computer.` : said; })}>Delete my account</button>
         </div>
       </details>
       <Said s={said} />

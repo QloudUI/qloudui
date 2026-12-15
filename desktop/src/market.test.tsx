@@ -699,6 +699,8 @@ describe("Qloudy Premium and the account", () => {
     cleanup();
     await ready({ premium: true, name: "Sam" });
     await at("/ai", "Qloudy Agent");
+    expect(screen.queryByText(/Nothing you type leaves it/)).toBeNull(); // the side looked at last, now that it's a chat
+    fireEvent.click(screen.getByRole("radio", { name: "Chat" }));
     send("generate a forest wallpaper"); // the free side points to the other one
     expect(screen.getAllByText(/Choose Premium above the chat/)[0]).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "Premium" }));

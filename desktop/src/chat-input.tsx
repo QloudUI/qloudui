@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
-import { ArrowUp, FileText, Mic, Paperclip, X } from "lucide-react";
+import { ArrowUp, FileText, Mic, Paperclip, Square, X } from "lucide-react";
 import { ACCEPT, MAX_FILES, MAX_SEND, readAttachment, release, type Attachment } from "./attach";
 
 /*
@@ -30,9 +30,11 @@ const VOICE_TROUBLE: Record<string, string> = {
 /** The longest message Claude gets, a full prompt. The built-in helper only knows short phrases: in a long text it would pick out stray words. */
 export const LONGEST = 100_000, HELPER_LONGEST = 600;
 
-export function ChatInput({ onSend, busy, label, placeholder, inputRef, className = "", away, helper, onPremium }: {
+export function ChatInput({ onSend, onStop, busy, label, placeholder, inputRef, className = "", away, helper, onPremium }: {
   /** Returns false when the message wasn't taken, so what you wrote stays in the box. */
   onSend: (text: string, files: Attachment[]) => boolean;
+  /** While a reply is on its way, Send is a Stop button. */
+  onStop?: () => void;
   busy: boolean; label: string; placeholder: string; inputRef: RefObject<HTMLTextAreaElement | null>; className?: string;
   /** The box is out of sight (the Premium side shows): the microphone must not keep listening behind it. */
   away?: boolean;
@@ -126,7 +128,9 @@ export function ChatInput({ onSend, busy, label, placeholder, inputRef, classNam
         <input ref={picker} type="file" multiple accept={ACCEPT} hidden onChange={(e) => { void add([...(e.target.files ?? [])]); e.target.value = ""; }} />
         <button type="button" onClick={listen} aria-pressed={listening} aria-label={listening ? "Stop voice typing" : "Type with your voice"} title={listening ? "Stop voice typing" : "Type with your voice"}
           className={listening ? "grid size-9 shrink-0 place-items-center rounded-full bg-accent-fill text-on-accent motion-safe:animate-pulse" : icon}><Mic size={17} aria-hidden /></button>
-        <button aria-label="Send" disabled={!ready} className="ml-auto grid size-9 shrink-0 place-items-center rounded-full bg-accent-fill text-on-accent transition-opacity disabled:opacity-40"><ArrowUp size={17} aria-hidden /></button>
+        {busy && onStop
+          ? <button type="button" onClick={() => { onStop(); inputRef.current?.focus(); }} aria-label="Stop" title="Stop waiting for this answer" className="ml-auto grid size-9 shrink-0 place-items-center rounded-full bg-accent-fill text-on-accent"><Square size={13} fill="currentColor" aria-hidden /></button>
+          : <button aria-label="Send" disabled={!ready} className="ml-auto grid size-9 shrink-0 place-items-center rounded-full bg-accent-fill text-on-accent transition-opacity disabled:opacity-40"><ArrowUp size={17} aria-hidden /></button>}
       </div>
       </div>
       {long && !over && onPremium && <button type="button" onClick={() => { onPremium(); inputRef.current?.focus(); }} className="btn btn-primary mt-2">Switch to Premium and keep my text</button>}

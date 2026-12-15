@@ -7,6 +7,7 @@ import { systemCheck, useEffects, usePrefs, type Effects as Fx, type SystemInfo,
 import { Segmented, Switch } from "./preview";
 import { START, useDraft } from "./theme-state";
 import { useLibrary } from "./library";
+import { putBack, useChats, wipeChats } from "./chats";
 import { ShortcutList } from "./shortcuts";
 import { diagnostics } from "./diagnostics";
 import { version } from "../package.json"; // named, so only the version string is bundled
@@ -115,7 +116,7 @@ function OnYourDesktop() {
 }
 
 function YourData() {
-  const items = useLibrary((s) => s.items), draft = useDraft((s) => s.draft);
+  const items = useLibrary((s) => s.items), draft = useDraft((s) => s.draft), { chats, owner } = useChats();
   const [gone, setGone] = useState<null | (() => void)>(null), [said, setSaid] = useState({ text: "", n: 0 });
   const undoBtn = useRef<HTMLButtonElement>(null), startBtn = useRef<HTMLButtonElement>(null);
   const say = (text: string) => setSaid((s) => ({ text, n: s.n + 1 }));
@@ -137,12 +138,21 @@ function YourData() {
     });
   };
 
+  const deleteChats = async () => {
+    if (gone || !owner) return;
+    const was = await wipeChats(owner);
+    if (!was) return say("Couldn't delete the chats, so they're still here. Try again.");
+    say(`Deleted ${was.length} Premium chat${was.length === 1 ? "" : "s"}.`);
+    setGone(() => () => void putBack(...was).then((ok) => { if (ok) setGone(null); say(ok ? "Your chats are back." : "Couldn't put the chats back: this computer's storage for the app is full."); }));
+  };
+
   return (
     <div className="space-y-4 text-[13px]">
-      <p className="text-ink">Your themes stay on this computer until you share one, by exporting its file or publishing it to the Marketplace. Signing in keeps a profile on our server, and the Profile page lists what's in it. Other things go online when you use them: the weather widget sends the city you type to Open-Meteo, adding a widget from a link downloads that file, and Qloudy Premium sends what you write to it, with your last few messages, any picture you add and its file name, and your theme's template, accent, dock and clock, through QloudUI's server to Claude, made by Anthropic. Our server keeps when you asked, never what.</p>
+      <p className="text-ink">Your themes stay on this computer until you share one, by exporting its file or publishing it to the Marketplace. Signing in keeps a profile on our server, and the Profile page lists what's in it. Other things go online when you use them: the weather widget sends the city you type to Open-Meteo, adding a widget from a link downloads that file, and Qloudy Premium sends what you write to it, with your last few messages, any picture you add and its file name, and your theme's template, accent, dock and clock, through QloudUI's server to Claude, made by Anthropic. Our server keeps when you asked, never what. Your Premium chats and what they built are kept on this computer only.</p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-ink-2">
         <dt>Saved themes</dt><dd className="text-ink">{items.length || "None yet"} <Link to="/themes" className="-my-1 ml-3 inline-block py-1 text-accent underline underline-offset-2">Open Themes</Link></dd>
         <dt>Working on</dt><dd className="text-ink">{draft.metadata.name}</dd>
+        {chats.length > 0 && <><dt>Premium chats</dt><dd className="text-ink">{chats.length} <button onClick={() => void deleteChats()} aria-disabled={!!gone} className="-my-1 ml-3 py-1 text-accent underline underline-offset-2">Delete all chats</button></dd></>}
       </dl>
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
         <button ref={startBtn} onClick={startOver} aria-disabled={!!gone}

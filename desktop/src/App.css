@@ -536,10 +536,85 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 /* ---------- Qloudy Agent's chat (ai.tsx, assistant.tsx): one sky, day over the free chat and dusk over Premium ---------- */
 :root { --sky-day: color-mix(in oklab, var(--accent-fill) 34%, transparent); --dusk-a: rgba(255, 96, 140, 0.42); --dusk-b: rgba(255, 138, 76, 0.36); --tile: rgba(255, 255, 255, 0.07); }
 [data-theme="light"] { --sky-day: #c6e3ff; --dusk-a: #ffc4c6; --dusk-b: #ffdf9e; --tile: rgba(255, 255, 255, 0.72); }
-/* about as tall as the preview beside it, but held to the window under the page's title and toolbar (15rem), so the box you type in is
-   in view without scrolling; a short window gets a smaller greeting instead */
-.chat-panel { position: relative; isolation: isolate; container: chat-panel / size; display: flex; flex-direction: column; overflow: hidden; height: clamp(400px, calc(100dvh - 15rem), 600px); }
-@container chat-panel (max-height: 520px) { .chat-hello { width: 76px; height: 76px; } .chat-hello + .chat-title { margin-top: -10px; } .chat-first { display: none; } }
+/* Its page: the chat takes the room, with past work on its left when there's width for it, and the desktop it changes beside it.
+   As tall as the window under the page's title (12.5rem), so the box you type in is in view without scrolling. */
+.chat-panel { position: relative; isolation: isolate; container: chat-panel / size; display: flex; overflow: hidden; height: clamp(460px, calc(100dvh - 12.5rem), 980px); }
+@container (min-width: 48rem) {
+  .chat-work.grid:has(> .stage-col) { grid-template-columns: minmax(0, 1fr) minmax(20rem, 41%); }
+  .chat-work > .chat-panel { position: sticky; top: 1rem; }
+}
+/* a 1280 px window: with past work open beside the chat, the preview gives up the room */
+@container (min-width: 56rem) and (max-width: 68rem) { .chat-work.grid:has(> .stage-col):has(.past-work) { grid-template-columns: minmax(0, 1fr) 20rem; } }
+/* a laptop's window is short, and a phone's has a bar along the bottom: the title steps back so the whole chat fits */
+@media (max-height: 800px), (max-width: 639px) {
+  .ai-page > header { padding-block: 18px 0; }
+  .ai-page > header :is(h1) { font-size: 26px; }
+  .ai-page > header > p { display: none; }
+  .ai-page > [data-ai-stage] { padding-block: 12px 16px; }
+  .ai-page .chat-panel { height: max(400px, calc(100dvh - 5rem)); }
+}
+@media (max-width: 639px) {
+  .ai-page > header, .ai-page > [data-ai-stage] { padding-inline: 16px; }
+  .ai-page .chat-panel { height: max(400px, calc(100dvh - 8.75rem - env(safe-area-inset-bottom))); }
+}
+.chat-panel .chat-sky, .chat-panel .chat-sky::before, .chat-panel .chat-sky::after { height: min(70%, 460px); }
+.chat-talk { container: chat-talk / inline-size; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.chat-bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px 6px; }
+.chat-bar .chat-sides { flex: 0 1 260px; padding: 0; }
+.chat-pane { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px; mask-image: linear-gradient(transparent, #000 16px); } /* words fade under the bar instead of being cut by it */
+.chat-pane[hidden] { display: none; }
+.chat-lane { width: 100%; max-width: 680px; margin-inline: auto; }
+.chat-write { flex: none; width: 100%; max-width: 712px; margin-inline: auto; padding: 8px 16px 12px; }
+/* nothing said yet: the greeting, the box and the ideas sit together in the middle; the first message sends the box to the bottom */
+.chat-talk[data-empty] { overflow-y: auto; }
+.chat-talk[data-empty] > .chat-pane { flex: none; margin-top: auto; overflow: visible; mask: none; }
+.chat-talk[data-empty] > .chat-after { flex: none; margin-bottom: auto; padding: 4px 16px 16px; }
+.chat-panel .chat-title { font-size: 26px; }
+@container chat-panel (max-height: 640px) { .chat-panel .chat-starter img { aspect-ratio: 16 / 9; } .chat-panel .chat-hello { width: 84px; height: 84px; } .chat-hello + .chat-title { margin-top: -8px; font-size: 22px; } .chat-first { display: none; } }
+/* the note about a change stands over the preview's side, never over the box you type in */
+@media (min-width: 640px) { .ai-page [data-change-toast] { left: auto; right: 2.5rem; margin-inline: 0; } }
+/* a line the chat says about itself, above the box */
+.chat-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; padding: 8px 8px 8px 14px; border-radius: 14px; font-size: 13px; line-height: 18px; color: var(--text-2); background: var(--surface-2); }
+/* a change picked in past work: where it was said glows once */
+@keyframes line-found { from { background: color-mix(in oklab, var(--accent-fill) 24%, transparent); } }
+.line-found:not(.self-end) { border-radius: 14px; animation: line-found 1600ms ease-out; }
+
+/* the desktop as a reply left it, with the way back to it */
+.build-card { display: grid; grid-template: "look words" auto "look acts" 1fr / 152px minmax(0, 1fr); gap: 8px 12px; margin-top: 10px; padding: 8px; border-radius: 16px; background: var(--tile); box-shadow: inset 0 0 0 1px var(--line); }
+.build-look { grid-area: look; align-self: start; overflow: hidden; border-radius: 10px; }
+.build-words { grid-area: words; min-width: 0; padding-top: 2px; }
+.build-words:only-child { grid-column: 1 / -1; } /* nothing to show or open: only the words */
+.build-acts { grid-area: acts; display: flex; flex-wrap: wrap; align-content: start; align-items: center; gap: 6px; }
+@container chat-talk (max-width: 540px) { .build-card { grid-template: "look words" auto "acts acts" auto / 128px minmax(0, 1fr); } }
+
+/* Past work: the chats, builds and changes of Premium. Beside the chat from 38rem of panel; narrower, a sheet that slides over it. */
+.past-work { flex: none; display: flex; flex-direction: column; width: clamp(200px, 33cqw, 256px); border-right: 1px solid var(--line); background: color-mix(in oklab, var(--surface) 55%, transparent); }
+.past-tabs .segmented > label { flex: 1 1 0; justify-content: center; padding-inline: 4px; }
+.past-close, .past-scrim { display: none; }
+.past-row { position: relative; display: flex; align-items: center; border-radius: 10px; color: var(--text-2); }
+.past-row[data-on] { background: color-mix(in oklab, var(--accent-fill) 16%, transparent); color: var(--text); font-weight: 600; }
+.past-tools { display: flex; padding-right: 4px; }
+@media (hover: hover) and (pointer: fine) {
+  .past-row:hover { color: var(--text); background: var(--surface-2); }
+  .past-row[data-on]:hover { background: color-mix(in oklab, var(--accent-fill) 22%, transparent); }
+  .past-row:not(:hover, :focus-within) .past-tools { position: absolute; right: 0; opacity: 0; } /* out of the name's way until you're on the row, still reachable with Tab */
+}
+.past-build { position: relative; padding: 6px; border-radius: 14px; background: var(--tile); box-shadow: inset 0 0 0 1px var(--line); }
+.past-build[data-on] { box-shadow: inset 0 0 0 2px var(--accent); }
+.past-cover::after { content: ""; position: absolute; inset: 0; border-radius: 14px; } /* the whole card is the button */
+.past-cover:focus-visible { outline: none; }
+.past-cover:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .past-build:not([data-on]):hover { box-shadow: inset 0 0 0 1px var(--accent); } }
+@container chat-panel (min-width: 38rem) { .past-opener { visibility: hidden; } }
+@container chat-panel (max-width: 37.99rem) {
+  .past-work { position: absolute; inset: 0 auto 0 0; z-index: 20; width: min(290px, 88%); background: var(--surface); box-shadow: 24px 0 60px -30px rgba(0, 0, 0, 0.5); visibility: hidden; transform: translateX(-100%); transition: transform 220ms cubic-bezier(.23, 1, .32, 1), visibility 0s 220ms; }
+  .past-work[data-open] { visibility: visible; transform: none; transition-delay: 0s; }
+  .past-close { display: inline-flex; }
+  .past-scrim { display: block; position: absolute; inset: 0; z-index: 19; background: rgba(0, 0, 0, 0.35); opacity: 0; pointer-events: none; transition: opacity 180ms ease-out; }
+  .past-scrim[data-open] { opacity: 1; pointer-events: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .past-work, .past-scrim { transition: none; } .line-found:not(.self-end) { animation: none; outline: 2px solid var(--accent); } }
+@media (forced-colors: active) { .past-row[data-on], .past-build[data-on] { outline: 2px solid Highlight; outline-offset: -2px; } .build-card, .past-build { border: 1px solid CanvasText; } }
 .cloud-panel { isolation: isolate; }
 /* both skies are painted once and cross-fade, so switching sides moves nothing but opacity */
 .chat-sky, .chat-sky::before, .chat-sky::after { position: absolute; inset: 0 0 auto; height: 260px; pointer-events: none; }

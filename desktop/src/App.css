@@ -201,6 +201,7 @@
 [data-lite] *, [data-lite] *::before, [data-lite] *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 [data-lite] .backdrop > div { display: none; }
 [data-lite] .cloud-bob { animation: none; }
+[data-lite] :is(.look-pulse, .look-drift, .look-sweep, .look-bob, .look-spin) { animation: none; } /* a look's motion is decoration: still on a slow computer */
 :root[data-lite]:not([data-theme="light"]) { --surface: #121826; --surface-2: #1b2334; --line: #263044; } /* the same solid fills as reduced transparency */
 [data-lite] .bg-bg\/70 { background-color: var(--bg); } /* the "Drop to add" veil sits over pictures */
 [data-lite] .glass-word { animation: none; }

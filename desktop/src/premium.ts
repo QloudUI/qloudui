@@ -15,9 +15,9 @@ export const useStanding = () => useCommunity((s) => standingOf(s.me));
 // shortcut: no payment provider chosen yet (Shimul and Manuel decide; it's paid infrastructure). When one is: this turns true,
 // the Subscribe step gets a button that opens its checkout, and the server's webhook writes the premium row the app reads.
 export const PAYMENTS_READY = false;
-// shortcut: the Premium chat answers through the server (agent.ts, supabase/functions/qloudy), but nothing makes new pictures or
-// icons yet. That takes an image service with its own key; when it's there, this turns true.
-export const MAKING_READY = false;
+// The Premium chat builds through the server (agent.ts, agent-build.ts, supabase/functions/qloudy): themes, drawn wallpapers, cursors,
+// shortcut icons, widgets and automations. shortcut: pictures are drawn, not photographed; photos take an image service with its own key.
+export const MAKING_READY = true;
 
 const NOUN = String.raw`(?:images?|pictures?|photos?|wallpapers?|backgrounds?|icons?|art|artwork|illustrations?|logos?|themes?|cursors?)\b`;
 const WORDS = String.raw`(?:\s+\w+){0,5}?\s+`; // "draw me a set of pastel icons"
@@ -36,7 +36,7 @@ export function wantsMaking(text: string): "sure" | "maybe" | null {
 /** What Qloudy says when someone asks for a premium thing, for where they stand. It never suggests you can pay today. */
 export function premiumAnswer(s: Standing = standingOf(useCommunity.getState().me)): string {
   const what = "Making new pictures, icons and themes with AI will be Qloudy Premium";
-  if (s === "premium") return "You have Qloudy Premium. Choose Premium above the chat and describe the desktop you want. Making new pictures and icons isn't open yet.";
+  if (s === "premium") return "You have Qloudy Premium. Choose Premium above the chat and describe the desktop you want, and I'll build it.";
   if (!connected() || !PAYMENTS_READY) return `${what}, and it isn't open yet.${s === "free" ? " You're already signed in, so you're ready for it." : connected() ? " A free account now gets you ready for it." : ""} Everything else here works without an account.`;
   return s === "guest" ? `${what}. It takes a free account, then a subscription.` : `${what}. You're signed in, so a subscription is the last step.`;
 }

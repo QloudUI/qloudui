@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, Pencil, Save, Search, SquarePen, Trash2, X } from "lucide-react";
-import { buildsIn, changesIn, dayGroup, renameChat, themeOf, useChats, type Build, type Chat } from "./chats";
+import { buildsIn, changesIn, dayGroup, looksIn, renameChat, themeOf, useChats, type Build, type Chat } from "./chats";
 import { useLibrary } from "./library";
 import { Preview, Segmented } from "./preview";
 import { TEMPLATES, type Theme } from "./schema/theme";
@@ -17,7 +17,8 @@ const when = (at: number) => { const g = dayGroup(at); return g === "Today" ? ti
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /** A small preview that's drawn once it comes near the screen, so a long chat doesn't draw dozens of desktops to open. */
-function Look({ t }: { t: Theme }) {
+function Look({ t, b }: { t: Theme; b: Build }) {
+  const looks = useMemo(() => looksIn(b), [b]);
   const box = useRef<HTMLDivElement>(null), [near, setNear] = useState(typeof IntersectionObserver !== "function");
   useEffect(() => {
     if (near) return;
@@ -25,7 +26,7 @@ function Look({ t }: { t: Theme }) {
     io.observe(box.current!);
     return () => io.disconnect();
   }, [near]);
-  return <div ref={box} aria-hidden className="build-look">{near ? <Preview t={t} /> : <div className="aspect-video" />}</div>;
+  return <div ref={box} aria-hidden className="build-look">{near ? <Preview t={t} looks={looks} /> : <div className="aspect-video" />}</div>;
 }
 
 /** A list under its days: Today, Yesterday, and so on. */
@@ -102,7 +103,7 @@ export function PastWork({ open, onClose, onNew, onChat, onDelete }: {
             <ul className="space-y-2">
               {builds.slice(0, shown).map(({ chat, line, steps }) => { const t = themeOf(line.build); return (
                 <li key={chat.id} data-on={chat.id === current || undefined} className="past-build">
-                  {t ? <Look t={t} /> : <div className="grid aspect-video place-items-center rounded-lg bg-surface-2 px-3 text-center text-[12px] text-ink-3">This one can't be shown any more.</div>}
+                  {t ? <Look t={t} b={line.build} /> : <div className="grid aspect-video place-items-center rounded-lg bg-surface-2 px-3 text-center text-[12px] text-ink-3">This one can't be shown any more.</div>}
                   <button onClick={() => onChat(chat.id, line.id)} title={chat.title} className="past-cover mt-1.5 block w-full truncate px-1 text-left text-[13px] font-medium text-ink">{chat.title}</button>
                   <span className="block truncate px-1 pb-0.5 text-[12px] text-ink-3">{plural(steps, "change")}, {when(line.at)}</span>
                 </li>
@@ -131,7 +132,8 @@ export function saveBuild(b: Build, title: string): string {
   if (!t) return "This version can't be opened any more.";
   const look = (x: Theme) => JSON.stringify({ ...x, metadata: null }), same = useLibrary.getState().items.find((s) => look(s.theme) === look(t));
   if (same) return `It's in your library already, as ${same.theme.metadata.name}.`;
-  return useLibrary.getState().save(t, b.baseId, TEMPLATES.some((x) => x.metadata.id === t.metadata.id) ? title : t.metadata.name).say;
+  const said = useLibrary.getState().save(t, b.baseId, TEMPLATES.some((x) => x.metadata.id === t.metadata.id) ? title : t.metadata.name).say;
+  return b.made?.length ? `${said} The library keeps the theme; widgets and automations Qloudy made stay with this chat.` : said;
 }
 
 /** Under a reply that changed the theme: how the desktop looked after it, what changed, and the way back to it. */
@@ -139,7 +141,7 @@ export function BuildCard({ build, on, onOpen, onSave, children }: { build: Buil
   const t = themeOf(build), pill = "inline-flex items-center gap-1 rounded-full border border-control px-2.5 py-1 text-[12px] text-ink-2 hover:text-ink";
   return (
     <div className="build-card">
-      {t && <Look t={t} />}
+      {t && <Look t={t} b={build} />}
       <div className="build-words">
         <p className="text-[13px] leading-5 font-semibold text-ink [overflow-wrap:anywhere]">{build.did}</p>
         {t && on && <p className="mt-0.5 flex items-center gap-1 text-[12px] text-ink-2"><Check size={13} aria-hidden className="shrink-0 text-ok" /> In the preview now</p>}

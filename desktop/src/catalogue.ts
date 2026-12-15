@@ -1,7 +1,7 @@
 import { catalogueUrl, CATALOGUE_HOST, CATALOGUE_KEY } from "./community";
 import { checkItemBytes, Entry, EntryList, MAX_FILE_BYTES, THEME_PARTS, type Item, type PartItem, type PartKind } from "./schema/catalogue";
 import { APP_VERSION, newer } from "./schema/theme";
-import { barPlaceNow, drop, keep } from "./catalogue-store";
+import { barPlaceNow, drop, keep, swap, useCatalogue, type State } from "./catalogue-store";
 
 /*
  * The Catalogue client (docs/catalogue-plan.md). It asks a Source for the list and the files, and checks every file the way a
@@ -52,12 +52,18 @@ export const hostSource: Source = {
 
 export const source: Source = fixtureSource; // going live: `= hostSource`, once the table and bucket exist (docs/catalogue-plan.md, section 8)
 
+/** Items Qloudy made for you (agent-build.ts) carry this in their id. They exist only on this computer, so there is no file to fetch. */
+export const MADE = "made-";
+export const isMade = (e: Pick<Entry, "id">) => e.id.startsWith(MADE);
+
 /* ---------- checking ---------- */
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 export type Verified = { ok: true; item: Item } | { ok: false; say: string };
 
 /** Fetch an entry's file and check it. Never throws, never keeps anything: a failed check says why in one sentence. */
 export async function fetchItem(src: Source, e: Entry): Promise<Verified> {
+  const mine = isMade(e) ? useCatalogue.getState().items[e.id] : undefined;
+  if (mine) return { ok: true, item: mine.item };
   if (!INSTALLABLE.includes(e.kind)) return { ok: false, say: "This kind isn't open yet." };
   if (newer(e.min_app, APP_VERSION)) return { ok: false, say: `It needs QloudUI ${e.min_app} or newer. Update QloudUI to use it.` };
   let bytes: Uint8Array;
@@ -101,6 +107,13 @@ async function refreshBar() {
   void refreshDesk();
 }
 
+/** Puts a checked item in place and redraws what it changes on the screen. */
+export function put(e: Entry, item: Item) {
+  const was = barPlaceNow();
+  keep(e, item);
+  if (e.kind === "widget") void refreshDesk();
+  if (barPlaceNow() !== was) void refreshBar(); // this look, or the one it replaced, stood the bar on another edge
+}
 /** Install: check the file, then put it in place. Only the parts it is for change; what it replaces is remembered for Remove. */
 export async function installItem(e: Entry, src: Source = source): Promise<string> {
   const v = await fetchItem(src, e);
@@ -110,10 +123,7 @@ export async function installItem(e: Entry, src: Source = source): Promise<strin
     if (useWallPacks.getState().packs[e.id]) keep(e, v.item);
     return said;
   }
-  const was = barPlaceNow();
-  keep(e, v.item);
-  if (e.kind === "widget") void refreshDesk();
-  if (barPlaceNow() !== was) void refreshBar(); // this look, or the one it replaced, stood the bar on another edge
+  put(e, v.item);
   if (v.item.kind === "theme" && v.item.scenes) { // a theme with its own wallpapers: painted on this PC, the first becomes the wallpaper
     const { installWallpapers } = await import("./wallpapers");
     return `${installed(e)} ${await installWallpapers(e.id, { format: 1, kind: "wallpaper", name: v.item.name, scenes: v.item.scenes })}`;
@@ -129,11 +139,17 @@ export function removeItem(e: Entry): string {
   if (e.kind === "wallpaper" || e.kind === "theme") void import("./wallpapers").then((m) => m.removeWallpapers(e.id)); // a theme with no wallpapers has none to take out
   return removed(e);
 }
+/** swap(), and what it changes on the screen. */
+export function swapItems(from: State, to: State) {
+  const was = barPlaceNow();
+  swap(from, to);
+  if (barPlaceNow() !== was) void refreshBar(); else void refreshDesk();
+}
 export { installed as installedWords, removed as removedWords };
 
 /** Search words: the name, the line and the tags, any order. */
 export const matches = (e: Entry, q: string) => q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => `${e.name} ${e.line} ${e.tags.join(" ")}`.toLowerCase().includes(w));
-export const sorted = (list: Entry[], by: "popular" | "new") => [...list].sort((a, b) => (by === "popular" ? b.popular - a.popular : b.added.localeCompare(a.added)) || a.name.localeCompare(b.name));
+export const sorted = (list: Entry[], by: "popular" | "new") => [...list].sort((a, b) => Number(isMade(b)) - Number(isMade(a)) || (by === "popular" ? b.popular - a.popular : b.added.localeCompare(a.added)) || a.name.localeCompare(b.name));
 
 /** One shelf's entries for a search, in the order asked: Popular (most used first) or New (latest first). */
 export const plainSort = (list: Entry[], kind: string, q: string, by: "popular" | "new") => sorted(list.filter((e) => e.kind === kind && matches(e, q)), by);

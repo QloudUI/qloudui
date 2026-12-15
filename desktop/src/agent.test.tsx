@@ -116,9 +116,20 @@ describe("what goes to Anthropic, and replies that come back late", () => {
     await ask("claude-haiku-5-5");
     const [sonnet, haiku] = sdk.calls as Record<string, unknown>[];
     expect(sonnet).toMatchObject({ tool_choice: { type: "auto" }, output_config: { effort: "low" }, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" });
-    expect((sonnet.tools as { strict: boolean }[]).every((t) => t.strict)).toBe(true);
+    expect((sonnet.tools as { strict?: boolean }[]).filter((t) => t.strict).length).toBeLessThanOrEqual(20); // the API takes no more
     expect(haiku).not.toHaveProperty("fallbacks");
     expect(haiku).not.toHaveProperty("betas");
+  });
+
+  it("an answer that ran out of room drops only the call it was writing, and a long one still fits the next message", async () => {
+    sdk.create = async () => reply([{ type: "text", text: "Building." }, use("set_accent", { color: "#112233" }), use("say", { message: "Half a sen" })], "max_tokens");
+    const r = await ask("claude-sonnet-5-5");
+    expect(useDraft.getState().draft.designTokens.color.accent).toBe("#112233");
+    expect(r.say).toMatch(/^Building\. .*Say "go on"/);
+    sdk.create = async () => reply([use("add_shortcuts", { shortcuts: Array.from({ length: 12 }, (_, i) => ({ label: `${i} ${"x".repeat(36)}`, link: `https://a${i}.example/` })) }), use("say", { message: "y".repeat(900) })], "end_turn");
+    await ask("claude-sonnet-5-5");
+    expect(useAgent.getState().history.every((h) => h.content.length > 0 && h.content.length <= 1000)).toBe(true);
+    expect(JSON.stringify((sdk.calls[1] as { messages: unknown }).messages)).toMatch(/today.{1,6}\d{4}-\d{2}-\d{2}/);
   });
 
   it("a refusal changes nothing and says so", async () => {

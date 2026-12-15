@@ -196,7 +196,7 @@ describe("What it changes", () => {
   it("says what each kind of item changes, reads and can do, from the item's own data", async () => {
     const list = await fixtureSource.list(), get = async (kind: string, name: string) => { const v = await fetchItem(fixtureSource, list.find((e) => e.kind === kind && e.name === name)!); return v.ok ? v.item : (() => { throw new Error(name); })(); };
     const dock = changesOf(await get("dock", "Pebble")); expect(dock.changes[0]).toBe("The look of your dock"); expect(dock.reads).toEqual(["your battery level"]); expect(dock.can[0]).toContain("cannot run code");
-    const theme = changesOf(await get("theme", "Lantern Hour")); expect(theme.changes[0]).toContain("dock, taskbar, island"); expect(theme.can.join(" ")).toContain("Your theme file is not changed");
+    const theme = changesOf(await get("theme", "Ridge Dusk")); expect(theme.changes[0]).toContain("dock, taskbar, island"); expect(theme.can.join(" ")).toContain("Your theme file is not changed");
     const key = changesOf(await get("plugin", "Awake Key")); expect(key.reads[0]).toContain("Ctrl + Alt + 9"); expect(key.can.join(" ")).toContain("Needs the Windows app");
     const app = changesOf(await get("plugin", "App One Key")); expect(app.can.join(" ")).toContain("only opens an app you put in a slot yourself");
     expect(changesOf(await get("widget", "Pulse")).reads).toEqual(expect.arrayContaining(["how busy the processor is", "the time"]));
@@ -267,5 +267,26 @@ describe("no lag: idle costs nothing", () => {
     expect(barOptionsNow()).toEqual({ barMaterial: "clear" });
     removeItem(b);
     expect(barOptionsNow()).toEqual({});
+  });
+});
+
+describe("Does it suit this computer?", () => {
+  it("every card says so, and on a slower computer it says the glass and motion are left out", async () => {
+    const { Catalogue } = await import("./shelf"), { useEffects } = await import("./prefs");
+    const was = useEffects.getState();
+    act(() => useEffects.setState({ effects: "auto", slow: false, slowWhy: "" }));
+    render(<Catalogue />);
+    await waitFor(() => expect(document.querySelectorAll("[data-fit]").length).toBeGreaterThan(5));
+    expect(document.querySelector('[data-fit="ok"]')!.textContent).toMatch(/^Uses (glass|motion).*This computer handles it\.$/);
+    act(() => useEffects.setState({ slow: true, slowWhy: "this computer has 2 processor threads" }));
+    const lighter = document.querySelector('[data-fit="lighter"]')!.textContent!;
+    expect(lighter).toContain("(this computer has 2 processor threads)"); expect(lighter).toMatch(/without (glass|motion)/);
+    act(() => useEffects.setState(was));
+  });
+  it("a wallpaper pack asks for neither", async () => {
+    const { weightOf } = await import("./shelf");
+    const v = await fetchItem(fixtureSource, (await fixtureSource.list()).find((e) => e.kind === "wallpaper")!);
+    if (!v.ok) throw new Error("no pack");
+    expect(weightOf(v.item)).toEqual({ glass: false, moving: false });
   });
 });

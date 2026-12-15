@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { templateById, useDraft } from "./theme-state";
 import { useLibrary } from "./library";
 
@@ -41,5 +41,16 @@ describe("Settings", () => {
     for (const [font, file] of [["Playfair Display", "playfair-display"], ["Caveat", "caveat"], ["Oswald", "oswald"], ["Space Grotesk", "space-grotesk"], ["Outfit", "outfit"]])
       expect(screen.getByRole("link", { name: `SIL Open Font License 1.1, for ${font}` }).getAttribute("href")).toBe(`/licenses/${file}-OFL.txt`);
     expect(await screen.findByText(/A browser preview/)).toBeTruthy();
+  });
+});
+
+describe("Developer tools in the sidebar", () => {
+  it("is off until switched on in Settings, and the switch is remembered", async () => {
+    const { useDevTools } = await import("./prefs");
+    expect(useDevTools.getState().on).toBe(false);
+    act(() => useDevTools.getState().set(true));
+    expect(localStorage.getItem("dev-tools-shown")).toBe("1");
+    act(() => useDevTools.getState().set(false));
+    expect(useDevTools.getState().on).toBe(false);
   });
 });

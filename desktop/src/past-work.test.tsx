@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi, type MockInstance } from "vitest
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { useAgent } from "./agent";
+import { useCatalogue } from "./catalogue-store";
 import { useChats, wipeChats } from "./chats";
 import * as server from "./community";
 import { dockAt, dockOf } from "./preview";
@@ -15,7 +16,7 @@ let ask: MockInstance<typeof server.askQloudy>;
 
 beforeEach(async () => {
   localStorage.clear(); localStorage.setItem("qloudy-side", "premium");
-  await wipeChats();
+  await wipeChats(); useCatalogue.setState({ items: {}, on: {} });
   useAgent.setState({ history: [], by: "", hits: [], key: null });
   useDraft.setState({ baseId: "midnight-city", draft: templateById("midnight-city"), undo: null, parkedClock: null, past: [], future: [] });
   act(() => useCommunity.setState({ ready: true, me: sam() } as never));
@@ -126,4 +127,31 @@ it("the free side keeps nothing", async () => {
   send("dock on the left");
   expect(talk()).toContain("The dock is on the left now.");
   expect([useChats.getState().chats, ask.mock.calls]).toEqual([[], []]);
+});
+
+it("a build keeps the widget Qloudy made with it: an older build opens without it, Undo and the newer one bring it back, and what you installed stays", async () => {
+  const widget = { part: "widget", name: "Focus ring", width: 240, height: 120, palette: { accent: "#d4142a", text: "#ffffff", surface: "#0d090c" }, blocks: [{ block: "ring", at: [10, 10, 100, 100], reading: "cpu" }, { block: "text", at: [120, 20, 110, 40], reading: "time", size: "lg" }] };
+  const have = () => Object.keys(useCatalogue.getState().items).sort(), on = () => useCatalogue.getState().on.widget;
+  ask.mockResolvedValueOnce(say("Left.", ["move_dock", { side: "left" }]) as never);
+  await open();
+  send("dock left please");
+  await screen.findAllByText("Left.");
+  ask.mockResolvedValueOnce(say("Made it.", ["make_look", widget]) as never);
+  send("a focus widget");
+  await screen.findAllByText("Made it.");
+  expect(have()).toEqual(["made-widget-focus-ring"]);
+  expect(screen.getAllByText("Added Focus ring").length).toBeGreaterThan(0); // in the chat's card
+  const made = useCatalogue.getState().items["made-widget-focus-ring"], mine = { entry: { ...made.entry, id: "widget-mine", name: "Mine" }, item: made.item };
+  act(() => useCatalogue.setState((s) => ({ items: { ...s.items, "widget-mine": mine }, on: { widget: ["made-widget-focus-ring", "widget-mine"] } })));
+  fireEvent.click(screen.getByRole("button", { name: "Open this version" })); // only the first reply's: the second is on now
+  expect([have(), side()]).toEqual([["widget-mine"], "left"]);
+  act(() => useDraft.getState().back());
+  expect([have(), on()]).toEqual([["made-widget-focus-ring", "widget-mine"], ["made-widget-focus-ring", "widget-mine"]]);
+  act(() => useDraft.getState().forward());
+  expect(have()).toEqual(["widget-mine"]);
+  // after a restart, read back from storage
+  act(() => useCommunity.setState({ me: null })); act(() => useCommunity.setState({ me: sam() } as never));
+  fireEvent.click(await past().findByRole("button", { name: "dock left please" }));
+  fireEvent.click(screen.getByRole("button", { name: "Open this chat's build" }));
+  expect(have()).toEqual(["made-widget-focus-ring", "widget-mine"]);
 });

@@ -389,7 +389,7 @@ export async function community(): Promise<Community | string> {
 /** One message to Qloudy Premium (supabase/functions/qloudy): Claude's answer, or a sentence saying what went wrong. */
 export async function askQloudy(body: { text: string; history: { role: string; content: string }[]; picture?: { media_type: string; data: string } }): Promise<Answer | string> {
   try {
-    const { data, error } = await client().functions.invoke("qloudy", { body, timeout: 130_000 }); // longer than the server waits for Claude
+    const { data, error } = await client().functions.invoke("qloudy", { body: { ...body, builds: true }, timeout: 130_000 }); // longer than the server waits for Claude
     if (Array.isArray(data?.content)) return data as Answer;
     const said = await (error?.context as Response | undefined)?.json?.().catch(() => null);
     return typeof said?.error === "string" ? said.error.slice(0, 200) : "Qloudy Premium didn't answer. Check your connection and try again.";

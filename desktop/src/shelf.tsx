@@ -3,7 +3,8 @@ import { Check, CirclePlay, Search } from "lucide-react";
 import { Empty } from "./pages";
 import { Preview, Segmented, Stage } from "./preview";
 import { useDraft } from "./theme-state";
-import { fetchItem, installItem, listItems, looksOf, matches, plainSort, removeItem, removedWords, source, type Source } from "./catalogue";
+import { fetchItem, installItem, listItems, looksOf, matches, isMade, plainSort, removeItem, removedWords, source, type Source } from "./catalogue";
+import { useEffects } from "./prefs";
 import { useCatalogue } from "./catalogue-store";
 import { useOs } from "./computer";
 import { Thumb, useSeenItem } from "./shelf-thumb";
@@ -39,7 +40,7 @@ const PAGE = 12;
 const GROUPS = [{ v: "", label: "All" }, { v: "bar", label: "Bar" }, { v: "time", label: "Time of day" }, { v: "power", label: "Power" }, { v: "keys", label: "Keys, sound, apps" }, { v: "desk", label: "Desktop" }];
 
 function Card({ e, src, busy, on, mine, trying, onTry, onPut, onRemove }: { e: Entry; src: Source; busy: string; on: boolean; mine: boolean; trying: boolean; onTry: () => void; onPut: () => void; onRemove: () => void }) {
-  const plugin = e.kind === "plugin", verb = plugin ? "Turn on" : e.kind === "wallpaper" ? "Add" : "Install", off = plugin ? "Turn off" : "Remove", state = useSeenItem(e, src);
+  const plugin = e.kind === "plugin", verb = plugin ? "Turn on" : e.kind === "wallpaper" ? "Add" : "Install", off = isMade(e) ? "Delete" : plugin ? "Turn off" : "Remove", state = useSeenItem(e, src);
   return (
     <li className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--edge)]" data-trying-card={trying || undefined}>
       {plugin ? <PluginFace e={e} state={state} /> : <Thumb entry={e} state={state} />}
@@ -47,6 +48,7 @@ function Card({ e, src, busy, on, mine, trying, onTry, onPut, onRemove }: { e: E
         <h3 className="truncate text-[14px] font-semibold text-ink">{e.name}{on && <Check size={13} aria-label={plugin ? "On" : "On your desktop"} className="ml-1.5 inline text-accent" />}</h3>
         <p className="mt-0.5 line-clamp-2 text-[13px] text-ink-2">{e.line}</p>
         {state.item && state.item !== "failed" && <ChangesNote item={state.item} />}
+        {state.item && state.item !== "failed" && <FitNote item={state.item} />}
         <div className="mt-auto flex flex-wrap gap-2 pt-3">
           {!plugin && e.kind !== "wallpaper" && <button type="button" className="btn btn-secondary btn-sm" disabled={!!busy} onClick={onTry} aria-label={`Try on ${e.name}`}>{busy === e.id ? "Working…" : "Try on"}</button>}
           {mine ? <button type="button" className="btn btn-secondary btn-sm" onClick={onRemove} aria-label={`${off} ${e.name}`}>{off}</button>
@@ -58,6 +60,19 @@ function Card({ e, src, busy, on, mine, trying, onTry, onPut, onRemove }: { e: E
 }
 
 /** Before installing: which parts change, what it reads, what it can do. */
+/** What an item asks of the computer: glass (a live blur behind it) or parts that keep moving. A wallpaper pack or a plugin asks for neither. */
+export const weightOf = (item: Item) => {
+  const looks = Object.values(looksOf(item)).map((x) => x.look);
+  return { glass: looks.some((l) => l.box.plate === "glass"), moving: looks.some((l) => l.blocks.some((b) => b.motion)) };
+};
+/** Does it suit this computer? Said on every card, from what the app already measured here (Settings, Effects). */
+function FitNote({ item }: { item: Item }) {
+  const { slow, slowWhy, effects } = useEffects(), { glass, moving } = weightOf(item), uses = [glass && "glass", moving && "motion"].filter(Boolean).join(" and ");
+  const light = effects === "light" || (effects === "auto" && slow);
+  const text = !uses ? "Light on any computer." : light ? `Made lighter here${slowWhy ? ` (${slowWhy})` : ""}: QloudUI draws it without ${uses}, so it stays smooth.` : `Uses ${uses}. This computer handles it.`;
+  return <p data-fit={!uses ? "light" : light ? "lighter" : "ok"} className="mt-1.5 text-[12px] text-ink-3">{text}</p>;
+}
+
 function ChangesNote({ item }: { item: Item }) {
   const c = changesOf(item);
   return (
@@ -124,7 +139,7 @@ export function Shelf({ s, entries, q, by, src, reload }: { s: ShelfKind; entrie
             <ul className="theme-grid">
               {all.slice(0, shownN).map((e) => (
                 <Card key={e.id} e={e} src={src} busy={busy} on={isOn(e)} mine={!!mine[e.id]} trying={trying?.entry.id === e.id} onTry={() => void tryOn(e)} onPut={() => void put(e)}
-                  onRemove={() => { removeItem(e); if (trying?.entry.id === e.id) setTrying(null); say(removedWords(e)); }} />
+                  onRemove={() => { removeItem(e); if (trying?.entry.id === e.id) setTrying(null); say(isMade(e) ? `${e.name} is deleted. Ask Qloudy if you want it made again.` : removedWords(e)); }} />
               ))}
             </ul>
             {all.length > shownN && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShownN((n) => n + PAGE)}>Show {Math.min(PAGE, all.length - shownN)} more {s.tab.toLowerCase()}</button>}
@@ -135,8 +150,34 @@ export function Shelf({ s, entries, q, by, src, reload }: { s: ShelfKind; entrie
 }
 
 /** The whole Catalogue: a header, one search and one order for every shelf, and the shelves as tabs. */
+/** The top of the Catalogue, the way a store opens: the three most loved themes, large, with their kind. "See it" opens its shelf on it. */
+function Featured({ list, src, open }: { list: Entry[]; src: Source; open: (e: Entry) => void }) {
+  const top = list.filter((e) => e.kind === "theme").sort((a, b) => b.popular - a.popular || b.added.localeCompare(a.added)).slice(0, 3);
+  if (!top.length) return null;
+  return (
+    <section aria-labelledby="featured-h" className="space-y-3">
+      <h3 id="featured-h" className="text-[15px] font-semibold text-ink">Featured</h3>
+      <ul className="grid gap-4 sm:grid-cols-3">{top.map((e) => <FeaturedCard key={e.id} e={e} src={src} open={open} />)}</ul>
+    </section>
+  );
+}
+function FeaturedCard({ e, src, open }: { e: Entry; src: Source; open: (e: Entry) => void }) {
+  const state = useSeenItem(e, src), noun = SHELVES.find((x) => x.kind === e.kind)?.noun ?? e.kind;
+  return (
+    <li className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--edge)]">
+      <Thumb entry={e} state={state} />
+      <div className="flex flex-1 flex-col p-3">
+        <span className="w-fit rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium capitalize text-ink-2">{noun}</span>
+        <h4 className="mt-1.5 truncate text-[14px] font-semibold text-ink">{e.name}</h4>
+        <p className="mt-0.5 line-clamp-2 text-[13px] text-ink-2">{e.line}</p>
+        <div className="mt-auto pt-3"><button type="button" className="btn btn-primary btn-sm" onClick={() => open(e)} aria-label={`See ${e.name}`}>See it</button></div>
+      </div>
+    </li>
+  );
+}
 export function Catalogue({ src = source, first }: { src?: Source; first?: Entry["kind"] }) {
-  const [list, setList] = useState<Entry[] | string | null>(null), [q, setQ] = useState(""), [by, setBy] = useState<"popular" | "new">("popular"), [at, setAt] = useState(() => Math.max(0, SHELVES.findIndex((x) => x.kind === first)));
+  const [got, setList] = useState<Entry[] | string | null>(null), kept = useCatalogue((x) => x.items), [q, setQ] = useState(""), [by, setBy] = useState<"popular" | "new">("popular"), [at, setAt] = useState(() => Math.max(0, SHELVES.findIndex((x) => x.kind === first)));
+  const list = useMemo(() => (Array.isArray(got) ? [...Object.values(kept).map((k) => k.entry).filter(isMade), ...got] : got), [got, kept]); // what Qloudy made for you sits with the rest, so it can be taken off here
   const load = () => { setList(null); void Promise.all(SHELVES.map((s) => listItems(src, s.kind))).then((r) => setList(r.find((x): x is string => typeof x === "string") ?? r.flat() as Entry[])); };
   useEffect(load, [src]); // eslint-disable-line react-hooks/exhaustive-deps -- load only reads src
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -163,6 +204,7 @@ export function Catalogue({ src = source, first }: { src?: Source; first?: Entry
           <Segmented name="Order by" value={by} options={[{ v: "popular", label: "Picks" }, { v: "new", label: "New" }]} onChange={setBy} />
         </div>
       </div>
+      {Array.isArray(list) && !q && s.kind === "theme" && <Featured list={list} src={src} open={(e) => { setAt(Math.max(0, SHELVES.findIndex((x) => x.kind === e.kind))); setQ(e.name); }} />}
       <ToolsPanel />
       <div role="tablist" aria-label="Catalogue shelves" onKeyDown={key} className="flex gap-1 overflow-x-auto border-b border-line pb-px" style={{ scrollbarWidth: "thin" }}>
         {SHELVES.map((x, i) => (

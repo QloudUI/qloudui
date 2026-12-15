@@ -60,7 +60,7 @@ const widgets = (t: Theme) => t.components.filter((c): c is WidgetComponent => c
 const widgetOf = (t: Theme, kind: Kind) => widgets(t).find((w) => w.props.kind === kind);
 
 /** A new widget in the theme's own colours, below any others on the left. */
-function fresh(t: Theme, props: WidgetProps, style?: Partial<WidgetComponent["style"]>): WidgetComponent {
+export function fresh(t: Theme, props: WidgetProps, style?: Partial<WidgetComponent["style"]>): WidgetComponent {
   const used = new Set(t.components.map((c) => c.id));
   let id = `widget-${props.kind}`;
   for (let n = 2; used.has(id); n++) id = `widget-${props.kind}-${n}`;

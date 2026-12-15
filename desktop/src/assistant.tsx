@@ -3,13 +3,12 @@ import { Link, useLocation } from "react-router";
 import { History, X } from "lucide-react";
 import { ChatInput, SentFiles, sentOf, type Sent } from "./chat-input";
 import type { Attachment } from "./attach";
-import { describe } from "./change-words";
-import { answered, asked, markUndone, newChat, openChat, useChats } from "./chats";
+import { answered, asked, markUndone, newChat, openChat, useChats, watchBuild } from "./chats";
 import { Cloud } from "./cloud";
 import { lite } from "./prefs";
 import { CLOCK, dockOf, clockOf, moveDock, setDock, type DockAt } from "./preview";
 import { TEMPLATES, UiFont } from "./schema/theme";
-import { templateById, useDraft } from "./theme-state";
+import { oneStep, templateById, useDraft, type Also } from "./theme-state";
 import { matchNow, useMatchWall } from "./match-wall";
 import { modelName, think, useAgent } from "./agent";
 import { isTauri } from "@tauri-apps/api/core";
@@ -26,7 +25,7 @@ import { ChatSides, ChatSky, CloudSays, Ideas, keepSide, PREMIUM_NOTE, snapNow, 
  */
 type State = ReturnType<typeof useDraft.getState>;
 /** go: a page id to offer as a button. premium: offer the way to Qloudy Premium. */
-export type Reply = { say: string; changed: boolean; via?: "helper" | "claude"; cost?: string; go?: string; premium?: boolean };
+export type Reply = { say: string; changed: boolean; via?: "helper" | "claude"; cost?: string; go?: string; premium?: boolean; also?: Also };
 
 const COLOURS: Record<string, string> = {
   pink: "#ff5fa2", rose: "#ff5fa2", red: "#f05252", orange: "#fb923c", amber: "#fbbf24", gold: "#fbbf24", yellow: "#facc15",
@@ -368,12 +367,11 @@ export function Assistant() {
     const into = kept ? asked(q, sentOf(files)) : ""; // the Premium side's chats are kept, and its page lists them
     const finish = (apply: () => Reply) => {
       if (trip !== asking.current) return; // closed, or the app moved on, while Claude was thinking: a late reply must not change the theme
-      const before = snapNow(), { past } = useDraft.getState();
+      const before = snapNow(), built = watchBuild(), fold = oneStep();
       let r: Reply;
       try { r = apply(); } catch { r = { say: "Something went wrong. Try again in a moment.", changed: false }; }
-      useDraft.getState().squash(past.length); // a reply that did three things is one undo step
-      const { draft: after, baseId } = useDraft.getState();
-      const line = kept ? answered(into, { text: r.say, go: r.go, ...(r.changed && { build: { baseId, theme: after, did: describe(before.draft, after) ?? "Changed the theme" } }) }) : "";
+      fold(r.also); // a reply that did three things is one undo step
+      const line = kept ? answered(into, { text: r.say, go: r.go, ...(r.changed && { build: built(before.draft) }) }) : "";
       const reply: Msg = { id: nextId++, who: "cloud", text: r.cost ? `${r.say} (${r.cost})` : r.say, go: r.go, premium: r.premium, ...(kept && { kept: [into, line] as [string, string] }), ...(r.changed && { undo: before, after: useDraft.getState().draft }) };
       setMsgs((m) => [...(r.changed ? m.map((x) => ({ ...x, undo: undefined })) : m), reply]);
       setTyping(false);

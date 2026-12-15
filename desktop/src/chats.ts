@@ -2,7 +2,13 @@ import { create } from "zustand";
 import { useAgent } from "./agent";
 import type { Sent } from "./chat-input";
 import { useCommunity } from "./community";
+import { isMade, swapItems } from "./catalogue";
+import { stacksOf, useCatalogue, type State as Items, type Stored } from "./catalogue-store";
+import { describe } from "./change-words";
+import type { Looks } from "./dock-look";
+import { Entry as ItemEntry, ItemFile, PART_KINDS } from "./schema/catalogue";
 import { checkTheme, TEMPLATES, type Theme } from "./schema/theme";
+import { oneStep, useDraft } from "./theme-state";
 
 /*
  * Your past work with Qloudy Premium: every chat, with the theme as it was after each reply that changed it.
@@ -13,8 +19,9 @@ import { checkTheme, TEMPLATES, type Theme } from "./schema/theme";
  * shortcut: every chat of the account is read into memory at once, fine into the thousands; page them in if people get there.
  */
 type History = ReturnType<typeof useAgent.getState>["history"];
-/** The theme after a reply, and what that reply did, in words (change-words.ts). */
-export type Build = { baseId: string; theme: Theme; did: string };
+/** The theme after a reply, and what that reply did, in words (change-words.ts). made: the widgets, looks and automations Qloudy had
+ *  made by then, which live outside the theme (catalogue-store.ts). Missing on a build saved before they could be. */
+export type Build = { baseId: string; theme: Theme; did: string; made?: Stored[] };
 export type Line = { id: string; who: "me" | "cloud"; text: string; at: number; files?: Sent[]; go?: string; build?: Build; undone?: boolean };
 /** history: what Claude remembers of this chat, so going back to it carries on where it stopped. */
 export type Chat = { id: string; owner: string; title: string; started: number; at: number; lines: Line[]; history: History };
@@ -74,6 +81,56 @@ export function themeOf(b: Build): Theme | null {
   let t = checked.get(b);
   if (t === undefined) { const r = checkTheme(b.theme); t = r.ok ? r.theme : null; checked.set(b, t); }
   return t;
+}
+
+/* ---------- what a build holds next to its theme ---------- */
+const madeNow = () => Object.values(useCatalogue.getState().items).filter((s) => isMade(s.entry));
+const readable = new WeakMap<Build, Stored[]>();
+/** A build's made items, checked the first time they're asked for, as everything read back is. One that can't be read is left out. */
+function madeIn(b: Build): Stored[] {
+  let m = readable.get(b);
+  if (!m) readable.set(b, m = (Array.isArray(b.made) ? b.made : []).flatMap((s) => {
+    const entry = ItemEntry.safeParse(s?.entry), item = ItemFile.safeParse(s?.item);
+    return entry.success && item.success && isMade(entry.data) && entry.data.kind === item.data.kind ? [{ entry: entry.data, item: item.data }] : [];
+  }));
+  return m;
+}
+const same = (a: Stored | undefined, b: Stored) => !!a && (a.item === b.item || JSON.stringify(a.item) === JSON.stringify(b.item));
+/** Whether the made items on this computer are the build's. */
+export function madeIsOn(b: Build) {
+  if (!b.made) return true;
+  const items = useCatalogue.getState().items, m = madeIn(b);
+  return m.length === madeNow().length && m.every((s) => same(items[s.entry.id], s));
+}
+/** The made looks a build's picture wears: its own, and never what is installed today. */
+export function looksIn(b: Build): Looks | undefined {
+  if (!b.made) return undefined;
+  const m = madeIn(b);
+  return Object.fromEntries(PART_KINDS.map((k) => [k, m.filter((s) => s.item.kind === k).pop()?.item ?? null])) as Looks;
+}
+/** Call before a reply runs; what it hands back makes the build to save once it has. */
+export function watchBuild(): (before: Theme) => Build {
+  const was = useCatalogue.getState().items;
+  return (before) => {
+    const { draft: theme, baseId } = useDraft.getState(), now = useCatalogue.getState().items, names = (a: Items["items"], b: Items["items"]) => Object.keys(a).filter((id) => a[id] !== b[id]).map((id) => a[id].entry.name);
+    const added = names(now, was), gone = names(was, now).filter((n) => !added.includes(n));
+    const did = [describe(before, theme), added.length && `Added ${added.join(", ")}`, gone.length && `Removed ${gone.join(", ")}`].filter(Boolean).join(". ");
+    return { baseId, theme, did: did || "Changed the theme", made: madeNow() };
+  };
+}
+/** Puts a build back: its theme and the items made for it, as one undo step. What you installed yourself stays. False when it can't be read any more. */
+export function reopen(b: Build): boolean {
+  const theme = themeOf(b), fold = oneStep();
+  if (!theme) return false;
+  useDraft.getState().open(b.baseId, theme);
+  if (madeIsOn(b)) { fold(); return true; }
+  const { items, on } = useCatalogue.getState(), from: Items = { items, on }, to: Items = { items: {}, on: {} };
+  for (const [id, s] of Object.entries(items)) if (!isMade(s.entry)) to.items[id] = s;
+  for (const [k, ids] of Object.entries(on)) to.on[k] = (ids ?? []).filter((id) => to.items[id]);
+  for (const s of madeIn(b)) { const id = s.entry.id; to.items[id] = same(items[id], s) ? items[id] : s; for (const k of stacksOf(s.item)) to.on[k] = [...(to.on[k] ?? []), id]; }
+  swapItems(from, to);
+  fold({ undo: () => swapItems(to, from), redo: () => swapItems(from, to) });
+  return true;
 }
 
 /* ---------- the store ---------- */

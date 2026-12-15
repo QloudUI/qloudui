@@ -33,8 +33,10 @@ export function loadDraft(): { baseId: string; draft: Theme } {
 }
 
 type Snapshot = { baseId: string; draft: Theme };
+/** What a step changed outside the theme (a widget or automation Qloudy made), so Undo and Redo move it too. */
+export type Also = { undo: () => void; redo: () => void };
 /** One undo step: the theme, a switched-off clock's settings and the dock apps you had unticked (my-apps.ts), so undo brings them back together. */
-type Step = Snapshot & { parkedClock: ClockComponent | null; off: ReturnType<typeof offApps> };
+type Step = Snapshot & { parkedClock: ClockComponent | null; off: ReturnType<typeof offApps>; also?: Also };
 type DraftState = Snapshot & {
   undo: Snapshot | null; // what a template switch replaced, so it can be brought back
   parkedClock: ClockComponent | null; // a switched-off clock, so switching it back on restores its settings
@@ -45,7 +47,7 @@ type DraftState = Snapshot & {
   edit: (fn: (d: Theme) => void, merge?: string) => void;
   back: () => void;
   forward: () => void;
-  /** Make everything since the history had `from` steps into one step (a chat reply that did several things). */
+  /** Make everything since the history had `from` steps into one step. */
   squash: (from: number) => void;
   pick: (id: string) => void;
   /** Work on a saved theme (or one of its versions). What was there goes on the undo pile. */
@@ -81,8 +83,8 @@ export const useDraft = create<DraftState>((set, get) => ({
     edits++;
     return { draft: d, undo: null, ...step(s, merge) };
   }),
-  back: () => { const s = get(), p = s.past[s.past.length - 1]; if (p) { const { off, ...at } = p; last.key = ""; set({ ...at, past: s.past.slice(0, -1), future: [snap(s), ...s.future], undo: null }); retick(s.draft, p.draft, off); } },
-  forward: () => { const s = get(), f = s.future[0]; if (f) { const { off, ...at } = f; last.key = ""; set({ ...at, past: [...s.past, snap(s)], future: s.future.slice(1), undo: null }); retick(s.draft, f.draft, off); } },
+  back: () => { const s = get(), p = s.past[s.past.length - 1]; if (p) { const { off, also, ...at } = p; last.key = ""; set({ ...at, past: s.past.slice(0, -1), future: [{ ...snap(s), also }, ...s.future], undo: null }); retick(s.draft, p.draft, off); also?.undo(); } },
+  forward: () => { const s = get(), f = s.future[0]; if (f) { const { off, also, ...at } = f; last.key = ""; set({ ...at, past: [...s.past, { ...snap(s), also }], future: s.future.slice(1), undo: null }); retick(s.draft, f.draft, off); also?.redo(); } },
   squash: (from) => { const s = get(); if (s.past.length > from + 1) set({ past: s.past.slice(0, from + 1) }); },
   pick: (id) => {
     const s = get(), now = { baseId: s.baseId, draft: s.draft };
@@ -105,6 +107,18 @@ export const useDraft = create<DraftState>((set, get) => ({
     set({ parkedClock: on ? null : cur! });
   },
 }));
+
+/** Call before a chat reply runs, and what it hands back after: everything the reply did becomes one undo step, with what it changed
+ *  outside the theme. It goes by the step that was on top, as a full history drops its oldest steps and a count would no longer fit. */
+export function oneStep(): (also?: Also) => void {
+  const { past: was } = useDraft.getState(), top = was[was.length - 1];
+  return (also) => {
+    const s = useDraft.getState(), from = top ? s.past.indexOf(top) + 1 : 0, past = s.past.slice(0, from + 1);
+    if (!also) { if (past.length < s.past.length) useDraft.setState({ past }); return; }
+    const own = past.length === from; // nothing in the theme changed, so it gets a step of its own
+    useDraft.setState({ ...(own && { draft: structuredClone(s.draft) }), past: [...(own ? past.slice(1 - HISTORY) : past.slice(0, -1)), { ...(own ? snap(s) : past[from]), also }], future: [] });
+  };
+}
 
 /** The draft's wallpaper, shown blurred behind the whole app. */
 

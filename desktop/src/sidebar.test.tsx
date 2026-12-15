@@ -96,7 +96,7 @@ describe("the saved count", () => {
 describe("the profile button", () => {
   it("sits beside the light and dark switch instead of in Community, and shows who is signed in", async () => {
     const { useCommunity } = await import("./me");
-    localStorage.setItem("nav-folded", "[]"); // Community open, so a Profile link there would show
+    localStorage.setItem("nav-folded", "[]"); // every section open, so a Profile link in one would show
     await open();
     await screen.findByRole("heading", { level: 1, name: "Settings" });
     expect(screen.getByRole("link", { name: "Profile, not signed in" })).toBeTruthy(); // this file's window starts narrow: icons only
@@ -128,34 +128,34 @@ describe("folding sections", () => {
     return router;
   };
 
-  it("starts with Community folded, showing its count, and opens it from its heading", async () => {
+  it("starts with Customize folded, showing its count, and opens it from its heading", async () => {
     localStorage.clear();
     await at("/settings");
-    const head = screen.getByRole("button", { name: /^Community/ });
+    const head = screen.getByRole("button", { name: /^Customize/ });
     expect(head.getAttribute("aria-expanded")).toBe("false");
-    expect(head.getAttribute("aria-label")).toBe("Community, 2 pages"); // Marketplace and Plugins; Profile is at the foot
-    expect(has("Marketplace")).toBe(false);
-    expect(has("Dock")).toBe(true); // Parts starts open
+    expect(head.getAttribute("aria-label")).toBe("Customize, 17 pages"); // the parts, one page each
+    expect(has("Dock")).toBe(false);
+    expect(has("Marketplace")).toBe(true); // Discover starts open
     fireEvent.click(head);
     expect(head.getAttribute("aria-expanded")).toBe("true");
-    expect(has("Marketplace")).toBe(true);
+    expect(has("Dock")).toBe(true);
     expect(JSON.parse(localStorage.getItem("nav-folded")!)).toEqual([]);
   });
 
   it("keeps the page you're on in view when its section is folded", async () => {
-    localStorage.setItem("nav-folded", JSON.stringify(["Parts"]));
+    localStorage.setItem("nav-folded", JSON.stringify(["Customize"]));
     await at("/dock");
     expect(has("Dock")).toBe(true);
     expect(has("Taskbar")).toBe(false);
   });
 
   it("shows every match while you search, folded or not", async () => {
-    localStorage.setItem("nav-folded", JSON.stringify(["Parts", "Community"]));
+    localStorage.setItem("nav-folded", JSON.stringify(["Customize", "You"]));
     await at("/settings");
     fireEvent.change(screen.getByRole("textbox", { name: "Find a page" }), { target: { value: "a" } });
     expect(has("Marketplace")).toBe(true);
     expect(has("Taskbar")).toBe(true);
-    expect(screen.queryByRole("button", { name: /^Community/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Customize/ })).toBeNull();
   });
 
   it("opens the first match on Enter, and Enter with nothing typed goes nowhere", async () => {
@@ -173,7 +173,7 @@ describe("folding sections", () => {
   it("names the count, hides an empty folded list, and moves through headings with the arrow keys", async () => {
     localStorage.clear();
     await at("/settings");
-    const head = screen.getByRole("button", { name: "Community, 2 pages" });
+    const head = screen.getByRole("button", { name: "Customize, 17 pages" });
     expect(document.getElementById(head.getAttribute("aria-controls")!)!.hidden).toBe(true);
     head.focus();
     const stops = [...nav().querySelectorAll<HTMLElement>("a, button[aria-controls]")], above = stops[stops.indexOf(head) - 1];

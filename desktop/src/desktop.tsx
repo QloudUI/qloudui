@@ -21,7 +21,7 @@ type Kind = Cut["target"]["kind"];
 type Hotkey = NonNullable<Cut["hotkey"]>;
 
 const field = "max-w-full rounded-md border border-control bg-bg px-2 py-1 text-[13px] text-ink";
-const freshDesk = (_t: Theme): Desk => ({ corner: "top-left", iconSize: 48, spacingX: 24, spacingY: 16, label: "#ffffff", labelShadow: true, tint: "#000000", tintStrength: 0 });
+export const freshDesk = (_t: Theme): Desk => ({ corner: "top-left", iconSize: 48, spacingX: 24, spacingY: 16, label: "#ffffff", labelShadow: true, tint: "#000000", tintStrength: 0 });
 const parked = new Map<string, Desk>(); // shortcut: kept for this session only, like the other parts' settings when turned off
 const slot = () => `${useDraft.getState().baseId}/desktop`;
 const CORNER_NAME: Record<Desk["corner"], string> = { "top-left": "Top left", "top-right": "Top right", "bottom-left": "Bottom left", "bottom-right": "Bottom right" };
@@ -94,7 +94,7 @@ type Form = { kind: Kind; label: string; value: string; hotkey: Hotkey | ""; ico
 const blank: Form = { kind: "app", label: "", value: "", hotkey: "", icon: "" };
 
 /** Put a shortcut in the theme, or change one. `icon` is the sha256 of one of your icon files, or empty for a plain tile. */
-function apply(d: Theme, id: string | null, f: Form) {
+export function apply(d: Theme, id: string | null, f: Form) {
   d.desktop ??= freshDesk(d); // a shortcut needs the grid to show on
   // the theme's own icon first: it may have come in a theme whose file isn't on this computer, and editing the name mustn't drop it
   let a = f.icon ? d.assets.find((x) => x.sha256 === f.icon && x.kind === "icon") : undefined;

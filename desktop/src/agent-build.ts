@@ -1,0 +1,371 @@
+import { templateById, useDraft, type Also } from "./theme-state";
+import { clockOf, dockAt, dockOf, wallOf } from "./preview";
+import { partOf } from "./shell-draw";
+import { show, type Shell } from "./shell-parts";
+import { show as showIsland } from "./island-page";
+import { clearRail, hasEdgeShell, setEdgeShell } from "./edge-shell";
+import { moveTaskbar, onEdge, sync } from "./taskbar-edge";
+import { fresh as freshWidget } from "./widgets";
+import { widgetSize } from "./widgets-draw";
+import { apply as putShortcut, freshDesk } from "./desktop";
+import { useFiles, type Kept } from "./files";
+import { assetOf, setLockTo, setWallpaperTo, usePictures } from "./pictures";
+import { applyQloudUISet, BLUE, type Finish } from "./crackedui-cursors";
+import { cleanName } from "./library";
+import { cleanSvg } from "./drawn-svg";
+import { rasterize } from "./wallpapers";
+import { ratio } from "./dock-fit";
+import { byId } from "./modules";
+import { MADE, put, removeItem, swapItems } from "./catalogue";
+import { useCatalogue, type Stored } from "./catalogue-store";
+import { PART_KINDS, PartItem, PluginItem, type Entry, type Item } from "./schema/catalogue";
+import { MAX_WIDGETS, WidgetKind, WidgetLook, WidgetProps } from "./schema/widgets";
+import { checkTheme, DashboardTab, DesktopCorner, ISLAND_SHOWS, LAYOUT_IDS, Mode, MotionStyle, settleVersion, TaskbarItem, TEMPLATES, TrayToggle, UiFont, WallpaperFit, type Asset, type ClockComponent, type Theme } from "./schema/theme";
+
+/*
+ * The tools that let Qloudy build a whole theme (supabase/functions/_shared/qloudy-prompt.ts, BUILDERS). Everything Claude sends is
+ * untrusted: each value is checked and clamped here, each change is tried on a copy of the theme, and the copy is used only when it
+ * passes the same check as a stranger's theme file. One call that doesn't pass is left out; the rest still happen.
+ * Loaded with Claude's first answer, not with the app.
+ */
+type Input = Record<string, unknown>;
+type Desk = NonNullable<Theme["desktop"]>;
+export type Call = { name: string; input: Input };
+/** What had to be made before the theme can change: a painted wallpaper, the cursor files, a shortcut's icon. */
+type Made = { wall?: Asset; cursors?: (d: Theme) => void; icons?: (Kept | undefined)[]; failed?: string };
+export type Ready = Map<Call, Made>;
+/** ok: it did it. say: something the person should know. */
+export type Built = { ok: boolean; say?: string };
+
+/* ---------- reading what Claude sent ---------- */
+const num = (v: unknown, min: number, max: number) => { const n = typeof v === "string" && v.trim() ? Number(v) : v; return typeof n === "number" && Number.isFinite(n) ? Math.round(Math.min(max, Math.max(min, n))) : undefined; };
+const yes = (v: unknown) => (v === true || v === "true" ? true : v === false || v === "false" ? false : undefined);
+const one = <T extends string>(v: unknown, of: readonly T[]) => (typeof v === "string" ? of.find((x) => x.toLowerCase() === v.trim().toLowerCase()) : undefined); // the API doesn't promise an option's capitals
+const many = <T extends string>(v: unknown, of: readonly T[]) => (Array.isArray(v) ? [...new Set(v.flatMap((x) => one(x, of) ?? []))] : undefined);
+export const hex = (v: unknown) => { const c = typeof v === "string" ? v.trim().toLowerCase() : ""; return /^#[0-9a-f]{6}$/.test(c) ? c : /^#[0-9a-f]{3}$/.test(c) ? `#${[...c.slice(1)].map((x) => x + x).join("")}` : undefined; };
+let odd = false; // a colour in this call couldn't be read, so the reply says one was left out
+const words = (v: unknown, max: number) => (typeof v === "string" ? cleanName(v.replace(/\s+/g, " "), max) || undefined : undefined);
+const rows = (v: unknown, max: number) => (Array.isArray(v) ? v.filter((x): x is Input => !!x && typeof x === "object" && !Array.isArray(x)).slice(0, max) : []);
+/** A colour of its own, or a link to one the theme has. */
+const colour = (d: Theme, v: unknown) => { const c = hex(v) ?? (typeof v === "string" && Object.prototype.hasOwnProperty.call(d.designTokens.color, v) ? `{color.${v}}` : undefined); odd ||= v !== undefined && !c; return c; };
+/** Sets only what was given, and what the part has. */
+const set = (to: object, from: Record<string, unknown>) => { for (const [k, v] of Object.entries(from)) if (v !== undefined) (to as Record<string, unknown>)[k] = v; };
+const paint = (d: Theme, style: object, i: Input) => set(style, { background: colour(d, i.background), accent: colour(d, i.accent), radius: num(i.corners, 0, 48), ...("text" in style && { text: colour(d, i.text) }), ...("font" in style && { font: one(i.font, UiFont.options) }) });
+
+/** A part that can be switched on and off: switches it as asked (any other change switches it on) and hands it back while it is on. */
+function shell<T extends Shell>(d: Theme, type: T, i: Input) {
+  const on = yes(i.show) ?? true;
+  if (on !== !!partOf(d, type)) show((fn) => fn(d), type, on);
+  const p = partOf(d, type);
+  if (p) paint(d, (p as { style: object }).style, i);
+  return p;
+}
+
+/* ---------- widgets ---------- */
+/** The first free place down a corner's column, then the next column in, clear of the bars, the dock and the clock. */
+function spot(d: Theme, at: (typeof DesktopCorner.options)[number], w: number, h: number) {
+  const [v, side] = at.split("-") as ["top" | "bottom", "left" | "right"], bar = partOf(d, "taskbar");
+  const first = v === "top" ? (bar?.props.position === "top" ? bar.props.height + 16 : 32) : 120, there = d.components.filter((c) => (c.type === "clock" || c.type === "widget") && c.frame.anchor === at);
+  let x = dockAt(dockOf(d).frame) === side ? 120 : 32, y = first;
+  for (let n = 0; n < 4; n++, y = first) {
+    const wide = (c: (typeof there)[number]) => (typeof c.frame.width === "number" ? c.frame.width : 300), column = there.filter((c) => Math.abs(c.frame.x) < x + w && Math.abs(c.frame.x) + wide(c) > x);
+    for (const c of column) y = Math.max(y, Math.abs(c.frame.y) + (typeof c.frame.height === "number" ? c.frame.height : 160) + 16);
+    if (y + h <= 640 || !column.length) break;
+    x = Math.max(...column.map((c) => Math.abs(c.frame.x) + wide(c))) + 16;
+  }
+  return { anchor: at, x: side === "left" ? x : -x, y: v === "top" ? y : -y };
+}
+type Wid = Extract<Theme["components"][number], { type: "widget" }>;
+const box = (f: Wid["frame"]) => ({ x: Math.abs(f.x), y: Math.abs(f.y), w: typeof f.width === "number" ? f.width : 300, h: typeof f.height === "number" ? f.height : 160 });
+const meet = (a: Wid["frame"], b: Wid["frame"]) => { const p = box(a), q = box(b); return a.anchor === b.anchor && p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h; };
+function widgets(d: Theme, i: Input) {
+  if (!Array.isArray(i.widgets)) return false;
+  const old = d.components.filter((c): c is Wid => c.type === "widget"), english = navigator.language === "en-US", list = rows(i.widgets, MAX_WIDGETS), was = new Map<Input, Wid>();
+  d.components = d.components.filter((c) => c.type !== "widget");
+  // which of the ones that were there each one is: by its words, then its corner, then just its kind
+  const says = (o: Wid, w: Input) => { const p = o.props as { label?: string; text?: string }; return (p.text ?? p.label) !== undefined && (p.text ?? p.label) === (p.text !== undefined ? w.text : w.label); };
+  for (const is of [says, (o: Wid, w: Input) => o.frame.anchor === w.at, () => true]) for (const w of list) {
+    const o = was.has(w) ? undefined : old.find((x) => x.props.kind === one(w.kind, WidgetKind.options) && is(x, w));
+    if (o) { was.set(w, o); old.splice(old.indexOf(o), 1); }
+  }
+  let missed = i.widgets.length > list.length;
+  const grown: Wid[] = [];
+  for (const w of [...list].sort((a, b) => Number(was.has(b)) - Number(was.has(a)))) { // the ones that stay first, so a new one finds room beside them
+    const before = was.get(w), kind = one(w.kind, WidgetKind.options), look = one(w.look, WidgetLook.options) ?? before?.props.look ?? "detailed"; // one that was there keeps the colours and place it isn't told to change
+    const own = before?.props as { units?: string; weekStart?: string; label?: string; date?: string; text?: string } | undefined;
+    const props = WidgetProps.safeParse({ kind, look, ...(kind === "weather" && { units: own?.units ?? (english ? "f" : "c") }), ...(kind === "calendar" && { weekStart: own?.weekStart ?? (english ? "sunday" : "monday") }),
+      ...(kind === "countdown" && { label: words(w.label, 40) ?? own?.label, date: w.date ?? own?.date }), ...(kind === "note" && { text: words(w.text, 200) ?? own?.text ?? "" }) });
+    if (!props.success) { missed = true; continue; }
+    const part = freshWidget(d, props.data, before?.style), at = one(w.at, DesktopCorner.options), size = widgetSize(props.data.kind, look);
+    set(part.style, { background: colour(d, w.background), text: colour(d, w.text_colour), accent: colour(d, w.accent) });
+    if (before && (!at || at === before.frame.anchor)) { part.frame = before.props.look === look ? before.frame : { ...before.frame, ...size }; if (part.frame !== before.frame) grown.push(part); }
+    else part.frame = { ...part.frame, ...spot(d, at ?? "top-left", size.width, size.height) };
+    d.components.push(part);
+  }
+  for (const g of grown) { // a bigger look that now covers its neighbour moves along its own side
+    if (!d.components.some((c) => c !== g && (c.type === "widget" || c.type === "clock") && meet(g.frame, c.frame))) continue;
+    d.components = d.components.filter((c) => c !== g);
+    const corner = one(g.frame.anchor, DesktopCorner.options);
+    if (corner) g.frame = { ...g.frame, ...spot(d, corner, box(g.frame).w, box(g.frame).h) };
+    d.components.push(g);
+  }
+  clearRail(d);
+  return missed ? "I left out a widget I couldn't place." : true;
+}
+
+/* ---------- shortcuts ---------- */
+const MAX_NEW = 12; // in one reply
+/** The corner for the shortcuts: the one asked for, or the first with no clock or widget in it. Your own new widgets stack down the right. */
+function freeCorner(d: Theme, wanted: Desk["corner"]) {
+  const taken = new Set(d.components.flatMap((c) => (c.type === "clock" || c.type === "widget" ? [c.frame.anchor as string] : [])));
+  return [wanted, "top-left", "bottom-left", "bottom-right", "top-right"].find((c): c is Desk["corner"] => !taken.has(c)) ?? wanted;
+}
+/** Where a site everyone knows lives, by the name people call it. */
+const SITES: Record<string, string> = { youtube: "youtube.com", google: "google.com", gmail: "mail.google.com", github: "github.com", spotify: "open.spotify.com", netflix: "netflix.com", discord: "discord.com", whatsapp: "web.whatsapp.com", instagram: "instagram.com", facebook: "facebook.com", reddit: "reddit.com", twitch: "twitch.tv", linkedin: "linkedin.com", notion: "notion.so", figma: "figma.com", chatgpt: "chatgpt.com", claude: "claude.ai", wikipedia: "wikipedia.org", pinterest: "pinterest.com", tiktok: "tiktok.com" };
+/** True when the person asked for this very address in their own message: they typed it, or named a site from the list and the link is its front page.
+ *  A picture or an imported theme could put a link in Claude's mouth too, and those arrive switched off. */
+function asked(link: string, q: string) {
+  let u: URL;
+  try { u = new URL(link); } catch { return false; }
+  const host = u.hostname.replace(/^www\./, ""), front = u.pathname === "/" && !u.search && !u.hash, typed = q.toLowerCase().split(/[^a-z0-9.:/?#=&%_~+-]+/).map((w) => w.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/[./,:?]+$/, ""));
+  if (!host.includes(".")) return false; // a name on your own network, or just a word
+  return typed.includes(`${host}${u.pathname}${u.search}${u.hash}`.toLowerCase().replace(/\/+$/, "")) || (front && typed.some((w) => Object.prototype.hasOwnProperty.call(SITES, w) && SITES[w] === host));
+}
+function shortcuts(d: Theme, i: Input, got: Made, q: string) {
+  const off: string[] = [], left: string[] = [], plain: string[] = [], fresh = !d.desktop, list = rows(i.shortcuts, 99);
+  let done = 0;
+  for (const [n, s] of list.entries()) {
+    const label = words(s.label, 40), link = typeof s.link === "string" ? s.link.trim() : "", page = typeof s.page === "string" && byId(s.page) ? s.page : "", old = d.shortcuts?.find((c) => c.label === label);
+    if (n >= MAX_NEW || !label || !(link || page || old)) { left.push(label ?? "one with no name"); continue; }
+    const was = old?.icon ? d.assets.find((a) => a.id === old.icon)?.sha256 ?? "" : "", target = link ? { kind: "link" as const, value: link } : page ? { kind: "page" as const, value: page } : { kind: old!.target.kind, value: old!.target.value };
+    const trial = structuredClone(d);
+    putShortcut(trial, old?.id ?? null, { label, ...target, hotkey: old?.hotkey ?? "", icon: got.icons?.[n]?.sha256 ?? was });
+    const c = trial.shortcuts!.find((x) => x.label === label)!;
+    if (!checkTheme(settleVersion(trial)).ok) { left.push(label); continue; }
+    c.enabled = old?.target.value === target.value ? old.enabled : !link || asked(link, q); // one that came switched off with a theme isn't switched on by asking for it again
+    if (!c.enabled) off.push(label);
+    if (s.icon_svg && !got.icons?.[n]) plain.push(label);
+    Object.assign(d, trial); done++;
+  }
+  if (fresh && d.desktop) d.desktop.corner = freeCorner(d, d.desktop.corner);
+  const some = (names: string[]) => (names.length > 4 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", "));
+  return done === 0 ? false : [
+    left.length && `I couldn't add ${some(left)}: a shortcut needs a name and an https:// address or a QloudUI page, at most ${MAX_NEW} at once.`,
+    off.length && `${some(off)} ${off.length > 1 ? "are" : "is"} switched off until you check where ${off.length > 1 ? "they go" : "it goes"} in Desktop shortcuts.`,
+    plain.length && `I couldn't draw the icon for ${some(plain)}.`,
+  ].filter(Boolean).join(" ") || true;
+}
+
+/* ---------- every part of a theme. A handler changes the copy; false means it couldn't, a sentence is passed on ---------- */
+const PARTS: Record<string, (d: Theme, i: Input, got: Made, q: string) => boolean | string | void> = {
+  set_colours(d, i) {
+    const c = d.designTokens.color;
+    odd = [i.background, i.surface, i.text].some((v) => v !== undefined && !hex(v));
+    set(c, { background: hex(i.background), surface: hex(i.surface), text: hex(i.text) });
+    const rgb = (v: string) => [1, 3, 5].map((n) => parseInt(v.slice(n, n + 2), 16)), behind = c.surface && rgb(c.surface);
+    if ((i.surface || i.text) && behind && c.text && ratio(rgb(c.text), behind) < 4.5) c.text = ratio([255, 255, 255], behind) >= ratio([0, 0, 0], behind) ? "#ffffff" : "#000000"; // words must be readable, whatever was asked
+  },
+  set_style(d, i) {
+    const font = one(i.font, UiFont.options), r = num(i.corners, 0, 48), t = d.designTokens;
+    if (font) for (const k in t.typography) t.typography[k] = font;
+    if (r !== undefined) for (const k in t.radius) t.radius[k] = r;
+    set(d.metadata, { name: words(i.name, 40), description: words(i.description, 280) });
+  },
+  style_dock(d, i) {
+    const k = dockOf(d), m = num(i.magnify, 100, 200);
+    paint(d, k.style, i);
+    if (m !== undefined) { if (m < 110) delete k.props.magnify; else k.props.magnify = m; }
+  },
+  style_clock(d, i) {
+    const c = clockOf(d) as ClockComponent;
+    set(c.style, { color: colour(d, i.colour), font: one(i.font, UiFont.options) });
+    set(c.props, { showDate: yes(i.show_date), face: one(i.face, ["digital", "stacked", "analog", "ring"]) });
+  },
+  set_taskbar(d, i) {
+    const b = shell(d, "taskbar", i);
+    if (!b) return;
+    const follows = onEdge(d), h = num(i.height, 32, 64), look = one(i.look, ["bar", "pills"]), at = one(i.position, ["bottom", "top"]);
+    if (h !== undefined) b.props.height = b.frame.height = h;
+    if (look === "pills") b.props.look = look; else if (look) delete b.props.look;
+    set(b.props, { centered: yes(i.centred), labels: yes(i.labels), autoHide: yes(i.auto_hide), items: many(i.items, TaskbarItem.options), trayIcons: many(i.icons, TrayToggle.options) });
+    sync(d, follows);
+    if (at) moveTaskbar(d, at);
+  },
+  set_launcher(d, i) {
+    const l = shell(d, "launcher", i), w = num(i.width, 480, 900);
+    if (!l) return;
+    if (w !== undefined) l.props.width = l.frame.width = w;
+    set(l.props, { results: num(i.results, 4, 12), webSearch: yes(i.web_search) });
+  },
+  set_start(d, i) { const s = shell(d, "start", i); if (s) set(s.props, { columns: num(i.columns, 3, 8), showRecent: yes(i.show_recent) }); },
+  set_quick_settings(d, i) { const s = shell(d, "tray", i); if (s) set(s.props, { toggles: many(i.buttons, TrayToggle.options), showMedia: yes(i.show_media) }); },
+  set_notifications(d, i) { const s = shell(d, "notifications", i); if (s) set(s.props, { showCalendar: yes(i.show_calendar) }); },
+  set_island(d, i) {
+    const on = yes(i.show) ?? true, shows = many(i.shows, ISLAND_SHOWS);
+    if (on !== !!partOf(d, "island")) showIsland((fn) => fn(d), on);
+    const p = partOf(d, "island");
+    if (!p) return;
+    set(p.style, { background: colour(d, i.background), accent: colour(d, i.accent), text: colour(d, i.text) });
+    set(p.props, { shows: shows?.length ? shows : undefined, expandOnHover: yes(i.expand_on_hover) });
+  },
+  set_edge_shell(d, i) {
+    const on = yes(i.show) ?? true;
+    if (on !== hasEdgeShell(d) || on) setEdgeShell(d, on);
+    if (!on) return;
+    const r = partOf(d, "rail")!, board = partOf(d, "dashboard")!, side = one(i.side, ["left", "right"]), w = num(i.width, 36, 72), from = one(i.dashboard_from, ["top", "left", "right"]), tabs = many(i.dashboard_tabs, DashboardTab.options);
+    set(d.edge!, { thickness: num(i.frame, 2, 24), color: colour(d, i.frame_colour) });
+    if (side) { r.props.side = side; r.frame.anchor = `center-${side}`; }
+    if (w !== undefined) r.props.width = r.frame.width = w;
+    set(r.props, { clock: yes(i.clock), workspaces: num(i.workspaces, 0, 10), autoHide: yes(i.auto_hide) });
+    if (from) { board.props.edge = from; board.frame = { ...board.frame, anchor: from === "top" ? "top-center" : `center-${from}` }; }
+    if (tabs?.length) board.props.tabs = tabs;
+    clearRail(d);
+  },
+  set_motion(d, i) { d.motion = { panels: one(i.panels, MotionStyle.shape.panels.options) ?? d.motion?.panels ?? "spring", speed: one(i.speed, MotionStyle.shape.speed.options) ?? d.motion?.speed ?? "normal" }; },
+  set_widgets: widgets,
+  set_desktop_icons(d, i) {
+    if (yes(i.show) === false) { delete d.desktop; return; }
+    const corner = one(i.corner, DesktopCorner.options), fresh = !d.desktop;
+    set((d.desktop ??= freshDesk(d)), { corner: corner || fresh ? freeCorner(d, corner ?? d.desktop.corner) : undefined, iconSize: num(i.size, 32, 96), spacingX: num(i.space_across, 0, 64), spacingY: num(i.space_down, 0, 64), label: colour(d, i.label_colour), tint: colour(d, i.tint), tintStrength: num(i.tint_strength, 0, 60) });
+    if (corner && d.desktop.corner !== corner) return `The ${corner.replace("-", " ")} corner already holds the clock or a widget, so the desktop icons are in the ${d.desktop.corner.replace("-", " ")}.`;
+  },
+  add_shortcuts: shortcuts,
+  remove_shortcuts(d, i) {
+    const names = (Array.isArray(i.labels) ? i.labels : []).map((x) => String(x).trim().toLowerCase()), gone = (d.shortcuts ?? []).map((c) => c.label).filter((l) => names.includes(l.toLowerCase()));
+    if (!gone.length) return false;
+    const icons = new Set((d.shortcuts ?? []).flatMap((c) => (gone.includes(c.label) && c.icon ? [c.icon] : [])));
+    const left = (d.shortcuts ?? []).filter((c) => !gone.includes(c.label));
+    d.assets = d.assets.filter((a) => a.kind !== "icon" || !icons.has(a.id) || left.some((c) => c.icon === a.id));
+    if (left.length) d.shortcuts = left; else delete d.shortcuts;
+  },
+  set_window_layout(d, i) {
+    const id = one(i.layout, LAYOUT_IDS), gap = num(i.gap, 0, 16);
+    if (!id) return false;
+    d.layout = { id, gap: gap === undefined ? d.layout?.gap ?? 8 : gap < 4 ? 0 : gap < 12 ? 8 : 16 };
+  },
+  set_windows_look(d, i) {
+    const mode = one(i.mode, Mode.options), accent = colour(d, i.accent);
+    if (!mode && !accent) return false;
+    d.system = { ...d.system, ...(mode && { appearance: { windows: mode, apps: mode } }), ...(accent && { accent }) };
+  },
+  set_wallpaper(d, i) {
+    const from = TEMPLATES.find((t) => t.metadata.id === i.template), lock = yes(i.lock_screen);
+    if (from) setWallpaperTo(d, wallOf(from));
+    set(d.displays[0].wallpaper, { fit: one(i.fit, WallpaperFit.options) });
+    if (lock !== undefined) setLockTo(d, lock ? wallOf(d) : null);
+  },
+  draw_wallpaper(d, i, got) {
+    if (!got.wall) return false;
+    setWallpaperTo(d, got.wall);
+    if (yes(i.lock_screen)) setLockTo(d, wallOf(d));
+  },
+  make_cursors(d, _i, got) { if (!got.cursors) return false; got.cursors(d); },
+};
+
+/* ---------- new looks, widgets and automations: Marketplace items made here, so they are drawn, kept and removed like any other ---------- */
+/** Which fields each block may have, next to the ones they all share: a stray one must not cost the whole look. */
+const BLOCK: Record<string, string[]> = { text: ["reading", "text", "size"], icon: ["icon"], ring: ["reading"], bar: ["reading"], graph: ["reading"], waveform: ["reading"], picture: ["art"], list: ["rows"], button: ["label"], shape: ["shape", "outline"], gradient: ["to", "angle"] };
+const pick = (from: Input, keys: string[]) => Object.fromEntries(keys.flatMap((k) => (from[k] === undefined || from[k] === null ? [] : [[k, from[k]]])));
+function look(i: Input): { item: Item; left: number } | null {
+  const kind = one(i.part, PART_KINDS), name = words(i.name, 40), w = num(i.width, 40, 2000), h = num(i.height, 20, 2000), border = i.border as Input | undefined, app = kind === "widget" ? one(i.behaves, ["timer", "todo", "photos"]) : undefined;
+  if (!kind || !name || !w || !h) return null;
+  const item = (blocks: unknown[]) => PartItem.safeParse({
+    format: 1, kind, name, ...(i.palette !== undefined && i.palette !== null && { palette: i.palette }), ...(app && { app }), ...(app === "timer" && { minutes: [num(i.focus_minutes, 1, 120) ?? 25, num(i.rest_minutes, 1, 60) ?? 5] }),
+    look: { box: { w, h, radius: one(i.corners, ["sm", "md", "lg", "pill"]) ?? "md", ...pick(i, ["plate", "shape", "shadow"]), ...(border && { border: { w: num(border.w, 1, 3) ?? 1, color: border.color } }) }, blocks },
+  });
+  const blocks = rows(i.blocks, 24).flatMap((b) => {
+    const at = Array.isArray(b.at) ? b.at.map((v) => num(v, 0, 2000)) : [];
+    if (at.length !== 4 || at.some((v) => v === undefined)) return [];
+    const x = Math.min(at[0]!, w - 1), y = Math.min(at[1]!, h - 1), block = { ...pick(b, ["block", "color", "motion", "radius", ...(BLOCK[String(b.block)] ?? [])]), ...(b.block === "text" && typeof b.text === "string" && { text: words(b.text, 24) }), ...(b.block === "button" && { label: words(b.label, 16) }), at: [x, y, Math.max(1, Math.min(at[2]!, w - x)), Math.max(1, Math.min(at[3]!, h - y))],
+      ...(b.opacity !== undefined && { opacity: num(b.opacity, 10, 100) }), ...(b.block === "gradient" && { angle: num(b.angle, 0, 359) ?? 180 }) };
+    return item([block]).success ? [block] : []; // one block that can't be drawn is left out
+  });
+  const r = item(blocks);
+  return r.success && (blocks.length || app) ? { item: r.data, left: (Array.isArray(i.blocks) ? i.blocks.length : 0) - blocks.length } : null;
+}
+function automation(i: Input): Item | null {
+  const w = (i.when ?? {}) as Input, keys: Record<string, string[]> = { time: ["from", "to", "days"], sun: ["while"], battery: ["below"], hotkey: ["keys"] };
+  const acts = rows(i.actions, 4).map((a) => ({ ...pick(a, ["do", "then", ...(w.type === "hotkey" || w.type === "switch" ? [] : ["otherwise"])]), ...(a.do === "wallpaper-rotate" && { then: String(a.then), ...(a.otherwise !== undefined && w.type !== "hotkey" && w.type !== "switch" && { otherwise: typeof a.otherwise === "number" ? String(a.otherwise) : a.otherwise }) }) }));
+  const r = PluginItem.safeParse({ format: 1, kind: "plugin", name: words(i.name, 40), when: { type: w.type, ...pick(w, keys[String(w.type)] ?? []) }, do: acts });
+  return r.success ? r.data : null;
+}
+/** Puts a made item in place. The same name again replaces it. */
+function add(item: Item): Built {
+  const name = item.name.toLowerCase(), slug = name.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""), whole = /^[a-z0-9 -]+$/.test(name) && slug.length > 0 && slug.length <= 25;
+  const sum = [...name].reduce((h, c) => Math.imul(h ^ c.codePointAt(0)!, 16777619) >>> 0, 2166136261).toString(36); // a name in Bangla, or a long one, keeps an id of its own
+  const id = `${MADE}${item.kind}-${whole ? slug : `${slug.slice(0, 16)}-${sum}`.replace(/^-|-(?=-)/g, "")}`;
+  const entry: Entry = { id, kind: item.kind, name: item.name, line: "Made with Qloudy.", tags: [], preview: null, file: `${item.kind}/${id}/1.0.0/item.json`, bytes: 1, sha256: "0".repeat(64), version: "1.0.0", min_app: "0.1.0", systems: ["windows", "mac"], popular: 0, added: new Date().toISOString().slice(0, 10), disabled: false }; // bytes and sha256 are for a file that was fetched; this one never leaves the PC
+  put(entry, item);
+  return { ok: true };
+}
+/** A look for a part that is off would show nowhere, so the part comes on with it. */
+function switchOn(kind: Item["kind"]) {
+  const { draft, edit } = useDraft.getState();
+  if (kind === "island" && !partOf(draft, kind)) showIsland(edit, true);
+  else if ((kind === "taskbar" || kind === "start" || kind === "launcher") && !partOf(draft, kind)) show(edit, kind, true);
+}
+const ITEMS: Record<string, (i: Input) => Built> = {
+  make_look: (i) => { const r = look(i); if (r) switchOn(r.item.kind); return r ? { ...add(r.item), ...(r.left > 0 && { say: `I left ${r.left} ${r.left > 1 ? "pieces" : "piece"} out of ${r.item.name} that couldn't be drawn.` }) } : { ok: false }; },
+  make_automation: (i) => { const item = automation(i); return item ? add(item) : { ok: false }; },
+  remove_added(i) {
+    const have = useCatalogue.getState().items, gone: Stored[] = (Array.isArray(i.ids) ? i.ids : []).flatMap((id) => (typeof id === "string" && Object.prototype.hasOwnProperty.call(have, id) ? [have[id]] : []));
+    const packs = gone.filter((g) => g.item.kind === "wallpaper" || (g.item.kind === "theme" && g.item.scenes)), rest = gone.filter((g) => !packs.includes(g)); // a pack takes its painted pictures with it, which Undo couldn't bring back
+    for (const g of rest) removeItem(g.entry);
+    return { ok: rest.length > 0, ...(packs.length > 0 && { say: `${packs.map((g) => g.entry.name).join(", ")} can be removed in the Marketplace.` }) };
+  },
+};
+
+/** Call before a reply runs, and what it hands back after: how to take back, and do again, the items the reply made or removed. */
+export function watchMade(): () => Also | undefined {
+  const from = useCatalogue.getState();
+  return () => { const to = useCatalogue.getState(); return to === from ? undefined : { undo: () => swapItems(to, from), redo: () => swapItems(from, to) }; };
+}
+
+/* ---------- running them ---------- */
+const drawn = async (svg: unknown, w: number, h: number, name: string) => {
+  const clean = cleanSvg(svg, w, h), png = clean && (await rasterize(clean, w, h));
+  return png ? new File([png], `${name}.png`, { type: "image/png" }) : null;
+};
+/** Paints and stores what has to exist before the theme can use it. `wanted` turns false when the chat that asked has closed. */
+export async function prepare(calls: Call[], wanted: () => boolean): Promise<Ready> {
+  const ready: Ready = new Map();
+  for (const c of calls) {
+    if (!wanted()) break;
+    const i = c.input, got: Made = {};
+    if (c.name === "draw_wallpaper") {
+      const f = await drawn(i.svg, 1920, 1080, words(i.name, 40) ?? "Qloudy wallpaper");
+      const r = f && (await usePictures.getState().add([f])), sha = r && (r.added[0] ?? r.already[0]), mine = usePictures.getState().items.find((p) => p.sha256 === sha);
+      if (mine) got.wall = assetOf(mine); else got.failed = r ? r.lines[0] : undefined;
+    } else if (c.name === "make_cursors") {
+      const finish = one(i.finish, ["frost", "ink", "tint"]) as Finish | undefined, accents = calls.flatMap((x) => (x.name === "set_accent" ? hex(x.input.color) ?? [] : [])), to = calls.find((x) => x.name === "apply_template" && TEMPLATES.some((t) => t.metadata.id === x.input.template));
+      const then = to ? templateById(to.input.template as string) : useDraft.getState().draft, tint = hex(i.colour) ?? accents[accents.length - 1] ?? hex(then.designTokens.color.accent) ?? BLUE; // the accent this same reply leaves the theme with
+      const said = await applyQloudUISet((fn) => { got.cursors = fn; }, finish ?? "tint", tint);
+      if (!got.cursors) got.failed = said;
+    } else if (c.name === "add_shortcuts") {
+      got.icons = [];
+      for (const [n, s] of rows(i.shortcuts, MAX_NEW).entries()) {
+        const f = s.icon_svg ? await drawn(s.icon_svg, 256, 256, words(s.label, 40) ?? "Icon") : null;
+        if (!f) continue;
+        const sha = [...new Uint8Array(await crypto.subtle.digest("SHA-256", await f.arrayBuffer()))].map((x) => x.toString(16).padStart(2, "0")).join("");
+        await useFiles.getState().add([f], "icon");
+        got.icons[n] = useFiles.getState().items.find((x) => x.sha256 === sha);
+      }
+    } else continue;
+    ready.set(c, got);
+  }
+  return ready;
+}
+
+/** Runs one call, or hands back null when it isn't one of these tools. `q`: what the person typed. */
+export function build(c: Call, ready: Ready, q: string): Built | null {
+  const own = (o: object) => Object.prototype.hasOwnProperty.call(o, c.name);
+  if (own(ITEMS)) return ITEMS[c.name](c.input);
+  if (!own(PARTS)) return null;
+  const store = useDraft.getState, got = ready.get(c) ?? {};
+  if (c.name === "style_clock" && !clockOf(store().draft)) store().setClock(true);
+  odd = false;
+  const d = structuredClone(store().draft), r = PARTS[c.name](d, c.input, got, q), note = [typeof r === "string" && r, odd && "I skipped a colour I couldn't read."].filter(Boolean).join(" ");
+  if (r === false || !checkTheme(settleVersion(d)).ok) return { ok: false, say: got.failed };
+  store().edit((x) => { for (const k of Object.keys(x)) delete (x as Record<string, unknown>)[k]; Object.assign(x, d); });
+  return { ok: true, ...(note && { say: note }) };
+}

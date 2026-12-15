@@ -14,7 +14,7 @@ import { Entry, ItemFile, PART_KINDS, THEME_PARTS, type Item, type PartItem, typ
 export const KEY = "qloudui.catalogue";
 export type Stored = { entry: Entry; item: Item };
 type Stacks = Partial<Record<string, string[]>>;
-type State = { items: Record<string, Stored>; on: Stacks };
+export type State = { items: Record<string, Stored>; on: Stacks };
 
 /** The stacks an item goes into: its own kind, or for a theme every part it has a look for. */
 export const stacksOf = (item: Item): string[] => (item.kind === "theme" ? THEME_PARTS.filter((p) => item.parts[p]) : item.kind === "wallpaper" ? [] : [item.kind]);
@@ -99,5 +99,19 @@ export function drop(id: string) {
     for (const [k, ids] of Object.entries(s.on)) { const rest = (ids ?? []).filter((d) => d !== id); if (rest.length) on[k] = rest; }
     return { items, on };
   });
+}
+/** The installed items after taking what changed from one state to another, for Undo and Redo: only what differs between the two moves,
+ *  each back to its own place in the order (the last look is the one on show), and anything installed since stays. */
+export function swap(from: State, to: State) {
+  useCatalogue.setState((now) => {
+    const moved = new Set([...Object.keys(from.items), ...Object.keys(to.items)].filter((id) => from.items[id] !== to.items[id])), items = { ...now.items }, on: Stacks = {};
+    for (const id of moved) if (to.items[id]) items[id] = to.items[id]; else delete items[id];
+    for (const k of new Set([...Object.keys(now.on), ...Object.keys(to.on)])) {
+      const list = (now.on[k] ?? []).filter((id) => !moved.has(id)), then = to.on[k] ?? [];
+      then.forEach((id, n) => { if (moved.has(id)) list.splice(list.indexOf(then.slice(0, n).reverse().find((x) => list.includes(x)) ?? "") + 1, 0, id); }); // after the one it followed, or first
+      if (list.length) on[k] = list;
+    }
+    return { items, on };
+  }, true);
 }
 export { PART_KINDS };

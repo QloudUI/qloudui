@@ -725,7 +725,7 @@ describe("Qloudy Premium and the account", () => {
     expect(screen.queryByText(/Nothing you type leaves it/)).toBeNull();
     send("something calm");
     expect((await screen.findAllByText("Dock on the left, calm and quiet.")).length).toBeGreaterThan(0);
-    expect(asked[0].text).toMatch(/^<theme>\{"template":"arena".*\}<\/theme>\n\nsomething calm$/);
+    expect(asked[0].text).toMatch(/^<theme>\{"today":"[\d-]+","template":"arena".*\}<\/theme>\n\nsomething calm$/);
     expect(asked[0].history).toEqual([]);
     const { useDraft } = await import("./theme-state"), { dockOf } = await import("./preview");
     expect(dockOf(useDraft.getState().draft).frame.anchor).toBe("center-left");

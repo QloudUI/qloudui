@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { byId } from "./modules";
 import { Header } from "./pages";
-import { useDraft } from "./theme-state";
+import { oneStep, useDraft } from "./theme-state";
 import { Preview, Stage } from "./preview";
 import { EditBar } from "./edit-bar";
 import { answer, type Reply } from "./assistant";
 import { Lock, PanelLeft, SquarePen, Undo2 } from "lucide-react";
 import { Cloud } from "./cloud";
 import { MOOD_HINT, MoodButtons } from "./moods-row";
-import { describe } from "./change-words";
 import { ChatInput, SentFiles, sentOf } from "./chat-input";
-import { answered, asked, buildsIn, markUndone, newChat, openChat, putBack, removeChat, themeOf, unask, useChats, type Build, type Chat, type Line } from "./chats";
+import { answered, asked, buildsIn, markUndone, newChat, openChat, putBack, removeChat, reopen, themeOf, unask, useChats, watchBuild, madeIsOn, type Build, type Chat, type Line } from "./chats";
 import { BuildCard, PastWork, saveBuild } from "./past-work";
+import { useCatalogue } from "./catalogue-store";
 import type { Attachment } from "./attach";
 import { forgetKey, MODELS, modelName, saveKey, think, useAgent, type ModelId } from "./agent";
 import { PremiumSheet, ReplyActions } from "./cloudy-premium";
@@ -99,6 +99,7 @@ const textOf = (t: Theme) => texts.get(t) ?? (texts.set(t, JSON.stringify(t)), t
 
 export function AiPage() {
   const m = byId("ai")!, t = useDraft((s) => s.draft), key = useAgent((s) => s.key), model = useAgent((s) => s.model);
+  useCatalogue((s) => s.items); // a made widget added or removed changes which build is the one on your desktop
   const { chats, current, trouble } = useChats(), chat = chats.find((c) => c.id === current);
   const member = useStanding() === "premium", [picked, pickSide] = useState<ChatSide | null>(null);
   const side = picked ?? (member && lastSide() === "premium" ? "premium" : "chat"), setSide = (s: ChatSide) => { pickSide(s); keepSide(s); };
@@ -133,13 +134,12 @@ export function AiPage() {
     const trip = alive.current;
     const finish = (apply: () => Reply) => {
       if (trip !== alive.current) return;
-      const before = snapNow(), from = useDraft.getState().past.length;
+      const before = snapNow(), built = watchBuild(), fold = oneStep();
       let r: Reply;
       try { r = apply(); } catch { r = { say: "Something went wrong. Try again in a moment.", changed: false }; }
-      useDraft.getState().squash(from); // a message that did three things is one undo step
-      const { draft: after, baseId } = useDraft.getState();
-      const id = kept ? answered(into, { text: r.say, go: r.go, ...(r.changed && { build: { baseId, theme: after, did: describe(before.draft, after) ?? "Changed the theme" } }) }) : `free-${nextId++}`;
-      if (r.changed) around.current.set(id, { before, after });
+      fold(r.also); // a message that did three things is one undo step, with the widgets and automations it made
+      const id = kept ? answered(into, { text: r.say, go: r.go, ...(r.changed && { build: built(before.draft) }) }) : `free-${nextId++}`;
+      if (r.changed) around.current.set(id, { before, after: useDraft.getState().draft });
       if (!kept) setFree((l) => [...l, { id, who: "cloud" as const, text: r.say, at: Date.now(), cost: r.cost, go: r.go, premium: r.premium }].slice(-30));
       setBusy(false);
     };
@@ -176,8 +176,8 @@ export function AiPage() {
     tell(`Deleted ${what}.`, () => void putBack(...all).then((ok) => { if (ok) deleted.current = []; tell(ok ? `Brought back ${what}.` : "That couldn't be brought back: this computer's storage for the app is full."); input.current?.focus(); }));
     setPast(false); setTimeout(() => undoBtn.current?.focus()); // the row is gone, and where past work slid over the chat the Undo was under it
   };
-  const openBuild = (b: Build) => { const theme = themeOf(b); if (theme) { useDraft.getState().open(b.baseId, theme); setBack(""); tell("Opened that version. Undo, above the preview, brings back what you had."); } };
-  const isNow = (b: Build) => textOf(b.theme) === textOf(t);
+  const openBuild = (b: Build) => { if (reopen(b)) { setBack(""); tell("Opened that version. Undo, above the preview, brings back what you had."); } };
+  const isNow = (b: Build) => textOf(b.theme) === textOf(t) && madeIsOn(b);
   const latest = asks && chat ? buildsIn([chat])[0] : undefined, moved = !!latest && back === chat?.id && !!themeOf(latest.line.build) && !isNow(latest.line.build);
   const recent = asks && !log.length ? buildsIn(chats).filter((b) => themeOf(b.line.build)).slice(0, 3) : [];
   const waiting = busy && waitingOn.current === asks; // the dots show on the side that asked

@@ -96,9 +96,10 @@ export function Shelf({ s, entries, q, by, src, reload }: { s: ShelfKind; entrie
     const worn = v.ok ? (await import("./catalogue-try")).wornWith(draft, v.item) : null; setBusy("");
     if (v.ok) { setTrying({ entry: e, item: v.item, worn: worn! }); say(`Trying ${e.name} on your theme. Nothing is saved.`); } else say(v.say);
   };
-  const put = async (e: Entry) => { setBusy(e.id); const text = await installItem(e, src), got = useCatalogue.getState().items[e.id]?.item;
-    const none = got ? (await import("./catalogue-try")).missingParts(draft, got) : [];
-    setBusy(""); say(none.length ? `${text} Your theme has no ${none.join(" or ")} yet, so it shows once you turn one on.` : text); if (got) setTrying(null); };
+  const put = async (e: Entry) => { setBusy(e.id); const text = await installItem(e, src), got = useCatalogue.getState().items[e.id]?.item, t = await import("./catalogue-try");
+    // a theme is a whole setup: it switches on the parts it dresses (Undo turns them off again); a single part only waits for its own
+    const on = got?.kind === "theme" ? t.switchOn(useDraft.getState().edit, useDraft.getState().draft, got) : [], none = got && got.kind !== "theme" ? t.missingParts(draft, got) : [];
+    setBusy(""); say(on.length ? `${text} It switched on your ${on.join(", ")}; Undo turns them off again.` : none.length ? `${text} Your theme has no ${none.join(" or ")} yet, so it shows once you turn one on.` : text); if (got) setTrying(null); };
   const looks = useMemo(() => (trying ? looksOf(trying.item) : undefined), [trying]);
   return (
     <section aria-labelledby={`${s.kind}-h`} className="space-y-4">
@@ -134,6 +135,31 @@ export function Shelf({ s, entries, q, by, src, reload }: { s: ShelfKind; entrie
 }
 
 /** The whole Catalogue: a header, one search and one order for every shelf, and the shelves as tabs. */
+/** The top of the Catalogue, the way a store opens: the three most loved themes, large, with their kind. "See it" opens its shelf on it. */
+function Featured({ list, src, open }: { list: Entry[]; src: Source; open: (e: Entry) => void }) {
+  const top = list.filter((e) => e.kind === "theme").sort((a, b) => b.popular - a.popular || b.added.localeCompare(a.added)).slice(0, 3);
+  if (!top.length) return null;
+  return (
+    <section aria-labelledby="featured-h" className="space-y-3">
+      <h3 id="featured-h" className="text-[15px] font-semibold text-ink">Featured</h3>
+      <ul className="grid gap-4 sm:grid-cols-3">{top.map((e) => <FeaturedCard key={e.id} e={e} src={src} open={open} />)}</ul>
+    </section>
+  );
+}
+function FeaturedCard({ e, src, open }: { e: Entry; src: Source; open: (e: Entry) => void }) {
+  const state = useSeenItem(e, src), noun = SHELVES.find((x) => x.kind === e.kind)?.noun ?? e.kind;
+  return (
+    <li className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--edge)]">
+      <Thumb entry={e} state={state} />
+      <div className="flex flex-1 flex-col p-3">
+        <span className="w-fit rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium capitalize text-ink-2">{noun}</span>
+        <h4 className="mt-1.5 truncate text-[14px] font-semibold text-ink">{e.name}</h4>
+        <p className="mt-0.5 line-clamp-2 text-[13px] text-ink-2">{e.line}</p>
+        <div className="mt-auto pt-3"><button type="button" className="btn btn-primary btn-sm" onClick={() => open(e)} aria-label={`See ${e.name}`}>See it</button></div>
+      </div>
+    </li>
+  );
+}
 export function Catalogue({ src = source, first }: { src?: Source; first?: Entry["kind"] }) {
   const [got, setList] = useState<Entry[] | string | null>(null), kept = useCatalogue((x) => x.items), [q, setQ] = useState(""), [by, setBy] = useState<"popular" | "new">("popular"), [at, setAt] = useState(() => Math.max(0, SHELVES.findIndex((x) => x.kind === first)));
   const list = useMemo(() => (Array.isArray(got) ? [...Object.values(kept).map((k) => k.entry).filter(isMade), ...got] : got), [got, kept]); // what Qloudy made for you sits with the rest, so it can be taken off here
@@ -163,6 +189,7 @@ export function Catalogue({ src = source, first }: { src?: Source; first?: Entry
           <Segmented name="Order by" value={by} options={[{ v: "popular", label: "Picks" }, { v: "new", label: "New" }]} onChange={setBy} />
         </div>
       </div>
+      {Array.isArray(list) && !q && s.kind === "theme" && <Featured list={list} src={src} open={(e) => { setAt(Math.max(0, SHELVES.findIndex((x) => x.kind === e.kind))); setQ(e.name); }} />}
       <ToolsPanel />
       <div role="tablist" aria-label="Catalogue shelves" onKeyDown={key} className="flex gap-1 overflow-x-auto border-b border-line pb-px" style={{ scrollbarWidth: "thin" }}>
         {SHELVES.map((x, i) => (

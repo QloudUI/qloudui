@@ -1735,5 +1735,170 @@
   ],
   "popular": 24,
   "added": "2026-12-14"
+ },
+ "wallpaper-dune-hour": {
+  "kind": "wallpaper",
+  "line": "Sand dunes from golden hour to a moonlit night, in six skies.",
+  "tags": [
+   "dunes",
+   "desert",
+   "sunset"
+  ],
+  "popular": 30,
+  "added": "2026-12-15"
+ },
+ "wallpaper-ridge-dusk": {
+  "kind": "wallpaper",
+  "line": "Mountain ridges fading into haze at sunset, from peach to violet.",
+  "tags": [
+   "mountains",
+   "sunset",
+   "haze"
+  ],
+  "popular": 32,
+  "added": "2026-12-15"
+ },
+ "wallpaper-green-roll": {
+  "kind": "wallpaper",
+  "line": "Rolling green hills under soft blue skies, morning to starry night.",
+  "tags": [
+   "hills",
+   "green",
+   "sky"
+  ],
+  "popular": 28,
+  "added": "2026-12-15"
+ },
+ "wallpaper-mono-range": {
+  "kind": "wallpaper",
+  "line": "Grey mountain layers in light and dark: quiet, minimal, no colour.",
+  "tags": [
+   "mountains",
+   "minimal",
+   "grey"
+  ],
+  "popular": 31,
+  "added": "2026-12-15"
+ },
+ "wallpaper-starfall": {
+  "kind": "wallpaper",
+  "line": "Night mountains under a moon and a sky full of stars.",
+  "tags": [
+   "night",
+   "stars",
+   "mountains"
+  ],
+  "popular": 33,
+  "added": "2026-12-15"
+ },
+ "wallpaper-sand-and-sage": {
+  "kind": "wallpaper",
+  "line": "Beige and sage hills with a pale sun: calm, warm, minimal.",
+  "tags": [
+   "beige",
+   "sage",
+   "minimal"
+  ],
+  "popular": 29,
+  "added": "2026-12-15"
+ },
+ "theme-ridge-dusk": {
+  "kind": "theme",
+  "line": "Warm glass panels over mountain ridges at dusk, with its own six sunsets.",
+  "tags": [
+   "sunset",
+   "glass",
+   "mountains"
+  ],
+  "popular": 32,
+  "added": "2026-12-15"
+ },
+ "theme-starfall": {
+  "kind": "theme",
+  "line": "Cool glass and a dusting of dots under night mountains and stars.",
+  "tags": [
+   "night",
+   "glass",
+   "stars"
+  ],
+  "popular": 33,
+  "added": "2026-12-15"
+ },
+ "theme-sand-and-sage": {
+  "kind": "theme",
+  "line": "Soft beige panels and a bark-brown accent, with calm sage and sand hills.",
+  "tags": [
+   "beige",
+   "light",
+   "calm"
+  ],
+  "popular": 29,
+  "added": "2026-12-15"
+ },
+ "theme-washi": {
+  "kind": "theme",
+  "line": "Cream paper, rose and ink: a slim bar on the left, a media pill on top, ink mountains.",
+  "tags": [
+   "rice",
+   "cream",
+   "ink"
+  ],
+  "popular": 40,
+  "added": "2026-12-15"
+ },
+ "theme-fjord": {
+  "kind": "theme",
+  "line": "Icy Nordic blues: a slim glass bar on the left, frosted panels, mountains under the stars.",
+  "tags": [
+   "rice",
+   "blue",
+   "night"
+  ],
+  "popular": 40,
+  "added": "2026-12-15"
+ },
+ "theme-cocoa": {
+  "kind": "theme",
+  "line": "Warm mocha and peach: a slim glass bar on the left, soft brown panels, warm dusk hills.",
+  "tags": [
+   "rice",
+   "warm",
+   "brown"
+  ],
+  "popular": 40,
+  "added": "2026-12-15"
+ },
+ "theme-neon-tide": {
+  "kind": "theme",
+  "line": "Violet and pink neon at night: a slim glass bar on the left, a big retro sun over dunes.",
+  "tags": [
+   "rice",
+   "neon",
+   "night"
+  ],
+  "popular": 40,
+  "added": "2026-12-15"
+ },
+ "theme-ember-moss": {
+  "kind": "theme",
+  "line": "Earthy olive, cream and orange: a slim bar on the left, solid warm panels, quiet hills.",
+  "tags": [
+   "rice",
+   "earthy",
+   "warm"
+  ],
+  "popular": 40,
+  "added": "2026-12-15"
+ },
+ "theme-rose-dawn": {
+  "kind": "theme",
+  "line": "Muted rose, gold and lavender: a slim glass bar on the left, soft panels, pink dawns.",
+  "tags": [
+   "rice",
+   "rose",
+   "soft"
+  ],
+  "popular": 40,
+  "added": "2026-12-15"
  }
 }

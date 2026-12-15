@@ -30,7 +30,7 @@ describe("pass 10: Dashboard, How to use, Files and Community", () => {
     expect(body.className).toMatch(/(^|\s)px-8(\s|$)/); // the header is px-8 at every width
     expect(body.className).not.toMatch(/(^|\s)px-4(\s|$)/);
     const steps = screen.getByRole("heading", { name: "Your first theme" }).closest("section")!;
-    const sections = ["Home", "Create", "Parts"].map((s) => screen.getByRole("heading", { name: s, level: 2 }).closest("section")!);
+    const sections = ["Home", "Create", "Customize"].map((s) => screen.getByRole("heading", { name: s, level: 2 }).closest("section")!);
     const links = [steps, ...sections].flatMap((c) => within(c as HTMLElement).queryAllByRole("link"));
     expect(links.length).toBeGreaterThan(8);
     for (const a of links) tall(a);

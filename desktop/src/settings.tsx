@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { Laptop, Moon, RotateCcw, Sun, Undo2 } from "lucide-react";
 import { byId } from "./modules";
 import { Card, Header } from "./pages";
-import { systemCheck, useEffects, usePrefs, type Effects as Fx, type SystemInfo, type ThemeMode } from "./prefs";
+import { systemCheck, useDevTools, useEffects, usePrefs, type Effects as Fx, type SystemInfo, type ThemeMode } from "./prefs";
 import { Segmented, Switch } from "./preview";
 import { START, useDraft } from "./theme-state";
 import { useLibrary } from "./library";
@@ -110,6 +110,16 @@ function OnYourDesktop() {
         <div><p className="text-ink">Dock: hide when an app overlaps it</p><p id="dockhide-d" className="mt-0.5 text-[12px] text-ink-3">The dock slides away while an app window is over it, and comes back when you point at the screen edge it sits on. Off keeps it always in view.</p></div>
         <Switch label="Dock: hide when an app overlaps it" describedBy="dockhide-d" checked={hide.on} onChange={hide.set} />
       </div>
+    </div>
+  );
+}
+
+function ForDevelopers() {
+  const { on, set } = useDevTools();
+  return (
+    <div className="flex items-start justify-between gap-4 text-[13px]">
+      <div><p className="text-ink">Show Developer tools in the sidebar</p><p id="devtools-d" className="mt-0.5 text-[12px] text-ink-3">Read-only views of the theme file, the asset index and the apply log, for when something needs looking into.</p></div>
+      <Switch label="Show Developer tools in the sidebar" describedBy="devtools-d" checked={on} onChange={set} />
     </div>
   );
 }
@@ -239,6 +249,7 @@ export function SettingsPage() {
             {isTauri() && hereOs() === "windows" && <Card title="On your desktop"><OnYourDesktop /></Card>}
             <Card title="Your data"><YourData /></Card>
             <Card title="About QloudUI"><About /></Card>
+            <Card title="For developers"><ForDevelopers /></Card>
           </div>
           <Card title="Keyboard shortcuts">
             <ShortcutList />

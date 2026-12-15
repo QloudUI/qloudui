@@ -29,10 +29,10 @@ describe("How to use", () => {
     const steps = within(screen.getByRole("heading", { name: "Your first theme" }).closest("section")!).getAllByRole("listitem");
     expect(steps.map((s) => s.querySelector("h3")!.textContent)).toEqual(["Pick a starting point", "Make it yours", "Save it", "Share it"]);
     expect(within(steps[1]).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/customize", "/studio", "/ai"]);
-    const community = screen.getByRole("heading", { name: "Community" }).closest("section")!;
+    const community = screen.getByRole("heading", { name: "Discover" }).closest("section")!;
     expect(within(community).queryAllByText("Coming soon")).toHaveLength(0); // Plugins, Marketplace and Profile are all built
     expect(within(community).getAllByRole("link", { name: "Marketplace" }).length).toBeGreaterThan(0);
-    const parts = screen.getByRole("heading", { name: "Parts" }).closest("section")!;
+    const parts = screen.getByRole("heading", { name: "Customize" }).closest("section")!;
     expect(within(parts).getByRole("link", { name: "Desktop shortcuts" }).getAttribute("href")).toBe("/shortcuts");
   });
 

@@ -95,7 +95,7 @@ export function NavTip({ nav, built }: { nav: RefObject<HTMLElement | null>; bui
           </div>
           {soon && <p className="mt-1.5 text-[12px] text-ink-2">It will:</p>}
           <p className="mt-1 text-[13px] leading-snug text-ink-2">{forOs(m, os).about}</p>
-          {m.section === "Parts" && !forOs(m, os).windowsOnly && <p className="mt-2 border-t border-line pt-2 text-[12px] text-ink-3">{REACH[forOs(m, os).reach].label}: {reachHint(forOs(m, os).reach, os)}</p>}
+          {m.section === "Customize" && !forOs(m, os).windowsOnly && <p className="mt-2 border-t border-line pt-2 text-[12px] text-ink-3">{REACH[forOs(m, os).reach].label}: {reachHint(forOs(m, os).reach, os)}</p>}
         </>
       )}
     </div>,

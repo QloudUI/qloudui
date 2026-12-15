@@ -20,8 +20,9 @@ const hover = (el: Element) => fireEvent(el, Object.assign(new MouseEvent("point
 describe("sidebar tooltips", () => {
   it("every page in the sidebar, built or not, has a description screen readers hear", async () => {
     await open();
-    // Desktops you loved shows up once a theme is applied (past.test.tsx); Profile is the button at the sidebar's foot
-    for (const m of MODULES.filter((x) => x.id !== "past" && x.id !== "profile")) {
+    // Desktops you loved shows up once a theme is applied (past.test.tsx); Profile is the button at the sidebar's foot;
+    // Developer tools shows once it's switched on in Settings (settings.test.tsx)
+    for (const m of MODULES.filter((x) => x.id !== "past" && x.id !== "profile" && x.id !== "devtools")) {
       const a = document.querySelector(`a[data-module="${m.id}"]`)!;
       const said = document.getElementById(a.getAttribute("aria-describedby")!)!.textContent!;
       expect(said).toContain(m.about);

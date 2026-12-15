@@ -225,7 +225,7 @@ describe("the shelves", () => {
     render(<Catalogue src={{ ...fixtureSource, file }} />);
     await screen.findByText("Lantern Hour");
     await waitFor(() => expect(file.mock.calls.length).toBeGreaterThan(0));
-    expect(file.mock.calls.length).toBeLessThanOrEqual(12); // only the open tab's page, never the other seven
+    expect(file.mock.calls.length).toBeLessThanOrEqual(15); // only the open tab's page and the three featured themes, never the other seven
     const kinds = new Set(file.mock.calls.map((c) => (c[0] as Entry).kind));
     expect([...kinds]).toEqual(["theme"]);
   });

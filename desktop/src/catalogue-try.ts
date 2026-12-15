@@ -11,13 +11,16 @@ import type { Item } from "./schema/catalogue";
  * card is tried, so the Marketplace doesn't pull in the parts' pages.
  */
 export function wornWith(t: Theme, item: Item): Theme {
-  const d = structuredClone(t), edit = (fn: (x: Theme) => void) => fn(d);
-  for (const k of ["taskbar", "island", "start", "launcher"] as const) {
-    if (!(k in looksOf(item)) || !isOff(d, k)) continue;
-    if (k === "island") showIsland(edit, true); else show(edit, k, true);
-  }
+  const d = structuredClone(t);
+  switchOn((fn) => fn(d), d, item);
   settleVersion(d);
   return d;
+}
+/** Switch on the parts an item has looks for and the theme goes without, the way their own pages do. Says which it turned on. */
+export function switchOn(edit: (fn: (x: Theme) => void) => void, t: Theme, item: Item): string[] {
+  const on = missingParts(t, item);
+  for (const k of on) if (k === "island") showIsland(edit, true); else show(edit, k, true);
+  return on;
 }
 /** Parts this item is for that the theme goes without: Install still keeps the look, and it shows once the part is on. */
 export const missingParts = (t: Theme, item: Item) => (["taskbar", "island", "start", "launcher"] as const).filter((k) => k in looksOf(item) && isOff(t, k));

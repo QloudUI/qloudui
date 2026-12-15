@@ -39,10 +39,10 @@ describe("the phone's bottom bar", () => {
     const drawer = document.querySelector<HTMLDialogElement>("dialog.phone-drawer")!;
     await waitFor(() => expect(drawer.open).toBe(true));
     expect(menu.getAttribute("aria-expanded")).toBe("true");
-    fireEvent.click(within(drawer).getByRole("link", { name: /Dock/ }));
-    await screen.findByRole("heading", { level: 1, name: "Dock" });
+    fireEvent.click(within(drawer).getByRole("link", { name: /Marketplace/ }));
+    await screen.findByRole("heading", { level: 1, name: "Marketplace" });
     expect(drawer.open).toBe(false);
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "Dock" })));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "Marketplace" })));
   });
 
   it("the drawer's close button and Escape (the dialog closing) put the bar back as it was", async () => {

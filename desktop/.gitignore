@@ -34,3 +34,6 @@ vite.config.d.ts
 refs/
 *.prof/
 msix-out/
+
+# the AI trial (scripts/ai-trial.mjs): pictures and answers, kept on this computer
+trial-results/

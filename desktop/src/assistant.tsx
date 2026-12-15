@@ -421,7 +421,7 @@ export function Assistant() {
         <div hidden={premium} className="flex flex-wrap gap-1.5 px-4 pb-3">
           {replies > 1 ? <Ideas turn={replies} onSay={say} /> : CHIPS.map((c) => <button key={c} onClick={() => say(c.replace(/^Try /, ""))} className="btn btn-secondary btn-sm">{c}</button>)}
         </div>
-        <ChatInput away={premium} helper={!asks && !key} onSend={send} busy={typing} inputRef={input} className={premium ? "hidden" : asks ? "px-3" : "px-3 pb-3"} label="Message Qloudy Agent" placeholder={asks ? "Calm study setup, or add a picture you like" : "Arena, dock on the left, pink…"} />
+        <ChatInput away={premium} helper={!asks && !key} onPremium={member ? () => setSide("premium") : undefined} onSend={send} busy={typing} inputRef={input} className={premium ? "hidden" : asks ? "px-3" : "px-3 pb-3"} label="Message Qloudy Agent" placeholder={asks ? "Calm study setup, or add a picture you like" : "Arena, dock on the left, pink…"} />
         {asks && <p className="px-4 pt-1.5 pb-3 text-center text-[12px] text-ink-3">{PREMIUM_NOTE}</p>}
       </section>
 

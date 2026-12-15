@@ -150,7 +150,7 @@ export function AiPage() {
                 {log.length > 0 && !busy && <Ideas turn={said.length} onSay={say} className="mt-3 mb-1 pl-9" />}
               </div>
               <div hidden={sheet} className="p-3 pt-2">
-                <ChatInput away={sheet} helper={!asks && !key} onSend={send} busy={busy} inputRef={input} label="Describe your desktop" placeholder={key || asks ? "Calm study setup, or add a picture you like" : "Arena, dock on the left, pink"} />
+                <ChatInput away={sheet} helper={!asks && !key} onPremium={member ? () => setSide("premium") : undefined} onSend={send} busy={busy} inputRef={input} label="Describe your desktop" placeholder={key || asks ? "Calm study setup, or add a picture you like" : "Arena, dock on the left, pink"} />
                 <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-[12px] text-ink-3">{asks ? PREMIUM_NOTE : key ? `Testing on your Claude key (${modelName(model)}).` : <><Lock size={12} aria-hidden className="shrink-0" /> Runs on this computer. Nothing you type leaves it.</>}</p>
               </div>
               <p aria-live="polite" className="sr-only"><span key={last?.id}>{busy ? "" : last?.text ?? ""}</span></p>

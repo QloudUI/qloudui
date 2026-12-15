@@ -30,7 +30,7 @@ const VOICE_TROUBLE: Record<string, string> = {
 /** The longest message Claude gets, a full prompt. The built-in helper only knows short phrases: in a long text it would pick out stray words. */
 export const LONGEST = 8000, HELPER_LONGEST = 600;
 
-export function ChatInput({ onSend, busy, label, placeholder, inputRef, className = "", away, helper }: {
+export function ChatInput({ onSend, busy, label, placeholder, inputRef, className = "", away, helper, onPremium }: {
   /** Returns false when the message wasn't taken, so what you wrote stays in the box. */
   onSend: (text: string, files: Attachment[]) => boolean;
   busy: boolean; label: string; placeholder: string; inputRef: RefObject<HTMLTextAreaElement | null>; className?: string;
@@ -38,6 +38,8 @@ export function ChatInput({ onSend, busy, label, placeholder, inputRef, classNam
   away?: boolean;
   /** The built-in helper answers, not Claude. */
   helper?: boolean;
+  /** Someone with Premium, on the free side: moves this chat to the Premium side, with the words still in the box. */
+  onPremium?: () => void;
 }) {
   const [text, setText] = useState(""), [files, setFiles] = useState<Attachment[]>([]), [note, setNote] = useState("");
   const [listening, setListening] = useState(false), [over, setOver] = useState(false);
@@ -127,6 +129,7 @@ export function ChatInput({ onSend, busy, label, placeholder, inputRef, classNam
         <button aria-label="Send" disabled={!ready} className="ml-auto grid size-9 shrink-0 place-items-center rounded-full bg-accent-fill text-on-accent transition-opacity disabled:opacity-40"><ArrowUp size={17} aria-hidden /></button>
       </div>
       </div>
+      {long && onPremium && <button type="button" onClick={() => { onPremium(); inputRef.current?.focus(); }} className="btn btn-primary mt-2">Switch to Premium and keep my text</button>}
       <p role="status" className="mt-2 text-[12px] text-ink-2 empty:hidden">{long ? "That's too long for the free chat, which knows short phrases like “dock on the left”. Premium, above, reads a whole prompt." : text.length >= LONGEST ? "8,000 characters is the most one message can hold. Anything after that isn't in the box." : note}</p>
     </form>
   );

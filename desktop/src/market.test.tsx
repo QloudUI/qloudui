@@ -756,6 +756,15 @@ describe("Qloudy Premium and the account", () => {
     send("and mint");
     await vi.waitFor(() => expect(asked).toHaveLength(6));
     expect((asked[5].history[0] as { content: string }).content).toBe(prompt.slice(0, 1000));
+    // the same prompt pasted on the free side: one press moves it to Premium, and nothing leaves until Send
+    const page = screen.getByLabelText("Describe your desktop") as HTMLTextAreaElement, over = () => screen.queryByRole("button", { name: "Switch to Premium and keep my text" });
+    fireEvent.click(screen.getByRole("radio", { name: "Chat" }));
+    fireEvent.change(page, { target: { value: prompt } });
+    fireEvent.click(over()!);
+    expect([page.value, document.activeElement, over(), asked.length]).toEqual([prompt, page, null, 6]);
+    fireEvent.keyDown(page, { key: "Enter" });
+    await vi.waitFor(() => expect(asked).toHaveLength(7));
+    expect(asked[6].text.endsWith(`\n\n${prompt}`)).toBe(true);
   });
 
   it("without a server, premium says it isn't open and the rest keeps working", async () => {

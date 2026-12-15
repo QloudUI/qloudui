@@ -6,7 +6,7 @@ import { isMade, swapItems } from "./catalogue";
 import { stacksOf, useCatalogue, type State as Items, type Stored } from "./catalogue-store";
 import { describe } from "./change-words";
 import type { Looks } from "./dock-look";
-import { Entry as ItemEntry, ItemFile, PART_KINDS } from "./schema/catalogue";
+import { Entry as ItemEntry, ItemFile, PART_KINDS, type PartItem } from "./schema/catalogue";
 import { checkTheme, TEMPLATES, type Theme } from "./schema/theme";
 import { oneStep, useDraft } from "./theme-state";
 
@@ -102,11 +102,12 @@ export function madeIsOn(b: Build) {
   const items = useCatalogue.getState().items, m = madeIn(b);
   return m.length === madeNow().length && m.every((s) => same(items[s.entry.id], s));
 }
-/** The made looks a build's picture wears: its own, and never what is installed today. */
+/** The made looks and widgets a build's picture wears: its own, and never what is installed today. */
 export function looksIn(b: Build): Looks | undefined {
   if (!b.made) return undefined;
   const m = madeIn(b);
-  return Object.fromEntries(PART_KINDS.map((k) => [k, m.filter((s) => s.item.kind === k).pop()?.item ?? null])) as Looks;
+  const of = (k: string) => m.flatMap((s) => (s.item.kind === k ? [s.item as PartItem] : []));
+  return { ...Object.fromEntries(PART_KINDS.filter((k) => k !== "widget").map((k) => [k, of(k).pop() ?? null])), widgets: of("widget") };
 }
 /** Call before a reply runs; what it hands back makes the build to save once it has. */
 export function watchBuild(): (before: Theme) => Build {

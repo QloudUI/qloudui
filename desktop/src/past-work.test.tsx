@@ -143,8 +143,11 @@ it("a build keeps the widget Qloudy made with it: an older build opens without i
   expect(screen.getAllByText("Added Focus ring").length).toBeGreaterThan(0); // in the chat's card
   const made = useCatalogue.getState().items["made-widget-focus-ring"], mine = { entry: { ...made.entry, id: "widget-mine", name: "Mine" }, item: made.item };
   act(() => useCatalogue.setState((s) => ({ items: { ...s.items, "widget-mine": mine }, on: { widget: ["made-widget-focus-ring", "widget-mine"] } })));
+  const worn = () => [...document.querySelectorAll(".build-card")].map((c) => !!c.querySelector("[data-widget-look='Focus ring']"));
+  expect(worn()).toEqual([false, true]); // each card's picture shows the widgets of its own time
   fireEvent.click(screen.getByRole("button", { name: "Open this version" })); // only the first reply's: the second is on now
   expect([have(), side()]).toEqual([["widget-mine"], "left"]);
+  expect(worn()).toEqual([false, true]);
   act(() => useDraft.getState().back());
   expect([have(), on()]).toEqual([["made-widget-focus-ring", "widget-mine"], ["made-widget-focus-ring", "widget-mine"]]);
   act(() => useDraft.getState().forward());

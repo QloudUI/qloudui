@@ -107,7 +107,7 @@ const One = memo(function One({ item, colours, hour12, font }: { item: ReturnTyp
 });
 
 export function CatalogueWidgets({ t }: { t: Theme }) {
-  const on = useWidgets(), tried = useContext(LookCtx).widget; // Try on shows one more, without installing it
+  const mine = useWidgets(), { widget: tried, widgets } = useContext(LookCtx), on = (widgets as typeof mine | undefined) ?? mine; // Try on shows one more, without installing it
   const list = useMemo(() => [...(tried ? [...on.filter((x) => x.name !== tried.name), tried] : on)].sort((a, b) => Number(!!b.app) - Number(!!a.app)), [on, tried]); // the ones you can tap come first (part-windows.tsx puts the desk's pointer area over them)
   if (!list.length) return null;
   const colours = coloursOf(t);

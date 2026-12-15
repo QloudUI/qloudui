@@ -137,7 +137,7 @@ export const DockLook = memo(function DockLook({ item, colours: theme, readings 
 export { DockLook as PartLook };
 
 /* ---------- any part: which look it wears, and the layer + surface style to wear it ---------- */
-export type Looks = Partial<Record<PartKind, Item | null>>;
+export type Looks = Partial<Record<PartKind, Item | null>> & { /** The widgets to draw instead of the installed ones: a past build shows its own. */ widgets?: Item[] };
 /** The looks a Preview is trying on: a part named here (null for the theme's own) overrides the installed one; left out, the installed one shows. */
 export const LookCtx = createContext<Looks>({});
 export function useLook(kind: PartKind): Item | null {

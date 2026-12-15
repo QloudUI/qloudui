@@ -269,3 +269,24 @@ describe("no lag: idle costs nothing", () => {
     expect(barOptionsNow()).toEqual({});
   });
 });
+
+describe("Does it suit this computer?", () => {
+  it("every card says so, and on a slower computer it says the glass and motion are left out", async () => {
+    const { Catalogue } = await import("./shelf"), { useEffects } = await import("./prefs");
+    const was = useEffects.getState();
+    act(() => useEffects.setState({ effects: "auto", slow: false, slowWhy: "" }));
+    render(<Catalogue />);
+    await waitFor(() => expect(document.querySelectorAll("[data-fit]").length).toBeGreaterThan(5));
+    expect(document.querySelector('[data-fit="ok"]')!.textContent).toMatch(/^Uses (glass|motion).*This computer handles it\.$/);
+    act(() => useEffects.setState({ slow: true, slowWhy: "this computer has 2 processor threads" }));
+    const lighter = document.querySelector('[data-fit="lighter"]')!.textContent!;
+    expect(lighter).toContain("(this computer has 2 processor threads)"); expect(lighter).toMatch(/without (glass|motion)/);
+    act(() => useEffects.setState(was));
+  });
+  it("a wallpaper pack asks for neither", async () => {
+    const { weightOf } = await import("./shelf");
+    const v = await fetchItem(fixtureSource, (await fixtureSource.list()).find((e) => e.kind === "wallpaper")!);
+    if (!v.ok) throw new Error("no pack");
+    expect(weightOf(v.item)).toEqual({ glass: false, moving: false });
+  });
+});

@@ -4,6 +4,7 @@ import { Empty } from "./pages";
 import { Preview, Segmented, Stage } from "./preview";
 import { useDraft } from "./theme-state";
 import { fetchItem, installItem, listItems, looksOf, matches, plainSort, removeItem, removedWords, source, type Source } from "./catalogue";
+import { useEffects } from "./prefs";
 import { useCatalogue } from "./catalogue-store";
 import { useOs } from "./computer";
 import { Thumb, useSeenItem } from "./shelf-thumb";
@@ -47,6 +48,7 @@ function Card({ e, src, busy, on, mine, trying, onTry, onPut, onRemove }: { e: E
         <h3 className="truncate text-[14px] font-semibold text-ink">{e.name}{on && <Check size={13} aria-label={plugin ? "On" : "On your desktop"} className="ml-1.5 inline text-accent" />}</h3>
         <p className="mt-0.5 line-clamp-2 text-[13px] text-ink-2">{e.line}</p>
         {state.item && state.item !== "failed" && <ChangesNote item={state.item} />}
+        {state.item && state.item !== "failed" && <FitNote item={state.item} />}
         <div className="mt-auto flex flex-wrap gap-2 pt-3">
           {!plugin && e.kind !== "wallpaper" && <button type="button" className="btn btn-secondary btn-sm" disabled={!!busy} onClick={onTry} aria-label={`Try on ${e.name}`}>{busy === e.id ? "Working…" : "Try on"}</button>}
           {mine ? <button type="button" className="btn btn-secondary btn-sm" onClick={onRemove} aria-label={`${off} ${e.name}`}>{off}</button>
@@ -58,6 +60,19 @@ function Card({ e, src, busy, on, mine, trying, onTry, onPut, onRemove }: { e: E
 }
 
 /** Before installing: which parts change, what it reads, what it can do. */
+/** What an item asks of the computer: glass (a live blur behind it) or parts that keep moving. A wallpaper pack or a plugin asks for neither. */
+export const weightOf = (item: Item) => {
+  const looks = Object.values(looksOf(item)).map((x) => x.look);
+  return { glass: looks.some((l) => l.box.plate === "glass"), moving: looks.some((l) => l.blocks.some((b) => b.motion)) };
+};
+/** Does it suit this computer? Said on every card, from what the app already measured here (Settings, Effects). */
+function FitNote({ item }: { item: Item }) {
+  const { slow, slowWhy, effects } = useEffects(), { glass, moving } = weightOf(item), uses = [glass && "glass", moving && "motion"].filter(Boolean).join(" and ");
+  const light = effects === "light" || (effects === "auto" && slow);
+  const text = !uses ? "Light on any computer." : light ? `Made lighter here${slowWhy ? ` (${slowWhy})` : ""}: QloudUI draws it without ${uses}, so it stays smooth.` : `Uses ${uses}. This computer handles it.`;
+  return <p data-fit={!uses ? "light" : light ? "lighter" : "ok"} className="mt-1.5 text-[12px] text-ink-3">{text}</p>;
+}
+
 function ChangesNote({ item }: { item: Item }) {
   const c = changesOf(item);
   return (

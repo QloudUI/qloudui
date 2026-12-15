@@ -3,7 +3,7 @@ import { Check, CirclePlay, Search } from "lucide-react";
 import { Empty } from "./pages";
 import { Preview, Segmented, Stage } from "./preview";
 import { useDraft } from "./theme-state";
-import { fetchItem, installItem, listItems, looksOf, matches, plainSort, removeItem, removedWords, source, type Source } from "./catalogue";
+import { fetchItem, installItem, listItems, looksOf, matches, isMade, plainSort, removeItem, removedWords, source, type Source } from "./catalogue";
 import { useCatalogue } from "./catalogue-store";
 import { useOs } from "./computer";
 import { Thumb, useSeenItem } from "./shelf-thumb";
@@ -39,7 +39,7 @@ const PAGE = 12;
 const GROUPS = [{ v: "", label: "All" }, { v: "bar", label: "Bar" }, { v: "time", label: "Time of day" }, { v: "power", label: "Power" }, { v: "keys", label: "Keys, sound, apps" }, { v: "desk", label: "Desktop" }];
 
 function Card({ e, src, busy, on, mine, trying, onTry, onPut, onRemove }: { e: Entry; src: Source; busy: string; on: boolean; mine: boolean; trying: boolean; onTry: () => void; onPut: () => void; onRemove: () => void }) {
-  const plugin = e.kind === "plugin", verb = plugin ? "Turn on" : e.kind === "wallpaper" ? "Add" : "Install", off = plugin ? "Turn off" : "Remove", state = useSeenItem(e, src);
+  const plugin = e.kind === "plugin", verb = plugin ? "Turn on" : e.kind === "wallpaper" ? "Add" : "Install", off = isMade(e) ? "Delete" : plugin ? "Turn off" : "Remove", state = useSeenItem(e, src);
   return (
     <li className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--edge)]" data-trying-card={trying || undefined}>
       {plugin ? <PluginFace e={e} state={state} /> : <Thumb entry={e} state={state} />}
@@ -123,7 +123,7 @@ export function Shelf({ s, entries, q, by, src, reload }: { s: ShelfKind; entrie
             <ul className="theme-grid">
               {all.slice(0, shownN).map((e) => (
                 <Card key={e.id} e={e} src={src} busy={busy} on={isOn(e)} mine={!!mine[e.id]} trying={trying?.entry.id === e.id} onTry={() => void tryOn(e)} onPut={() => void put(e)}
-                  onRemove={() => { removeItem(e); if (trying?.entry.id === e.id) setTrying(null); say(removedWords(e)); }} />
+                  onRemove={() => { removeItem(e); if (trying?.entry.id === e.id) setTrying(null); say(isMade(e) ? `${e.name} is deleted. Ask Qloudy if you want it made again.` : removedWords(e)); }} />
               ))}
             </ul>
             {all.length > shownN && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShownN((n) => n + PAGE)}>Show {Math.min(PAGE, all.length - shownN)} more {s.tab.toLowerCase()}</button>}
@@ -135,7 +135,8 @@ export function Shelf({ s, entries, q, by, src, reload }: { s: ShelfKind; entrie
 
 /** The whole Catalogue: a header, one search and one order for every shelf, and the shelves as tabs. */
 export function Catalogue({ src = source, first }: { src?: Source; first?: Entry["kind"] }) {
-  const [list, setList] = useState<Entry[] | string | null>(null), [q, setQ] = useState(""), [by, setBy] = useState<"popular" | "new">("popular"), [at, setAt] = useState(() => Math.max(0, SHELVES.findIndex((x) => x.kind === first)));
+  const [got, setList] = useState<Entry[] | string | null>(null), kept = useCatalogue((x) => x.items), [q, setQ] = useState(""), [by, setBy] = useState<"popular" | "new">("popular"), [at, setAt] = useState(() => Math.max(0, SHELVES.findIndex((x) => x.kind === first)));
+  const list = useMemo(() => (Array.isArray(got) ? [...Object.values(kept).map((k) => k.entry).filter(isMade), ...got] : got), [got, kept]); // what Qloudy made for you sits with the rest, so it can be taken off here
   const load = () => { setList(null); void Promise.all(SHELVES.map((s) => listItems(src, s.kind))).then((r) => setList(r.find((x): x is string => typeof x === "string") ?? r.flat() as Entry[])); };
   useEffect(load, [src]); // eslint-disable-line react-hooks/exhaustive-deps -- load only reads src
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);

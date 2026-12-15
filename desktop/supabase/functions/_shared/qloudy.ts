@@ -13,10 +13,10 @@ export type Desk = {
   rpc(name: "ask_qloudy", args: { who: string }): PromiseLike<{ data: unknown; error: unknown }>;
 };
 type Turn = { role: "user" | "assistant"; content: string };
-type Ask = { text: string; history: Turn[]; picture?: { media_type: string; data: string } };
+type Ask = { text: string; history: Turn[]; picture?: { media_type: string; data: string }; builds?: boolean };
 
 const MAX_PICTURE = 3_000_000; // base64 of the JPEG the app shrinks to 1568 px, with room to spare
-const MAX_TEXT = 102_000; // LONGEST in the app's src/chat-input.tsx, with room for the theme that goes with it
+const MAX_TEXT = 120_000; // LONGEST in the app's src/chat-input.tsx, with room for the theme that goes with it
 const MAX_BODY = MAX_PICTURE + 400_000; // a text in Bangla takes three bytes a letter
 const words = (v: unknown, max: number): v is string => typeof v === "string" && v.trim().length > 0 && v.length <= max;
 
@@ -63,7 +63,8 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
   const text = { type: "text", text: ask.text }, pic = ask.picture;
   try {
     const a = await claude(key, {
-      model: "claude-sonnet-5-5", max_tokens: 4000, output_config: { effort: "low" }, system: SYSTEM, tools: TOOLS, tool_choice: { type: "auto" },
+      model: "claude-sonnet-5-5", max_tokens: 16_000, output_config: { effort: "low" }, system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }], tools: ask.builds === true ? TOOLS : TOOLS.filter((t) => "strict" in t), // an app from before the builder can only run the first ones
+      tool_choice: { type: "auto" },
       messages: [...ask.history.map(({ role, content }) => ({ role, content })), { role: "user", content: pic ? [{ type: "image", source: { type: "base64", media_type: pic.media_type, data: pic.data } }, text] : [text] }],
       betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
     });

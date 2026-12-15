@@ -9,6 +9,10 @@ import type { Asset } from "./schema/theme";
 import type { Attachment } from "./attach";
 import { askQloudy } from "./community";
 import { useCommunity } from "./me";
+import { partOf } from "./shell-draw";
+import { nameChange } from "./change-words";
+import { useCatalogue } from "./catalogue-store";
+import type { Built, Call } from "./agent-build";
 import { SYSTEM, TOOLS } from "../supabase/functions/_shared/qloudy-prompt.ts";
 
 /*
@@ -47,26 +51,38 @@ export const forgetKey = () => useAgent.setState({ key: null, history: [] });
 const TPL_IDS = TEMPLATES.map((t) => t.metadata.id);
 const CLOCK_AT = Object.keys(CLOCK) as ClockAt[];
 
-/** What Claude sees about the theme, so "bigger" and "the other side" mean something. */
-function themeNow() {
-  const { baseId, draft } = useDraft.getState(), dock = dockOf(draft), clock = clockOf(draft);
+/** What Claude sees about the theme, so "bigger" and "the other side" mean something. A part that isn't listed is off.
+ *  File paths, web addresses and the apps you pinned are never in it. */
+export function themeNow() {
+  const { baseId, draft: t } = useDraft.getState(), today = new Date().toLocaleDateString("sv"), dock = dockOf(t), clock = clockOf(t), { pinned: _, ...dockProps } = dock.props;
+  const props = (type: "taskbar" | "launcher" | "tray" | "notifications" | "island" | "rail" | "dashboard") => partOf(t, type)?.props;
+  const start = partOf(t, "start"), wall = t.assets.find((a) => a.id === t.displays[0].wallpaper.asset)?.sha256;
+  const widgets = t.components.flatMap((c) => (c.type === "widget" ? [{ ...c.props, at: c.frame.anchor }] : [])), added = Object.values(useCatalogue.getState().items).slice(-30).map(({ entry: e }) => ({ id: e.id, part: e.kind, name: e.name }));
   return {
-    template: baseId, accent: draft.designTokens.color.accent,
-    dock: { side: dockAt(dock.frame), icon_size: dock.props.iconSize, auto_hide: dock.props.autoHide },
-    clock: clock ? { at: clock.frame.anchor, hour12: clock.props.hour12 } : "off",
+    today, template: baseId, name: t.metadata.name, accent: t.designTokens.color.accent, colours: Object.fromEntries(Object.entries(t.designTokens.color).slice(0, 16)), font: Object.values(t.designTokens.typography)[0], corners: Object.values(t.designTokens.radius)[0],
+    wallpaper: TEMPLATES.find((x) => x.assets.some((a) => a.sha256 === wall))?.metadata.name ?? "a picture of their own", wallpaper_fit: t.displays[0].wallpaper.fit,
+    dock: { side: dockAt(dock.frame), icon_size: dock.props.iconSize, auto_hide: dock.props.autoHide, magnify: dockProps.magnify },
+    clock: clock ? { at: clock.frame.anchor, ...clock.props } : "off",
+    taskbar: props("taskbar"), launcher: props("launcher"), start: start && { columns: start.props.columns, showRecent: start.props.showRecent }, quick_settings: props("tray"), notifications: props("notifications"), island: props("island"),
+    edge_shell: t.edge && { frame: t.edge.thickness, rail: props("rail"), dashboard: props("dashboard") }, motion: t.motion, ...(widgets.length && { widgets }), desktop_icons: t.desktop, ...(t.shortcuts && { shortcuts: t.shortcuts.slice(0, 24).map((s) => s.label) }),
+    window_layout: t.layout, windows_look: t.system && { mode: t.system.appearance?.windows, accent: t.system.accent, lock_screen: !!t.system.lockScreen }, own_cursors: !!t.cursor, ...(added.length && { added }),
   };
 }
 
 /** The parts of Claude's reply the app reads, from Anthropic or from QloudUI's server. */
 export type Answer = { stop_reason: string | null; content: { type: string; name?: string; input?: unknown; text?: string }[] };
-type Call = { name: string; input: Record<string, unknown> };
-/** Runs Claude's tool calls on the draft. Every input is checked again here: a tool call is untrusted input. */
-export function runCalls(calls: Call[], walls: (Asset | undefined)[] = []): { said: string; changed: boolean } {
-  const store = useDraft.getState, before = store().draft;
-  let said = "";
+/** "the taskbar", from set_taskbar: what a call that didn't work is called in the reply. */
+const partName = (tool: string) => tool.replace(/^[a-z]+_/, "").replace(/_/g, " ");
+/** Runs Claude's tool calls on the draft. Every input is checked again here: a tool call is untrusted input. `build` runs the tools in agent-build.ts. */
+export function runCalls(asked: Call[], walls: (Asset | undefined)[] = [], build?: (c: Call) => Built | null): { said: string; changed: boolean } {
+  const store = useDraft.getState, before = store().draft, notes: string[] = [], missed: string[] = [];
+  let said = "", made = false;
+  const turn = (c: Call) => (c.name === "apply_template" ? 0 : c.name === "set_widgets" ? 2 : /^(set_desktop_icons|add_shortcuts)$/.test(c.name) ? 3 : 1);
+  const calls = [...asked].sort((a, b) => turn(a) - turn(b)); // a template replaces everything, so it goes first; widgets find room beside the clock and bars, and the shortcuts beside all of them
   const edit = (fn: Parameters<ReturnType<typeof store>["edit"]>[0]) => store().edit(fn);
-  for (const { name, input: i } of calls) {
-    if (name === "say" && typeof i.message === "string") said = i.message.slice(0, 600);
+  for (const call of calls) {
+    const { name, input: i } = call;
+    if (name === "say" && typeof i.message === "string") said = i.message.trim().slice(0, 600);
     else if (name === "apply_template" && TPL_IDS.includes(i.template as string)) store().pick(i.template as string);
     else if (name === "move_dock" && ["bottom", "left", "right"].includes(i.side as string)) edit((d) => moveDock(d, i.side as DockAt));
     else if (name === "set_dock_icons" && Number.isFinite(i.size)) edit((d) => setDock(dockOf(d), undefined, Math.round(Math.min(80, Math.max(32, i.size as number)))));
@@ -81,10 +97,20 @@ export function runCalls(calls: Call[], walls: (Asset | undefined)[] = []): { sa
     } else if (name === "use_picture_as_wallpaper" && Number.isInteger(i.picture) && walls[(i.picture as number) - 1]) {
       const a = walls[(i.picture as number) - 1]!;
       edit((d) => setWallpaperTo(d, a));
-    } else if (name === "set_accent" && typeof i.color === "string" && /^#[0-9a-f]{6}$/i.test(i.color)) edit((d) => { d.designTokens.color.accent = (i.color as string).toLowerCase(); });
+    } else if (name === "set_accent" && typeof i.color === "string" && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(i.color)) edit((d) => { const c = (i.color as string).toLowerCase(); d.designTokens.color.accent = c.length === 4 ? c.replace(/[0-9a-f]/g, "$&$&") : c; });
+    else {
+      let r: Built | null | undefined;
+      try { r = build?.(call); } catch { r = { ok: false }; } // one odd call mustn't take the rest down
+      if (r ? !r.ok : TOOLS.some((t) => t.name === name && name !== "say")) missed.push(partName(name));
+      if (r?.say) notes.push(r.say);
+      made ||= !!r?.ok;
+    }
   }
   const changed = store().draft !== before;
-  return { said: said || (changed ? `Done. You're on ${templateById(store().baseId).metadata.name}.` : "I couldn't change anything for that."), changed };
+  if (missed.length) notes.unshift(`I couldn't do this part: ${[...new Set(missed)].join(", ")}.`);
+  if (store().draft !== before && calls.filter((c) => c.name !== "say").length > 2) nameChange(before, store().draft, store().draft.metadata.name !== before.metadata.name ? `Built ${store().draft.metadata.name}` : "Made the changes you asked Qloudy for"); // what the undo history calls the whole reply
+  const words = said || (changed || made ? `Done. You're on ${templateById(store().baseId).metadata.name}.` : missed.length ? "" : "I couldn't change anything for that.");
+  return { said: [words, ...notes].filter(Boolean).join(" "), changed };
 }
 
 const money = (usd: number) => (usd < 0.01 ? "under $0.01" : `about $${usd.toFixed(2)}`);
@@ -143,25 +169,29 @@ export function think(raw: string, files: Attachment[] = [], live: () => boolean
   if (recent.length >= MAX_PER_MINUTE) return () => ({ say: `That's ${MAX_PER_MINUTE} messages in a minute, the most I send to Claude. Wait a moment.`, changed: false, via: "claude" });
   useAgent.setState({ hits: [...recent, now] });
   const listed = files.map((f) => (f.kind === "image" ? `Picture ${pics.indexOf(f) + 1}: ${f.name}` : `File: ${f.name}`)).join("; ");
-  const text = `<theme>${JSON.stringify(themeNow())}</theme>${listed ? `\n<attached>${listed}</attached>` : ""}\n\n${q || "(no words, only what's attached)"}`;
+  const text = `<theme>${JSON.stringify(themeNow()).replace(/</g, "\\u003c")}</theme>${listed ? `\n<attached>${listed}</attached>` : ""}\n\n${q || "(no words, only what's attached)"}`;
   const content = files.length ? [...files.map(blockOf), { type: "text" as const, text }] : text;
   const remembered = `${q.slice(0, files.length ? 700 : 1000)}${files.length ? ` [attached: ${files.map((f) => f.name).join(", ")}]` : ""}`.trim().slice(0, 1000); // later turns carry how it began, at most what the server takes back, and not the files again
   /** Turns Claude's answer into the change to make, the same whichever key paid for it. */
   const land = async (msg: Answer, cost?: string): Promise<() => Reply> => {
     if (msg.stop_reason === "refusal") return () => ({ say: "Claude declined that one. Try saying it another way.", changed: false, via: "claude", cost });
-    const calls = msg.content.flatMap((b) => (b.type === "tool_use" && b.name ? [{ name: b.name, input: (b.input ?? {}) as Record<string, unknown> }] : []));
+    const cut = msg.stop_reason === "max_tokens", last = msg.content[msg.content.length - 1]; // it ran out of room, so the call it was writing is half a call
+    const calls = (cut && last?.type === "tool_use" ? msg.content.slice(0, -1) : msg.content).flatMap((b) => (b.type === "tool_use" && b.name ? [{ name: b.name, input: (b.input ?? {}) as Record<string, unknown> }] : []));
     const reply = msg.content.flatMap((b) => (b.type === "text" && b.text ? [b.text] : [])).join(" ").trim();
     if (!calls.some((c) => c.name === "say") && reply) calls.push({ name: "say", input: { message: reply } });
     // only a picture Claude picks joins your pictures, and only while the reply is still wanted
     const picked = [...new Set(calls.flatMap((c) => (c.name === "use_picture_as_wallpaper" && Number.isInteger(c.input.picture) && pics[(c.input.picture as number) - 1] ? [c.input.picture as number] : [])))];
     const kept = picked.length && live() && !forgot() ? await keep(picked.map((n) => pics[n - 1])) : { assets: [], trouble: "" };
+    const kit = await import("./agent-build"), ready = await kit.prepare(calls, () => live() && !forgot());
     const wanted = { assets: pics.map((_, i) => kept.assets[picked.indexOf(i + 1)]), trouble: kept.trouble };
     return () => {
       if (forgot()) return { say: "You forgot the key while I was thinking, so I left the theme as it was.", changed: false, via: "claude" };
-      const r = runCalls(calls, wanted.assets);
+      const made = kit.watchMade(), r = runCalls(calls, wanted.assets, (c) => kit.build(c, ready, q));
+      const also = made();
+      if (cut) r.said = `${r.said} That was a lot for one message, so I stopped partway. Say "go on" and I'll build the rest.`;
       if (wanted.trouble) r.said = `${r.said} ${wanted.trouble}`;
-      useAgent.setState((s) => ({ by, history: [...(s.by === by ? s.history : []), { role: "user" as const, content: remembered }, { role: "assistant" as const, content: r.said }].slice(-MAX_TURNS) }));
-      return { say: r.said, changed: r.changed, via: "claude", cost };
+      useAgent.setState((s) => ({ by, history: [...(s.by === by ? s.history : []), { role: "user" as const, content: remembered }, { role: "assistant" as const, content: r.said.slice(0, 1000) || "Done." }].slice(-MAX_TURNS) }));
+      return { say: r.said, changed: r.changed || !!also, via: "claude", cost, also };
     };
   };
   if (premium) return (async () => {
@@ -173,9 +203,9 @@ export function think(raw: string, files: Attachment[] = [], live: () => boolean
     try {
       const { default: Anthropic } = await import("@anthropic-ai/sdk"); // loaded on the first Claude message, not with the app
       A = Anthropic;
-      const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true, maxRetries: 1, timeout: 60_000 }); // a stalled connection frees the chat after a minute // the person's own key, in their own app
+      const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true, maxRetries: 1, timeout: 120_000 }); // a whole theme with a drawn wallpaper takes a while; a stalled connection frees the chat after two minutes // the person's own key, in their own app
       const msg = await client.beta.messages.create({
-        model, max_tokens: 16000, output_config: { effort: "low" }, system: SYSTEM, tools: TOOLS, tool_choice: { type: "auto" },
+        model, max_tokens: 16000, output_config: { effort: "low" }, system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }], tools: TOOLS, tool_choice: { type: "auto" },
         messages: [...history, { role: "user", content: content as never }], // shortcut: the blocks are built and checked in attach.ts and blockOf; spelling out the SDK's union types adds nothing
         ...(model !== "claude-haiku-5-5" && { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }),
       });

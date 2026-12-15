@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { byId } from "./modules";
 import { Header } from "./pages";
-import { useDraft } from "./theme-state";
+import { oneStep, useDraft } from "./theme-state";
 import { Preview, Stage } from "./preview";
 import { EditBar } from "./edit-bar";
 import { answer, type Reply } from "./assistant";
@@ -88,10 +88,10 @@ export function AiPage() {
     const trip = alive.current;
     const finish = (apply: () => Reply) => {
       if (trip !== alive.current) return;
-      const before = snapNow(), from = useDraft.getState().past.length;
+      const before = snapNow(), fold = oneStep();
       let r: Reply;
       try { r = apply(); } catch { r = { say: "Something went wrong. Try again in a moment.", changed: false }; }
-      useDraft.getState().squash(from); // a message that did three things is one undo step
+      fold(r.also); // a message that did three things is one undo step
       setLog((l) => [...l, { id: nextId++, who: "cloud" as const, text: r.say, cost: r.cost, go: r.go, premium: r.premium, ...(r.changed && { before, after: useDraft.getState().draft }) }].slice(-30));
       setBusy(false);
     };

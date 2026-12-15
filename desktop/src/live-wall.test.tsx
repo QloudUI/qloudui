@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { templateById, useDraft } from "./theme-state";
 import { TEMPLATES, type Theme } from "./schema/theme";
 import { Preview } from "./customize";
-import { MIN_WIDTH, RESTART_MS, RESTART_WINDOW_MS, RESTARTS, SCENE_START_MS, sceneOf, stillReason, useLive } from "./live-wall";
+import { MIN_WIDTH, RESTART_MS, RESTART_WINDOW_MS, RESTARTS, SCENE_START_MS, eveningAt, sceneOf, stillReason, useLive } from "./live-wall";
 import { spread } from "./preview-motion";
 import { AWAKE } from "./away";
 
@@ -69,13 +69,42 @@ const big = (t: Theme) => {
 
 describe("living wallpapers", () => {
   it("every template's own picture has a scene; your own picture, or one not set to Fill, stays still", () => {
-    expect(new Set(TEMPLATES.map((t) => sceneOf(t)))).toEqual(new Set(["midnight", "cloud", "lofi", "ink", "dawn", "arena", "mocha"]));
+    expect(new Set(TEMPLATES.map((t) => sceneOf(t)))).toEqual(new Set(["midnight", "cloud", "lofi", "ink", "dawn", "arena", "mocha", "cumulus"]));
     const own = structuredClone(templateById("midnight-city"));
     own.assets.find((a) => a.id === own.displays[0].wallpaper.asset)!.sha256 = "a".repeat(64);
     expect(sceneOf(own)).toBeNull();
     const fit = structuredClone(templateById("midnight-city"));
     fit.displays[0].wallpaper.fit = "contain";
     expect(sceneOf(fit)).toBeNull();
+  });
+
+  it("golden light follows the seasons: it comes before sunset, stays through the night and goes after sunrise", () => {
+    const at = (month: number, h: number, m = 0) => eveningAt(new Date(2026, month, 21, h, m));
+    expect([at(11, 12), at(11, 15), at(11, 17), at(11, 23, 59), at(11, 0), at(11, 7), at(11, 9, 30)]).toEqual([0, 0, 1, 1, 1, 1, 0]);
+    expect([at(5, 12), at(5, 19), at(5, 21), at(5, 5), at(5, 7)]).toEqual([0, 0, 1, 1, 0]);
+    expect(at(11, 16)).toBeGreaterThan(0.3);
+    expect(at(11, 16)).toBeLessThan(0.8);
+  });
+
+  it("Cumulus waits for its day and evening pictures, turns golden with both, and stays in daylight without the evening one", () => {
+    const imgs: { src: string; naturalWidth: number; naturalHeight: number; onload: () => void; onerror: () => void }[] = [];
+    vi.stubGlobal("Image", class { src = ""; naturalWidth = 1920; naturalHeight = 1080; onload = () => {}; onerror = () => {}; constructor() { imgs.push(this); } });
+    const u2 = (g: ReturnType<typeof fakeGl>) => g.calls.filter(([k, a]) => k === "uniform1f" && a[0] === "U2").map(([, a]) => a[1]);
+    for (const loads of [true, false]) {
+      imgs.length = 0;
+      const { container, unmount } = big(templateById("cumulus")), c = canvas(container), g = gls.get(c)!;
+      vi.useFakeTimers({ now: new Date(2026, 11, 21, 20), toFake: ["Date", "setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
+      const live = imgs.slice(-2);
+      expect(live.map((i) => i.src)).toEqual([expect.stringMatching(/cumulus\.(jpg|webp)$/), expect.stringMatching(/cumulus-golden\.jpg$/)]);
+      act(() => live[0].onload());
+      expect([c.style.opacity, g.draws()]).toEqual(["0", 0]); // the still picture shows until the evening one is settled too
+      act(() => (loads ? live[1].onload() : live[1].onerror()));
+      expect(c.style.opacity).toBe("1");
+      expect(new Set(u2(g))).toEqual(new Set([loads ? 1 : 0]));
+      unmount();
+      expect(g.calls.filter(([k]) => k === "deleteTexture")).toHaveLength(g.calls.filter(([k]) => k === "bindTexture").length);
+      vi.useRealTimers();
+    }
   });
 
   it("says why it is held still, in the order a person would check", () => {

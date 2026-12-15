@@ -51,10 +51,10 @@ const BLAME: Record<string, string> = {
 };
 
 describe("theme contract v1", () => {
-  it("ships the seven templates, each with a unique id and its own wallpaper", () => {
-    expect(TEMPLATES).toHaveLength(7);
-    expect(new Set(TEMPLATES.map((t) => t.metadata.id)).size).toBe(7);
-    expect(new Set(TEMPLATES.map((t) => t.assets[0].sha256)).size).toBe(7);
+  it("ships the eight templates, each with a unique id and its own wallpaper", () => {
+    expect(TEMPLATES).toHaveLength(8);
+    expect(new Set(TEMPLATES.map((t) => t.metadata.id)).size).toBe(8);
+    expect(new Set(TEMPLATES.map((t) => t.assets[0].sha256)).size).toBe(8);
   });
 
   it.each(Object.entries(valid))("accepts %s", (_, json) => {
@@ -174,8 +174,8 @@ describe("theme contract v1", () => {
     expect(settleVersion(t).schemaVersion).toBe(1);
   });
 
-  it("the first six templates are still version 1 files; new ones ship whole, as format 3", () => {
-    for (const t of TEMPLATES) expect(t.schemaVersion).toBe(t.metadata.id === "catppuccin-mocha" ? 3 : 1);
+  it("the first six templates are still version 1 files; new ones ship whole, as format 3 or later", () => {
+    for (const t of TEMPLATES) expect(t.schemaVersion).toBe(({ "catppuccin-mocha": 3, cumulus: 7 } as Record<string, number>)[t.metadata.id] ?? 1);
   });
 
   it("says version 4 only when a theme uses an Edge shell part, and names what the runtime needs", () => {

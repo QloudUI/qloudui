@@ -17,7 +17,7 @@ const MOODS = {
   cozy: { name: 'Cozy', tpl: 'Lo-fi Room', wall: 'lofi-room' },
   anime: { name: 'Anime', tpl: 'Cloud Nine', wall: 'cloud-nine' },
 };
-// the seven templates the dashboard ships, with their own descriptions (resources/default-themes)
+// the eight templates the dashboard ships, with their own descriptions (resources/default-themes)
 const TEMPLATES = [
   { id: 'study-os', name: 'Study OS', about: 'Green northern lights over still water. Dark and calm.' },
   { id: 'midnight-city', name: 'Midnight City', about: 'Rain-soaked rooftops lit by cyan and magenta neon. Dark and busy.' },
@@ -26,10 +26,11 @@ const TEMPLATES = [
   { id: 'arena', name: 'Arena', about: 'An acid-green ring and arcs over a dark grid. Sharp and loud.' },
   { id: 'ink-paper', name: 'Ink & Paper', about: 'Ink-brush mountains on pale paper. Bright and quiet.' },
   { id: 'catppuccin-mocha', name: 'Catppuccin Mocha', about: 'Soft pastels on a dark night sky.' },
+  { id: 'cumulus', name: 'Cumulus', about: 'One tall cloud over a sea of clouds. Bright, open and calm.' },
 ];
 const NAMES = Object.fromEntries(TEMPLATES.map((t) => [t.id, t.name]));
-// the dashboard ships this one at 3840 px; a 1280 px copy is plenty for the landing page and far lighter to decode and draw
-const wallUrl = (id) => (id === 'catppuccin-mocha' ? 'img/catppuccin-mocha-1280.jpg' : `/wallpapers/${id}.jpg`);
+// the dashboard ships these at 3840 px; a 1280 px copy is plenty for the landing page and far lighter to decode and draw
+const wallUrl = (id) => (['catppuccin-mocha', 'cumulus'].includes(id) ? `img/${id}-1280.jpg` : `/wallpapers/${id}.jpg`);
 Object.values(MOODS).forEach((m) => { new Image().src = wallUrl(m.wall); }); // warm the cache so a wave never waits
 
 /* ---------- drawings: logo tiles, avatars, favicon, sea swells ---------- */
@@ -534,7 +535,7 @@ carousel.addEventListener('keydown', (e) => {
   e.preventDefault(); select(ci + d); cards[ci].focus({ preventScroll: true });
 });
 // the dashboard's own two first-run questions, mapped to the same templates it would pick (welcome.tsx)
-const PICK = { focus: { dark: 'study-os', light: 'ink-paper' }, work: { dark: 'midnight-city', light: 'ink-paper' }, code: { dark: 'catppuccin-mocha', light: 'ink-paper' },
+const PICK = { focus: { dark: 'study-os', light: 'ink-paper' }, work: { dark: 'midnight-city', light: 'cumulus' }, code: { dark: 'catppuccin-mocha', light: 'ink-paper' },
   play: { dark: 'arena', light: 'cloud-nine' }, unwind: { dark: 'lofi-room', light: 'cloud-nine' } };
 const ans = { for: 'work', tone: 'dark' };
 const pickTpl = () => select(TEMPLATES.findIndex((t) => t.id === PICK[ans.for][ans.tone]));

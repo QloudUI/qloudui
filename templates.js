@@ -549,6 +549,366 @@ window.CRACKEDUI_TEMPLATES = [
   },
   {
     "format": "crackedui.theme",
+    "schemaVersion": 7,
+    "metadata": {
+      "id": "cumulus",
+      "name": "Cumulus",
+      "version": "1.0.0",
+      "author": "QloudUI",
+      "description": "One tall cloud over a sea of clouds. Bright, open and calm."
+    },
+    "compatibility": {
+      "minimumAppVersion": "0.1.0",
+      "minimumRuntimeVersion": "0.1.0",
+      "platforms": [
+        "windows",
+        "macos"
+      ]
+    },
+    "designTokens": {
+      "color": {
+        "accent": "#2f639f",
+        "background": "#92a9c5",
+        "surface": "#f6f5f4",
+        "text": "#131f33",
+        "sky": "#2f639f",
+        "dusk": "#8a5a3c"
+      },
+      "typography": {
+        "ui": "geometric"
+      },
+      "radius": {
+        "md": 14,
+        "bar": 0
+      }
+    },
+    "assets": [
+      {
+        "id": "wall",
+        "kind": "image",
+        "file": "cumulus.jpg",
+        "sha256": "d9fb3d0b47359b0df915953855e86093f870bf5b72a6def7804835da2def134c",
+        "bytes": 633641
+      }
+    ],
+    "displays": [
+      {
+        "id": "main",
+        "match": "primary",
+        "wallpaper": {
+          "asset": "wall",
+          "fit": "cover"
+        }
+      }
+    ],
+    "components": [
+      {
+        "id": "dock",
+        "display": "main",
+        "layer": "above-windows",
+        "frame": {
+          "anchor": "bottom-center",
+          "x": 0,
+          "y": -12,
+          "width": "auto",
+          "height": 66
+        },
+        "type": "dock",
+        "style": {
+          "background": "{color.surface}",
+          "accent": "{color.accent}",
+          "radius": "{radius.md}"
+        },
+        "props": {
+          "iconSize": 46,
+          "autoHide": false,
+          "pinned": [],
+          "magnify": 130
+        }
+      },
+      {
+        "id": "clock",
+        "display": "main",
+        "layer": "desktop",
+        "frame": {
+          "anchor": "top-left",
+          "x": 40,
+          "y": 64,
+          "width": 300,
+          "height": 120
+        },
+        "type": "clock",
+        "style": {
+          "color": "{color.text}",
+          "font": "{typography.ui}"
+        },
+        "props": {
+          "hour12": false,
+          "showDate": true
+        }
+      },
+      {
+        "id": "taskbar",
+        "display": "main",
+        "layer": "above-windows",
+        "frame": {
+          "anchor": "top-center",
+          "x": 0,
+          "y": 0,
+          "width": "auto",
+          "height": 36
+        },
+        "type": "taskbar",
+        "style": {
+          "background": "{color.surface}",
+          "accent": "{color.accent}",
+          "text": "{color.text}",
+          "radius": "{radius.bar}"
+        },
+        "props": {
+          "position": "top",
+          "height": 36,
+          "labels": false,
+          "centered": false,
+          "autoHide": false
+        }
+      },
+      {
+        "id": "launcher",
+        "display": "main",
+        "layer": "above-windows",
+        "frame": {
+          "anchor": "top-center",
+          "x": 0,
+          "y": 170,
+          "width": 620,
+          "height": "auto"
+        },
+        "type": "launcher",
+        "style": {
+          "background": "{color.surface}",
+          "accent": "{color.accent}",
+          "radius": "{radius.md}",
+          "font": "{typography.ui}"
+        },
+        "props": {
+          "hotkey": "alt+space",
+          "width": 620,
+          "results": 7,
+          "webSearch": false
+        }
+      },
+      {
+        "id": "start",
+        "display": "main",
+        "layer": "above-windows",
+        "frame": {
+          "anchor": "top-left",
+          "x": 12,
+          "y": 48,
+          "width": 600,
+          "height": 520
+        },
+        "type": "start",
+        "style": {
+          "background": "{color.surface}",
+          "accent": "{color.accent}",
+          "radius": "{radius.md}"
+        },
+        "props": {
+          "columns": 5,
+          "showRecent": true,
+          "pinned": []
+        }
+      },
+      {
+        "id": "tray",
+        "display": "main",
+        "layer": "above-windows",
+        "frame": {
+          "anchor": "top-right",
+          "x": -12,
+          "y": 48,
+          "width": 360,
+          "height": "auto"
+        },
+        "type": "tray",
+        "style": {
+          "background": "{color.surface}",
+          "accent": "{color.accent}",
+          "radius": "{radius.md}"
+        },
+        "props": {
+          "toggles": [
+            "wifi",
+            "bluetooth",
+            "volume",
+            "brightness",
+            "night-light",
+            "focus",
+            "battery",
+            "power"
+          ],
+          "showMedia": true
+        }
+      },
+      {
+        "id": "notifications",
+        "display": "main",
+        "layer": "above-windows",
+        "frame": {
+          "anchor": "top-right",
+          "x": -12,
+          "y": 48,
+          "width": 360,
+          "height": "auto"
+        },
+        "type": "notifications",
+        "style": {
+          "background": "{color.surface}",
+          "accent": "{color.accent}",
+          "text": "{color.text}",
+          "radius": "{radius.md}"
+        },
+        "props": {
+          "showCalendar": true
+        }
+      },
+      {
+        "id": "weather",
+        "display": "main",
+        "layer": "desktop",
+        "frame": {
+          "anchor": "top-left",
+          "x": 40,
+          "y": 200,
+          "width": 230,
+          "height": 86
+        },
+        "type": "widget",
+        "style": {
+          "background": "{color.surface}",
+          "text": "{color.text}",
+          "accent": "{color.sky}",
+          "radius": "{radius.md}",
+          "font": "{typography.ui}"
+        },
+        "props": {
+          "kind": "weather",
+          "look": "small",
+          "units": "c"
+        }
+      },
+      {
+        "id": "calendar",
+        "display": "main",
+        "layer": "desktop",
+        "frame": {
+          "anchor": "top-left",
+          "x": 40,
+          "y": 302,
+          "width": 280,
+          "height": 190
+        },
+        "type": "widget",
+        "style": {
+          "background": "{color.surface}",
+          "text": "{color.text}",
+          "accent": "{color.sky}",
+          "radius": "{radius.md}",
+          "font": "{typography.ui}"
+        },
+        "props": {
+          "kind": "calendar",
+          "look": "detailed",
+          "weekStart": "monday"
+        }
+      },
+      {
+        "id": "music",
+        "display": "main",
+        "layer": "desktop",
+        "frame": {
+          "anchor": "bottom-right",
+          "x": -40,
+          "y": -104,
+          "width": 230,
+          "height": 86
+        },
+        "type": "widget",
+        "style": {
+          "background": "{color.surface}",
+          "text": "{color.text}",
+          "accent": "{color.dusk}",
+          "radius": "{radius.md}",
+          "font": "{typography.ui}"
+        },
+        "props": {
+          "kind": "media",
+          "look": "small"
+        }
+      }
+    ],
+    "windows": {
+      "border": "{color.accent}",
+      "corners": "round"
+    },
+    "desktop": {
+      "corner": "bottom-left",
+      "iconSize": 46,
+      "spacingX": 18,
+      "spacingY": 14,
+      "label": "{color.text}",
+      "labelShadow": false,
+      "tint": "{color.background}",
+      "tintStrength": 0
+    },
+    "shortcuts": [
+      {
+        "id": "studio",
+        "label": "Studio",
+        "target": {
+          "kind": "page",
+          "value": "studio"
+        },
+        "col": 0,
+        "row": 0,
+        "enabled": true
+      },
+      {
+        "id": "widgets",
+        "label": "Widgets",
+        "target": {
+          "kind": "page",
+          "value": "widgets"
+        },
+        "col": 1,
+        "row": 0,
+        "enabled": true
+      },
+      {
+        "id": "themes",
+        "label": "My themes",
+        "target": {
+          "kind": "page",
+          "value": "themes"
+        },
+        "col": 2,
+        "row": 0,
+        "enabled": true
+      }
+    ],
+    "system": {
+      "appearance": {
+        "windows": "light",
+        "apps": "light"
+      },
+      "accent": "{color.accent}",
+      "lockScreen": "wall"
+    }
+  },
+  {
+    "format": "crackedui.theme",
     "schemaVersion": 1,
     "metadata": {
       "id": "ink-paper",

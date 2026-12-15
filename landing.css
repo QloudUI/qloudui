@@ -867,7 +867,7 @@ html[data-os="windows"] .pv-dock i { width: 2.8cqw; border-radius: 0.6cqw; }
 .hero h1 .h1-b { display: block; } /* the instruction gets its own line */ /* the tile never wraps away from its word */
 .hero { grid-template-columns: minmax(0, 1fr); } /* a wide child (the swipeable pills) must not widen the page */
 .h1-tile { display: inline-block; width: 1.5em; height: 0.74em; margin: 0 0.12em 0 0.18em; vertical-align: 0.02em; border-radius: 0.2em; background: #0b1b3a center / cover; box-shadow: 0 0.06em 0.22em rgba(11, 27, 58, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.35); transition: background-image 600ms ease; }
-.hs-picker { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.hs-picker { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; max-width: 600px; margin: 22px auto 0; } /* two rows of four */
 .hs-pick { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 5px 14px 5px 5px; border: 1px solid rgba(11, 27, 58, 0.1); border-radius: 999px; font: 600 14px/1 var(--font); color: var(--ink-2); background: rgba(255, 255, 255, 0.72); cursor: pointer; transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 100ms ease; }
 .hs-pick i { width: 30px; height: 30px; border-radius: 50%; background: var(--acc) center / cover; box-shadow: inset 0 0 0 1px rgba(11, 27, 58, 0.12); }
 .hs-pick:hover { background: #fff; color: var(--ink); }
@@ -876,7 +876,7 @@ html[data-os="windows"] .pv-dock i { width: 2.8cqw; border-radius: 0.6cqw; }
 .hs-pick:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
 @media (max-width: 960px) {
   /* phones: one swipeable row instead of three wrapped ones */
-  .hs-picker { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; margin-inline: -20px; padding: 4px 20px 8px; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: 20px; }
+  .hs-picker { flex-wrap: nowrap; max-width: none; justify-content: flex-start; overflow-x: auto; margin-inline: -20px; padding: 4px 20px 8px; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: 20px; }
   .hs-picker::-webkit-scrollbar { display: none; }
   .hs-pick { flex: none; scroll-snap-align: start; }
 }

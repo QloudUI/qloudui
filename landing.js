@@ -27,7 +27,7 @@ const IT = {
   '“cozy rainy night, coding”': '“notte di pioggia, a programmare”', 'Free, no setup': 'Gratis, senza configurare',
   'Two ways to a desktop you love.': 'Due strade per un desktop che ti piace.',
   'Free modern templates': 'Modelli moderni e gratuiti',
-  'Finished setups with their own wallpaper and widgets, applied in one click. Seven to start, all free.': 'Configurazioni già pronte, con sfondo e widget propri, da applicare con un clic. Sette per cominciare, tutte gratuite.',
+  'Finished setups with their own wallpaper and widgets, applied in one click. Eight to start, all free.': 'Configurazioni già pronte, con sfondo e widget propri, da applicare con un clic. Otto per cominciare, tutte gratuite.',
   'Browse the templates': 'Sfoglia i modelli',
   'cozy rainy night, set up for coding': 'notte di pioggia, pronto per programmare',
   'Done: theme “Rainy Night”, terminal in front.': 'Fatto: tema “Notte di pioggia”, terminale in primo piano.',
@@ -89,7 +89,7 @@ const IT = {
   'Your device': 'Il tuo dispositivo',
   'The Discord invite is coming soon.': "L'invito al Discord arriverà presto.",
   'For coding': 'Per programmare', 'For writing': 'Per scrivere', 'For music and chill': 'Per musica e relax', 'For deep focus': 'Per la massima concentrazione',
-  'For studying': 'Per studiare', 'For gaming': 'Per giocare', 'For coding after dark': 'Per programmare di sera', 'Free': 'Gratis', 'Paper': 'Carta',
+  'For studying': 'Per studiare', 'For gaming': 'Per giocare', 'For coding after dark': 'Per programmare di sera', 'For slow mornings': 'Per mattine lente', 'Free': 'Gratis', 'Paper': 'Carta',
   'Rainy Night': 'Notte di pioggia', 'Deep Ocean': 'Oceano profondo', 'Golden Hour': "Ora d'oro", 'Forest': 'Foresta', 'Neon Grid': 'Griglia neon', 'Late Café': 'Caffè serale', 'Nebula': 'Nebulosa',
   'rain 14°': 'pioggia 14°', 'Sunday 6 December': 'domenica 6 dicembre',
   'Hi. Describe the desktop you want and I will build it in the preview.': "Ciao. Descrivi il desktop che vuoi e lo costruisco nell'anteprima.",
@@ -124,15 +124,15 @@ const IT = {
   'Qloudy Agent: the chat box and mood buttons next to the desktop preview': 'Qloudy Agent: la chat e i pulsanti d\'umore accanto all\'anteprima del desktop',
   'Apply to my PC: the wallpaper preview and a list of what changes on this PC': 'Applica al mio PC: l\'anteprima dello sfondo e l\'elenco di cosa cambia su questo PC',
   'A desktop in the Midnight City template': 'Un desktop con il modello Midnight City', 'A desktop in the {name} template': 'Un desktop con il modello {name}',
-  '7 templates': '7 modelli', 'All free': 'Tutti gratis', 'Try it in your browser': 'Provalo nel browser', 'Nothing to install': 'Niente da installare',
+  '8 templates': '8 modelli', 'All free': 'Tutti gratis', 'Try it in your browser': 'Provalo nel browser', 'Nothing to install': 'Niente da installare',
   'Undo built in': 'Annullamento incluso', 'Every change can be undone': 'Ogni modifica si può annullare', 'Windows and Mac': 'Windows e Mac', 'Planned for both': 'In programma per entrambi',
   'You look at your': 'Guardi il tuo', 'all day.': 'tutto il giorno.', 'Make it beautiful.': 'Rendilo bello.',
-  'Pick one of seven free templates, or type what you want, like “dock on the left”, and the whole desktop follows.': 'Scegli uno dei sette modelli gratuiti, o scrivi cosa vuoi, come “dock a sinistra”, e tutto il desktop si adegua.',
+  'Pick one of eight free templates, or type what you want, like “dock on the left”, and the whole desktop follows.': 'Scegli uno degli otto modelli gratuiti, o scrivi cosa vuoi, come “dock a sinistra”, e tutto il desktop si adegua.',
   'Try a template': 'Prova un modello',
   'cozy rainy night, coding': 'notte di pioggia, a programmare', 'pink clouds, time to write': 'nuvole rosa, si scrive', 'warm room, lo-fi playing': 'stanza calda, lo-fi in sottofondo',
-  'ink painting, deep focus': 'pittura a inchiostro, concentrazione', 'quiet dawn, exam week': 'alba tranquilla, settimana di esami', 'neon green, game night': 'verde neon, serata di gioco', 'soft mocha, late-night code': 'moka morbido, codice a notte fonda', 'Free, no account needed.': 'Gratis, senza account.',
+  'ink painting, deep focus': 'pittura a inchiostro, concentrazione', 'quiet dawn, exam week': 'alba tranquilla, settimana di esami', 'neon green, game night': 'verde neon, serata di gioco', 'one tall cloud, clear sky': 'una nuvola alta, cielo sereno', 'soft mocha, late-night code': 'moka morbido, codice a notte fonda', 'Free, no account needed.': 'Gratis, senza account.',
   'Describe your desktop. Watch it change.': 'Descrivi il tuo desktop. Guardalo cambiare.',
-  'Start from one of seven free templates, or type what you want, like “dock on the left”, and the preview follows.': 'Parti da uno dei sette modelli gratuiti, oppure scrivi cosa vuoi, per esempio “dock on the left”, e l\'anteprima ti segue.',
+  'Start from one of eight free templates, or type what you want, like “dock on the left”, and the preview follows.': 'Parti da uno degli otto modelli gratuiti, oppure scrivi cosa vuoi, per esempio “dock on the left”, e l\'anteprima ti segue.',
   '{name} on every device': '{name} su ogni dispositivo',
 };
 
@@ -314,6 +314,7 @@ const STAGE = {
   arena: { use: T('For gaming'), bar: 'full', widget: 'stats', layout: 'monocle', order: ['terminal', 'music', 'notes'] },
   // the palette many code editors already use, so the app suggests it for coding in the dark; its bar is separate pills, as in the theme
   'catppuccin-mocha': { use: T('For coding after dark'), bar: 'pill', widget: 'stats', layout: 'dwindle', order: ['terminal', 'notes', 'music'] },
+  cumulus: { use: T('For slow mornings'), bar: 'full', widget: 'clock', layout: 'center', order: ['notes', 'music', 'terminal'] },
 };
 const lum = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 // a template with no STAGE entry is left out (a warning, not a broken page); so is everything if templates.js failed to load
@@ -837,7 +838,7 @@ const agentChat = (() => {
   const screen = $('.hs-screen'), walls = $('.hs-walls'), name = $('.hs-name'), tile = $('.h1-tile'), picker = $('.hs-picker'), say = $('.c2-text'), ask = $('.hs-ask-text');
   const ids = Object.keys(THEMES); if (!screen || !walls || !ids.length) return;
   const ASK = { 'midnight-city': 'cozy rainy night, coding', 'cloud-nine': 'pink clouds, time to write', 'lofi-room': 'warm room, lo-fi playing',
-    'ink-paper': 'ink painting, deep focus', 'study-os': 'quiet dawn, exam week', arena: 'neon green, game night', 'catppuccin-mocha': 'soft mocha, late-night code' };
+    'ink-paper': 'ink painting, deep focus', 'study-os': 'quiet dawn, exam week', arena: 'neon green, game night', 'catppuccin-mocha': 'soft mocha, late-night code', cumulus: 'one tall cloud, clear sky' };
   const SPRING = CSS.supports('transition-timing-function', 'linear(0, 1)') ? 'linear(0, 0.036, 0.127, 0.251, 0.388, 0.527, 0.656, 0.771, 0.866, 0.943, 1, 1.041, 1.066, 1.08, 1.084, 1.081, 1.073, 1.063, 1.051, 1.04, 1.029, 1.019, 1.011, 1.005, 1, 0.997, 0.995, 0.993, 0.993, 0.994, 0.996, 0.998, 1)' : 'cubic-bezier(0.34, 1.4, 0.64, 1)'; // older Safari has no linear(): a plain overshoot instead
   const OUT = 'cubic-bezier(0.2, 0.75, 0.1, 1)';
   let at = Math.max(0, ids.indexOf('midnight-city')), z = 0, run = 0, timer = 0, chosen = false, built = false, held = false;

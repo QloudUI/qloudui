@@ -881,7 +881,7 @@ mod tests {
     #[test]
     fn accepts_the_templates_and_valid_fixtures() {
         let mut all = files("default-themes");
-        assert_eq!(all.len(), 7);
+        assert_eq!(all.len(), 8);
         all.extend(files("theme-fixtures/valid"));
         for (name, bytes) in all {
             if let Err(p) = check_bytes(&bytes) {

@@ -112,7 +112,7 @@ export function Preview({ t: t1, canvas, open, layer, dashboard, os, below, dock
   const accent = resolve(t, dock.style.accent), surface = resolve(t, dock.style.background), radius = Number(resolve(t, dock.style.radius));
   const installed = useActiveLook("dock"), tried = useMemo<Looks>(() => ({ ...(dockLook !== undefined && { dock: dockLook }), ...looks }), [dockLook, looks]);
   const look0 = tried.dock === undefined ? installed : tried.dock, look = mac ? null : look0; // a Mac keeps Apple's own dock
-  const text = clock ? resolve(t, clock.style.color) : color.text ?? "#ffffff";
+  const ink = color.text ?? "#ffffff", text = clock ? resolve(t, clock.style.color) : ink; // the dock takes the theme's text colour, as dock-window.tsx does, not the clock's
   // Drawn as on a Mac, the desktop's parts sit in the area under the menu bar and QloudUI's bar, as macOS keeps windows out of
   // that strip: inside it, every layer places its parts on a shorter screen with no taskbar in the way
   const bar = partOf(t, "taskbar"), inset = mac ? MENU_H + (bar && !bar.props.autoHide ? bar.props.height : 0) : 0;
@@ -128,9 +128,9 @@ export function Preview({ t: t1, canvas, open, layer, dashboard, os, below, dock
   useSlotFade(fig, background, sched?.sha ?? null);
   usePreviewMotion(fig, t.metadata.id, background, { // what each part's look depends on: when one changes, a ring shows where
     ...Object.fromEntries(t.components.map((c) => [c.type, JSON.stringify(c)])),
-    wallpaper: JSON.stringify([wall, color.background]), dock: JSON.stringify([dock, accent, surface, radius, text, look]), clock: JSON.stringify([clock, text]),
+    wallpaper: JSON.stringify([wall, color.background]), dock: JSON.stringify([dock, accent, surface, radius, ink, look]), clock: JSON.stringify([clock, text]),
   });
-  const marks = useBarOptions().marks, dockColours = { accent, text: color.text ?? "#ffffff", surface }, readings = useDockReadings(look, now);
+  const marks = useBarOptions().marks, dockColours = { accent, text: ink, surface }, readings = useDockReadings(look, now);
   const parts = (
     <>
       <DesktopLayer t={tv} />
@@ -153,14 +153,14 @@ export function Preview({ t: t1, canvas, open, layer, dashboard, os, below, dock
         data-part="dock"
         onPointerDown={canvas && ((e) => { e.stopPropagation(); canvas.grab("dock", e); })}
         className={`flex items-center justify-center transition-opacity ${side ? "flex-col" : ""} ${dock.props.autoHide && !real ? "opacity-40" : ""} ${canvas ? "cursor-grab touch-none select-none active:cursor-grabbing" : ""}`}
-        style={{ ...place({ ...dock.frame, y: dock.frame.y - lift + shift, ...(side ? { width: icon + 24 } : {}) }), ...ring(canvas?.selected === "dock"), ...(mac ? macDock(icon) : { gap: px(10), padding: px(10), borderRadius: px(radius + 8), background: `${surface}cc`, border: `1px solid ${text}22`, backdropFilter: "blur(10px)" }), boxSizing: "border-box", ...plateStyle(look, dockColours) }}
+        style={{ ...place({ ...dock.frame, y: dock.frame.y - lift + shift, ...(side ? { width: icon + 24 } : {}) }), ...ring(canvas?.selected === "dock"), ...(mac ? macDock(icon) : { gap: px(10), padding: px(10), borderRadius: px(radius + 8), background: `${surface}cc`, border: `1px solid ${ink}22`, backdropFilter: "blur(10px)" }), boxSizing: "border-box", ...plateStyle(look, dockColours) }}
       >
         {look && <DockLook item={look} colours={dockColours} readings={readings} />}
         {Array.from({ length: slots }, (_, i) => (
           <span
             key={i}
             title={apps[i]?.name}
-            style={{ flex: "none", width: px(icon), height: px(icon), borderRadius: px(Math.min(radius, icon / 2)), ...dockTile(!!apps[i], { accent, text }), ...(mac && macIcon(icon)),
+            style={{ flex: "none", width: px(icon), height: px(icon), borderRadius: px(Math.min(radius, icon / 2)), ...dockTile(!!apps[i], { accent, text: ink }), ...(mac && macIcon(icon)),
               ...(yours && { display: "grid", placeItems: "center", overflow: "hidden", color: surface, fontWeight: 600, fontSize: px(icon * 0.42), lineHeight: 1 }) }}
           >
             {/* as the real dock draws an app (dock-window.tsx): its icon, or its first letter where Windows has none */}

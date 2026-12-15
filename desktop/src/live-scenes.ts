@@ -1,6 +1,6 @@
 /* The live wallpaper shaders, ported unchanged from the browser prototype (crackedui/live-wall.js), where they were tuned against
    the same template pictures this app ships. One fragment shader per scene; the painted ones read the picture as a texture. */
-export type SceneKind = "midnight" | "cloud" | "lofi" | "ink" | "dawn" | "arena" | "mocha";
+export type SceneKind = "midnight" | "cloud" | "lofi" | "ink" | "dawn" | "arena" | "mocha" | "cumulus";
 
 export const VERT = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 export const COMMON = `
@@ -24,7 +24,7 @@ vec2 q=(uv-hd)*vec2(a,1.);vec2 dd=d*vec2(a,1.);float t=clamp(dot(-q,normalize(dd
 float dist=length(q+normalize(dd)*t);return smoothstep(.0025,0.,dist)*(1.-t/.12)*sin(ph/1.1*3.1416);}
 `;
 
-export const SCENES: Record<SceneKind, { tex?: boolean; res?: number; frag: string }> = {
+export const SCENES: Record<SceneKind, { tex?: boolean; evening?: string; res?: number; frag: string }> = {
   /* neon city in the rain: streaks, flickering signs, mist over the far towers, the odd lightning flash, wet roof */
   midnight: { tex: true, frag: `
 void main(){vec2 uv=cover();
@@ -244,4 +244,18 @@ float band=smoothstep(.62,.67,uv.y)*smoothstep(.75,.69,uv.y)*smoothstep(.42,.7,m
 c=mix(c,vec3(.71,.75,.99),band*.15);
 c+=vec3(.96,.88,.86)*meteor(uv,a,19.)*.7;
 gl_FragColor=vec4(c,1.);}` },
+
+  /* Cumulus: a cloud sea under one tower. The view sways gently, near clouds further than far ones, as if you were drifting past;
+     edges breathe and light passes over. J is the same view at golden hour, and U2 (0 to 1) how far the evening has come. */
+  cumulus: { tex: true, evening: "cumulus-golden.jpg", frag: `
+uniform sampler2D J;
+void main(){vec2 uv=gl_FragCoord.xy/R;uv.y=1.-uv.y;float ra=R.x/R.y,ia=IR.x/IR.y;
+uv=(uv-.5)*(ra>ia?vec2(1.,ia/ra):vec2(ra/ia,1.))/1.06+.5;
+float near=max(0.,uv.y-.6)/.4;
+vec2 sw=vec2(n2(uv*vec2(9.,12.)+T*.09),n2(uv*vec2(9.,12.)+vec2(9.,-T*.1)))-.5;
+vec2 q=uv+vec2(sin(T*.085)*(.004+.021*near),sin(T*.061)*.004*near)+sw*(.0035+.006*near);
+vec3 c=mix(texture2D(I,q).rgb,texture2D(J,q).rgb,U2);
+vec2 l=uv*vec2(2.2,4.6)+vec2(-T*.035,0.);float sh=n2(l)*.65+n2(l*2.1+5.)*.35;
+c*=1.+smoothstep(.58,.68,uv.y)*(sh-.5)*.26;
+gl_FragColor=vec4(c+(h21(gl_FragCoord.xy)-.5)/255.,1.);}` },
 };

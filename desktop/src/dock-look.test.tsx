@@ -17,6 +17,16 @@ const C = { accent: "#5cd2ff", text: "#ffffff", surface: "#1c2230" };
 const item = (blocks: Block[], box: Partial<Item["look"]["box"]> = {}): Item => ItemFile.parse({ format: 1, kind: "dock", name: "Test", look: { box: { w: 400, h: 80, radius: "lg", ...box }, blocks } }) as Item;
 const layer = (c: HTMLElement) => c.querySelector<HTMLElement>("[data-dock-look]")!;
 
+describe("the preview's dock", () => {
+  it("draws empty spots in the theme's text colour, as the real dock does, whatever colour the clock has", () => {
+    const t = structuredClone(templateById("cumulus"));
+    t.components.find((c) => c.type === "clock")!.style.color = "#ffffff";
+    const { container } = render(<Preview t={t} />);
+    const spot = container.querySelector<HTMLElement>("[data-part='dock'] > span")!;
+    expect(spot.getAttribute("style")).toMatch(/rgba\(19, 31, 51/); // #131f33
+  });
+});
+
 describe("the drawing engine", () => {
   it("draws every block where `at` says, as a share of the box, behind the icons and out of the pointer's way", () => {
     const { container } = render(<DockLook item={item([{ block: "bar", at: [40, 8, 200, 4] }])} colours={C} readings={{}} />);

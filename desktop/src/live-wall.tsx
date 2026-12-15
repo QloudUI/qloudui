@@ -4,6 +4,7 @@ import { AWAKE, isAway } from "./away";
 import { TEMPLATES, type Theme } from "./schema/theme";
 import { lite } from "./prefs";
 import { COMMON, SCENES, VERT, type SceneKind } from "./live-scenes";
+import { shippedWall } from "./pictures";
 
 /*
  * Living wallpapers: a WebGL scene drawn over a template's own picture (rain on Midnight City, northern lights on Study OS...).
@@ -12,7 +13,7 @@ import { COMMON, SCENES, VERT, type SceneKind } from "./live-scenes";
  * template cards never open a WebGL context. No WebGL or a shader error: the canvas is hidden and the picture stays. A lost context
  * (sleep, a driver reset, a screen change) hides it too, and the scene starts again on a fresh canvas a second later.
  */
-const SCENE_OF: Record<string, SceneKind> = { "midnight-city": "midnight", "cloud-nine": "cloud", "lofi-room": "lofi", "ink-paper": "ink", "study-os": "dawn", "arena": "arena", "catppuccin-mocha": "mocha" };
+const SCENE_OF: Record<string, SceneKind> = { "midnight-city": "midnight", "cloud-nine": "cloud", "lofi-room": "lofi", "ink-paper": "ink", "study-os": "dawn", "arena": "arena", "catppuccin-mocha": "mocha", "cumulus": "cumulus" };
 const BY_PICTURE = new Map(TEMPLATES.flatMap((t) => {
   const a = t.assets.find((x) => x.id === t.displays[0].wallpaper.asset), k = SCENE_OF[t.metadata.id];
   return a && k ? [[a.sha256, k] as const] : [];
@@ -33,6 +34,7 @@ export const SCENE_WORDS: Record<SceneKind, string> = {
   dawn: "Northern lights ripple over the lake.",
   arena: "A pulse runs across the arena floor in your accent colour.",
   mocha: "Stars twinkle, the lake ripples, and the cabin window flickers.",
+  cumulus: "Clouds drift past, and the light turns golden in the evening.",
 };
 
 /* ---------- the Motion switch: an app setting, not part of the theme ---------- */
@@ -78,6 +80,17 @@ const snap = () => `${typeof matchMedia === "function" && matchMedia("(prefers-r
 export function useStillReason() {
   const on = useLive((s) => s.on), env = useSyncExternalStore(watch, snap, snap);
   return stillReason({ on, reduced: env[0] === "1", lite: env[1] === "1", low: env[2] === "1" });
+}
+
+/** How golden the light is, 0 (day) to 1: it comes in over the hour and a half before sunset, and goes over the one after sunrise.
+ *  shortcut: the sun's times come from the date alone, set for southern Europe (June 5:24 to 20:42, December 7:30 to 16:42); ask for
+ *  a place if people far north or near the equator want it exact. */
+export function eveningAt(d: Date) {
+  const y = d.getFullYear(), off = (m: number) => new Date(y, m, 1).getTimezoneOffset();
+  const day = (d.getTime() - new Date(y, 0, 1).getTime()) / 864e5, south = off(0) < off(6); // summer time in January: the seasons are swapped
+  const summer = Math.cos((2 * Math.PI * (day - 172)) / 365) * (south ? -1 : 1), h = d.getHours() + d.getMinutes() / 60;
+  const gold = h >= 12 ? (h - (18.7 + 2 * summer)) / 1.5 + 1 : 1 - (h - (6.45 - 1.05 * summer)) / 1.5;
+  return Math.min(1, Math.max(0, gold));
 }
 
 /** Previews narrower than this are thumbnails: they stay still and never open a WebGL context (browsers allow about 16). */
@@ -184,8 +197,9 @@ function mount(cv: HTMLCanvasElement, kind: SceneKind, url: string, hue: number,
   if (!gl) return null;
   const par = gl.getExtension("KHR_parallel_shader_compile") as { COMPLETION_STATUS_KHR: number } | null;
   const b = startBuild(gl, def.frag);
-  let loc: Record<string, WebGLUniformLocation | null> = {}, buf: WebGLBuffer | null = null, tex: WebGLTexture | null = null, pending = 0;
-  let built = false, pictured = !def.tex, ready = false, imgW = 16, imgH = 9, raf = 0, nap = 0, dead = false, out = false, u1 = 0;
+  let loc: Record<string, WebGLUniformLocation | null> = {}, buf: WebGLBuffer | null = null, pending = 0;
+  const texs: WebGLTexture[] = [];
+  let built = false, pictured = !def.tex, dusk: boolean | null = def.evening ? null : false, ready = false, imgW = 16, imgH = 9, raf = 0, nap = 0, dead = false, out = false, u1 = 0;
   const t0 = performance.now();
   // the Study OS lake stays at night, under the northern lights; the arena follows the theme's accent
   const target = () => (kind === "dawn" ? 0.08 : kind === "arena" ? hue : 0);
@@ -193,7 +207,7 @@ function mount(cv: HTMLCanvasElement, kind: SceneKind, url: string, hue: number,
     if (!ready || dead) return;
     gl.uniform2f(loc.R, cv.width, cv.height); gl.uniform1f(loc.T, t);
     gl.uniform2f(loc.M, 0, 0); gl.uniform2f(loc.IR, imgW, imgH);
-    gl.uniform1i(loc.I, 0); gl.uniform1f(loc.U1, u1); gl.uniform1f(loc.U2, 0);
+    gl.uniform1i(loc.I, 0); gl.uniform1f(loc.U1, u1); gl.uniform1i(loc.J, 1); gl.uniform1f(loc.U2, dusk ? eveningAt(new Date()) : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
   const show = () => { cv.style.opacity = moving && ready ? "1" : "0"; };
@@ -225,31 +239,36 @@ function mount(cv: HTMLCanvasElement, kind: SceneKind, url: string, hue: number,
     document.removeEventListener("visibilitychange", go); removeEventListener(AWAKE, go);
     cv.removeEventListener("webglcontextlost", onLost);
     cancelAnimationFrame(pending);
-    gl!.deleteProgram(b.p); gl!.deleteShader(b.v); gl!.deleteShader(b.f); if (buf) gl!.deleteBuffer(buf); if (tex) gl!.deleteTexture(tex);
+    gl!.deleteProgram(b.p); gl!.deleteShader(b.v); gl!.deleteShader(b.f); if (buf) gl!.deleteBuffer(buf); texs.forEach((t) => gl!.deleteTexture(t));
     // give the context back once the canvas is really gone (browsers cap how many stay alive); a remount of the same canvas reuses it
     setTimeout(() => { if (!cv.isConnected) gl!.getExtension("WEBGL_lose_context")?.loseContext(); });
   }
-  if (def.tex) {
+  // loads a picture into one of the shader's texture slots; `bad` runs when it can't be loaded or the GPU won't take it
+  const picture = (src: string, slot: 0 | 1, done: (img: HTMLImageElement) => void, bad: () => void) => {
     const img = new Image();
     img.onload = () => {
       if (dead) return;
-      tex = gl.createTexture();
+      const tex = gl.createTexture()!;
+      texs.push(tex);
+      gl.activeTexture(slot ? gl.TEXTURE1 : gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, tex);
-      try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img); } catch { return fail(); } // a picture the GPU won't take
+      try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img); } catch { return bad(); }
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-      imgW = img.naturalWidth; imgH = img.naturalHeight; pictured = true;
-      settle();
+      done(img);
     };
-    img.onerror = () => { if (!dead) fail(); };
-    img.src = url;
-  }
+    img.onerror = () => { if (!dead) bad(); };
+    img.src = src;
+  };
+  if (def.tex) picture(url, 0, (img) => { imgW = img.naturalWidth; imgH = img.naturalHeight; pictured = true; settle(); }, fail);
+  // the evening picture is extra: without it, the scene stays in daylight. The scene waits to know which, so it never jumps from day to gold
+  if (def.evening) picture(shippedWall(def.evening), 1, () => { dusk = true; settle(); }, () => { dusk = false; settle(); });
   // the program is in, and (for the painted scenes) so is the picture: draw, fade in, run
-  function settle() { ready = built && pictured; if (ready) { size(); show(); go(); } }
+  function settle() { ready = built && pictured && dusk !== null; if (ready) { size(); show(); go(); } }
   // once the driver is done: a refused shader leaves the still picture, a good one gets its buffer and uniforms
   const begin = () => {
     if (dead) return;
     if (!gl.getProgramParameter(b.p, gl.LINK_STATUS)) { console.warn("live wallpaper:", gl.getShaderInfoLog(b.f) || gl.getProgramInfoLog(b.p)); return fail(); }
-    loc = Object.fromEntries(["R", "T", "M", "I", "IR", "U1", "U2"].map((n) => [n, gl.getUniformLocation(b.p, n)]));
+    loc = Object.fromEntries(["R", "T", "M", "I", "J", "IR", "U1", "U2"].map((n) => [n, gl.getUniformLocation(b.p, n)]));
     buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);

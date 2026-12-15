@@ -21,6 +21,7 @@ export const SUITS: Record<string, [hex: string, name: string][]> = {
   arena: [["#9cff2e", "Acid green"], ["#2effc4", "Aqua"], ["#ffe14a", "Yellow"], ["#ff5c5c", "Red"], ["#e8ffd0", "Pale green"]],
   "study-os": [["#3ee0b0", "Aurora green"], ["#7a6cff", "Iris"], ["#5cc8ff", "Sky"], ["#b48cff", "Soft purple"], ["#d8fff2", "Mint white"]],
   "catppuccin-mocha": [["#cba6f7", "Mauve"], ["#f5c2e7", "Pink"], ["#89b4fa", "Blue"], ["#fab387", "Peach"], ["#a6e3a1", "Green"]], // the palette's own accents
+  cumulus: [["#2f639f", "Sky blue"], ["#5d6684", "Cloud shade"], ["#8a5a3c", "Last light"], ["#7a5a86", "Dusk violet"], ["#2f6f73", "High air"]],
 };
 
 // the check mark on the chosen swatch is black or white, whichever stands out more from that colour

@@ -7,7 +7,7 @@ describe("the Edge shell switch", () => {
   it.each(TEMPLATES.map((t) => [t.metadata.id, t] as const))("turns on and off cleanly for %s", (_, t) => {
     const on = setEdgeShell(structuredClone(t), true);
     expect(checkTheme(on)).toMatchObject({ ok: true });
-    expect([hasEdgeShell(on), on.schemaVersion]).toEqual([true, 4]);
+    expect([hasEdgeShell(on), on.schemaVersion]).toEqual([true, Math.max(4, t.schemaVersion)]);
     const off = setEdgeShell(on, false);
     expect(hasEdgeShell(off)).toBe(false);
     // nothing else changed and the file goes back to its own format; only a clock or widget moved clear of the rail stays moved

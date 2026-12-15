@@ -23,7 +23,7 @@ const TONE: { v: Tone; label: string; icon: typeof Sun }[] = [
 /** Which template each answer leads to. Every template is someone's first answer. */
 const PICK: Record<For, { dark: string; light: string }> = {
   focus: { dark: "study-os", light: "ink-paper" },
-  work: { dark: "midnight-city", light: "ink-paper" },
+  work: { dark: "midnight-city", light: "cumulus" },
   code: { dark: "catppuccin-mocha", light: "ink-paper" }, // the palette many code editors already use
   play: { dark: "arena", light: "cloud-nine" },
   unwind: { dark: "lofi-room", light: "cloud-nine" },

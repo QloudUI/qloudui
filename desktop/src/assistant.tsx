@@ -33,7 +33,7 @@ const COLOURS: Record<string, string> = {
 };
 // template names only (plus a few unmistakable moods), so ordinary words like "minimal" or "focus" never swap the template
 const TPL_WORDS: [RegExp, string][] = [
-  [/\barena\b|\bgaming\b/, "arena"], [/\bcloud ?(nine|9)\b|\bpastel\b/, "cloud-nine"], [/\bink\b/, "ink-paper"],
+  [/\barena\b|\bgaming\b/, "arena"], [/\bcloud ?(nine|9)\b|\bpastel\b/, "cloud-nine"], [/\bcumulus\b/, "cumulus"], [/\bink\b/, "ink-paper"],
   [/\blo-?fi\b|\bcozy\b|\bcosy\b/, "lofi-room"], [/\bmidnight\b|\bneon\b/, "midnight-city"], [/\bstudy\b|\baurora\b/, "study-os"], [/\bcatppuccin\b|\bmocha\b/, "catppuccin-mocha"],
 ];
 const HELP = "I can switch templates, move the dock, clock or taskbar, change the accent, font, corners and light or dark, and open any page of the app. Try “Arena”, “dock on the left”, “rounder corners” or “open the cursor page”.";

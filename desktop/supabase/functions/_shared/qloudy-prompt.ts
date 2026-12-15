@@ -4,7 +4,7 @@
  * After changing this file, deploy the qloudy function again.
  */
 export const TEMPLATE_NAMES = {
-  arena: "Arena", "catppuccin-mocha": "Catppuccin Mocha", "cloud-nine": "Cloud Nine", "ink-paper": "Ink & Paper", "lofi-room": "Lo-fi Room", "midnight-city": "Midnight City", "study-os": "Study OS",
+  arena: "Arena", "catppuccin-mocha": "Catppuccin Mocha", "cloud-nine": "Cloud Nine", cumulus: "Cumulus", "ink-paper": "Ink & Paper", "lofi-room": "Lo-fi Room", "midnight-city": "Midnight City", "study-os": "Study OS",
 };
 export const CLOCK_PLACES = ["top-left", "top-right", "bottom-left", "bottom-right", "center"];
 const tool = (name: string, description: string, properties: Record<string, unknown>) =>

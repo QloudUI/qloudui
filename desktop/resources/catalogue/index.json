@@ -2561,75 +2561,6 @@
     "disabled": false
   },
   {
-    "id": "theme-copper-night",
-    "kind": "theme",
-    "name": "Copper Night",
-    "line": "Dark metal with copper edges, square and heavy.",
-    "tags": [
-      "dark",
-      "copper",
-      "metal"
-    ],
-    "preview": null,
-    "file": "theme/theme-copper-night/1.0.0/item.json",
-    "bytes": 1167,
-    "sha256": "64001afba8dae29cb268fe775a85c0e06837ec12727e567eadc7635300843095",
-    "version": "1.0.0",
-    "min_app": "0.1.0",
-    "systems": [
-      "windows"
-    ],
-    "popular": 27,
-    "added": "2026-12-03",
-    "disabled": false
-  },
-  {
-    "id": "theme-dusk-atlas",
-    "kind": "theme",
-    "name": "Dusk Atlas",
-    "line": "Purple-to-orange dusk across every part.",
-    "tags": [
-      "dusk",
-      "purple",
-      "orange"
-    ],
-    "preview": null,
-    "file": "theme/theme-dusk-atlas/1.0.0/item.json",
-    "bytes": 1170,
-    "sha256": "f99d4570f700a9a53f15889577a5be11d82a46d1f2935ba22067c36a40322479",
-    "version": "1.0.0",
-    "min_app": "0.1.0",
-    "systems": [
-      "windows"
-    ],
-    "popular": 15,
-    "added": "2026-12-10",
-    "disabled": false
-  },
-  {
-    "id": "theme-ember-desk",
-    "kind": "theme",
-    "name": "Ember Desk",
-    "line": "Charcoal with a live orange line and hard shadows.",
-    "tags": [
-      "charcoal",
-      "orange",
-      "bold"
-    ],
-    "preview": null,
-    "file": "theme/theme-ember-desk/1.0.0/item.json",
-    "bytes": 998,
-    "sha256": "3cad5f95f9dc8eaa3e8a857246660b74e444f6af39cdd57e36b3ace1a3fd6504",
-    "version": "1.0.0",
-    "min_app": "0.1.0",
-    "systems": [
-      "windows"
-    ],
-    "popular": 22,
-    "added": "2026-12-13",
-    "disabled": false
-  },
-  {
     "id": "theme-ember-moss",
     "kind": "theme",
     "name": "Ember Moss",
@@ -2676,52 +2607,6 @@
     "disabled": false
   },
   {
-    "id": "theme-lantern-hour",
-    "kind": "theme",
-    "name": "Lantern Hour",
-    "line": "Amber evening light: a warm tab dock, bar and island that glow together.",
-    "tags": [
-      "warm",
-      "evening",
-      "amber"
-    ],
-    "preview": null,
-    "file": "theme/theme-lantern-hour/1.0.0/item.json",
-    "bytes": 776,
-    "sha256": "c4eafa49e40a8295241fe0f076da590c8c504938e98860d5488fcf50544620f1",
-    "version": "1.0.0",
-    "min_app": "0.1.0",
-    "systems": [
-      "windows"
-    ],
-    "popular": 30,
-    "added": "2026-12-05",
-    "disabled": false
-  },
-  {
-    "id": "theme-mint-ledger",
-    "kind": "theme",
-    "name": "Mint Ledger",
-    "line": "Fresh mint on clean ruled lines, in clear glass.",
-    "tags": [
-      "mint",
-      "fresh",
-      "lines"
-    ],
-    "preview": null,
-    "file": "theme/theme-mint-ledger/1.0.0/item.json",
-    "bytes": 1035,
-    "sha256": "4bf394dabec68e2e626b7d46648aee4a90df458a696da5a8145dfd5e7bf9eedd",
-    "version": "1.0.0",
-    "min_app": "0.1.0",
-    "systems": [
-      "windows"
-    ],
-    "popular": 25,
-    "added": "2026-12-02",
-    "disabled": false
-  },
-  {
     "id": "theme-neon-tide",
     "kind": "theme",
     "name": "Neon Tide",
@@ -2742,75 +2627,6 @@
     ],
     "popular": 40,
     "added": "2026-12-15",
-    "disabled": false
-  },
-  {
-    "id": "theme-pale-signal",
-    "kind": "theme",
-    "name": "Pale Signal",
-    "line": "Near-white with one sharp red signal and no softness.",
-    "tags": [
-      "white",
-      "red",
-      "sharp"
-    ],
-    "preview": null,
-    "file": "theme/theme-pale-signal/1.0.0/item.json",
-    "bytes": 835,
-    "sha256": "2eca5844649460f8552b4e41d688b53f59591b2d919a927d87a56d6204e85f42",
-    "version": "1.0.0",
-    "min_app": "0.1.0",
-    "systems": [
-      "windows"
-    ],
-    "popular": 12,
-    "added": "2026-12-09",
-    "disabled": false
-  },
-  {
-    "id": "theme-paper-fog",
-    "kind": "theme",
-    "name": "Paper Fog",
-    "line": "Pale and quiet, like morning fog on paper: leaf dock, ruled bar, plain panels.",
-    "tags": [
-      "pale",
-      "light",
-      "quiet"
-    ],
-    "preview": null,
-    "file": "theme/theme-paper-fog/1.0.0/item.json",
-    "bytes": 958,
-    "sha256": "6afd0b2dc40f425a85652b768ed4217ebc7e9ccc4683d7ef3ce1f3ff9f29471e",
-    "version": "1.0.0",
-    "min_app": "0.1.0",
-    "systems": [
-      "windows"
-    ],
-    "popular": 29,
-    "added": "2026-12-04",
-    "disabled": false
-  },
-  {
-    "id": "theme-quiet-tide",
-    "kind": "theme",
-    "name": "Quiet Tide",
-    "line": "Cool blues that move slowly, with a drop-shaped dock.",
-    "tags": [
-      "blue",
-      "calm",
-      "water"
-    ],
-    "preview": null,
-    "file": "theme/theme-quiet-tide/1.0.0/item.json",
-    "bytes": 813,
-    "sha256": "31f0fa1a000c1ab3683f8a511137be6b560824af0cf273a60350e233d6d6570c",
-    "version": "1.0.0",
-    "min_app": "0.1.0",
-    "systems": [
-      "windows"
-    ],
-    "popular": 24,
-    "added": "2026-12-14",
     "disabled": false
   },
   {
@@ -2860,29 +2676,6 @@
     "disabled": false
   },
   {
-    "id": "theme-salt-and-pine",
-    "kind": "theme",
-    "name": "Salt and Pine",
-    "line": "Deep pine green with salt-white lines and stripes.",
-    "tags": [
-      "green",
-      "pine",
-      "lines"
-    ],
-    "preview": null,
-    "file": "theme/theme-salt-and-pine/1.0.0/item.json",
-    "bytes": 921,
-    "sha256": "b8f4d09ae81e66d21e77510f8d70ecb519b39c1cc8ee3d791dc31a9d43c3e2c4",
-    "version": "1.0.0",
-    "min_app": "0.1.0",
-    "systems": [
-      "windows"
-    ],
-    "popular": 18,
-    "added": "2026-12-11",
-    "disabled": false
-  },
-  {
     "id": "theme-sand-and-sage",
     "kind": "theme",
     "name": "Sand and Sage",
@@ -2903,29 +2696,6 @@
     ],
     "popular": 29,
     "added": "2026-12-15",
-    "disabled": false
-  },
-  {
-    "id": "theme-slate-bloom",
-    "kind": "theme",
-    "name": "Slate Bloom",
-    "line": "Slate grey with a soft violet bloom and leaf-shaped glass.",
-    "tags": [
-      "slate",
-      "violet",
-      "soft"
-    ],
-    "preview": null,
-    "file": "theme/theme-slate-bloom/1.0.0/item.json",
-    "bytes": 964,
-    "sha256": "914ae1430930f0b6219f00ae16ead2a23818f13bdf7991a53eeef8e2337c490d",
-    "version": "1.0.0",
-    "min_app": "0.1.0",
-    "systems": [
-      "windows"
-    ],
-    "popular": 20,
-    "added": "2026-12-12",
     "disabled": false
   },
   {
@@ -2998,52 +2768,6 @@
     "disabled": false
   },
   {
-    "id": "wallpaper-atlas-night",
-    "kind": "wallpaper",
-    "name": "Atlas Night",
-    "line": "Eight dusk skies from purple to orange.",
-    "tags": [
-      "dusk",
-      "purple",
-      "orange"
-    ],
-    "preview": null,
-    "file": "wallpaper/wallpaper-atlas-night/1.0.0/item.json",
-    "bytes": 1832,
-    "sha256": "1b3b745df1ef3c58978d63e1893947dfefefa0b935ac8371a6fcbae0e95b3272",
-    "version": "1.0.0",
-    "min_app": "0.1.0",
-    "systems": [
-      "windows"
-    ],
-    "popular": 24,
-    "added": "2026-12-02",
-    "disabled": false
-  },
-  {
-    "id": "wallpaper-copper-hour",
-    "kind": "wallpaper",
-    "name": "Copper Hour",
-    "line": "Eight dark metal scenes with copper light.",
-    "tags": [
-      "dark",
-      "copper",
-      "metal"
-    ],
-    "preview": null,
-    "file": "wallpaper/wallpaper-copper-hour/1.0.0/item.json",
-    "bytes": 1832,
-    "sha256": "9ca34fbc508ffa1b66086c4fa4cd3c8d2f6dcf560b883d59851f0b71d69e410c",
-    "version": "1.0.0",
-    "min_app": "0.1.0",
-    "systems": [
-      "windows"
-    ],
-    "popular": 35,
-    "added": "2026-12-08",
-    "disabled": false
-  },
-  {
     "id": "wallpaper-dune-hour",
     "kind": "wallpaper",
     "name": "Dune Hour",
@@ -3064,29 +2788,6 @@
     ],
     "popular": 30,
     "added": "2026-12-15",
-    "disabled": false
-  },
-  {
-    "id": "wallpaper-ember-glow",
-    "kind": "wallpaper",
-    "name": "Ember Glow",
-    "line": "Eight charcoal skies with a live orange glow.",
-    "tags": [
-      "charcoal",
-      "orange",
-      "bold"
-    ],
-    "preview": null,
-    "file": "wallpaper/wallpaper-ember-glow/1.0.0/item.json",
-    "bytes": 1831,
-    "sha256": "d2245f0831ec264c978c4692d217822dbcf8456e6cace1c52c6d99d8342816ce",
-    "version": "1.0.0",
-    "min_app": "0.1.0",
-    "systems": [
-      "windows"
-    ],
-    "popular": 30,
-    "added": "2026-12-05",
     "disabled": false
   },
   {
@@ -3113,52 +2814,6 @@
     "disabled": false
   },
   {
-    "id": "wallpaper-lantern-dusk",
-    "kind": "wallpaper",
-    "name": "Lantern Dusk",
-    "line": "Eight warm evenings in amber and plum.",
-    "tags": [
-      "warm",
-      "evening",
-      "amber"
-    ],
-    "preview": null,
-    "file": "wallpaper/wallpaper-lantern-dusk/1.0.0/item.json",
-    "bytes": 1833,
-    "sha256": "67f4b5e1460e9b09e75ad877aa687a7f9b74186e5711503318626a883b92aad5",
-    "version": "1.0.0",
-    "min_app": "0.1.0",
-    "systems": [
-      "windows"
-    ],
-    "popular": 40,
-    "added": "2026-12-10",
-    "disabled": false
-  },
-  {
-    "id": "wallpaper-mint-dew",
-    "kind": "wallpaper",
-    "name": "Mint Dew",
-    "line": "Eight fresh greens with a morning shine.",
-    "tags": [
-      "green",
-      "fresh",
-      "mint"
-    ],
-    "preview": null,
-    "file": "wallpaper/wallpaper-mint-dew/1.0.0/item.json",
-    "bytes": 1829,
-    "sha256": "ac0d1662a3866f5affde4fe4fd31c5dedb1c5dc1ad6d2a07a33d566614e71772",
-    "version": "1.0.0",
-    "min_app": "0.1.0",
-    "systems": [
-      "windows"
-    ],
-    "popular": 33,
-    "added": "2026-12-07",
-    "disabled": false
-  },
-  {
     "id": "wallpaper-mono-range",
     "kind": "wallpaper",
     "name": "Mono Range",
@@ -3179,52 +2834,6 @@
     ],
     "popular": 31,
     "added": "2026-12-15",
-    "disabled": false
-  },
-  {
-    "id": "wallpaper-paper-mist",
-    "kind": "wallpaper",
-    "name": "Paper Mist",
-    "line": "Eight pale mornings, soft as fog on paper.",
-    "tags": [
-      "pale",
-      "light",
-      "morning"
-    ],
-    "preview": null,
-    "file": "wallpaper/wallpaper-paper-mist/1.0.0/item.json",
-    "bytes": 1831,
-    "sha256": "4d0c0c627b33ea441246dc598a312f2aa932cc01d93bed068a5f98c770b79f9f",
-    "version": "1.0.0",
-    "min_app": "0.1.0",
-    "systems": [
-      "windows"
-    ],
-    "popular": 38,
-    "added": "2026-12-09",
-    "disabled": false
-  },
-  {
-    "id": "wallpaper-pine-salt",
-    "kind": "wallpaper",
-    "name": "Pine Salt",
-    "line": "Eight deep pine greens with salt-white light.",
-    "tags": [
-      "green",
-      "pine",
-      "forest"
-    ],
-    "preview": null,
-    "file": "wallpaper/wallpaper-pine-salt/1.0.0/item.json",
-    "bytes": 1830,
-    "sha256": "ab2dd0ea601ee3e85cd584b4b66a21ec7e29abbb124ce1ba300fd7968041370d",
-    "version": "1.0.0",
-    "min_app": "0.1.0",
-    "systems": [
-      "windows"
-    ],
-    "popular": 26,
-    "added": "2026-12-03",
     "disabled": false
   },
   {
@@ -3274,52 +2883,6 @@
     "disabled": false
   },
   {
-    "id": "wallpaper-signal-sky",
-    "kind": "wallpaper",
-    "name": "Signal Sky",
-    "line": "Eight near-white skies with one sharp red line of light.",
-    "tags": [
-      "white",
-      "red",
-      "sharp"
-    ],
-    "preview": null,
-    "file": "wallpaper/wallpaper-signal-sky/1.0.0/item.json",
-    "bytes": 1828,
-    "sha256": "a5a7dc53253bc1432be3ab4d002476f301100cabc6c3b76de28583bc9b113a9f",
-    "version": "1.0.0",
-    "min_app": "0.1.0",
-    "systems": [
-      "windows"
-    ],
-    "popular": 21,
-    "added": "2026-12-14",
-    "disabled": false
-  },
-  {
-    "id": "wallpaper-slate-meadow",
-    "kind": "wallpaper",
-    "name": "Slate Meadow",
-    "line": "Eight slate and violet fields in bloom.",
-    "tags": [
-      "slate",
-      "violet",
-      "soft"
-    ],
-    "preview": null,
-    "file": "wallpaper/wallpaper-slate-meadow/1.0.0/item.json",
-    "bytes": 1833,
-    "sha256": "579d6124806198bb58270ae5818f2f53257faf0c9aeb17f3fcdaab181e731cbe",
-    "version": "1.0.0",
-    "min_app": "0.1.0",
-    "systems": [
-      "windows"
-    ],
-    "popular": 28,
-    "added": "2026-12-04",
-    "disabled": false
-  },
-  {
     "id": "wallpaper-starfall",
     "kind": "wallpaper",
     "name": "Starfall",
@@ -3363,29 +2926,6 @@
     ],
     "popular": 24,
     "added": "2026-12-14",
-    "disabled": false
-  },
-  {
-    "id": "wallpaper-tide-pool",
-    "kind": "wallpaper",
-    "name": "Tide Pool",
-    "line": "Eight cool blue waters, slow and deep.",
-    "tags": [
-      "blue",
-      "water",
-      "calm"
-    ],
-    "preview": null,
-    "file": "wallpaper/wallpaper-tide-pool/1.0.0/item.json",
-    "bytes": 1830,
-    "sha256": "4df77ff2b8f72ddf994be1cd640fbab1ae3283359e8b0b09728e2d80a2cb13d2",
-    "version": "1.0.0",
-    "min_app": "0.1.0",
-    "systems": [
-      "windows"
-    ],
-    "popular": 32,
-    "added": "2026-12-06",
     "disabled": false
   },
   {

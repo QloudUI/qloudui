@@ -17,7 +17,7 @@ const enc = (s: string) => new TextEncoder().encode(s);
 describe("the fixture, behind the same interface as the live table", () => {
   it("lists at least ten items of every kind that is open, each file matching its size and fingerprint", async () => {
     const list = await entries();
-    for (const k of INSTALLABLE) expect(list.filter((e) => e.kind === k).length, k).toBeGreaterThanOrEqual(10);
+    for (const k of INSTALLABLE) expect(list.filter((e) => e.kind === k).length, k).toBeGreaterThanOrEqual(k === "wallpaper" ? 6 : 10); // fewer, richer wallpaper packs
     expect(new Set(list.map((e) => e.id)).size).toBe(list.length);
     expect(list.filter((e) => e.kind === "dock").map((e) => e.name)).toEqual(expect.arrayContaining(["Harbor", "Pebble", "Ribbon"]));
     for (const e of list) { const b = await fixtureSource.file(e); expect([b.length, await sha(b)]).toEqual([e.bytes, e.sha256]); }

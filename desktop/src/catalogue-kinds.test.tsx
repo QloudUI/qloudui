@@ -10,9 +10,14 @@ import { Catalogue, SHELVES } from "./shelf";
 import { settleVersion } from "./schema/theme";
 import { show } from "./shell-parts";
 import { show as showIsland } from "./island-page";
+import { setRasterizer } from "./wallpapers";
 
 vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });
+// jsdom can't paint: a theme's own wallpapers are painted into a small PNG header instead (as in wallpapers.test.tsx)
+let painted = 0;
+const fakePaint = async () => { const b = new Uint8Array(33); b.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]); new DataView(b.buffer).setUint32(16, 1280); new DataView(b.buffer).setUint32(20, 720); b[32] = ++painted % 256; return new Blob([b], { type: "image/png" }); };
 beforeEach(() => {
+  setRasterizer(fakePaint);
   localStorage.clear(); localStorage.setItem("crackedui.welcome", "done");
   useCatalogue.setState({ items: {}, on: {} }, true);
   useDraft.setState({ baseId: "midnight-city", draft: templateById("midnight-city"), undo: null, parkedClock: null, past: [], future: [] });
@@ -29,11 +34,11 @@ describe("every item in the fixture", () => {
     expect(list.length).toBeGreaterThanOrEqual(80);
     for (const e of list) { const v = await fetchItem(fixtureSource, e); expect(v.ok, `${e.id}: ${!v.ok && v.say}`).toBe(true); }
   });
-  it("has at least ten of each kind, each with its own name and its own look", async () => {
+  it("has at least ten of each kind (six wallpaper packs: fewer, richer ones), each with its own name and its own look", async () => {
     const list = await all(), seen = new Set<string>();
     for (const s of SHELVES) {
       const of = list.filter((e) => e.kind === s.kind);
-      expect(of.length, s.kind).toBeGreaterThanOrEqual(10);
+      expect(of.length, s.kind).toBeGreaterThanOrEqual(s.kind === "wallpaper" ? 6 : 10);
       expect(new Set(of.map((e) => e.name)).size).toBe(of.length);
       for (const e of of) {
         const body = new TextDecoder().decode(await fixtureSource.file(e)).replace(/"name": "[^"]*"/, ""), key = `${e.kind}:${body}`;
@@ -98,7 +103,7 @@ describe("Install replaces one part and Remove restores what was there", () => {
 
 describe("a theme item is one undoable step", () => {
   it("puts looks on all its parts at once, and Remove puts every part back as it was", async () => {
-    const dock = await byName("dock", "Harbor"), tb = await byName("taskbar", "Ledger"), theme = await byName("theme", "Lantern Hour");
+    const dock = await byName("dock", "Harbor"), tb = await byName("taskbar", "Ledger"), theme = await byName("theme", "Ridge Dusk");
     await installItem(dock); await installItem(tb);
     const before = JSON.stringify(useCatalogue.getState().on);
     let changes = 0; const stop = useCatalogue.subscribe(() => { changes += 1; });
@@ -107,16 +112,16 @@ describe("a theme item is one undoable step", () => {
     expect(changes).toBe(1); // one step, so one undo
     const parts = Object.keys(looksOf((await fetchItem(fixtureSource, theme) as { ok: true; item: never }).item)) as PartKind[];
     expect(parts.length).toBeGreaterThanOrEqual(2);
-    for (const p of parts) expect(look(p)).toBe("Lantern Hour");
+    for (const p of parts) expect(look(p)).toBe("Ridge Dusk");
     expect(activeLook(useCatalogue.getState(), "dock")!.palette).toBeTruthy();
     removeItem(theme);
     expect(JSON.stringify(useCatalogue.getState().on)).toBe(before);
     expect(look("dock")).toBe("Harbor"); expect(look("taskbar")).toBe("Ledger");
   });
-  it("leaves the theme file alone", async () => {
-    const was = JSON.stringify(useDraft.getState().draft);
-    await installItem(await byName("theme", "Copper Night"));
-    expect(JSON.stringify(useDraft.getState().draft)).toBe(was);
+  it("leaves the theme file's parts and colours alone (a theme with its own wallpapers only sets the wallpaper)", async () => {
+    const keep = () => { const d = useDraft.getState().draft; return JSON.stringify({ parts: d.components, colours: d.designTokens }); }, was = keep();
+    await installItem(await byName("theme", "Starfall"));
+    expect(keep()).toBe(was);
   });
 });
 
@@ -151,9 +156,9 @@ describe("the look is really drawn where QloudUI already draws the part", () => 
   });
   it("a theme item colours the part with its own palette", async () => {
     const t = full(), { container } = render(<Preview t={t} os="windows" />);
-    await act(async () => { await installItem(await byName("theme", "Copper Night")); });
-    expect(container.querySelector('[data-part="taskbar"] [data-dock-look="Copper Night"]')).toBeTruthy();
-    expect(container.querySelector('[data-part="dock"] [data-dock-look="Copper Night"]')).toBeTruthy();
+    await act(async () => { await installItem(await byName("theme", "Starfall")); });
+    expect(container.querySelector('[data-part="taskbar"] [data-dock-look="Starfall"]')).toBeTruthy();
+    expect(container.querySelector('[data-part="dock"] [data-dock-look="Starfall"]')).toBeTruthy();
   });
 });
 
@@ -165,7 +170,7 @@ describe("the shelves", () => {
     for (const [i, s] of SHELVES.entries()) {
       fireEvent.click(tabs[i]);
       expect(await screen.findByRole("heading", { level: 2, name: s.tab })).toBeTruthy();
-      expect(screen.getAllByRole("heading", { level: 3 }).length).toBeGreaterThanOrEqual(10);
+      expect(screen.getAllByRole("heading", { level: 3 }).length).toBeGreaterThanOrEqual(s.kind === "wallpaper" ? 6 : 10);
     }
   });
   it("move with the arrow keys, Home and End", async () => {
@@ -180,7 +185,7 @@ describe("the shelves", () => {
   });
   it("one search counts matches in every tab", async () => {
     render(<Catalogue />);
-    await screen.findByText("Lantern Hour");
+    await screen.findByText("Ridge Dusk");
     fireEvent.change(screen.getByLabelText("Search the Catalogue"), { target: { value: "zzzz" } });
     for (const t of screen.getAllByRole("tab")) expect(t.textContent).toMatch(/0$/);
     expect(screen.getByText(/No theme matches/)).toBeTruthy();
@@ -205,9 +210,9 @@ describe("the shelves", () => {
   });
   it("a theme card says what it covers and Remove undoes it", async () => {
     render(<Catalogue />);
-    fireEvent.click(await screen.findByRole("button", { name: "Install Lantern Hour" }));
-    await screen.findByRole("button", { name: "Remove Lantern Hour" });
-    fireEvent.click(screen.getByRole("button", { name: "Remove Lantern Hour" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Install Ridge Dusk" }));
+    await screen.findByRole("button", { name: "Remove Ridge Dusk" });
+    fireEvent.click(screen.getByRole("button", { name: "Remove Ridge Dusk" }));
     expect(screen.getByRole("status").textContent).toContain("Every part it changed is as it was");
     expect(useCatalogue.getState().on).toEqual({});
   });
@@ -218,12 +223,12 @@ describe("the shelves", () => {
     expect(screen.getAllByLabelText(/^Loading/).length).toBeGreaterThan(0);
     await screen.findByRole("alert"); fail = false;
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("Lantern Hour")).toBeTruthy();
+    expect(await screen.findByText("Ridge Dusk")).toBeTruthy();
   });
   it("draws nothing for a shelf that isn't open", async () => {
     const file = vi.fn(fixtureSource.file);
     render(<Catalogue src={{ ...fixtureSource, file }} />);
-    await screen.findByText("Lantern Hour");
+    await screen.findByText("Ridge Dusk");
     await waitFor(() => expect(file.mock.calls.length).toBeGreaterThan(0));
     expect(file.mock.calls.length).toBeLessThanOrEqual(15); // only the open tab's page and the three featured themes, never the other seven
     const kinds = new Set(file.mock.calls.map((c) => (c[0] as Entry).kind));

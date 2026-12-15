@@ -25,7 +25,7 @@ const entry = async (kind: string, name: string) => (await fixtureSource.list())
 
 describe("painting a scene", () => {
   it("makes an SVG of the right size with the gradient, the glow and the grain, from the item's own numbers", async () => {
-    const v = await fetchItem(fixtureSource, await entry("wallpaper", "Lantern Dusk"));
+    const v = await fetchItem(fixtureSource, await entry("wallpaper", "Sumi Ink"));
     if (!v.ok || v.item.kind !== "wallpaper") throw new Error("no pack");
     const svg = sceneSvg(v.item.scenes[0]);
     expect(svg).toContain(`width="${W}" height="${H}"`); expect(svg).toContain("<linearGradient"); expect(svg).toContain("<radialGradient"); expect(svg).toContain("feTurbulence");
@@ -44,11 +44,11 @@ describe("painting a scene", () => {
 
 describe("installing and removing a pack", () => {
   it("keeps its pictures, makes the first the wallpaper, and Remove takes them out", async () => {
-    const e = await entry("wallpaper", "Tide Pool");
+    const e = await entry("wallpaper", "Dune Hour");
     const said = await installItem(e);
-    expect(said).toContain("8 wallpapers");
-    expect(useWallPacks.getState().packs[e.id]).toHaveLength(8);
-    expect(usePictures.getState().items).toHaveLength(8);
+    expect(said).toContain("6 wallpapers");
+    expect(useWallPacks.getState().packs[e.id]).toHaveLength(6);
+    expect(usePictures.getState().items).toHaveLength(6);
     const d = useDraft.getState().draft;
     expect(d.assets.find((a) => a.id === d.displays[0].wallpaper.asset)?.sha256).toBe(useWallPacks.getState().packs[e.id][0]);
     expect(useCatalogue.getState().items[e.id]).toBeTruthy();
@@ -59,7 +59,7 @@ describe("installing and removing a pack", () => {
   });
   it("says so and keeps nothing when the window can't paint", async () => {
     setRasterizer(async () => null);
-    const e = await entry("wallpaper", "Tide Pool");
+    const e = await entry("wallpaper", "Dune Hour");
     expect(await installItem(e)).toContain("can't paint");
     expect(useCatalogue.getState().items).toEqual({}); expect(usePictures.getState().items).toHaveLength(0);
   });
@@ -72,8 +72,8 @@ describe("installing and removing a pack", () => {
   it("has its own shelf with its own button", async () => {
     render(<Catalogue />);
     fireEvent.click(await screen.findByRole("tab", { name: /^Wallpapers/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "Add Tide Pool" }));
-    await screen.findByRole("button", { name: "Remove Tide Pool" });
+    fireEvent.click(await screen.findByRole("button", { name: "Add Dune Hour" }));
+    await screen.findByRole("button", { name: "Remove Dune Hour" });
     expect(screen.queryByRole("button", { name: /^Try on/ })).toBeNull(); // a picture is not tried on a part
   });
 });
@@ -86,7 +86,7 @@ describe("wallpaper rotation", () => {
     expect(nextOf(["x"], "x", true)).toBe("x");
   });
   it("changes the theme's wallpaper to the next picture", async () => {
-    await installItem(await entry("wallpaper", "Tide Pool"));
+    await installItem(await entry("wallpaper", "Dune Hour"));
     const wall = () => { const d = useDraft.getState().draft; return d.assets.find((a) => a.id === d.displays[0].wallpaper.asset)?.sha256; };
     const first = wall(), packs = useWallPacks.getState().packs;
     rotateWallpaper(false);

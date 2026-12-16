@@ -15,7 +15,7 @@ const BLAME: Record<string, string> = {
   "newer-app": "compatibility.minimumAppVersion", "wrong-format": "format", "missing-displays": "displays", "two-displays": "displays",
   "display-ref-missing": "components.0.display", "icon-size-too-big": "components.0.props.iconSize", "radius-not-whole": "designTokens.radius.md",
   "pinned-not-exe": "components.0.props.pinned.0.path", "pinned-relative-path": "components.0.props.pinned.0.path",
-  "pinned-no-file-name": "components.0.props.pinned.0.path", "pinned-file-stream": "components.0.props.pinned.0.path", "empty-name": "metadata.name", "name-control-char": "metadata.name",
+  "pinned-no-file-name": "components.0.props.pinned.0.path", "pinned-mac-not-an-app": "components.0.props.pinned.0.path", "pinned-mac-dotdot": "components.0.props.pinned.0.path", "pinned-mac-app-inside-app": "components.0.props.pinned.0.path", "pinned-file-stream": "components.0.props.pinned.0.path", "empty-name": "metadata.name", "name-control-char": "metadata.name",
   "name-space-at-end": "metadata.name", "id-with-spaces": "metadata.id", "token-link-missing": "components.0.style.accent",
   "token-link-wrong-group": "components.0.style.radius", "token-link-proto": "components.0.style.accent",
   "token-link-constructor": "components.0.style.accent", "token-name-bad": "designTokens.color", "unknown-component-type": "components.0",
@@ -66,6 +66,16 @@ describe("theme contract v1", () => {
     expect(r.ok).toBe(false);
     expect(BLAME[n], `add ${n} to BLAME`).toBeTruthy();
     expect(r.ok === false && r.problems[0]).toMatch(new RegExp(`^${BLAME[n].replace(/\./g, "\\.")}[.:]`));
+  });
+
+  it("takes a Mac pin (an .app path) beside a Windows one, and keeps shortcuts to Windows paths", () => {
+    const t = structuredClone(TEMPLATES[0]), dock = t.components.find((c) => c.type === "dock")!;
+    if (dock.type !== "dock") throw new Error("no dock");
+    const pin = (path: string) => { dock.props.pinned = [{ name: "App", path }]; return checkTheme(t).ok; };
+    for (const p of ["/Applications/Safari.app", "/System/Applications/Utilities/Terminal.app", "/Users/me/Applications/My App.APP", "C:\\Windows\\notepad.exe"]) expect(pin(p), p).toBe(true);
+    const long = `/Applications/${"a".repeat(250)}.app`;
+    for (const p of ["/Applications/Safari", "/Applications/.app", "/Applications/../x.app", "/Applications/A.app/Contents/B.app", "/Applications/x\u0007.app", "/Applications/x\u202e.app", "Applications/Safari.app", "/Applications/Safari.app/", long]) expect(pin(p), p).toBe(false);
+    expect(settleVersion(structuredClone(t)).schemaVersion).toBe(1); // a pin never raises the format: it never leaves the computer (bundle.ts)
   });
 
   it("explains a theme that is too new instead of listing unknown keys", () => {

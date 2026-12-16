@@ -115,9 +115,9 @@ describe("choosing on the Dashboard", () => {
     expect(document.querySelector('figure [data-part="menubar"]')).toBeNull();
     cleanup();
     await open("/dock");
-    expect(await screen.findByText(/Apple's Dock stays, with its own glass/)).toBeTruthy();
-    expect(screen.getByText(/It does not change macOS\./)).toBeTruthy(); // preview only on a Mac: no claim the app draws a Dock there
-    expect(screen.queryByText(/Nothing inside macOS is restyled/)).toBeNull();
+    expect(await screen.findByText(/QloudUI draws its own dock and doesn't replace Apple's/)).toBeTruthy();
+    expect(screen.getAllByText(/Nothing inside macOS is restyled/).length).toBeGreaterThan(0); // drawn by the app on a Mac too
+    expect(screen.queryByText(/It does not change macOS\./)).toBeNull();
     cleanup();
     await open("/windows");
     expect(await screen.findByRole("option", { name: "macOS decides" })).toBeTruthy();
@@ -207,11 +207,25 @@ describe("the rest of the app on a Mac", () => {
     const { container } = render(<WhatsInside t={t} id="x" />);
     const alone = [...container.querySelectorAll("dt")].find((d) => d.textContent === "Leaves alone")!.nextElementSibling!.textContent!;
     expect(alone).toMatch(/^Taskbar.*Your Mac keeps its own\.$/);
-    expect(alone).not.toMatch(/Start panel|Quick settings|Launcher/);
+    expect(alone).not.toMatch(/Start panel|Quick settings/);
     expect(forOs(byId("cursor")!, "mac")).toMatchObject({ reach: "preview" });
     expect(forOs(byId("cursor")!, "windows")).toMatchObject({ reach: "preview" }); // putting a scheme on as the Windows cursor isn't built yet
     expect(forOs(byId("wallpaper")!, "windows")).toMatchObject({ reach: "native" });
     expect(forOs(byId("wallpaper")!, "mac").about).not.toMatch(/Windows/);
+  });
+
+  it("says the dock and the launcher are real on a Mac, and that Apple's Dock is not replaced", async () => {
+    const { forOs, byId } = await import("./modules"), { OS_INFO } = await import("./computer");
+    const dock = forOs(byId("dock")!, "mac"), launcher = forOs(byId("launcher")!, "mac");
+    expect(dock.reach).toBe("platform");
+    expect(dock.about).toMatch(/draws its own dock/);
+    expect(dock.about).toMatch(/doesn't replace Apple's Dock/);
+    expect(launcher).toMatchObject({ reach: "platform", windowsOnly: false });
+    expect(launcher.about).not.toMatch(/Windows|Start menu|taskbar/);
+    expect(forOs(byId("start")!, "mac").windowsOnly).toBe(true); // a Mac still has no Start panel
+    expect(OS_INFO.mac.line).toMatch(/dock/);
+    expect(OS_INFO.mac.keeps).toMatch(/doesn't replace Apple's/);
+    expect(forOs(byId("dock")!, "windows").about).toBe(byId("dock")!.about); // Windows' words stay
   });
 
   it("the full-size view offers only the apps, and says so", async () => {

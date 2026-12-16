@@ -12,7 +12,7 @@ const good = { text: SECRET, history: [{ role: "user", content: "arena" }, { rol
 const ANSWER: Answer = { stop_reason: "tool_use", content: [{ type: "thinking", thinking: "", signature: "x" }, { type: "tool_use", id: "t", name: "move_dock", input: { side: "left" } }, { type: "text", text: "Done." }] };
 
 /** Sends one message to the function with pretend versions of the database and Claude, and says what each was asked. */
-async function send(body: unknown, o: { jwt?: string; may?: unknown; rpcError?: boolean; key?: string; claude?: () => Promise<Answer>; web?: (u: string) => Promise<Response>; headers?: Record<string, string> } = {}) {
+async function send(body: unknown, o: { jwt?: string; may?: unknown; rpcError?: boolean; key?: string; viewers?: string; claude?: () => Promise<Answer>; web?: (u: string) => Promise<Response>; headers?: Record<string, string> } = {}) {
   const spent: string[] = [], asked: { key: string; params: Record<string, unknown> }[] = [];
   const admin: Desk = {
     auth: { getUser: async (jwt) => (jwt === "good" ? { data: { user: { id: ME } }, error: null } : { data: { user: null }, error: new Error("bad jwt") }) },
@@ -20,7 +20,7 @@ async function send(body: unknown, o: { jwt?: string; may?: unknown; rpcError?: 
   };
   const jwt = o.jwt ?? "good";
   const req = new Request("https://x/functions/v1/qloudy", { method: "POST", headers: { ...(jwt && { authorization: `Bearer ${jwt}` }), ...o.headers }, body: typeof body === "string" ? body : JSON.stringify(body) });
-  const res = await qloudy(req, admin, (k) => (k === "ANTHROPIC_API_KEY" ? o.key ?? "sk-ant-made-up" : undefined), async (key, params) => { asked.push({ key, params: params as Record<string, unknown> }); return o.claude ? o.claude() : ANSWER; }, o.web ?? (async (u) => { throw new Error(`asked for ${u}`); }));
+  const res = await qloudy(req, admin, (k) => ({ ANTHROPIC_API_KEY: o.key ?? "sk-ant-made-up", COST_VIEWERS: o.viewers })[k], async (key, params) => { asked.push({ key, params: params as Record<string, unknown> }); return o.claude ? o.claude() : ANSWER; }, o.web ?? (async (u) => { throw new Error(`asked for ${u}`); }));
   return { status: res.status, said: await res.json(), spent, asked };
 }
 
@@ -110,9 +110,10 @@ describe("Qloudy Premium's chat on the server", () => {
     expect(r.said).toEqual({ stop_reason: "tool_use", content: ANSWER.content.slice(1) });
     expect((await send(good, { claude: async () => half })).asked).toHaveLength(3); // and not for ever
   });
-  it("hands back what the answer used, every part of it when Claude paused in between", async () => {
+  it("tells only the accounts in COST_VIEWERS what the answer used, every part of it when Claude paused in between", async () => {
     const used = (a: Answer): Answer => ({ ...a, model: "claude-sonnet-5-5", usage: { input_tokens: 1000, output_tokens: 100 } }), turns = [used({ stop_reason: "pause_turn", content: [] }), used(ANSWER)];
-    expect((await send(good, { claude: async () => turns.shift()! })).said.spent).toEqual({ read: 2000, wrote: 200, searches: 0, usd: expect.closeTo(0.006, 9) });
+    expect((await send(good, { viewers: `someone-else, ${ME}`, claude: async () => turns.shift()! })).said.spent).toEqual({ read: 2000, wrote: 200, searches: 0, usd: expect.closeTo(0.006, 9) });
+    for (const viewers of [undefined, "", ",", "someone-else", ME.slice(0, -1), `${ME}0`]) expect((await send(good, { viewers, claude: async () => used(ANSWER) })).said).toEqual({ stop_reason: "tool_use", content: ANSWER.content.slice(1) });
   });
   it("goes on without the one thing Claude turned down: the web tools, or a link's picture", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {}), no = (message: string) => Object.assign(new Error(message), { status: 400 });

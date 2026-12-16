@@ -96,7 +96,8 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
       return answer(...next).catch(orWithout(...next));
     };
     const a: Answer = await answer(true, true).catch(orWithout(true, true));
-    return reply({ stop_reason: a.stop_reason, content: a.content.filter((b) => b.type === "tool_use" || b.type === "text"), spent: a.spent });
+    const sees = (env("COST_VIEWERS") ?? "").split(",").some((id) => id.trim() === data.user!.id); // account ids; everyone else's app never gets the cost
+    return reply({ stop_reason: a.stop_reason, content: a.content.filter((b) => b.type === "tool_use" || b.type === "text"), ...(sees && { spent: a.spent }) });
   } catch (e) {
     console.error("claude", (e as { status?: number })?.status ?? "no answer");
     return reply({ error: "Claude couldn't answer just now. Try again in a moment." }, 502);

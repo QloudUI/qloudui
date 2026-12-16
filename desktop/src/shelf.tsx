@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { Link } from "react-router";
+import { Link, useInRouterContext } from "react-router";
 import { Check, CirclePlay, Search } from "lucide-react";
 import { Empty, LoadFailed } from "./pages";
 import { Preview, Segmented, Stage } from "./preview";
@@ -40,6 +40,11 @@ const PAGE = 12;
 /** A plugin's first tag says what kind of recipe it is, so the shelf can be narrowed to one. */
 const GROUPS = [{ v: "", label: "All" }, { v: "bar", label: "Bar" }, { v: "time", label: "Time of day" }, { v: "power", label: "Power" }, { v: "keys", label: "Keys, sound, apps" }, { v: "desk", label: "Desktop" }];
 
+/** A card's name, linking to its own page. Outside a router (a bare shelf in a test) it is only the name. */
+function NameLink({ id, children }: { id: string; children: string }) {
+  return useInRouterContext() ? <Link to={`/market/theme/${id}`} className="underline-offset-2 hover:underline">{children}</Link> : <>{children}</>;
+}
+
 /** The small label on every card, catalogue or community: what kind of thing it is. */
 export const KindChip = ({ kind }: { kind: Entry["kind"] }) => <span className="w-fit rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium capitalize text-ink-2">{SHELVES.find((x) => x.kind === kind)?.noun ?? kind}</span>;
 
@@ -58,7 +63,7 @@ function Card({ e, src, busy, on, mine, trying, onTry, onPut, onRemove }: { e: E
       {plugin ? <PluginFace e={e} state={state} /> : <Thumb entry={e} state={state} />}
       <div className="flex flex-1 flex-col p-3">
         <KindChip kind={e.kind} />
-        <h3 className="mt-1.5 truncate text-label font-semibold text-ink">{isMade(e) ? e.name : <Link to={`/market/theme/${e.id}`} className="underline-offset-2 hover:underline">{e.name}</Link>}{on && <Check size={13} aria-label={plugin ? "On" : "On your desktop"} className="ml-1.5 inline text-accent" />}</h3>
+        <h3 className="mt-1.5 truncate text-label font-semibold text-ink">{isMade(e) ? e.name : <NameLink id={e.id}>{e.name}</NameLink>}{on && <Check size={13} aria-label={plugin ? "On" : "On your desktop"} className="ml-1.5 inline text-accent" />}</h3>
         {!isMade(e) && <p className="truncate text-caption text-ink-3">By QloudUI</p>}
         <p className="mt-0.5 line-clamp-2 text-body text-ink-2">{e.line}</p>
         {state.item && state.item !== "failed" && <ChangesNote item={state.item} />}
@@ -179,7 +184,7 @@ function FeaturedCard({ e, src, open }: { e: Entry; src: Source; open: (e: Entry
       <Thumb entry={e} state={state} />
       <div className="flex flex-1 flex-col p-3">
         <KindChip kind={e.kind} />
-        <h4 className="mt-1.5 truncate text-label font-semibold text-ink"><Link to={`/market/theme/${e.id}`} className="underline-offset-2 hover:underline">{e.name}</Link></h4>
+        <h4 className="mt-1.5 truncate text-label font-semibold text-ink"><NameLink id={e.id}>{e.name}</NameLink></h4>
         <p className="mt-0.5 line-clamp-2 text-body text-ink-2">{e.line}</p>
         <div className="mt-auto pt-3"><button type="button" className="btn btn-primary btn-sm" onClick={() => open(e)} aria-label={`See ${e.name}`}>See it</button></div>
       </div>
@@ -210,7 +215,7 @@ export function Catalogue({ src = source, first, onSearch }: { src?: Source; fir
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <label className="relative block">
-            <span className="sr-only">Search themes and parts</span>
+            <span className="sr-only">Search the Catalogue</span>
             <Search size={14} aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-3" />
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search themes and parts" className="w-56 rounded-md border border-control bg-bg py-1.5 pl-8 pr-2.5 text-body text-ink outline-none focus:border-accent" />
           </label>

@@ -1,7 +1,10 @@
 # Publishes the desktop app: the installers the website's Apply to my PC hands out (desktop/src/get-app.ts). Runs only for a tag
 # someone pushes on purpose, app-v0.1.0 for version 0.1.0 in desktop/src-tauri/tauri.conf.json. The file names never change, because
 # the website links to releases/latest/download/<name>.
-# Neither is signed yet (docs/release-options.md): Windows warns first, a Mac asks to allow it in System Settings, and a PC with
+# Installed apps find the new version in latest.json and update themselves (desktop/src-tauri/src/update.rs), so every release here
+# reaches everyone who has the app. Their key: the public half is in tauri.conf.json, the secret half is the repository secret
+# TAURI_SIGNING_PRIVATE_KEY. Lose it and installed apps can never update again.
+# Neither installer is signed for Windows or Apple yet (docs/release-options.md): Windows warns first, a Mac asks to allow it in System Settings, and a PC with
 # Smart App Control on refuses it.
 name: Desktop release
 
@@ -17,9 +20,9 @@ jobs:
     strategy:
       matrix:
         include:
-          - { os: windows-latest, bundle: nsis, args: "", from: "release/bundle/nsis/*.exe", to: QloudUI-Windows.exe }
+          - { os: windows-latest, bundle: nsis, args: "", from: release/bundle/nsis/*.exe, to: QloudUI-Windows.exe, update: release/bundle/nsis/*.exe, as: QloudUI-Windows.exe }
           # one app for Intel and Apple silicon Macs
-          - { os: macos-latest, bundle: dmg, args: "--target universal-apple-darwin", from: "universal-apple-darwin/release/bundle/dmg/*.dmg", to: QloudUI-Mac.dmg }
+          - { os: macos-latest, bundle: "app,dmg", args: --target universal-apple-darwin, from: universal-apple-darwin/release/bundle/dmg/*.dmg, to: QloudUI-Mac.dmg, update: universal-apple-darwin/release/bundle/macos/*.app.tar.gz, as: QloudUI-Mac.app.tar.gz }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     defaults: { run: { working-directory: desktop, shell: bash } }
@@ -29,8 +32,11 @@ jobs:
       VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
     steps:
       - uses: actions/checkout@v4
-      - name: The tag, the version and the two public values are right
+      - name: The tag, the version, the two public values and the update key are there
+        env: { HAS_KEY: "${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}" }
         run: |
+          [ "$HAS_KEY" = true ] && [ -n "$(node -p "require('./src-tauri/tauri.conf.json').plugins.updater.pubkey")" ] || { echo "::error::the update key is missing: the secret TAURI_SIGNING_PRIVATE_KEY, or pubkey in tauri.conf.json"; exit 1; }
+          node -p "require('./src-tauri/tauri.conf.json').plugins.updater.endpoints[0]" | grep -q "github.com/$GITHUB_REPOSITORY/" || { echo "::error::installed apps look for updates in another repository than this one (tauri.conf.json)"; exit 1; }
           [ "$GITHUB_REF_NAME" = "app-v$(node -p "require('./src-tauri/tauri.conf.json').version")" ] || { echo "::error::the tag isn't the version in tauri.conf.json"; exit 1; }
           [ -n "$VITE_SUPABASE_URL" ] && [ -n "$VITE_SUPABASE_PUBLISHABLE_KEY" ] || { echo "::error::set the repository variables VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY"; exit 1; }
       - uses: actions/setup-node@v4
@@ -46,11 +52,18 @@ jobs:
         env: { CRACKEDUI_SYSTEM_TESTS: "1" }
       # "-": signed by nobody, which an Apple silicon Mac needs to run it at all. tauri.conf.json turns the hardened runtime
       # off, because macOS would refuse its requests to set the wallpaper. Notarizing needs it back on, with the apple-events entitlement
-      - run: npx tauri build --bundles ${{ matrix.bundle }} ${{ matrix.args }}
-        env: { APPLE_SIGNING_IDENTITY: "-" }
-      - run: cp src-tauri/target/${{ matrix.from }} "$RUNNER_TEMP/${{ matrix.to }}"
+      - run: npx tauri build --bundles ${{ matrix.bundle }} ${{ matrix.args }} --config '{"bundle":{"createUpdaterArtifacts":true}}'
+        env:
+          APPLE_SIGNING_IDENTITY: "-"
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+      - run: |
+          mkdir "$RUNNER_TEMP/out"
+          cp src-tauri/target/${{ matrix.from }} "$RUNNER_TEMP/out/${{ matrix.to }}"
+          cp src-tauri/target/${{ matrix.update }} "$RUNNER_TEMP/out/${{ matrix.as }}"
+          cp src-tauri/target/${{ matrix.update }}.sig "$RUNNER_TEMP/out/${{ matrix.as }}.sig"
       - uses: actions/upload-artifact@v7
-        with: { name: "${{ matrix.to }}", path: "${{ runner.temp }}/${{ matrix.to }}", if-no-files-found: error, retention-days: 3 }
+        with: { name: "${{ matrix.to }}", path: "${{ runner.temp }}/out", if-no-files-found: error, retention-days: 3 }
 
   # only when both are built, so the website never gets one without the other
   publish:
@@ -58,13 +71,17 @@ jobs:
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v7
         with: { path: files, merge-multiple: true }
+      - run: |
+          node desktop/scripts/update-feed.mjs files "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" "$(node -p "require('./desktop/src-tauri/tauri.conf.json').plugins.updater.pubkey")" > latest.json
+          mv latest.json files/ && rm files/*.sig
       - run: gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "QloudUI ${GITHUB_REF_NAME#app-v}" --notes "$NOTES"
         env:
           GH_TOKEN: ${{ github.token }}
           NOTES: |
-            The QloudUI desktop app for Windows and Mac.
+            The QloudUI desktop app for Windows and Mac. An installed app offers this update by itself.
 
             Neither installer is signed yet. Windows: choose More info, then Run anyway. Mac: System Settings, Privacy & Security, Open Anyway. A PC with Smart App Control on won't run it.
             On a Mac it sets the wallpaper and light or dark. The dock, taskbar and widgets are made for Windows so far.

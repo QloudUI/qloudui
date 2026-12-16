@@ -28,6 +28,7 @@ import { followWallpaper } from "./match-wall";
 import { combo, comboSpoken, isMac } from "./keys";
 import { installClicks } from "./click-sounds";
 import { LookGuard } from "./look-guard";
+import { UpdateCard } from "./update";
 import { PluginRunner } from "./plugin-runner";
 
 // under 900 px a full sidebar leaves the page too little room: it starts as icons, and follows the window across that width
@@ -329,6 +330,7 @@ function Shell() {
       <main aria-busy={busy} className="relative min-w-0 flex-1 overflow-y-auto">
         <NotSaving />
         <LookGuard />
+        <UpdateCard />
         <PluginRunner />
         <div className="mx-auto w-full max-w-[1680px]">{/* one left edge for every page: a text page keeps 1120 px for its lines, a page with the stage takes the rest */}
           <div className={`mx-auto max-w-[1120px] has-[.stage-col]:max-w-none ${pathname === "/ai" ? "max-sm:pb-20" : "pb-28 max-sm:pb-44"}`}><Outlet /></div>

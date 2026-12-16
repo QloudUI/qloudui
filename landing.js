@@ -77,7 +77,7 @@ const IT = {
   'Are the templates free?': 'I modelli sono gratuiti?', 'Yes. Every template is free, and so is the app while it is in preview.': "Sì. Ogni modello è gratuito, e lo è anche l'app finché è in anteprima.",
   'Does it replace my operating system?': 'Sostituisce il mio sistema operativo?', 'No. It changes how Windows or macOS looks, and you can put your old look back. Try it in your browser first, then download the app to put it on your real desktop.': "No. Cambia l'aspetto di Windows o macOS, e puoi rimettere quello di prima. Provalo prima nel browser, poi scarica l'app per metterlo sul tuo vero desktop.",
   'Is the agent real?': "L'agente è vero?", 'The chat on this page is a demo with scripted replies. In the app, the agent runs on a built-in planner by default, and a Claude-powered mode is in testing.': "La chat di questa pagina è una demo con risposte scritte in anticipo. Nell'app l'agente usa di base un pianificatore integrato, e una modalità basata su Claude è in prova.",
-  'Where is my data?': 'Dove sono i miei dati?', 'In your browser, unless you publish a theme or use Qloudy Premium.': 'Nel tuo browser, a meno che tu non pubblichi un tema o non usi Qloudy Premium.',
+  'Where is my data?': 'Dove sono i miei dati?', 'In your browser, unless you sign in, publish a theme or use Qloudy Premium.': 'Nel tuo browser, a meno che tu non faccia l\'accesso, pubblichi un tema o usi Qloudy Premium.',
   'How do I give feedback?': 'Come posso dire la mia?', 'Come to the Discord. Tell us what you would build with it.': 'Passa dal Discord e raccontaci cosa costruiresti.',
   'Your desktop is one sentence away.': 'Il tuo desktop è a una frase di distanza.',
   'Preview build': 'Versione di anteprima', 'Language': 'Lingua',

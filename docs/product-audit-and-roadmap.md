@@ -113,23 +113,23 @@ Keep what's there. The changes below are small and can be made one at a time.
 
 Size: S is a few small edits, M is a feature in several files, L is several stages.
 
-| # | Work | Size | State on 16 December 2026 | What's still open |
+| # | Work | Size | State on 17 December 2026 | What's still open |
 |---|---|---|---|---|
 | 1 | Reports, hiding, readings, honest texts, paging | M | Live, in app 0.1.3 | Someone has to read the reports |
 | 2 | Install the app on a clean Windows PC and a Mac, and time it | S | Not done | A person at each computer |
 | 3 | Rewrite the stale readmes, remove the old prototype | S | Readmes rewritten | Deleting the prototype needs your yes |
-| 4 | Theme page with system, parts and version, filters in the Marketplace | M | Built | Going live (below) |
-| 5 | Update a published theme and keep its link | M | Built | Going live |
-| 6 | Real share links with picture and title | M | Built | Going live, then one look in WhatsApp or Discord |
-| 7 | Editable theme file with live checks | M | Built | A new app release |
-| 8 | Theme format 8 with licences and credits | L | Built | A new app release |
-| 9 | Saves, reviews, install counts | L | Built | Going live, and someone to read review reports |
+| 4 | Theme page with system, parts and version, filters in the Marketplace | M | Live on the website | A new app release |
+| 5 | Update a published theme and keep its link | M | Live on the website | A real update by a real maker, then a new app release |
+| 6 | Real share links with picture and title | M | Live | One look in WhatsApp or Discord, once there is a community theme |
+| 7 | Editable theme file with live checks | M | Live on the website | A new app release |
+| 8 | Theme format 8 with licences and credits | L | Live on the website | A new app release |
+| 9 | Saves, reviews, install counts | L | Live on the website | Someone to read review reports, then a new app release |
 | 10 | Monitors, then live wallpaper on Windows | L | Built, tested in code only | A PC with two screens, and a look at the real desktop |
 | 11 | Mac: sign-in that lasts, app list, dock | L | Built. The app list and Dock are Manuel's and ran on a Mac; the sign-in and opening at login haven't | A Mac |
 | 12 | Signed installers | M | Not started | Money each year, see `release-options.md` |
 | 13 | Creator dashboard and payments | L | The numbers are built | Payments need legal and tax advice first |
 
-**Going live** means running `20261217000000_marketplace.sql` on the live database, then deploying `export-data`. Until then the website says those parts aren't switched on yet, and everything else works. The live database has no backups.
+**Live since 17 December 2026:** `20261217000000_marketplace.sql` ran on the live database and `export-data` was deployed after it. Nobody has published a community theme yet, so publishing, updating and reviewing have only run on a test copy. The live database has no backups.
 
 **First now:** number 2. Success is "a first changed desktop in under 5 minutes", and only a real install can show whether that happens. Measuring it for everyone would mean collecting data, so that also needs your decision.
 

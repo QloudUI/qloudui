@@ -448,7 +448,6 @@ function Offer({ run, children }: { run: () => void; children: ReactNode }) {
 const modeOffer = (t: Theme) => (!t.system?.appearance && themeMode(t) ? <Offer run={setThemeMode}>Use {themeMode(t)}, like my theme</Offer> : undefined);
 const accentOffer = (t: Theme) => (t.system?.accent === undefined ? <Offer run={setThemeAccent}>Use my theme's accent</Offer> : undefined);
 
-/** Automations that came with a design: what each one does, and nothing runs until you turn them on. */
 /** The first Apply on a Mac stands still until the person answers macOS' question, which may sit behind another window; unanswered, it
  *  counts as a no after two minutes. Shown only when Apply takes longer than it does without the question. */
 export function AllowHint() {
@@ -456,6 +455,7 @@ export function AllowHint() {
   useEffect(() => { const t = setTimeout(() => setSlow(true), 3000); return () => clearTimeout(t); }, []);
   return <p role="status" className={slow ? "mt-3 text-body text-ink" : "sr-only"}>{slow && "Your Mac may be asking if QloudUI can control System Events. Choose Allow, and your theme goes up. The question can be behind another window."}</p>;
 }
+/** Automations that came with a design: what each one does, and nothing runs until you turn them on. */
 function Waiting({ busy }: { busy: boolean }) {
   const items = useWaiting((s) => s.list), [said, setSaid] = useState(""), n = items.length;
   const done = (text: string, fn: () => void) => { fn(); setSaid(text); document.querySelector<HTMLElement>("[data-apply-main]")?.focus(); };

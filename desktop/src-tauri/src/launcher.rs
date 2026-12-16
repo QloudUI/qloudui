@@ -174,7 +174,9 @@ fn all_apps() -> Vec<(String, String)> {
     found.dedup_by(|a, b| a.0.eq_ignore_ascii_case(&b.0));
     found
 }
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+fn all_apps() -> Vec<(String, String)> { crate::mac_apps::all_apps() }
+#[cfg(all(not(windows), not(target_os = "macos")))]
 fn all_apps() -> Vec<(String, String)> { Vec::new() }
 
 #[cfg(any(windows, test))]
@@ -204,7 +206,11 @@ pub struct StartApp {
 /// Only paths the dock would open (dock::pin_ok) are offered.
 #[tauri::command]
 pub async fn start_apps() -> Result<Vec<StartApp>, String> {
-    Ok(start_menu()
+    #[cfg(target_os = "macos")]
+    let apps: Vec<(String, PathBuf)> = all_apps().into_iter().map(|(n, p)| (n, PathBuf::from(p))).collect();
+    #[cfg(not(target_os = "macos"))]
+    let apps = start_menu();
+    Ok(apps
         .into_iter()
         .map(|(name, p)| StartApp { name, path: p.to_string_lossy().into_owned() })
         .filter(|a| dock::pin_ok(&a.path))
@@ -214,10 +220,18 @@ pub async fn start_apps() -> Result<Vec<StartApp>, String> {
 /// The apps pinned to Windows' own taskbar, so Apply can put them on the dock too. Same checks as start_apps.
 #[tauri::command]
 pub async fn taskbar_pins(app: AppHandle) -> Result<Vec<StartApp>, String> {
+    #[cfg(target_os = "macos")]
+    {
+        let _ = &app;
+        return Ok(crate::mac_apps::dock_pins().into_iter().map(|(name, path)| StartApp { name, path }).filter(|a| dock::pin_ok(&a.path)).collect());
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
     let dir = app.path().data_dir().map_err(|e| e.to_string())?.join(r"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar");
     let mut found = Vec::new();
     walk(&dir, 3, &mut found); // the pins sit right in the folder; nothing below it
     Ok(found.into_iter().map(|(name, p)| StartApp { name, path: p.to_string_lossy().into_owned() }).filter(|a| dock::pin_ok(&a.path)).collect())
+    }
 }
 
 fn walk(dir: &Path, depth: u8, found: &mut Vec<(String, PathBuf)>) {
@@ -240,8 +254,8 @@ fn walk(dir: &Path, depth: u8, found: &mut Vec<(String, PathBuf)>) {
 #[tauri::command]
 pub fn open_app(window: WebviewWindow, apps: State<Apps>, i: usize) -> Result<(), String> {
     let (_, at) = apps.0.lock().map_err(|e| e.to_string())?.get(i).cloned().ok_or("no app there")?;
-    if !at.starts_with(STORE) && !Path::new(&at).is_file() {
-        return Err("that app isn't in the Start menu any more".into());
+    if !at.starts_with(STORE) && !dock::is_app(&at) {
+        return Err("that app isn't on this computer any more".into());
     }
     dock::open(&at)?;
     hide_launcher(window)
@@ -252,8 +266,8 @@ pub fn open_app(window: WebviewWindow, apps: State<Apps>, i: usize) -> Result<()
 #[tauri::command]
 pub fn open_slot(apps: State<Apps>, i: usize) -> Result<(), String> {
     let (_, at) = apps.0.lock().map_err(|e| e.to_string())?.get(i).cloned().ok_or("no app there")?;
-    if !at.starts_with(STORE) && !Path::new(&at).is_file() {
-        return Err("that app isn't in the Start menu any more".into());
+    if !at.starts_with(STORE) && !dock::is_app(&at) {
+        return Err("that app isn't on this computer any more".into());
     }
     dock::open(&at)
 }

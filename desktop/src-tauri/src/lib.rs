@@ -6,6 +6,8 @@ mod events;
 mod dock;
 mod keychain;
 mod launcher;
+#[cfg(target_os = "macos")]
+mod mac_apps;
 pub mod helper;
 mod lock;
 mod media;

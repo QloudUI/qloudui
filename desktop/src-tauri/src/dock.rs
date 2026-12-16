@@ -46,8 +46,13 @@ pub struct Area {
     top: f64,
 }
 
-/// A full path like C:\Apps\notes.exe to an .exe or .lnk file: the theme rules already checked more, this is the last guard.
+/// A full path to an app the dock may open: on Windows like C:\Apps\notes.exe to an .exe or .lnk file, on a Mac to an .app bundle.
+/// The theme rules already checked more, this is the last guard.
 pub fn pin_ok(p: &str) -> bool {
+    if cfg!(target_os = "macos") { mac_pin_ok(p) } else { win_pin_ok(p) }
+}
+
+fn win_pin_ok(p: &str) -> bool {
     let b = p.as_bytes();
     let lower = p.to_ascii_lowercase();
     b.len() >= 4
@@ -58,6 +63,20 @@ pub fn pin_ok(p: &str) -> bool {
         && !p.split('\\').any(|s| s == "..")
         && (lower.ends_with(".exe") || lower.ends_with(".lnk"))
         && p.rsplit('\\').next().is_some_and(|name| name.len() > 4) // a name before the .exe
+}
+
+/// A Mac pin: an absolute path to an .app bundle, at most 260 characters, no "..", no control characters, and no .app folder
+/// inside another (nothing inside an app is an app of its own). The same rule as PinnedApp in src/schema/theme.ts.
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+fn mac_pin_ok(p: &str) -> bool {
+    let name = p.rsplit('/').next().unwrap_or("");
+    p.starts_with('/')
+        && p.chars().count() <= 260
+        && !p.chars().any(|c| c <= '\u{1f}' || c == '\u{7f}')
+        && !p.split('/').any(|s| s == "..")
+        && name.len() > 4
+        && name.to_ascii_lowercase().ends_with(".app")
+        && !p[..p.len() - name.len()].split('/').any(|s| s.to_ascii_lowercase().ends_with(".app"))
 }
 
 fn main_screen(app: &AppHandle) -> Result<tauri::Monitor, String> {
@@ -83,7 +102,7 @@ pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartSc
 #[tauri::command]
 pub async fn show_dock(app: AppHandle, pins: State<'_, Pins>, hot: State<'_, Hot>, list: Vec<String>, place: Place, inside: Place, edge: Place) -> Result<(), String> {
     if list.len() > 24 || !list.iter().all(|p| pin_ok(p)) {
-        return Err("a pinned app isn't a full path to an .exe or .lnk file".into());
+        return Err("a pinned app isn't a full path to an app".into());
     }
     let ok = |n: f64, lo: f64| n.is_finite() && (lo..=10000.0).contains(&n);
     if !(ok(edge.x, -10000.0) && ok(edge.y, -10000.0) && ok(edge.w, 1.0) && ok(edge.h, 1.0)) {
@@ -388,14 +407,22 @@ fn reads_a_real_apps_icon_as_rgba() {
     assert!(px[8..].chunks_exact(4).any(|p| p[3] < 20), "the corners are see-through");
 }
 
-#[cfg(not(windows))]
-pub(crate) fn icon_px(_: &str, _: i32) -> Result<Vec<u8>, String> { Err("app icons are read on Windows only".into()) }
+#[cfg(target_os = "macos")]
+pub(crate) fn icon_px(path: &str, size: i32) -> Result<Vec<u8>, String> { crate::mac_apps::icon_px(path, size) }
+#[cfg(all(not(windows), not(target_os = "macos")))]
+pub(crate) fn icon_px(_: &str, _: i32) -> Result<Vec<u8>, String> { Err("app icons are read on Windows and Mac only".into()) }
+
+/// Whether the pin is still there: a file on Windows, an .app (a folder) on a Mac.
+pub(crate) fn is_app(path: &str) -> bool {
+    let p = std::path::Path::new(path);
+    if cfg!(target_os = "macos") { p.is_dir() } else { p.is_file() }
+}
 
 /// A click on the pinned app in place `i` of the dock: its window if it's open, or the app starts, as a double-click in Explorer would.
 #[tauri::command]
 pub fn launch_pin(app: AppHandle, pins: State<Pins>, i: usize) -> Result<(), String> {
     let path = pins.0.lock().map_err(|e| e.to_string())?.get(i).cloned().ok_or("no app pinned there")?;
-    if !pin_ok(&path) || !std::path::Path::new(&path).is_file() {
+    if !pin_ok(&path) || !is_app(&path) {
         return Err(format!("{path} isn't on this computer"));
     }
     if crate::open_apps::show_pinned(&app, &path) {
@@ -415,9 +442,12 @@ pub(crate) fn open(path: &str) -> Result<(), String> {
     if r as isize > 32 { Ok(()) } else { Err(format!("Windows couldn't open {path}")) }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+pub(crate) fn open(path: &str) -> Result<(), String> { crate::mac_apps::open(path) }
+
+#[cfg(all(not(windows), not(target_os = "macos")))]
 pub(crate) fn open(_: &str) -> Result<(), String> {
-    Err("opening apps from the dock works on Windows only".into())
+    Err("opening apps from the dock works on Windows and Mac only".into())
 }
 
 #[cfg(test)]
@@ -428,7 +458,7 @@ mod tests {
         assert_eq!(conf["app"]["windows"][0]["additionalBrowserArgs"], super::BROWSER_ARGS);
     }
 
-    use super::{pin_ok, reaches};
+    use super::{mac_pin_ok, reaches, win_pin_ok};
 
     #[test]
     fn a_window_reaches_the_dock_only_where_their_boxes_share_screen() {
@@ -443,10 +473,21 @@ mod tests {
     #[test]
     fn only_full_paths_to_apps_and_shortcuts() {
         for p in [r"C:\Windows\notepad.exe", r"D:\Apps\Notes.LNK", r"C:\Program Files\App\app.exe"] {
-            assert!(pin_ok(p), "{p}");
+            assert!(win_pin_ok(p), "{p}");
         }
         for p in ["notepad.exe", r"C:notes.exe", r"C:\Windows\run.bat", r"C:\a\..\b.exe", "C:\\x\u{7}.exe", r"\\server\share\a.exe", r"C:\a.exe:stream", r"C:\.exe"] {
-            assert!(!pin_ok(p), "{p}");
+            assert!(!win_pin_ok(p), "{p}");
+        }
+    }
+
+    #[test]
+    fn only_absolute_paths_to_app_bundles_on_a_mac() {
+        for p in ["/Applications/Safari.app", "/System/Applications/Utilities/Terminal.app", "/Users/me/Applications/My App 2.APP", "/Applications/Adobe/Illustrator.app"] {
+            assert!(mac_pin_ok(p), "{p}");
+        }
+        let long = format!("/Applications/{}.app", "a".repeat(250));
+        for p in ["", "Safari.app", "Applications/Safari.app", "/Applications/Safari", "/Applications/Safari.app/", "/Applications/.app", "/Applications/../tmp/x.app", "/Applications/x\u{7}.app", "/Applications/x\n.app", "/Applications/Safari.app/Contents/MacOS/Safari", "/Applications/A.app/Contents/Helper.app", "/Applications/run.command", r"C:\Windows\notepad.exe", &long] {
+            assert!(!mac_pin_ok(p), "{p}");
         }
     }
 }

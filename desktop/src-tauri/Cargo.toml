@@ -34,6 +34,12 @@ windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Graphic
 # and what's playing and how loud (src/media.rs): the media controls are WinRT, the volume is Core Audio
 windows = { version = "0.58", features = ["Foundation", "Storage", "Storage_Streams", "System_UserProfile", "Media_Control", "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_Shell", "Win32_UI_Shell_PropertiesSystem", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant"] }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+# the Mac's apps, their icons and Apple's own Dock list (src/mac_apps.rs)
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSFileManager", "NSGeometry"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSWorkspace", "NSImage", "NSImageRep", "NSBitmapImageRep", "NSGraphicsContext", "NSGraphics"] }
+plist = { version = "1", default-features = false }
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]

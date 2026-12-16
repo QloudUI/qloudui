@@ -34,6 +34,12 @@ export async function showBar(t: Theme) {
   try { await invoke("show_bar", { top: b.props.position === "top" && !left, height: barHeight(t, sized(b, barOptionsNow())), ...(left && { left: true }) }); }
   catch (e) { localStorage.removeItem(KEY); throw e; } // a bar that can't show isn't tried again at every start
 }
+/** Where showBar puts the bar: its edge and how thick it is in px, or null when the theme has no bar to put up. */
+export function barSpot(t: Theme): { side: "top" | "bottom" | "left"; height: number } | null {
+  const b = partOf(t, "taskbar");
+  if (!b || !liveBar(b).props.items!.length) return null;
+  return { side: barPlaceNow() === "left" ? "left" : b.props.position === "top" ? "top" : "bottom", height: barHeight(t, sized(b, barOptionsNow())) };
+}
 export async function hideBar() {
   localStorage.removeItem(KEY);
   await invoke("hide_bar");

@@ -10,7 +10,7 @@ import { assetFor } from "./wall-schedule-hook";
 import { useSchedule } from "./wall-schedule";
 import { useLibrary } from "./library";
 import { macApp, offerApp } from "./get-app";
-import { Check, Clock, Dock, Image, LayoutGrid, PanelBottom, PenLine, Pill, Search, LockKeyhole, MonitorUp, Palette, SunMoon } from "lucide-react";
+import { Check, Clock, Dock, Grid3x3, Image, LayoutGrid, PanelBottom, PenLine, Pill, Search, LockKeyhole, MonitorUp, Palette, SunMoon } from "lucide-react";
 import { useOs } from "./computer";
 import { byId, forOs } from "./modules";
 import { Card, Header } from "./pages";
@@ -20,11 +20,12 @@ import { screenPixels } from "./dock-fit";
 import { readable } from "./mix";
 import { resolve, type TaskbarComponent, type Theme } from "./schema/theme";
 import { toJpeg, windowsThemePack } from "./windows-theme";
-import { hideDock, showDock } from "./dock-window";
+import { hideDock, savedDock, showDock } from "./dock-window";
 import { dockApps, readMyApps, useMyApps, usePinIcons, withApps } from "./my-apps";
 import { hideParts, showParts, startOf } from "./part-windows";
 import { isMac } from "./keys";
 import { hotkeyLoses, hotkeyName } from "./launcher-keys";
+import { coverNote, setTidy, tidied, tidyDesktop, tidyOn, untidyDesktop } from "./desk-tidy";
 import { hideBar, liveBar, savedBar, showBar } from "./taskbar-window";
 import { barHeight, LiveBarCtx, partOf, themeAccent, themeMode } from "./shell-draw";
 import { usePast } from "./past";
@@ -90,6 +91,8 @@ async function applyNow(t: Theme, files?: Files): Promise<string> {
     const barSay = await showBar(t).then(() => "", (e) => ` The taskbar didn't show: ${String(e)}.`);
     const dockSay = barSay + await showDock(t, files === undefined).then(() => "", (e) => ` The dock didn't show: ${String(e)}.`)
       + await showParts(t).catch((e) => ` The island, clock and widgets didn't show: ${String(e)}.`);
+    // on a Mac: the icons line up now that the parts stand where they stand, and an app drawn over the wallpaper is named
+    const macSay = macApp() ? await tidyDesktop(t, savedDock()) + await coverNote() : "";
     let lockSay = "";
     if (lockPic) {
       // the rest is on screen by now, so a lock screen failure says what did change instead of calling the whole apply a failure
@@ -99,7 +102,7 @@ async function applyNow(t: Theme, files?: Files): Promise<string> {
     usePast.getState().applied(kept);
     // on a Mac the app sets only the wallpaper and light or dark: the rest of the theme's look is said, not passed over
     const left = macApp() ? [accentOf(t) && "accent", lockOf(t) && "lock screen"].filter(Boolean).join(" and ") : "";
-    return `Applied ${t.metadata.name} to ${macApp() ? "your Mac" : "Windows"}. Your old look is saved, so you can put it back.${left && ` Not changed on a Mac: the ${left}.`}${lockSay}${dockSay}${accent}`;
+    return `Applied ${t.metadata.name} to ${macApp() ? "your Mac" : "Windows"}. Your old look is saved, so you can put it back.${left && ` Not changed on a Mac: the ${left}.`}${lockSay}${dockSay}${macSay}${accent}`;
   } catch (e) {
     // part of it may have changed before the error, and the old look is saved first, so undo covers it
     return `${macApp() ? "Your Mac" : "Windows"} didn't take the theme: ${String(e)}.${(await hasOldLook()) ? " Put my old look back undoes anything that changed." : ""}`;
@@ -118,13 +121,14 @@ export async function handToWindows(t: Theme): Promise<{ ok: boolean; text: stri
 
 const savedLook = () => invoke<boolean>("has_old_look").catch(() => false);
 /** Whether Put my old look back has anything left to do: the look Windows had, or desktop icons Apply hid. */
-export const hasOldLook = async () => isTauri() && ((await savedLook()) || !!localStorage.getItem(ICONS_KEY));
+export const hasOldLook = async () => isTauri() && ((await savedLook()) || !!localStorage.getItem(ICONS_KEY) || (macApp() && (await tidied())));
 export async function restoreHere(): Promise<string> {
   // these go first: they aren't part of what Windows had, so nothing of yours is lost if they fail. What stays is said at the end
   const stuck: string[] = [], gone = (p: Promise<unknown>, what: string) => p.catch(() => { stuck.push(what); });
   let icons = "";
   await Promise.all([gone(hideBar(), "the taskbar"), gone(hideDock(), "the dock"), gone(hideParts(), "the island, clock and widgets"),
-    showIconsAgain().catch(() => { icons = " Your desktop icons are still hidden: press Put my old look back on the Apply to my PC page, or right-click the desktop and pick View, Show desktop icons."; })]);
+    macApp() ? untidyDesktop().catch((e) => { icons += ` Your desktop icons are still lined up: ${String(e).replace(/\.+$/, "")}.`; }) : undefined,
+    showIconsAgain().catch(() => { icons += " Your desktop icons are still hidden: press Put my old look back on the Apply to my PC page, or right-click the desktop and pick View, Show desktop icons."; })]);
   const left = (stuck.length ? ` Still on screen: ${stuck.join(", ")}. Closing QloudUI takes ${stuck.length > 1 ? "them" : "it"} away.` : "") + icons;
   try {
     const note = (await savedLook()) ? await invoke<string | null>("restore_look") : null;
@@ -477,6 +481,7 @@ function Waiting({ busy }: { busy: boolean }) {
 }
 
 export function ApplyHerePage() {
+  const [tidy, setTidyOn] = useState(tidyOn); // a Mac's desktop icons: lined up by Apply, or left where they are
   const app = isTauri(), mac = !app && useOs() === "mac", onMac = macApp(), draft = useDraft((s) => s.draft), urls = usePictures((s) => s.urls);
   const [file, setFile] = useState<Opened | undefined>(app ? undefined : null);
   const [said, setSaid] = useState({ text: "", n: 0 }), [saved, setSaved] = useState(false), [busy, setBusy] = useState(false), [canUndo, setCanUndo] = useState(false);
@@ -583,6 +588,8 @@ export function ApplyHerePage() {
                 {row(<Pill size={16} aria-hidden className="text-ink-2" />, "Island", !app ? "Needs the QloudUI app" : islandWords(t))}
                 {row(<Clock size={16} aria-hidden className="text-ink-2" />, "Clock and widgets", !app ? "Needs the QloudUI app" : deskWords(t))}
                 {row(<Search size={16} aria-hidden className="text-ink-2" />, "Launcher", !app ? "Needs the QloudUI app" : launcherWords(t))}
+                {onMac && row(<Grid3x3 size={16} aria-hidden className="text-ink-2" />, "Desktop icons", tidy ? "Lined up on the right, clear of the clock and the dock" : "Left where they are",
+                  <button type="button" className="mt-0.5 block text-left text-body text-accent underline" onClick={() => { setTidy(!tidy); setTidyOn(!tidy); }}>{tidy ? "Leave them where they are" : "Line them up"}</button>)}
                 {partOf(t, "taskbar") && row(<PanelBottom size={16} aria-hidden className="text-ink-2" />, "Taskbar", !app ? "Needs the QloudUI app" : barWords(partOf(t, "taskbar")!))}
                 {partOf(t, "start") && !isMac() && row(<LayoutGrid size={16} aria-hidden className="text-ink-2" />, "Start panel", !app ? "Needs the QloudUI app" : startOf(t) ? "Opens from the taskbar's Start button, with your apps. The Windows key still opens Windows' own" : "Stays away: the theme has no taskbar with a Start button to open it")}
               </ul>

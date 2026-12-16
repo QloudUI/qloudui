@@ -1,5 +1,5 @@
 import { createContext, type CSSProperties } from "react";
-import type { Component, UiFont } from "./schema/theme";
+import type { Component, Theme, UiFont } from "./schema/theme";
 
 /* Drawing helpers shared by every preview of the desktop, kept apart so the drawn parts don't import the pages that use them. */
 export const FONT: Record<UiFont, string> = {
@@ -38,3 +38,5 @@ export function place(f: Frame): CSSProperties {
     textAlign: h === "center" ? "center" : (h as "left" | "right"),
   };
 }
+
+export const wallOf = (t: Theme) => t.assets.find((a) => a.id === t.displays[0].wallpaper.asset)!;

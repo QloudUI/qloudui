@@ -160,7 +160,7 @@ export function GuidePage() {
           {/* moved from the Dashboard: what the app can do is what a new person reads this page for */}
           <Card title="What works today">
             <ul className="space-y-1.5 text-body text-ink-2">
-              <li>{TEMPLATES.length} templates to start from, <Link to="/studio?mode=simple" className="text-accent underline underline-offset-2">Quick edit</Link> for the main choices, and the <Link to="/studio" className="text-accent underline underline-offset-2">Studio</Link> for every detail, with undo.</li>
+              <li>{TEMPLATES.length} templates to start from, <Link to="/studio?mode=simple" className="text-accent underline underline-offset-2">Studio's Simple mode</Link> for the main choices, and the <Link to="/studio" className="text-accent underline underline-offset-2">Studio</Link> for every detail, with undo.</li>
               <li>Every change is a real theme file, checked against the theme format.</li>
               <li>Your theme stays here when you switch pages or restart.</li>
               <li>Dark and light mode in <Link to="/settings" className="text-accent underline underline-offset-2">Settings</Link>.</li>
@@ -250,7 +250,7 @@ function AskTheCloud() {
 }
 
 const TIERS: { id: Standing; title: string; text: string }[] = [
-  { id: "guest", title: "No account", text: "Everything in the app: templates, Quick edit, the Studio, every part page, the chat, and saving and sharing theme files. Your themes stay on this computer." },
+  { id: "guest", title: "No account", text: "Everything in the app: templates, the Studio, every part page, the chat, and saving and sharing theme files. Your themes stay on this computer." },
   { id: "free", title: "Free account", text: "Publish your themes to the Marketplace and join the community under a name you pick. You sign in on your Profile with a code sent to your email." },
   { id: "premium", title: "Qloudy Premium", text: "AI that makes new wallpapers, icons and whole themes for you. It needs a free account first, then a subscription, and it isn't open yet." },
 ];

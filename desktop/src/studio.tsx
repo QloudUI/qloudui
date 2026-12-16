@@ -461,6 +461,11 @@ function FullStudio() {
 const Simple = lazy(() => import("./customize").then((m) => ({ default: m.QuickCustomize })));
 const Mix = lazy(() => import("./mix-page").then((m) => ({ default: m.MixPage })));
 type Mode = "simple" | "full" | "mix";
+const ABOUT: Record<Mode, string> = {
+  simple: "Start from a template, then change the accent, wallpaper, dock and clock and watch the preview.",
+  full: byId("studio")!.about,
+  mix: "Take the wallpaper from one template, the colours from another and the dock from a third. Colours can follow the wallpaper, so the mix still fits together.",
+};
 
 export function Studio() {
   const m = byId("studio")!, [q, setQ] = useSearchParams();
@@ -469,7 +474,7 @@ export function Studio() {
   return (
     <>
       <Header m={m}>
-        <p className="mt-0.5 text-ink-2">{m.about}</p>
+        <p className="mt-0.5 text-ink-2">{ABOUT[mode]}</p>
         <div className="mt-4"><Segmented<Mode> name="Editor" value={mode} onChange={pick} options={[{ v: "simple", label: "Simple" }, { v: "full", label: "Full" }, { v: "mix", label: "Mix" }]} /></div>
       </Header>
       {mode === "full" ? <FullStudio /> : <Suspense fallback={<p role="status" className="px-8 py-6 text-ink-3">Loading…</p>}>{mode === "simple" ? <Simple /> : <Mix />}</Suspense>}

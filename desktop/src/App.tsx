@@ -376,13 +376,13 @@ function PageError() {
 }
 const TrialLayer = lazy(() => import("./trial").then((m) => ({ default: m.TrialLayer })));
 const Assistant = lazy(() => import("./assistant").then((m) => ({ default: m.Assistant })));
-/** A page that's its own file, fetched the first time it's opened. Clicking to it keeps the current page up until it arrives. */
 /** The old Quick edit and Mix and match addresses: Studio in that mode, keeping any other query and the state a link carried. */
 function ToStudio({ mode }: { mode: "simple" | "mix" }) {
   const { search, state } = useLocation(), q = new URLSearchParams(search);
   q.set("mode", mode);
   return <Navigate to={`/studio?${q}`} replace state={state} />;
 }
+/** A page that's its own file, fetched the first time it's opened. Clicking to it keeps the current page up until it arrives. */
 const page = (load: () => Promise<ComponentType>) => ({ lazy: () => load().then((Component) => ({ Component })), HydrateFallback: PageLoading, ErrorBoundary: PageError });
 
 export const routes = [

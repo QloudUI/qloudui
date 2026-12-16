@@ -4,10 +4,11 @@ import { create } from "zustand";
 /**
  * joined: when the account was made. avatar: the photo's address. discord: the linked Discord account, from the sign-in's own list of identities.
  * username: unique, one person each; null until the server has them (supabase/README.md).
+ * admin: the server's word that this account may open the admin page. Changed here it opens an empty one: the server checks again.
  * open and listed: who can see you (levelOf). The show… ones: which parts others see. All but open and showBadges are undefined on a
  * server without them.
  */
-export type Me = { id: string; email: string; name: string | null; premium: boolean; joined: string; discord: Discord | null; avatar?: string | null; username?: string | null; open?: boolean; showBadges?: boolean; listed?: boolean; showThemes?: boolean; showFollowers?: boolean; showFollowing?: boolean; showDiscord?: boolean };
+export type Me = { id: string; email: string; name: string | null; premium: boolean; joined: string; discord: Discord | null; avatar?: string | null; username?: string | null; open?: boolean; showBadges?: boolean; listed?: boolean; showThemes?: boolean; showFollowers?: boolean; showFollowing?: boolean; showDiscord?: boolean; admin?: boolean };
 /** public: everyone sees the profile. private: only its card. hidden: only its card, and only with the link, as no list names it. */
 export type Level = "public" | "private" | "hidden";
 export const levelOf = (me: Me): Level => (me.open !== false ? "public" : me.listed === false ? "hidden" : "private");

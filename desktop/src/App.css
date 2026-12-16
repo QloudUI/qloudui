@@ -23,6 +23,7 @@
   --warn: #f3c26b;
   --edge: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 0 rgba(0, 0, 0, 0.2), 0 18px 40px -18px rgba(0, 0, 0, 0.55); /* light on the top edge of the glass, then depth */
   --scrim: rgba(4, 8, 18, 0.62); /* behind a dialog: the page steps back but stays recognisable */
+  --bar-before: #5f6f94; /* last month's bars on the admin page: 3:1 on a panel, and apart from --accent-fill for colour-blind eyes */
   --btn-edge: rgba(255, 255, 255, 0.2); /* a button's edge: lighter than an input's --control, clearly more than a card's --line */ /* light catching the top edge, and depth */
   color-scheme: dark;
 }
@@ -44,6 +45,7 @@
   --warn: #8a5800;
   --edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 18px 50px rgba(30, 107, 255, 0.09), 0 2px 6px rgba(11, 27, 58, 0.04); /* the landing's --shadow */ /* a hairline lift, then a soft blue-grey fall so panels sit above the page */
   --scrim: rgba(13, 21, 38, 0.32);
+  --bar-before: #8592af;
   --btn-edge: rgba(15, 23, 42, 0.22);
   color-scheme: light;
 }
@@ -934,3 +936,36 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 @keyframes look-sweep { from { transform: translateX(-110%); } to { transform: translateX(110%); } }
 @keyframes look-bob { 50% { transform: translateY(-8%); } }
 @keyframes look-spin { to { transform: rotate(360deg); } }
+
+/* ---------- the admin page (admin.tsx) ---------- */
+/* the numbers along the top: hairlines between them, and the open one joins the chart below it */
+.admin-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.admin-tab { position: relative; display: grid; gap: 10px; align-content: start; justify-items: start; padding: 16px 20px 18px; text-align: start; color: var(--text-2); box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line); transition: background-color 150ms ease-out; }
+.admin-tab::after { content: ""; position: absolute; inset: auto 0 -1px; height: 2px; background: var(--accent); opacity: 0; }
+.admin-tab[aria-selected="true"] { z-index: 1; color: var(--text); background: var(--surface-2); }
+.admin-tab[aria-selected="true"]::after { opacity: 1; }
+.admin-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+@media (hover: hover) and (pointer: fine) { .admin-tab:hover { background: var(--surface-2); } }
+@media (width < 1000px) { .admin-tabs { grid-template-columns: repeat(6, minmax(0, 1fr)); } .admin-tab { grid-column: span 2; } .admin-tab:nth-child(n + 4) { grid-column: span 3; } }
+@media (width < 640px) { .admin-tab, .admin-tab:nth-child(n + 4) { grid-column: span 3; padding: 14px 16px; } .admin-tab:first-child { grid-column: span 6; } }
+
+.admin-bar { flex: 1 1 0; min-width: 0; max-width: 12px; border-radius: 3px 3px 0 0; transition: height 240ms var(--spring); }
+.admin-tip { position: absolute; z-index: 5; top: -8px; width: max-content; min-width: 152px; translate: -50% 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.45); font-size: 12px; line-height: 1.6; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .admin-bar { transition: none; } }
+
+.admin-table { width: 100%; border-collapse: collapse; font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.admin-table :is(th, td) { padding: 9px 8px; text-align: start; font-weight: 400; white-space: nowrap; }
+.admin-table :is(th, td).text-right { text-align: end; }
+.admin-table :is(th, td):first-child { padding-inline-start: 20px; }
+.admin-table :is(th, td):last-child { padding-inline-end: 20px; }
+.admin-table th[scope="row"] { font-weight: 500; }
+.admin-table thead th { padding-block: 0 8px; font-size: 12px; color: var(--text-3); }
+.admin-table tbody tr { position: relative; border-top: 1px solid var(--line); }
+.admin-table tbody tr[data-on] { background: var(--surface-2); }
+/* the account's name is the button, and it covers its whole row */
+.admin-pick { display: flex; align-items: center; gap: 10px; color: var(--text); text-align: start; outline: none; }
+.admin-name:has(> span) { margin-block: -7px; line-height: 17px; } /* a name with a date under it keeps its row as high as the others */
+.admin-pick::after { content: ""; position: absolute; inset: 0; }
+.admin-pick:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -3px; }
+@media (hover: hover) and (pointer: fine) { .admin-table tbody tr:has(button):hover { background: var(--surface-2); } }
+@media (width < 640px) { .admin-table :is(th, td):first-child { padding-inline-start: 16px; } .admin-table :is(th, td):last-child { padding-inline-end: 16px; } }

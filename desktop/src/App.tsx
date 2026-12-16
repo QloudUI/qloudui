@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, 
 import { createHashRouter, Link, Navigate, NavLink, Outlet, RouterProvider, useLocation, useNavigation } from "react-router";
 import { ChevronRight, Menu, PanelLeftClose, PanelLeftOpen, Search, TriangleAlert, UserRound, X } from "lucide-react";
 import { useCommunity } from "./me";
-import { byId, forOs, MODULES, SECTIONS } from "./modules";
+import { ADMIN, byId, forOs, MODULES, SECTIONS } from "./modules";
 import { usePast } from "./past";
 import { useOs } from "./computer";
 import { Header, ModulePage } from "./pages";
@@ -59,8 +59,8 @@ function Sidebar({ built, close }: { built: Set<string>; close?: () => void }) {
   const nav = useRef<HTMLElement>(null), toggle = useRef<HTMLButtonElement>(null);
   const applied = usePast((p) => p.items.length > 0); // Desktops you loved shows up once a theme reached the desktop
   // Profile isn't in the list: it has its own button at the foot, beside the light and dark switch
-  const dev = useDevTools((d) => d.on);
-  const shown = useMemo(() => MODULES.filter((m) => m.id !== "profile" && (m.id !== "past" || applied) && (m.id !== "devtools" || dev) && m.name.toLowerCase().includes(q.trim().toLowerCase())), [q, applied, dev]);
+  const dev = useDevTools((d) => d.on), admin = useCommunity((s) => !!s.me?.admin);
+  const shown = useMemo(() => [...MODULES, ...(admin ? [ADMIN] : [])].filter((m) => m.id !== "profile" && (m.id !== "past" || applied) && (m.id !== "devtools" || dev) && m.name.toLowerCase().includes(q.trim().toLowerCase())), [q, applied, dev, admin]);
   const off = useDraft((d) => MODULES.filter((m) => isOff(d.draft, m.id)).map((m) => m.id).join(" ")).split(" "); // joined, so a change that adds or takes no part doesn't redraw the list
   const [folded, setFolded] = useState(foldedAtStart);
   const fold = (s: string) => setFolded((f) => { const n = f.includes(s) ? f.filter((x) => x !== s) : [...f, s]; try { localStorage.setItem(FOLD_KEY, JSON.stringify(n)); } catch { /* blocked: still applies now */ } return n; });
@@ -171,8 +171,8 @@ function Sidebar({ built, close }: { built: Set<string>; close?: () => void }) {
                       : i > 0 && <span aria-hidden className="mx-2 my-1.5 block h-px bg-line" />)}
                     <NavLink
                       to={`/${m.id}`}
-                      data-module={m.id}
-                      aria-describedby={tipId(m.id)}
+                      data-module={byId(m.id)?.id} // undefined for Admin, which has no note to show
+                      aria-describedby={byId(m.id) && tipId(m.id)}
                       onClick={close} // in the drawer, the page you're already on closes it too
                       aria-label={open ? undefined : m.id === "themes" && saved > 0 ? `${forOs(m, os).name}, ${saved} saved` : forOs(m, os).name} // "not built yet" comes from the description, once
                       className={({ isActive }) =>
@@ -187,7 +187,7 @@ function Sidebar({ built, close }: { built: Set<string>; close?: () => void }) {
                         ? <span data-count className="ml-auto rounded-full bg-surface-2 px-1.5 text-caption leading-4 tabular-nums text-ink-2"><span className="sr-only">, </span>{saved}<span className="sr-only"> saved</span></span>
                         : <span data-count aria-hidden className="absolute top-0 right-0 min-w-4 rounded-full border border-line bg-surface-2 px-1 text-center text-caption leading-4 tabular-nums text-ink">{saved}</span>)}
                     </NavLink>
-                    <TipText id={m.id} soon={!built.has(m.id)} off={off.includes(m.id)} />
+                    {byId(m.id) && <TipText id={m.id} soon={!built.has(m.id)} off={off.includes(m.id)} />}
                   </li>
                 ))}
               </ul>
@@ -382,6 +382,19 @@ function PageError() {
 const TrialLayer = lazy(() => import("./trial").then((m) => ({ default: m.TrialLayer })));
 const GetAppDialog = lazy(() => import("./get-app-dialog").then((m) => ({ default: m.GetAppDialog })));
 const Assistant = lazy(() => import("./assistant").then((m) => ({ default: m.Assistant })));
+const AdminPage = lazy(() => import("./admin").then((m) => ({ default: m.AdminPage })));
+const ADMIN_TAB = "admin-tab"; // an admin was here in this tab: a reload waits for the sign-in instead of leaving
+/** For anyone but an admin this address does what a made-up one does, at once, and the page's file isn't fetched. What keeps the numbers safe is the server's own check. */
+function AdminOnly() {
+  const admin = useCommunity((s) => s.me?.admin), ready = useCommunity((s) => s.ready);
+  useEffect(() => { if (admin) try { sessionStorage.setItem(ADMIN_TAB, "1"); } catch { /* blocked: a reload goes to the Dashboard */ } }, [admin]);
+  if (!admin) {
+    let wait = false;
+    try { wait = !ready && !!sessionStorage.getItem(ADMIN_TAB); } catch { /* blocked */ }
+    return wait ? null : <Navigate to="/dashboard" replace />;
+  }
+  return <Suspense fallback={null}><AdminPage /></Suspense>;
+}
 /** The old Quick edit and Mix and match addresses: Studio in that mode, keeping any other query and the state a link carried. */
 function ToStudio({ mode }: { mode: "simple" | "mix" }) {
   const { search, state } = useLocation(), q = new URLSearchParams(search);
@@ -430,6 +443,7 @@ export const routes = [
       { path: "sounds", ...page(() => import("./cursor-sounds").then((m) => m.SoundsPage)) },
       { path: "desktop", ...page(() => import("./desktop").then((m) => m.DesktopPage)) },
       { path: "shortcuts", ...page(() => import("./desktop").then((m) => m.ShortcutsPage)) },
+      { path: "admin", element: <AdminOnly />, ErrorBoundary: PageError },
       { path: ":id", element: <ModulePage />, ErrorBoundary: PageError }, // already in the startup file, with the header
       { path: "*", element: <Navigate to="/dashboard" replace /> }, // an address with more parts, like /studio/extra
     ],

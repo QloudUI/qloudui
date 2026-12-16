@@ -1,0 +1,80 @@
+import { CORS } from "./account.ts";
+import { GUILD } from "./discord.ts";
+
+/*
+ * The admin page's numbers. The page is in the app's code, which anyone can read, so nothing depends on it staying unknown: this
+ * checks the role with the sign-in server on every request. Everyone else gets what Supabase says for a function that isn't there.
+ */
+export const SOCIALS = ["instagram", "facebook", "x", "reddit", "tiktok", "youtube", "threads", "linkedin", "bluesky", "discord"] as const;
+export type Social = (typeof SOCIALS)[number];
+export type Count = { people: number | null; posts: number | null };
+/** day: 2026-12-16. name: "active", "premium" or a Social. typed: entered by hand. */
+export type Reading = Count & { day: string; name: string; typed: boolean };
+/** joined: new accounts by day. live: the accounts read from their own site. silent: the ones among them that didn't answer just now. */
+export type Numbers = { today: string; accounts: number; joined: Record<string, number>; themes: number; premium: { name: string | null; until: string }[]; readings: Reading[]; live: Social[]; silent: Social[] };
+
+type Res<T> = Promise<{ data: T; error: unknown }>;
+export type Keeper = {
+  auth: { getUser(jwt: string): Res<{ user: { app_metadata?: { role?: unknown } } | null }> };
+  rpc(name: "admin_numbers", args: { fresh: (Count & { name: Social; typed: boolean })[] }): PromiseLike<{ data: unknown; error: unknown }>;
+};
+type Env = (k: string) => string | undefined;
+
+const whole = (v: unknown): number => {
+  const n = typeof v === "string" && v ? Number(v) : v;
+  if (!Number.isSafeInteger(n) || (n as number) < 0 || (n as number) > 2_147_483_647) throw new Error("no count in the answer");
+  return n as number;
+};
+/**
+ * The sites that give their counts to a program, each with the key it needs. Reddit, TikTok, Threads and LinkedIn ask for an app
+ * of our own first (seen 16 Dec 2026), so those are typed on the page. A key goes in a header, never in the address, which gets logged.
+ */
+function readers(env: Env, ask: typeof fetch): { of: Social[]; read: () => Promise<Partial<Record<Social, Count>>> }[] {
+  // deno-lint-ignore no-explicit-any -- each answer is checked by whole()
+  const get = async (url: string, headers: Record<string, string> = {}): Promise<any> => {
+    // fetch's own error can quote the header, and the key in it, so it never gets to the log
+    const r = await ask(url, { headers, signal: AbortSignal.timeout(6000) }).catch(() => { throw new Error("no connection, or a key with a line break in it"); });
+    if (!r.ok) throw new Error(`answered ${r.status}`);
+    return r.json();
+  };
+  const bot = env("DISCORD_BOT_TOKEN"), youtube = env("YOUTUBE_API_KEY"), x = env("X_BEARER_TOKEN"), meta = env("META_PAGE_TOKEN");
+  return [
+    { of: ["bluesky"], read: async () => { const d = await get("https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=qloudui.bsky.social"); return { bluesky: { people: whole(d.followersCount), posts: whole(d.postsCount) } }; } },
+    ...(bot ? [{ of: ["discord" as const], read: async () => { const d = await get(`https://discord.com/api/v10/guilds/${GUILD}?with_counts=true`, { authorization: `Bot ${bot}` }); return { discord: { people: whole(d.approximate_member_count), posts: null } }; } }] : []),
+    ...(youtube ? [{ of: ["youtube" as const], read: async () => { const s = (await get("https://www.googleapis.com/youtube/v3/channels?part=statistics&forHandle=QloudUi", { "x-goog-api-key": youtube })).items?.[0]?.statistics; return { youtube: { people: whole(s?.subscriberCount), posts: whole(s?.videoCount) } }; } }] : []),
+    ...(x ? [{ of: ["x" as const], read: async () => { const m = (await get("https://api.x.com/2/users/by/username/QloudUi?user.fields=public_metrics", { authorization: `Bearer ${x}` })).data?.public_metrics; return { x: { people: whole(m?.followers_count), posts: whole(m?.tweet_count) } }; } }] : []),
+    // one token of the Facebook page covers the Instagram account linked to it
+    ...(meta ? [{ of: ["facebook" as const, "instagram" as const], read: async () => {
+      const d = await get("https://graph.facebook.com/v27.0/me?fields=followers_count,published_posts.limit(1).summary(total_count),instagram_business_account{followers_count,media_count}", { authorization: `Bearer ${meta}` }), i = d.instagram_business_account;
+      return { facebook: { people: whole(d.followers_count), posts: whole(d.published_posts?.summary?.total_count) }, ...(i && { instagram: { people: whole(i.followers_count), posts: whole(i.media_count) } }) };
+    } }] : []),
+  ];
+}
+
+const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "content-type": "application/json", "cache-control": "no-store" } });
+
+/** The body is empty to read everything, or { typed: { name, people, posts } } to keep one account's numbers first. */
+export async function admin(req: Request, db: Keeper, env: Env, ask: typeof fetch = fetch): Promise<Response> {
+  if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+  const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+  const who = jwt ? await db.auth.getUser(jwt) : null;
+  if (req.method !== "POST" || who?.error || who?.data?.user?.app_metadata?.role !== "admin") return reply({ code: "NOT_FOUND", message: "Requested function was not found" }, 404);
+
+  const sites = readers(env, ask), live = sites.flatMap((s) => s.of), found: Partial<Record<Social, Count>> = {};
+  const typed = ((await req.json().catch(() => null)) as { typed?: { name?: unknown; people?: unknown; posts?: unknown } } | null)?.typed;
+  if (typed) {
+    const name = SOCIALS.find((s) => s === typed.name), or = (v: unknown) => (v === null ? null : whole(typeof v === "number" ? v : NaN));
+    try {
+      if (!name || live.includes(name) || (typed.people === null && typed.posts === null)) throw new Error("not one to type");
+      found[name] = { people: or(typed.people), posts: or(typed.posts) };
+    } catch { return reply({ error: "Use whole numbers, 0 or more." }, 400); }
+  } else {
+    for (const r of await Promise.allSettled(sites.map((s) => s.read()))) {
+      if (r.status === "fulfilled") Object.assign(found, r.value);
+      else console.error("admin: a site didn't answer:", r.reason instanceof Error ? r.reason.message : "unknown");
+    }
+  }
+  const { data, error } = await db.rpc("admin_numbers", { fresh: Object.entries(found).map(([name, c]) => ({ name: name as Social, ...c, typed: !!typed })) });
+  if (error || !data) { console.error("admin: the numbers couldn't be read:", (error as { message?: string } | null)?.message); return reply({ error: "The numbers couldn't be read." }, 500); }
+  return reply({ ...(data as object), live, silent: typed ? [] : live.filter((s) => !found[s]) });
+}

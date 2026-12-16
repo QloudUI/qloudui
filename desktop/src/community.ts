@@ -5,6 +5,7 @@ import { importBundle, packTheme, zipOf } from "./bundle";
 import { pictureUrl } from "./pictures";
 import { cropped } from "./crop";
 import type { Answer } from "./agent";
+import type { Count, Numbers, Social } from "../supabase/functions/_shared/admin.ts";
 import type { Links } from "./profile-links";
 import type { Theme } from "./schema/theme";
 
@@ -68,6 +69,7 @@ async function load(user: User | null) {
     ...(p.error ? (same ? was! : { name: null }) : ofRow(row)),
     id: user.id, email: user.email ?? "", joined: user.created_at, discord: discordOf(user.identities),
     premium: prem.error ? same && was!.premium : !!prem.data && new Date(prem.data.until) > new Date(),
+    ...(user.app_metadata?.role === "admin" && { admin: true }), // an account can't write its own app_metadata
   }, ready: true });
   if (made === user.id && copied !== made) { copied = made; void googlePhoto(user.user_metadata?.avatar_url); }
 }
@@ -386,6 +388,15 @@ export async function community(): Promise<Community | string> {
     if (status === 404 || status === 503) return "QloudUI's server can't check yet whether you're in the community."; // not deployed, or no bot yet
     if (error || typeof data?.member !== "boolean") return "We couldn't check whether you're in the community.";
     return { ...data, invite: /^https:\/\/(discord\.gg|discord\.com\/invite)\/[\w-]+$/.test(data.invite) ? data.invite : INVITE } as Community;
+  } catch { return OFFLINE; }
+}
+/** The admin page's numbers (supabase/functions/admin). typed: keep one account's numbers first. A string says what went wrong. */
+export async function adminNumbers(typed?: Count & { name: Social }): Promise<Numbers | string> {
+  try {
+    const { data, error } = await client().functions.invoke("admin", { body: { typed }, timeout: 20_000 });
+    if ((error as { context?: { status?: number } } | null)?.context?.status === 404) return "The server gave no numbers: the admin function isn't deployed yet, or this account isn't an admin any more.";
+    if (error || !Array.isArray(data?.readings)) return typed ? "It couldn't be saved. Try again." : "The numbers couldn't be read. Try again in a minute.";
+    return data as Numbers;
   } catch { return OFFLINE; }
 }
 /** One message to Qloudy Premium (supabase/functions/qloudy): Claude's answer, or a sentence saying what went wrong. */

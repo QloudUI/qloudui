@@ -52,7 +52,7 @@ export const HOW: Record<string, string> = {
 
 /** The same help where a Mac does it differently, for someone who picked Mac on the Dashboard. */
 const HOW_MAC: Record<string, string> = {
-  apply: "Shows your Mac after Apply and what changes, then downloads the wallpaper and says where to set light or dark and the nearest Mac accent in System Settings. A web page can't change those settings itself.",
+  apply: "Shows your Mac after Apply and what changes, then puts the theme on your Mac with the QloudUI app, which keeps your old look so you can put it back. A web page can't change your desktop itself.",
   taskbar: "A bar the app draws under Apple's menu bar: its height, icons and colours. Apple's menu bar and Dock hide while it's up and come back after.",
   dock: "QloudUI draws its own dock: where it sits, its icon size, its apps and whether it hides. Apple's Dock isn't replaced: it hides while yours is up and comes back after.",
   launcher: "A search box that opens on a hotkey and finds the apps on your Mac. Spotlight stays as it is.",

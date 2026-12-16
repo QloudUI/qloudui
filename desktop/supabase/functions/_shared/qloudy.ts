@@ -1,4 +1,5 @@
 import { CORS } from "./account.ts";
+import { linksIn, MAX_LINKS, pictureAt, type Picture } from "./links.ts";
 import { MEMORY, SYSTEM, TOOLS } from "./qloudy-prompt.ts";
 
 /*
@@ -15,6 +16,8 @@ export type Desk = {
 type Turn = { role: "user" | "assistant"; content: string };
 type Ask = { text: string; history: Turn[]; picture?: { media_type: string; data: string }; builds?: boolean };
 
+const TIME = 125_000; // for everything: links, Claude, a second try. The function may take 150 seconds and the app waits 130
+const WEB = [{ type: "web_search_20250305", name: "web_search", max_uses: 2 }, { type: "web_fetch_20250910", name: "web_fetch", max_uses: 2, max_content_tokens: 6000 }]; // a search is 1 cent; Anthropic runs both
 const MAX_PICTURE = 3_000_000; // base64 of the JPEG the app shrinks to 1568 px, with room to spare
 const MAX_TEXT = 120_000; // LONGEST in the app's src/chat-input.tsx, with room for the theme that goes with it
 const MAX_BODY = MAX_PICTURE + 900_000; // a text in Bangla takes three bytes a letter, and so do the 12 earlier messages
@@ -39,7 +42,7 @@ const REFUSED: Record<string, [string, number]> = {
 };
 
 /** `error` is always a sentence the app can show as it is. */
-export async function qloudy(req: Request, admin: Desk, env: (k: string) => string | undefined, claude: (key: string, params: object) => Promise<Answer>): Promise<Response> {
+export async function qloudy(req: Request, admin: Desk, env: (k: string) => string | undefined, claude: (key: string, params: object, signal: AbortSignal) => Promise<Answer>, get: (url: string, init: RequestInit) => Promise<Response> = fetch): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method !== "POST") return reply({ error: "POST only" }, 405);
   const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
@@ -60,14 +63,38 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
   if (may.error) return reply({ error: "Qloudy Premium couldn't check your account. Try again in a moment." }, 500);
   if (may.data !== "ok") { const [error, status] = REFUSED[String(may.data)] ?? REFUSED.none; return reply({ error }, status); }
 
-  const text = { type: "text", text: ask.text }, pic = ask.picture;
-  try {
-    const a = await claude(key, {
-      model: "claude-sonnet-5-5", max_tokens: 16_000, output_config: { effort: "low" }, system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }], tools: ask.builds === true ? TOOLS : TOOLS.filter((t) => "strict" in t), // an app from before the builder can only run the first ones
-      tool_choice: { type: "auto" },
-      messages: [...ask.history.map(({ role, content }) => ({ role, content })), { role: "user", content: pic ? [{ type: "image", source: { type: "base64", media_type: pic.media_type, data: pic.data } }, text] : [text] }],
-      betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+  const signal = AbortSignal.timeout(TIME), pic = ask.picture, image = (p: Picture) => ({ type: "image", source: { type: "base64", media_type: p.media_type, data: p.data } });
+  const turns = [...ask.history, { role: "user" as const, content: ask.text }], now = turns.length - 1;
+  const links = turns.flatMap((t, at) => (t.role === "user" ? linksIn(t.content).map((url) => ({ at, url })) : [])).reverse().filter((l, i, all) => all.findIndex((x) => x.url === l.url) === i).slice(0, MAX_LINKS).reverse(); // the latest ones, each in the message it came with, so "now darker" still has the pin from before
+  const seen = await Promise.all(links.map(async (l) => ({ ...l, picture: await pictureAt(l.url, get, AbortSignal.timeout(8000)) })));
+  /** One answer from Claude. look: with the links' pictures. web: with the tools to look things up. */
+  const answer = async (look: boolean, web: boolean): Promise<Answer> => {
+    const tools = ask.builds === true ? TOOLS : TOOLS.filter((t) => "strict" in t); // an app from before the builder can only run the first ones
+    const messages: object[] = turns.map(({ role, content }, at) => {
+      const shown = seen.filter((l) => l.at === at).flatMap((l) => (look && l.picture ? [{ type: "text", text: `<link>${l.url}</link> The picture it shows:` }, image(l.picture)] : at === now ? [{ type: "text", text: `<link>${l.url}</link> Its picture couldn't be opened.` }] : []));
+      return { role, content: at === now ? [...(pic ? [image(pic)] : []), ...shown, { type: "text", text: content }] : shown.length ? [...shown, { type: "text", text: content }] : content };
     });
+    const content: Answer["content"] = [];
+    for (let go = 0; ; go++) {
+      const a = await claude(key, {
+        model: "claude-sonnet-5-5", max_tokens: 16_000, output_config: { effort: "low" }, system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }], tools: web ? [...tools, ...WEB] : tools,
+        tool_choice: { type: "auto" }, messages: [...messages],
+        betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+      }, signal);
+      content.push(...a.content);
+      if (a.stop_reason !== "pause_turn" || go === 2) return { stop_reason: a.stop_reason, content }; // paused: it was still looking things up, so it goes on from there
+      messages.push({ role: "assistant", content: a.content });
+    }
+  };
+  try {
+    /** A picture Claude can't read, or web search switched off in the Claude Console, comes back as a 400: go on without that, then without either. */
+    const orWithout = (look: boolean, web: boolean) => (e: { status?: number; message?: string }): Promise<Answer> => {
+      if (e?.status !== 400 || !(look || web)) throw e;
+      const bad = look && seen.some((l) => l.picture) && /image/i.test(e.message ?? ""), next: [boolean, boolean] = bad ? [false, web] : web ? [look, false] : [false, false];
+      console.error("claude", 400, bad ? "trying without the links' pictures" : "trying without the web");
+      return answer(...next).catch(orWithout(...next));
+    };
+    const a: Answer = await answer(true, true).catch(orWithout(true, true));
     return reply({ stop_reason: a.stop_reason, content: a.content.filter((b) => b.type === "tool_use" || b.type === "text") });
   } catch (e) {
     console.error("claude", (e as { status?: number })?.status ?? "no answer");

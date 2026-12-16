@@ -12,7 +12,7 @@ const good = { text: SECRET, history: [{ role: "user", content: "arena" }, { rol
 const ANSWER: Answer = { stop_reason: "tool_use", content: [{ type: "thinking", thinking: "", signature: "x" }, { type: "tool_use", id: "t", name: "move_dock", input: { side: "left" } }, { type: "text", text: "Done." }] };
 
 /** Sends one message to the function with pretend versions of the database and Claude, and says what each was asked. */
-async function send(body: unknown, o: { jwt?: string; may?: unknown; rpcError?: boolean; key?: string; claude?: () => Promise<Answer>; headers?: Record<string, string> } = {}) {
+async function send(body: unknown, o: { jwt?: string; may?: unknown; rpcError?: boolean; key?: string; claude?: () => Promise<Answer>; web?: (u: string) => Promise<Response>; headers?: Record<string, string> } = {}) {
   const spent: string[] = [], asked: { key: string; params: Record<string, unknown> }[] = [];
   const admin: Desk = {
     auth: { getUser: async (jwt) => (jwt === "good" ? { data: { user: { id: ME } }, error: null } : { data: { user: null }, error: new Error("bad jwt") }) },
@@ -20,7 +20,7 @@ async function send(body: unknown, o: { jwt?: string; may?: unknown; rpcError?: 
   };
   const jwt = o.jwt ?? "good";
   const req = new Request("https://x/functions/v1/qloudy", { method: "POST", headers: { ...(jwt && { authorization: `Bearer ${jwt}` }), ...o.headers }, body: typeof body === "string" ? body : JSON.stringify(body) });
-  const res = await qloudy(req, admin, (k) => (k === "ANTHROPIC_API_KEY" ? o.key ?? "sk-ant-made-up" : undefined), async (key, params) => { asked.push({ key, params: params as Record<string, unknown> }); return o.claude ? o.claude() : ANSWER; });
+  const res = await qloudy(req, admin, (k) => (k === "ANTHROPIC_API_KEY" ? o.key ?? "sk-ant-made-up" : undefined), async (key, params) => { asked.push({ key, params: params as Record<string, unknown> }); return o.claude ? o.claude() : ANSWER; }, o.web ?? (async (u) => { throw new Error(`asked for ${u}`); }));
   return { status: res.status, said: await res.json(), spent, asked };
 }
 
@@ -84,6 +84,46 @@ describe("Qloudy Premium's chat on the server", () => {
   it("sends one picture along, before the words", async () => {
     const r = await send({ ...good, history: [], picture: { media_type: "image/jpeg", data: "aGk=" } });
     expect((r.asked[0].params.messages as { content: unknown[] }[])[0].content).toEqual([{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: "aGk=" } }, { type: "text", text: SECRET }]);
+  });
+
+  const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 1]), photo = async () => new Response(JPEG as BodyInit), source = { type: "base64", media_type: "image/jpeg", data: btoa(String.fromCharCode(...JPEG)) };
+  const sent = (r: { asked: { params: Record<string, unknown> }[] }, n = 0) => (r.asked[n].params.messages as { role: string; content: { type: string; text?: string; source?: unknown }[] }[]);
+  it("opens the links in a message and shows Claude their pictures, the person's own picture first", async () => {
+    const r = await send({ text: "<theme>{}</theme>\n\nlike https://a.example/pin and https://b.example/gone", history: [], picture: { media_type: "image/jpeg", data: "aGk=" } }, { web: async (u) => { if (u.includes("b.example")) throw new Error("down"); return photo(); } });
+    expect(sent(r)[0].content).toEqual([{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: "aGk=" } }, { type: "text", text: "<link>https://a.example/pin</link> The picture it shows:" }, { type: "image", source }, { type: "text", text: "<link>https://b.example/gone</link> Its picture couldn't be opened." }, { type: "text", text: expect.stringMatching(/gone$/) }]);
+  });
+  it("still sees a link from earlier in the chat, and opens nothing for someone without Premium", async () => {
+    const web = vi.fn(photo), old = { text: "now darker", history: [{ role: "user", content: "like https://a.example/pin" }, { role: "assistant", content: "See https://c.example/ too." }] };
+    const turns = sent(await send(old, { web }));
+    expect(turns[0].content.map((b) => b.type)).toEqual(["text", "image", "text"]); // in the message it came with, so it doesn't look like a new wish
+    expect(turns.at(-1)!.content).toEqual([{ type: "text", text: "now darker" }]);
+    expect(sent(await send(old, { web: async () => { throw new Error("down"); } }))[0].content).toBe(old.history[0].content); // and one that's down isn't brought up again
+    expect(web).toHaveBeenCalledTimes(1); // what Qloudy itself wrote isn't followed
+    web.mockClear(); await send(old, { web, may: "none" }); await send(old, { web, key: "" });
+    expect(web).not.toHaveBeenCalled();
+  });
+  it("lets Claude look things up a few times, and goes on when it pauses to do so", async () => {
+    const half: Answer = { stop_reason: "pause_turn", content: [{ type: "server_tool_use", id: "s", name: "web_search", input: {} }] }, turns = [half, ANSWER];
+    const r = await send(good, { claude: async () => turns.shift()! });
+    expect((r.asked[0].params.tools as { name: string; max_uses?: number }[]).filter((t) => t.name.startsWith("web_")).map((t) => [t.name, t.max_uses])).toEqual([["web_search", 2], ["web_fetch", 2]]);
+    expect(sent(r, 1).at(-1)).toEqual({ role: "assistant", content: half.content });
+    expect(r.said).toEqual({ stop_reason: "tool_use", content: ANSWER.content.slice(1) });
+    expect((await send(good, { claude: async () => half })).asked).toHaveLength(3); // and not for ever
+  });
+  it("goes on without the one thing Claude turned down: the web tools, or a link's picture", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {}), no = (message: string) => Object.assign(new Error(message), { status: 400 });
+    const tries = async (...errors: Error[]) => {
+      const r = await send({ ...good, text: "like https://a.example/pin" }, { web: photo, claude: async () => { const e = errors.shift(); if (e) throw e; return ANSWER; } });
+      expect([r.status, r.spent.length]).toEqual([200, 1]);
+      return r.asked.map((_, i) => [sent(r, i).at(-1)!.content.some((b) => b.type === "image"), (r.asked[i].params.tools as { name: string }[]).some((t) => t.name === "web_search")]);
+    };
+    expect(await tries(no("Web search is not enabled"))).toEqual([[true, true], [true, false]]);
+    expect(await tries(no("Could not process image"))).toEqual([[true, true], [false, true]]);
+    expect(await tries(no("Could not process image"), no("Web search is not enabled"))).toEqual([[true, true], [false, true], [false, false]]);
+    const always = await send(good, { claude: async () => { throw no("something else"); } });
+    expect([always.status, always.asked.length]).toEqual([502, 3]); // and then it stops
+    expect((await send(good, { claude: async () => { throw Object.assign(new Error("busy"), { status: 529 }); } })).asked).toHaveLength(1); // only for a 400
+    log.mockRestore();
   });
 
   it("when Claude fails, neither the app nor the log gets the details", async () => {

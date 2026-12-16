@@ -27,9 +27,9 @@ jobs:
     timeout-minutes: 60
     defaults: { run: { working-directory: desktop, shell: bash } }
     env:
-      # the same public address and publishable key the website ships, set under Settings, Variables. Never a secret key
-      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      # the same public address and publishable key the website ships, set under Settings, Variables or Secrets. Never a secret key
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
     steps:
       - uses: actions/checkout@v4
       - name: The tag, the version, the two public values and the update key are there
@@ -38,7 +38,7 @@ jobs:
           [ "$HAS_KEY" = true ] && [ -n "$(node -p "require('./src-tauri/tauri.conf.json').plugins.updater.pubkey")" ] || { echo "::error::the update key is missing: the secret TAURI_SIGNING_PRIVATE_KEY, or pubkey in tauri.conf.json"; exit 1; }
           node -p "require('./src-tauri/tauri.conf.json').plugins.updater.endpoints[0]" | grep -q "github.com/$GITHUB_REPOSITORY/" || { echo "::error::installed apps look for updates in another repository than this one (tauri.conf.json)"; exit 1; }
           [ "$GITHUB_REF_NAME" = "app-v$(node -p "require('./src-tauri/tauri.conf.json').version")" ] || { echo "::error::the tag isn't the version in tauri.conf.json"; exit 1; }
-          [ -n "$VITE_SUPABASE_URL" ] && [ -n "$VITE_SUPABASE_PUBLISHABLE_KEY" ] || { echo "::error::set the repository variables VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY"; exit 1; }
+          [ -n "$VITE_SUPABASE_URL" ] && [ -n "$VITE_SUPABASE_PUBLISHABLE_KEY" ] || { echo "::error::set the repository variables or secrets VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY"; exit 1; }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: desktop/package-lock.json }
       - run: npm ci

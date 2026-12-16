@@ -38,6 +38,30 @@ describe("connecting", () => {
   });
 });
 
+describe("counting a visit", () => {
+  const counted = () => calls.filter((x) => x.url.endsWith("/rest/v1/rpc/count_visit")).length;
+  it("tells the server once that someone is on qloudui.com, and nothing on any other address", async () => {
+    for (const [at, n] of [["https://qloudui.com/app/", 1], ["https://deploy-1--qloudui.netlify.app/app/", 0], ["http://tauri.localhost/", 0], ["https://qloudui.com.example.com/", 0]] as const) {
+      vi.resetModules(); calls = [];
+      vi.stubGlobal("location", new URL(at));
+      (await import("./community")).startCommunity();
+      await vi.waitFor(async () => expect((await import("./community")).useCommunity.getState().ready).toBe(true));
+      await new Promise((r) => setTimeout(r, 20));
+      expect([at, counted()]).toEqual([at, n]);
+    }
+  });
+
+  it("tells it again when they sign in, so the day knows who made an account", async () => {
+    vi.stubGlobal("location", new URL("https://qloudui.com/app/"));
+    const c = await import("./community"), user = { id: ME, aud: "authenticated", email: "sam@example.com", created_at: "2026-12-10T09:00:00Z", app_metadata: {}, user_metadata: {}, identities: [] };
+    reply = (x) => (x.url.includes("/auth/v1/verify") ? json({ access_token: "a", refresh_token: "r", token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user }) : undefined);
+    c.startCommunity();
+    await vi.waitFor(() => expect(counted()).toBe(1));
+    expect(await c.checkCode("sam@example.com", "123456")).toBe("Signed in.");
+    await vi.waitFor(() => expect(counted()).toBe(2));
+  });
+});
+
 describe("signing in with a code", () => {
   it("refuses something that isn't an email before asking the server", async () => {
     const c = await import("./community");

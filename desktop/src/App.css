@@ -965,6 +965,9 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 @media (hover: hover) and (pointer: fine) { .admin-tab:hover { background: var(--surface-2); } }
 @media (width < 1000px) { .admin-tabs { grid-template-columns: repeat(6, minmax(0, 1fr)); } .admin-tab { grid-column: span 2; } .admin-tab:nth-child(n + 4) { grid-column: span 3; } }
 @media (width < 640px) { .admin-tab, .admin-tab:nth-child(n + 4) { grid-column: span 3; padding: 14px 16px; } .admin-tab:first-child { grid-column: span 6; } }
+/* four numbers instead of five: one row, or two by two */
+@media (width >= 1000px) { .admin-tabs:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (width < 1000px) { .admin-tabs:has(> :nth-child(4):last-child) > .admin-tab { grid-column: span 3; } }
 
 .admin-bar { flex: 1 1 0; min-width: 0; max-width: 12px; border-radius: 3px 3px 0 0; transition: height 240ms var(--spring); }
 .admin-tip { position: absolute; z-index: 5; top: -8px; width: max-content; min-width: 152px; translate: -50% 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.45); font-size: 12px; line-height: 1.6; pointer-events: none; }

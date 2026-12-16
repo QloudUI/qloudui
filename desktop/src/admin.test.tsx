@@ -76,6 +76,27 @@ describe("the admin page", () => {
     expect(within(screen.getByRole("group", { name: /^Bar chart\. Discord, the last/ })).getByRole("status").textContent).toBe("December 2026 so far: 5 members");
   });
 
+  it("shows the website's visitors, and compares only with days that were counted", async () => {
+    asked.mockResolvedValue({ ...N, site: { "2026-12-15": [10, 0, 1], "2026-12-16": [12, 1, 3] } });
+    await admin();
+    const web = within(screen.getByRole("region", { name: "Website" }));
+    expect(web.getByText("12 people on qloudui.com today: 1 made an account, 3 signed in to one they had and 8 left without one.")).toBeTruthy();
+    expect(web.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Visitors22Counted since 15 Dec", "Made an account1Counted since 15 Dec", "Signed in4Counted since 15 Dec", "No account17Counted since 15 Dec"]);
+    const chart = web.getByRole("group", { name: /^Bar chart\. Visitors, each day of December 2026/ });
+    fireEvent.keyDown(chart, { key: "Home" });
+    expect(within(chart).getByRole("status").textContent).toBe("1 December: not counted. 1 November: not counted");
+  });
+
+  it("says there are no visits yet, and compares with last month once all of it was counted", async () => {
+    await admin();
+    expect(within(screen.getByRole("region", { name: "Website" })).getByText("No visits to qloudui.com counted yet.")).toBeTruthy();
+    cleanup();
+    asked.mockResolvedValue({ ...N, site: { "2026-10-30": [1, 0, 0], "2026-11-03": [5, 0, 0], "2026-11-20": [9, 0, 0], "2026-12-03": [7, 0, 0] } });
+    await admin();
+    expect(screen.getByRole("tab", { name: /Visitors ?7 ?\+2 ?vs 1–16 November/ })).toBeTruthy();
+    expect(screen.getByText("No one on qloudui.com yet today.")).toBeTruthy();
+  });
+
   it("shows who has Premium and until when, and says it when someone's ended", async () => {
     await admin();
     const rows = within(screen.getByRole("region", { name: "Premium members" })).getAllByRole("row").map((r) => r.textContent);

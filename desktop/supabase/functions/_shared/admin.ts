@@ -11,7 +11,9 @@ export type Count = { people: number | null; posts: number | null };
 /** day: 2026-12-16. name: "active", "premium" or a Social. typed: entered by hand. */
 export type Reading = Count & { day: string; name: string; typed: boolean };
 /** joined: new accounts by day. live: the accounts read from their own site. silent: the ones among them that didn't answer just now. */
-export type Numbers = { today: string; accounts: number; joined: Record<string, number>; themes: number; premium: { name: string | null; until: string }[]; readings: Reading[]; live: Social[]; silent: Social[] };
+export type Numbers = { today: string; accounts: number; joined: Record<string, number>; themes: number; premium: { name: string | null; until: string }[]; readings: Reading[]; live: Social[]; silent: Social[];
+  /** The website's visitors by day: all of them, who made an account, who signed in to one they had. Missing until migrations/20261216180000_visits.sql has run. */
+  site?: Record<string, [number, number, number]> };
 
 type Res<T> = Promise<{ data: T; error: unknown }>;
 export type Keeper = {

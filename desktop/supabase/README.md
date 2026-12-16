@@ -146,6 +146,23 @@ None of the three has been tried with a real key yet. Make the YouTube key in th
 
 The history of these counts starts the first time an admin opens the page, and grows on each day one does. New accounts are always complete, as they come from the sign-ups themselves.
 
+### Website visitors
+
+The page's Website section counts who opens qloudui.com each day, how many of them made an account, and how many signed in to one they had. Run `migrations/20261216180000_visits.sql` in the SQL editor for it. The `admin` function stays as it is. Counting starts on the first visit after that and can't look back. The file also turns on Supabase's `pg_cron`, which closes each day just after midnight in Italy. `select * from cron.job` should list `close-site-days`.
+
+The landing page and the web app each call `count_visit()`, the app once more when someone signs in. Nothing is kept in the visitor's browser, cookies included.
+
+- **During the day** the database keeps one code per visitor, made from their internet address, their browser's name and a random value that changes daily. It also keeps a code of the address alone, so one connection can't add more than 200 visitors a day, and whether they made an account or signed in. The address, the browser's name and the account aren't stored with it. Until the day closes, someone with full access to this database could still work out whose code it is, by trying every address or comparing with Supabase's list of sign-ins. So these codes are personal data for that one day.
+- **Just after midnight** those codes and the random value are deleted. Only that day's three totals stay.
+- **Outside the database**, Supabase logs the address and browser of every call for [1 day on the free plan and 7 on Pro](https://supabase.com/docs/guides/telemetry/logs). Netlify keeps its access logs [30 days, and up to 13 months in an archive](https://www.netlify.com/pdf/netlify-dpa.pdf) (both read on 16 December 2026). If that changes, so must the answer to "Where is my data?" on the landing page.
+
+How to read the numbers:
+
+- Someone who comes back on another day counts again, so a month is its days added up and not that many different people.
+- People who share an address and have the same browser count as one. Someone on two devices counts as two.
+- Robots that say so are left out, and so are calls from other websites. Anyone can call the counter, since the website itself has to, so a script with many addresses could still push a day's number up. It stops at nearly 200,000 a day.
+- The installed app, test copies of the site and copies on other addresses aren't counted.
+
 To check it's closed: open `/app/#/admin` signed out, then with an account that isn't an admin. Both have to land on the Dashboard.
 
 ## Where the sign-in is kept

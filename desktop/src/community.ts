@@ -48,9 +48,18 @@ function client() {
 /** Start listening for who is signed in. Call once at start; does nothing when there's no server. */
 export function startCommunity() { if (connected()) client(); else useCommunity.setState({ ready: true }); }
 
+let counted: boolean | null = null;
+/** The website counts its visitors without names (supabase/migrations/20261216180000_visits.sql): once on opening, again on signing in. Never the installed app or a copy on another address. */
+function countVisit(signedIn: boolean) {
+  if (counted === signedIn || navigator.webdriver || !/^(www\.)?qloudui\.com$/.test(location.hostname)) return;
+  counted = signedIn;
+  void client().rpc("count_visit").then(() => {}, () => {});
+}
+
 let loads = 0;
 async function load(user: User | null) {
   const mine = ++loads; // a slower, older load (say a token refresh) never overwrites a newer one, such as signing out
+  countVisit(!!user);
   if (!user) return useCommunity.setState({ me: null, ready: true });
   if (!isTauri()) backFromGoogle();
   useCommunity.setState({ note: "" }); // a note about a deleted account isn't for whoever signs in next

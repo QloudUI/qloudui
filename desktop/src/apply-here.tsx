@@ -266,7 +266,7 @@ const ownBar = (t: Theme) => { const b = partOf(t, "taskbar"); return !!b && !!l
 /** The screen after Apply: the theme's own wallpaper, a sketch of the taskbar in light or dark with the accent, and the lock screen beside it.
  *  drawn: in the app, the parts QloudUI puts on screen too, drawn by the Dashboard's own preview, so the two never disagree. */
 function AfterApply({ t, urls, lockToo, mac, drawn, screen = USUAL }: { screen?: Pc; t: Theme; urls: Record<string, string>; lockToo: boolean; mac?: boolean; drawn?: boolean }) {
-  if (drawn && ownBar(t)) screen = { ...screen, below: 0 }; // Windows' taskbar hides while the theme's bar is up: no second taskbar drawn under it
+  if (drawn && (ownBar(t) || isMac())) screen = { ...screen, below: 0 }; // Windows' taskbar hides while the theme's bar is up, and a Mac has none: no taskbar drawn under it
   const onBar = useMyApps((s) => s.bar).slice(0, 12), pics = usePinIcons(drawn ? onBar.map((p) => p.path) : []);
   const wall = pictureUrl(wallOf(t), urls), lock = lockToo ? lockOf(t) : undefined, lockUrl = lock ? pictureUrl(lock, urls, true) : null;
   // left as it is: a grey taskbar and an empty tile, so the sketch never shows a change that won't happen
@@ -541,7 +541,7 @@ export function ApplyHerePage() {
   const thumb = (a: Theme["assets"][number]) => { const u = pictureUrl(a, urls, true); return u ? <img src={u} alt="" className="size-full object-cover" /> : <Image size={16} aria-hidden className="text-ink-3" />; };
   return (
     <>
-      <Header m={byId("apply")!}><p className="mt-0.5 text-ink-2">{forOs(byId("apply")!, mac ? "mac" : "windows").about}</p></Header>
+      <Header m={byId("apply")!}><p className="mt-0.5 text-ink-2">{forOs(byId("apply")!, mac || onMac ? "mac" : "windows").about}</p></Header>
       <div className="max-w-5xl px-8 py-6">
         {mac && t ? (
           <MacApply t={t} urls={urls} />

@@ -39,7 +39,7 @@ describe("Studio is the one place to edit", () => {
     await screen.findByLabelText("Accent colour picker"); // Simple: the old Quick edit
     expect(router.state.location.pathname + router.state.location.search).toBe("/studio?x=1&mode=simple");
     expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual(["Studio"]);
-    expect(screen.getByRole("radio", { name: "Simple" }).getAttribute("aria-checked")).toBe("true");
+    expect((screen.getByRole("radio", { name: "Simple" }) as HTMLInputElement).checked).toBe(true);
     fireEvent.click(screen.getByRole("radio", { name: "Mix" }));
     await screen.findByRole("button", { name: /Use this mix/ });
     expect(router.state.location.search).toBe("?mode=mix");

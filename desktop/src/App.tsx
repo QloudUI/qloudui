@@ -397,6 +397,7 @@ export const routes = [
       { path: "ai", ...page(() => import("./ai").then((m) => m.AiPage)) },
       { path: "assets", ...page(() => import("./assets").then((m) => m.AssetsPage)) },
       { path: "market", ...page(() => import("./market").then((m) => m.MarketPage)) },
+      { path: "market/theme/:id", ...page(() => import("./market-detail").then((m) => m.ThemeDetail)) },
       { path: "plugins", ...page(() => import("./market").then((m) => m.PluginsPage)) },
       { path: "profile", ...page(() => import("./profile").then((m) => m.ProfilePage)) },
       { path: "dock", ...page(() => import("./parts").then((m) => m.DockPage)) },

@@ -56,7 +56,7 @@ export function LauncherWindow() {
         {L.layer}
         <label style={{ display: "flex", alignItems: "center", gap: 10, height: 48, padding: "0 12px", borderRadius: r, background: `${text}0f` }}>
           <Search aria-hidden style={{ width: 18, height: 18, flex: "none", color: accent }} />
-          <input ref={box} autoFocus value={q} aria-autocomplete="list" placeholder="Search apps" aria-label="Search apps" role="combobox" aria-expanded={rows > 0} aria-controls="found"
+          <input ref={box} autoFocus value={q} aria-autocomplete="list" placeholder="Search apps" aria-label="Search apps" autoCorrect="off" autoCapitalize="off" spellCheck={false} role="combobox" aria-expanded={rows > 0} aria-controls="found"
             aria-activedescendant={rows ? `found-${sel}` : undefined}
             onChange={(e) => { setQ(e.target.value); setAt(0); }}
             onKeyDown={(e) => {

@@ -17,7 +17,7 @@ export function MotionCard({ t, edit, bare }: { t: Theme; edit: Edit; bare?: boo
     </Row>
     <Row label="Speed"><Segmented<Speed> name="Motion speed" disabled={!m || m.panels === "still"} value={m?.speed ?? "normal"} options={[{ v: "calm", label: "Calm" }, { v: "normal", label: "Normal" }, { v: "quick", label: "Quick" }]}
       onChange={(v) => edit((d) => { if (d.motion) d.motion.speed = v; })} /></Row>
-    <p className="pt-3 text-[12px] text-ink-3">Applies to the parts QloudUI draws, not other apps' windows. Your computer's reduced motion setting always wins. {m ? "Older versions of QloudUI can't open a theme that sets it." : ""}</p>
+    <p className="pt-3 text-caption text-ink-3">Applies to the parts QloudUI draws, not other apps' windows. Your computer's reduced motion setting always wins. {m ? "Older versions of QloudUI can't open a theme that sets it." : ""}</p>
   </>;
   return bare ? body : <Card title="Motion">{body}</Card>;
 }

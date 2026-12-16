@@ -49,13 +49,13 @@ export function Swatches({ id = "swatches" }: { id?: string }) {
   return (
     <div className="border-t border-line py-3">{/* the same rule and rhythm as the rows around it */}
       <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div id={id} className="text-[13px] text-ink">Colours from this wallpaper</div>
-        <label className="flex items-center gap-2 text-[12px] text-ink-2">
+        <div id={id} className="text-body text-ink">Colours from this wallpaper</div>
+        <label className="flex items-center gap-2 text-caption text-ink-2">
           Match the wallpaper
           <Switch label="Match the wallpaper" describedBy={match.on ? `${id}-match` : undefined} checked={match.on} onChange={(on) => { match.set(on); if (on) void matchNow(false); }} />
         </label>
       </div>
-      {match.on && <p id={`${id}-match`} className="mb-2 text-[12px] text-ink-3">The accent changes with the wallpaper. Picking a colour yourself turns this off.</p>}
+      {match.on && <p id={`${id}-match`} className="mb-2 text-caption text-ink-3">The accent changes with the wallpaper. Picking a colour yourself turns this off.</p>}
       {suits.length > 0 && <div role="group" aria-labelledby={id} className="flex flex-wrap gap-2">
         {suits.map(([hex, name]) => ( // keyed by colour, so a focused swatch keeps focus when you pick it
           // the edge is the control colour (3:1 or more on the panel in both modes); the chosen one also shows a check, not only a ring

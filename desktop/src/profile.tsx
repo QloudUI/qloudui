@@ -3,7 +3,7 @@ import { Link, Navigate, useSearchParams } from "react-router";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { Camera, Crown, EyeOff, Globe, ImagePlus, Lock, Palette, PenLine, QrCode as QrIcon, Trash2, UserRound, X } from "lucide-react";
 import { byId } from "./modules";
-import { Empty, Header } from "./pages";
+import { Empty, Header, Loading, LoadFailed } from "./pages";
 import { Preview, Segmented, Switch } from "./preview";
 import { useDraft } from "./theme-state";
 import { badgesOf, EARLY } from "./badges";
@@ -27,10 +27,10 @@ import { Face, FollowButton, FollowSaid, PeopleSky, Puff, Small, usePeople } fro
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const BRAND = "#2d6bf3";
-const field = "rounded-md border border-control bg-bg px-2.5 py-1.5 text-[13px] text-ink outline-none focus:border-accent";
+const field = "rounded-md border border-control bg-bg px-2.5 py-1.5 text-body text-ink outline-none focus:border-accent";
 const box = "rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]";
 const LONG = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long", year: "numeric" });
-const Said = ({ s }: { s: { text: string; n: number } }) => <p role="status" className={`text-[13px] text-ink [overflow-wrap:anywhere] ${s.text ? "mt-3" : "sr-only"}`}><span key={s.n}>{s.text}</span></p>;
+const Said = ({ s }: { s: { text: string; n: number } }) => <p role="status" className={`text-body text-ink [overflow-wrap:anywhere] ${s.text ? "mt-3" : "sr-only"}`}><span key={s.n}>{s.text}</span></p>;
 const useSay = () => { const [s, set] = useState({ text: "", n: 0 }); return [s, (text: string) => set((x) => ({ text, n: x.n + 1 }))] as const; };
 
 type Look = Pick<Profile, "bio" | "avatar" | "cover" | "links">;
@@ -75,7 +75,7 @@ function Hero({ id, name, sky, facts, look, desk, chips, actions, edit, children
           {desk && (
             <figure className="profile-desk hidden @2xl:block" data-turns={!!id || undefined} onClick={id ? turn : undefined /* a shortcut for the pointer; the QR code button does the same from the keyboard */}>
               <div className="desk-screen">{desk.screen}</div>
-              <figcaption className="mt-3 truncate text-right text-[12px] text-ink-3">{desk.caption}</figcaption>
+              <figcaption className="mt-3 truncate text-right text-caption text-ink-3">{desk.caption}</figcaption>
             </figure>
           )}
           <div className={`relative px-6 pb-6 ${desk ? "@2xl:pr-[calc(min(34%,300px)+56px)]" : ""}`}>
@@ -90,7 +90,7 @@ function Hero({ id, name, sky, facts, look, desk, chips, actions, edit, children
             </div>
             <div className="mt-3">{children}</div>
             {!edit && <>
-              {look.bio && <p className="mt-2 max-w-[60ch] text-[14px] leading-relaxed text-ink [overflow-wrap:anywhere]">{look.bio}</p>}
+              {look.bio && <p className="mt-2 max-w-[60ch] text-label leading-relaxed text-ink [overflow-wrap:anywhere]">{look.bio}</p>}
               {links.length > 0 && (
                 <ul aria-label="Links" className="mt-3 flex flex-wrap gap-2">
                   {links.map((l) => (
@@ -134,12 +134,12 @@ function SignIn() {
   };
   return (
     <section aria-labelledby="in-h" className={`${box} max-w-md`}>
-      {note && <p role="status" className="mb-3 text-[13px] text-ink">{note}</p>}
-      <h2 id="in-h" className="text-[14px] font-semibold text-ink">Sign in or make an account</h2>
-      <p className="mt-1 text-[12px] text-ink-3">Use your Google or Discord account, or get a 6-digit code by email. Your email is only for signing in, and nobody else sees it. Your first username is made from your Google or Discord name, or the part before the @; you can change it.</p>
+      {note && <p role="status" className="mb-3 text-body text-ink">{note}</p>}
+      <h2 id="in-h" className="text-label font-semibold text-ink">Sign in or make an account</h2>
+      <p className="mt-1 text-caption text-ink-3">Use your Google or Discord account, or get a 6-digit code by email. Your email is only for signing in, and nobody else sees it. Your first username is made from your Google or Discord name, or the part before the @; you can change it.</p>
       {!sent && (waiting ? (
         <div className="mt-3">
-          <p role="status" className="text-[13px] text-ink-2">{waiting}'s page opens in your browser. Say yes there, then come back here.</p>
+          <p role="status" className="text-body text-ink-2">{waiting}'s page opens in your browser. Say yes there, then come back here.</p>
           <button type="button" autoFocus className="btn btn-secondary btn-sm mt-3" onClick={() => { setWaiting(""); setBusy(false); void cancelDiscord(); }}>Cancel</button>
         </div>
       ) : (
@@ -153,7 +153,7 @@ function SignIn() {
           </button>
         </div>
       ))}
-      {!sent && <p className="mt-3 text-center text-[12px] text-ink-3">or</p>}
+      {!sent && <p className="mt-3 text-center text-caption text-ink-3">or</p>}
       {!sent ? (
         <form onSubmit={ask} className="mt-3 flex flex-wrap gap-2">
           <input type="email" required autoComplete="email" aria-label="Email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} className={`${field} min-w-0 flex-1`} />
@@ -178,7 +178,7 @@ function FirstName({ onSaved }: { onSaved: () => void }) {
   return (
     <form onSubmit={save}>
       <h2 id="who-h" className="sr-only">Your profile</h2>
-      <label className="block text-[12px] text-ink-2" htmlFor="me-name">Pick the name people see on the themes you publish</label>
+      <label className="block text-caption text-ink-2" htmlFor="me-name">Pick the name people see on the themes you publish</label>
       <div className="mt-1 flex max-w-md flex-wrap gap-2">
         <input id="me-name" type="text" value={name} onChange={(e) => setNameText(e.target.value)} maxLength={40} className={`${field} min-w-0 flex-1`} />
         <button className="btn btn-primary" disabled={!name.trim()}>Save</button>
@@ -233,17 +233,17 @@ function Editor({ me, look, say, onDone, onType }: { me: Me; look: Look; say: (t
   };
   return (
     <form onSubmit={save} onChange={onType} className="max-w-xl space-y-4">
-      <label className="block text-[12px] text-ink-2">Your name on the Marketplace
+      <label className="block text-caption text-ink-2">Your name on the Marketplace
         <input type="text" value={name} autoFocus onChange={(e) => setNameText(e.target.value)} maxLength={40} className={`${field} mt-1 block w-full`} />
       </label>
       {me.username && <div>
-        <label htmlFor="me-user" className="block text-[12px] text-ink-2">Username</label>
+        <label htmlFor="me-user" className="block text-caption text-ink-2">Username</label>
         <span className={`${field} link-field mt-1 flex items-center gap-0.5 py-0`} data-bad={(!same && (!fits || (!!free && free !== user))) || undefined}>
           <span aria-hidden className="text-ink-3">@</span>
           <input id="me-user" type="text" value={user} maxLength={20} spellCheck={false} autoCapitalize="none" autoComplete="off" aria-describedby="me-user-is" aria-invalid={!fits || undefined}
-            onChange={(e) => setUser(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} className="min-w-0 flex-1 bg-transparent py-1.5 text-[13px] text-ink outline-none" />
+            onChange={(e) => setUser(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} className="min-w-0 flex-1 bg-transparent py-1.5 text-body text-ink outline-none" />
         </span>
-        <p id="me-user-is" role="status" className="mt-1 min-h-[18px] text-[12px] text-ink-2">
+        <p id="me-user-is" role="status" className="mt-1 min-h-[18px] text-caption text-ink-2">
           {same ? "Yours. No one else can use it while you have it."
             : !fits ? "Use 3 to 20 letters, digits or _."
             : free === undefined ? "Checking…"
@@ -252,11 +252,11 @@ function Editor({ me, look, say, onDone, onType }: { me: Me; look: Look; say: (t
             : <>@{user} isn't available. <button type="button" className="text-accent underline" onClick={() => { setUser(free); document.getElementById("me-user")?.focus(); }}>Use @{free}</button></>}
         </p>
       </div>}
-      <label className="block text-[12px] text-ink-2"><span className="flex justify-between">Bio <span aria-hidden className="tabular-nums text-ink-3">{bio.length} of {BIO_MAX}</span></span>
+      <label className="block text-caption text-ink-2"><span className="flex justify-between">Bio <span aria-hidden className="tabular-nums text-ink-3">{bio.length} of {BIO_MAX}</span></span>
         <textarea value={bio} onChange={(e) => setBio(e.target.value)} maxLength={BIO_MAX} rows={2} placeholder="What you make, or what your desk looks like" className={`${field} mt-1 block w-full resize-y`} />
       </label>
       <fieldset className="min-w-0">
-        <legend className="text-[12px] text-ink-2">Where else people can find you</legend>
+        <legend className="text-caption text-ink-2">Where else people can find you</legend>
         {open.length > 0 && (
           <ul className="mt-1 space-y-2">
             {open.map((id) => { const s = siteOf(id); return (
@@ -266,7 +266,7 @@ function Editor({ me, look, say, onDone, onType }: { me: Me; look: Look; say: (t
                   <span className="sr-only">{s.name}</span>
                   {id !== "website" && <span aria-hidden className="-mr-2 shrink-0 text-ink-3">{s.at}</span>}
                   <input id={`link-${id}`} type="text" autoFocus={fresh === id} value={links[id]} maxLength={200} spellCheck={false} autoCapitalize="none" placeholder={id === "website" ? "https://example.com" : "yourname"} aria-invalid={bad === id || undefined}
-                    onChange={(e) => { setLinks({ ...links, [id]: e.target.value }); if (bad === id) setBad(null); }} className="min-w-0 flex-1 bg-transparent py-1.5 text-[13px] text-ink outline-none" />
+                    onChange={(e) => { setLinks({ ...links, [id]: e.target.value }); if (bad === id) setBad(null); }} className="min-w-0 flex-1 bg-transparent py-1.5 text-body text-ink outline-none" />
                 </label>
                 <button type="button" className="btn btn-ghost btn-icon shrink-0" aria-label={`Take off ${s.name}`} title={`Take off ${s.name}`} onClick={() => { onType(); const { [id]: _, ...others } = links; setLinks(others); setFresh(id); }}><X size={16} aria-hidden /></button>
               </li>
@@ -281,7 +281,7 @@ function Editor({ me, look, say, onDone, onType }: { me: Me; look: Look; say: (t
           </div>
         )}
       </fieldset>
-      <p className="text-[12px] text-ink-3">{me.open === false ? `Your profile is ${levelOf(me)}: people see your photo, name, username and bio, but not your cover or links.` : "Anyone can see all of this."} A photo or cover is saved as soon as you pick it.</p>
+      <p className="text-caption text-ink-3">{me.open === false ? `Your profile is ${levelOf(me)}: people see your photo, name, username and bio, but not your cover or links.` : "Anyone can see all of this."} A photo or cover is saved as soon as you pick it.</p>
       <div className="flex flex-wrap gap-2">
         <button className="btn btn-primary" disabled={busy || !name.trim()}>{busy ? "Saving…" : "Save"}</button>
         <button type="button" className="btn btn-secondary" onClick={() => { say(""); onDone(false); }}>Cancel</button>
@@ -325,7 +325,7 @@ function MyHero({ me, profile, reload, badges: chips, facts }: { me: Me; profile
         : <><h2 id="who-h" className="profile-name">{me.name}</h2>
           {me.username && <p className="profile-user">@{me.username} <button type="button" className="profile-chip profile-link" aria-label={`${at.label} profile. Change who can see you`} onClick={() => void edit("privacy")}><at.icon size={13} aria-hidden /> {at.label}</button></p>}</>}
       <Said s={said} />
-      {bare && !editing && <p className="mt-2 max-w-[60ch] text-[13px] text-ink-2">{me.username ? "Pick a username you like, and add a bio and your links, in Edit profile." : "Add a photo, a bio and your links, so people know whose desk this is."}</p>}
+      {bare && !editing && <p className="mt-2 max-w-[60ch] text-body text-ink-2">{me.username ? "Pick a username you like, and add a bio and your links, in Edit profile." : "Add a photo, a bio and your links, so people know whose desk this is."}</p>}
     </Hero>
   );
 }
@@ -352,14 +352,14 @@ function Privacy({ me, unsaved, onDone }: { me: Me; unsaved: () => boolean; onDo
   };
   const part = (k: Part, label: string, on: boolean | undefined, hint: string) => (
     <li key={k} className="flex items-start justify-between gap-4 py-3">
-      <div><p className="text-[13px] font-medium text-ink">{label}</p><p id={`${k}-d`} className="mt-0.5 text-[12px] text-ink-2">{hint}</p></div>
+      <div><p className="text-body font-medium text-ink">{label}</p><p id={`${k}-d`} className="mt-0.5 text-caption text-ink-2">{hint}</p></div>
       <Switch label={label} describedBy={`${k}-d`} checked={!!on} onChange={(v) => set({ part: k, on: v })} />
     </li>
   );
   return (
     <div className="max-w-xl">
       <fieldset className="reach min-w-0">
-        <legend className="text-[12px] text-ink-2">Who can see you</legend>
+        <legend className="text-caption text-ink-2">Who can see you</legend>
         <div className="reach-row">
           {LEVELS.filter((l) => all || l.v !== "hidden").map(({ v, label, icon: Icon, says }) => (
             <label key={v} className="reach-card">
@@ -370,16 +370,16 @@ function Privacy({ me, unsaved, onDone }: { me: Me; unsaved: () => boolean; onDo
           ))}
         </div>
       </fieldset>
-      {all && <p className="mt-3 text-[12px] text-ink-2">People can follow you in all three, and you can take anyone off. Following you shows them nothing more.{level === "hidden" && " The people you follow still see that you do."}</p>}
-      <h3 className="mt-5 text-[13px] font-semibold text-ink">What people see</h3>
-      {level !== "public" && <p className="mt-1 text-[12px] text-ink-2">While you're {level}, people don't see your cover, links, themes or lists.{all && " Choose here what they'll see once you go public."}{all && level === "private" && " Other people's lists can already name you. To stop that, switch off who follows you and who you follow."}</p>}
+      {all && <p className="mt-3 text-caption text-ink-2">People can follow you in all three, and you can take anyone off. Following you shows them nothing more.{level === "hidden" && " The people you follow still see that you do."}</p>}
+      <h3 className="mt-5 text-body font-semibold text-ink">What people see</h3>
+      {level !== "public" && <p className="mt-1 text-caption text-ink-2">While you're {level}, people don't see your cover, links, themes or lists.{all && " Choose here what they'll see once you go public."}{all && level === "private" && " Other people's lists can already name you. To stop that, switch off who follows you and who you follow."}</p>}
       <ul className="divide-y divide-line">
         {all && <>
           {part("showThemes", "Show my themes", me.showThemes, "On your profile and in the Marketplace.")}
           {part("showFollowers", "Show who follows me", me.showFollowers, "The list and the number. Switched off, your followers' lists don't name you either.")}
           {part("showFollowing", "Show who I follow", me.showFollowing, "The list and the number. Switched off, only the people you follow see that you do.")}
           {me.discord ? part("showDiscord", "Show my Discord name", me.showDiscord, `People see ${me.discord.handle ? `@${me.discord.handle}` : me.discord.name}, never your Discord ID or email.`)
-            : <li className="py-3"><p className="text-[13px] font-medium text-ink">Show my Discord name</p><p className="mt-0.5 text-[12px] text-ink-2">Link Discord on this page first. Until then there's nothing to show.</p></li>}
+            : <li className="py-3"><p className="text-body font-medium text-ink">Show my Discord name</p><p className="mt-0.5 text-caption text-ink-2">Link Discord on this page first. Until then there's nothing to show.</p></li>}
         </>}
         {part("showBadges", "Show my badges", me.showBadges, `${level === "public" ? "" : `On your card too, while you're ${level}. `}People can tell from them that you have Premium, joined our Discord${me.showThemes === false ? "" : " or published themes"}.`)}
       </ul>
@@ -426,24 +426,24 @@ function DiscordCard({ rewards, state, check }: { rewards: Reward[] | string | n
     <section ref={card} aria-labelledby="dc-h" className="discord-card">
       <div className="flex items-center gap-3">
         <span className="discord-tile"><DiscordMark size={20} /></span>
-        <h2 id="dc-h" className="text-[15px] font-semibold text-ink">Community</h2>
+        <h2 id="dc-h" className="text-title font-semibold text-ink">Community</h2>
         <span role="status" className="ml-auto">{there && <span className="discord-state" data-on={there.member || undefined}>{there.member ? "Connected" : "Not connected"}</span>}</span>
       </div>
-      <div role="status">{waiting && <p className="mt-4 text-[13px] text-ink-2">Discord's page opens in your browser. Say yes there, then come back here.</p>}</div>
+      <div role="status">{waiting && <p className="mt-4 text-body text-ink-2">Discord's page opens in your browser. Say yes there, then come back here.</p>}</div>
       {d ? (
         <>
-          <p className="mt-4 text-[14px] font-semibold text-ink [overflow-wrap:anywhere]">{d.name}{d.handle && d.handle !== d.name && <span className="ml-1.5 font-normal text-ink-3">@{d.handle}</span>}</p>
-          {!state ? <p className="mt-1 text-[13px] text-ink-2">Checking with Discord…</p>
-            : typeof state === "string" ? <p className="mt-1 text-[13px] text-ink-2">{state} <button type="button" className="text-accent underline" onClick={check}>Try again</button></p>
+          <p className="mt-4 text-label font-semibold text-ink [overflow-wrap:anywhere]">{d.name}{d.handle && d.handle !== d.name && <span className="ml-1.5 font-normal text-ink-3">@{d.handle}</span>}</p>
+          {!state ? <p className="mt-1 text-body text-ink-2">Checking with Discord…</p>
+            : typeof state === "string" ? <p className="mt-1 text-body text-ink-2">{state} <button type="button" className="text-accent underline" onClick={check}>Try again</button></p>
             : state.member ? (
-              <p className="mt-1 text-[13px] text-ink-2">
+              <p className="mt-1 text-body text-ink-2">
                 You've been in the QloudUI Discord since {day(state.joined!)}.{" "}
                 {rewards === null ? "Looking for your rewards…"
                   : typeof rewards === "string" ? rewards
                   : n ? `${n === 1 ? "One reward" : `${n} rewards`} from it ${n === 1 ? "is" : "are"} with your badges.`
                   : "Roles and prizes you get there show up with your badges."}
               </p>
-            ) : <p className="mt-1 text-[13px] text-ink-2">You aren't connected with the community. Join the QloudUI Discord with this account, then come back here.</p>}
+            ) : <p className="mt-1 text-body text-ink-2">You aren't connected with the community. Join the QloudUI Discord with this account, then come back here.</p>}
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {state && !there?.member && <a href={there?.invite ?? INVITE} target="_blank" rel="noopener noreferrer" onClick={outside} className="btn btn-discord btn-sm"><DiscordMark size={15} /> Join the community</a>}
             <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={unlink}>Unlink Discord</button>
@@ -453,9 +453,9 @@ function DiscordCard({ rewards, state, check }: { rewards: Reward[] | string | n
         <button type="button" className="btn btn-secondary btn-sm mt-4" onClick={() => { setWaiting(false); void cancelDiscord(); }}>Cancel</button>
       ) : (
         <>
-          <p className="mt-3 text-[13px] text-ink-2">Join the QloudUI Discord. You get the Linked up badge, and the roles and prizes you earn there show up here.</p>
+          <p className="mt-3 text-body text-ink-2">Join the QloudUI Discord. You get the Linked up badge, and the roles and prizes you earn there show up here.</p>
           <button type="button" className="btn btn-discord mt-4" onClick={link}><DiscordMark size={16} /> Get connected with the community</button>
-          <p className="mt-3 text-[12px] text-ink-3">Discord asks for your OK first, then you get the invite. Your Discord name, ID and email are kept with your account. Other people see the name only if you show it, in Edit profile, and never the ID or email.</p>
+          <p className="mt-3 text-caption text-ink-3">Discord asks for your OK first, then you get the invite. Your Discord name, ID and email are kept with your account. Other people see the name only if you show it, in Edit profile, and never the ID or email.</p>
         </>
       )}
       <Said s={said} />
@@ -469,8 +469,8 @@ function Account() {
   const run = async (job: () => Promise<string>) => { setBusy(true); say(await job()); setBusy(false); };
   return (
     <section aria-labelledby="acct-h" className="border-t border-line pt-5">
-      <h2 id="acct-h" className="text-[15px] font-semibold text-ink">Account</h2>
-      <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-[13px]">
+      <h2 id="acct-h" className="text-title font-semibold text-ink">Account</h2>
+      <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-body">
         <dt className="text-ink-3">Email</dt><dd className="text-ink [overflow-wrap:anywhere]">{me.email} <span className="text-ink-3">(only you see this)</span></dd>
         <dt className="text-ink-3">Premium</dt><dd className="text-ink">{me.premium ? "Yes, Qloudy Premium is on." : "No. Qloudy Premium will add AI that makes wallpapers, icons and themes. It isn't open yet."}</dd>
       </dl>
@@ -478,10 +478,10 @@ function Account() {
         <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => run(downloadMyData)}>Download my data</button>
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => void signOut().then(say)}>Sign out</button>
       </div>
-      <p className="mt-3 text-[12px] text-ink-3">QloudUI's server holds your email, your profile (name, username, photo, cover, bio and links), what you've published, who you follow and who follows you, your rewards, whether you have premium, when you sent Qloudy Premium a message, and, if you link it, your Discord and when you joined our server. Your themes, pictures, settings and Premium chats stay on this computer, also after you sign out.</p>
+      <p className="mt-3 text-caption text-ink-3">QloudUI's server holds your email, your profile (name, username, photo, cover, bio and links), what you've published, who you follow and who follows you, your rewards, whether you have premium, when you sent Qloudy Premium a message, and, if you link it, your Discord and when you joined our server. Your themes, pictures, settings and Premium chats stay on this computer, also after you sign out.</p>
       <details className="profile-danger mt-4">
-        <summary className="cursor-pointer text-[13px] font-medium text-ink-2">Delete my account</summary>
-        <p className="mt-2 text-[12px] text-ink-3">Removes your account, your profile, your follows and followers, your rewards and every theme you published. People who installed your themes keep their copies. Your Premium chats are deleted from this computer. To confirm, type your email.</p>
+        <summary className="cursor-pointer text-body font-medium text-ink-2">Delete my account</summary>
+        <p className="mt-2 text-caption text-ink-3">Removes your account, your profile, your follows and followers, your rewards and every theme you published. People who installed your themes keep their copies. Your Premium chats are deleted from this computer. To confirm, type your email.</p>
         <div className="mt-2 flex flex-wrap gap-2">
           <input aria-label="Type your email to confirm" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} className={`${field} min-w-0 flex-1`} />
           <button type="button" className="btn btn-secondary" disabled={busy || typed.trim().toLowerCase() !== me.email.toLowerCase()} onClick={() => run(async () => { const id = me.id, said = await deleteAccount(); const left = !useCommunity.getState().me && !(await wipeChats(id)); return left ? `${said} Your Premium chats couldn't be deleted from this computer.` : said; })}>Delete my account</button>
@@ -521,12 +521,12 @@ function Mine() {
         {me.discord && onCard && <Chip tone="discord"><DiscordMark size={13} /> {me.discord.handle ? `@${me.discord.handle}` : me.discord.name}</Chip>}
       </>} />
       {known && <PeopleSky state={people} name={me.name ?? ""} />}
-      {lost ? <p role="alert" className="text-[13px] text-ink">Your badges couldn't be loaded. Check your connection. <button type="button" className="text-accent underline" onClick={() => { void getProfile(); load(); }}>Try again</button></p>
+      {lost ? <p role="alert" className="text-body text-ink">Your badges couldn't be loaded. Check your connection. <button type="button" className="text-accent underline" onClick={() => { void getProfile(); load(); }}>Try again</button></p>
         : known && <Badges list={badges} own engraved={me.username ? `@${me.username}` : me.name ?? ""} />}
       <div className="grid gap-8 @4xl:grid-cols-[minmax(0,1fr)_320px]">
         <section aria-labelledby="mine-h" className="min-w-0">
-          <h2 id="mine-h" className="text-[15px] font-semibold text-ink">Your showcase</h2>
-          <p className="mb-4 mt-1 text-[13px] text-ink-2">{me.open === false ? `The themes you publish. Only you see them while your profile is ${levelOf(me)}.` : me.showThemes === false ? "The themes you publish. You don't show them, so only you see them." : "The themes you publish, open to everyone."}</p>
+          <h2 id="mine-h" className="text-title font-semibold text-ink">Your showcase</h2>
+          <p className="mb-4 mt-1 text-body text-ink-2">{me.open === false ? `The themes you publish. Only you see them while your profile is ${levelOf(me)}.` : me.showThemes === false ? "The themes you publish. You don't show them, so only you see them." : "The themes you publish, open to everyone."}</p>
           <ThemeGrid lead list={list} onChange={load} empty={<Empty icon={Palette} title="Nothing published yet" action={<Link to="/market" className="btn btn-secondary btn-sm">Go to the Marketplace</Link>}>Themes you publish show up here and on the Marketplace, and earn you First drop.</Empty>} />
         </section>
         <div className="space-y-8">
@@ -543,8 +543,8 @@ function Someone({ id, mine }: { id: string; mine?: boolean }) {
   const [p, setP] = useState<Profile | null | undefined | "error">(undefined), [list, load] = useThemesOf(id), sky = usePeople(id, mine), me = useCommunity((s) => s.me), ready = useCommunity((s) => s.ready);
   const get = useCallback(() => { setP(undefined); profileOf(id, mine).then(setP, () => setP("error")); }, [id, mine]);
   useEffect(get, [get]);
-  if (p === undefined || sky.people === undefined) return <p className="text-[13px] text-ink-2">Loading…</p>;
-  if (p === "error") return <p role="alert" className="text-[13px] text-ink">This profile couldn't be loaded. Check your connection. <button type="button" className="text-accent underline" onClick={get}>Try again</button></p>;
+  if (p === undefined || sky.people === undefined) return <Loading what="this profile" />;
+  if (p === "error") return <LoadFailed retry={get}>This profile couldn't be loaded. Check your connection.</LoadFailed>;
   if (p === null) return <Empty icon={UserRound} title="No one has this profile">It may have been removed. <Link to="/market" className="text-accent underline">Back to the Marketplace</Link></Empty>;
   const yours = !!sky.people && typeof sky.people === "object" && sky.people.yours, shows = p.open && p.themes;
   const themes = shows && Array.isArray(list) ? list : [], newest = themes.find((t) => t.picture), b = p.badges; // the server gives you your own themes even while you're private
@@ -554,7 +554,7 @@ function Someone({ id, mine }: { id: string; mine?: boolean }) {
     : ready && <Link to={`/profile?next=${id}`} className="btn btn-primary btn-sm">Sign in to follow</Link>);
   return (
     <div className="@container space-y-8">
-      {mine && <p className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-surface px-4 py-3 text-[13px] text-ink">This is what other people see. <Link to="/profile" className="btn btn-secondary btn-sm ml-auto">Back to your profile</Link></p>}
+      {mine && <p className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-surface px-4 py-3 text-body text-ink">This is what other people see. <Link to="/profile" className="btn btn-secondary btn-sm ml-auto">Back to your profile</Link></p>}
       <Hero id={id} look={p} name={p.name} sky={BRAND} actions={follow} chips={p.discordName && <Chip tone="discord"><DiscordMark size={13} /> <span className="sr-only">Discord: </span>{p.discordName}</Chip>} facts={[["Joined", day(p.joined ?? p.since, LONG)], !!p.number && ["Profile number", p.number], shows && Array.isArray(list) && ["Themes", list.length], badges.length > 0 && ["Badges", badges.length]]}
         desk={newest?.picture ? { screen: <img src={fileUrl(newest.picture)} alt="" className="block aspect-video w-full object-cover" />, caption: `Newest theme: ${newest.name}` } : undefined}>
         <h2 id="who-h" className="profile-name">{p.name}</h2>
@@ -565,15 +565,15 @@ function Someone({ id, mine }: { id: string; mine?: boolean }) {
       {badges.length > 0 && <Badges list={badges} own={false} engraved={p.username ? `@${p.username}` : p.name} />}
       {p.open ? (
         <section aria-labelledby="theirs-h">
-          <h2 id="theirs-h" className="mb-4 text-[15px] font-semibold text-ink [overflow-wrap:anywhere]">{p.name}'s showcase</h2>
+          <h2 id="theirs-h" className="mb-4 text-title font-semibold text-ink [overflow-wrap:anywhere]">{p.name}'s showcase</h2>
           {shows ? <ThemeGrid lead mine={!mine} list={list} onChange={load} empty={<Empty icon={Palette} title="Nothing published yet">{p.name} hasn't published a theme.</Empty>} />
-            : <p className="text-[13px] text-ink-2 [overflow-wrap:anywhere]">{p.name} doesn't show their themes.</p>}
+            : <p className="text-body text-ink-2 [overflow-wrap:anywhere]">{p.name} doesn't show their themes.</p>}
         </section>
       ) : (
         <section aria-labelledby="closed-h" className="closed-sky">
           <Gate />
-          <h2 id="closed-h" className="text-[15px] font-semibold text-ink [overflow-wrap:anywhere]">{p.name} keeps this profile private</h2>
-          <p className="mt-1 text-[13px] text-ink-2">Their themes and links show up here if they make it public.{follow && " You can still follow them."}</p>
+          <h2 id="closed-h" className="text-title font-semibold text-ink [overflow-wrap:anywhere]">{p.name} keeps this profile private</h2>
+          <p className="mt-1 text-body text-ink-2">Their themes and links show up here if they make it public.{follow && " You can still follow them."}</p>
         </section>
       )}
     </div>
@@ -588,7 +588,7 @@ export function ProfilePage() {
   const body = !connected() ? <NotConnected />
     : me && next && UUID.test(next) ? <Navigate replace to={`/profile?id=${next}`} />
     : id && id !== me?.id ? (UUID.test(id) ? <Someone key={id} id={id} /> : <Empty icon={UserRound} title="No one has this profile">The link isn't a profile's. <Link to="/market" className="text-accent underline">Back to the Marketplace</Link></Empty>)
-    : !ready ? <p className="text-[13px] text-ink-2">Loading…</p>
+    : !ready ? <Loading what="your profile" />
     : me ? (id && asOthers ? <Someone key="visitor" id={me.id} mine /> : <Mine key={me.id} />) : <SignIn />;
   return (
     <>

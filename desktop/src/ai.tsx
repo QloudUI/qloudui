@@ -51,24 +51,24 @@ export function KeyPanel() {
   };
   return (
     <details className="group rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary className="cursor-pointer text-[13px] font-semibold text-ink-2">{key ? `Your Claude key · ${modelName(model)}` : "Test Qloudy Agent with your own Claude key"}</summary>
+      <summary className="cursor-pointer text-body font-semibold text-ink-2">{key ? `Your Claude key · ${modelName(model)}` : "Test Qloudy Agent with your own Claude key"}</summary>
       <form onSubmit={save} className="mt-3 space-y-3">
-        <label className="block text-[12px] text-ink-3">Claude API key
+        <label className="block text-caption text-ink-3">Claude API key
           <input type="text" value={draft} onChange={(e) => setDraft(e.target.value)} autoComplete="off" spellCheck={false} placeholder={key ? "Saved. Paste a new one to replace it" : "sk-ant-..."}
-            className="mt-1 h-10 w-full rounded-lg border border-control bg-bg px-3 text-[13px] text-ink outline-none [-webkit-text-security:disc] placeholder:text-ink-3 focus:border-accent" />{/* dots without a password field, so the browser never offers to save the key */}
+            className="mt-1 h-10 w-full rounded-lg border border-control bg-bg px-3 text-body text-ink outline-none [-webkit-text-security:disc] placeholder:text-ink-3 focus:border-accent" />{/* dots without a password field, so the browser never offers to save the key */}
         </label>
-        <label className="block text-[12px] text-ink-3">Model
-          <select value={pick} onChange={(e) => setPick(e.target.value as ModelId)} className="mt-1 h-10 w-full rounded-lg border border-control bg-bg px-3 text-[13px] text-ink outline-none focus:border-accent">
+        <label className="block text-caption text-ink-3">Model
+          <select value={pick} onChange={(e) => setPick(e.target.value as ModelId)} className="mt-1 h-10 w-full rounded-lg border border-control bg-bg px-3 text-body text-ink outline-none focus:border-accent">
             {MODELS.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
         </label>
-        {error && <p role="alert" className="text-[12px] text-warn">{error}</p>}
-        <p role="status" className="text-[12px] text-ink-2 empty:hidden">{error ? "" : note}</p>
+        {error && <p role="alert" className="text-caption text-warn">{error}</p>}
+        <p role="status" className="text-caption text-ink-2 empty:hidden">{error ? "" : note}</p>
         <div className="flex gap-2">
           <button className="btn btn-primary">Save</button>
           {key && <button type="button" onClick={() => { forgetKey(); setDraft(""); setNote("Key forgotten. The cloud is back to the built-in helper."); }} className="btn btn-secondary">Forget key</button>}
         </div>
-        <p className="text-[12px] text-ink-3">Kept only while QloudUI is open, never saved to a file. It goes only to Anthropic, and every message is billed to this key.</p>
+        <p className="text-caption text-ink-3">Kept only while QloudUI is open, never saved to a file. It goes only to Anthropic, and every message is billed to this key.</p>
       </form>
     </details>
   );
@@ -77,14 +77,14 @@ export function KeyPanel() {
 /** What you sent. A whole pasted prompt is folded to its first lines, with a way to read the rest. */
 function LongText({ text }: { text: string }) {
   const [all, setAll] = useState(false), long = text.length > 600 || text.split("\n").length > 10;
-  return <><span className={`block whitespace-pre-line ${long && !all ? "line-clamp-[8]" : ""}`}>{text}</span>{long && <button onClick={() => setAll(!all)} aria-expanded={all} className="mt-1 text-[12px] font-semibold underline underline-offset-2">{all ? "Show less" : "Show all"}</button>}</>;
+  return <><span className={`block whitespace-pre-line ${long && !all ? "line-clamp-[8]" : ""}`}>{text}</span>{long && <button onClick={() => setAll(!all)} aria-expanded={all} className="mt-1 text-caption font-semibold underline underline-offset-2">{all ? "Show less" : "Show all"}</button>}</>;
 }
 
 /** The dots while a reply is on its way, and after a while a word that it's still coming. */
 function Waiting() {
   const [s, setS] = useState(0);
   useEffect(() => { const t = setInterval(() => setS((n) => n + 1), 1000); return () => clearInterval(t); }, []);
-  return <span className="flex min-h-5 items-center gap-1"><i className="dot" /><i className="dot" /><i className="dot" />{s >= 6 && <span className="ml-2 text-[13px] text-ink-2 tabular-nums">Still working, {s} seconds so far</span>}</span>;
+  return <span className="flex min-h-5 items-center gap-1"><i className="dot" /><i className="dot" /><i className="dot" />{s >= 6 && <span className="ml-2 text-body text-ink-2 tabular-nums">Still working, {s} seconds so far</span>}</span>;
 }
 
 /** Brings a line of the chat into view and lights it up once. */
@@ -208,16 +208,16 @@ export function AiPage() {
                       {/* where the cloud lands when you come to this page: it lives here while you're on it */}
                       <span data-cloud-seat className="chat-hello size-36"><Cloud className="size-full drop-shadow-[0_8px_14px_rgba(30,70,160,.28)]" /></span>
                       <h3 className="chat-title -mt-4">{asks ? "What should we build?" : "How should your desktop feel?"}</h3>
-                      <p className="mt-1.5 mb-4 max-w-[44ch] text-center text-[14px] text-balance text-ink-2">{asks ? "Describe a mood, a place or a picture you like. I'll change your desktop to match." : "Say it in a few words, or start from one of these."}</p>
+                      <p className="mt-1.5 mb-4 max-w-[44ch] text-center text-label text-balance text-ink-2">{asks ? "Describe a mood, a place or a picture you like. I'll change your desktop to match." : "Say it in a few words, or start from one of these."}</p>
                     </div>
                   )}
-                  <ol ref={list} aria-label="Chat with the cloud" className="flex flex-col gap-5 py-2 text-[14px] leading-[22px] empty:hidden">
+                  <ol ref={list} aria-label="Chat with the cloud" className="flex flex-col gap-5 py-2 text-label leading-[22px] empty:hidden">
                     {log.map((l) => l.who === "me"
                       ? <li key={l.id} id={`line-${l.id}`} className="msg max-w-[85%] self-end rounded-[20px] rounded-br-[6px] bg-accent-fill px-4 py-2.5 text-on-accent [overflow-wrap:anywhere]"><span className="sr-only">You: </span><SentFiles files={l.files} /><LongText text={l.text} /></li>
                       : <li key={l.id} id={`line-${l.id}`} className="msg flex gap-3">
                           <CloudSays newest={l === last && !busy && !lost} seat>
                             <span className="whitespace-pre-line">{l.text}</span>
-                            {l.cost && <span className="mt-1 block text-[12px] text-ink-3">Cost {l.cost}</span>}
+                            {l.cost && <span className="mt-1 block text-caption text-ink-3">Cost {l.cost}</span>}
                             <ReplyActions go={l.go} premium={l.premium} onPremium={() => { fromReply.current = true; setSide("premium"); }} />
                             {l.build && asks
                               ? <BuildCard build={l.build} on={!l.undone && isNow(l.build)} onOpen={() => openBuild(l.build!)} onSave={() => tell(saveBuild(l.build!, chat!.title))}><UndoReply inline can={around.current.get(l.id)?.after === t} undone={l.undone} onUndo={() => undo(l)} /></BuildCard>
@@ -236,13 +236,13 @@ export function AiPage() {
                 {moved && <p className="chat-note"><span className="min-w-0 flex-1">Your desktop has changed since this chat.</span><button onClick={() => openBuild(latest!.line.build)} className="btn btn-secondary btn-sm">Open this chat's build</button></p>}
                 <p role="status" className={note.text ? "chat-note" : "sr-only"}><span key={note.n} className="min-w-0 flex-1 [overflow-wrap:anywhere]">{note.text}</span>{note.undo && <button ref={undoBtn} onClick={note.undo} className="btn btn-secondary btn-sm"><Undo2 size={13} aria-hidden /> Undo</button>}</p>
                 <ChatInput away={sheet} helper={!asks && !key} onPremium={member ? () => setSide("premium") : undefined} onSend={send} onStop={stop} busy={busy} inputRef={input} label="Describe your desktop" placeholder={key || asks ? "Calm study setup, or add a picture you like" : "Arena, dock on the left, pink"} />
-                <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-[12px] text-ink-3">{asks ? PREMIUM_NOTE : key ? `Testing on your Claude key (${modelName(model)}).` : <><Lock size={12} aria-hidden className="shrink-0" /> Runs on this computer. Nothing you type leaves it.</>}</p>
+                <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-caption text-ink-3">{asks ? PREMIUM_NOTE : key ? `Testing on your Claude key (${modelName(model)}).` : <><Lock size={12} aria-hidden className="shrink-0" /> Runs on this computer. Nothing you type leaves it.</>}</p>
               </div>
               {!sheet && !log.length && (
                 <div className="chat-lane chat-after">
                   {recent.length > 0
-                    ? <section aria-label="Your latest builds"><h3 className="mb-2 text-[13px] font-semibold text-ink-2">Carry on with one of these</h3><ul className="grid grid-cols-3 gap-3">{recent.map(({ chat: c, line }) => (
-                        <li key={c.id} className="past-build"><div aria-hidden><Preview t={themeOf(line.build)!} /></div><button onClick={() => goTo(c.id)} title={c.title} className="past-cover mt-1.5 block w-full truncate px-1 text-left text-[12px] font-medium text-ink">{c.title}</button></li>
+                    ? <section aria-label="Your latest builds"><h3 className="mb-2 text-body font-semibold text-ink-2">Carry on with one of these</h3><ul className="grid grid-cols-3 gap-3">{recent.map(({ chat: c, line }) => (
+                        <li key={c.id} className="past-build"><div aria-hidden><Preview t={themeOf(line.build)!} /></div><button onClick={() => goTo(c.id)} title={c.title} className="past-cover mt-1.5 block w-full truncate px-1 text-left text-caption font-medium text-ink">{c.title}</button></li>
                       ))}</ul></section>
                     : <Starters onSay={say} />}
                   <Ideas turn={0} onSay={say} className="chat-first mt-3 justify-center" />
@@ -255,23 +255,23 @@ export function AiPage() {
           <div className="stage-col space-y-4">
             <EditBar />
             <Stage><Preview t={t} /></Stage>
-            <p className="text-[12px] text-ink-3">Each message is one step, so one Undo takes back everything it changed.</p>
+            <p className="text-caption text-ink-3">Each message is one step, so one Undo takes back everything it changed.</p>
 
             <section aria-labelledby="ai-moods" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
-              <h2 id="ai-moods" className="text-[13px] font-semibold text-ink-2">Or pick a mood</h2>
-              <p id="ai-moods-hint" className="mt-1 mb-3 text-[12px] text-ink-3">{MOOD_HINT}</p>
+              <h2 id="ai-moods" className="text-body font-semibold text-ink-2">Or pick a mood</h2>
+              <p id="ai-moods-hint" className="mt-1 mb-3 text-caption text-ink-3">{MOOD_HINT}</p>
               <MoodButtons labelledBy="ai-moods" describedBy="ai-moods-hint" />
             </section>
 
             <section aria-labelledby="ai-phrases" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
-              <h2 id="ai-phrases" className="text-[13px] font-semibold text-ink-2">Phrases to try</h2>
-              <p className="mt-1 text-[12px] text-ink-3">Click one to send it. Each one also works typed in your own words.</p>
+              <h2 id="ai-phrases" className="text-body font-semibold text-ink-2">Phrases to try</h2>
+              <p className="mt-1 text-caption text-ink-3">Click one to send it. Each one also works typed in your own words.</p>
               <div className="mt-3 space-y-3">
                 {PHRASES.map((g) => (
                   <div key={g.part} role="group" aria-label={g.part}>
-                    <h3 className="mb-1.5 text-[12px] font-medium text-ink-2">{g.part}</h3>
+                    <h3 className="mb-1.5 text-caption font-medium text-ink-2">{g.part}</h3>
                     <div className="flex flex-wrap gap-1.5">
-                      {g.items.map((p) => <button key={p} onClick={() => say(p)} disabled={busy} className="rounded-full border border-line px-3 py-1 text-[12px] text-ink-2 hover:bg-surface-2 hover:text-ink disabled:opacity-40">{p}</button>)}
+                      {g.items.map((p) => <button key={p} onClick={() => say(p)} disabled={busy} className="rounded-full border border-line px-3 py-1 text-caption text-ink-2 hover:bg-surface-2 hover:text-ink disabled:opacity-40">{p}</button>)}
                     </div>
                   </div>
                 ))}

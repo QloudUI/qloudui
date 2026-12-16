@@ -89,14 +89,14 @@ export function TypographyPage() {
                 className={`flex flex-col overflow-hidden rounded-xl border bg-surface text-left shadow-[var(--edge)] transition-colors ${on ? "border-accent-fill ring-1 ring-accent-fill" : "border-line hover:border-ink-3"}`}>
                 <div className="relative grid aspect-[16/7] w-full place-content-center bg-cover bg-center text-center" style={{ backgroundImage: url ? `url("${url}")` : undefined, backgroundColor: t.designTokens.color.background, color, fontFamily: FONT[f], textShadow: "0 1px 8px rgba(0,0,0,.4)" }}>
                   <span className="text-[44px] font-semibold leading-none tracking-tight">{time}</span>
-                  <span className="mt-1.5 text-[13px] opacity-90">{date}</span>
+                  <span className="mt-1.5 text-body opacity-90">{date}</span>
                 </div>
                 <div className="w-full flex-1 p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[14px] font-semibold text-ink" style={{ fontFamily: FONT[f] }}>{named(f).name}</span>
-                    {on && <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[12px] font-medium text-ink-2">In use</span>}
+                    <span className="text-label font-semibold text-ink" style={{ fontFamily: FONT[f] }}>{named(f).name}</span>
+                    {on && <span className="rounded-full bg-surface-2 px-2 py-0.5 text-caption font-medium text-ink-2">In use</span>}
                   </div>
-                  <p id={`font-${f}`} className={`mt-0.5 text-[12px] ${missing ? "text-warn" : "text-ink-3"}`}>
+                  <p id={`font-${f}`} className={`mt-0.5 text-caption ${missing ? "text-warn" : "text-ink-3"}`}>
                     {missing ? "Not installed on this computer, so a plain fallback font shows here." : named(f).note}
                   </p>
                 </div>
@@ -104,7 +104,7 @@ export function TypographyPage() {
             );
           })}
         </div>
-        <p className="text-[12px] text-ink-3">
+        <p className="text-caption text-ink-3">
           {!clock ? "The clock is switched off, so the font is saved for when it comes back. " : to.kind === "token" ? `The clock uses the shared ${to.name} style, so the font goes there. ` : "The clock has its own font, so the font goes there. "}
           The clock is the only part with text for now; the launcher and widgets will use this font when they arrive. Change the clock's size in the <Link to="/studio" className="text-accent underline underline-offset-2">Studio</Link>.
         </p>

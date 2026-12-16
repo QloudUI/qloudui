@@ -112,7 +112,7 @@ export function Thumb({ entry, state }: { entry: Entry; state: ReturnType<typeof
               (["island", parts.start ? "start" : "launcher", "dock", "taskbar"] as PartKind[]).filter((k) => parts[k]).map((k) => <Mock key={k} kind={k} look={parts[k]!} c={c} scene />)
             : (THEME_PARTS as readonly PartKind[]).concat("widget").filter((k) => parts[k]).map((k) => <Mock key={k} kind={k} look={parts[k]!} c={c} />)}
         </div>
-      ) : item === "failed" ? <span className="text-[12px] text-ink-3">Couldn't load</span> : null}
+      ) : item === "failed" ? <span className="text-caption text-ink-3">Couldn't load</span> : null}
     </div>
   );
 }

@@ -24,13 +24,13 @@ export function TodaysDesktop() {
   const font = t.designTokens.typography.ui as UiFont;
   return (
     <section aria-labelledby="today-h" className={card}>
-      <h2 id="today-h" className="text-[13px] font-semibold text-ink-2">Today's desktop</h2>
+      <h2 id="today-h" className="text-body font-semibold text-ink-2">Today's desktop</h2>
       <div className="mt-3 flex gap-4">
         <span className="relative h-20 w-32 shrink-0 overflow-hidden rounded-lg border border-line bg-surface-2">
           {u && <img src={u} alt="" className="size-full object-cover" />}
-          <span aria-hidden className="absolute right-1.5 top-1 text-[15px] font-semibold drop-shadow" style={{ fontFamily: FONT[font], color: t.designTokens.color.text }}>{new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</span>
+          <span aria-hidden className="absolute right-1.5 top-1 text-title font-semibold drop-shadow" style={{ fontFamily: FONT[font], color: t.designTokens.color.text }}>{new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</span>
         </span>
-        <p className="min-w-0 text-[13px] text-ink-2">
+        <p className="min-w-0 text-body text-ink-2">
           {wall.metadata.name}'s wallpaper and colours, {FONT_NAME[font]} type, {templateById(p.dock).metadata.name}'s dock and {templateById(p.clock).metadata.name}'s clock. A new mix every day.
         </p>
       </div>
@@ -50,7 +50,7 @@ export function RecentChanges() {
   const heading = useRef<HTMLElement>(null), [said, setSaid] = useState("");
   // change i turned past[i] into the next step; newest first, unnamed steps (nothing visible changed) left out
   const steps = past.map((s, i) => ({ i, words: describe(s.draft, past[i + 1]?.draft ?? draft) })).filter((x) => x.words).reverse().slice(0, SHOWN);
-  if (!steps.length) return said ? <p role="status" ref={(el) => { heading.current = el; }} tabIndex={-1} className={`${card} text-[13px] text-ink-2 outline-none`}>{said}</p> : null; // stays, so the keyboard keeps its place
+  if (!steps.length) return said ? <p role="status" ref={(el) => { heading.current = el; }} tabIndex={-1} className={`${card} text-body text-ink-2 outline-none`}>{said}</p> : null; // stays, so the keyboard keeps its place
   const undoTo = (i: number, words: string, newest: boolean) => {
     const s = useDraft.getState(); for (let n = s.past.length - i; n > 0; n--) useDraft.getState().back();
     setSaid(newest ? `Undid: ${words}.` : `Undid ${words} and everything after it.`);
@@ -58,18 +58,18 @@ export function RecentChanges() {
   };
   return (
     <section aria-labelledby="recent-h" className={card}>
-      <h2 id="recent-h" ref={(el) => { heading.current = el; }} tabIndex={-1} className="outline-none flex items-center gap-1.5 text-[13px] font-semibold text-ink-2"><History size={14} aria-hidden /> Your recent changes</h2>
+      <h2 id="recent-h" ref={(el) => { heading.current = el; }} tabIndex={-1} className="outline-none flex items-center gap-1.5 text-body font-semibold text-ink-2"><History size={14} aria-hidden /> Your recent changes</h2>
       <ol className="mt-2">
         {steps.map((x, n) => (
           <li key={x.i} className="flex items-center gap-3 border-t border-line py-2 first:border-t-0">
-            <span className="min-w-0 flex-1 truncate text-[13px] text-ink">{x.words}</span>
+            <span className="min-w-0 flex-1 truncate text-body text-ink">{x.words}</span>
             <button type="button" className="btn btn-secondary btn-sm shrink-0" aria-label={`${n === 0 ? "Undo" : "Undo this and newer"}: ${x.words}`} onClick={() => undoTo(x.i, x.words!, n === 0)}>
               <Undo2 size={13} aria-hidden /> {n === 0 ? "Undo" : "Undo this and newer"}
             </button>
           </li>
         ))}
       </ol>
-      <p className="mt-2 text-[12px] text-ink-3">{redoKeys()} brings back what you undid, until you make a new change. This list starts fresh each time the app opens.</p>
+      <p className="mt-2 text-caption text-ink-3">{redoKeys()} brings back what you undid, until you make a new change. This list starts fresh each time the app opens.</p>
       <p role="status" className="sr-only">{said}</p>
     </section>
   );

@@ -74,22 +74,22 @@ export function Welcome() {
     if (useTrial.getState().open) return;
     done(); tried.current = true; useTrial.getState().start(t.metadata.name, () => pick(t.metadata.id));
   };
-  const choice = "flex items-center gap-2.5 rounded-xl border border-control px-3.5 py-2.5 text-left text-[13px] text-ink-2 hover:border-accent-fill hover:bg-surface-2 hover:text-ink";
+  const choice = "flex items-center gap-2.5 rounded-xl border border-control px-3.5 py-2.5 text-left text-body text-ink-2 hover:border-accent-fill hover:bg-surface-2 hover:text-ink";
 
   return (
     <section aria-labelledby="welcome-h" className={`welcome grid gap-6 rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] ${id ? "@4xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]" : ""}`}>
       <div className="flex min-w-0 flex-col gap-4">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
-            <h2 id="welcome-h" ref={heading} tabIndex={-1} aria-describedby="welcome-about" className="font-display text-[22px] font-semibold leading-tight tracking-tight outline-none">{step < 3 ? "Let's find your first theme" : `Try ${t.metadata.name}`}</h2>
-            <p id="welcome-about" className="mt-1 text-[13px] text-ink-3">{step < 3 ? `Question ${step} of 2. Nothing leaves this computer.` : t.metadata.description}</p>
+            <h2 id="welcome-h" ref={heading} tabIndex={-1} aria-describedby="welcome-about" className="font-display text-heading font-semibold leading-tight tracking-tight outline-none">{step < 3 ? "Let's find your first theme" : `Try ${t.metadata.name}`}</h2>
+            <p id="welcome-about" className="mt-1 text-body text-ink-3">{step < 3 ? `Question ${step} of 2. Nothing leaves this computer.` : t.metadata.description}</p>
           </div>
           <button onClick={skip} className="btn btn-ghost shrink-0 text-ink-3 hover:text-ink">Skip</button>
         </div>
 
         {step === 1 && (
           <div role="group" aria-labelledby="welcome-q" className="space-y-2">
-            <p id="welcome-q" className="text-[14px] font-medium text-ink">What's the desktop for?</p>
+            <p id="welcome-q" className="text-label font-medium text-ink">What's the desktop for?</p>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2">{/* one column when two would wrap "Study and focus" */}
               {FOR.map((o) => <button key={o.v} onClick={(e) => answer(e, () => setF(o.v))} className={choice}><o.icon size={16} aria-hidden className="text-accent" />{o.label}</button>)}
             </div>
@@ -98,7 +98,7 @@ export function Welcome() {
         )}
         {step === 2 && (
           <div role="group" aria-labelledby="welcome-q" className="space-y-2">
-            <p id="welcome-q" className="text-[14px] font-medium text-ink">Dark or light?</p>
+            <p id="welcome-q" className="text-label font-medium text-ink">Dark or light?</p>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-2">
               {TONE.map((o) => <button key={o.v} onClick={(e) => answer(e, () => setTone(o.v))} className={choice}><o.icon size={16} aria-hidden className="text-accent" />{o.label}</button>)}
             </div>
@@ -110,7 +110,7 @@ export function Welcome() {
             <button onClick={go} className="btn btn-primary"><Timer size={14} aria-hidden /> Try it full size</button>
             <button onClick={() => setN((x) => x + 1)} className="btn btn-secondary">Show another</button>
             <button onClick={() => { setF(null); setTone(null); setN(0); }} className="btn btn-ghost text-ink-3 hover:text-ink">Start over</button>
-            <p className="w-full text-[12px] text-ink-3">You get 15 seconds to look. Keep it, or it goes back by itself.</p>
+            <p className="w-full text-caption text-ink-3">You get 15 seconds to look. Keep it, or it goes back by itself.</p>
           </div>
         )}
       </div>

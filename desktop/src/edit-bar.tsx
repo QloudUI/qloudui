@@ -37,11 +37,11 @@ export function EditBar() {
       <button onClick={redo} aria-disabled={!future.length} aria-label="Redo" title={`Redo (${redoKeys()})`} className="btn btn-ghost btn-icon"><Redo2 size={16} aria-hidden /></button>
       <span aria-hidden className="mx-1 h-5 w-px bg-line" />
       <SaveTheme onSaid={(text) => say(text, true)} />
-      <span className="ml-1 min-w-0 flex-1 basis-24 text-[13px] text-ink-2 [overflow-wrap:anywhere]">{name}</span>
+      <span className="ml-1 min-w-0 flex-1 basis-24 text-body text-ink-2 [overflow-wrap:anywhere]">{name}</span>
       <span role="status">{ok // a new problem, or passing again, is read out
-        ? <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-ok/12 px-2.5 text-[12px] font-medium text-ok"><svg aria-hidden width="12" height="12" viewBox="0 0 14 14" className="shrink-0"><path ref={tick} d="M3 7.5l2.5 2.5L11 4.5" pathLength={1} strokeDasharray={1} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" /></svg>{dim ? <span title={dim}>{isTauri() ? "Passes. Dock icons adjust on Apply" : "Passes. Dock icons are faint here"}</span> : "Passes the theme check"}</span>
-        : <span title={problem ?? undefined} className="inline-flex h-6 max-w-[44ch] items-center gap-1.5 rounded-full bg-warn/12 px-2.5 text-[12px] font-medium text-warn"><span aria-hidden className="size-1.5 shrink-0 rounded-full bg-warn" /><span className="truncate">{problem}</span></span>}</span>
-      <span role="status" className={said.show ? "w-full text-[12px] text-ink-2" : "sr-only"}><span key={said.n}>{said.text}</span></span>
+        ? <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-ok/12 px-2.5 text-caption font-medium text-ok"><svg aria-hidden width="12" height="12" viewBox="0 0 14 14" className="shrink-0"><path ref={tick} d="M3 7.5l2.5 2.5L11 4.5" pathLength={1} strokeDasharray={1} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" /></svg>{dim ? <span title={dim}>{isTauri() ? "Passes. Dock icons adjust on Apply" : "Passes. Dock icons are faint here"}</span> : "Passes the theme check"}</span>
+        : <span title={problem ?? undefined} className="inline-flex h-6 max-w-[44ch] items-center gap-1.5 rounded-full bg-warn/12 px-2.5 text-caption font-medium text-warn"><span aria-hidden className="size-1.5 shrink-0 rounded-full bg-warn" /><span className="truncate">{problem}</span></span>}</span>
+      <span role="status" className={said.show ? "w-full text-caption text-ink-2" : "sr-only"}><span key={said.n}>{said.text}</span></span>
       <ChangeToast />
     </div>
   );

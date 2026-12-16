@@ -14,7 +14,7 @@ export const APPLY_LATER_MAC = "Your theme is saved on this computer. Apply to m
 export function Header({ m, children, standIn }: { m: Module; children?: ReactNode; standIn?: boolean }) {
   const Title = standIn ? "p" : "h1", os = useOs();
   return (
-    <header aria-hidden={standIn || undefined} className="px-8 pb-6 pt-9 [&>p]:mt-1 [&>p]:min-h-[2lh] [&>p]:max-w-[64ch] [&>p]:text-[15px] [&>p]:leading-[1.5] [&>p]:text-ink-2">
+    <header aria-hidden={standIn || undefined} className="px-8 pb-6 pt-9 [&>p]:mt-1 [&>p]:min-h-[2lh] [&>p]:max-w-[64ch] [&>p]:text-title [&>p]:leading-[1.5] [&>p]:text-ink-2">
       <div className="flex items-start justify-between gap-3">
         <Title tabIndex={standIn ? undefined : -1} className="font-display text-[34px] font-bold leading-[1.1] tracking-[-0.025em] focus:outline-none">{forOs(m, os).name}</Title>
         <PreviewChip standIn={standIn} />
@@ -37,7 +37,7 @@ function PreviewChip({ standIn }: { standIn?: boolean }) {
 function ReachBadge({ m }: { m: Module }) {
   const os = useOs(), reach = forOs(m, os).reach, r = REACH[reach];
   return (
-    <span title={reachHint(reach, os)} className="inline-flex items-center rounded-full border border-line px-2 py-0.5 text-[12px] font-medium text-ink-2">
+    <span title={reachHint(reach, os)} className="inline-flex items-center rounded-full border border-line px-2 py-0.5 text-caption font-medium text-ink-2">
       {r.label}
     </span>
   );
@@ -45,7 +45,7 @@ function ReachBadge({ m }: { m: Module }) {
 
 export const Card = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
-    <h2 className="mb-3 text-[13px] font-semibold text-ink-2">{title}</h2>
+    <h2 className="mb-3 text-body font-semibold text-ink-2">{title}</h2>
     {children}
   </section>
 );
@@ -55,12 +55,23 @@ export function Empty({ icon: Icon, title, children, action }: { icon: Component
   return (
     <div className="naps flex flex-col items-center gap-2 rounded-xl border border-line bg-surface px-6 py-8 text-center shadow-[var(--edge)]">
       <span className="relative mb-1"><Cloud className="size-24" /><span className="absolute right-1 bottom-2 grid size-8 place-items-center rounded-full border border-line bg-bg text-ink-2"><Icon size={16} aria-hidden /></span></span>
-      <h3 className="text-[15px] font-semibold text-ink">{title}</h3>
-      <p className="max-w-[44ch] text-[13px] text-ink-2">{children}</p>
+      <h3 className="text-title font-semibold text-ink">{title}</h3>
+      <p className="max-w-[44ch] text-body text-ink-2">{children}</p>
       {action && <div className="mt-2">{action}</div>}
     </div>
   );
 }
+
+/** Something still arriving: one quiet line, announced once to screen readers. */
+export const Loading = ({ what }: { what: string }) => <p role="status" className="text-body text-ink-2">{`Loading ${what}…`}</p>;
+
+/** Something that didn't arrive: what went wrong in plain words, and the one button that tries again. */
+export const LoadFailed = ({ children, retry }: { children: ReactNode; retry: () => void }) => (
+  <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 shadow-[var(--edge)]">
+    <p className="text-body text-ink [overflow-wrap:anywhere]">{children}</p>
+    <button type="button" className="btn btn-secondary btn-sm" onClick={retry}>Try again</button>
+  </div>
+);
 
 /* ---------- a module that is not built yet: say what it will do, show no fake controls ---------- */
 export function ModulePage() {
@@ -74,9 +85,9 @@ export function ModulePage() {
         </div>
       </Header>
       <div className="max-w-2xl space-y-4 px-8 py-6">
-        <p className="text-[15px] leading-relaxed text-ink">{forOs(m, os).about}</p>
-        <p className="text-[13px] text-ink-3">{reachHint(forOs(m, os).reach, os)}</p>
-        <p className="rounded-md border border-line bg-surface-2 px-4 py-3 text-[13px] text-ink-2">
+        <p className="text-title leading-relaxed text-ink">{forOs(m, os).about}</p>
+        <p className="text-body text-ink-3">{reachHint(forOs(m, os).reach, os)}</p>
+        <p className="rounded-md border border-line bg-surface-2 px-4 py-3 text-body text-ink-2">
           Coming soon. This page only describes the feature, so nothing here changes your theme.
         </p>
       </div>

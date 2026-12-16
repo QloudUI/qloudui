@@ -25,13 +25,13 @@ function Tile({ name, url, srcSet, current, meta, warn, onUse, onDelete }: { nam
     <li className="overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--edge)]">
       <div className="relative aspect-video bg-surface-2">
         {url && <img src={url} srcSet={srcSet} sizes={srcSet && TILE_SIZES} alt="" className="size-full object-cover" />}
-        {current && <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[12px] font-medium text-white backdrop-blur"><Check size={12} aria-hidden /> Wallpaper now</span>}
+        {current && <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-caption font-medium text-white backdrop-blur"><Check size={12} aria-hidden /> Wallpaper now</span>}
       </div>
       <div className="space-y-2 p-3">
         <div className="min-w-0">
-          <h3 className="truncate text-[13px] font-medium text-ink" title={name}>{name}</h3>
-          {meta && <p className="text-[12px] text-ink-3">{meta}</p>}
-          {warn && <p className="text-[12px] text-warn">{warn}</p>}
+          <h3 className="truncate text-body font-medium text-ink" title={name}>{name}</h3>
+          {meta && <p className="text-caption text-ink-3">{meta}</p>}
+          {warn && <p className="text-caption text-warn">{warn}</p>}
         </div>
         <div className="flex items-center gap-2">
           <button onClick={() => { if (!current) onUse(); }} aria-disabled={current} aria-label={current ? `${name} is the wallpaper now` : `Use ${name} as wallpaper`} className={btn}>
@@ -82,16 +82,16 @@ export function AssetsPage() {
       <div className="@container relative space-y-6 px-8 py-6"
         onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }}
         onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false); }} onDrop={drop}>
-        {over && <div aria-hidden className="pointer-events-none absolute inset-3 z-10 grid place-items-center rounded-2xl border-2 border-dashed border-accent-fill bg-bg/70 text-[15px] font-medium text-ink backdrop-blur-sm">Drop to add to your pictures</div>}
+        {over && <div aria-hidden className="pointer-events-none absolute inset-3 z-10 grid place-items-center rounded-2xl border-2 border-dashed border-accent-fill bg-bg/70 text-title font-medium text-ink backdrop-blur-sm">Drop to add to your pictures</div>}
 
         <section aria-labelledby="mine" className="space-y-3">
           <div className="flex flex-wrap items-center gap-3">
-            <h2 id="mine" ref={heading} tabIndex={-1} className="text-[15px] font-semibold text-ink outline-none">Your pictures{items.length ? ` (${items.length})` : ""}</h2>
+            <h2 id="mine" ref={heading} tabIndex={-1} className="text-title font-semibold text-ink outline-none">Your pictures{items.length ? ` (${items.length})` : ""}</h2>
             {items.length > 0 && <button onClick={() => file.current?.click()} className="ml-auto btn btn-secondary"><ImagePlus size={14} aria-hidden /> Add pictures</button>}
             <input ref={file} type="file" multiple hidden accept="image/jpeg,image/png,image/webp" aria-label="Pictures to add" onChange={(e) => { add([...(e.target.files ?? [])]); e.target.value = ""; }} />
           </div>
 
-          <div role="status" aria-live="polite" className={`flex items-start gap-3 text-[13px] text-ink-2 ${msg.lines.length ? "" : "sr-only"}`}>
+          <div role="status" aria-live="polite" className={`flex items-start gap-3 text-body text-ink-2 ${msg.lines.length ? "" : "sr-only"}`}>
             <div key={msg.n} className="space-y-1">{msg.lines.map((l, i) => <p key={i}>{l}</p>)}</div>
             {msg.undo && <button ref={undoBtn} onClick={() => { const u = msg.undo!; setMsg((x) => ({ ...x, undo: undefined })); u.run(); }} className="-my-1 inline-flex shrink-0 items-center gap-1 py-1 text-accent hover:underline"><Undo2 size={14} aria-hidden /> Bring back {msg.undo.name}</button>}
           </div>
@@ -110,12 +110,12 @@ export function AssetsPage() {
                 Choose files, or drop them anywhere on this page. JPEG, PNG or WebP, up to {MAX_BYTES / 1_000_000} MB each.
               </Empty>}
           {persistent
-            ? <p className="text-[12px] text-ink-3">Pictures stay on this computer. Exporting a theme from Themes carries its picture along, so whoever you send it to sees it too.</p>
-            : <p className="text-[12px] text-warn">This computer won't let the app store pictures, so the ones you add last until you close the app.</p>}
+            ? <p className="text-caption text-ink-3">Pictures stay on this computer. Exporting a theme from Themes carries its picture along, so whoever you send it to sees it too.</p>
+            : <p className="text-caption text-warn">This computer won't let the app store pictures, so the ones you add last until you close the app.</p>}
         </section>
 
         <section aria-labelledby="built-in" className="space-y-3">
-          <h2 id="built-in" className="text-[15px] font-semibold text-ink">Comes with the app</h2>
+          <h2 id="built-in" className="text-title font-semibold text-ink">Comes with the app</h2>
           <ul className="grid gap-4 @md:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4">
             {BUILT_IN.map((p) => <Tile key={p.asset.sha256} name={p.name} url={shippedWall(p.asset.file)} srcSet={shippedSrcSet(p.asset.file)} current={cur === p.asset.sha256} meta={size(p.asset.bytes)} onUse={() => use(p.asset, p.name)} />)}
           </ul>

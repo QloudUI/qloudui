@@ -44,15 +44,15 @@ describe("pass 8: the review sheet and the slider keep the 12 px floor and one t
 
     const carries = document.querySelector("section[aria-labelledby='rv-carries']")!;
     const name = [...carries.querySelectorAll("span")].find((s) => /^pic-.*\.png$/.test(s.textContent ?? ""))!;
-    expect(name.className).toContain("text-[12px]");
+    expect(name.className).toContain("text-caption");
     expect(screen.getByRole("dialog").querySelector("section [class*='text-[11px]'], section [class*='text-[10px]']")).toBeNull();
-    const okTitle = document.getElementById("rv-h")!.className.match(/text-\[\d+px\]/)![0];
+    const okTitle = document.getElementById("rv-h")!.className.match(/text-(?:\[\d+px\]|(?:caption|body|label|title|heading)\b)/)![0];
 
     fireEvent.click(screen.getByRole("button", { name: "Don't keep" }));
     await screen.findByRole("button", { name: "Close" });
     expect(document.getElementById("rv-h")!.textContent).toMatch(/broken\.json wasn't kept/);
     expect(document.getElementById("rv-h")!.className).toContain(okTitle);
-    expect(okTitle).toBe("text-[22px]");
+    expect(okTitle).toBe("text-heading");
   });
 
   it("the slider's value bubble is 12 px", () => {
@@ -60,7 +60,7 @@ describe("pass 8: the review sheet and the slider keep the 12 px floor and one t
     fireEvent.keyDown(screen.getByRole("slider", { name: "Icon size" }), { key: "ArrowRight" });
     const bubble = document.querySelector("[data-bubble]")!;
     expect(bubble.textContent).toBe("40");
-    expect(bubble.className).toContain("text-[12px]");
+    expect(bubble.className).toContain("text-caption");
     expect(bubble.className).not.toMatch(/text-\[(10|11)px\]/);
   });
 });

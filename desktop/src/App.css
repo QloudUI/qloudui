@@ -149,6 +149,12 @@
   --radius-lg: 14px;
   --radius-xl: 22px;
   --radius-2xl: 28px; /* the landing's card radius */
+  /* one type scale, by job, so a size changes in one place. Size only: line height stays whatever the element inherits. */
+  --text-caption: 12px; /* meta lines, badges, hints under a control */
+  --text-body: 13px; /* running text, section titles inside a card */
+  --text-label: 14px; /* card names */
+  --text-title: 15px; /* section and empty-state titles */
+  --text-heading: 22px; /* a page's own big number or name */
 }
 .bg-accent-fill { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16); } /* a lit top edge, nothing more */
 

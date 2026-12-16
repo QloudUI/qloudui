@@ -21,7 +21,7 @@ export function ComputerPicker({ t }: { t: Theme }) {
   if (os) {
     return (
       <section ref={bar} aria-labelledby="pc-on-h" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-surface px-4 py-2.5 shadow-[var(--edge)]">
-        <p className="min-w-0 flex-1 basis-60 text-[13px] text-ink-2">
+        <p className="min-w-0 flex-1 basis-60 text-body text-ink-2">
           <span id="pc-on-h" className="font-semibold text-ink">Drawn as on {os === "mac" ? "a Mac" : "Windows"}.</span> {OS_INFO[os].keeps}
         </p>
         <Segmented<Os> name="Your computer" value={os} options={ORDER.map((o) => ({ v: o, label: OS_INFO[o].name, icon: ICON[o] }))} onChange={set} />
@@ -39,8 +39,8 @@ export function ComputerPicker({ t }: { t: Theme }) {
   };
   return (
     <section aria-labelledby="pc-pick-h" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
-      <h2 id="pc-pick-h" className="font-display text-[22px] font-semibold leading-tight tracking-tight">Which computer is this for?</h2>
-      <p id="pc-pick-why" className="mt-1 max-w-prose text-[13px] text-ink-2">Your theme is drawn the way that system draws a desktop, so the preview matches the screen in front of you. You can switch at any time.</p>
+      <h2 id="pc-pick-h" className="font-display text-heading font-semibold leading-tight tracking-tight">Which computer is this for?</h2>
+      <p id="pc-pick-why" className="mt-1 max-w-prose text-body text-ink-2">Your theme is drawn the way that system draws a desktop, so the preview matches the screen in front of you. You can switch at any time.</p>
       <div role="group" aria-labelledby="pc-pick-h" aria-describedby="pc-pick-why" className="mt-4 grid gap-3 @xl:grid-cols-2">
         {ORDER.map((o, i) => {
           const I = ICON[o];
@@ -53,10 +53,10 @@ export function ComputerPicker({ t }: { t: Theme }) {
               <div className="px-1.5 pb-1 pt-3">
                 <div className="flex items-center gap-2">
                   <I size={16} aria-hidden className="text-accent" />
-                  <span className="text-[15px] font-semibold text-ink">{OS_INFO[o].name}</span>
-                  {o === here && <span className="rounded-full border border-line px-2 py-0.5 text-[12px] text-ink-3">This computer</span>}
+                  <span className="text-title font-semibold text-ink">{OS_INFO[o].name}</span>
+                  {o === here && <span className="rounded-full border border-line px-2 py-0.5 text-caption text-ink-3">This computer</span>}
                 </div>
-                <p id={`pc-${o}-line`} className="mt-1.5 text-[13px] text-ink-2">{OS_INFO[o].line} <span className="text-ink-3">{OS_INFO[o].keeps}</span></p>
+                <p id={`pc-${o}-line`} className="mt-1.5 text-body text-ink-2">{OS_INFO[o].line} <span className="text-ink-3">{OS_INFO[o].keeps}</span></p>
               </div>
             </div>
           );

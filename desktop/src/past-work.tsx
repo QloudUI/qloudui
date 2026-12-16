@@ -33,7 +33,7 @@ function Look({ t, b }: { t: Theme; b: Build }) {
 function Days<T>({ items, at, children }: { items: T[]; at: (x: T) => number; children: (x: T) => ReactNode }) {
   const groups: { name: string; items: T[] }[] = [];
   for (const x of items) { const name = dayGroup(at(x)), last = groups[groups.length - 1]; if (last?.name === name) last.items.push(x); else groups.push({ name, items: [x] }); }
-  return <>{groups.map((g) => <section key={g.name} aria-label={g.name} className="mb-3"><h4 className="px-2 pb-1 text-[12px] text-ink-3">{g.name}</h4><ul className="space-y-0.5">{g.items.map(children)}</ul></section>)}</>;
+  return <>{groups.map((g) => <section key={g.name} aria-label={g.name} className="mb-3"><h4 className="px-2 pb-1 text-caption text-ink-3">{g.name}</h4><ul className="space-y-0.5">{g.items.map(children)}</ul></section>)}</>;
 }
 
 function ChatRow({ c, on, onOpen, onDelete }: { c: Chat; on: boolean; onOpen: () => void; onDelete: () => void }) {
@@ -49,12 +49,12 @@ function ChatRow({ c, on, onOpen, onDelete }: { c: Chat; on: boolean; onOpen: ()
   if (renaming) return (
     <li><input ref={field} aria-label={`New name for ${c.title}`} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} onBlur={() => finish(true)}
       onKeyDown={(e) => { if (e.key === "Enter") finish(true, true); if (e.key === "Escape") { e.stopPropagation(); finish(false, true); } }}
-      className="h-9 w-full rounded-lg border border-control bg-bg px-2 text-[13px] text-ink outline-none focus:border-accent" /></li>
+      className="h-9 w-full rounded-lg border border-control bg-bg px-2 text-body text-ink outline-none focus:border-accent" /></li>
   );
   const tool = "grid size-7 shrink-0 place-items-center rounded-md text-ink-3 hover:bg-surface-2 hover:text-ink";
   return (
     <li data-on={on || undefined} className="past-row">
-      <button onClick={onOpen} aria-current={on || undefined} title={c.title} className="min-w-0 flex-1 truncate py-2 pl-2 text-left text-[13px]">{c.title}</button>
+      <button onClick={onOpen} aria-current={on || undefined} title={c.title} className="min-w-0 flex-1 truncate py-2 pl-2 text-left text-body">{c.title}</button>
       <span className="past-tools">
         <button ref={pencil} onClick={() => { setName(c.title); setRenaming(true); }} aria-label={`Rename ${c.title}`} title="Rename" className={tool}><Pencil size={14} aria-hidden /></button>
         <button onClick={onDelete} aria-label={`Delete ${c.title}`} title="Delete" className={tool}><Trash2 size={14} aria-hidden /></button>
@@ -86,26 +86,26 @@ export function PastWork({ open, onClose, onNew, onChat, onDelete }: {
       <button type="button" tabIndex={-1} aria-hidden data-open={open || undefined} onClick={onClose} className="past-scrim" />
       <section ref={box} id="past-work" aria-label="Past work" data-open={open || undefined} onKeyDown={(e) => { if (e.key === "Escape" && open) { e.stopPropagation(); onClose(); } }} className="past-work">
         <div className="flex items-center gap-1 p-2 pb-1">
-          <button onClick={onNew} className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 text-[13px] font-semibold text-ink hover:bg-surface-2"><SquarePen size={16} aria-hidden className="text-accent" /> New chat</button>
+          <button onClick={onNew} className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 text-body font-semibold text-ink hover:bg-surface-2"><SquarePen size={16} aria-hidden className="text-accent" /> New chat</button>
           <button onClick={onClose} aria-label="Close past work" className="past-close btn btn-ghost btn-icon"><X size={16} aria-hidden /></button>
         </div>
         <div className="past-tabs px-2 pb-2"><Segmented name="Past work, by kind" value={tab} onChange={(t) => { setTab(t); setShown(MORE); }} options={[{ v: "chats", label: "Chats" }, { v: "builds", label: "Builds" }, { v: "changes", label: "Changes" }]} /></div>
         {chats.length > 0 && (
           <label className="mx-2 mb-2 flex h-8 items-center gap-2 rounded-lg border border-line bg-bg px-2 focus-within:border-accent">
             <Search size={14} aria-hidden className="shrink-0 text-ink-3" />
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search past work" placeholder="Search" className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-3" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search past work" placeholder="Search" className="min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-ink-3" />
           </label>
         )}
         <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-          {none && <p className="px-2 py-3 text-[13px] leading-5 text-ink-2">{!ready ? "Reading your chats…" : find ? `Nothing matches “${q.trim()}”.` : empty}</p>}
+          {none && <p className="px-2 py-3 text-body leading-5 text-ink-2">{!ready ? "Reading your chats…" : find ? `Nothing matches “${q.trim()}”.` : empty}</p>}
           {tab === "chats" && <Days items={list} at={(c) => c.at}>{(c) => <ChatRow key={c.id} c={c} on={c.id === current} onOpen={() => onChat(c.id)} onDelete={() => onDelete(c)} />}</Days>}
           {tab === "builds" && (
             <ul className="space-y-2">
               {builds.slice(0, shown).map(({ chat, line, steps }) => { const t = themeOf(line.build); return (
                 <li key={chat.id} data-on={chat.id === current || undefined} className="past-build">
-                  {t ? <Look t={t} b={line.build} /> : <div className="grid aspect-video place-items-center rounded-lg bg-surface-2 px-3 text-center text-[12px] text-ink-3">This one can't be shown any more.</div>}
-                  <button onClick={() => onChat(chat.id, line.id)} title={chat.title} className="past-cover mt-1.5 block w-full truncate px-1 text-left text-[13px] font-medium text-ink">{chat.title}</button>
-                  <span className="block truncate px-1 pb-0.5 text-[12px] text-ink-3">{plural(steps, "change")}, {when(line.at)}</span>
+                  {t ? <Look t={t} b={line.build} /> : <div className="grid aspect-video place-items-center rounded-lg bg-surface-2 px-3 text-center text-caption text-ink-3">This one can't be shown any more.</div>}
+                  <button onClick={() => onChat(chat.id, line.id)} title={chat.title} className="past-cover mt-1.5 block w-full truncate px-1 text-left text-body font-medium text-ink">{chat.title}</button>
+                  <span className="block truncate px-1 pb-0.5 text-caption text-ink-3">{plural(steps, "change")}, {when(line.at)}</span>
                 </li>
               ); })}
             </ul>
@@ -113,14 +113,14 @@ export function PastWork({ open, onClose, onNew, onChat, onDelete }: {
           {tab === "changes" && (
             <Days items={changes.slice(0, shown * 4)} at={(x) => x.line.at}>{({ chat, line }) => (
               <li key={line.id}><button onClick={() => onChat(chat.id, line.id)} className="block w-full rounded-lg px-2 py-1.5 text-left hover:bg-surface-2">
-                <span className="block text-[13px] leading-5 text-ink [overflow-wrap:anywhere]">{line.build.did}</span>
-                <span className="block truncate text-[12px] text-ink-3">{time(line.at)}, {chat.title}</span>
+                <span className="block text-body leading-5 text-ink [overflow-wrap:anywhere]">{line.build.did}</span>
+                <span className="block truncate text-caption text-ink-3">{time(line.at)}, {chat.title}</span>
               </button></li>
             )}</Days>
           )}
           {(tab === "builds" ? builds.length > shown : tab === "changes" && changes.length > shown * 4) && <button onClick={() => setShown(shown + MORE)} className="btn btn-secondary btn-sm mt-2 w-full">Show more</button>}
         </div>
-        {!trouble && <p className="border-t border-line px-4 py-2 text-[12px] leading-4 text-ink-3">Kept on this computer only.</p>}{/* trouble: the chat says it (ai.tsx), in sight at every width */}
+        {!trouble && <p className="border-t border-line px-4 py-2 text-caption leading-4 text-ink-3">Kept on this computer only.</p>}{/* trouble: the chat says it (ai.tsx), in sight at every width */}
       </section>
     </>
   );
@@ -138,14 +138,14 @@ export function saveBuild(b: Build, title: string): string {
 
 /** Under a reply that changed the theme: how the desktop looked after it, what changed, and the way back to it. */
 export function BuildCard({ build, on, onOpen, onSave, children }: { build: Build; /** It's the theme being worked on now. */ on: boolean; onOpen: () => void; onSave: () => void; children?: ReactNode }) {
-  const t = themeOf(build), pill = "inline-flex items-center gap-1 rounded-full border border-control px-2.5 py-1 text-[12px] text-ink-2 hover:text-ink";
+  const t = themeOf(build), pill = "inline-flex items-center gap-1 rounded-full border border-control px-2.5 py-1 text-caption text-ink-2 hover:text-ink";
   return (
     <div className="build-card">
       {t && <Look t={t} b={build} />}
       <div className="build-words">
-        <p className="text-[13px] leading-5 font-semibold text-ink [overflow-wrap:anywhere]">{build.did}</p>
-        {t && on && <p className="mt-0.5 flex items-center gap-1 text-[12px] text-ink-2"><Check size={13} aria-hidden className="shrink-0 text-ok" /> In the preview now</p>}
-        {!t && <p className="mt-0.5 text-[12px] text-ink-3">This version can't be opened any more.</p>}
+        <p className="text-body leading-5 font-semibold text-ink [overflow-wrap:anywhere]">{build.did}</p>
+        {t && on && <p className="mt-0.5 flex items-center gap-1 text-caption text-ink-2"><Check size={13} aria-hidden className="shrink-0 text-ok" /> In the preview now</p>}
+        {!t && <p className="mt-0.5 text-caption text-ink-3">This version can't be opened any more.</p>}
       </div>
       {t && (
           <div className="build-acts">

@@ -69,7 +69,7 @@ export function Shown({ type, name, on, edit }: { type: Shell; name: string; on:
   return (
     <>
       <Row label={name}><Switch label={name} checked={on} onChange={(v) => show(edit, type, v)} /></Row>
-      {!on && <p className="pt-3 text-[12px] text-ink-3">{parked.has(slot(type)) ? "It comes back with the settings it had." : "It starts in this theme's colours. Older versions of QloudUI can't open a theme that uses it."}</p>}
+      {!on && <p className="pt-3 text-caption text-ink-3">{parked.has(slot(type)) ? "It comes back with the settings it had." : "It starts in this theme's colours. Older versions of QloudUI can't open a theme that uses it."}</p>}
     </>
   );
 }
@@ -159,7 +159,7 @@ export function LauncherInspector({ t, edit }: { t: Theme; edit: Edit }) {
       <Shown type="launcher" name="Show the launcher" on edit={edit} />
       <Row label="Opens with" hint={l.props.hotkey === "alt+space" ? "Windows also uses this for a window's own menu" : undefined}>
         <select aria-label="Launcher hotkey" value={l.props.hotkey} onChange={(e) => set((x) => { x.props.hotkey = e.target.value as typeof x.props.hotkey; })}
-          className="rounded-md border border-control bg-bg px-2 py-1 text-[13px] text-ink">
+          className="rounded-md border border-control bg-bg px-2 py-1 text-body text-ink">
           {LauncherHotkey.options.map((k) => <option key={k} value={k}>{HOTKEY[k]}</option>)}
         </select>
       </Row>
@@ -202,7 +202,7 @@ export function StartInspector({ t, edit }: { t: Theme; edit: Edit }) {
       {colour("background", "Background", "Start panel")}
       {colour("accent", "Accent", "Start panel")}
       {corners("Start panel", 32)}
-      <p className="pt-3 text-[12px] text-ink-3">The grid shows plain shapes here. On your PC it lists your dock's apps first, then every app you have.</p>
+      <p className="pt-3 text-caption text-ink-3">The grid shows plain shapes here. On your PC it lists your dock's apps first, then every app you have.</p>
     </>
   );
 }
@@ -260,7 +260,7 @@ function TrayInspector({ t, edit }: { t: Theme; edit: Edit }) {
       ) : (
         <>
           <div className="flex items-start justify-between gap-4 border-t border-line py-3">
-            <span id="tray-spot" className="text-[13px] text-ink">Place on screen</span>
+            <span id="tray-spot" className="text-body text-ink">Place on screen</span>
             <Spot value={r.frame.anchor} onChange={at} labelledBy="tray-spot" />
           </div>
           <Row label="Move across" hint="px"><Num label="Move quick settings across, in px" value={r.frame.x} min={-1200} max={1200} onChange={(n) => set((x) => { x.frame.x = n; }, "tray-x")} /></Row>
@@ -296,14 +296,14 @@ export function WindowsInspector({ t, edit }: { t: Theme; edit: Edit }) {
   if (!w) return (
     <>
       <Row label="Style the app's windows"><Switch label="Style the app's windows" checked={false} onChange={() => turn(true)} /></Row>
-      <p className="pt-3 text-[12px] text-ink-3">{parkedWindows.get(slot("windows")) ? "They come back with the settings they had." : "Their border starts in this theme's accent colour. Older versions of QloudUI can't open a theme that uses it."}</p>
+      <p className="pt-3 text-caption text-ink-3">{parkedWindows.get(slot("windows")) ? "They come back with the settings they had." : "Their border starts in this theme's accent colour. Older versions of QloudUI can't open a theme that uses it."}</p>
     </>
   );
   return (
     <>
       <Row label="Style the app's windows"><Switch label="Style the app's windows" checked onChange={() => turn(false)} /></Row>
       <Row label="Corners">
-        <select aria-label="Window corners" value={w.corners} onChange={(e) => set((x) => { x.corners = e.target.value as typeof x.corners; })} className="rounded-md border border-control bg-bg px-2 py-1 text-[13px] text-ink">
+        <select aria-label="Window corners" value={w.corners} onChange={(e) => set((x) => { x.corners = e.target.value as typeof x.corners; })} className="rounded-md border border-control bg-bg px-2 py-1 text-body text-ink">
           {WindowCorners.options.map((c) => <option key={c} value={c}>{c === "default" && mac ? "macOS decides" : CORNER[c].label}</option>)}
         </select>
       </Row>
@@ -319,9 +319,9 @@ function TaskbarExtras({ t }: { t: Theme }) {
   const on = useExtras((s) => s.on), set = useExtras((s) => s.set);
   return (
     <div role="group" aria-labelledby="extras-h" className="mt-4 border-t border-line pt-4">
-      <h3 id="extras-h" className="text-[13px] font-semibold text-ink">Add to the taskbar</h3>
-      <p className="mt-1 text-[12px] text-ink-3">Yours on this computer, not part of the theme, so they stay when you switch themes. On your real taskbar they show this PC's own readings, and a click on one opens Task Manager. In the preview, network, processor and memory are example numbers, marked "e.g.".</p>
-      {!partOf(t, "taskbar") && <p data-no-taskbar className="mt-1 text-[12px] text-ink-3">This theme has no taskbar yet. Add one to see them on your desktop.</p>}
+      <h3 id="extras-h" className="text-body font-semibold text-ink">Add to the taskbar</h3>
+      <p className="mt-1 text-caption text-ink-3">Yours on this computer, not part of the theme, so they stay when you switch themes. On your real taskbar they show this PC's own readings, and a click on one opens Task Manager. In the preview, network, processor and memory are example numbers, marked "e.g.".</p>
+      {!partOf(t, "taskbar") && <p data-no-taskbar className="mt-1 text-caption text-ink-3">This theme has no taskbar yet. Add one to see them on your desktop.</p>}
       {EXTRAS.map((e) => { const name = e.real ? e.label : `${e.label} (example numbers)`; return (
         <Row key={e.id} label={name}>
           <Switch label={name} checked={on.includes(e.id)} onChange={(v) => set(e.id, v)} />
@@ -356,12 +356,12 @@ function TrayApps({ t }: { t: Theme }) {
   const place = useTrayApps((s) => s.place), set = useTrayApps((s) => s.set);
   return (
     <div role="group" aria-labelledby="tray-apps-h" className="mt-4 border-t border-line pt-4">
-      <h3 id="tray-apps-h" className="text-[13px] font-semibold text-ink">Other apps' icons</h3>
-      <p className="mt-1 text-[12px] text-ink-3">These are sample icons, to try the layout. The real ones come with the native app. This is kept on this computer and isn't part of the theme.</p>
-      {!partOf(t, "taskbar") && <p data-no-taskbar className="mt-1 text-[12px] text-ink-3">This theme has no taskbar, so they don't show in the preview. Add one on the Taskbar page.</p>}
+      <h3 id="tray-apps-h" className="text-body font-semibold text-ink">Other apps' icons</h3>
+      <p className="mt-1 text-caption text-ink-3">These are sample icons, to try the layout. The real ones come with the native app. This is kept on this computer and isn't part of the theme.</p>
+      {!partOf(t, "taskbar") && <p data-no-taskbar className="mt-1 text-caption text-ink-3">This theme has no taskbar, so they don't show in the preview. Add one on the Taskbar page.</p>}
       {TRAY_APPS.map((a) => (
         <Row key={a.id} label={a.label}>
-          <select aria-label={`${a.label}: where it shows`} value={place[a.id]} onChange={(e) => set(a.id, e.target.value as Place)} className="rounded-md border border-control bg-bg px-2 py-1 text-[13px] text-ink">
+          <select aria-label={`${a.label}: where it shows`} value={place[a.id]} onChange={(e) => set(a.id, e.target.value as Place)} className="rounded-md border border-control bg-bg px-2 py-1 text-body text-ink">
             {PLACES.map((p) => <option key={p.v} value={p.v}>{p.label}</option>)}
           </select>
         </Row>

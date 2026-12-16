@@ -35,7 +35,7 @@ export function MoodButtons({ labelledBy, describedBy }: { labelledBy: string; d
         })}
       </div>
       {/* keyed, so pressing the same limit twice is read out twice */}
-      <p role="status" data-mood-status className="mt-2 min-h-[18px] text-[12px] text-ink-3"><span key={said.n}>{said.on === draft ? said.text : ""}</span></p>
+      <p role="status" data-mood-status className="mt-2 min-h-[18px] text-caption text-ink-3"><span key={said.n}>{said.on === draft ? said.text : ""}</span></p>
     </>
   );
 }

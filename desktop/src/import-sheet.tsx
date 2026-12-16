@@ -64,31 +64,31 @@ export function ImportSheet({ files, onDone }: { files: File[]; onDone: (lines: 
       <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="rv-h" aria-describedby="rv-about" aria-busy={busy || !r}
         className="palette-panel flex max-h-[min(760px,94vh)] w-full max-w-[780px] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--edge),0_40px_100px_-20px_rgba(0,0,0,.6)] backdrop-blur-2xl outline-none">
         <div className="@container min-h-0 flex-1 overflow-y-auto p-5 sm:p-6">
-          <p id="rv-about" className="text-[12px] text-ink-3">{step}{!r ? `Checking ${files[i].name}…` : r.ok ? "Look it over first. Nothing is saved until you keep it." : "This file was opened and checked."}</p>
+          <p id="rv-about" className="text-caption text-ink-3">{step}{!r ? `Checking ${files[i].name}…` : r.ok ? "Look it over first. Nothing is saved until you keep it." : "This file was opened and checked."}</p>
           {!r ? <h2 id="rv-h" className="sr-only">Checking {files[i].name}</h2> : r.ok ? (
             <div className="mt-3 grid gap-5 @xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
               <div className="min-w-0">
                 <Preview t={r.shown} />
-                <h2 id="rv-h" ref={title} tabIndex={-1} className="mt-4 font-display text-[22px] font-semibold leading-tight tracking-[-0.01em] text-ink outline-none [overflow-wrap:anywhere]">{r.theme.metadata.name}</h2>
-                <p className="mt-0.5 text-[13px] text-ink-2 [overflow-wrap:anywhere]">{r.theme.metadata.author ? `By ${r.theme.metadata.author}` : "Author not given"}. {madeFor(r.theme.compatibility.platforms)}.</p>
-                {r.theme.metadata.description && <p className="mt-2 text-[13px] text-ink-3">{r.theme.metadata.description}</p>}
-                <p className="mt-2 text-[12px] text-ink-3 [overflow-wrap:anywhere]">From {r.fileName}</p>
+                <h2 id="rv-h" ref={title} tabIndex={-1} className="mt-4 font-display text-heading font-semibold leading-tight tracking-[-0.01em] text-ink outline-none [overflow-wrap:anywhere]">{r.theme.metadata.name}</h2>
+                <p className="mt-0.5 text-body text-ink-2 [overflow-wrap:anywhere]">{r.theme.metadata.author ? `By ${r.theme.metadata.author}` : "Author not given"}. {madeFor(r.theme.compatibility.platforms)}.</p>
+                {r.theme.metadata.description && <p className="mt-2 text-body text-ink-3">{r.theme.metadata.description}</p>}
+                <p className="mt-2 text-caption text-ink-3 [overflow-wrap:anywhere]">From {r.fileName}</p>
               </div>
               <div className="min-w-0 space-y-5">
                 <section aria-labelledby="rv-carries">
-                  <h3 id="rv-carries" className="text-[13px] font-semibold text-ink-2">What it carries</h3>
+                  <h3 id="rv-carries" className="text-body font-semibold text-ink-2">What it carries</h3>
                   {r.carried.length
-                    ? <ul className="mt-2 divide-y divide-line rounded-lg border border-line text-[13px]">{r.carried.map((c) => (
-                        <li key={c.file} className="px-3 py-2"><span className="flex items-baseline justify-between gap-3"><span className="text-ink">{c.role}</span><span className="shrink-0 text-[12px] text-ink-3">{c.what}, {c.size}</span></span><span className="block text-[12px] text-ink-3 [overflow-wrap:anywhere]">{c.file}</span></li>))}</ul>
-                    : <p className="mt-1.5 text-[13px] text-ink-2">Settings only, no files of its own.</p>}
+                    ? <ul className="mt-2 divide-y divide-line rounded-lg border border-line text-body">{r.carried.map((c) => (
+                        <li key={c.file} className="px-3 py-2"><span className="flex items-baseline justify-between gap-3"><span className="text-ink">{c.role}</span><span className="shrink-0 text-caption text-ink-3">{c.what}, {c.size}</span></span><span className="block text-caption text-ink-3 [overflow-wrap:anywhere]">{c.file}</span></li>))}</ul>
+                    : <p className="mt-1.5 text-body text-ink-2">Settings only, no files of its own.</p>}
                 </section>
                 <section aria-labelledby="rv-checked">
-                  <h3 id="rv-checked" className="text-[13px] font-semibold text-ink-2">What was checked</h3>
-                  <ul className="mt-2 space-y-1.5 text-[13px] text-ink-2">{r.checks.map((c) => <li key={c} className="flex gap-2"><Check size={15} aria-hidden className="mt-0.5 shrink-0 text-ok" />{c}</li>)}</ul>
+                  <h3 id="rv-checked" className="text-body font-semibold text-ink-2">What was checked</h3>
+                  <ul className="mt-2 space-y-1.5 text-body text-ink-2">{r.checks.map((c) => <li key={c} className="flex gap-2"><Check size={15} aria-hidden className="mt-0.5 shrink-0 text-ok" />{c}</li>)}</ul>
                 </section>
                 {!!r.notes.length && <section aria-labelledby="rv-notes">
-                  <h3 id="rv-notes" className="text-[13px] font-semibold text-ink-2">When you keep it</h3>
-                  <ul className="mt-2 space-y-1.5 text-[13px] text-ink-2">{r.notes.map((c) => <li key={c} className="flex gap-2"><Info size={15} aria-hidden className="mt-0.5 shrink-0 text-ink-3" />{c}</li>)}</ul>
+                  <h3 id="rv-notes" className="text-body font-semibold text-ink-2">When you keep it</h3>
+                  <ul className="mt-2 space-y-1.5 text-body text-ink-2">{r.notes.map((c) => <li key={c} className="flex gap-2"><Info size={15} aria-hidden className="mt-0.5 shrink-0 text-ink-3" />{c}</li>)}</ul>
                 </section>}
               </div>
             </div>
@@ -96,8 +96,8 @@ export function ImportSheet({ files, onDone }: { files: File[]; onDone: (lines: 
             <div className="mt-3 flex gap-3">
               <FileWarning size={22} aria-hidden className="mt-1 shrink-0 text-warn" />
               <div className="min-w-0">
-                <h2 id="rv-h" ref={title} tabIndex={-1} className="font-display text-[22px] font-semibold leading-tight tracking-[-0.01em] text-ink outline-none [overflow-wrap:anywhere]">{r.fileName} wasn't kept</h2>
-                <p className="mt-2 max-w-[60ch] text-[14px] text-ink-2 [overflow-wrap:anywhere]">{r.problem}</p>
+                <h2 id="rv-h" ref={title} tabIndex={-1} className="font-display text-heading font-semibold leading-tight tracking-[-0.01em] text-ink outline-none [overflow-wrap:anywhere]">{r.fileName} wasn't kept</h2>
+                <p className="mt-2 max-w-[60ch] text-label text-ink-2 [overflow-wrap:anywhere]">{r.problem}</p>
               </div>
             </div>
           )}

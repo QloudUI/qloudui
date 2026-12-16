@@ -16,8 +16,8 @@ export function WhatsInside({ t, id }: { t: Theme; id: string }) {
   usePictures((p) => p.items); // redraw when a picture is added or deleted
   const lost = ready && wall && !knownPicture(wall.sha256) ? wall.file : null;
   return (
-    <section aria-labelledby={id} className="space-y-3 text-[13px]">
-      <h3 id={id} className="text-[13px] font-semibold text-ink-2">What's inside</h3>
+    <section aria-labelledby={id} className="space-y-3 text-body">
+      <h3 id={id} className="text-body font-semibold text-ink-2">What's inside</h3>
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
         <dt className="text-ink-3">Parts</dt>
         <dd className="min-w-0 text-ink">{s.parts.join(", ")}</dd>

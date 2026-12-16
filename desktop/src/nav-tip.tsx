@@ -90,12 +90,12 @@ export function NavTip({ nav, built }: { nav: RefObject<HTMLElement | null>; bui
         <>
           <div className="flex items-center gap-2">
             <m.icon size={15} aria-hidden className="shrink-0 text-ink-2" />
-            <span className="text-[13px] font-semibold text-ink">{m.name}</span>
-            {soon && <span className="ml-auto rounded-full border border-control px-1.5 text-[12px] text-ink-2">Coming soon</span>}
+            <span className="text-body font-semibold text-ink">{m.name}</span>
+            {soon && <span className="ml-auto rounded-full border border-control px-1.5 text-caption text-ink-2">Coming soon</span>}
           </div>
-          {soon && <p className="mt-1.5 text-[12px] text-ink-2">It will:</p>}
-          <p className="mt-1 text-[13px] leading-snug text-ink-2">{forOs(m, os).about}</p>
-          {m.section === "Customize" && !forOs(m, os).windowsOnly && <p className="mt-2 border-t border-line pt-2 text-[12px] text-ink-3">{REACH[forOs(m, os).reach].label}: {reachHint(forOs(m, os).reach, os)}</p>}
+          {soon && <p className="mt-1.5 text-caption text-ink-2">It will:</p>}
+          <p className="mt-1 text-body leading-snug text-ink-2">{forOs(m, os).about}</p>
+          {m.section === "Customize" && !forOs(m, os).windowsOnly && <p className="mt-2 border-t border-line pt-2 text-caption text-ink-3">{REACH[forOs(m, os).reach].label}: {reachHint(forOs(m, os).reach, os)}</p>}
         </>
       )}
     </div>,

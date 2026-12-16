@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Image, Lock, QrCode, Store, Upload } from "lucide-react";
 import { byId } from "./modules";
-import { Empty, Header } from "./pages";
+import { Empty, Header, Loading, LoadFailed } from "./pages";
 import { useDraft } from "./theme-state";
 import { Flip, QrBack, themeUrl } from "./share";
 import { Catalogue } from "./shelf";
@@ -24,11 +24,11 @@ export function ThemeGrid({ list, empty, onChange, lead, mine = true }: { list: 
     setBusy(id); const text = await job; setBusy(""); setSaid((x) => ({ text, n: x.n + 1 }));
     if (changes) onChange();
   };
-  if (list === null) return <p className="text-[13px] text-ink-2">Loading themes…</p>;
-  if (typeof list === "string") return <p role="alert" className="text-[13px] text-ink">{list} <button type="button" className="text-accent underline" onClick={onChange}>Try again</button></p>;
+  if (list === null) return <Loading what="themes" />;
+  if (typeof list === "string") return <LoadFailed retry={onChange}>{list}</LoadFailed>;
   return (
     <>
-      <p role="status" className={`text-[13px] text-ink [overflow-wrap:anywhere] ${said.text ? "mb-3" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
+      <p role="status" className={`text-body text-ink [overflow-wrap:anywhere] ${said.text ? "mb-3" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
       {!list.length ? empty : (
         <ul className="theme-grid" data-lead={(lead && list.length > 2) || undefined}>
           {list.map((t) => (
@@ -39,12 +39,12 @@ export function ThemeGrid({ list, empty, onChange, lead, mine = true }: { list: 
                 <span aria-hidden className="theme-pic-qr"><QrCode size={15} /></span>
               </button>
               <div className="p-3">
-                <h3 className="truncate text-[14px] font-semibold text-ink">{t.name}</h3>
-                <p className="truncate text-[12px] text-ink-3">
+                <h3 className="truncate text-label font-semibold text-ink">{t.name}</h3>
+                <p className="truncate text-caption text-ink-3">
                   By <Link to={`/profile?id=${t.owner}`} className="text-ink-2 underline-offset-2 hover:underline">{t.profiles?.username ? `@${t.profiles.username}` : t.profiles?.name ?? "someone"}</Link>, {DAY.format(new Date(t.published_at))}
                 </p>
-                {me?.id === t.owner && unseen(me) && <p className="mt-1 flex items-center gap-1 text-[12px] text-ink-2"><Lock size={12} aria-hidden /> Only you see this</p>}
-                {t.about && <p className="mt-1.5 line-clamp-2 text-[13px] text-ink-2 [overflow-wrap:anywhere]">{t.about}</p>}
+                {me?.id === t.owner && unseen(me) && <p className="mt-1 flex items-center gap-1 text-caption text-ink-2"><Lock size={12} aria-hidden /> Only you see this</p>}
+                {t.about && <p className="mt-1.5 line-clamp-2 text-body text-ink-2 [overflow-wrap:anywhere]">{t.about}</p>}
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button type="button" className="btn btn-secondary btn-sm" disabled={!!busy} onClick={() => act(t.id, install(t))} aria-label={`Install ${t.name}`}>
                     {busy === t.id ? "Working…" : "Install"}
@@ -70,8 +70,8 @@ export function ThemeGrid({ list, empty, onChange, lead, mine = true }: { list: 
 function PublishBox({ onDone }: { onDone: () => void }) {
   const me = useCommunity((s) => s.me), t = useDraft((s) => s.draft);
   const [about, setAbout] = useState(""), [busy, setBusy] = useState(false), [said, setSaid] = useState({ text: "", n: 0 });
-  if (!me) return <p className="text-[13px] text-ink-2">To publish your own themes, <Link to="/profile" className="text-accent underline">sign in on your Profile</Link>.</p>;
-  if (!me.name) return <p className="text-[13px] text-ink-2">To publish, first <Link to="/profile" className="text-accent underline">pick a name on your Profile</Link>, so people know who made it.</p>;
+  if (!me) return <p className="text-body text-ink-2">To publish your own themes, <Link to="/profile" className="text-accent underline">sign in on your Profile</Link>.</p>;
+  if (!me.name) return <p className="text-body text-ink-2">To publish, first <Link to="/profile" className="text-accent underline">pick a name on your Profile</Link>, so people know who made it.</p>;
   const mineOnly = unseen(me);
   const go = async () => {
     setBusy(true); const text = await publish(t, about); setBusy(false); setSaid((x) => ({ text, n: x.n + 1 }));
@@ -79,16 +79,16 @@ function PublishBox({ onDone }: { onDone: () => void }) {
   };
   return (
     <section aria-labelledby="pub-h" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
-      <h2 id="pub-h" className="text-[14px] font-semibold text-ink [overflow-wrap:anywhere]">Publish {t.metadata.name}</h2>
-      {mineOnly && <p className="mt-1 text-[13px] text-ink">{me.open === false ? `Your profile is ${levelOf(me)}` : "You don't show your themes"}, so only you will see this theme. <Link to="/profile" className="text-accent underline">Change that in Edit profile</Link> to show it to everyone.</p>}
-      <p className="mt-1 text-[12px] text-ink-3">{mineOnly ? "Once you show it, anyone" : "Anyone"} can see and install it, under your name. Pinned apps are left out, and pictures go without hidden details such as where a photo was taken.</p>
-      <label className="mt-3 block text-[12px] text-ink-2">
+      <h2 id="pub-h" className="text-label font-semibold text-ink [overflow-wrap:anywhere]">Publish {t.metadata.name}</h2>
+      {mineOnly && <p className="mt-1 text-body text-ink">{me.open === false ? `Your profile is ${levelOf(me)}` : "You don't show your themes"}, so only you will see this theme. <Link to="/profile" className="text-accent underline">Change that in Edit profile</Link> to show it to everyone.</p>}
+      <p className="mt-1 text-caption text-ink-3">{mineOnly ? "Once you show it, anyone" : "Anyone"} can see and install it, under your name. Pinned apps are left out, and pictures go without hidden details such as where a photo was taken.</p>
+      <label className="mt-3 block text-caption text-ink-2">
         A line about it, if you like
         <textarea value={about} onChange={(e) => setAbout(e.target.value)} maxLength={300} rows={2}
-          className="mt-1 block w-full resize-y rounded-md border border-control bg-bg px-2.5 py-1.5 text-[13px] text-ink outline-none focus:border-accent" />
+          className="mt-1 block w-full resize-y rounded-md border border-control bg-bg px-2.5 py-1.5 text-body text-ink outline-none focus:border-accent" />
       </label>
       <button type="button" className="btn btn-primary mt-3" disabled={busy} onClick={go}><Upload size={15} aria-hidden /> {busy ? "Publishing…" : "Publish"}</button>
-      <p role="status" className={`text-[13px] text-ink [overflow-wrap:anywhere] ${said.text ? "mt-3" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
+      <p role="status" className={`text-body text-ink [overflow-wrap:anywhere] ${said.text ? "mt-3" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
     </section>
   );
 }
@@ -100,7 +100,7 @@ function Pointed({ id, round, onChange }: { id: string; round: number; onChange:
   useEffect(() => { let here = true; void (UUID.test(id) ? themeOf(id) : Promise.resolve(null)).then((x) => { if (here) setT(x); }); return () => { here = false; }; }, [id, round]);
   return (
     <section aria-labelledby="at-h">
-      <h2 id="at-h" className="mb-3 text-[13px] font-semibold text-ink-2">The theme you opened</h2>
+      <h2 id="at-h" className="mb-3 text-body font-semibold text-ink-2">The theme you opened</h2>
       <ThemeGrid list={t === undefined ? null : typeof t === "string" ? t : t ? [t] : []} onChange={onChange}
         empty={<Empty icon={Store} title="That theme isn't here any more">Whoever made it may have taken it down or made their profile private. The newest themes are below.</Empty>} />
     </section>
@@ -132,7 +132,7 @@ export function MarketPage() {
             {at && <Pointed key={at} id={at} round={round} onChange={load} />}
             <PublishBox onDone={load} />
             <section aria-labelledby="market-h">
-              <h2 id="market-h" className="mb-3 text-[13px] font-semibold text-ink-2">Newest themes</h2>
+              <h2 id="market-h" className="mb-3 text-body font-semibold text-ink-2">Newest themes</h2>
               <ThemeGrid list={list} onChange={load} empty={<Empty icon={Store} title="No themes yet">Themes people publish show up here, newest first.</Empty>} />
             </section>
           </>

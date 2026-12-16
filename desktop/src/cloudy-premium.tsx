@@ -17,10 +17,10 @@ const MAKES = [
 /** `now`: the step you're on, the only one that asks anything of you. */
 const Step = ({ n, done, now, title, children }: { n: number; done: boolean; now: boolean; title: string; children: React.ReactNode }) => (
   <li aria-current={now ? "step" : undefined} className="premium-step flex gap-3 pb-3 last:pb-0">
-    <span className={`relative grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-semibold ${done ? "bg-accent-fill text-on-accent" : now ? "border-2 border-accent bg-bg text-ink" : "border border-control bg-bg text-ink-2"}`}>
+    <span className={`relative grid size-6 shrink-0 place-items-center rounded-full text-caption font-semibold ${done ? "bg-accent-fill text-on-accent" : now ? "border-2 border-accent bg-bg text-ink" : "border border-control bg-bg text-ink-2"}`}>
       {done ? <Check size={13} aria-hidden /> : n}
     </span>
-    <div className="min-w-0 pt-0.5"><h4 className={`text-[13px] font-semibold ${now ? "text-ink" : "text-ink-2"}`}>{done && <span className="sr-only">Done: </span>}{title}</h4><div className="mt-0.5 text-[12px] text-ink-2">{children}</div></div>
+    <div className="min-w-0 pt-0.5"><h4 className={`text-body font-semibold ${now ? "text-ink" : "text-ink-2"}`}>{done && <span className="sr-only">Done: </span>}{title}</h4><div className="mt-0.5 text-caption text-ink-2">{children}</div></div>
   </li>
 );
 
@@ -33,13 +33,13 @@ export function PremiumSheet({ focus }: { focus?: boolean }) {
     <div role="region" aria-labelledby={id} className="premium-sheet px-5 pb-4">
       <span className="mx-auto block size-20"><PremiumCloud className="size-full" /></span>
       <h3 ref={h} id={id} tabIndex={-1} className="chat-title -mt-2 focus:outline-none">Premium makes what you describe</h3>
-      <p className="mx-auto mt-1.5 max-w-[46ch] text-center text-[13px] text-balance text-ink-2">New wallpapers, icons and whole themes, made with AI from a sentence.{!MAKING_READY && " It isn't open yet."}</p>
+      <p className="mx-auto mt-1.5 max-w-[46ch] text-center text-body text-balance text-ink-2">New wallpapers, icons and whole themes, made with AI from a sentence.{!MAKING_READY && " It isn't open yet."}</p>
       <ul className="mt-3 grid grid-cols-3 gap-2">
         {MAKES.map((m) => (
           <li key={m.name} className="premium-tile rounded-[14px] p-1.5 pb-2">
             <svg aria-hidden viewBox="0 4 64 40" className="block w-full rounded-[10px]">{m.art}</svg>
-            <span className="mt-1.5 block px-0.5 text-[12px] font-semibold text-ink">{m.name}</span>
-            <span className="block px-0.5 text-[12px] leading-4 text-ink-2">“{m.like}”</span>
+            <span className="mt-1.5 block px-0.5 text-caption font-semibold text-ink">{m.name}</span>
+            <span className="block px-0.5 text-caption leading-4 text-ink-2">“{m.like}”</span>
           </li>
         ))}
       </ul>
@@ -57,7 +57,7 @@ export function PremiumSheet({ focus }: { focus?: boolean }) {
           Like “generate a calm forest wallpaper”.
         </Step>
       </ol>
-      <p className="mt-3 text-center text-[12px] text-ink-2">The chat and the rest of the app stay free, with no account.</p>
+      <p className="mt-3 text-center text-caption text-ink-2">The chat and the rest of the app stay free, with no account.</p>
     </div>
   );
 }
@@ -66,7 +66,7 @@ export function PremiumSheet({ focus }: { focus?: boolean }) {
 export function ReplyActions({ go, premium, onPremium }: { go?: string; premium?: boolean; onPremium: () => void }) {
   const page = go ? byId(go) : undefined, on = useStanding() === "premium";
   if (!page && !premium) return null;
-  const pill = "inline-flex items-center gap-1.5 rounded-full border border-control px-2.5 py-1 text-[12px] text-ink-2 hover:text-ink";
+  const pill = "inline-flex items-center gap-1.5 rounded-full border border-control px-2.5 py-1 text-caption text-ink-2 hover:text-ink";
   return (
     <span className="mt-2 flex flex-wrap gap-1.5">
       {page && <Link to={`/${page.id}`} className={pill}>Open {page.name}</Link>}

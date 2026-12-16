@@ -145,27 +145,27 @@ export function CommandPalette({ built }: { built: Set<string> }) {
           <input ref={input} value={q} onChange={(e) => { setQ(e.target.value); setAt(0); }} onKeyDown={onKey} maxLength={200}
             role="combobox" aria-expanded="true" aria-controls="palette-list" aria-activedescendant={items[sel] ? `pal-${items[sel].id}` : undefined} aria-autocomplete="list"
             aria-label="Search pages, actions and settings, or describe a change" placeholder="Go to a page, run an action, find a setting, or describe a change" autoComplete="off" spellCheck={false}
-            className="h-14 min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-ink-3" />
-          <kbd className="rounded border border-control px-1.5 py-0.5 text-[12px] text-ink-3">Esc</kbd>
+            className="h-14 min-w-0 flex-1 bg-transparent text-title text-ink outline-none placeholder:text-ink-3" />
+          <kbd className="rounded border border-control px-1.5 py-0.5 text-caption text-ink-3">Esc</kbd>
         </div>
         {/* mouse down would move focus off the box, where Escape, Enter and the arrows live */}
         <div ref={list} id="palette-list" role="listbox" aria-label="Results" onMouseDown={(e) => e.preventDefault()} className="flex-1 overflow-y-auto p-2">
           {groups.map(({ g, rows }, gi) => (
             <div key={g} role="group" aria-labelledby={`palg-${gi}`}>
-              <div id={`palg-${gi}`} role="presentation" className={`px-2.5 pb-1 text-[12px] font-medium text-ink-3 ${gi ? "pt-3" : "pt-1"}`}>{g}</div>
+              <div id={`palg-${gi}`} role="presentation" className={`px-2.5 pb-1 text-caption font-medium text-ink-3 ${gi ? "pt-3" : "pt-1"}`}>{g}</div>
               {rows.map(({ i, n }) => (
                 <div key={i.id} id={`pal-${i.id}`} role="option" aria-selected={n === sel} onMouseMove={() => setAt(n)} onClick={() => run(i)}
-                  className={`flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-[13px] ${n === sel ? "bg-surface-2 text-ink forced-colors:outline-2 forced-colors:-outline-offset-2 forced-colors:outline-[Highlight]" : "text-ink-2"}`}>
+                  className={`flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-body ${n === sel ? "bg-surface-2 text-ink forced-colors:outline-2 forced-colors:-outline-offset-2 forced-colors:outline-[Highlight]" : "text-ink-2"}`}>
                   <i.icon size={16} aria-hidden className={n === sel ? "text-accent" : "text-ink-3"} />
                   <span className="min-w-0 flex-1 truncate">{i.label}</span>
-                  {i.hint && <span className="text-[12px] text-ink-3">{i.hint}</span>}
+                  {i.hint && <span className="text-caption text-ink-3">{i.hint}</span>}
                   {n === sel && (i.group === "Pages" || i.group === "Settings" ? <ArrowRight size={14} aria-hidden className="text-ink-3" /> : <CornerDownLeft size={14} aria-hidden className="text-ink-3" />)}
                 </div>
               ))}
             </div>
           ))}
         </div>
-        <p aria-hidden={!reply.text ? undefined : true} className={`border-t border-line px-4 py-2.5 text-[12px] ${reply.text ? "text-ink" : "text-ink-3"}`}>
+        <p aria-hidden={!reply.text ? undefined : true} className={`border-t border-line px-4 py-2.5 text-caption ${reply.text ? "text-ink" : "text-ink-3"}`}>
           {reply.text || "↑ ↓ to choose, Enter to run. Anything that doesn't match goes to the built-in helper."}
         </p>
         <p role="status" className="sr-only"><span key={reply.n}>{reply.text}</span></p>

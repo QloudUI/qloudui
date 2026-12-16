@@ -64,7 +64,7 @@ export function IslandInspector({ t, edit }: { t: Theme; edit: Edit }) {
   const Shown = (
     <>
       <Row label="Show the island"><Switch label="Show the island" checked={!!i} onChange={(v) => show(edit, v)} /></Row>
-      {!i && <p className="pt-3 text-[12px] text-ink-3">{parked.has(slot()) ? "It comes back with the settings it had." : "It starts in this theme's colours. Older versions of QloudUI can't open a theme that uses it."}</p>}
+      {!i && <p className="pt-3 text-caption text-ink-3">{parked.has(slot()) ? "It comes back with the settings it had." : "It starts in this theme's colours. Older versions of QloudUI can't open a theme that uses it."}</p>}
     </>
   );
   if (!i) return Shown;
@@ -73,17 +73,17 @@ export function IslandInspector({ t, edit }: { t: Theme; edit: Edit }) {
     <>
       {Shown}
       <fieldset data-row="Reacts to" className="border-t border-line py-3">
-        <legend className="float-left mb-2 w-full text-[13px] text-ink">Reacts to</legend>
-        <p className="clear-both mb-2 text-[12px] text-ink-3">If two things change at once, music comes first, then volume, then battery. At least one stays on.</p>
+        <legend className="float-left mb-2 w-full text-body text-ink">Reacts to</legend>
+        <p className="clear-both mb-2 text-caption text-ink-3">If two things change at once, music comes first, then volume, then battery. At least one stays on.</p>
         <ul className="space-y-1.5">
           {ISLAND_SHOWS.map((k) => {
             const on = i.props.shows.includes(k), S = SHOWS[k];
             return (
               <li key={k}>
-                <label className="flex items-start gap-2.5 text-[13px] text-ink">
+                <label className="flex items-start gap-2.5 text-body text-ink">
                   <input type="checkbox" checked={on} disabled={on && only} aria-label={S.label} onChange={(e) => set((p) => { const next = ISLAND_SHOWS.filter((x) => (x === k ? e.target.checked : p.props.shows.includes(x))); if (next.length) p.props.shows = next; })} className="mt-0.5 size-4 accent-accent" />
                   <S.icon size={15} aria-hidden className="mt-0.5 text-ink-3" />
-                  <span>{S.label}<span className="block text-[12px] text-ink-3">{S.hint}</span></span>
+                  <span>{S.label}<span className="block text-caption text-ink-3">{S.hint}</span></span>
                 </label>
               </li>
             );

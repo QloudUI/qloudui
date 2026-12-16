@@ -89,14 +89,14 @@ function StepArt({ step }: { step: number }) {
       {[2, 1].map((k) => <div key={k} className="absolute h-12 w-36 rounded-md border border-line" style={{ background: "var(--bg)", transform: `translate(${k * 7}px, ${-k * 7}px)`, opacity: 1 - k * 0.3 }} />)}
       <div className="absolute flex h-12 w-36 items-center gap-2 rounded-md border border-line p-1.5 shadow-sm" style={{ background: "var(--bg)" }}>
         <img src={thumb(3)} alt="" className="aspect-video w-10 rounded-sm object-cover" />
-        <span className="whitespace-nowrap text-[12px] leading-tight"><span className="block font-medium text-ink">My theme</span><span className="text-ink-3">Version 3</span></span>
+        <span className="whitespace-nowrap text-caption leading-tight"><span className="block font-medium text-ink">My theme</span><span className="text-ink-3">Version 3</span></span>
       </div>
     </div>
   );
   return ( // the file that carries it to someone else
     <div className={`${box} content-center gap-1.5`}>
       <span className="grid size-10 place-items-center rounded-lg bg-accent-fill text-white shadow-sm"><FileDown size={20} /></span>
-      <span className="text-[12px] font-medium text-ink-2">my-theme.crackedui</span>
+      <span className="text-caption font-medium text-ink-2">my-theme.crackedui</span>
     </div>
   );
 }
@@ -122,7 +122,7 @@ const REACH_SAYS_MAC: Record<Reach, string> = {
   app: REACH_SAYS.app,
 };
 const REACH_ORDER: Reach[] = ["native", "platform", "preview", "app"];
-const pageLink = "inline-flex items-center rounded-md border border-control px-2 py-1 text-[12px] font-medium text-ink-2 hover:border-accent hover:text-ink";
+const pageLink = "inline-flex items-center rounded-md border border-control px-2 py-1 text-caption font-medium text-ink-2 hover:border-accent hover:text-ink";
 
 export function GuidePage() {
   const os = useOs(), mac = os === "mac", how = (id: string) => (mac && HOW_MAC[id]) || HOW[id]; // the help follows the computer picked on the Dashboard
@@ -136,10 +136,10 @@ export function GuidePage() {
             <ol className="@container space-y-4">
               {STEPS.map((s, i) => (
                 <li key={s.title} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 @[34rem]:grid-cols-[1.75rem_minmax(0,1fr)_10rem]">
-                  <span aria-hidden className="grid size-7 place-items-center rounded-full bg-surface-2 text-[13px] font-semibold text-ink">{i + 1}</span>
+                  <span aria-hidden className="grid size-7 place-items-center rounded-full bg-surface-2 text-body font-semibold text-ink">{i + 1}</span>
                   <div>
-                    <h3 className="text-[14px] font-semibold text-ink">{s.title}</h3>
-                    <p className="mt-0.5 max-w-[60ch] text-[13px] leading-relaxed text-ink-2">{s.text}</p>
+                    <h3 className="text-label font-semibold text-ink">{s.title}</h3>
+                    <p className="mt-0.5 max-w-[60ch] text-body leading-relaxed text-ink-2">{s.text}</p>
                     <div className="mt-2 flex flex-wrap gap-1.5">{s.links.map((id) => <Link key={id} to={`/${id}`} className={pageLink}>{forOs(byId(id)!, os).name}</Link>)}</div>
                   </div>
                   <div aria-hidden data-step-art className="hidden self-start @[34rem]:block"><StepArt step={i} /></div>
@@ -149,7 +149,7 @@ export function GuidePage() {
           </Card>
           <div className="space-y-4">
           <Card title="Keys to know">
-            <dl className="space-y-3 text-[13px]">
+            <dl className="space-y-3 text-body">
               <div><dt className="flex flex-wrap items-center gap-1 text-ink"><Key k="Ctrl" />+<Key k="K" /></dt><dd className="text-ink-2">Search pages, templates, saved themes and wallpapers</dd></div>
               <div><dt className="flex flex-wrap items-center gap-1 text-ink"><Key k="Ctrl" />+<Key k="Z" /> and <Key k="Ctrl" />+<Key k="Y" /></dt><dd className="text-ink-2">Undo and redo a change to the theme, outside text boxes</dd></div>
               <div><dt className="flex flex-wrap items-center gap-1 text-ink"><Key k="?" /></dt><dd className="text-ink-2">Every shortcut, with a search, outside text boxes</dd></div>
@@ -161,7 +161,7 @@ export function GuidePage() {
           </Card>
           {/* moved from the Dashboard: what the app can do is what a new person reads this page for */}
           <Card title="What works today">
-            <ul className="space-y-1.5 text-[13px] text-ink-2">
+            <ul className="space-y-1.5 text-body text-ink-2">
               <li>{TEMPLATES.length} templates to start from, <Link to="/customize" className="text-accent underline underline-offset-2">Quick edit</Link> for the main choices, and the <Link to="/studio" className="text-accent underline underline-offset-2">Studio</Link> for every detail, with undo.</li>
               <li>Every change is a real theme file, checked against the theme format.</li>
               <li>Your theme stays here when you switch pages or restart.</li>
@@ -175,12 +175,12 @@ export function GuidePage() {
         <Accounts />
 
         <Card title="What the labels on each page mean">
-          <p className="mb-3 max-w-[68ch] text-[13px] text-ink-2">Every page says how far its settings reach. {isTauri() ? "Nothing changes Windows until you press Apply to my PC." : `Nothing changes ${mac ? "your Mac" : "Windows"} yet: the labels say what each part does once the desktop app applies your theme.`}</p>
+          <p className="mb-3 max-w-[68ch] text-body text-ink-2">Every page says how far its settings reach. {isTauri() ? "Nothing changes Windows until you press Apply to my PC." : `Nothing changes ${mac ? "your Mac" : "Windows"} yet: the labels say what each part does once the desktop app applies your theme.`}</p>
           <dl className="grid gap-x-6 gap-y-3 @2xl:grid-cols-2">
             {REACH_ORDER.map((r) => (
               <div key={r}>
-                <dt><span className="inline-flex items-center rounded-full border border-line px-2 py-0.5 text-[12px] font-medium text-ink-2">{REACH[r].label}</span></dt>
-                <dd className="mt-1 text-[13px] text-ink-2">{(mac ? REACH_SAYS_MAC : REACH_SAYS)[r]}</dd>
+                <dt><span className="inline-flex items-center rounded-full border border-line px-2 py-0.5 text-caption font-medium text-ink-2">{REACH[r].label}</span></dt>
+                <dd className="mt-1 text-body text-ink-2">{(mac ? REACH_SAYS_MAC : REACH_SAYS)[r]}</dd>
               </div>
             ))}
           </dl>
@@ -197,10 +197,10 @@ export function GuidePage() {
                     <x.icon size={18} aria-hidden className="mt-0.5 shrink-0 text-ink-3" />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        {HOW[x.id] ? <Link to={`/${x.id}`} className="-my-1 inline-block py-1 text-[14px] font-semibold text-ink underline-offset-2 hover:underline">{forOs(x, os).name}</Link> : <span className="text-[14px] font-semibold text-ink">{forOs(x, os).name}</span>}
-                        <span className="rounded-full border border-line px-2 py-0.5 text-[12px] text-ink-2">{!HOW[x.id] ? "Coming soon" : forOs(x, os).windowsOnly ? "Windows only" : REACH[forOs(x, os).reach].label}</span>
+                        {HOW[x.id] ? <Link to={`/${x.id}`} className="-my-1 inline-block py-1 text-label font-semibold text-ink underline-offset-2 hover:underline">{forOs(x, os).name}</Link> : <span className="text-label font-semibold text-ink">{forOs(x, os).name}</span>}
+                        <span className="rounded-full border border-line px-2 py-0.5 text-caption text-ink-2">{!HOW[x.id] ? "Coming soon" : forOs(x, os).windowsOnly ? "Windows only" : REACH[forOs(x, os).reach].label}</span>
                       </div>
-                      <p className="mt-0.5 max-w-[68ch] text-[13px] leading-relaxed text-ink-2">{how(x.id) ?? forOs(x, os).about}</p>
+                      <p className="mt-0.5 max-w-[68ch] text-body leading-relaxed text-ink-2">{how(x.id) ?? forOs(x, os).about}</p>
                     </div>
                   </li>
                 ))}
@@ -226,7 +226,7 @@ function AskTheCloud() {
       <div className="grid gap-5 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
         <div className="flex items-start gap-4">
           <Cloud className="size-14 shrink-0" />
-          <div className="text-[13px] leading-relaxed text-ink-2">
+          <div className="text-body leading-relaxed text-ink-2">
             <p className="max-w-[60ch]">The cloud in the bottom-right corner is Qloudy Agent. Click it on any page and say what you want in a few words. It changes your theme, or takes you to the page that does.</p>
             <p className="mt-2 max-w-[60ch]">Out of the box it runs on this computer and needs no account. Each message is one step, so Undo takes back everything it changed.</p>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -237,7 +237,7 @@ function AskTheCloud() {
         </div>
         <figure className="rounded-xl border border-line bg-surface-2 p-3">
           <figcaption className="sr-only">A short chat with the cloud</figcaption>
-          <ol className="space-y-2 text-[13px]">
+          <ol className="space-y-2 text-body">
             {SAMPLE_CHAT.map(([you, cloud]) => (
               <li key={you} className="space-y-2">
                 <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-accent-fill px-3 py-1.5 text-white"><span className="sr-only">You: </span>{you}</p>
@@ -261,7 +261,7 @@ function Accounts() {
   const standing = useStanding(), online = connected();
   return (
     <Card title="What needs an account">
-      <p className="mb-3 max-w-[68ch] text-[13px] text-ink-2">{online ? "Browsing the Marketplace never needs one." : "Accounts, the Marketplace and Profile open when the QloudUI server is switched on. Everything else works without an account."}</p>
+      <p className="mb-3 max-w-[68ch] text-body text-ink-2">{online ? "Browsing the Marketplace never needs one." : "Accounts, the Marketplace and Profile open when the QloudUI server is switched on. Everything else works without an account."}</p>
       <ul className="grid gap-3 @2xl:grid-cols-3">
         {TIERS.map((t) => {
           const here = online && t.id === standing;
@@ -269,10 +269,10 @@ function Accounts() {
             <li key={t.id} className={`relative rounded-xl border p-4 ${here ? "border-accent bg-surface-2" : "border-line"} ${t.id === "premium" ? "premium-entry" : ""}`}>
               <div className="flex items-center gap-2">
                 {t.id === "premium" && <PremiumCloud className="size-7" />}
-                <h3 className="text-[14px] font-semibold text-ink">{t.title}</h3>
-                {here && <span className="ml-auto rounded-full bg-accent-fill px-2 py-0.5 text-[12px] font-medium text-white">You<span className="sr-only">, where your account is now</span></span>}
+                <h3 className="text-label font-semibold text-ink">{t.title}</h3>
+                {here && <span className="ml-auto rounded-full bg-accent-fill px-2 py-0.5 text-caption font-medium text-white">You<span className="sr-only">, where your account is now</span></span>}
               </div>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-ink-2">{t.text}</p>
+              <p className="mt-1.5 text-body leading-relaxed text-ink-2">{t.text}</p>
               {t.id === "free" && <Link to="/profile" className={`${pageLink} mt-3`}>Profile</Link>}
             </li>
           );

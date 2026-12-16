@@ -63,7 +63,7 @@ describe("pass 10: Dashboard, How to use, Files and Community", () => {
     expect(under12()).toEqual([]);
     cleanup();
     await open("/assets", "Files");
-    expect((await screen.findByText("Wallpaper now")).className).toContain("text-[12px]");
+    expect((await screen.findByText("Wallpaper now")).className).toContain("text-caption");
     expect(under12()).toEqual([]);
   });
 

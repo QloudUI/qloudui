@@ -21,7 +21,7 @@ const stageGrid = () => page().querySelector(".stage-col")!.parentElement!;
 describe("pass 11: Qloudy Agent, Widgets, Developer tools and the Studio settings", () => {
   it("Developer tools: the checks a theme needs and the file fingerprints keep the 12 px floor", async () => {
     await open("/devtools", "Developer tools");
-    expect(screen.getByText("wallpaper.static").className).toContain("text-[12px]");
+    expect(screen.getByText("wallpaper.static").className).toContain("text-caption");
     expect(under12()).toEqual([]);
   });
 
@@ -31,7 +31,7 @@ describe("pass 11: Qloudy Agent, Widgets, Developer tools and the Studio setting
     fireEvent.click(screen.getByRole("switch", { name: /Show the clock/ }));
     const off = await within(screen.getByRole("radio", { name: /^Clock/ })).findByText("off"); // other parts this theme leaves off say it too
     expect(off.closest("[role=radio]")).toBeTruthy();
-    expect(off.className).toContain("text-[12px]");
+    expect(off.className).toContain("text-caption");
     for (const part of ["Wallpaper", "Dock", "Clock", "Colours and fonts"]) { // every settings column the Studio shows
       fireEvent.click(screen.getByRole("radio", { name: new RegExp(`^${part}`) }));
       expect(screen.getByRole("region", { name: `${part} settings` })).toBeTruthy();
@@ -58,7 +58,7 @@ describe("pass 11: Qloudy Agent, Widgets, Developer tools and the Studio setting
   it("Qloudy Agent: the phrase box uses the page's 13 px, not a size of its own", async () => {
     await open("/ai", "Qloudy Agent");
     const box = screen.getByRole("textbox", { name: "Describe your desktop" });
-    expect(box.className).toContain("text-[13px]");
+    expect(box.className).toContain("text-body");
     expect(sizes().filter((x) => !Number.isInteger(x.n))).toEqual([]); // no half sizes anywhere on the page
   });
 });

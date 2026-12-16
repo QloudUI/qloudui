@@ -38,7 +38,7 @@ export function MixPage() {
   const row = (k: Part, label: string, choices: { id: string; name: string; look: ReactNode }[]) => (
     <div>
       <div className="mb-2 flex items-center gap-1.5">
-        <p id={`mix-${k}-h`} className="text-[13px] font-semibold text-ink">{label}</p>
+        <p id={`mix-${k}-h`} className="text-body font-semibold text-ink">{label}</p>
         <button type="button" aria-pressed={locked.includes(k)} aria-label={`Keep ${label.toLowerCase()} when you press Surprise me`} title={`Keep ${label.toLowerCase()} when you press Surprise me`} onClick={() => lock(k)}
           className={`grid size-6 place-items-center rounded-md transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent ${locked.includes(k) ? "text-accent" : "text-ink-3"}`}>
           {locked.includes(k) ? <Lock size={13} aria-hidden /> : <LockOpen size={13} aria-hidden />}
@@ -48,7 +48,7 @@ export function MixPage() {
         {choices.map((c) => (
           <label key={c.id} className="cursor-pointer">
             <input type="radio" name={`mix-${k}`} value={c.id} checked={p[k] === c.id} onChange={() => set(k, c.id)} aria-label={c.name} className="peer sr-only" />
-            <span className="flex items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[12px] text-ink-2 transition-colors hover:border-ink-3 peer-checked:border-accent peer-checked:text-ink peer-checked:shadow-[0_0_0_1px_var(--color-accent)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
+            <span className="flex items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-caption text-ink-2 transition-colors hover:border-ink-3 peer-checked:border-accent peer-checked:text-ink peer-checked:shadow-[0_0_0_1px_var(--color-accent)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
               {c.look}{c.name}
             </span>
           </label>
@@ -69,22 +69,22 @@ export function MixPage() {
       <div className="@container px-8 py-6"><div className="grid grid-cols-[minmax(0,1fr)] gap-6 @3xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-3 @3xl:sticky @3xl:top-6 @3xl:self-start">
           <Stage><Preview t={t} /></Stage>
-          <p className="text-[12px] text-ink-3">{t.metadata.description}</p>
+          <p className="text-caption text-ink-3">{t.metadata.description}</p>
           <div className="flex items-start justify-between gap-4 rounded-lg border border-line bg-surface px-3 py-2.5">
-            <span className="text-[13px]"><span className="block font-semibold text-ink">Keep everything readable</span>
-              <span role="status" className="block text-[12px] text-ink-3">{!keep ? "Off: the parts keep the colours they came with." : px === undefined ? "Reading the wallpaper…" : px === null ? "This wallpaper can't be read here, so nothing was checked." : [fixed.length ? `${fixed.join(". ")}, measured on this wallpaper.` : "", left.join(" ")].filter(Boolean).join(" ") || "Checked on this wallpaper. Everything reads well."}</span></span>
+            <span className="text-body"><span className="block font-semibold text-ink">Keep everything readable</span>
+              <span role="status" className="block text-caption text-ink-3">{!keep ? "Off: the parts keep the colours they came with." : px === undefined ? "Reading the wallpaper…" : px === null ? "This wallpaper can't be read here, so nothing was checked." : [fixed.length ? `${fixed.join(". ")}, measured on this wallpaper.` : "", left.join(" ")].filter(Boolean).join(" ") || "Checked on this wallpaper. Everything reads well."}</span></span>
             <Switch label="Keep everything readable" checked={keep} onChange={setKeep} />
           </div>
         </div>
         <div className="space-y-5">
           <div>
-            <p id="mix-mood-h" className="mb-2 text-[13px] font-semibold text-ink">Start from a mood</p>
+            <p id="mix-mood-h" className="mb-2 text-body font-semibold text-ink">Start from a mood</p>
             <div role="group" aria-labelledby="mix-mood-h" className="grid grid-cols-2 gap-2">
               {MOODS.map((md) => (
                 <button key={md.id} type="button" aria-pressed={same(p, md.picks)} onClick={() => setP(md.picks)}
                   className="flex flex-col items-start gap-1.5 rounded-lg border border-line bg-surface p-2 text-left transition-colors hover:border-ink-3 aria-pressed:border-accent aria-pressed:shadow-[0_0_0_1px_var(--color-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                   <span className="h-10 w-full overflow-hidden rounded border border-line bg-surface-2">{(() => { const x = TEMPLATES.find((y) => y.metadata.id === md.picks.wallpaper)!, a = x.assets.find((y) => y.id === x.displays[0].wallpaper.asset), u = a && pictureUrl(a, urls, true); return u && <img src={u} alt="" className="size-full object-cover" />; })()}</span>
-                  <span className="text-[12px] font-semibold text-ink">{md.name}</span>
+                  <span className="text-caption font-semibold text-ink">{md.name}</span>
                   <span className="text-[11px] leading-snug text-ink-3">{md.feel}</span>
                 </button>
               ))}
@@ -92,21 +92,21 @@ export function MixPage() {
           </div>
           {row("wallpaper", "Wallpaper", named(thumb))}
           {row("colours", "Colours", [{ id: FOLLOW, name: "Match the wallpaper", look: null }, ...named(dots)])}
-          {row("font", "Font", FONTS.map((x) => ({ id: x.metadata.id, name: FONT_NAME[fontOf(x)], look: <span aria-hidden style={{ fontFamily: FONT[fontOf(x)] }} className="text-[14px] text-ink">Aa</span> })))}
+          {row("font", "Font", FONTS.map((x) => ({ id: x.metadata.id, name: FONT_NAME[fontOf(x)], look: <span aria-hidden style={{ fontFamily: FONT[fontOf(x)] }} className="text-label text-ink">Aa</span> })))}
           {row("dock", "Dock", named(() => null))}
           {row("clock", "Clock", named(() => null))}
           <div className="border-t border-line pt-4">
-            <label htmlFor="mix-name" className="mb-1.5 block text-[13px] font-semibold text-ink">Name your mix</label>
+            <label htmlFor="mix-name" className="mb-1.5 block text-body font-semibold text-ink">Name your mix</label>
             <input id="mix-name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} aria-invalid={!nameOk} aria-describedby={nameOk ? undefined : "mix-name-why"}
-              className="w-full rounded-lg border border-line bg-surface px-3 py-1.5 text-[13px] text-ink focus-visible:outline-2 focus-visible:outline-accent aria-invalid:border-warn" />
-            {!nameOk && <p id="mix-name-why" className="mt-1 text-[12px] text-warn">Use 1 to 40 characters, with no tabs or line breaks.</p>}
+              className="w-full rounded-lg border border-line bg-surface px-3 py-1.5 text-body text-ink focus-visible:outline-2 focus-visible:outline-accent aria-invalid:border-warn" />
+            {!nameOk && <p id="mix-name-why" className="mt-1 text-caption text-warn">Use 1 to 40 characters, with no tabs or line breaks.</p>}
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn btn-primary" disabled={reading || !nameOk} onClick={use}><Check size={14} aria-hidden /> Use this mix</button>
             <button type="button" className="btn btn-secondary" disabled={allKept} aria-describedby={allKept ? "mix-all-kept" : undefined} onClick={() => setP((x) => surprise(x, locked))}><Shuffle size={14} aria-hidden /> Surprise me</button>
           </div>
-          {allKept && <p id="mix-all-kept" className="text-[12px] text-ink-3">Every part is locked, so Surprise me has nothing to change. Unlock one to shuffle it.</p>}
-          <p className="text-[12px] text-ink-3">Use this mix makes it the theme you're working on. Undo brings back the one before.</p>
+          {allKept && <p id="mix-all-kept" className="text-caption text-ink-3">Every part is locked, so Surprise me has nothing to change. Unlock one to shuffle it.</p>}
+          <p className="text-caption text-ink-3">Use this mix makes it the theme you're working on. Undo brings back the one before.</p>
         </div>
       </div></div>
     </>

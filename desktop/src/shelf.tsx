@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Check, CirclePlay, Search } from "lucide-react";
-import { Empty } from "./pages";
+import { Empty, LoadFailed } from "./pages";
 import { Preview, Segmented, Stage } from "./preview";
 import { useDraft } from "./theme-state";
 import { fetchItem, installItem, listItems, looksOf, matches, isMade, plainSort, removeItem, removedWords, source, type Source } from "./catalogue";
@@ -45,8 +45,8 @@ function Card({ e, src, busy, on, mine, trying, onTry, onPut, onRemove }: { e: E
     <li className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--edge)]" data-trying-card={trying || undefined}>
       {plugin ? <PluginFace e={e} state={state} /> : <Thumb entry={e} state={state} />}
       <div className="flex flex-1 flex-col p-3">
-        <h3 className="truncate text-[14px] font-semibold text-ink">{e.name}{on && <Check size={13} aria-label={plugin ? "On" : "On your desktop"} className="ml-1.5 inline text-accent" />}</h3>
-        <p className="mt-0.5 line-clamp-2 text-[13px] text-ink-2">{e.line}</p>
+        <h3 className="truncate text-label font-semibold text-ink">{e.name}{on && <Check size={13} aria-label={plugin ? "On" : "On your desktop"} className="ml-1.5 inline text-accent" />}</h3>
+        <p className="mt-0.5 line-clamp-2 text-body text-ink-2">{e.line}</p>
         {state.item && state.item !== "failed" && <ChangesNote item={state.item} />}
         {state.item && state.item !== "failed" && <FitNote item={state.item} />}
         <div className="mt-auto flex flex-wrap gap-2 pt-3">
@@ -70,13 +70,13 @@ function FitNote({ item }: { item: Item }) {
   const { slow, slowWhy, effects } = useEffects(), { glass, moving } = weightOf(item), uses = [glass && "glass", moving && "motion"].filter(Boolean).join(" and ");
   const light = effects === "light" || (effects === "auto" && slow);
   const text = !uses ? "Light on any computer." : light ? `Made lighter here${slowWhy ? ` (${slowWhy})` : ""}: QloudUI draws it without ${uses}, so it stays smooth.` : `Uses ${uses}. This computer handles it.`;
-  return <p data-fit={!uses ? "light" : light ? "lighter" : "ok"} className="mt-1.5 text-[12px] text-ink-3">{text}</p>;
+  return <p data-fit={!uses ? "light" : light ? "lighter" : "ok"} className="mt-1.5 text-caption text-ink-3">{text}</p>;
 }
 
 function ChangesNote({ item }: { item: Item }) {
   const c = changesOf(item);
   return (
-    <details className="mt-2 text-[12px] text-ink-2">
+    <details className="mt-2 text-caption text-ink-2">
       <summary className="cursor-pointer select-none text-ink-2 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent">What it changes</summary>
       <dl className="mt-1.5 space-y-1.5">
         <div><dt className="font-semibold text-ink">Changes</dt><dd><ul className="list-disc pl-4">{c.changes.map((x) => <li key={x}>{x}</li>)}</ul></dd></div>
@@ -93,7 +93,7 @@ function PluginFace({ e, state }: { e: Entry; state: ReturnType<typeof useSeenIt
   return (
     <div ref={ref} data-plugin-face={e.id} className="flex min-h-[7.5rem] items-start gap-3 border-b border-line bg-surface-2 p-4">
       <CirclePlay size={20} aria-hidden className="mt-0.5 shrink-0 text-accent" />
-      <p className="text-[13px] text-ink">{p ? plainWords(p) : item === "failed" ? "Couldn't load" : "Reading the recipe…"}</p>
+      <p className="text-body text-ink">{p ? plainWords(p) : item === "failed" ? "Couldn't load" : "Reading the recipe…"}</p>
     </div>
   );
 }
@@ -119,12 +119,12 @@ export function Shelf({ s, entries, q, by, src, reload }: { s: ShelfKind; entrie
   return (
     <section aria-labelledby={`${s.kind}-h`} className="space-y-4">
       <div>
-        <h2 id={`${s.kind}-h`} className="text-[15px] font-semibold text-ink">{s.tab}</h2>
-        <p className="mt-0.5 text-[13px] text-ink-2">{s.about}</p>
+        <h2 id={`${s.kind}-h`} className="text-title font-semibold text-ink">{s.tab}</h2>
+        <p className="mt-0.5 text-body text-ink-2">{s.about}</p>
       </div>
       {s.kind === "plugin" && <Segmented name="Kind of plugin" value={group} options={GROUPS} onChange={setGroup} />}
-      {mac && <p className="text-[13px] text-ink-2">These docks replace the dock QloudUI draws on Windows. A Mac keeps Apple's own Dock, so to see one here, pick Windows on the Dashboard.</p>}
-      <p role="status" className={`text-[13px] text-ink [overflow-wrap:anywhere] ${said.text ? "" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
+      {mac && <p className="text-body text-ink-2">These docks replace the dock QloudUI draws on Windows. A Mac keeps Apple's own Dock, so to see one here, pick Windows on the Dashboard.</p>}
+      <p role="status" className={`text-body text-ink [overflow-wrap:anywhere] ${said.text ? "" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
       {trying && (
         <div data-trying-dock={trying.entry.kind === "dock" ? trying.entry.id : undefined} data-trying={trying.entry.id}>
           <Stage trying={{ theme: trying.worn, add: () => void put(trying.entry), word: `Install ${trying.entry.name}` }}><Preview t={trying.worn} looks={looks} open={trying.entry.kind === "start" ? "start" : trying.entry.kind === "launcher" ? "launcher" : undefined} /></Stage>
@@ -132,7 +132,7 @@ export function Shelf({ s, entries, q, by, src, reload }: { s: ShelfKind; entrie
         </div>
       )}
       {entries === null ? <ul className="theme-grid" aria-busy="true" aria-label={`Loading ${s.tab.toLowerCase()}`}>{Array.from({ length: 6 }, (_, i) => <li key={i} className="h-56 rounded-xl border border-line bg-surface-2" />)}</ul>
-        : typeof entries === "string" ? <p role="alert" className="text-[13px] text-ink">{entries} <button type="button" className="text-accent underline" onClick={reload}>Try again</button></p>
+        : typeof entries === "string" ? <LoadFailed retry={reload}>{entries}</LoadFailed>
         : !all.length ? <Empty icon={Search} title={q ? `No ${s.noun} matches` : `No ${s.tab.toLowerCase()} yet`}>{q ? "Try another word, or look in another tab." : `${s.tab} show up here as they are added.`}</Empty>
         : (
           <>
@@ -156,7 +156,7 @@ function Featured({ list, src, open }: { list: Entry[]; src: Source; open: (e: E
   if (!top.length) return null;
   return (
     <section aria-labelledby="featured-h" className="space-y-3">
-      <h3 id="featured-h" className="text-[15px] font-semibold text-ink">Featured</h3>
+      <h3 id="featured-h" className="text-title font-semibold text-ink">Featured</h3>
       <ul className="grid gap-4 sm:grid-cols-3">{top.map((e) => <FeaturedCard key={e.id} e={e} src={src} open={open} />)}</ul>
     </section>
   );
@@ -168,8 +168,8 @@ function FeaturedCard({ e, src, open }: { e: Entry; src: Source; open: (e: Entry
       <Thumb entry={e} state={state} />
       <div className="flex flex-1 flex-col p-3">
         <span className="w-fit rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium capitalize text-ink-2">{noun}</span>
-        <h4 className="mt-1.5 truncate text-[14px] font-semibold text-ink">{e.name}</h4>
-        <p className="mt-0.5 line-clamp-2 text-[13px] text-ink-2">{e.line}</p>
+        <h4 className="mt-1.5 truncate text-label font-semibold text-ink">{e.name}</h4>
+        <p className="mt-0.5 line-clamp-2 text-body text-ink-2">{e.line}</p>
         <div className="mt-auto pt-3"><button type="button" className="btn btn-primary btn-sm" onClick={() => open(e)} aria-label={`See ${e.name}`}>See it</button></div>
       </div>
     </li>
@@ -193,13 +193,13 @@ export function Catalogue({ src = source, first }: { src?: Source; first?: Entry
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div>
           <h2 id="catalogue-h" className="font-display text-[18px] font-semibold tracking-tight text-ink">Catalogue</h2>
-          <p className="mt-0.5 text-[13px] text-ink-2">Made by us, free to use, and checked before anything is used. Try one on first; nothing is saved until you install it.</p>
+          <p className="mt-0.5 text-body text-ink-2">Made by us, free to use, and checked before anything is used. Try one on first; nothing is saved until you install it.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <label className="relative block">
             <span className="sr-only">Search the Catalogue</span>
             <Search size={14} aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-3" />
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the Catalogue" className="w-56 rounded-md border border-control bg-bg py-1.5 pl-8 pr-2.5 text-[13px] text-ink outline-none focus:border-accent" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the Catalogue" className="w-56 rounded-md border border-control bg-bg py-1.5 pl-8 pr-2.5 text-body text-ink outline-none focus:border-accent" />
           </label>
           <Segmented name="Order by" value={by} options={[{ v: "popular", label: "Picks" }, { v: "new", label: "New" }]} onChange={setBy} />
         </div>
@@ -209,8 +209,8 @@ export function Catalogue({ src = source, first }: { src?: Source; first?: Entry
       <div role="tablist" aria-label="Catalogue shelves" onKeyDown={key} className="flex gap-1 overflow-x-auto border-b border-line pb-px" style={{ scrollbarWidth: "thin" }}>
         {SHELVES.map((x, i) => (
           <button key={x.kind} ref={(el) => { tabs.current[i] = el; }} type="button" role="tab" id={`tab-${x.kind}`} aria-selected={at === i} aria-controls="shelf-panel" tabIndex={at === i ? 0 : -1} onClick={() => setAt(i)}
-            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-accent ${at === i ? "border-accent text-ink" : "border-transparent text-ink-2 pointer-fine:hover:text-ink"}`}>
-            {x.tab}{count(x.kind) !== null && <span className="ml-1.5 text-[12px] text-ink-3">{count(x.kind)}</span>}
+            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-body font-medium outline-none focus-visible:ring-2 focus-visible:ring-accent ${at === i ? "border-accent text-ink" : "border-transparent text-ink-2 pointer-fine:hover:text-ink"}`}>
+            {x.tab}{count(x.kind) !== null && <span className="ml-1.5 text-caption text-ink-3">{count(x.kind)}</span>}
           </button>
         ))}
       </div>

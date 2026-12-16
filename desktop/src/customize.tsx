@@ -48,15 +48,15 @@ export function QuickCustomize() {
               ? <button onClick={() => { restore(); setCopied(""); setHexText(useDraft.getState().draft.designTokens.color.accent); }} className="btn btn-secondary"><Undo2 size={14} aria-hidden /> Undo reset</button>
               : <button onClick={() => pickTemplate(base.metadata.id)} disabled={!changed} className="btn btn-secondary disabled:cursor-not-allowed disabled:opacity-50"><RotateCcw size={14} aria-hidden /> Reset to {base.metadata.name}</button>}
             <button onClick={copy} className="btn btn-secondary"><ClipboardCopy size={14} aria-hidden /> Copy as text</button>
-            <span role="status" className="text-[12px] text-ink-3">{copied}</span>
+            <span role="status" className="text-caption text-ink-3">{copied}</span>
           </div>
           <details className="rounded-md border border-line bg-surface">
-            <summary className="flex cursor-pointer items-center gap-2 px-4 py-2.5 text-[13px] text-ink-2">
+            <summary className="flex cursor-pointer items-center gap-2 px-4 py-2.5 text-body text-ink-2">
               Theme file
               {!check.ok && <span className="text-warn">{check.problems.length === 1 ? "1 problem" : `${check.problems.length} problems`}</span>}
             </summary>
-            {!check.ok && <ul className="px-4 text-[12px] text-warn">{check.problems.map((p) => <li key={p}>{p}</li>)}</ul>}
-            <pre tabIndex={0} aria-label="Theme file JSON" className="max-h-72 overflow-auto px-4 pb-3 text-[12px] leading-relaxed text-ink-2">{JSON.stringify(t, null, 2)}</pre>
+            {!check.ok && <ul className="px-4 text-caption text-warn">{check.problems.map((p) => <li key={p}>{p}</li>)}</ul>}
+            <pre tabIndex={0} aria-label="Theme file JSON" className="max-h-72 overflow-auto px-4 pb-3 text-caption leading-relaxed text-ink-2">{JSON.stringify(t, null, 2)}</pre>
           </details>
         </div>
 
@@ -67,13 +67,13 @@ export function QuickCustomize() {
               <div className="flex items-center gap-2">
                 <input type="color" aria-label="Accent colour picker" value={accent} onChange={(e) => setAccent(e.target.value)} className="size-8 cursor-pointer rounded border border-control bg-transparent" />
                 <input aria-label="Accent colour as hex" value={hexText} onChange={(e) => setAccent(e.target.value.trim())} spellCheck={false} maxLength={7} onBlur={() => setHexText(accent)}
-                  aria-invalid={!hexOk} aria-describedby={hexOk ? undefined : "hex-err"} className="w-[88px] rounded-md border border-control bg-bg px-2 py-1 font-mono text-[12px] text-ink outline-none focus:border-accent aria-[invalid=true]:border-warn" />
+                  aria-invalid={!hexOk} aria-describedby={hexOk ? undefined : "hex-err"} className="w-[88px] rounded-md border border-control bg-bg px-2 py-1 font-mono text-caption text-ink outline-none focus:border-accent aria-[invalid=true]:border-warn" />
               </div>
             </Row>
-            {!hexOk && <p id="hex-err" aria-live="polite" className="pb-2 text-right text-[12px] text-warn">Type a colour like #5fe3cf: a # and six digits or letters from a to f. Leave the field to keep the last good colour.</p>}
+            {!hexOk && <p id="hex-err" aria-live="polite" className="pb-2 text-right text-caption text-warn">Type a colour like #5fe3cf: a # and six digits or letters from a to f. Leave the field to keep the last good colour.</p>}
             <Swatches />
             <div className="border-t border-line pt-3">
-              <div className="mb-2 text-[13px] text-ink">Wallpaper</div>
+              <div className="mb-2 text-body text-ink">Wallpaper</div>
               <WallpaperPicker compact name="Wallpaper" t={t} onPick={(a) => edit((d) => setWallpaperTo(d, a))} />
             </div>
           </Card>
@@ -83,7 +83,7 @@ export function QuickCustomize() {
               <Slider label="Dock icon size" min={32} max={80} step={4} value={dock.props.iconSize} onChange={(v, m) => edit((d) => setDock(dockOf(d), undefined, v), m)} className="w-40" />
             </Row>
             <Row label="Hide until pointed at" hint={isTauri() ? "On your desktop the dock also slides away over app windows: Settings, On your desktop" : undefined}><Switch label="Hide until pointed at (dock)" checked={dock.props.autoHide} onChange={(v) => edit((d) => { dockOf(d).props.autoHide = v; })} /></Row>
-            <p className="pt-3 text-[12px] text-ink-3">{isTauri() ? "Your dock opens the apps pinned to your Windows taskbar. Add more in Studio, under Dock." : "You can pin apps in the desktop app. Here the dock stays empty."}</p>
+            <p className="pt-3 text-caption text-ink-3">{isTauri() ? "Your dock opens the apps pinned to your Windows taskbar. Add more in Studio, under Dock." : "You can pin apps in the desktop app. Here the dock stays empty."}</p>
           </Card>
           <EdgeShellCard t={t} edit={edit} />
           <MotionCard t={t} edit={edit} />
@@ -91,7 +91,7 @@ export function QuickCustomize() {
             <Row label="Show the clock"><Switch label="Show the clock" checked={!!clock} onChange={setClock} /></Row>
             <Row label="Position">
               <select aria-label="Clock position" value={clock && clock.frame.anchor in CLOCK ? clock.frame.anchor : "top-left"} disabled={!clock} onChange={(e) => edit((d) => { clockOf(d)!.frame = { ...CLOCK[e.target.value as ClockAt].frame }; })}
-                className="rounded-md border border-control bg-bg px-2 py-1 text-[13px] text-ink disabled:opacity-50">
+                className="rounded-md border border-control bg-bg px-2 py-1 text-body text-ink disabled:opacity-50">
                 {(Object.keys(CLOCK) as ClockAt[]).map((v) => <option key={v} value={v}>{CLOCK[v].label}</option>)}
               </select>
             </Row>

@@ -66,14 +66,14 @@ export function SystemInspector({ t, edit }: { t: Theme; edit: Edit }) {
       </Row>
       {lock && (
         <div data-row="Lock screen picture" className="space-y-3 border-t border-line py-3">
-          {lost && <p className="text-[12px] text-warn">This theme's lock screen picture, {lost}, isn't on this computer. Pick another, or add {lost} with Your own picture.</p>}
+          {lost && <p className="text-caption text-warn">This theme's lock screen picture, {lost}, isn't on this computer. Pick another, or add {lost} with Your own picture.</p>}
           {lockUrl && (
             <figure aria-label="Lock screen preview" className="relative overflow-hidden rounded-lg border border-line">
               <img src={lockUrl} alt="" className="aspect-video w-full object-cover" />
               {/* the shape of Windows' lock screen: the time large near the top. Drawn as a guide, not a copy of it */}
               <figcaption className="absolute inset-x-0 top-[14%] text-center font-semibold text-white [text-shadow:0_1px_8px_rgb(0_0_0/0.55)]">
                 <span className="block text-[34px] leading-none tabular-nums">{new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}</span>
-                <span className="mt-2 block text-[12px] font-medium">{new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</span>
+                <span className="mt-2 block text-caption font-medium">{new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</span>
               </figcaption>
             </figure>
           )}
@@ -91,8 +91,8 @@ const ApplyRow = () => (
   <div data-row="Apply to my PC" className="border-t border-line py-3">
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
       <div>
-        <div className="text-[13px] text-ink">Apply to my PC</div>
-        <div className="text-[12px] text-ink-3">See your screen after Apply, then put this theme on Windows.</div>
+        <div className="text-body text-ink">Apply to my PC</div>
+        <div className="text-caption text-ink-3">See your screen after Apply, then put this theme on Windows.</div>
       </div>
       <Link to="/apply" className="btn btn-primary btn-sm"><MonitorUp size={14} aria-hidden /> Apply to my PC</Link>
     </div>
@@ -115,12 +115,12 @@ function SaveForWindows({ t }: { t: Theme }) {
     <div data-row="Save as Windows theme" className="border-t border-line py-3">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <div>
-          <div className="text-[13px] text-ink">Save as Windows theme</div>
-          <div className="text-[12px] text-ink-3">A file you open on a Windows PC. It sets the wallpaper, plus light or dark and the accent if you set them here. The lock screen isn't in it.</div>
+          <div className="text-body text-ink">Save as Windows theme</div>
+          <div className="text-caption text-ink-3">A file you open on a Windows PC. It sets the wallpaper, plus light or dark and the accent if you set them here. The lock screen isn't in it.</div>
         </div>
         <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save for Windows"}</button>
       </div>
-      <p role="status" className={`text-[12px] text-ink-2 ${said.text ? "mt-2" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
+      <p role="status" className={`text-caption text-ink-2 ${said.text ? "mt-2" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
     </div>
   );
 }

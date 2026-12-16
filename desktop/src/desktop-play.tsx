@@ -79,7 +79,7 @@ function VolumeFlyout({ vol, muted, near, below, width }: { vol: number; muted: 
     if (hit) setDrop((d) => d + b.bottom + 8 - a.top);
   }, [vol, left, below]);
   return (
-    <div ref={me} data-volume-flyout aria-hidden className="pointer-events-none absolute z-10 flex items-center gap-3 rounded-xl border border-white/15 bg-neutral-950/80 px-3.5 py-2.5 text-[13px] font-medium tabular-nums text-white shadow-[0_12px_32px_rgba(0,0,0,.45)] backdrop-blur-xl"
+    <div ref={me} data-volume-flyout aria-hidden className="pointer-events-none absolute z-10 flex items-center gap-3 rounded-xl border border-white/15 bg-neutral-950/80 px-3.5 py-2.5 text-body font-medium tabular-nums text-white shadow-[0_12px_32px_rgba(0,0,0,.45)] backdrop-blur-xl"
       style={{ width: fw, left, ...(below ? { top: t + h + 10 + drop } : { top: t - 10 + drop, transform: "translateY(-100%)" }) }}>
       <Icon className="size-4 flex-none" />
       <span className="h-1 flex-1 overflow-hidden rounded-full bg-white/20"><span className="block h-full rounded-full bg-white" style={{ width: `${vol}%` }} /></span>

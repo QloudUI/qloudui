@@ -64,7 +64,7 @@ export function LookCheck() {
   if (ready) { wasQuiet.current = !problems.length; everRead.current = true; }
   const quiet = wasQuiet.current;
   const detail = <>
-      {ready && <ul className="mt-3 space-y-2 text-[13px]">
+      {ready && <ul className="mt-3 space-y-2 text-body">
         {[...problems, ...found.filter((f) => f.ok)].map((f) => (
           <li key={f.id} data-look={f.id} data-ok={f.ok} className="flex items-start gap-3">
             {f.ok ? <Check size={15} aria-hidden className="mt-0.5 shrink-0 text-ok" /> : <CircleAlert size={15} aria-hidden className="mt-0.5 shrink-0 text-warn" />}
@@ -78,7 +78,7 @@ export function LookCheck() {
       </ul>}
       {accents.length > 0 && (
         <div className="mt-4 border-t border-line pt-4">
-          <div id="look-wall" className="mb-2 text-[12px] text-ink-3">Accents taken from your wallpaper. Each one stands out on {dock ? "the dock" : "your theme's panels"}.</div>
+          <div id="look-wall" className="mb-2 text-caption text-ink-3">Accents taken from your wallpaper. Each one stands out on {dock ? "the dock" : "your theme's panels"}.</div>
           <div role="group" aria-labelledby="look-wall" className="flex flex-wrap gap-2">
             {accents.map((hex, i) => { const on = accent.toLowerCase() === hex.toLowerCase(), name = names[i]; return (
               // keyed by colour, so a focused swatch keeps focus when you pick it; the chosen one shows a check, not only a ring
@@ -95,15 +95,15 @@ export function LookCheck() {
   return (
     <section aria-labelledby="look-h" aria-busy={screen === "reading"} className={`rounded-xl border border-line bg-surface shadow-[var(--edge)] ${quiet ? "px-5 py-3.5" : "p-5"}`}>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h2 id="look-h" ref={heading} tabIndex={-1} className="text-[13px] font-semibold text-ink-2 outline-none">Look check</h2>
-        <p role="status" className="min-w-0 basis-full text-[12px] text-ink-3 @xl:basis-0 @xl:flex-1">{done.on === draft && done.text ? `${done.text} ` : ""}{summary}</p>
+        <h2 id="look-h" ref={heading} tabIndex={-1} className="text-body font-semibold text-ink-2 outline-none">Look check</h2>
+        <p role="status" className="min-w-0 basis-full text-caption text-ink-3 @xl:basis-0 @xl:flex-1">{done.on === draft && done.text ? `${done.text} ` : ""}{summary}</p>
       </div>
-      {screen === null && problems.length > 0 && <p className="mt-2 text-[12px] text-ink-3">The wallpaper's pixels can't be read, so the clock and the dock aren't checked.</p>}
+      {screen === null && problems.length > 0 && <p className="mt-2 text-caption text-ink-3">The wallpaper's pixels can't be read, so the clock and the dock aren't checked.</p>}
       {!everRead.current
         // the first read: the shape of the line that's coming, not a blank (later reads keep the last result on screen)
         ? <div aria-hidden data-skeleton className="mt-2 h-3 w-56 max-w-full rounded-full bg-surface-2 motion-safe:animate-pulse" />
         : quiet
-        ? <details className="mt-1.5"><summary className="cursor-pointer text-[12px] text-ink-2 hover:text-ink">Show the {found.length} checks{accents.length ? " and the wallpaper's accents" : ""}</summary>{detail}</details>
+        ? <details className="mt-1.5"><summary className="cursor-pointer text-caption text-ink-2 hover:text-ink">Show the {found.length} checks{accents.length ? " and the wallpaper's accents" : ""}</summary>{detail}</details>
         : detail}
     </section>
   );

@@ -68,7 +68,7 @@ export function SaveTheme({ onSaid, primary }: { onSaid: (text: string) => void;
   if (naming) return (
     <form onSubmit={(e: FormEvent) => { e.preventDefault(); done(save(draft, baseId, name)); }} className="flex flex-wrap items-center gap-2">
       <input ref={field} aria-label="Name for this theme" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setNaming(false); } }}
-        className="h-8 w-48 min-w-0 max-w-full rounded-md border border-control bg-bg px-2 text-[13px] text-ink outline-none focus:border-accent" />
+        className="h-8 w-48 min-w-0 max-w-full rounded-md border border-control bg-bg px-2 text-body text-ink outline-none focus:border-accent" />
       <button className="btn btn-primary">Save</button>
       <button type="button" onClick={() => setNaming(false)} className="btn btn-ghost">Cancel</button>
     </form>

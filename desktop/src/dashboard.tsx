@@ -37,12 +37,12 @@ function Inside({ t }: { t: Theme }) {
     <><dt className="text-ink-3">{k}</dt><dd className="min-w-0 text-ink">{children}</dd></>
   );
   return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-[13px]">
+    <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-body">
       <Item k="Wallpaper"><span className="break-all">{wallOf(t).file}</span><span className="text-ink-3">, {wall.fit}</span></Item>
       <Item k="Colours">
         <span className="flex flex-wrap gap-1.5">
           {Object.entries(t.designTokens.color).map(([name, hex]) => (
-            <span key={name} title={`${name} ${hex}`} className="inline-flex items-center gap-1.5 rounded-full border border-line py-0.5 pl-0.5 pr-2 text-[12px] text-ink-2">
+            <span key={name} title={`${name} ${hex}`} className="inline-flex items-center gap-1.5 rounded-full border border-line py-0.5 pl-0.5 pr-2 text-caption text-ink-2">
               <span aria-hidden className="size-4 rounded-full border border-line" style={{ background: hex }} />{name}
             </span>
           ))}
@@ -57,7 +57,7 @@ function Inside({ t }: { t: Theme }) {
       </Item>
       <Item k="Changes">
         <span className="flex flex-wrap gap-1.5">
-          {requiredCapabilities(t).map((c) => <span key={c} className="rounded-full bg-surface-2 px-2 py-0.5 text-[12px] text-ink-2">{NEED[c] ?? c}</span>)}
+          {requiredCapabilities(t).map((c) => <span key={c} className="rounded-full bg-surface-2 px-2 py-0.5 text-caption text-ink-2">{NEED[c] ?? c}</span>)}
         </span>
       </Item>
       <Item k="Power use"><Suspense fallback={<span className="block min-h-[2.75rem] text-ink-3">Working it out…</span>}><Battery t={t} /></Suspense></Item>
@@ -116,7 +116,7 @@ function Templates({ setPeek }: { setPeek: (id: string | null) => void }) {
     <section aria-labelledby="tpl-h" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id="tpl-h" tabIndex={-1} className="font-display text-[19px] font-semibold tracking-tight text-ink outline-none">Start from a template</h2>
-        <p role="status" className="flex items-center gap-2 text-[12px] text-ink-3">
+        <p role="status" className="flex items-center gap-2 text-caption text-ink-3">
           {undo && <>
             {undo.baseId === baseId ? `${templateById(baseId).metadata.name} is back to the plain template.`
               : `Switched from ${templateById(undo.baseId).metadata.name}${JSON.stringify(undo.draft) !== JSON.stringify(templateById(undo.baseId)) ? " and your changes to it" : ""}.`}
@@ -133,17 +133,17 @@ function Templates({ setPeek }: { setPeek: (id: string | null) => void }) {
             <div aria-hidden className="rounded-[12px] border-2 border-transparent p-0.5 transition-colors group-hover:border-control peer-checked:border-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
               {drawn ? <Preview t={t} /> : <div data-preview-later className="aspect-video w-full rounded-[10px] border border-line bg-surface-2" />}
             </div>
-            <span id={`tpl-${t.metadata.id}`} className="mt-1.5 block px-0.5 text-[13px] hyphens-auto [overflow-wrap:break-word] text-ink-2 peer-checked:font-medium peer-checked:text-ink">{t.metadata.name}</span>
-            {t.metadata.description && <span id={`tpl-${t.metadata.id}-about`} className="block px-0.5 text-[12px] leading-snug text-ink-3 line-clamp-2">{t.metadata.description}</span>}
+            <span id={`tpl-${t.metadata.id}`} className="mt-1.5 block px-0.5 text-body hyphens-auto [overflow-wrap:break-word] text-ink-2 peer-checked:font-medium peer-checked:text-ink">{t.metadata.name}</span>
+            {t.metadata.description && <span id={`tpl-${t.metadata.id}-about`} className="block px-0.5 text-caption leading-snug text-ink-3 line-clamp-2">{t.metadata.description}</span>}
           </label>
           {t.metadata.id !== current && ( // try it for 15 seconds, or just take it
             <div className="absolute right-2 top-2 flex gap-1.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
               <button onClick={() => useTrial.getState().start(t.metadata.name, () => pick(t.metadata.id))} aria-label={`Try ${t.metadata.name} full size for 15 seconds`}
-                className="inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[12px] font-medium text-white backdrop-blur @max-[200px]:size-6 @max-[200px]:justify-center @max-[200px]:p-0">
+                className="inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-caption font-medium text-white backdrop-blur @max-[200px]:size-6 @max-[200px]:justify-center @max-[200px]:p-0">
                 <Timer size={12} aria-hidden /><span className="@max-[200px]:hidden">Try</span>{/* a narrow tile: icons only, the names stay on the buttons */}
               </button>
               <button onClick={(e) => choose(t.metadata.id, e.currentTarget)} aria-label={`Use this: ${t.metadata.name}`}
-                className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[12px] font-medium text-black backdrop-blur @max-[200px]:size-6 @max-[200px]:justify-center @max-[200px]:p-0">
+                className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-caption font-medium text-black backdrop-blur @max-[200px]:size-6 @max-[200px]:justify-center @max-[200px]:p-0">
                 <Check size={12} aria-hidden /><span className="@max-[200px]:hidden">Use this</span>
               </button>
             </div>
@@ -151,7 +151,7 @@ function Templates({ setPeek }: { setPeek: (id: string | null) => void }) {
           </div>
         ))}
       </div>
-      <p id="tpl-keys" className="mt-3 text-[12px] text-ink-3">With the keyboard: arrow keys preview a template at the top of the page, Enter tries it for 15 seconds, Space switches to it.</p>
+      <p id="tpl-keys" className="mt-3 text-caption text-ink-3">With the keyboard: arrow keys preview a template at the top of the page, Enter tries it for 15 seconds, Space switches to it.</p>
     </section>
   );
 }
@@ -165,13 +165,13 @@ function ThisComputer() {
   // a quiet line at the foot of the page: it only needs attention when the check fails
   const cell = "inline-flex gap-1.5", term = "text-ink-3";
   return (
-    <section aria-labelledby="pc-h" className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-line pt-4 text-[12px]">
-      <h2 id="pc-h" className="text-[13px] font-semibold text-ink-2">This computer</h2>
+    <section aria-labelledby="pc-h" className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-line pt-4 text-caption">
+      <h2 id="pc-h" className="text-body font-semibold text-ink-2">This computer</h2>
       <div role="status" className="min-w-0">
         {!asked ? (
           <p className="text-ink-3">Checking…</p>
         ) : info === "error" ? (
-          <p className="flex items-center gap-2 rounded-md border border-warn/50 bg-warn/12 px-3 py-2 text-[13px] text-ink"><CircleAlert size={15} aria-hidden className="shrink-0 text-warn" /> The system check didn't work. Restart the app. If it keeps happening, copy diagnostics from Settings.</p>
+          <p className="flex items-center gap-2 rounded-md border border-warn/50 bg-warn/12 px-3 py-2 text-body text-ink"><CircleAlert size={15} aria-hidden className="shrink-0 text-warn" /> The system check didn't work. Restart the app. If it keeps happening, copy diagnostics from Settings.</p>
         ) : info === null ? (
           <p className="text-ink-3">The system check only works in the desktop app, not in a web browser.</p>
         ) : (
@@ -229,12 +229,12 @@ export function Dashboard() {
           <div key={looking ? `peek-${peek}` : baseId} className="swap-in self-start"><Preview t={t} /></div>
           <div className="flex min-w-0 flex-col gap-4">
             <div>
-              <p className="text-[12px] font-semibold uppercase tracking-wider text-ink-3">{looking ? "Previewing" : "Your theme"}</p>
+              <p className="text-caption font-semibold uppercase tracking-wider text-ink-3">{looking ? "Previewing" : "Your theme"}</p>
               <h2 id="theme-h" className="mt-1 font-display text-[26px] font-semibold leading-tight tracking-tight">{t.metadata.name}</h2>
-              <p className="mt-1 text-[13px] text-ink-2">{looking ? `A preview. You're still on ${draft.metadata.name}.` : inLibrary ? `From your library, started from ${base.metadata.name}.` : edited ? `Your copy of ${base.metadata.name}, with your changes.` : `The ${base.metadata.name} template, unchanged.`}</p>
-              {t.metadata.description && <p className="mt-2 max-w-prose text-[13px] text-ink-3">{t.metadata.description}</p>}
+              <p className="mt-1 text-body text-ink-2">{looking ? `A preview. You're still on ${draft.metadata.name}.` : inLibrary ? `From your library, started from ${base.metadata.name}.` : edited ? `Your copy of ${base.metadata.name}, with your changes.` : `The ${base.metadata.name} template, unchanged.`}</p>
+              {t.metadata.description && <p className="mt-2 max-w-prose text-body text-ink-3">{t.metadata.description}</p>}
             </div>
-            {looking ? <p aria-hidden className="text-[13px] text-ink-2">Enter tries it full size for 15 seconds. Space switches to it.</p> : <>
+            {looking ? <p aria-hidden className="text-body text-ink-2">Enter tries it full size for 15 seconds. Space switches to it.</p> : <>
             <div className="flex flex-wrap items-center gap-2">
               <Link to="/customize" className="btn btn-primary"><SlidersHorizontal size={14} aria-hidden /> Quick edit</Link>
               <Link to="/studio" className="btn btn-secondary"><Brush size={14} aria-hidden /> Open in Studio</Link>
@@ -251,11 +251,11 @@ export function Dashboard() {
 
         <section aria-labelledby="details-h" className="grid gap-6 rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] @4xl:grid-cols-2">
           <div className="min-w-0">
-            <h2 id="details-h" className="mb-3 text-[13px] font-semibold text-ink-2">How {t.metadata.name} looks</h2>
+            <h2 id="details-h" className="mb-3 text-body font-semibold text-ink-2">How {t.metadata.name} looks</h2>
             <Inside t={t} />
           </div>
           <div className="min-w-0 border-t border-line pt-4 @4xl:border-t-0 @4xl:border-l @4xl:pl-6 @4xl:pt-0">{wide ? inside : (
-            <details><summary className="cursor-pointer text-[13px] text-ink-2 hover:text-ink">What's inside, and what it can't do</summary><div className="mt-3">{inside}</div></details>
+            <details><summary className="cursor-pointer text-body text-ink-2 hover:text-ink">What's inside, and what it can't do</summary><div className="mt-3">{inside}</div></details>
           )}</div>
         </section>
         {!looking && <LookCheck />}

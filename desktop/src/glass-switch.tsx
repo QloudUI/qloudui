@@ -123,7 +123,7 @@ export function GlassThemeSwitch({ compact = false }: { compact?: boolean }) {
       style={{ width: TRACK.w, height: TRACK.h }}
     >
       <span className="glass-track absolute inset-0 rounded-full" />
-      <span aria-hidden className="glass-label absolute inset-y-0 grid place-items-center text-[13px] font-medium"
+      <span aria-hidden className="glass-label absolute inset-y-0 grid place-items-center text-body font-medium"
         style={dark ? { left: 0, width: X.dark + 2 } : { right: 0, width: TRACK.w - LENS.w }}>
         <span key={mode} className="glass-word">{dark ? "Dark" : "Light"}</span>
       </span>

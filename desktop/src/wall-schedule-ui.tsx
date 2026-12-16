@@ -9,7 +9,7 @@ import { SLOT_NAMES, slotsNow, useSchedule } from "./wall-schedule";
  * The time-of-day settings on the Wallpaper page. The picture itself is chosen in wall-schedule-hook.ts, for the preview.
  * Times are typed in the computer's own clock format by the browser's time field, and said back the same way.
  */
-const control = "rounded-md border border-control bg-bg px-2 py-1 text-[13px] text-ink";
+const control = "rounded-md border border-control bg-bg px-2 py-1 text-body text-ink";
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const words = (m: number) => new Date(2000, 0, 1, Math.floor(m / 60), m % 60).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
@@ -22,7 +22,7 @@ export function ScheduleSection() {
   const tomorrow = w.nextAt.getDate() !== now.getDate();
   return (
     <div className="mt-4 border-t border-line pt-4">
-      <h3 className="mb-3 text-[13px] font-semibold text-ink-2">By time of day</h3>
+      <h3 className="mb-3 text-body font-semibold text-ink-2">By time of day</h3>
       <Row label="Change with the time of day" hint="Off until you turn it on. Up to four pictures, each from its own time.">
         <Switch label="Change the wallpaper with the time of day" checked={on} onChange={setOn} />
       </Row>
@@ -42,14 +42,14 @@ export function ScheduleSection() {
               </div>
             </Row>
           ))}
-          <p role="status" className={`text-[12px] text-warn ${said ? "pt-2" : "sr-only"}`}>{said}</p>
-          <p role="status" aria-label="Wallpaper schedule" className="border-t border-line pt-3 text-[13px] text-ink">
+          <p role="status" className={`text-caption text-warn ${said ? "pt-2" : "sr-only"}`}>{said}</p>
+          <p role="status" aria-label="Wallpaper schedule" className="border-t border-line pt-3 text-body text-ink">
             {shown ? `Showing now: ${shown} (${SLOT_NAMES[w.now]}).` : `Showing now: the theme's own picture, because ${SLOT_NAMES[w.now]}'s picture isn't on this computer.`}{" "}
             {SLOT_NAMES[w.next]}'s picture from {words(slots[w.next].at)}{tomorrow ? " tomorrow" : ""}.
           </p>
         </>
       )}
-      <p className="pt-3 text-[12px] text-ink-3">
+      <p className="pt-3 text-caption text-ink-3">
         This changes the preview in the app. {mac ? "Applying it to your Mac comes later." : "Apply to my PC puts up the theme's own wallpaper, which stays the same all day."} A living wallpaper moves only while the picture showing is one of the templates' own and Fit is Fill.
       </p>
     </div>

@@ -35,10 +35,10 @@ export const SHORTCUTS: Shortcut[] = [
 ];
 
 export const Key = ({ k }: { k: string }) => (
-  <kbd className="rounded border border-control bg-bg px-1.5 py-0.5 font-sans text-[12px] text-ink shadow-[0_1px_0_var(--color-line)]" aria-label={keySpoken(k) !== keyName(k) ? keySpoken(k) : undefined}>{keyName(k)}</kbd>
+  <kbd className="rounded border border-control bg-bg px-1.5 py-0.5 font-sans text-caption text-ink shadow-[0_1px_0_var(--color-line)]" aria-label={keySpoken(k) !== keyName(k) ? keySpoken(k) : undefined}>{keyName(k)}</kbd>
 );
 const Keys = ({ s }: { s: Shortcut }) => (
-  <span className="inline-flex flex-wrap items-center gap-1 text-[12px] text-ink-3">
+  <span className="inline-flex flex-wrap items-center gap-1 text-caption text-ink-3">
     {s.keys.map((combo, i) => (
       <Fragment key={i}>
         {i > 0 && <span>{s.keys.length > 2 ? "" : "or"}</span>}
@@ -51,7 +51,7 @@ const Keys = ({ s }: { s: Shortcut }) => (
 /** The shortcuts as a list, grouped by where they work. */
 export function ShortcutList({ items = shortcutsHere() }: { items?: Shortcut[] }) {
   return (
-    <dl className="divide-y divide-line text-[13px]">
+    <dl className="divide-y divide-line text-body">
       {items.map((s) => (
         <div key={s.what} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-2 first:pt-0 last:pb-0">
           <dt className="text-ink-2">{s.where && <span className="text-ink-3">{s.where}: </span>}{s.what}</dt>
@@ -103,16 +103,16 @@ export function ShortcutsDialog() {
       <div role="dialog" aria-modal="true" aria-labelledby="keys-h"
         className="palette-panel flex max-h-[min(560px,76vh)] w-full max-w-[560px] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--edge),0_40px_100px_-20px_rgba(0,0,0,.6)] backdrop-blur-2xl">
         <div className="flex items-center gap-3 border-b border-line px-4 pt-3">
-          <h2 id="keys-h" className="flex-1 text-[14px] font-semibold">Keyboard shortcuts</h2>
+          <h2 id="keys-h" className="flex-1 text-label font-semibold">Keyboard shortcuts</h2>
           <button onClick={() => setOpen(false)} aria-label="Close" className="-mr-1.5 grid size-8 place-items-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"><X size={16} /></button>
         </div>
         <label className="flex items-center gap-3 border-b border-line px-4">
           <Search size={16} aria-hidden className="shrink-0 text-ink-3" />
           <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Find a shortcut" placeholder="Find a shortcut, like undo or studio" autoComplete="off" spellCheck={false}
-            className="h-12 min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-ink-3" />
+            className="h-12 min-w-0 flex-1 bg-transparent text-label text-ink outline-none placeholder:text-ink-3" />
         </label>
         <div className="flex-1 overflow-y-auto px-4 py-3">
-          {shown.length ? <ShortcutList items={shown} /> : <p className="text-[13px] text-ink-3">No shortcut for "{q}". {combo("Ctrl", "K")} searches everything else.</p>}
+          {shown.length ? <ShortcutList items={shown} /> : <p className="text-body text-ink-3">No shortcut for "{q}". {combo("Ctrl", "K")} searches everything else.</p>}
         </div>
         <p role="status" className="sr-only">{q ? `${shown.length} shortcut${shown.length === 1 ? "" : "s"}` : ""}</p>
       </div>

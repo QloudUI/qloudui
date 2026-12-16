@@ -13,7 +13,7 @@ import { dragHint, useDragParts } from "./drag-parts";
  * The theme on screen is always your draft here (every page with a Stage shows it), so a fix is one undo step on it.
  * The parts in the preview drag as drag-parts.tsx says.
  */
-const field = "rounded-md border border-control bg-bg px-2 py-1 text-[12px] text-ink";
+const field = "rounded-md border border-control bg-bg px-2 py-1 text-caption text-ink";
 
 const DRAGGED = "crackedui.dragged";
 /** `trying`: the theme as drawn, with a part that isn't on yours yet. What wouldn't fit with it counts; only your own parts get a fix. */
@@ -51,7 +51,7 @@ export function ScreenFit({ children, trying }: { children: ReactNode; trying?: 
         {overlay}
       </div>
       <div data-screen-fit className="px-2 pb-1 pt-2.5">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] text-ink-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-caption text-ink-2">
           <label className="flex items-center gap-2">Screen
             <select value={shape} onChange={(e) => pick({ shape: e.target.value as Shape })} className={field}>
               {yours && <option value="yours">Your screen</option>}
@@ -68,9 +68,9 @@ export function ScreenFit({ children, trying }: { children: ReactNode; trying?: 
           )}
           {!dragged && <span className="text-ink-3">{dragHint(draft)}</span>}
         </div>
-        <p ref={status} tabIndex={-1} role="status" className="mt-2 text-[12px] text-ink-3 outline-none">{done.on === draft && done.text ? `${done.text} ` : ""}{summary}</p>
+        <p ref={status} tabIndex={-1} role="status" className="mt-2 text-caption text-ink-3 outline-none">{done.on === draft && done.text ? `${done.text} ` : ""}{summary}</p>
         {problems.length > 0 && (
-          <ul className="mt-2 space-y-2 text-[13px]">
+          <ul className="mt-2 space-y-2 text-body">
             {problems.map((p) => (
               <li key={p.key} data-fit={p.key} className="flex items-start gap-3">
                 <CircleAlert size={15} aria-hidden className="mt-0.5 shrink-0 text-warn" />

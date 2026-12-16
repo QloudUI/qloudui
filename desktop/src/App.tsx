@@ -117,7 +117,7 @@ function Sidebar({ built, close }: { built: Set<string>; close?: () => void }) {
   return (
     <aside className={close ? "flex h-full w-full flex-col border-r border-line bg-surface backdrop-blur-2xl" : `flex shrink-0 flex-col border-r border-line bg-surface transition-[width] duration-200 ${open ? "w-60" : "w-14"}`}>
       <div className="flex h-12 items-center gap-2 px-3">
-        {open && <span className="flex items-center gap-2 font-display text-[15px] font-semibold tracking-tight"><Cloud kind="tile" className="size-6" />QloudUI</span>}
+        {open && <span className="flex items-center gap-2 font-display text-title font-semibold tracking-tight"><Cloud kind="tile" className="size-6" />QloudUI</span>}
         {close ? <button ref={toggle} onClick={close} aria-label="Close menu" className="ml-auto grid size-11 place-items-center rounded-md text-ink-2 hover:bg-surface-2 hover:text-ink"><X size={18} aria-hidden /></button> : <button
           ref={toggle}
           onClick={() => { chosen.current = true; setOpen(!open); setQ(""); }} // the search box hides when collapsed, so its filter must go too
@@ -125,7 +125,7 @@ function Sidebar({ built, close }: { built: Set<string>; close?: () => void }) {
           aria-expanded={open}
           className={`ml-auto grid place-items-center rounded-md text-ink-2 hover:bg-surface-2 hover:text-ink ${open ? "size-8" : "h-10 w-9 content-center gap-0.5"}`}
         >
-          {open ? <PanelLeftClose size={17} /> : <><PanelLeftOpen size={17} aria-hidden /><span aria-hidden className="text-[12px] leading-none">Menu</span></>}
+          {open ? <PanelLeftClose size={17} /> : <><PanelLeftOpen size={17} aria-hidden /><span aria-hidden className="text-caption leading-none">Menu</span></>}
         </button>}
       </div>
       {open && (
@@ -140,10 +140,10 @@ function Sidebar({ built, close }: { built: Set<string>; close?: () => void }) {
             }}
             placeholder="Find a page"
             aria-label="Find a page"
-            className="w-full bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-3"
+            className="w-full bg-transparent text-body text-ink outline-none placeholder:text-ink-3"
           />
           <button type="button" onClick={() => { close?.(); dispatchEvent(new Event("open-palette")); }} title={`Search everything (${combo("Ctrl", "K")})`} aria-label={`Search everything, ${comboSpoken("Ctrl", "K")}`}
-            className="inline-flex h-6 shrink-0 items-center rounded border border-control px-1 text-[12px] leading-none text-ink-3 hover:border-accent hover:text-ink">{isMac() ? "⌘K" : "Ctrl K"}</button>
+            className="inline-flex h-6 shrink-0 items-center rounded border border-control px-1 text-caption leading-none text-ink-3 hover:border-accent hover:text-ink">{isMac() ? "⌘K" : "Ctrl K"}</button>
         </label>
       )}
       <nav ref={nav} onKeyDown={onKey} aria-label="Pages" className="relative flex-1 overflow-y-auto px-2 pb-3">
@@ -157,17 +157,17 @@ function Sidebar({ built, close }: { built: Set<string>; close?: () => void }) {
             <div key={s} className="mt-3 first:mt-1">
               {open && (FOLDS.includes(s) && !q
                 ? <button type="button" onClick={() => fold(s)} aria-expanded={!shut} aria-controls={`nav-${s}`} aria-label={shut ? `${s}, ${all.length} pages` : s}
-                    className="group flex w-full items-center gap-1 rounded-md px-2 py-1 text-left text-[12px] leading-4 font-semibold uppercase tracking-wider text-ink-3 hover:text-ink-2">
+                    className="group flex w-full items-center gap-1 rounded-md px-2 py-1 text-left text-caption leading-4 font-semibold uppercase tracking-wider text-ink-3 hover:text-ink-2">
                     {s}<ChevronRight size={12} aria-hidden className={`transition-transform duration-150 ${shut ? "" : "rotate-90"}`} />
                     {shut && <span className="ml-auto font-normal normal-case tracking-normal tabular-nums">{all.length}</span>}
                   </button>
-                : <p aria-hidden className="px-2 pb-1 text-[12px] leading-4 font-semibold uppercase tracking-wider text-ink-3">{s}</p>)}
+                : <p aria-hidden className="px-2 pb-1 text-caption leading-4 font-semibold uppercase tracking-wider text-ink-3">{s}</p>)}
               <ul id={`nav-${s}`} aria-label={s} hidden={!items.length}>
                 {items.map((m, i) => (
                   <li key={m.id}>
                     {/* the parts come in groups: a name above each, or a line between them when the sidebar is icons only */}
                     {m.group && !q && !shut && m.group !== items[i - 1]?.group && (open
-                      ? <p className={`px-2 pb-1 text-[12px] leading-4 text-ink-3 ${i ? "pt-2.5" : "pt-0.5"}`}>{m.group}</p>
+                      ? <p className={`px-2 pb-1 text-caption leading-4 text-ink-3 ${i ? "pt-2.5" : "pt-0.5"}`}>{m.group}</p>
                       : i > 0 && <span aria-hidden className="mx-2 my-1.5 block h-px bg-line" />)}
                     <NavLink
                       to={`/${m.id}`}
@@ -176,16 +176,16 @@ function Sidebar({ built, close }: { built: Set<string>; close?: () => void }) {
                       onClick={close} // in the drawer, the page you're already on closes it too
                       aria-label={open ? undefined : m.id === "themes" && saved > 0 ? `${forOs(m, os).name}, ${saved} saved` : forOs(m, os).name} // "not built yet" comes from the description, once
                       className={({ isActive }) =>
-                        `relative flex items-center gap-2.5 rounded-md px-2 ${close ? "min-h-11 text-[14px]" : "py-1.5 text-[13px]"} ${isActive ? "font-medium text-ink [&>svg]:text-accent" : "text-ink-2 hover:bg-surface-2 hover:text-ink"}`
+                        `relative flex items-center gap-2.5 rounded-md px-2 ${close ? "min-h-11 text-label" : "py-1.5 text-body"} ${isActive ? "font-medium text-ink [&>svg]:text-accent" : "text-ink-2 hover:bg-surface-2 hover:text-ink"}`
                       }
                     >
                       <m.icon size={16} aria-hidden className="shrink-0" />
                       {open && <span className="truncate">{forOs(m, os).name}</span>}
-                      {open && off.includes(m.id) && <span aria-hidden className="ml-auto text-[12px] leading-4 text-ink-3">off</span>}
-                      {open && !built.has(m.id) && <span className="ml-auto text-[12px] leading-4 text-ink-3"><span className="sr-only">, </span>Coming soon</span>}
+                      {open && off.includes(m.id) && <span aria-hidden className="ml-auto text-caption leading-4 text-ink-3">off</span>}
+                      {open && !built.has(m.id) && <span className="ml-auto text-caption leading-4 text-ink-3"><span className="sr-only">, </span>Coming soon</span>}
                       {m.id === "themes" && saved > 0 && (open
-                        ? <span data-count className="ml-auto rounded-full bg-surface-2 px-1.5 text-[12px] leading-4 tabular-nums text-ink-2"><span className="sr-only">, </span>{saved}<span className="sr-only"> saved</span></span>
-                        : <span data-count aria-hidden className="absolute top-0 right-0 min-w-4 rounded-full border border-line bg-surface-2 px-1 text-center text-[12px] leading-4 tabular-nums text-ink">{saved}</span>)}
+                        ? <span data-count className="ml-auto rounded-full bg-surface-2 px-1.5 text-caption leading-4 tabular-nums text-ink-2"><span className="sr-only">, </span>{saved}<span className="sr-only"> saved</span></span>
+                        : <span data-count aria-hidden className="absolute top-0 right-0 min-w-4 rounded-full border border-line bg-surface-2 px-1 text-center text-caption leading-4 tabular-nums text-ink">{saved}</span>)}
                     </NavLink>
                     <TipText id={m.id} soon={!built.has(m.id)} off={off.includes(m.id)} />
                   </li>
@@ -195,7 +195,7 @@ function Sidebar({ built, close }: { built: Set<string>; close?: () => void }) {
           );
         })}
         <NavTip nav={nav} built={built} />
-        <p role="status" className="px-2 pt-2 text-[13px] text-ink-3 empty:hidden">{shown.length ? "" : `Nothing called "${q}". Try another word.`}</p>
+        <p role="status" className="px-2 pt-2 text-body text-ink-3 empty:hidden">{shown.length ? "" : `Nothing called "${q}". Try another word.`}</p>
       </nav>
       <div className={`flex items-center gap-2 border-t border-line py-3 ${open ? "px-3" : "flex-col"}`}>
         <ProfileLink wide={open} close={close} />
@@ -218,14 +218,14 @@ function ProfileLink({ wide, close }: { wide: boolean; close?: () => void }) {
         ? `-ml-1.5 flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1.5 ${isActive ? "bg-surface-2" : "hover:bg-surface-2"}`
         : "grid size-11 place-items-center rounded-full"}>
       {({ isActive }) => <>
-        <span aria-hidden className={`relative grid size-8 shrink-0 place-items-center rounded-full text-[13px] font-semibold
+        <span aria-hidden className={`relative grid size-8 shrink-0 place-items-center rounded-full text-body font-semibold
           ${initial ? "bg-accent-fill text-on-accent" : "glass-mini text-ink-2"} ${isActive ? "outline-2 outline-offset-2 outline-accent" : ""}`}>
           {initial || <UserRound size={16} />}
           {me?.avatar && <img key={me.avatar} src={me.avatar} alt="" className="absolute inset-0 size-full rounded-full object-cover" onError={(e) => { e.currentTarget.hidden = true; }} />}
         </span>
         {wide && <span className="min-w-0 leading-tight">
-          <span className="block truncate text-[13px] font-medium text-ink">{name}</span>{" "/* so the two lines read as two words */}
-          <span className="block truncate text-[12px] text-ink-3">{sub}</span>
+          <span className="block truncate text-body font-medium text-ink">{name}</span>{" "/* so the two lines read as two words */}
+          <span className="block truncate text-caption text-ink-3">{sub}</span>
         </span>}
       </>}
     </NavLink>
@@ -345,11 +345,11 @@ function NotSavingCard() {
   const copy = () => Promise.resolve().then(() => navigator.clipboard.writeText(JSON.stringify(draft, null, 2) + "\n")).then(() => setSaid("copied"), () => setSaid("blocked"));
   // floats over the page instead of pushing it down: the first failed save often comes mid-drag
   return (
-    <div role="alert" data-not-saving className="fixed inset-x-0 bottom-4 max-sm:bottom-[76px] z-30 mx-auto flex w-[min(640px,calc(100vw-2rem))] flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-warn/50 bg-surface px-4 py-3 text-[13px] text-ink shadow-2xl backdrop-blur-xl">
+    <div role="alert" data-not-saving className="fixed inset-x-0 bottom-4 max-sm:bottom-[76px] z-30 mx-auto flex w-[min(640px,calc(100vw-2rem))] flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-warn/50 bg-surface px-4 py-3 text-body text-ink shadow-2xl backdrop-blur-xl">
       <TriangleAlert size={16} aria-hidden className="shrink-0 text-warn" />
       <p className="min-w-0 flex-1">Your changes aren't being saved. The app's storage on this computer is full or blocked, so they will be lost when you close it.</p>
       <button onClick={copy} className="btn btn-secondary">Copy as text</button>
-      {said && <p className="w-full text-[12px] text-ink-2">{said === "copied" ? "Copied. Paste it into a file to keep it." : <>Copying was blocked. <Link to="/devtools" className="text-accent underline">Developer tools</Link> shows the file to select and copy.</>}</p>}
+      {said && <p className="w-full text-caption text-ink-2">{said === "copied" ? "Copied. Paste it into a file to keep it." : <>Copying was blocked. <Link to="/devtools" className="text-accent underline">Developer tools</Link> shows the file to select and copy.</>}</p>}
     </div>
   );
 }
@@ -366,9 +366,9 @@ function PageError() {
     <>
       {m && <Header m={m} />}
       <div role="alert" className="px-8 py-8">
-        <Title className="text-[15px] font-semibold text-ink">{m ? `${m.name} didn't load.` : "This page didn't load."}</Title>
-        <p className="mt-1 max-w-[60ch] text-[13px] text-ink-2">Try again. If it keeps happening, restart QloudUI.</p>
-        <div className="mt-4 flex flex-wrap gap-2 text-[13px]">
+        <Title className="text-title font-semibold text-ink">{m ? `${m.name} didn't load.` : "This page didn't load."}</Title>
+        <p className="mt-1 max-w-[60ch] text-body text-ink-2">Try again. If it keeps happening, restart QloudUI.</p>
+        <div className="mt-4 flex flex-wrap gap-2 text-body">
           <button onClick={() => location.reload()} className="btn btn-primary">Try again</button>
           {m?.id !== "dashboard" && <Link to="/dashboard" className="btn btn-secondary">Go to the Dashboard</Link>}
         </div>

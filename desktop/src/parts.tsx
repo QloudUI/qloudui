@@ -52,16 +52,16 @@ export function PartPage({ id, title, about, notes, Inspector, open, onMac, add 
           {/* settings straight after the preview, notes after them: on one column the switch isn't a screen further down */}
           <div className="space-y-3">
             {winOnly && (
-              <p data-windows-only className="flex gap-2.5 rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px] text-ink-2">
+              <p data-windows-only className="flex gap-2.5 rounded-xl border border-line bg-surface-2 px-4 py-3 text-body text-ink-2">
                 <Monitor size={15} aria-hidden className="mt-0.5 shrink-0 text-accent" />
                 <span><span className="font-semibold text-ink">Windows only.</span> {onMac!.windowsOnly} The preview shows it as on Windows, for anyone who uses this theme there.</span>
               </p>
             )}
             <section aria-label={`${title} settings`} className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
-              <h2 className="mb-3 text-[13px] font-semibold text-ink-2">{title}</h2>
+              <h2 className="mb-3 text-body font-semibold text-ink-2">{title}</h2>
               <Inspector t={t} edit={edit} />
             </section>
-            <ul className="space-y-1 text-[12px] text-ink-3">
+            <ul className="space-y-1 text-caption text-ink-3">
               {(() => { const os = mac && !winOnly ? "mac" : "windows", reach = forOs(m, os).reach; // a Windows-only page reads as on Windows
                 return <li><span className="font-medium text-ink-2">{REACH[reach].label}.</span> {reachHint(reach, os)}</li>; })()}
               {shown.map((n) => <li key={n}>{n}</li>)}

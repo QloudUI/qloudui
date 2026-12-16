@@ -59,8 +59,8 @@ export function Badges({ list, own, engraved }: { list: Badge[]; own: boolean; e
   return (
     <section aria-labelledby="badges-h" className="sky-path">
       <div className="flex flex-wrap items-baseline gap-x-3">
-        <h2 id="badges-h" className="text-[15px] font-semibold text-ink">Badges</h2>
-        <span className="text-[13px] text-ink-2">{own ? `${got.length} of ${n} earned` : `${got.length} earned`}</span>
+        <h2 id="badges-h" className="text-title font-semibold text-ink">Badges</h2>
+        <span className="text-body text-ink-2">{own ? `${got.length} of ${n} earned` : `${got.length} earned`}</span>
       </div>
       <div ref={box} className="path-box" data-arc={arc || undefined} style={{ "--n": n - 1 } as CSSProperties}>
         {arc && <div aria-hidden className="path-sky">
@@ -79,7 +79,7 @@ export function Badges({ list, own, engraved }: { list: Badge[]; own: boolean; e
               <button type="button" className="badge" data-earned={b.earned || undefined} aria-haspopup="dialog" onClick={(e) => setNear({ b, from: e.currentTarget.querySelector(".medal")!.getBoundingClientRect(), n: (near?.n ?? 0) + 1 })}>
                 <span aria-hidden className="medal" data-tone={b.tone}>{icon(b)}</span>
                 <span className="badge-title">{!b.earned && <span className="sr-only">Not earned yet: </span>}{b.title}</span>
-                <span className="text-[12px] leading-snug text-ink-2">{b.earned ? when(b, own) : <>{b.hint}{b.progress && <>
+                <span className="text-caption leading-snug text-ink-2">{b.earned ? when(b, own) : <>{b.hint}{b.progress && <>
                   <span className="mini-meter" aria-hidden><span style={{ width: `${(b.progress[0] / b.progress[1]) * 100}%` }} /></span>
                   <span className="sr-only">, </span>{b.progress[0]} of {b.progress[1]}
                 </>}</>}</span>
@@ -118,10 +118,10 @@ function Near({ near, own, engraved }: { near: { b: Badge; from: DOMRect; n: num
         <button type="button" className="btn btn-ghost btn-icon near-x" aria-label="Close" title="Close" onClick={close}><X size={18} aria-hidden /></button>
         <div ref={grow} className="near-medal">{b.earned ? <Coin key={near.n} b={b} engraved={engraved} date={when(b, own)} /> : <span aria-hidden className="badge"><span className="medal" data-tone={b.tone}>{icon(b)}</span></span>}</div>
         <h3 id="near-h" className="near-title">{b.title}</h3>
-        <p className="mt-1 text-[14px] text-ink-2 [overflow-wrap:anywhere]">{b.earned ? b.about : b.hint}.</p>
-        {b.earned ? b.on && <p className="mt-3 text-[13px] text-ink">Earned on {day(b.on)}</p>
-          : b.progress && <p className="mt-3 text-[13px] text-ink">{b.progress[0]} of {b.progress[1]} so far</p>}
-        {b.earned ? <p aria-hidden className="mt-1 text-[12px] text-ink-3">Drag the medal to spin it</p>
+        <p className="mt-1 text-label text-ink-2 [overflow-wrap:anywhere]">{b.earned ? b.about : b.hint}.</p>
+        {b.earned ? b.on && <p className="mt-3 text-body text-ink">Earned on {day(b.on)}</p>
+          : b.progress && <p className="mt-3 text-body text-ink">{b.progress[0]} of {b.progress[1]} so far</p>}
+        {b.earned ? <p aria-hidden className="mt-1 text-caption text-ink-3">Drag the medal to spin it</p>
           : (b.id === "first-drop" || b.id === "downpour") && <Link to="/market" className="btn btn-secondary btn-sm mt-4">Go to the Marketplace</Link>}
       </div>}
     </dialog>

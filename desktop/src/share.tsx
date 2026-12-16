@@ -151,7 +151,7 @@ export function QrBack({ url, name, wall, face, wide, turn }: { url: string; nam
       <div className="qr-words">
         {face && <img src={face} alt="" className="qr-face" />}
         <p className="qr-name">{name}</p>
-        <p role="status" className="text-[12px]">{said || (!wide ? "Scan with a phone" : side === "code" ? "Scan with a phone to open it on qloudui.com." : "These are the same drops, seen from the side.")}</p>
+        <p role="status" className="text-caption">{said || (!wide ? "Scan with a phone" : side === "code" ? "Scan with a phone to open it on qloudui.com." : "These are the same drops, seen from the side.")}</p>
         {wide && back !== null && <p aria-hidden className="qr-hint" style={{ visibility: back ? undefined : "hidden" }}>Drag the drops to turn them.</p>}
         <div className="qr-acts">
           {wide && back !== null && <button type="button" className="qr-btn" style={{ visibility: back ? undefined : "hidden" }} onClick={() => show(side === "code" ? "photo" : "code")}>{side === "photo" ? <QrIcon size={14} aria-hidden /> : back === "photo" ? <Photo size={14} aria-hidden /> : <CloudIcon size={14} aria-hidden />} Show the {side === "photo" ? "code" : back ?? (face ? "photo" : "cloud")}</button>}

@@ -20,7 +20,7 @@ type Cut = NonNullable<Theme["shortcuts"]>[number];
 type Kind = Cut["target"]["kind"];
 type Hotkey = NonNullable<Cut["hotkey"]>;
 
-const field = "max-w-full rounded-md border border-control bg-bg px-2 py-1 text-[13px] text-ink";
+const field = "max-w-full rounded-md border border-control bg-bg px-2 py-1 text-body text-ink";
 export const freshDesk = (_t: Theme): Desk => ({ corner: "top-left", iconSize: 48, spacingX: 24, spacingY: 16, label: "#ffffff", labelShadow: true, tint: "#000000", tintStrength: 0 });
 const parked = new Map<string, Desk>(); // shortcut: kept for this session only, like the other parts' settings when turned off
 const slot = () => `${useDraft.getState().baseId}/desktop`;
@@ -38,7 +38,7 @@ export function DesktopInspector({ t, edit }: { t: Theme; edit: Edit }) {
   if (!d) return (
     <>
       <Row label="Show the desktop grid"><Switch label="Show the desktop grid" checked={false} onChange={() => turn(true)} /></Row>
-      <p className="pt-3 text-[12px] text-ink-3">{t.shortcuts?.length ? `Your ${t.shortcuts.length === 1 ? "shortcut stays" : `${t.shortcuts.length} shortcuts stay`} in the theme and show again when the grid is on. ` : ""}{parked.get(slot()) ? "It comes back with the settings it had." : `Labels start white with a shadow, like ${mac ? "a Mac's" : "Windows'"} own. Older versions of QloudUI can't open a theme that uses it.`}</p>
+      <p className="pt-3 text-caption text-ink-3">{t.shortcuts?.length ? `Your ${t.shortcuts.length === 1 ? "shortcut stays" : `${t.shortcuts.length} shortcuts stay`} in the theme and show again when the grid is on. ` : ""}{parked.get(slot()) ? "It comes back with the settings it had." : `Labels start white with a shadow, like ${mac ? "a Mac's" : "Windows'"} own. Older versions of QloudUI can't open a theme that uses it.`}</p>
     </>
   );
   const set = (fn: (x: Desk) => void, merge?: string) => edit((x) => fn(x.desktop!), merge);
@@ -159,13 +159,13 @@ export function ShortcutsInspector({ t, edit }: { t: Theme; edit: Edit }) {
   return (
     <>
       {!t.desktop && cuts.length > 0 && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface-2 p-3 text-[13px] text-ink-2">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface-2 p-3 text-body text-ink-2">
           <span>The desktop grid is off, so these shortcuts don't show.</span>
           <button type="button" onClick={gridOn} className="btn btn-secondary btn-sm">Turn the grid on</button>
         </div>
       )}
       {cuts.length === 0
-        ? <p className="text-[13px] text-ink-2">No shortcuts yet. Add the first one below and it appears on the desktop in the preview.</p>
+        ? <p className="text-body text-ink-2">No shortcuts yet. Add the first one below and it appears on the desktop in the preview.</p>
         : (
           <ul aria-label="Shortcuts on the desktop">
             {cuts.map((c) => {
@@ -174,9 +174,9 @@ export function ShortcutsInspector({ t, edit }: { t: Theme; edit: Edit }) {
                 <li key={c.id} className="flex items-start gap-3 border-t border-line py-3 first:border-t-0 first:pt-0">
                   <Icon size={16} aria-hidden className="mt-0.5 shrink-0 text-ink-3" />
                   <div className="min-w-0 flex-1">
-                    <div className="text-[13px] text-ink">{c.label}{c.hotkey && <kbd className="ml-2 rounded border border-control px-1 text-[12px] text-ink-3">{KEY_NAME(c.hotkey)}</kbd>}</div>
-                    <div className="text-[12px] text-ink-3 [overflow-wrap:anywhere]"><bdi>{whereItGoes(c)}</bdi></div>
-                    {!c.enabled && <div className="text-[12px] text-warn">Off. Check where it goes before you turn it on.</div>}
+                    <div className="text-body text-ink">{c.label}{c.hotkey && <kbd className="ml-2 rounded border border-control px-1 text-caption text-ink-3">{KEY_NAME(c.hotkey)}</kbd>}</div>
+                    <div className="text-caption text-ink-3 [overflow-wrap:anywhere]"><bdi>{whereItGoes(c)}</bdi></div>
+                    {!c.enabled && <div className="text-caption text-warn">Off. Check where it goes before you turn it on.</div>}
                     <div className="mt-1 flex gap-1">
                       <button type="button" aria-label={`Change ${c.label}`} onClick={() => { setEditing(c.id); setF({ kind: c.target.kind, label: c.label, value: c.target.value, hotkey: c.hotkey ?? "", icon: shaOf(c.icon) }); setSay(""); }} className="btn btn-ghost btn-sm -ml-2"><Pencil size={13} aria-hidden /> Change</button>
                       <button type="button" aria-label={`Remove ${c.label}`} onClick={() => remove(c)} className="btn btn-ghost btn-sm"><Trash2 size={13} aria-hidden /> Remove</button>
@@ -188,7 +188,7 @@ export function ShortcutsInspector({ t, edit }: { t: Theme; edit: Edit }) {
             })}
           </ul>
         )}
-      <form onSubmit={(e) => { e.preventDefault(); save(); }} aria-labelledby="cut-form" className="mt-4 space-y-3 rounded-lg border border-line bg-surface-2 p-4 text-[13px]">
+      <form onSubmit={(e) => { e.preventDefault(); save(); }} aria-labelledby="cut-form" className="mt-4 space-y-3 rounded-lg border border-line bg-surface-2 p-4 text-body">
         <h3 id="cut-form" className="font-semibold text-ink">{editing ? `Change ${cuts.find((c) => c.id === editing)?.label ?? "the shortcut"}` : "Add a shortcut"}</h3>
         <label className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">Opens
           <select value={f.kind} onChange={(e) => { const kind = e.target.value as Kind; setF({ ...f, kind, value: kind === "page" ? "themes" : "" }); }} className={field}>
@@ -203,7 +203,7 @@ export function ShortcutsInspector({ t, edit }: { t: Theme; edit: Edit }) {
               <select value={f.value} onChange={(e) => setF({ ...f, value: e.target.value })} className={field}>{MODULES.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
             </label>
           : <label className="block">Where it goes <span className="text-ink-3">({OPENS[f.kind].hint})</span>
-              <input value={f.value} placeholder={OPENS[f.kind].placeholder} spellCheck={false} onChange={(e) => setF({ ...f, value: e.target.value })} className={`${field} mt-1 w-full font-mono text-[12px]`} />
+              <input value={f.value} placeholder={OPENS[f.kind].placeholder} spellCheck={false} onChange={(e) => setF({ ...f, value: e.target.value })} className={`${field} mt-1 w-full font-mono text-caption`} />
             </label>}
         <label className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">Hotkey
           <select value={f.hotkey} onChange={(e) => setF({ ...f, hotkey: e.target.value as Form["hotkey"] })} className={field}>
@@ -226,7 +226,7 @@ export function ShortcutsInspector({ t, edit }: { t: Theme; edit: Edit }) {
           <button type="submit" disabled={!editing && cuts.length >= 48} className="btn btn-primary btn-sm">{editing ? "Save changes" : "Add shortcut"}</button>
           {editing && <button type="button" onClick={() => { setEditing(null); setF(blank); setSay(""); }} className="btn btn-ghost btn-sm">Cancel</button>}
         </div>
-        <p role="status" className="min-h-[1lh] text-[12px] text-ink-2">{!editing && cuts.length >= 48 ? "A theme holds up to 48 shortcuts." : say}</p>
+        <p role="status" className="min-h-[1lh] text-caption text-ink-2">{!editing && cuts.length >= 48 ? "A theme holds up to 48 shortcuts." : say}</p>
       </form>
     </>
   );

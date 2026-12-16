@@ -98,8 +98,8 @@ function useNow() {
 
 const Section = ({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) => (
   <div className="border-t border-line py-3 first:border-t-0 first:pt-0">
-    <div className="text-[13px] text-ink">{title}</div>
-    {hint && <p className="mb-2 text-[12px] text-ink-3">{hint}</p>}
+    <div className="text-body text-ink">{title}</div>
+    {hint && <p className="mb-2 text-caption text-ink-3">{hint}</p>}
     {children}
   </div>
 );
@@ -120,7 +120,7 @@ function Looks({ t, kind, now, current, onPick }: { t: Theme; kind: Kind; now: D
           tabIndex={(current ?? "small") === l ? 0 : -1}
           className={`grid grid-cols-[96px_1fr] items-center gap-3 rounded-lg border p-2 text-left transition-colors ${current === l ? "border-accent bg-surface-2" : "border-control hover:border-ink-3"}`}>
           <span className="rounded-md bg-[#0b1220] p-1.5"><Mini t={t} now={now} part={fresh({ ...t, components: [] }, defaults(kind, l))} /></span>
-          <span><span className="block text-[13px] font-medium text-ink">{LOOK[l].name}</span><span className="block text-[12px] text-ink-3">{LOOK[l].about}</span></span>
+          <span><span className="block text-body font-medium text-ink">{LOOK[l].name}</span><span className="block text-caption text-ink-3">{LOOK[l].about}</span></span>
         </button>
       ))}
     </div>
@@ -132,10 +132,10 @@ export function AddWidget({ t, edit, now, onAdded }: { t: Theme; edit: Edit; now
   const left = WidgetKind.options.filter((k) => !widgetOf(t, k)), [pick, setPick] = useState<Kind>(left[0] ?? "weather");
   const kind = left.includes(pick) ? pick : left[0];
   if (!kind) return null; // one of every kind already
-  if (widgets(t).length >= MAX_WIDGETS) return <Section title="Add a widget"><p className="text-[12px] text-ink-3">The desktop has {MAX_WIDGETS} widgets, the most a theme can hold. Remove one to add another.</p></Section>;
+  if (widgets(t).length >= MAX_WIDGETS) return <Section title="Add a widget"><p className="text-caption text-ink-3">The desktop has {MAX_WIDGETS} widgets, the most a theme can hold. Remove one to add another.</p></Section>;
   return (
     <Section title="Add a widget" hint="Pick a kind, then a look to put it on the desktop. You can change the look, colours and place afterwards.">
-      <select aria-label="Kind of widget to add" value={kind} onChange={(e) => setPick(e.target.value as Kind)} className="mb-2 rounded-md border border-control bg-bg px-2 py-1 text-[13px] text-ink">
+      <select aria-label="Kind of widget to add" value={kind} onChange={(e) => setPick(e.target.value as Kind)} className="mb-2 rounded-md border border-control bg-bg px-2 py-1 text-body text-ink">
         {left.map((k) => <option key={k} value={k}>{KIND[k].name}</option>)}
       </select>
       <Looks t={t} kind={kind} now={now} onPick={(l) => { let id = ""; edit((d) => { const w = fresh(d, defaults(kind, l)); d.components.push(w); id = w.id; }); onAdded(id); }} />
@@ -158,17 +158,17 @@ function CityPicker() {
   }, [q]);
   return (
     <div className="space-y-2">
-      {place && <p className="text-[13px] text-ink">{where(place)} {loading && <span className="text-ink-3">· updating</span>}</p>}
+      {place && <p className="text-body text-ink">{where(place)} {loading && <span className="text-ink-3">· updating</span>}</p>}
       <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={place ? "Change the city" : "Type a city, like Lisbon"} aria-label="City for the weather" maxLength={80}
-        className="w-full rounded-md border border-control bg-bg px-2.5 py-1.5 text-[13px] text-ink outline-none focus:border-accent" />
-      <p role="status" className={busy ? "text-[12px] text-ink-3" : "sr-only"}>{busy ? "Looking…" : found ? (found.length ? `${found.length} ${found.length === 1 ? "place" : "places"} found` : "") : ""}</p>
+        className="w-full rounded-md border border-control bg-bg px-2.5 py-1.5 text-body text-ink outline-none focus:border-accent" />
+      <p role="status" className={busy ? "text-caption text-ink-3" : "sr-only"}>{busy ? "Looking…" : found ? (found.length ? `${found.length} ${found.length === 1 ? "place" : "places"} found` : "") : ""}</p>
       {found && !busy && (found.length
         ? <ul className="space-y-1">{found.map((p) => (
-          <li key={`${p.latitude},${p.longitude}`}><button onClick={() => { setPlace(p); setQ(""); setFound(null); }} className="w-full rounded-md px-2 py-1 text-left text-[13px] text-ink-2 hover:bg-surface-2 hover:text-ink">{where(p)}</button></li>
+          <li key={`${p.latitude},${p.longitude}`}><button onClick={() => { setPlace(p); setQ(""); setFound(null); }} className="w-full rounded-md px-2 py-1 text-left text-body text-ink-2 hover:bg-surface-2 hover:text-ink">{where(p)}</button></li>
         ))}</ul>
-        : <p className="text-[12px] text-ink-3">No city by that name. Try its English name.</p>)}
-      {(why || error) && <p role="status" className="text-[12px] text-warn">{why || error}</p>}
-      <p className="text-[12px] text-ink-3">The city's name goes to Open-Meteo to find it and fetch the forecast. It's never saved into the theme. <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="text-accent underline underline-offset-2">Weather data by Open-Meteo.com</a></p>
+        : <p className="text-caption text-ink-3">No city by that name. Try its English name.</p>)}
+      {(why || error) && <p role="status" className="text-caption text-warn">{why || error}</p>}
+      <p className="text-caption text-ink-3">The city's name goes to Open-Meteo to find it and fetch the forecast. It's never saved into the theme. <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="text-accent underline underline-offset-2">Weather data by Open-Meteo.com</a></p>
     </div>
   );
 }
@@ -180,7 +180,7 @@ function LabelInput({ value, onCommit }: { value: string; onCommit: (v: string) 
   const save = (v: string) => { const s = clean(v).trim().slice(0, 40); if (s) onCommit(s); };
   return (
     <input aria-label="Countdown name" value={text} maxLength={40} onChange={(e) => { setText(e.target.value); save(e.target.value); }} onBlur={() => setText(value)}
-      className="rounded-md border border-control bg-bg px-2.5 py-1.5 text-[13px] text-ink outline-none focus:border-accent" />
+      className="rounded-md border border-control bg-bg px-2.5 py-1.5 text-body text-ink outline-none focus:border-accent" />
   );
 }
 
@@ -212,14 +212,14 @@ export function WidgetSettings({ t, w, edit, now }: { t: Theme; w: WidgetCompone
           <div className="grid gap-2">
             <LabelInput value={p.label} onCommit={(v) => set((x) => { if (x.props.kind === "countdown") x.props.label = v; }, `${w.id}-label`)} />
             <input type="date" aria-label="Countdown date" value={p.date} onChange={(e) => { if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) set((x) => { if (x.props.kind === "countdown") x.props.date = e.target.value; }); }}
-              className="rounded-md border border-control bg-bg px-2.5 py-1.5 text-[13px] text-ink outline-none focus:border-accent" />
+              className="rounded-md border border-control bg-bg px-2.5 py-1.5 text-body text-ink outline-none focus:border-accent" />
           </div>
         </Section>
       )}
       {p.kind === "note" && (
         <Section title="Your note" hint="Up to 200 characters. It's saved in the theme, so don't write anything private.">
           <textarea aria-label="Note text" value={p.text} maxLength={200} rows={3} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} onChange={(e) => { const v = clean(e.target.value); set((x) => { if (x.props.kind === "note") x.props.text = v; }, `${w.id}-text`); }}
-            className="w-full resize-none rounded-md border border-control bg-bg px-2.5 py-1.5 text-[13px] text-ink outline-none focus:border-accent" />
+            className="w-full resize-none rounded-md border border-control bg-bg px-2.5 py-1.5 text-body text-ink outline-none focus:border-accent" />
         </Section>
       )}
       {p.kind === "battery" && <Section title="Battery" hint="It shows this computer's real charge. Some browsers keep it hidden, and then the widget says so." >{null}</Section>}
@@ -235,8 +235,8 @@ export function WidgetSettings({ t, w, edit, now }: { t: Theme; w: WidgetCompone
             x.frame = { ...x.frame, anchor: a, x: h === "left" ? 32 : h === "right" ? -32 : 0, y: v === "top" ? 32 : v === "bottom" ? -32 : 0 };
           })} />
           <div className="grid gap-2">
-            <label className="flex items-center justify-between gap-3 text-[12px] text-ink-2">Across <Num label={`Move the ${name.toLowerCase()} widget across, in px`} value={w.frame.x} min={-1200} max={1200} onChange={(n) => set((x) => { x.frame.x = n; }, `${w.id}-x`)} /></label>
-            <label className="flex items-center justify-between gap-3 text-[12px] text-ink-2">Down <Num label={`Move the ${name.toLowerCase()} widget down, in px`} value={w.frame.y} min={-800} max={800} onChange={(n) => set((x) => { x.frame.y = n; }, `${w.id}-y`)} /></label>
+            <label className="flex items-center justify-between gap-3 text-caption text-ink-2">Across <Num label={`Move the ${name.toLowerCase()} widget across, in px`} value={w.frame.x} min={-1200} max={1200} onChange={(n) => set((x) => { x.frame.x = n; }, `${w.id}-x`)} /></label>
+            <label className="flex items-center justify-between gap-3 text-caption text-ink-2">Down <Num label={`Move the ${name.toLowerCase()} widget down, in px`} value={w.frame.y} min={-800} max={800} onChange={(n) => set((x) => { x.frame.y = n; }, `${w.id}-y`)} /></label>
           </div>
         </div>
       </Section>
@@ -275,18 +275,18 @@ function FromLink({ t, edit, now, onAdded }: { t: Theme; edit: Edit; now: Date; 
     <>
       <Section title="Paste a link" hint="A link to a .crackedui-widget.json file. GitHub page links work too. A widget file holds settings only, never code, so it can't run anything on your computer.">
         <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); if (busy) return; setBusy(true); try { take(await fetchWidget(url)); } finally { setBusy(false); } }}>
-          <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" aria-label="Link to a widget file" className="min-w-0 flex-1 rounded-md border border-control bg-bg px-2.5 py-1.5 text-[13px] text-ink outline-none focus:border-accent" />
+          <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" aria-label="Link to a widget file" className="min-w-0 flex-1 rounded-md border border-control bg-bg px-2.5 py-1.5 text-body text-ink outline-none focus:border-accent" />
           <button type="submit" disabled={busy || !url.trim()} className="btn btn-secondary">{busy ? "Getting it…" : "Get widget"}</button>
         </form>
         <button onClick={() => file.current?.click()} className="btn btn-ghost btn-sm mt-2 text-ink-2">Or open a file from this computer</button>
         <input ref={file} type="file" accept=".json,application/json" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; if (f.size > 64_000) return take({ ok: false, why: "That file is too big to be a widget (the limit is 64 KB)." }); try { take(readWidget(await f.text())); } catch { take({ ok: false, why: "Couldn't read that file." }); } }} />
-        {why && <p role="alert" className="mt-2 text-[12px] text-warn">{why}</p>}
+        {why && <p role="alert" className="mt-2 text-caption text-warn">{why}</p>}
       </Section>
       {got && (
         <Section title={got.name} hint={`${KIND[got.widget.props.kind].name}, ${LOOK[got.widget.props.look].name.toLowerCase()} look${got.author ? `, by ${got.author}` : ""}.`}>
           <div className="mb-3 rounded-md bg-[#0b1220] p-2"><Mini t={t} now={now} part={fresh({ ...t, components: [] }, got.widget.props, got.widget.style)} /></div>
           <button onClick={add} disabled={full && !same} className="btn btn-primary">{same ? `Replace your ${KIND[got.widget.props.kind].name.toLowerCase()} widget` : "Add to desktop"}</button>
-          {full && !same && <p className="mt-2 text-[12px] text-ink-3">The desktop has {MAX_WIDGETS} widgets, the most a theme can hold. Remove one first.</p>}
+          {full && !same && <p className="mt-2 text-caption text-ink-3">The desktop has {MAX_WIDGETS} widgets, the most a theme can hold. Remove one first.</p>}
         </Section>
       )}
     </>
@@ -317,7 +317,7 @@ export function WidgetsPage() {
         <div ref={tabs} role="tablist" aria-label="Kinds of widget" onKeyDown={onKey} className="flex flex-wrap gap-1.5">
           {TABS.map((k) => { const K = KIND[k], on = k === "clock" ? t.components.some((c) => c.type === "clock") : k !== "link" && !!widgetOf(t, k); return (
             <button key={k} role="tab" id={`wtab-${k}`} aria-selected={tab === k} aria-controls="wpanel" tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors ${tab === k ? "border-accent bg-surface-2 text-ink forced-colors:outline-2 forced-colors:outline-offset-1 forced-colors:outline-[Highlight]" : "border-control text-ink-2 hover:text-ink"}`}>
+              className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-body transition-colors ${tab === k ? "border-accent bg-surface-2 text-ink forced-colors:outline-2 forced-colors:outline-offset-1 forced-colors:outline-[Highlight]" : "border-control text-ink-2 hover:text-ink"}`}>
               <K.icon size={14} aria-hidden />{K.name}{on && <><span aria-hidden className="size-1.5 rounded-full bg-ok" /><span className="sr-only">, on the desktop</span></>}
             </button>
           ); })}
@@ -325,16 +325,16 @@ export function WidgetsPage() {
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 @3xl:grid-cols-[minmax(0,1fr)_360px]">
           <div className="stage-col space-y-3 @3xl:sticky @3xl:top-6 @3xl:self-start">
             <Stage><Preview t={t} /></Stage>
-            <p className="text-[12px] text-ink-3">Drawn by the app on top of your wallpaper.</p>
+            <p className="text-caption text-ink-3">Drawn by the app on top of your wallpaper.</p>
           </div>
           <section id="wpanel" role="tabpanel" tabIndex={0} aria-labelledby={`wtab-${tab}`} className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
-            <h2 className="text-[13px] font-semibold text-ink-2">{KIND[tab].name}</h2>
-            <p className="mb-3 text-[12px] text-ink-3">{KIND[tab].about}</p>
+            <h2 className="text-body font-semibold text-ink-2">{KIND[tab].name}</h2>
+            <p className="mb-3 text-caption text-ink-3">{KIND[tab].about}</p>
             {tab === "clock" ? <Clock t={t} edit={edit} />
               : tab === "link" ? <FromLink t={t} edit={edit} now={now} onAdded={setTab} />
               : all.length ? all.map((w, n) => (
                 <div key={w.id} className={n ? "mt-5 border-t-2 border-line pt-4" : ""}>
-                  {all.length > 1 && <h3 className="mb-2 text-[13px] font-semibold text-ink">{KIND[w.props.kind].name} {n + 1} of {all.length}</h3>}
+                  {all.length > 1 && <h3 className="mb-2 text-body font-semibold text-ink">{KIND[w.props.kind].name} {n + 1} of {all.length}</h3>}
                   <WidgetSettings t={t} w={w} edit={edit} now={now} />
                 </div>
               ))

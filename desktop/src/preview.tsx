@@ -211,7 +211,7 @@ export const taskbarWords = (t: Theme) => { const b = partOf(t, "taskbar"); retu
 export function Stage({ children, describedBy, fit = true, trying }: { children: ReactNode; describedBy?: string; fit?: boolean; trying?: { theme: Theme; add: () => void; word?: string } }) {
   return (
     <div className="rounded-[16px] border border-line bg-surface-2 p-1.5 shadow-[var(--edge)]">
-      <div className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1 pb-1.5 pl-2 text-[12px] text-ink-2">
+      <div className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1 pb-1.5 pl-2 text-caption text-ink-2">
         <Monitor size={14} aria-hidden className="shrink-0 text-ink-3" /> <span className={`min-w-0 flex-1 ${trying ? "basis-60" : ""}`}>{trying ? "Not on your theme yet. This is how it would look." : "Desktop preview"}</span>
         {trying && <button type="button" onClick={trying.add} className="btn btn-primary btn-sm shrink-0"><Plus size={14} aria-hidden /> {trying.word ?? "Add to my theme"}</button>}
         <button onClick={() => useTrial.getState().view()} aria-describedby={describedBy} className="btn btn-ghost btn-sm shrink-0"><Maximize2 size={14} aria-hidden /> View full size</button>
@@ -225,7 +225,7 @@ export function Stage({ children, describedBy, fit = true, trying }: { children:
 /** `scrub`: the label can be dragged sideways to change the row's number. */
 export const Row = ({ label, hint, hintId, scrub, children }: { label: string; hint?: string; hintId?: string; scrub?: Num; children: ReactNode }) => (
   <div data-row={label} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line py-3 first:border-t-0 first:pt-0 last:pb-0">
-    <div>{scrub ? <ScrubLabel {...scrub}>{label}</ScrubLabel> : <div className="text-[13px] text-ink">{label}</div>}{hint && <div id={hintId} className="text-[12px] text-ink-3">{hint}</div>}</div>
+    <div>{scrub ? <ScrubLabel {...scrub}>{label}</ScrubLabel> : <div className="text-body text-ink">{label}</div>}{hint && <div id={hintId} className="text-caption text-ink-3">{hint}</div>}</div>
     {children}
   </div>
 );
@@ -259,7 +259,7 @@ export function Segmented<T extends string>({ name, value, options, onChange, di
     <div ref={box} role="radiogroup" aria-label={name} aria-disabled={disabled} className={`segmented relative flex border border-control p-[3px] ${disabled ? "opacity-50" : ""}`}>
       <span aria-hidden className="segmented-thumb" />
       {options.map((o) => (
-        <label key={o.v} data-on={value === o.v || undefined} className="relative inline-flex min-h-6 cursor-pointer select-none items-center gap-1.5 rounded-md px-3 py-1 text-[12px] font-medium text-ink-2 pointer-fine:hover:text-ink has-[:checked]:text-ink has-[:disabled]:cursor-not-allowed">
+        <label key={o.v} data-on={value === o.v || undefined} className="relative inline-flex min-h-6 cursor-pointer select-none items-center gap-1.5 rounded-md px-3 py-1 text-caption font-medium text-ink-2 pointer-fine:hover:text-ink has-[:checked]:text-ink has-[:disabled]:cursor-not-allowed">
           <input type="radio" name={name} value={o.v} checked={value === o.v} disabled={disabled} onChange={() => onChange(o.v)} className="sr-only" />
           {o.icon && <o.icon size={14} aria-hidden className="shrink-0" />}
           {o.label}
@@ -281,10 +281,10 @@ export function Pictures({ name, value, onChange, compact }: { name: string; val
         <label key={t.metadata.id} className="group relative cursor-pointer">
           <input type="radio" name={name} value={t.metadata.id} aria-label={compact ? t.metadata.name : undefined} checked={value === t.metadata.id} onChange={() => onChange(t.metadata.id)} className="peer sr-only" />
           <img src={shippedWall(wallOf(t).file, true)} alt="" title={compact ? t.metadata.name : undefined} className={`${compact ? "aspect-square" : "aspect-video"} w-full rounded-md border-2 border-transparent object-cover peer-checked:border-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent group-hover:opacity-90`} />
-          {!compact && <span className="mt-1 block text-[12px] leading-tight hyphens-auto [overflow-wrap:break-word] text-ink-2 peer-checked:text-ink">{t.metadata.name}</span>}
+          {!compact && <span className="mt-1 block text-caption leading-tight hyphens-auto [overflow-wrap:break-word] text-ink-2 peer-checked:text-ink">{t.metadata.name}</span>}
         </label>
       ))}
-      {compact && <p aria-hidden className="col-span-full text-[12px] text-ink-2">{TEMPLATES.find((t) => t.metadata.id === value)?.metadata.name}</p>}{/* the squares carry no names; this shows the picked one (screen readers hear each square's own name) */}
+      {compact && <p aria-hidden className="col-span-full text-caption text-ink-2">{TEMPLATES.find((t) => t.metadata.id === value)?.metadata.name}</p>}{/* the squares carry no names; this shows the picked one (screen readers hear each square's own name) */}
     </div>
   );
 }
@@ -308,24 +308,24 @@ export function WallpaperPicker({ name, t, onPick, compact, current }: { name: s
   };
   return (
     <div>
-      {lost && <p className="mb-2 text-[12px] text-warn">This theme's picture, {lost}, isn't on this computer, so the background colour shows. Pick another, or add {lost} with Your own picture.</p>}
+      {lost && <p className="mb-2 text-caption text-warn">This theme's picture, {lost}, isn't on this computer, so the background colour shows. Pick another, or add {lost} with Your own picture.</p>}
       <div className={`grid gap-2 ${compact ? "grid-cols-6" : "grid-cols-3"}`}>
         <div role="radiogroup" aria-label={name} className="contents">
           {all.map((p) => (
             <label key={p.key} className="group relative min-w-0 cursor-pointer">
               <input type="radio" name={name} value={p.key} aria-label={compact ? p.name : undefined} checked={cur === p.key} onChange={() => onPick(p.asset)} className="peer sr-only" />
               <img src={p.url} alt="" title={compact ? p.name : undefined} className={`${compact ? "aspect-square" : "aspect-video"} w-full rounded-md border-2 border-transparent bg-surface-2 object-cover peer-checked:border-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent group-hover:opacity-90`} />
-              {!compact && <span className="mt-1 block text-[12px] leading-tight hyphens-auto [overflow-wrap:break-word] text-ink-2 peer-checked:text-ink">{p.name}</span>}
+              {!compact && <span className="mt-1 block text-caption leading-tight hyphens-auto [overflow-wrap:break-word] text-ink-2 peer-checked:text-ink">{p.name}</span>}
             </label>
           ))}
         </div>
         <button type="button" onClick={() => file.current?.click()} title="Add your own picture"
-          className={`${compact ? "aspect-square" : "aspect-video"} flex flex-col items-center justify-center gap-1 rounded-md border border-line bg-surface-2 text-[12px] text-ink-2 hover:border-accent hover:text-ink`}>
+          className={`${compact ? "aspect-square" : "aspect-video"} flex flex-col items-center justify-center gap-1 rounded-md border border-line bg-surface-2 text-caption text-ink-2 hover:border-accent hover:text-ink`}>
           <ImagePlus size={compact ? 16 : 18} aria-hidden /><span className={compact ? "sr-only" : ""}>Your own picture</span>
         </button>
       </div>
       <input ref={file} type="file" hidden accept="image/jpeg,image/png,image/webp" aria-label="Picture to add" onChange={(e) => add(e.target.files)} />
-      <p role="status" className={`text-[12px] text-ink-2 ${said.text ? "mt-2" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
+      <p role="status" className={`text-caption text-ink-2 ${said.text ? "mt-2" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
     </div>
   );
 }

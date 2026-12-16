@@ -33,7 +33,7 @@ export function PastPage() {
   const row = (key: string, icon: ReactNode, name: string, note: string, offer: ReactNode) => (
     <li key={key} className="flex items-center gap-3 border-t border-line py-3 first:border-t-0">
       <span className="grid h-10 w-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-surface-2">{icon}</span>
-      <span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-semibold text-ink">{name}</span><span className="block text-[12px] text-ink-3">{note}</span></span>
+      <span className="min-w-0 flex-1"><span className="block truncate text-label font-semibold text-ink">{name}</span><span className="block text-caption text-ink-3">{note}</span></span>
       {offer}
     </li>
   );
@@ -49,10 +49,10 @@ export function PastPage() {
       <Header m={m}><p className="mt-0.5 text-ink-2">{m.about}</p></Header>
       <div className="max-w-3xl px-8 py-6">
         {!past.items.length ? (
-          <p className="text-[13px] text-ink-2">Nothing applied yet. Themes you put on your desktop from <Link to="/apply" className="text-accent underline">Apply to my PC</Link> show up here.</p>
+          <p className="text-body text-ink-2">Nothing applied yet. Themes you put on your desktop from <Link to="/apply" className="text-accent underline">Apply to my PC</Link> show up here.</p>
         ) : (
           <>
-            <p className="text-[13px] text-ink-2">{now ? `On your desktop now: ${now.theme.metadata.name}.` : "Your own look is on your desktop now."}</p>
+            <p className="text-body text-ink-2">{now ? `On your desktop now: ${now.theme.metadata.name}.` : "Your own look is on your desktop now."}</p>
             <ul className="mt-3 rounded-xl border border-line bg-surface px-3 shadow-[var(--edge)]">
               {list.map((a) => row(String(a.at), pic(a.theme), a.theme.metadata.name, `Applied ${when(a.at)}`, button(`Switch back to ${a.theme.metadata.name}`, () => back(a.theme))))}
               {now && row("own", <MonitorCog size={16} aria-hidden className="text-ink-2" />, "Your own look",
@@ -62,7 +62,7 @@ export function PastPage() {
             </ul>
           </>
         )}
-        <p ref={status} tabIndex={-1} role="status" className={`text-[13px] text-ink outline-none [overflow-wrap:anywhere] ${said.text ? "mt-3" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
+        <p ref={status} tabIndex={-1} role="status" className={`text-body text-ink outline-none [overflow-wrap:anywhere] ${said.text ? "mt-3" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
       </div>
     </>
   );

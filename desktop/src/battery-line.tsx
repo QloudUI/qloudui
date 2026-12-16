@@ -12,9 +12,9 @@ export default function Battery({ t }: { t: Theme }) {
       <span className={load.level === "busy" ? "text-warn" : "text-ink"}>{LEVEL[load.level]}</span>
       {load.why.map((w) => <span key={w} className="block text-ink-2">{w}</span>)}
       {moves && still && <span className="block text-ink-3">{still}</span>}
-      <span className="block text-[12px] text-ink-3">An estimate from what the theme does.</span>
+      <span className="block text-caption text-ink-3">An estimate from what the theme does.</span>
       {load.level === "busy" && <button type="button" onClick={() => live.set(false)} className="btn btn-secondary btn-sm mt-1.5">Hold the wallpaper still</button>}
-      {moves && !live.on && <button type="button" onClick={() => live.set(true)} className="mt-1 block text-[12px] text-accent hover:underline">Let it move again</button>}
+      {moves && !live.on && <button type="button" onClick={() => live.set(true)} className="mt-1 block text-caption text-accent hover:underline">Let it move again</button>}
     </span>
   );
 }

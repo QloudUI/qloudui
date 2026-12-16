@@ -57,7 +57,7 @@ export function usePeople(id: string, visitor = false) {
 type State = ReturnType<typeof usePeople>;
 
 /** What just happened with a follow: always said to a screen reader, and shown when you need to know it. */
-export const FollowSaid = ({ said }: { said: State["said"] }) => <p role="status" className={said.quiet ? "sr-only" : "mt-2 text-[13px] text-ink [overflow-wrap:anywhere]"}>{said.text}</p>;
+export const FollowSaid = ({ said }: { said: State["said"] }) => <p role="status" className={said.quiet ? "sr-only" : "mt-2 text-body text-ink [overflow-wrap:anywhere]"}>{said.text}</p>;
 
 export const FollowButton = ({ name, on, press }: { name: string; on: boolean; press: () => void }) => (
   <button type="button" className={`btn btn-sm follow ${on ? "btn-secondary" : "btn-primary"}`} aria-label={on ? `Following ${name}. Press to stop` : `Follow ${name}`} title={on ? `Stop following ${name}` : undefined} onClick={press}>
@@ -78,12 +78,12 @@ export const Small = ({ p }: { p: Pick<Person, "id" | "name" | "avatar"> }) => <
 /** The section on a profile. Someone can show only one of the two lists, or neither: the server leaves out the other. */
 export function PeopleSky({ state, name }: { state: State; name: string }) {
   const { people, setSide, own, me } = state, all = useRef<HTMLDialogElement>(null), head = useRef<HTMLDivElement>(null);
-  if (typeof people === "string") return <p role="alert" className="text-[13px] text-ink">{people} <button type="button" className="text-accent underline" onClick={state.load}>Try again</button></p>;
+  if (typeof people === "string") return <p role="alert" className="text-body text-ink">{people} <button type="button" className="text-accent underline" onClick={state.load}>Try again</button></p>;
   const shown = (["followers", "following"] as const).filter((w) => people?.[w]);
   if (!people || !shown.length) return null; // private, switched off, or a server that doesn't have following yet
   const side = people[state.side] ? state.side : shown[0], now = people[side]!, any = shown.some((w) => people[w]!.n > 0);
   const options = shown.map((v) => ({ v, label: `${v === "followers" ? "Followers" : "Following"} ${people[v]!.n.toLocaleString()}` }));
-  const tabs = (label: string) => (options.length > 1 ? <Segmented name={label} value={side} onChange={setSide} options={options} /> : <p className="text-[13px] font-medium text-ink-2">{options[0].label}</p>);
+  const tabs = (label: string) => (options.length > 1 ? <Segmented name={label} value={side} onChange={setSide} options={options} /> : <p className="text-body font-medium text-ink-2">{options[0].label}</p>);
   const onlyYou = own && me && !(me.open && (side === "followers" ? me.showFollowers : me.showFollowing) !== false);
   const empty: Record<Which, ReactNode> = { // others only get the public people, so this can't say there's no one
     followers: !own ? `${name} has no public followers yet.` : "No followers yet. The QR code on your card is a quick way to share your profile.",
@@ -92,7 +92,7 @@ export function PeopleSky({ state, name }: { state: State; name: string }) {
   return (
     <section aria-labelledby="people-h" className="people-sky">
       <div ref={head} className="people-head">
-        <h2 id="people-h" className="text-[15px] font-semibold text-ink">People</h2>
+        <h2 id="people-h" className="text-title font-semibold text-ink">People</h2>
         {tabs("People shown")}
         {onlyYou && <span className="profile-chip"><Lock size={13} aria-hidden /> Only you see this</span>}
         {any && <button type="button" className="btn btn-secondary btn-sm" aria-haspopup="dialog" onClick={() => { state.listed.current = true; all.current?.showModal?.(); }}>See all</button>}
@@ -101,7 +101,7 @@ export function PeopleSky({ state, name }: { state: State; name: string }) {
       {now.n ? <Clouds key={side} list={now.list.slice(0, SHOWN)} /> : (
         <div className="people-none">
           <div aria-hidden className="flex justify-center">{[0, 1, 2].map((i) => <span key={i} className="peek"><span className="peek-box"><Puff /></span></span>)}</div>
-          <p className="text-[13px] text-ink-2 [overflow-wrap:anywhere]">{empty[side]}</p>
+          <p className="text-body text-ink-2 [overflow-wrap:anywhere]">{empty[side]}</p>
         </div>
       )}
       <dialog ref={all} aria-label={own ? "Your followers and who you follow" : `${name}'s followers and who they follow`} className="near people-all" {...beside} onClose={() => {
@@ -157,14 +157,14 @@ function List({ state, now, which, empty, close }: { state: State; now: Side; wh
           {now.list.map((p) => (
             <li key={p.id}>
               <Link to={`/profile?id=${p.id}`} className="people-who"><Small p={p} />
-                <span className="min-w-0"><b className="block truncate text-[14px] font-semibold text-ink">{p.name}</b><span className="flex items-center gap-1 text-[12px] text-ink-2"><span className="truncate">@{p.username}</span>{!p.open && <Lock size={12} role="img" aria-label="Private" className="shrink-0" />}</span></span>
+                <span className="min-w-0"><b className="block truncate text-label font-semibold text-ink">{p.name}</b><span className="flex items-center gap-1 text-caption text-ink-2"><span className="truncate">@{p.username}</span>{!p.open && <Lock size={12} role="img" aria-label="Private" className="shrink-0" />}</span></span>
               </Link>
               {me && p.id !== me.id && <FollowButton name={p.name} on={p.yours} press={() => void follow(p, !p.yours)} />}
               {own && which === "followers" && <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label={`Take ${p.name} off your followers`} title="Take off your followers" onClick={() => void remove(p)}><UserMinus size={15} aria-hidden /></button>}
             </li>
           ))}
         </ul> : <p className="people-empty">{empty}</p>}
-        {now.n > 100 && now.list.length < now.n && <p className="px-2 pb-2 pt-3 text-[12px] text-ink-3">These are the newest {now.list.length} of {now.n.toLocaleString()}.</p>}
+        {now.n > 100 && now.list.length < now.n && <p className="px-2 pb-2 pt-3 text-caption text-ink-3">These are the newest {now.list.length} of {now.n.toLocaleString()}.</p>}
       </div>
     </>
   );

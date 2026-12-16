@@ -149,7 +149,7 @@ function KeepIcons({ n, pick }: { n: number; pick: (hide: boolean | null) => voi
       <div role="alertdialog" aria-modal="true" aria-labelledby="keep-h" aria-describedby="keep-about"
         className="palette-panel w-full max-w-[440px] rounded-2xl border border-line bg-surface p-5 shadow-[var(--edge),0_40px_100px_-20px_rgba(0,0,0,.6)] backdrop-blur-2xl">
         <h2 id="keep-h" className="font-display text-[18px] font-semibold leading-tight text-ink">Keep your desktop icons?</h2>
-        <p id="keep-about" className="mt-1.5 text-[13px] text-ink-2">
+        <p id="keep-about" className="mt-1.5 text-body text-ink-2">
           Your desktop has {n === 1 ? "1 file or shortcut" : `${n} files and shortcuts`} on it. Hide them for a clean screen, or keep them with the new theme.
           Hiding moves and deletes nothing, and Put my old look back shows them again.
         </p>
@@ -249,7 +249,7 @@ function AfterApply({ t, urls, lockToo, mac, drawn, screen = USUAL }: { screen?:
         : [0, 1, 2, 3].map((i) => <span key={i} className={`aspect-square h-[42%] rounded-[24%] ${dim}`} />)}
     </>
   );
-  const missing = !wall && <p className="absolute inset-0 grid place-items-center px-6 text-center text-[13px] text-white/70">This theme's wallpaper isn't on this computer.</p>;
+  const missing = !wall && <p className="absolute inset-0 grid place-items-center px-6 text-center text-body text-white/70">This theme's wallpaper isn't on this computer.</p>;
   return (
     <figure className="m-0">
       <div className={`relative ${lockUrl ? "pb-6 pr-6" : ""}`}>
@@ -274,7 +274,7 @@ function AfterApply({ t, urls, lockToo, mac, drawn, screen = USUAL }: { screen?:
           </div>
         )}
       </div>
-      <figcaption className="mt-2 text-[12px] text-ink-3">{mac ? "Your Mac after the steps. The menu bar and Dock are a sketch; your Mac draws its own." : `Your screen after Apply${lockUrl ? ", with the lock screen beside it" : ""}.${drawn && partOf(t, "clock") ? " The clock shows the time now." : ""}${!drawn ? " The whole theme, as in the Studio: from the website, Apply sets the wallpaper, light or dark, the accent and the lock screen, and the parts marked Needs the QloudUI app come with the app." : screen.below > 0 ? " The bar at the very bottom is Windows' own taskbar, drawn as a sketch." : ""}`}</figcaption>
+      <figcaption className="mt-2 text-caption text-ink-3">{mac ? "Your Mac after the steps. The menu bar and Dock are a sketch; your Mac draws its own." : `Your screen after Apply${lockUrl ? ", with the lock screen beside it" : ""}.${drawn && partOf(t, "clock") ? " The clock shows the time now." : ""}${!drawn ? " The whole theme, as in the Studio: from the website, Apply sets the wallpaper, light or dark, the accent and the lock screen, and the parts marked Needs the QloudUI app come with the app." : screen.below > 0 ? " The bar at the very bottom is Windows' own taskbar, drawn as a sketch." : ""}`}</figcaption>
     </figure>
   );
 }
@@ -361,7 +361,7 @@ function MacApply({ t, urls }: { t: Theme; urls: Record<string, string> }) {
   const row = (icon: ReactNode, label: string, value: ReactNode, offer?: ReactNode) => (
     <li className="flex items-center gap-3 border-t border-line py-2.5 first:border-t-0">
       <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-surface-2">{icon}</span>
-      <span className="min-w-0"><span className="block text-[12px] text-ink-3">{label}</span><span aria-live={offer === undefined ? undefined : "polite"} className="block text-[13px] text-ink [overflow-wrap:anywhere]">{value}</span>{offer}</span>
+      <span className="min-w-0"><span className="block text-caption text-ink-3">{label}</span><span aria-live={offer === undefined ? undefined : "polite"} className="block text-body text-ink [overflow-wrap:anywhere]">{value}</span>{offer}</span>
     </li>
   );
   const pic = pictureUrl(wall, urls, true);
@@ -369,8 +369,8 @@ function MacApply({ t, urls }: { t: Theme; urls: Record<string, string> }) {
     <div className="grid items-start gap-8 min-[900px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
       <AfterApply t={t} urls={urls} lockToo={false} mac />
       <section aria-labelledby="apply-name">
-        <h2 id="apply-name" className="font-display text-[22px] font-semibold leading-tight tracking-[-0.01em] text-ink [overflow-wrap:anywhere]">{t.metadata.name}</h2>
-        <p className="mt-1 text-[13px] text-ink-2">What changes on your Mac:</p>
+        <h2 id="apply-name" className="font-display text-heading font-semibold leading-tight tracking-[-0.01em] text-ink [overflow-wrap:anywhere]">{t.metadata.name}</h2>
+        <p className="mt-1 text-body text-ink-2">What changes on your Mac:</p>
         <ul className="mt-3 rounded-xl border border-line bg-surface px-3 shadow-[var(--edge)]">
           {row(pic ? <img src={pic} alt="" className="size-full object-cover" /> : <Image size={16} aria-hidden className="text-ink-3" />, "Wallpaper", `${wall.file}, also on the lock screen`)}
           {row(<SunMoon size={16} aria-hidden className="text-ink-2" />, "Light or dark", mode ?? "Left as it is", modeOffer(t))}
@@ -381,19 +381,19 @@ function MacApply({ t, urls }: { t: Theme; urls: Record<string, string> }) {
         <button type="button" data-apply-main className="btn btn-primary mt-5 w-full justify-center" onClick={download}>
           <MonitorUp size={16} aria-hidden /> Apply to my Mac
         </button>
-        <p role="status" className={`text-[13px] text-ink [overflow-wrap:anywhere] ${said.text ? "mt-3" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
+        <p role="status" className={`text-body text-ink [overflow-wrap:anywhere] ${said.text ? "mt-3" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
         <ol className="mt-5 space-y-2" aria-label="How it reaches your Mac">
           {steps.map((step, i) => {
             const done = got && i === 0;
             return (
-              <li key={step} className={`flex items-start gap-2.5 text-[13px] ${done ? "text-ink" : "text-ink-2"}`}>
-                <span aria-hidden className={`grid size-6 shrink-0 place-items-center rounded-full border text-[12px] font-semibold ${done ? "border-accent bg-accent text-bg" : "border-line text-ink-3"}`}>{done ? <Check size={13} /> : i + 1}</span>
+              <li key={step} className={`flex items-start gap-2.5 text-body ${done ? "text-ink" : "text-ink-2"}`}>
+                <span aria-hidden className={`grid size-6 shrink-0 place-items-center rounded-full border text-caption font-semibold ${done ? "border-accent bg-accent text-bg" : "border-line text-ink-3"}`}>{done ? <Check size={13} /> : i + 1}</span>
                 <span className="pt-0.5">{step}{done && <span className="sr-only"> (done)</span>}</span>
               </li>
             );
           })}
         </ol>
-        <p className="mt-4 text-[12px] text-ink-3">A Mac doesn't let a web page change its settings, so these last steps are yours. Your old wallpaper stays under Wallpaper in System Settings if you want it back.</p>
+        <p className="mt-4 text-caption text-ink-3">A Mac doesn't let a web page change its settings, so these last steps are yours. Your old wallpaper stays under Wallpaper in System Settings if you want it back.</p>
       </section>
     </div>
   );
@@ -410,7 +410,7 @@ const setThemeAccent = () => useDraft.getState().edit((d) => { d.system = { ...d
 const setThemeMode = () => useDraft.getState().edit((d) => { const m = themeMode(d); if (m) d.system = { ...d.system, appearance: { windows: m, apps: m } }; });
 /** Used, the offer goes; the row's value says the change (it's a live region) and focus moves on to the page's main button. */
 function Offer({ run, children }: { run: () => void; children: ReactNode }) {
-  return <button type="button" className="mt-0.5 block text-left text-[13px] text-accent underline" onClick={() => { run(); requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-apply-main]")?.focus()); }}>{children}</button>;
+  return <button type="button" className="mt-0.5 block text-left text-body text-accent underline" onClick={() => { run(); requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-apply-main]")?.focus()); }}>{children}</button>;
 }
 const modeOffer = (t: Theme) => (!t.system?.appearance && themeMode(t) ? <Offer run={setThemeMode}>Use {themeMode(t)}, like my theme</Offer> : undefined);
 const accentOffer = (t: Theme) => (t.system?.accent === undefined ? <Offer run={setThemeAccent}>Use my theme's accent</Offer> : undefined);
@@ -469,7 +469,7 @@ export function ApplyHerePage() {
   const row = (icon: ReactNode, label: string, value: ReactNode, offer?: ReactNode) => (
     <li className="flex items-center gap-3 border-t border-line py-2.5 first:border-t-0">
       <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-surface-2">{icon}</span>
-      <span className="min-w-0"><span className="block text-[12px] text-ink-3">{label}</span><span aria-live={offer === undefined ? undefined : "polite"} className="block text-[13px] text-ink [overflow-wrap:anywhere]">{value}</span>{offer}</span>
+      <span className="min-w-0"><span className="block text-caption text-ink-3">{label}</span><span aria-live={offer === undefined ? undefined : "polite"} className="block text-body text-ink [overflow-wrap:anywhere]">{value}</span>{offer}</span>
     </li>
   );
   const thumb = (a: Theme["assets"][number]) => { const u = pictureUrl(a, urls, true); return u ? <img src={u} alt="" className="size-full object-cover" /> : <Image size={16} aria-hidden className="text-ink-3" />; };
@@ -480,23 +480,23 @@ export function ApplyHerePage() {
         {mac && t ? (
           <MacApply t={t} urls={urls} />
         ) : file === undefined ? (
-          <p className="text-[13px] text-ink-2">Opening the theme…</p>
+          <p className="text-body text-ink-2">Opening the theme…</p>
         ) : !t ? (
           <Card title={`${file!.name} can't be applied`}>
-            <p className="text-[13px] text-ink-2">It {r?.ok === false ? r.say : "couldn't be read"}. Nothing was changed.</p>
+            <p className="text-body text-ink-2">It {r?.ok === false ? r.say : "couldn't be read"}. Nothing was changed.</p>
             <button type="button" className="btn btn-secondary btn-sm mt-3" onClick={() => { forgetOpened(); setFile(null); }}>Apply the theme I'm editing</button>
           </Card>
         ) : (
           <div className="grid items-start gap-8 min-[900px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
             <AfterApply t={shown!} urls={urls} lockToo={app} drawn={app} screen={pc} />
             <section aria-labelledby="apply-name">
-              <h2 id="apply-name" className="font-display text-[22px] font-semibold leading-tight tracking-[-0.01em] text-ink [overflow-wrap:anywhere]">{t.metadata.name}</h2>
+              <h2 id="apply-name" className="font-display text-heading font-semibold leading-tight tracking-[-0.01em] text-ink [overflow-wrap:anywhere]">{t.metadata.name}</h2>
               {file && (
-                <p className="mt-1 text-[13px] text-ink-2 [overflow-wrap:anywhere]">
+                <p className="mt-1 text-body text-ink-2 [overflow-wrap:anywhere]">
                   From {file.name}, the file you opened. <button type="button" className="text-accent underline" onClick={() => { forgetOpened(); setFile(null); setSaid({ text: "", n: 0 }); }}>Apply the theme I'm editing instead</button>
                 </p>
               )}
-              <p className="mt-1 text-[13px] text-ink-2">What changes on this PC:</p>
+              <p className="mt-1 text-body text-ink-2">What changes on this PC:</p>
               <ul className="mt-3 rounded-xl border border-line bg-surface px-3 shadow-[var(--edge)]">
                 {row(thumb(wallOf(t)), "Wallpaper", `${wallOf(t).file}, ${FIT[t.displays[0].wallpaper.fit]}`)}
                 {row(<SunMoon size={16} aria-hidden className="text-ink-2" />, "Light or dark", MODE(t), file ? undefined : modeOffer(t))}
@@ -509,30 +509,30 @@ export function ApplyHerePage() {
                 {partOf(t, "taskbar") && row(<PanelBottom size={16} aria-hidden className="text-ink-2" />, "Taskbar", !app ? "Needs the QloudUI app" : barWords(partOf(t, "taskbar")!))}
                 {partOf(t, "start") && !isMac() && row(<LayoutGrid size={16} aria-hidden className="text-ink-2" />, "Start panel", !app ? "Needs the QloudUI app" : startOf(t) ? "Opens from the taskbar's Start button, with your apps. The Windows key still opens Windows' own" : "Stays away: the theme has no taskbar with a Start button to open it")}
               </ul>
-              <p className="mt-2 text-[12px] text-ink-3">{app ? "These stay on screen when you close this window. QloudUI keeps running next to the clock, or behind the ^ arrow there. To take them away, right-click its icon and choose Quit." : "These need the QloudUI desktop app, which isn't out yet. The button below already sets your wallpaper, light or dark and accent."}</p>
+              <p className="mt-2 text-caption text-ink-3">{app ? "These stay on screen when you close this window. QloudUI keeps running next to the clock, or behind the ^ arrow there. To take them away, right-click its icon and choose Quit." : "These need the QloudUI desktop app, which isn't out yet. The button below already sets your wallpaper, light or dark and accent."}</p>
               <button type="button" data-apply-main className="btn btn-primary mt-5 w-full justify-center" disabled={busy} onClick={apply}>
                 <MonitorUp size={16} aria-hidden /> {busy ? "Applying…" : "Apply to my PC"}
               </button>
               {ask > 0 && <KeepIcons n={ask} pick={picked} />}
-              <p role="status" className={`text-[13px] text-ink [overflow-wrap:anywhere] ${said.text ? "mt-3" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
+              <p role="status" className={`text-body text-ink [overflow-wrap:anywhere] ${said.text ? "mt-3" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
               {!app && (
                 <ol className="mt-5 space-y-2" aria-label="How it reaches Windows">
                   {STEPS.map((step, i) => {
                     const done = saved && i === 0;
                     return (
-                      <li key={step} className={`flex items-center gap-2.5 text-[13px] ${done ? "text-ink" : "text-ink-2"}`}>
-                        <span aria-hidden className={`grid size-6 shrink-0 place-items-center rounded-full border text-[12px] font-semibold ${done ? "border-accent bg-accent text-bg" : "border-line text-ink-3"}`}>{done ? <Check size={13} /> : i + 1}</span>
+                      <li key={step} className={`flex items-center gap-2.5 text-body ${done ? "text-ink" : "text-ink-2"}`}>
+                        <span aria-hidden className={`grid size-6 shrink-0 place-items-center rounded-full border text-caption font-semibold ${done ? "border-accent bg-accent text-bg" : "border-line text-ink-3"}`}>{done ? <Check size={13} /> : i + 1}</span>
                         {step}{done && <span className="sr-only"> (done)</span>}
                       </li>
                     );
                   })}
                 </ol>
               )}
-              {!app && <p className="mt-4 text-[12px] text-ink-3">Want to keep your current look? Before you open the file, save it in Windows Settings, then Personalisation, then Themes. You can switch back to it there.</p>}
+              {!app && <p className="mt-4 text-caption text-ink-3">Want to keep your current look? Before you open the file, save it in Windows Settings, then Personalisation, then Themes. You can switch back to it there.</p>}
               {app && canUndo && (
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => act(restoreHere)}>Put my old look back</button>
-                  <span className="text-[12px] text-ink-3">Returns the wallpaper, light or dark, accent and lock screen picture you had before the first apply, and takes away what QloudUI drew on your screen.</span>
+                  <span className="text-caption text-ink-3">Returns the wallpaper, light or dark, accent and lock screen picture you had before the first apply, and takes away what QloudUI drew on your screen.</span>
                 </div>
               )}
             </section>

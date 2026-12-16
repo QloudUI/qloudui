@@ -42,7 +42,7 @@ const FINISH_KEY = "crackedui.cursor-finish";
 // both lists must cover every slot the theme format has
 if (ROLES.length !== CURSOR_ROLES.length || CURSOR_ROLES.some((r) => !PLATFORM[r]) || EVENTS.length !== SOUND_EVENTS.length) throw new Error("cursor roles or sound events out of step with the schema");
 
-const field = "rounded-md border border-control bg-bg px-2 py-1 text-[13px] text-ink";
+const field = "rounded-md border border-control bg-bg px-2 py-1 text-body text-ink";
 const play = (url?: string) => url ? new Audio(url).play().then(() => true, () => false) : Promise.resolve(false);
 
 /** Your files and which one each pointer shape or moment uses: the Cursor and Sounds pages' settings, and the Studio's (bare: no card of its own). */
@@ -77,20 +77,20 @@ export function FilesEditor({ kind, bare }: { kind: FileKind; bare?: boolean }) 
         onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }}
         onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false); }}
         onDrop={(e: DragEvent) => { e.preventDefault(); setOver(false); add([...e.dataTransfer.files]); }}>
-        {over && <div aria-hidden className="pointer-events-none absolute inset-3 z-10 grid place-items-center rounded-2xl border-2 border-dashed border-accent-fill bg-bg/70 text-[15px] font-medium text-ink backdrop-blur-sm">Drop to add {cursor ? "cursors" : "sounds"}</div>}
+        {over && <div aria-hidden className="pointer-events-none absolute inset-3 z-10 grid place-items-center rounded-2xl border-2 border-dashed border-accent-fill bg-bg/70 text-title font-medium text-ink backdrop-blur-sm">Drop to add {cursor ? "cursors" : "sounds"}</div>}
         {!bare && <EditBar />}
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 @3xl:grid-cols-[minmax(0,1fr)_360px]">
           {/* your files first on one column: the page says bring them in, then choose; on two columns they sit on the right */}
           <section aria-labelledby="files" className="space-y-3 @3xl:col-start-2 @3xl:row-start-1 @3xl:sticky @3xl:top-6 @3xl:self-start">
             <div className="flex items-center gap-3">
-              <h2 id="files" ref={heading} tabIndex={-1} className="text-[13px] font-semibold text-ink-2 outline-none">Your {cursor ? "cursors" : "sounds"}{mine.length ? ` (${mine.length})` : ""}</h2>
+              <h2 id="files" ref={heading} tabIndex={-1} className="text-body font-semibold text-ink-2 outline-none">Your {cursor ? "cursors" : "sounds"}{mine.length ? ` (${mine.length})` : ""}</h2>
               <button onClick={() => input.current?.click()} disabled={!ready} className="ml-auto btn btn-secondary disabled:opacity-60"><FilePlus2 size={14} aria-hidden /> Add files</button>
               <input ref={input} type="file" multiple hidden accept={cursor ? ".cur,.ani" : ".wav,audio/wav"} aria-label={cursor ? "Cursor files to add" : "Sound files to add"} onChange={(e) => { add([...(e.target.files ?? [])]); e.target.value = ""; }} />
             </div>
             {cursor && (
               <div className="rounded-xl border border-line bg-surface p-4 shadow-[var(--edge)]">
-                <h3 className="text-[13px] font-semibold text-ink">QloudUI cursors</h3>
-                <p className="mt-0.5 text-[12px] text-ink-2">All 13 shapes drawn as glass, with a rim that shows on any wallpaper. Each is a .cur file at 32 and 48 px. {mac ? "On a Mac they show in the preview." : `Putting them on Windows ${LATER}.`}</p>
+                <h3 className="text-body font-semibold text-ink">QloudUI cursors</h3>
+                <p className="mt-0.5 text-caption text-ink-2">All 13 shapes drawn as glass, with a rim that shows on any wallpaper. Each is a .cur file at 32 and 48 px. {mac ? "On a Mac they show in the preview." : `Putting them on Windows ${LATER}.`}</p>
                 <div className="mt-3"><Segmented<Finish> name="Cursor finish" value={finish} options={FINISHES.map(({ v, label }) => ({ v, label }))} onChange={choose} /></div>
                 <div className="mt-3 flex items-center gap-1.5 rounded-lg bg-[linear-gradient(135deg,#e8eefb,#3a4a6b_55%,#0b1020)] p-2" aria-hidden>{/* light to dark behind them, so the rim shows on both */}
                   {PREVIEW.map((r) => <canvas key={`${r}-${finish}-${accent}`} width={64} height={64} className="size-8" ref={(el) => { const g = el?.getContext("2d"); if (g) drawShape(g, r, 64, finish, accent); }} />)}
@@ -98,7 +98,7 @@ export function FilesEditor({ kind, bare }: { kind: FileKind; bare?: boolean }) 
                 <button onClick={async () => say([await applyQloudUISet(edit, finish, accent)])} disabled={!ready} className="mt-3 btn btn-primary btn-sm disabled:opacity-60">Use these cursors</button>
               </div>
             )}
-            <div role="status" aria-live="polite" className={`flex items-start gap-3 text-[13px] text-ink-2 ${msg.lines.length ? "" : "sr-only"}`}>
+            <div role="status" aria-live="polite" className={`flex items-start gap-3 text-body text-ink-2 ${msg.lines.length ? "" : "sr-only"}`}>
               <div key={msg.n} className="space-y-1">{msg.lines.map((l, i) => <p key={i}>{l}</p>)}</div>
               {msg.undo && <button ref={undoBtn} onClick={() => { const u = msg.undo!; setMsg((x) => ({ ...x, undo: undefined })); u.run(); }} className="inline-flex shrink-0 items-center gap-1 text-accent hover:underline"><Undo2 size={14} aria-hidden /> Bring back {msg.undo.name}</button>}
             </div>
@@ -107,7 +107,7 @@ export function FilesEditor({ kind, bare }: { kind: FileKind; bare?: boolean }) 
                   {mine.map((f) => (
                     <li key={f.sha256} className="flex items-center gap-3 px-3 py-2.5">
                       {cursor ? <MousePointer2 size={16} aria-hidden className="shrink-0 text-accent" /> : <AudioLines size={16} aria-hidden className="shrink-0 text-accent" />}
-                      <div className="min-w-0 flex-1"><div className="truncate text-[13px] text-ink" title={f.name}>{f.name}</div><div className="text-[12px] text-ink-3">{[f.animated ? "Animated" : "", size(f.bytes)].filter(Boolean).join(", ")}</div></div>
+                      <div className="min-w-0 flex-1"><div className="truncate text-body text-ink" title={f.name}>{f.name}</div><div className="text-caption text-ink-3">{[f.animated ? "Animated" : "", size(f.bytes)].filter(Boolean).join(", ")}</div></div>
                       {!cursor && <button onClick={async () => { if (!(await play(urls[f.sha256]))) say([`${f.name} couldn't be played. The file may be damaged.`]); }} aria-label={`Play ${f.name}`} className="grid size-7 place-items-center rounded-md text-ink-3 hover:bg-surface-2 hover:text-accent"><Play size={14} aria-hidden /></button>}
                       <button onClick={() => remove(f)} aria-label={`Delete ${f.name}`} title="Delete" className="grid size-7 place-items-center rounded-md text-ink-3 hover:bg-surface-2 hover:text-warn"><Trash2 size={14} aria-hidden /></button>
                     </li>
@@ -117,14 +117,14 @@ export function FilesEditor({ kind, bare }: { kind: FileKind; bare?: boolean }) 
 >
                   {ready ? "Choose Add files, or drop them on this page." : "Opening your files…"} {cursor ? ".cur or .ani" : "WAV"}, up to {size(MAX[kind])} each.
                 </Empty>}
-            <p className={`text-[12px] ${persistent ? "text-ink-3" : "text-warn"}`}>{persistent
+            <p className={`text-caption ${persistent ? "text-ink-3" : "text-warn"}`}>{persistent
               ? `Files stay on this computer. ${cursor && mac ? "A Mac keeps its own cursor, so these stay in the preview." : `${cursor ? "Applying a cursor scheme to Windows" : "Playing these from the dock and panels"} ${LATER}.`}`
               : "This computer won't let the app store files, so the ones you add last until you close the app."}</p>
           </section>
 
           <section aria-labelledby="slots" className={`@3xl:col-start-1 @3xl:row-start-1 ${bare ? "" : "rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]"}`}>
-            <h2 id="slots" className="mb-1 text-[13px] font-semibold text-ink-2">{cursor ? "Pointer shapes" : "Moments"}</h2>
-            {cursor && <p className="mb-2 text-[12px] text-ink-3">Point at a square to try the cursor. {mac ? "Animated .ani cursors don't move here." : "Animated .ani cursors only move once applied in Windows."}</p>}
+            <h2 id="slots" className="mb-1 text-body font-semibold text-ink-2">{cursor ? "Pointer shapes" : "Moments"}</h2>
+            {cursor && <p className="mb-2 text-caption text-ink-3">Point at a square to try the cursor. {mac ? "Animated .ani cursors don't move here." : "Animated .ani cursors only move once applied in Windows."}</p>}
             <ul>
               {slots.map((s) => {
                 const f = byAsset(chosen[s.id]), url = f && urls[f.sha256], lost = ready && !!chosen[s.id] && !f; // wait for your files to load before calling one missing
@@ -138,9 +138,9 @@ export function FilesEditor({ kind, bare }: { kind: FileKind; bare?: boolean }) 
                         </span>
                       : <button onClick={async () => { if (!(await play(url))) say([`${f?.name ?? "That sound"} couldn't be played. The file may be damaged.`]); }} disabled={!url} aria-label={`Play the ${s.label.toLowerCase()} sound`}
                           className="grid size-9 shrink-0 place-items-center rounded-md border border-line bg-surface-2 text-ink-2 hover:text-ink disabled:opacity-40"><Play size={14} aria-hidden /></button>}
-                    <div className="min-w-[8rem] flex-1"><div className="text-[13px] text-ink">{s.label}</div>{/* the menu wraps under the name before the name gets squeezed */}{s.hint && <div className="text-[12px] text-ink-3">{s.hint}</div>}
-                      {cursor && <div className="text-[12px] text-ink-3">{mac ? (PLATFORM[s.id][1] ? `On a Mac: ${PLATFORM[s.id][1]}` : "No Mac version: preview only") : `Windows name: ${PLATFORM[s.id][0]}`}</div>}
-                      {lost && <div className="text-[12px] text-warn">{draft.assets.find((a) => a.id === chosen[s.id])?.file ?? "Its file"} isn't on this computer, so {cursor ? own : "no sound"} is used. Pick another, or add it with Add files.</div>}</div>
+                    <div className="min-w-[8rem] flex-1"><div className="text-body text-ink">{s.label}</div>{/* the menu wraps under the name before the name gets squeezed */}{s.hint && <div className="text-caption text-ink-3">{s.hint}</div>}
+                      {cursor && <div className="text-caption text-ink-3">{mac ? (PLATFORM[s.id][1] ? `On a Mac: ${PLATFORM[s.id][1]}` : "No Mac version: preview only") : `Windows name: ${PLATFORM[s.id][0]}`}</div>}
+                      {lost && <div className="text-caption text-warn">{draft.assets.find((a) => a.id === chosen[s.id])?.file ?? "Its file"} isn't on this computer, so {cursor ? own : "no sound"} is used. Pick another, or add it with Add files.</div>}</div>
                     <select aria-label={`${s.label} ${cursor ? "cursor" : "sound"}`} value={f?.sha256 ?? (lost ? "missing" : "")} onChange={(e) => pick(s, e.target.value)} className={`${field} max-w-[14rem]`}>
                       <option value="">{cursor ? (mac ? "Mac default" : "Windows default") : "No sound"}</option>
                       {mine.map((x) => <option key={x.sha256} value={x.sha256}>{x.name}</option>)}

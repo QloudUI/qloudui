@@ -51,7 +51,7 @@ export function LookGuard() {
   // the "not being saved" warning uses the same spot and matters more, so it goes first
   if ((!parts.length && !said) || !saving) return null;
   return (
-    <div ref={box} role="status" data-look-guard className="guard-in fixed inset-x-0 bottom-4 max-sm:bottom-[76px] z-30 mx-auto flex w-[min(640px,calc(100vw-2rem))] flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-surface px-4 py-3 text-[13px] text-ink shadow-2xl backdrop-blur-xl">
+    <div ref={box} role="status" data-look-guard className="guard-in fixed inset-x-0 bottom-4 max-sm:bottom-[76px] z-30 mx-auto flex w-[min(640px,calc(100vw-2rem))] flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-surface px-4 py-3 text-body text-ink shadow-2xl backdrop-blur-xl">
       <ShieldCheck size={16} aria-hidden className="shrink-0 text-accent" />
       {parts.length ? (
         <>

@@ -106,7 +106,7 @@ export function TrialLayer() {
   }, [t, shown, mac, panel]);
 
   useDockMagnify(stage, t, shown);
-  const secs = Math.ceil(left / 1000), btn = "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px] font-medium focus-visible:outline-white";
+  const secs = Math.ceil(left / 1000), btn = "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-body font-medium focus-visible:outline-white";
   // keyboard focus in the bar holds the countdown too (focus the app moved there after a click doesn't count)
   const keyboardIn = (el: Element) => { try { return el.matches(":has(:focus-visible)"); } catch { return false; } }; // an old engine: hover still pauses
   // the status region stays at one place in the tree, so screen readers hear each message once
@@ -129,9 +129,9 @@ export function TrialLayer() {
               <svg aria-hidden viewBox="0 0 36 36" className="size-9 shrink-0 -rotate-90">
                 <circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" strokeOpacity=".2" strokeWidth="3" />
                 <circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" pathLength={100} strokeDasharray={`${(left / TRIAL_MS) * 100} 100`} className="trial-ring" />
-                <text x="18" y="18" dy=".35em" textAnchor="middle" className="rotate-90 fill-current text-[12px] font-semibold" style={{ transformOrigin: "18px 18px" }}>{secs}</text>
+                <text x="18" y="18" dy=".35em" textAnchor="middle" className="rotate-90 fill-current text-caption font-semibold" style={{ transformOrigin: "18px 18px" }}>{secs}</text>
               </svg>
-              <div className="min-w-0 flex-1 text-[13px] leading-snug">
+              <div className="min-w-0 flex-1 text-body leading-snug">
                 <div className="truncate font-semibold">Trying {open.name}</div>
                 <div id="trial-what" className="text-white/80">{open.held ? "Countdown stopped. Keep it or go back." : pop ? "Paused while it's open." : away ? "Paused while this window is hidden." : open.paused !== null ? `Paused. Goes back to ${open.backTo} when you leave this bar` : `Goes back to ${open.backTo} in ${secs} s`}</div>
               </div>
@@ -142,7 +142,7 @@ export function TrialLayer() {
             </>
           ) : (
             <>
-              <div className="min-w-0 flex-1 text-[13px] leading-snug">
+              <div className="min-w-0 flex-1 text-body leading-snug">
                 <div className="truncate font-semibold">{open.name}</div>
                 <div id="trial-what" className="text-white/80">At the size of this window. {playHint(t, mac)} {mac ? "Applying it to your Mac comes later." : "Apply to my PC puts it on Windows."}</div>
               </div>

@@ -76,13 +76,13 @@ export function PickList<K extends string>({ id, title, hint, all, names, on: sa
   };
   return (
     <div role="group" aria-labelledby={id} className="border-t border-line py-3">
-      <div id={id} className="text-[13px] text-ink">{title}</div>
-      <p className="mb-2 text-[12px] text-ink-3">{hint}</p>
+      <div id={id} className="text-body text-ink">{title}</div>
+      <p className="mb-2 text-caption text-ink-3">{hint}</p>
       <ul className="space-y-1">
         {[...on, ...off].map((k) => {
           const i = on.indexOf(k), { icon: Icon, label, pic } = names[k];
           return (
-            <li key={k} data-item={k} data-on={i >= 0 ? "" : undefined} className={`flex h-8 items-center gap-2 rounded-md pl-1 text-[13px] text-ink-2 hover:bg-surface-2 ${held === k ? "bg-surface-2 ring-1 ring-accent" : ""}`}>
+            <li key={k} data-item={k} data-on={i >= 0 ? "" : undefined} className={`flex h-8 items-center gap-2 rounded-md pl-1 text-body text-ink-2 hover:bg-surface-2 ${held === k ? "bg-surface-2 ring-1 ring-accent" : ""}`}>
               {i >= 0
                 ? <span aria-hidden onPointerDown={(e) => grab(k, e)} className="flex h-6 w-6 shrink-0 cursor-grab touch-none items-center justify-center text-ink-3 hover:text-ink active:cursor-grabbing"><GripVertical size={14} /></span>
                 : <span aria-hidden className="w-6 shrink-0" />}
@@ -100,7 +100,7 @@ export function PickList<K extends string>({ id, title, hint, all, names, on: sa
           );
         })}
       </ul>
-      {!on.length && empty && <p className="mt-2 text-[12px] text-ink-3">{empty}</p>}
+      {!on.length && empty && <p className="mt-2 text-caption text-ink-3">{empty}</p>}
       {children}
       <span role="status" className="sr-only"><span key={said.n}>{said.text}</span></span>
     </div>

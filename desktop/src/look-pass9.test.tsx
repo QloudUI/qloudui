@@ -25,7 +25,7 @@ const tall = (e: Element) => expect(e.className, e.textContent!).toMatch(/(^|\s)
 describe("pass 9: Themes and Settings", () => {
   it("the empty library's \"Not saved yet\" badge keeps the 12 px floor", async () => {
     await open("/themes", "Themes");
-    expect(screen.getByText("Not saved yet").className).toContain("text-[12px]");
+    expect(screen.getByText("Not saved yet").className).toContain("text-caption");
     expect(under12()).toEqual([]);
   });
 

@@ -111,7 +111,7 @@ export function Linkable({ of, label, group, t, value, own, onChange, children }
     <Row label={label} hint={m ? `Follows the theme's ${styleWords(m[1], m[2])}` : "Its own value"}>
       <div className="flex items-center gap-2">
         <select aria-label={`${of} ${label.toLowerCase()}: follow the theme or own value`} value={m ? String(value) : "own"} onChange={(e) => onChange(e.target.value === "own" ? own : e.target.value)}
-          className="rounded-md border border-control bg-bg px-2 py-1 text-[13px] text-ink">
+          className="rounded-md border border-control bg-bg px-2 py-1 text-body text-ink">
           {Object.keys(t.designTokens[group]).map((n) => <option key={n} value={`{${group}.${n}}`}>Theme's {styleWords(group, n)}</option>)}
           <option value="own">Own value</option>
         </select>
@@ -134,7 +134,7 @@ export function Num({ label, value, min, max, onChange }: { label: string; value
     <input type="number" aria-label={label} value={text} min={min} max={max} step={1}
       onChange={(e) => { setText(e.target.value); const n = Math.round(+e.target.value); if (e.target.value === "" || !Number.isFinite(n)) return; sent.current = Math.min(max, Math.max(min, n)); onChange(sent.current); }}
       onBlur={() => setText(String(value))}
-      className="w-20 rounded-md border border-control bg-bg px-2 py-1 text-[13px] tabular-nums text-ink outline-none focus:border-accent" />
+      className="w-20 rounded-md border border-control bg-bg px-2 py-1 text-body tabular-nums text-ink outline-none focus:border-accent" />
   );
 }
 
@@ -143,13 +143,13 @@ function WallpaperInspector({ t, edit }: { t: Theme; edit: Edit }) {
   const wall = t.displays[0].wallpaper;
   return (
     <>
-      <div className="pb-3"><div className="mb-2 text-[13px] text-ink">Picture</div><WallpaperPicker name="Wallpaper picture" t={t} onPick={(a) => edit((d) => setWallpaperTo(d, a))} /></div>
+      <div className="pb-3"><div className="mb-2 text-body text-ink">Picture</div><WallpaperPicker name="Wallpaper picture" t={t} onPick={(a) => edit((d) => setWallpaperTo(d, a))} /></div>
       <Row label="Fit" hint="How the picture fills a screen of another shape">
         <Segmented name="Wallpaper fit" value={wall.fit} options={[{ v: "cover", label: "Fill" }, { v: "contain", label: "Fit" }, { v: "center", label: "Centre" }, { v: "tile", label: "Tile" }]}
           onChange={(v) => edit((d) => { d.displays[0].wallpaper.fit = v; })} />
       </Row>
       <MotionRow t={t} />
-      <p className="pt-3 text-[12px] text-ink-3">Your pictures stay on this computer. Exporting a theme from Themes carries its picture along, so whoever you send it to sees it too. <Link to="/assets" className="text-accent underline underline-offset-2">Manage pictures</Link></p>
+      <p className="pt-3 text-caption text-ink-3">Your pictures stay on this computer. Exporting a theme from Themes carries its picture along, so whoever you send it to sees it too. <Link to="/assets" className="text-accent underline underline-offset-2">Manage pictures</Link></p>
     </>
   );
 }
@@ -190,7 +190,7 @@ function ClockInspector({ t, edit }: { t: Theme; edit: Edit }) {
   if (!c) return (
     <>
       <Row label="Show the clock"><Switch label="Show the clock" checked={false} onChange={setClock} /></Row>
-      <p className="pt-3 text-[12px] text-ink-3">{parkedClock ? "It comes back with the settings it had." : "It starts with this template's clock settings."}</p>
+      <p className="pt-3 text-caption text-ink-3">{parkedClock ? "It comes back with the settings it had." : "It starts with this template's clock settings."}</p>
     </>
   );
   const f = c.frame, h = f.height === "auto" ? 96 : f.height;
@@ -200,12 +200,12 @@ function ClockInspector({ t, edit }: { t: Theme; edit: Edit }) {
       <Row label="Show the clock"><Switch label="Show the clock" checked onChange={setClock} /></Row>
       <Row label="Pinned to" hint={`x and y count from ${where(f.anchor)}`}>
         <select aria-label="Clock pinned to" value={f.anchor} onChange={(e) => set((x) => { const a = e.target.value as Anchor; x.frame = { ...x.frame, anchor: a, ...anchorXY(a) }; })}
-          className="rounded-md border border-control bg-bg px-2 py-1 text-[13px] text-ink">
+          className="rounded-md border border-control bg-bg px-2 py-1 text-body text-ink">
           {(Object.keys(ANCHOR) as Anchor[]).map((a) => <option key={a} value={a}>{ANCHOR[a]}</option>)}
         </select>
       </Row>
       <Row label="Offset" hint="In pixels; drag the clock on the canvas too">
-        <div className="flex items-center gap-2 text-[12px] text-ink-3">
+        <div className="flex items-center gap-2 text-caption text-ink-3">
           x <Num label="Clock x offset" value={f.x} min={-2000} max={2000} onChange={(v) => set((x) => { Object.assign(x.frame, clampXY(x.frame, v, x.frame.y)); }, "clock-x")} />
           y <Num label="Clock y offset" value={f.y} min={-2000} max={2000} onChange={(v) => set((x) => { Object.assign(x.frame, clampXY(x.frame, x.frame.x, v)); }, "clock-y")} />
         </div>
@@ -234,7 +234,7 @@ const LayerRow = ({ of, value, onChange }: { of: string; value: Theme["component
 );
 
 export const FontSelect = ({ label, value, onChange }: { label: string; value: UiFont; onChange: (v: UiFont) => void }) => { const mac = useOs() === "mac"; return (
-  <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as UiFont)} style={{ fontFamily: FONT[value] }} className="rounded-md border border-control bg-bg px-2 py-1 text-[13px] text-ink">
+  <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as UiFont)} style={{ fontFamily: FONT[value] }} className="rounded-md border border-control bg-bg px-2 py-1 text-body text-ink">
     {UiFont.options.map((f) => <option key={f} value={f} style={{ fontFamily: FONT[f] }}>{f === "system" && mac ? "San Francisco" : FONT_NAME[f]}</option>)}
   </select>
 ); };
@@ -243,7 +243,7 @@ function SharedInspector({ t, edit }: { t: Theme; edit: Edit }) {
   const tk = t.designTokens;
   return (
     <>
-      <p className="pb-3 text-[12px] text-ink-3">The theme's colours, fonts and corners. Parts can follow these instead of having their own: change one here and every part that follows it changes too.</p>
+      <p className="pb-3 text-caption text-ink-3">The theme's colours, fonts and corners. Parts can follow these instead of having their own: change one here and every part that follows it changes too.</p>
       {Object.entries(tk.color).map(([n, v]) => (
         <Row key={n} label={n} hint={v}><ColourInput label={`Theme colour ${n}`} value={v} onChange={(x) => edit((d) => { d.designTokens.color[n] = x; }, `color-${n}`)} /></Row>
       ))}
@@ -264,7 +264,7 @@ const TaskbarPart = (p: { t: Theme; edit: Edit }) => <TaskbarInspector {...p} />
 const ShortcutsPart = ({ t, edit }: { t: Theme; edit: Edit }) => t.desktop ? (
   <>
     <ShortcutsInspector t={t} edit={edit} />
-    <p className="pt-3 text-[12px] text-ink-3">The grid's corner, icon size and labels are on the <Link to="/desktop" className="text-accent underline underline-offset-2">Desktop page</Link>.</p>
+    <p className="pt-3 text-caption text-ink-3">The grid's corner, icon size and labels are on the <Link to="/desktop" className="text-accent underline underline-offset-2">Desktop page</Link>.</p>
   </>
 ) : <DesktopInspector t={t} edit={edit} />;
 /** The widget picked on the canvas, with a list to pick another when there are several. */
@@ -275,11 +275,11 @@ function WidgetsPart({ t, edit, id, pick }: { t: Theme; edit: Edit; id: string |
   const name = (x: WidgetComponent) => { const same = all.filter((y) => y.props.kind === x.props.kind); return `${KIND[x.props.kind].name}${same.length > 1 ? ` ${same.indexOf(x) + 1}` : ""}`; };
   return (
     <>
-      {!all.length && !id && <p className="pb-2 text-[12px] text-ink-3">This theme has no widgets yet.</p>}
-      {id && !w && <p ref={gone} tabIndex={-1} role="status" className="pb-2 text-[13px] text-ink-2 outline-none">That widget was removed.{all.length ? " Pick another to edit it." : ""}</p>}
+      {!all.length && !id && <p className="pb-2 text-caption text-ink-3">This theme has no widgets yet.</p>}
+      {id && !w && <p ref={gone} tabIndex={-1} role="status" className="pb-2 text-body text-ink-2 outline-none">That widget was removed.{all.length ? " Pick another to edit it." : ""}</p>}
       {(all.length > 1 || (!w && all.length > 0)) && (
         <Row label="Widget">
-          <select aria-label="Widget to edit" value={w?.id ?? ""} onChange={(e) => pick(e.target.value)} className="rounded-md border border-control bg-bg px-2 py-1 text-[13px] text-ink">
+          <select aria-label="Widget to edit" value={w?.id ?? ""} onChange={(e) => pick(e.target.value)} className="rounded-md border border-control bg-bg px-2 py-1 text-body text-ink">
             {!w && <option value="" disabled>Pick a widget</option>}
             {all.map((x) => <option key={x.id} value={x.id}>{name(x)}</option>)}
           </select>
@@ -422,10 +422,10 @@ export function Studio() {
           }}>
           {PARTS.map((p) => (
             <button key={p.id} role="radio" aria-checked={part === p.id} tabIndex={part === p.id ? 0 : -1} onClick={() => setPart(p.id)}
-              className={`flex shrink-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] ${part === p.id ? "bg-surface-2 font-medium text-ink" : "text-ink-2 hover:bg-surface-2 hover:text-ink"}`}>
+              className={`flex shrink-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-body ${part === p.id ? "bg-surface-2 font-medium text-ink" : "text-ink-2 hover:bg-surface-2 hover:text-ink"}`}>
               <p.icon size={16} aria-hidden className={part === p.id ? "text-accent" : ""} />{p.label}
-              {((p.id === "clock" && !clockOf(t)) || (p.id === "edge" && !hasEdgeShell(t)) || isOff(t, p.id)) && <span className="text-[12px] text-ink-3">off</span>}
-              {p.id === "widgets" && !widget && <span className="text-[12px] text-ink-3">none</span>}
+              {((p.id === "clock" && !clockOf(t)) || (p.id === "edge" && !hasEdgeShell(t)) || isOff(t, p.id)) && <span className="text-caption text-ink-3">off</span>}
+              {p.id === "widgets" && !widget && <span className="text-caption text-ink-3">none</span>}
             </button>
           ))}
         </div>
@@ -445,12 +445,12 @@ export function Studio() {
                 items={menuItems(t, menu.at)} x={menu.x} y={menu.y} w={menu.w} h={menu.h} pick={choose} close={(back) => { setMenu(null); if (back) canvasRef.current?.focus({ preventScroll: true }); }} />}
             </div>
             </Stage>
-            <p className="text-[12px] text-ink-3">Click a part to edit it. {menuHint(t)} {dragHint(t)}</p>
+            <p className="text-caption text-ink-3">Click a part to edit it. {menuHint(t)} {dragHint(t)}</p>
           </div>
 
           <section aria-label={`${PARTS.find((p) => p.id === part)!.label} settings`} className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
-            <h2 className="mb-3 text-[13px] font-semibold text-ink-2">{PARTS.find((p) => p.id === part)!.label}</h2>
-            {winOnly && <p data-windows-only className="mb-3 text-[12px] text-ink-3">{forOs(mod!, "mac").about} The preview shows it as on Windows, for anyone who uses this theme there.</p>}
+            <h2 className="mb-3 text-body font-semibold text-ink-2">{PARTS.find((p) => p.id === part)!.label}</h2>
+            {winOnly && <p data-windows-only className="mb-3 text-caption text-ink-3">{forOs(mod!, "mac").about} The preview shows it as on Windows, for anyone who uses this theme there.</p>}
             {Inspector ? <Inspector t={t} edit={edit} /> : <WidgetsPart t={t} edit={edit} id={widgetId} pick={setWidgetId} />}
           </section>
         </div>

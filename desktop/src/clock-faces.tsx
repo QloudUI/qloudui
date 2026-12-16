@@ -66,7 +66,7 @@ export function ClockFace({ face, now, hour12, size }: { face: Face | undefined;
 export function FaceSelect({ face, disabled, onChange }: { face: Face | undefined; disabled?: boolean; onChange: (f: Face) => void }) {
   return (
     <select aria-label="Clock face" value={face ?? "digital"} disabled={disabled} onChange={(e) => onChange(e.target.value as Face)}
-      className="rounded-md border border-control bg-bg px-2 py-1 text-[13px] text-ink disabled:opacity-50">
+      className="rounded-md border border-control bg-bg px-2 py-1 text-body text-ink disabled:opacity-50">
       {FACES.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
     </select>
   );

@@ -92,7 +92,7 @@ export function PartMenu({ label, items, x, y, w, h, pick, close }: { label: str
       {items.map((i, n) => (
         <button key={n /* a label that changes underneath keeps its button, and focus */} type="button" role="menuitem" tabIndex={-1} aria-disabled={i.disabled ? true : undefined} title={i.disabled}
           onClick={() => { if (!i.disabled) pick(i); }}
-          className="flex min-h-8 items-center rounded-lg px-2.5 text-left text-[13px] text-ink outline-none hover:bg-surface-2 focus:bg-surface-2 aria-disabled:cursor-not-allowed aria-disabled:text-ink-3">
+          className="flex min-h-8 items-center rounded-lg px-2.5 text-left text-body text-ink outline-none hover:bg-surface-2 focus:bg-surface-2 aria-disabled:cursor-not-allowed aria-disabled:text-ink-3">
           {i.label}{i.disabled && <span className="sr-only">, {i.disabled}</span>}
         </button>
       ))}

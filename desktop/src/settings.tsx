@@ -50,7 +50,7 @@ function Appearance() {
           aria-checked={mode === x.v}
           tabIndex={mode === x.v ? 0 : -1}
           onClick={() => setMode(x.v)}
-          className={`flex flex-col items-center gap-2 rounded-lg border px-3 py-4 text-[13px] ${mode === x.v ? "border-accent bg-surface-2 text-ink" : "border-control text-ink-2 hover:border-ink-3 hover:text-ink"}`}
+          className={`flex flex-col items-center gap-2 rounded-lg border px-3 py-4 text-body ${mode === x.v ? "border-accent bg-surface-2 text-ink" : "border-control text-ink-2 hover:border-ink-3 hover:text-ink"}`}
         >
           <x.icon size={18} aria-hidden className={mode === x.v ? "text-accent" : ""} />
           {x.v === "system" && hereOs() === "mac" ? "Match macOS" : x.label}
@@ -68,10 +68,10 @@ function Effects() {
     <div className="space-y-2">
       <Segmented<Fx> name="Effects" value={effects} onChange={setEffects}
         options={[{ v: "auto", label: "Auto" }, { v: "full", label: "Full" }, { v: "light", label: "Light" }]} />
-      <p className="text-[12px] text-ink-2">
+      <p className="text-caption text-ink-2">
         {effects === "auto" ? (slow ? `Auto chose Light, because ${slowWhy}.` : "Auto chose Full. It switches to Light by itself if the app stutters.") : light ? "Light is on." : "Full is on."}
       </p>
-      <p className="text-[12px] text-ink-3">Light turns off blur and the heaviest animations, so the app stays smooth on older computers. Your themes don't change.</p>
+      <p className="text-caption text-ink-3">Light turns off blur and the heaviest animations, so the app stays smooth on older computers. Your themes don't change.</p>
     </div>
   );
 }
@@ -83,7 +83,7 @@ function ClickSounds() {
     <div className="space-y-2">
       <Segmented<"on" | "off"> name="Click sounds" value={on ? "on" : "off"} onChange={(v) => set(v === "on")}
         options={[{ v: "on", label: "On" }, { v: "off", label: "Off" }]} />
-      <p className="text-[12px] text-ink-3">A soft tap when you press a button, a light tick when you pick something, and a short rise or fall when a switch turns on or off. The app makes them itself and plays them only while you use it.</p>
+      <p className="text-caption text-ink-3">A soft tap when you press a button, a light tick when you pick something, and a short rise or fall when a switch turns on or off. The app makes them itself and plays them only while you use it.</p>
     </div>
   );
 }
@@ -97,18 +97,18 @@ function OnYourDesktop() {
     invoke("start_with_windows", { on: v }).then(() => setStarts(v)).catch(() => setFailed(true)); // it moves only once Windows took it
   };
   return (
-    <div className="space-y-4 text-[13px]">
+    <div className="space-y-4 text-body">
       <div className="flex items-start justify-between gap-4">
-        <div><p className="text-ink">Start with Windows</p><p id="starts-d" className="mt-0.5 text-[12px] text-ink-3">Your taskbar, dock and widgets come back when you sign in. This window stays closed until you open QloudUI.</p></div>
+        <div><p className="text-ink">Start with Windows</p><p id="starts-d" className="mt-0.5 text-caption text-ink-3">Your taskbar, dock and widgets come back when you sign in. This window stays closed until you open QloudUI.</p></div>
         <Switch label="Start with Windows" describedBy="starts-d" checked={!!starts} onChange={start} />
       </div>
-      {failed && <p role="alert" className="text-[12px] text-warn">Windows didn't save that. Try again, or look in Windows' Settings under Apps, Startup.</p>}
+      {failed && <p role="alert" className="text-caption text-warn">Windows didn't save that. Try again, or look in Windows' Settings under Apps, Startup.</p>}
       <div className="flex items-start justify-between gap-4">
-        <div><p className="text-ink">Step aside for full screen</p><p id="aside-d" className="mt-0.5 text-[12px] text-ink-3">They hide while a game, a film or a slide show fills the screen, and come back after.</p></div>
+        <div><p className="text-ink">Step aside for full screen</p><p id="aside-d" className="mt-0.5 text-caption text-ink-3">They hide while a game, a film or a slide show fills the screen, and come back after.</p></div>
         <Switch label="Step aside for full screen" describedBy="aside-d" checked={on} onChange={set} />
       </div>
       <div className="flex items-start justify-between gap-4">
-        <div><p className="text-ink">Dock: hide when an app overlaps it</p><p id="dockhide-d" className="mt-0.5 text-[12px] text-ink-3">The dock slides away while an app window is over it, and comes back when you point at the screen edge it sits on. Off keeps it always in view.</p></div>
+        <div><p className="text-ink">Dock: hide when an app overlaps it</p><p id="dockhide-d" className="mt-0.5 text-caption text-ink-3">The dock slides away while an app window is over it, and comes back when you point at the screen edge it sits on. Off keeps it always in view.</p></div>
         <Switch label="Dock: hide when an app overlaps it" describedBy="dockhide-d" checked={hide.on} onChange={hide.set} />
       </div>
     </div>
@@ -118,8 +118,8 @@ function OnYourDesktop() {
 function ForDevelopers() {
   const { on, set } = useDevTools();
   return (
-    <div className="flex items-start justify-between gap-4 text-[13px]">
-      <div><p className="text-ink">Show Developer tools in the sidebar</p><p id="devtools-d" className="mt-0.5 text-[12px] text-ink-3">Read-only views of the theme file, the asset index and the apply log, for when something needs looking into.</p></div>
+    <div className="flex items-start justify-between gap-4 text-body">
+      <div><p className="text-ink">Show Developer tools in the sidebar</p><p id="devtools-d" className="mt-0.5 text-caption text-ink-3">Read-only views of the theme file, the asset index and the apply log, for when something needs looking into.</p></div>
       <Switch label="Show Developer tools in the sidebar" describedBy="devtools-d" checked={on} onChange={set} />
     </div>
   );
@@ -157,7 +157,7 @@ function YourData() {
   };
 
   return (
-    <div className="space-y-4 text-[13px]">
+    <div className="space-y-4 text-body">
       <p className="text-ink">Your themes stay on this computer until you share one, by exporting its file or publishing it to the Marketplace. Signing in keeps a profile on our server, and the Profile page lists what's in it. Other things go online when you use them: the weather widget sends the city you type to Open-Meteo, adding a widget from a link downloads that file, and Qloudy Premium sends what you write to it, with your last few messages, any picture you add and its file name, and your theme's template, accent, dock and clock, through QloudUI's server to Claude, made by Anthropic. Our server keeps when you asked, never what. Your Premium chats and what they built are kept on this computer only.</p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-ink-2">
         <dt>Saved themes</dt><dd className="text-ink">{items.length || "None yet"} <Link to="/themes" className="-my-1 ml-3 inline-block py-1 text-accent underline underline-offset-2">Open Themes</Link></dd>
@@ -169,7 +169,7 @@ function YourData() {
           className="btn btn-secondary hover:border-warn hover:text-warn aria-disabled:hover:border-line aria-disabled:hover:text-ink-2">
           <RotateCcw size={14} aria-hidden /> Start over
         </button>
-        <span className="text-[12px] text-ink-3">Removes every saved theme and opens {START.metadata.name}. You can undo it until you leave this page. Appearance stays as it is.</span>
+        <span className="text-caption text-ink-3">Removes every saved theme and opens {START.metadata.name}. You can undo it until you leave this page. Appearance stays as it is.</span>
       </div>
       <div role="status" aria-live="polite" className={`flex items-start gap-3 text-ink-2 ${said.text ? "" : "sr-only"}`}>
         <p key={said.n}>{said.text}</p>
@@ -207,14 +207,14 @@ function Diagnostics({ sys }: { sys: SystemInfo | null }) {
     () => { setShown(true); setSaid((x) => ({ text: "Couldn't copy. Select the text below and copy it.", n: x.n + 1 })); });
   return (
     <div className="border-t border-line pt-4">
-      <h3 className="mb-1 text-[13px] font-medium text-ink">Diagnostics for a bug report</h3>
+      <h3 className="mb-1 text-body font-medium text-ink">Diagnostics for a bug report</h3>
       <p className="text-ink-3">The app's version, where it runs, and counts about your theme. No theme names, file names or folders.</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button onClick={copy} className="btn btn-secondary">Copy diagnostics</button>
         <button onClick={() => setShown(!shown)} aria-expanded={shown} aria-controls={shown ? "diag-text" : undefined} className="px-2 py-1.5 text-ink-3 hover:text-ink">{shown ? "Hide" : "See"} what gets copied</button>
-        <span role="status" className="text-[12px] text-ink-2"><span key={said.n}>{said.text}</span></span>
+        <span role="status" className="text-caption text-ink-2"><span key={said.n}>{said.text}</span></span>
       </div>
-      {shown && <pre id="diag-text" tabIndex={0} aria-label="Diagnostics text" className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-md border border-line bg-bg p-3 font-mono text-[12px] text-ink-2 select-all">{text}</pre>}
+      {shown && <pre id="diag-text" tabIndex={0} aria-label="Diagnostics text" className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-md border border-line bg-bg p-3 font-mono text-caption text-ink-2 select-all">{text}</pre>}
     </div>
   );
 }
@@ -223,7 +223,7 @@ function About() {
   const [sys, setSys] = useState<SystemInfo | null | undefined>(undefined);
   useEffect(() => { systemCheck().then(setSys, () => setSys(null)); }, []);
   return (
-    <div className="space-y-4 text-[13px]">
+    <div className="space-y-4 text-body">
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-ink-2">
         <dt>Version</dt><dd className="text-ink">{version}</dd>
         <dt>Running in</dt>
@@ -231,7 +231,7 @@ function About() {
       </dl>
       <Diagnostics sys={sys ?? null} />
       <div className="border-t border-line pt-4">
-        <h3 className="mb-2 text-[13px] font-medium text-ink">Built with open-source software</h3>
+        <h3 className="mb-2 text-body font-medium text-ink">Built with open-source software</h3>
         <ul className="divide-y divide-line text-ink-2">
           {BUILT_WITH.map((b) => (
             <li key={b.name} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2 first:pt-0 last:pb-0">
@@ -263,7 +263,7 @@ export function SettingsPage() {
           </div>
           <Card title="Keyboard shortcuts">
             <ShortcutList />
-            <p className="mt-3 text-[12px] text-ink-3">Press ? on any page to see this list.</p>
+            <p className="mt-3 text-caption text-ink-3">Press ? on any page to see this list.</p>
           </Card>
         </div>
       </div>

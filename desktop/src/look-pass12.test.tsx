@@ -23,7 +23,7 @@ async function app(path: string) {
   await waitFor(() => expect(early.live).toBe(true));
 }
 /** Every px text size written inside an overlay, as numbers. */
-const sizes = (root: Element) => [...root.querySelectorAll<Element>("[class*='text-[']")].flatMap((e) => [...e.getAttribute("class")!.matchAll(/text-\[(\d+(?:\.\d+)?)px\]/g)].map((m) => ({ n: +m[1], what: e.textContent!.slice(0, 30) })));
+const sizes = (root: Element) => [...root.querySelectorAll<Element>("[class*='text-']")].flatMap((e) => [...e.getAttribute("class")!.matchAll(/text-(?:\[(\d+(?:\.\d+)?)px\]|(caption|body|label|title|heading)\b)/g)].map((m) => ({ n: ((m) => m[1] ? +m[1] : ({ caption: 12, body: 13, label: 14, title: 15, heading: 22 } as Record<string, number>)[m[2]])(m), what: e.textContent!.slice(0, 30) })));
 /** Under the 12 px floor, or a half size the app uses nowhere else. */
 const off = (root: Element) => sizes(root).filter((x) => x.n < 12 || !Number.isInteger(x.n)).map((x) => `${x.n}px ${x.what}`);
 const toast = () => document.querySelector<HTMLElement>("[data-change-toast]")!;
@@ -34,7 +34,7 @@ describe("pass 12: things that open on top of a page", () => {
     fireEvent.keyDown(window, { key: "k", code: "KeyK", ctrlKey: true });
     const dialog = await screen.findByRole("dialog", { name: "Command palette" });
     expect(off(dialog)).toEqual([]);
-    expect(screen.getByText("Esc").getAttribute("class")).toContain("text-[12px]");
+    expect(screen.getByText("Esc").getAttribute("class")).toContain("text-caption");
     const picked = () => screen.getAllByRole("option").filter((o) => o.getAttribute("aria-selected") === "true");
     expect(picked()).toHaveLength(1);
     expect(picked()[0].className).toContain("forced-colors:outline-[Highlight]");
@@ -52,7 +52,7 @@ describe("pass 12: things that open on top of a page", () => {
     await app("/dashboard");
     fireEvent.click(screen.getByRole("button", { name: "Qloudy Agent chat" }));
     const chat = document.getElementById("cloud-chat")!;
-    expect(screen.getByText("Built-in, no key").getAttribute("class")).toContain("text-[12px]");
+    expect(screen.getByText("Built-in, no key").getAttribute("class")).toContain("text-caption");
     fireEvent.change(screen.getByRole("textbox", { name: "Message Qloudy Agent" }), { target: { value: "pink" } });
     fireEvent.submit(chat.querySelector("form")!);
     const undo = await screen.findByRole("button", { name: "Undo this change" }, { timeout: 3000 });
@@ -64,7 +64,7 @@ describe("pass 12: things that open on top of a page", () => {
     await app("/dashboard");
     act(() => useTrial.getState().start("Arena", () => {}));
     const dialog = await screen.findByRole("dialog", { name: "Trying Arena" });
-    expect(dialog.querySelector("svg text")!.getAttribute("class")).toContain("text-[12px]");
+    expect(dialog.querySelector("svg text")!.getAttribute("class")).toContain("text-caption");
     expect(off(dialog)).toEqual([]);
   });
 
@@ -94,7 +94,7 @@ describe("pass 12: things that open on top of a page", () => {
 
   it("the hover card beside a sidebar link keeps the 12 px floor, with no half sizes", async () => {
     const src = (await import("./nav-tip.tsx?raw")).default;
-    const found = [...src.matchAll(/text-\[(\d+(?:\.\d+)?)px\]/g)].map((m) => +m[1]);
+    const found = [...src.matchAll(/text-(?:\[(\d+(?:\.\d+)?)px\]|(caption|body|label|title|heading)\b)/g)].map((m) => m[1] ? +m[1] : ({ caption: 12, body: 13, label: 14, title: 15, heading: 22 } as Record<string, number>)[m[2]]);
     expect(found.length).toBeGreaterThan(2);
     expect(found.filter((n) => n < 12 || !Number.isInteger(n))).toEqual([]);
   });

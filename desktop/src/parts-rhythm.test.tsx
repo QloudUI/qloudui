@@ -20,7 +20,7 @@ describe("the Parts pages share Quick edit's rhythm", () => {
   it.each(PARTS)("%s: one card heading size, nothing under the 12 px floor", async (path) => {
     await open(path);
     const main = document.querySelector("main") ?? document.body;
-    for (const h of main.querySelectorAll("h2:not(.sr-only)")) expect(h.className, h.textContent!).toContain("text-[13px]");
+    for (const h of main.querySelectorAll("h2:not(.sr-only)")) expect(h.className, h.textContent!).toContain("text-body");
     expect(main.querySelector('[class*="text-[11px]"], [class*="text-[10px]"]')).toBeNull();
   });
 
@@ -68,7 +68,7 @@ describe("the Parts pages share Quick edit's rhythm", () => {
     fireEvent.change(screen.getByLabelText("Hotkey"), { target: { value: "ctrl+alt+shift+1" } });
     fireEvent.click(screen.getByRole("button", { name: "Add shortcut" }));
     const key = (await screen.findAllByText("Ctrl+Alt+Shift+1")).find((e) => e.tagName === "KBD")!;
-    expect(key.className).toContain("text-[12px]");
+    expect(key.className).toContain("text-caption");
     expect((document.querySelector("main") ?? document.body).querySelector('[class*="text-[11px]"]')).toBeNull();
   });
 

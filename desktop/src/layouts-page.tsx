@@ -115,8 +115,8 @@ export function LayoutInspector({ screen }: { screen?: Screen } = {}) {
             <input type="radio" name="layout" value={x.id} checked={x.id === id} onChange={() => set({ id: x.id })} className="sr-only" />
             <Mini l={x} s={s} />
             <span className="min-w-0 flex-1">
-              <span className="flex flex-wrap items-baseline gap-x-2 text-[13px] text-ink">{x.name}{fits && <span className="text-[12px] text-ok">Suits this screen</span>}</span>
-              <span data-about={x.id} className="block text-[12px] text-ink-3">{x.for}{warn && <span className="mt-1 flex items-start gap-1.5 text-ink-2"><CircleAlert size={13} aria-hidden className="mt-[3px] shrink-0 text-warn" />{warn}</span>}</span>
+              <span className="flex flex-wrap items-baseline gap-x-2 text-body text-ink">{x.name}{fits && <span className="text-caption text-ok">Suits this screen</span>}</span>
+              <span data-about={x.id} className="block text-caption text-ink-3">{x.for}{warn && <span className="mt-1 flex items-start gap-1.5 text-ink-2"><CircleAlert size={13} aria-hidden className="mt-[3px] shrink-0 text-warn" />{warn}</span>}</span>
             </span>
           </label>
         ); })}
@@ -147,22 +147,22 @@ export function LayoutsPage() {
           {/* the choice straight after the preview, the Windows how-to after it */}
           <div className="space-y-4">
             <section aria-labelledby="pick-h" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
-              <h2 id="pick-h" className="text-[13px] font-semibold text-ink-2">Layout</h2>
+              <h2 id="pick-h" className="text-body font-semibold text-ink-2">Layout</h2>
               <LayoutInspector />
             </section>
             <section aria-labelledby="snap-h" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
               {mac ? <>
-              <h2 id="snap-h" className="text-[13px] font-semibold text-ink-2">Tile it on your Mac today</h2>
-              <p className="mt-1 text-[12px] text-ink-3">This page can't move your real windows. macOS Sequoia and later can tile windows into halves and quarters.</p>
-              <ul className="mt-3 space-y-2 text-[13px] text-ink-2">
+              <h2 id="snap-h" className="text-body font-semibold text-ink-2">Tile it on your Mac today</h2>
+              <p className="mt-1 text-caption text-ink-3">This page can't move your real windows. macOS Sequoia and later can tile windows into halves and quarters.</p>
+              <ul className="mt-3 space-y-2 text-body text-ink-2">
                 <li><Key k="Fn" /> <Key k="Control" /> with an arrow key moves the window to that half of the screen.</li>
                 <li><Key k="Fn" /> <Key k="Control" /> <Key k="Shift" /> with an arrow key puts the window you're in on that side and the one behind it on the other. Add <Key k="Alt" /> for quarters.</li>
                 <li>Hold the pointer over the green button at the top left of a window to see the tiles, and pick one.</li>
               </ul>
               </> : <>
-              <h2 id="snap-h" className="text-[13px] font-semibold text-ink-2">Snap it in Windows today</h2>
-              <p className="mt-1 text-[12px] text-ink-3">This page can't move your real windows. Windows' own Snap has halves, thirds and quarters, which covers every layout here except Wide centre and Focus.</p>
-              <ul className="mt-3 space-y-2 text-[13px] text-ink-2">
+              <h2 id="snap-h" className="text-body font-semibold text-ink-2">Snap it in Windows today</h2>
+              <p className="mt-1 text-caption text-ink-3">This page can't move your real windows. Windows' own Snap has halves, thirds and quarters, which covers every layout here except Wide centre and Focus.</p>
+              <ul className="mt-3 space-y-2 text-body text-ink-2">
                 <li><Key k="Win" /> <Key k="Z" /> opens Snap layouts for the window you're in. Pick a zone, then pick a window for each of the others.</li>
                 <li><Key k="Win" /> with an arrow key moves the window to a half. Press an up or down arrow after that for a quarter.</li>
                 <li>Drag a window to the top of the screen to see the layouts, and drop it on one.</li>

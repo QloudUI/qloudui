@@ -33,7 +33,7 @@ type Say = (text: string, undo?: () => void) => void;
 function VersionRow({ v, newest, open }: { v: Version; newest: Theme; open: () => void }) {
   const [shown, setShown] = useState(false), n = v.theme.metadata.version, list = shown ? changes(v.theme, newest) : [];
   return (
-    <li className="rounded-md px-2 py-1 text-[12px] text-ink-2 hover:bg-surface-2">
+    <li className="rounded-md px-2 py-1 text-caption text-ink-2 hover:bg-surface-2">
       <div className="flex items-center justify-between gap-2">
         <span>Version {n}, {ago(v.savedAt)}</span>
         <span className="-my-1 flex items-center gap-1">
@@ -84,12 +84,12 @@ function Card({ s, current, say }: { s: Saved; current: boolean; say: Say }) {
           {renaming
             ? <input ref={field} aria-label={`New name for ${s.theme.metadata.name}`} value={name} maxLength={40} onChange={(e) => setName(e.target.value)} onBlur={() => finish(true)}
                 onKeyDown={(e) => { if (e.key === "Enter") finish(true); if (e.key === "Escape") { e.stopPropagation(); finish(false); } }}
-                className="w-full rounded-md border border-control bg-bg px-2 py-0.5 text-[14px] font-semibold text-ink outline-none focus:border-accent" />
-            : <h3 className="truncate text-[14px] font-semibold text-ink">{s.theme.metadata.name}</h3>}
-          <p className="text-[12px] text-ink-3">Version {s.theme.metadata.version}, saved {ago(s.savedAt)}. {madeFor(s.theme.compatibility.platforms)}.</p>
+                className="w-full rounded-md border border-control bg-bg px-2 py-0.5 text-label font-semibold text-ink outline-none focus:border-accent" />
+            : <h3 className="truncate text-label font-semibold text-ink">{s.theme.metadata.name}</h3>}
+          <p className="text-caption text-ink-3">Version {s.theme.metadata.version}, saved {ago(s.savedAt)}. {madeFor(s.theme.compatibility.platforms)}.</p>
         </div>
         {current
-          ? <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[12px] font-medium text-ink-2">Working on it</span>
+          ? <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-caption font-medium text-ink-2">Working on it</span>
           : <button onClick={() => work()} aria-label={`Open ${s.theme.metadata.name}`} className="shrink-0 btn btn-secondary btn-sm">Open</button>}
       </div>
       <div className="mt-2 flex items-center gap-0.5 border-t border-line pt-2">
@@ -97,9 +97,9 @@ function Card({ s, current, say }: { s: Saved; current: boolean; say: Say }) {
         <button onClick={() => say(lib.duplicate(s.id).say)} aria-label={`Duplicate ${s.theme.metadata.name}`} title="Duplicate" className={icon}><Copy size={15} aria-hidden /></button>
         <button onClick={() => { exportTheme(s.theme).then(say, () => say("The theme couldn't be exported. Try again.")); }} aria-label={`Export ${s.theme.metadata.name} as a file`} title="Export as a file" className={icon}><Download size={15} aria-hidden /></button>
         <button onClick={() => { const r = lib.remove(s.id); if (r) say(`Removed ${s.theme.metadata.name}.`, () => { if (!lib.putBack(r)) say("It couldn't be brought back: this computer's storage for the app is full."); }); }} aria-label={`Remove ${s.theme.metadata.name}`} title="Remove" className={icon}><Trash2 size={15} aria-hidden /></button>
-        <button onClick={() => setPeek(!peek)} aria-expanded={peek} aria-label={`What's inside ${s.theme.metadata.name}`} className="ml-auto whitespace-nowrap rounded-md px-2 py-1 text-[12px] text-ink-2 hover:bg-surface-2 hover:text-ink">What's inside</button>
+        <button onClick={() => setPeek(!peek)} aria-expanded={peek} aria-label={`What's inside ${s.theme.metadata.name}`} className="ml-auto whitespace-nowrap rounded-md px-2 py-1 text-caption text-ink-2 hover:bg-surface-2 hover:text-ink">What's inside</button>
         {s.versions.length > 0 && (
-          <button onClick={() => setVersions(!versions)} aria-expanded={versions} className="inline-flex whitespace-nowrap items-center gap-1 rounded-md px-2 py-1 text-[12px] text-ink-2 hover:bg-surface-2 hover:text-ink">
+          <button onClick={() => setVersions(!versions)} aria-expanded={versions} className="inline-flex whitespace-nowrap items-center gap-1 rounded-md px-2 py-1 text-caption text-ink-2 hover:bg-surface-2 hover:text-ink">
             <History size={14} aria-hidden /> {s.versions.length} earlier
           </button>
         )}
@@ -108,7 +108,7 @@ function Card({ s, current, say }: { s: Saved; current: boolean; say: Say }) {
       {versions && (
         <ol aria-label={`Earlier versions of ${s.theme.metadata.name}`} className="mt-1 space-y-0.5">
           {s.versions.map((v, i) => <VersionRow key={`${v.savedAt}-${i}`} v={v} newest={s.theme} open={() => work(v.theme, `version ${v.theme.metadata.version} of ${s.theme.metadata.name}`)} />)}
-          <li className="px-2 pt-1 text-[12px] text-ink-3">Opening a version doesn't change the library. Save it to make it the newest.</li>
+          <li className="px-2 pt-1 text-caption text-ink-3">Opening a version doesn't change the library. Save it to make it the newest.</li>
         </ol>
       )}
     </li>
@@ -125,11 +125,11 @@ function MacToo({ t }: { t: Theme }) {
   });
   return (
     <div className="mt-2">
-      <label className="flex items-center gap-2 text-[13px] text-ink">
+      <label className="flex items-center gap-2 text-body text-ink">
         <input type="checkbox" checked={on} onChange={(e) => flip(e.target.checked)} aria-describedby="mac-too-why" className="size-4 accent-[var(--accent)]" />
         Made for a Mac too
       </label>
-      <p id="mac-too-why" className="mt-0.5 text-[12px] text-ink-3">The file says so to anyone who opens it. Versions of QloudUI older than this one can't open a theme marked this way.</p>
+      <p id="mac-too-why" className="mt-0.5 text-caption text-ink-3">The file says so to anyone who opens it. Versions of QloudUI older than this one can't open a theme marked this way.</p>
     </div>
   );
 }
@@ -173,29 +173,29 @@ export function ThemesPage() {
         <section aria-label="The theme you're working on" className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-line bg-surface p-4 shadow-[var(--edge)]">
           <div className="w-full shrink-0 @sm:w-32"><Preview t={draft} /></div>
           <div className="min-w-[10rem] flex-1">{/* the save button wraps under the text before the text gets squeezed */}
-            <p className="text-[12px] text-ink-3">Working on</p>
-            <p className="text-[15px] font-semibold text-ink [overflow-wrap:anywhere]">{draft.metadata.name}</p>
-            <p className="text-[12px] text-ink-2">{!item ? `Not in your library yet. Started from ${templateById(baseId).metadata.name}.` : clean ? "Saved, no changes since." : "Changed since the last save."}</p>
+            <p className="text-caption text-ink-3">Working on</p>
+            <p className="text-title font-semibold text-ink [overflow-wrap:anywhere]">{draft.metadata.name}</p>
+            <p className="text-caption text-ink-2">{!item ? `Not in your library yet. Started from ${templateById(baseId).metadata.name}.` : clean ? "Saved, no changes since." : "Changed since the last save."}</p>
             <MacToo t={draft} />
           </div>
           <SaveTheme onSaid={say} />
         </section>
 
         <div className="flex flex-wrap items-center gap-3">
-          <h2 ref={heading} tabIndex={-1} className="text-[15px] font-semibold text-ink outline-none">Your library</h2>
-          <span className="text-[12px] text-ink-3">{items.length} of 50</span>
+          <h2 ref={heading} tabIndex={-1} className="text-title font-semibold text-ink outline-none">Your library</h2>
+          <span className="text-caption text-ink-3">{items.length} of 50</span>
           <button onClick={() => file.current?.click()} aria-label="Import a theme file" className="ml-auto btn btn-secondary"><FileUp size={14} aria-hidden /><span>Import<span className="hidden @md:inline"> a theme file</span></span></button>
         </div>
         </> : <section aria-labelledby="lib-h" className="grid items-center gap-6 rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] @3xl:p-6">
           {/* the slot the first save fills: the real theme you're working on, marked as not kept yet */}
           <div className="relative mx-auto w-full max-w-[440px] rounded-[14px] border border-dashed border-control p-2 @3xl:max-w-none">{/* stacked, the slot stays small enough that Save is in view */}
-            <span className="absolute left-4 top-4 z-10 rounded-full bg-black/55 px-2 py-0.5 text-[12px] font-medium text-white backdrop-blur-sm">Not saved yet</span>
+            <span className="absolute left-4 top-4 z-10 rounded-full bg-black/55 px-2 py-0.5 text-caption font-medium text-white backdrop-blur-sm">Not saved yet</span>
             <Preview t={draft} />
           </div>
           <div className="min-w-0">
-            <h2 id="lib-h" ref={heading} tabIndex={-1} className="font-display text-[22px] font-semibold leading-tight tracking-[-0.01em] text-ink outline-none">Start your library</h2>
-            <p className="mt-2 max-w-[46ch] text-[14px] text-ink-2">Save <span className="font-medium text-ink [overflow-wrap:anywhere]">{draft.metadata.name}</span> and it stays here exactly as it is now, while you go on changing it.</p>
-            <ul className="mt-4 space-y-2 text-[13px] text-ink-2">
+            <h2 id="lib-h" ref={heading} tabIndex={-1} className="font-display text-heading font-semibold leading-tight tracking-[-0.01em] text-ink outline-none">Start your library</h2>
+            <p className="mt-2 max-w-[46ch] text-label text-ink-2">Save <span className="font-medium text-ink [overflow-wrap:anywhere]">{draft.metadata.name}</span> and it stays here exactly as it is now, while you go on changing it.</p>
+            <ul className="mt-4 space-y-2 text-body text-ink-2">
               <li className="flex gap-2.5"><History size={15} aria-hidden className="mt-0.5 shrink-0 text-ink-3" />Each save keeps the ten before it, so you can go back.</li>
               <li className="flex gap-2.5"><Download size={15} aria-hidden className="mt-0.5 shrink-0 text-ink-3" />Export any saved theme as a file to share it.</li>
               <li className="flex gap-2.5"><FileUp size={15} aria-hidden className="mt-0.5 shrink-0 text-ink-3" />Got a file from someone? Drop it anywhere on this page.</li>
@@ -204,12 +204,12 @@ export function ThemesPage() {
               <SaveTheme onSaid={say} primary />
               <button onClick={() => file.current?.click()} className="btn btn-secondary"><FileUp size={14} aria-hidden /> Import a theme file</button>
             </div>
-            <p className="mt-3 text-[12px] text-ink-3">Want a different start? <Link to="/dashboard" className="text-accent underline underline-offset-2">Pick a template</Link> first.</p>
+            <p className="mt-3 text-caption text-ink-3">Want a different start? <Link to="/dashboard" className="text-accent underline underline-offset-2">Pick a template</Link> first.</p>
           </div>
         </section>}
         <input ref={file} type="file" accept=".json,.crackedui,application/json" multiple hidden onChange={(e) => take(e.target.files)} aria-label="Theme file to import" />
 
-        <div role="status" aria-live="polite" className={`flex items-start gap-3 text-[13px] text-ink-2 ${msg.lines.length ? "" : "sr-only"}`}>
+        <div role="status" aria-live="polite" className={`flex items-start gap-3 text-body text-ink-2 ${msg.lines.length ? "" : "sr-only"}`}>
           <div key={msg.n} className="space-y-1">{msg.lines.map((l, i) => <p key={i}>{l}</p>)}</div>
           {msg.undo && <button ref={undoBtn} onClick={() => { const u = msg.undo!; say("Brought back."); u(); requestAnimationFrame(() => heading.current?.focus()); }} className="-my-1 inline-flex shrink-0 items-center gap-1 py-1 text-accent hover:underline"><Undo2 size={14} aria-hidden /> Undo</button>}
         </div>

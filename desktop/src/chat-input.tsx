@@ -110,7 +110,7 @@ export function ChatInput({ onSend, onStop, busy, label, placeholder, inputRef, 
       {files.length > 0 && (
         <ul aria-label="Attached" className="mb-1 flex flex-wrap gap-1.5 p-1">
           {files.map((f) => (
-            <li key={f.id} className="flex max-w-[180px] items-center gap-1.5 rounded-lg border border-line bg-surface-2 py-1 pr-1 pl-1 text-[12px] text-ink-2">
+            <li key={f.id} className="flex max-w-[180px] items-center gap-1.5 rounded-lg border border-line bg-surface-2 py-1 pr-1 pl-1 text-caption text-ink-2">
               {f.url ? <img src={f.url} alt="" className="size-7 rounded-md object-cover" /> : <FileText size={15} aria-hidden className="ml-1 shrink-0" />}
               <span className="min-w-0 truncate">{f.name}</span>
               <button type="button" onClick={() => drop(f)} aria-label={`Remove ${f.name}`} className="grid size-6 shrink-0 place-items-center rounded-md hover:bg-surface hover:text-ink"><X size={12} aria-hidden /></button>
@@ -122,7 +122,7 @@ export function ChatInput({ onSend, onStop, busy, label, placeholder, inputRef, 
         placeholder={listening ? "Listening…" : placeholder}
         onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (ready) e.currentTarget.form!.requestSubmit(); } }} // isComposing: Enter that only picks a word in Japanese or Chinese typing doesn't send
         onPaste={(e) => { const pasted = [...e.clipboardData.files]; if (pasted.length) { e.preventDefault(); void add(pasted); } }}
-        className="block max-h-32 min-h-9 w-full resize-none bg-transparent px-2.5 py-2 text-[13px] leading-5 text-ink outline-none [field-sizing:content] placeholder:text-ink-3" />
+        className="block max-h-32 min-h-9 w-full resize-none bg-transparent px-2.5 py-2 text-body leading-5 text-ink outline-none [field-sizing:content] placeholder:text-ink-3" />
       <div className="flex items-center gap-0.5">
         <button type="button" onClick={() => picker.current?.click()} disabled={busy || files.length >= MAX_FILES} aria-label="Add a picture or file" title="Add a picture, PDF or text file (or paste or drop one here)" className={icon}><Paperclip size={17} aria-hidden /></button>
         <input ref={picker} type="file" multiple accept={ACCEPT} hidden onChange={(e) => { void add([...(e.target.files ?? [])]); e.target.value = ""; }} />
@@ -134,7 +134,7 @@ export function ChatInput({ onSend, onStop, busy, label, placeholder, inputRef, 
       </div>
       </div>
       {long && !over && onPremium && <button type="button" onClick={() => { onPremium(); inputRef.current?.focus(); }} className="btn btn-primary mt-2">Switch to Premium and keep my text</button>}
-      <p role="status" className="mt-2 text-[12px] text-ink-2 empty:hidden">{over ? `This text is ${text.trim().length.toLocaleString("en-US")} characters, and one message holds ${LONGEST.toLocaleString("en-US")}. Shorten it, or send it in parts.` : long ? "That's too long for the free chat, which knows short phrases like “dock on the left”. Premium, above, reads a whole prompt." : note}</p>
+      <p role="status" className="mt-2 text-caption text-ink-2 empty:hidden">{over ? `This text is ${text.trim().length.toLocaleString("en-US")} characters, and one message holds ${LONGEST.toLocaleString("en-US")}. Shorten it, or send it in parts.` : long ? "That's too long for the free chat, which knows short phrases like “dock on the left”. Premium, above, reads a whole prompt." : note}</p>
     </form>
   );
 }
@@ -148,7 +148,7 @@ export function SentFiles({ files }: { files?: Sent[] }) {
     <span className="mb-1.5 flex flex-wrap gap-1.5">
       {files.map((f, i) => f.url
         ? <img key={i} src={f.url} alt={f.name} className="max-h-24 max-w-[140px] rounded-[10px] object-cover" />
-        : <span key={i} className="inline-flex items-center gap-1 rounded-md bg-black/15 px-2 py-1 text-[12px]"><FileText size={13} aria-hidden />{f.name}</span>)}
+        : <span key={i} className="inline-flex items-center gap-1 rounded-md bg-black/15 px-2 py-1 text-caption"><FileText size={13} aria-hidden />{f.name}</span>)}
     </span>
   );
 }

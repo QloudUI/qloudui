@@ -46,8 +46,8 @@ export function takeBack(before: Snap) {
 
 /** Under a reply that changed the theme: take it back, or say that it was. Nothing once the theme has moved on. */
 export function UndoReply({ can, undone, onUndo, inline }: { can: boolean; undone?: boolean; onUndo: () => void; /** In a row of buttons, not under the words. */ inline?: boolean }) {
-  if (can) return <button onClick={onUndo} aria-label="Undo this change" className={`${inline ? "" : "mt-2 "}flex items-center gap-1 rounded-full border border-control px-2.5 py-1 text-[12px] text-ink-2 hover:text-ink`}><Undo2 size={12} aria-hidden /> Undo</button>;
-  return undone ? <span className={`${inline ? "" : "mt-2 block "}text-[12px] text-ink-3`}>Undone.</span> : null;
+  if (can) return <button onClick={onUndo} aria-label="Undo this change" className={`${inline ? "" : "mt-2 "}flex items-center gap-1 rounded-full border border-control px-2.5 py-1 text-caption text-ink-2 hover:text-ink`}><Undo2 size={12} aria-hidden /> Undo</button>;
+  return undone ? <span className={`${inline ? "" : "mt-2 block "}text-caption text-ink-3`}>Undone.</span> : null;
 }
 
 /** Three things to say next that would change this theme. `turn` moves through the list, so they differ from reply to reply. */
@@ -82,7 +82,7 @@ export function Starters({ onSay }: { onSay: (text: string) => void }) {
       {FEELS.filter((id) => id !== on).slice(0, 3).map(templateById).map((t) => (
         <button key={t.metadata.id} onClick={() => onSay(t.metadata.name)} className="chat-starter">
           <img src={shippedWall(wallOf(t).file, true)} alt="" className="aspect-[4/3] w-full rounded-[10px] object-cover" />
-          <span className="block truncate px-0.5 pt-1.5 pb-0.5 text-[12px] font-medium text-ink">{t.metadata.name}</span>
+          <span className="block truncate px-0.5 pt-1.5 pb-0.5 text-caption font-medium text-ink">{t.metadata.name}</span>
         </button>
       ))}
     </div>

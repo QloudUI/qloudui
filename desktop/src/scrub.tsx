@@ -38,7 +38,7 @@ export function ScrubLabel({ value, min, max, onChange, children }: Num & { chil
   };
   return (
     <div data-scrub onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; step.end(); }} title="Drag sideways to change. Hold Shift for steps of 10."
-      className="cursor-ew-resize touch-none select-none text-[13px] text-ink decoration-ink-3 decoration-dotted underline-offset-4 hover:underline">{children}</div>
+      className="cursor-ew-resize touch-none select-none text-body text-ink decoration-ink-3 decoration-dotted underline-offset-4 hover:underline">{children}</div>
   );
 }
 
@@ -52,7 +52,7 @@ export function Slider({ label, value, min, max, step, onChange, className = "w-
   const stop = () => { setDragging(false); one.end(); };
   return (
     <div ref={box} className={`relative ${className}`}>
-      {(dragging || keys) && <span aria-hidden data-bubble data-beside={beside || undefined} className={`slider-pill pointer-events-none absolute ${beside ? "top-1/2 left-full ml-2 -translate-y-1/2" : "-top-7 -translate-x-1/2"} rounded-full bg-ink px-2 py-0.5 text-[12px] font-semibold tabular-nums text-bg shadow-[0_4px_12px_-4px_rgba(0,0,0,.5)]`}
+      {(dragging || keys) && <span aria-hidden data-bubble data-beside={beside || undefined} className={`slider-pill pointer-events-none absolute ${beside ? "top-1/2 left-full ml-2 -translate-y-1/2" : "-top-7 -translate-x-1/2"} rounded-full bg-ink px-2 py-0.5 text-caption font-semibold tabular-nums text-bg shadow-[0_4px_12px_-4px_rgba(0,0,0,.5)]`}
         style={beside ? undefined : { left: `calc(${f * 100}% + ${8 - f * 16}px)` }}>{value}</span>}
       <input type="range" aria-label={label} min={min} max={max} step={step} value={value} disabled={disabled} style={{ "--f": f } as CSSProperties}
         onPointerDown={(e) => { if (e.button !== 0 || disabled) return; drag.current++; place(); setDragging(true); setKeys(false); one.start(); }} onPointerUp={stop} onPointerCancel={stop} onBlur={() => { setKeys(false); if (dragging) stop(); }}

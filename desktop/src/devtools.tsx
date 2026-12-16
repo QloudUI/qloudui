@@ -29,7 +29,7 @@ function JsonView({ value }: { value: unknown }) {
     last = re.lastIndex;
   }
   parts.push(text.slice(last));
-  return <pre tabIndex={0} aria-label="Theme file JSON, read only" className="max-h-[28rem] overflow-auto rounded-md bg-bg/60 p-3 font-mono text-[12px] leading-relaxed text-ink-2">{parts}</pre>;
+  return <pre tabIndex={0} aria-label="Theme file JSON, read only" className="max-h-[28rem] overflow-auto rounded-md bg-bg/60 p-3 font-mono text-caption leading-relaxed text-ink-2">{parts}</pre>;
 }
 
 /** Which parts use which shared style, and which shared styles nothing uses. */
@@ -44,11 +44,11 @@ function tokenUse(t: Theme) {
 }
 
 function Result({ r }: { r: Checked }) {
-  if (r.ok) return <p className="inline-flex items-center gap-1.5 text-[13px] text-ok"><Check size={15} aria-hidden /> Passes the theme check. It will import without problems.</p>;
+  if (r.ok) return <p className="inline-flex items-center gap-1.5 text-body text-ok"><Check size={15} aria-hidden /> Passes the theme check. It will import without problems.</p>;
   return (
-    <div className="text-[13px]">
+    <div className="text-body">
       <p className="mb-1 inline-flex items-center gap-1.5 text-warn"><TriangleAlert size={15} aria-hidden /> {r.problems.length} problem{r.problems.length === 1 ? "" : "s"}. Each one starts with the field it is about.</p>
-      <ul className="max-h-48 list-disc space-y-0.5 overflow-auto pl-5 font-mono text-[12px] text-ink-2">{r.problems.map((p, i) => <li key={i}>{p}</li>)}</ul>
+      <ul className="max-h-48 list-disc space-y-0.5 overflow-auto pl-5 font-mono text-caption text-ink-2">{r.problems.map((p, i) => <li key={i}>{p}</li>)}</ul>
     </div>
   );
 }
@@ -70,7 +70,7 @@ export function DevTools() {
     try { setSrc(await f.text()); } catch { setSrc(""); setDropSaid(`${f.name} couldn't be read. Try saving it again, or paste its text here.`); }
   };
   const copy = () => Promise.resolve().then(() => navigator.clipboard.writeText(JSON.stringify(t, null, 2) + "\n")).then(() => setCopied("Theme file copied."), () => setCopied("Copying was blocked. Select the text in the file view instead."));
-  const dt = "text-[12px] text-ink-3", dd = "text-[13px] text-ink";
+  const dt = "text-caption text-ink-3", dd = "text-body text-ink";
 
   return (
     <>
@@ -79,25 +79,25 @@ export function DevTools() {
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @3xl:grid-cols-[minmax(0,1fr)_340px]">
           <Card title={`Theme file: ${t.metadata.name}`}>
             <div className="mb-2 flex flex-wrap items-center gap-3">
-              {own.ok ? <span className="inline-flex items-center gap-1 text-[12px] text-ok"><Check size={14} aria-hidden /> Passes the theme check</span> : <span className="text-[12px] text-warn">{own.problems.length} problem(s)</span>}
-              <span className="text-[12px] text-ink-3">{new TextEncoder().encode(JSON.stringify(t, null, 2)).length.toLocaleString()} bytes of 256 KB</span>
+              {own.ok ? <span className="inline-flex items-center gap-1 text-caption text-ok"><Check size={14} aria-hidden /> Passes the theme check</span> : <span className="text-caption text-warn">{own.problems.length} problem(s)</span>}
+              <span className="text-caption text-ink-3">{new TextEncoder().encode(JSON.stringify(t, null, 2)).length.toLocaleString()} bytes of 256 KB</span>
               <button onClick={copy} className="ml-auto btn btn-secondary btn-sm"><ClipboardCopy size={13} aria-hidden /> Copy</button>
             </div>
-            <p role="status" className={copied ? "mt-2 text-[12px] text-ink-2" : "sr-only"}>{copied}</p>
+            <p role="status" className={copied ? "mt-2 text-caption text-ink-2" : "sr-only"}>{copied}</p>
             <JsonView value={t} />
           </Card>
 
           <div className="space-y-4">
             <Card title="What applying it needs">
-              <ul className="flex flex-wrap gap-1.5">{requiredCapabilities(t).map((c) => <li key={c} className="rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[12px] text-ink-2">{c}</li>)}</ul>
-              <p className="mt-2 text-[12px] text-ink-3">Worked out from the file itself, so it can't disagree with it. The desktop app will refuse a theme that needs something it can't do.</p>
+              <ul className="flex flex-wrap gap-1.5">{requiredCapabilities(t).map((c) => <li key={c} className="rounded-full bg-surface-2 px-2 py-0.5 font-mono text-caption text-ink-2">{c}</li>)}</ul>
+              <p className="mt-2 text-caption text-ink-3">Worked out from the file itself, so it can't disagree with it. The desktop app will refuse a theme that needs something it can't do.</p>
             </Card>
             <Card title="Theme colours and fonts in use">
               <dl className="space-y-1.5">
                 {tokenUse(t).map(({ token, by }) => (
                   <div key={token} className="flex items-baseline justify-between gap-3">
-                    <dt className="font-mono text-[12px] text-ink">{token}</dt>
-                    <dd className={`text-right text-[12px] ${by.length ? "text-ink-2" : "text-ink-3"}`}>{by.length ? by.join(", ") : "not used"}</dd>
+                    <dt className="font-mono text-caption text-ink">{token}</dt>
+                    <dd className={`text-right text-caption ${by.length ? "text-ink-2" : "text-ink-3"}`}>{by.length ? by.join(", ") : "not used"}</dd>
                   </div>
                 ))}
               </dl>
@@ -107,28 +107,28 @@ export function DevTools() {
                 {t.assets.map((a) => (
                   <div key={a.id}>
                     <dt className={dd}>{a.file} <span className={dt}>({(a.bytes / 1024).toFixed(0)} KB)</span></dt>
-                    <dd className="break-all font-mono text-[12px] text-ink-3">sha256 {a.sha256}</dd>
-                    {(() => { const s = a.kind === "image" ? pictureSource(a.sha256) : fileSource(a.sha256, a.kind); return <dd className={`text-[12px] ${s.here ? "text-ok" : "text-warn"}`}>{s.label}</dd>; })()}
+                    <dd className="break-all font-mono text-caption text-ink-3">sha256 {a.sha256}</dd>
+                    {(() => { const s = a.kind === "image" ? pictureSource(a.sha256) : fileSource(a.sha256, a.kind); return <dd className={`text-caption ${s.here ? "text-ok" : "text-warn"}`}>{s.label}</dd>; })()}
                   </div>
                 ))}
               </dl>
             </Card>
             <Card title="Stored on this computer">
               <p className={dd}>{lib.length} saved theme{lib.length === 1 ? "" : "s"}, about {Math.ceil(stored / 1024)} KB</p>
-              <p className="mt-1 text-[12px] text-ink-3">The apply log arrives with Apply to Windows. Until then there is nothing to log.</p>
+              <p className="mt-1 text-caption text-ink-3">The apply log arrives with Apply to Windows. Until then there is nothing to log.</p>
             </Card>
           </div>
         </div>
 
         <Card title="Check any theme file">
-          <p className="mb-2 text-[12px] text-ink-3">Paste a theme's JSON or drop a file here. It runs the same checks as an import and adds nothing to your library.</p>
+          <p className="mb-2 text-caption text-ink-3">Paste a theme's JSON or drop a file here. It runs the same checks as an import and adds nothing to your library.</p>
           <textarea aria-label="Theme file to check" value={src} spellCheck={false} placeholder='{ "format": "crackedui.theme", ... }'
             onChange={(e) => { setSrc(e.target.value); setFrom(null); setCopied(""); }}
             onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }} onDragLeave={() => setOver(false)} onDrop={drop}
-            className={`h-40 w-full resize-y rounded-md border bg-bg/60 p-3 font-mono text-[12px] text-ink outline-none focus:border-accent ${over ? "border-dashed border-accent-fill" : "border-control"}`} />
+            className={`h-40 w-full resize-y rounded-md border bg-bg/60 p-3 font-mono text-caption text-ink outline-none focus:border-accent ${over ? "border-dashed border-accent-fill" : "border-control"}`} />
           <div aria-live="polite" className="mt-2">
-            {from && <p className="mb-1 text-[12px] text-ink-3">From {from}</p>}
-            {pasted ? <Result r={pasted} /> : dropSaid ? <p className="text-[13px] text-warn">{dropSaid}</p> : null}
+            {from && <p className="mb-1 text-caption text-ink-3">From {from}</p>}
+            {pasted ? <Result r={pasted} /> : dropSaid ? <p className="text-body text-warn">{dropSaid}</p> : null}
           </div>
         </Card>
         <KeyPanel />

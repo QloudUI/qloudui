@@ -37,7 +37,9 @@ windows = { version = "0.58", features = ["Foundation", "Storage", "Storage_Stre
 [target.'cfg(target_os = "macos")'.dependencies]
 # the Mac's apps, their icons and Apple's own Dock list (src/mac_apps.rs)
 objc2 = "0.6"
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSFileManager", "NSGeometry"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSFileManager", "NSGeometry", "NSArray", "NSDictionary", "NSValue"] }
+# which window is drawn over the wallpaper (src/mac_apps.rs, cover)
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGWindow"] }
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSWorkspace", "NSImage", "NSImageRep", "NSBitmapImageRep", "NSGraphicsContext", "NSGraphics"] }
 plist = { version = "1", default-features = false }
 

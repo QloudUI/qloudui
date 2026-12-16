@@ -139,6 +139,20 @@ pub async fn dock_room(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// On a Mac, the name of the app whose window is drawn over the wallpaper (a live wallpaper player), so Apply can say the theme's
+/// wallpaper is set but not in view. None when nothing covers it, and everywhere else.
+#[tauri::command]
+pub async fn wallpaper_cover(app: AppHandle) -> Result<Option<String>, String> {
+    #[cfg(target_os = "macos")]
+    {
+        let m = main_screen(&app)?;
+        let (k, s) = (m.scale_factor(), m.size());
+        Ok(crate::mac_apps::cover(&crate::mac_apps::windows(), (f64::from(s.width) / k, f64::from(s.height) / k)))
+    }
+    #[cfg(not(target_os = "macos"))]
+    { let _ = app; Ok(None) }
+}
+
 /// The dock's page tells where it stands: 0 it never slides away, 1 in view, 2 slid away (see AWAY).
 #[tauri::command]
 pub fn dock_away(state: u8) {

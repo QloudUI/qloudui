@@ -4,7 +4,9 @@
 
 use objc2::{rc::autoreleasepool, AnyThread};
 use objc2_app_kit::{NSBitmapImageRep, NSCompositingOperation, NSDeviceRGBColorSpace, NSGraphicsContext, NSImageInterpolation, NSWorkspace};
-use objc2_foundation::{NSFileManager, NSPoint, NSRect, NSSize, NSString};
+use objc2::runtime::AnyObject;
+use objc2_core_graphics::{kCGNullWindowID, CGWindowListCopyWindowInfo, CGWindowListOption};
+use objc2_foundation::{NSArray, NSDictionary, NSFileManager, NSNumber, NSPoint, NSRect, NSSize, NSString};
 use std::path::{Path, PathBuf};
 
 const FINDER: &str = "/System/Library/CoreServices/Finder.app";
@@ -137,6 +139,54 @@ pub fn icon_px(path: &str, size: i32) -> Result<Vec<u8>, String> {
     })
 }
 
+/// An on-screen window as the window server lists it: who owns it, its layer, and its box in points from the main screen's top left.
+#[derive(Clone, Debug)]
+pub struct Win {
+    pub owner: String,
+    pub layer: i64,
+    pub at: [f64; 4],
+}
+
+/// The Dock draws the wallpaper at this layer, and Finder draws the desktop's icons at the other: a window between them hides the
+/// wallpaper from the person and leaves the icons on top (a live wallpaper player does exactly that).
+const WALLPAPER_LAYER: i64 = -2_147_483_624;
+const ICONS_LAYER: i64 = -2_147_483_603;
+
+/// Whose window covers the wallpaper: one between those two layers that spans at least 90% of the main screen `(w, h)`. The system's
+/// own windows are left out.
+pub fn cover(wins: &[Win], screen: (f64, f64)) -> Option<String> {
+    let whole = screen.0 * screen.1;
+    let seen = |w: &Win| {
+        let (x, y) = ((w.at[0].max(0.0)), (w.at[1].max(0.0)));
+        let (r, b) = ((w.at[0] + w.at[2]).min(screen.0), (w.at[1] + w.at[3]).min(screen.1));
+        (r - x).max(0.0) * (b - y).max(0.0)
+    };
+    wins.iter()
+        .filter(|w| w.layer > WALLPAPER_LAYER && w.layer < ICONS_LAYER && !["Dock", "Window Server", "Finder", "Notification Centre", "Notification Center"].contains(&w.owner.as_str()))
+        .filter(|w| whole > 0.0 && seen(w) >= 0.9 * whole)
+        .max_by(|a, b| seen(a).total_cmp(&seen(b)))
+        .map(|w| w.owner.clone())
+}
+
+/// Every window on the screen now, from the window server.
+pub fn windows() -> Vec<Win> {
+    let Some(list) = CGWindowListCopyWindowInfo(CGWindowListOption::OptionOnScreenOnly, kCGNullWindowID) else { return Vec::new() };
+    // SAFETY: a CFArray is an NSArray (toll-free bridged), and this one holds dictionaries; every read below checks its kind
+    let list: &NSArray<AnyObject> = unsafe { &*(&*list as *const _ as *const NSArray<AnyObject>) };
+    let get = |d: &NSDictionary, k: &str| { let key = NSString::from_str(k); d.objectForKey(&key) };
+    let num = |d: &NSDictionary, k: &str| get(d, k)?.downcast_ref::<NSNumber>().map(|n| n.as_f64());
+    (0..list.count())
+        .filter_map(|i| {
+            let item = list.objectAtIndex(i);
+            let d = item.downcast_ref::<NSDictionary>()?;
+            let owner = get(d, "kCGWindowOwnerName")?.downcast_ref::<NSString>()?.to_string();
+            let b = get(d, "kCGWindowBounds")?;
+            let b = b.downcast_ref::<NSDictionary>()?;
+            Some(Win { owner, layer: num(d, "kCGWindowLayer")? as i64, at: [num(b, "X")?, num(b, "Y")?, num(b, "Width")?, num(b, "Height")?] })
+        })
+        .collect()
+}
+
 /// The arguments /usr/bin/open gets for `target`: that one string, alone. Only an absolute path or an https link; a dash first
 /// would be read as an option.
 fn open_args(target: &str) -> Result<[&str; 1], String> {
@@ -204,6 +254,32 @@ mod tests {
         assert_eq!(file_url_path("file://localhost/Applications/A%C3%A8.app/"), Some("/Applications/Aè.app".into()));
         assert_eq!(file_url_path("https://x.app"), None);
         assert_eq!(file_url_path("file:///a%zz"), None);
+    }
+
+    #[test]
+    fn a_window_between_the_wallpaper_and_the_icons_that_fills_the_screen_is_named() {
+        let w = |owner: &str, layer: i64, at: [f64; 4]| Win { owner: owner.into(), layer, at };
+        let screen = (1512.0, 982.0);
+        let full = [0.0, 0.0, 1512.0, 982.0];
+        let all = [
+            w("Dock", -2147483624, full), w("Window Server", -2147483626, full), w("Finder", -2147483603, full), // what macOS draws itself
+            w("Notification Centre", -2147483620, full), w("Safari", 0, full), // not between the layers
+            w("Wallpaper Player", -2147483622, full),
+        ];
+        assert_eq!(cover(&all, screen), Some("Wallpaper Player".into()));
+        assert_eq!(cover(&all[..5], screen), None);
+        // too small to hide the wallpaper, and on another screen
+        assert_eq!(cover(&[w("Widget", -2147483622, [0.0, 0.0, 400.0, 300.0])], screen), None);
+        assert_eq!(cover(&[w("Elsewhere", -2147483622, [1600.0, 0.0, 1512.0, 982.0])], screen), None);
+        assert_eq!(cover(&[w("Almost", -2147483622, [0.0, 0.0, 1512.0, 900.0])], screen), Some("Almost".into())); // 91.7%
+        assert_eq!(cover(&[w("Edge", -2147483624, full), w("Edge", -2147483603, full)], screen), None); // the layers themselves aren't between
+        assert_eq!(cover(&[], (0.0, 0.0)), None);
+    }
+
+    #[test]
+    fn this_macs_window_list_reads_and_has_the_menu_bar_owner() {
+        let wins = windows();
+        assert!(wins.iter().all(|w| !w.owner.is_empty() && w.at.iter().all(|n| n.is_finite())));
     }
 
     #[test]

@@ -23,8 +23,14 @@ const open = (at: string, me: Me | null, ready = true) => {
   const router = createMemoryRouter(routes, { initialEntries: [at] });
   return { router, ...render(<RouterProvider router={router} />) };
 };
-beforeEach(() => { asked.mockReset().mockResolvedValue(N); });
-afterEach(() => { cleanup(); sessionStorage.clear(); useCommunity.setState({ me: null, ready: true }); });
+const asset = (name: string, download_count: number) => ({ name, download_count });
+const RELEASES = [
+  { tag_name: "app-v0.1.3", published_at: "2026-12-16T18:18:43Z", assets: [asset("latest.json", 99), asset("QloudUI-Mac.app.tar.gz", 50), asset("QloudUI-Mac.dmg", 7), asset("QloudUI-Windows.exe", 8)] },
+  { tag_name: "app-v0.1.2", published_at: "2026-12-15T13:50:28Z", assets: [asset("QloudUI-Mac.dmg", 5)] }, { tag_name: "something-else", published_at: "2026-12-01T00:00:00Z", assets: [asset("QloudUI-Mac.dmg", 1000)] },
+];
+const github = vi.fn();
+beforeEach(() => { asked.mockReset().mockResolvedValue(N); github.mockReset().mockImplementation(async () => Response.json(RELEASES)); vi.stubGlobal("fetch", github); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); sessionStorage.clear(); useCommunity.setState({ me: null, ready: true }); });
 
 describe("who gets to the admin page", () => {
   it("for everyone else its address does what a made-up one does, and asks the server nothing", async () => {
@@ -95,6 +101,63 @@ describe("the admin page", () => {
     await admin();
     expect(screen.getByRole("tab", { name: /Visitors ?7 ?\+2 ?vs 1–16 November/ })).toBeTruthy();
     expect(screen.getByText("No one on qloudui.com yet today.")).toBeTruthy();
+  });
+
+  it("shows where visitors came from, on what, and counts opening the app only from the day that was counted", async () => {
+    asked.mockResolvedValue({ ...N, site: { "2026-12-15": [10, 0, 1, null], "2026-12-16": [60, 6, 3, 30] }, split: [
+      ["2026-12", "source", "reddit", 20, 5], ["2026-12", "source", "tiktok", 35, 1], ["2026-12", "source", "direct", 4, 0], ["2026-12", "source", "reddit", 1, 0], ["2026-11", "source", "github", 9, 0],
+      ["2026-12", "device", "windows", 40, 0], ["2026-12", "device", "iphone", 20, 0], ["2026-12", "country", "IT", 59, 0], ["2026-12", "country", "XX", 1, 0], ["2026-12", "hour", "18", 50, 0], ["2026-12", "hour", "9", 10, 0]] });
+    await admin();
+    const web = within(screen.getByRole("region", { name: "Website" })), rows = (name: string) => within(web.getByRole("region", { name })).getAllByRole("row").slice(1).map((r) => r.textContent);
+    expect(web.getByRole("tab", { name: /Opened the app ?30 ?Counted since 16 Dec/ })).toBeTruthy();
+    expect(rows("Where they come from")).toEqual(["TikTok351", "Reddit215", "Direct or unknown40"]);
+    expect([rows("Devices"), rows("Countries")]).toEqual([["Windows4067%", "iPhone2033%"], ["Italy5998%", "Unknown12%"]]);
+    expect(within(web.getByRole("region", { name: "What stands out" })).getAllByRole("listitem").map((x) => x.textContent)).toEqual([
+      "Of every 100 visitors, 50 opened the app and 10 made an account.", "Of the channels with a name, Reddit brought the most accounts: 5 from 21 visitors. TikTok sent more people, 35, and 1 of them made one.",
+      "The busiest three hours were 17:00 to 20:00, with 83% of visitors.", "At least 33% came on a phone or tablet, where the desktop app can't be installed."]);
+    const hours = web.getByRole("group", { name: /^Bar chart\. Visitors by hour of the day, December 2026/ });
+    fireEvent.keyDown(hours, { key: "End" });
+    expect(within(hours).getByRole("status").textContent).toBe("23:00 to 00:00: 0 visitors");
+    fireEvent.click(screen.getByRole("radio", { name: "12 months" }));
+    expect(rows("Where they come from")[2]).toBe("GitHub90");
+  });
+
+  it("makes a link for each place, and says it when the browser won't copy", async () => {
+    asked.mockResolvedValue({ ...N, site: { "2026-12-16": [1, 0, 0, 0] }, split: [] });
+    const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValue(new Error("no"));
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    await admin();
+    expect(screen.getByText(/^Too few visitors in this time to say anything fair/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Links to share"), { target: { value: "tiktok" } });
+    fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+    expect(await screen.findByText("Link copied.")).toBeTruthy();
+    expect(writeText).toHaveBeenCalledWith("https://qloudui.com/?from=tiktok");
+    fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+    expect(await screen.findByText("Couldn't copy it. Select the link and copy it yourself.")).toBeTruthy();
+  });
+
+  it("shows the app's downloads by version, without the updater's files, and says it when GitHub doesn't answer", async () => {
+    await admin();
+    const panel = within(screen.getByRole("region", { name: "Desktop app downloads" }));
+    expect(await panel.findByText("20 since 15 December 2026: 8 for Windows and 12 for Mac.")).toBeTruthy();
+    expect(panel.getAllByRole("row").slice(1).map((r) => r.textContent)).toEqual(["0.1.316 December 202687", "0.1.215 December 202605"]);
+    cleanup();
+    for (const odd of [new Response("", { status: 403 }), Response.json({ message: "not a list" })]) {
+      github.mockResolvedValue(odd);
+      await admin();
+      expect(await screen.findByText("GitHub didn't give the download counts just now. Refresh to try again.")).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  it("links every social account it knows, and says what each needs to update by itself", async () => {
+    await admin();
+    fireEvent.click(screen.getByRole("button", { name: "Pinterest" }));
+    const one = within(screen.getByRole("region", { name: "Pinterest" }));
+    expect(one.getByRole("link", { name: /qloudui/ }).getAttribute("href")).toBe("https://pinterest.com/qloudui");
+    expect(one.getByText("Pinterest can't be read automatically yet, so type today's numbers here.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "YouTube" }));
+    expect(screen.getByText("YouTube can update by itself with a free YouTube key. Until then, type today's numbers.")).toBeTruthy();
   });
 
   it("shows who has Premium and until when, and says it when someone's ended", async () => {

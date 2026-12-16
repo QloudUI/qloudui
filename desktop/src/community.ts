@@ -49,11 +49,13 @@ function client() {
 export function startCommunity() { if (connected()) client(); else useCommunity.setState({ ready: true }); }
 
 let counted: boolean | null = null;
-/** The website counts its visitors without names (supabase/migrations/20261216180000_visits.sql): once on opening, again on signing in. Never the installed app or a copy on another address. */
+/** The word in the link that opened this tab (?from=reddit) and the name of the website before it. Read now, as the sign-in cleans the address. Coming back from a sign-in isn't coming from a website, and a reload after it still names the sign-in's page. */
+const q = new URLSearchParams(location.search), CAME = { page: "app", tag: q.get("from") || q.get("utm_source") || q.get("ref"), site: q.has("code") || q.has("error") || (performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined)?.type === "reload" ? null : document.referrer.split("/")[2] || null };
+/** The website counts its visitors without names (supabase/migrations/20261216210000_visit_details.sql): once on opening, again on signing in. Never the installed app or a copy on another address. */
 function countVisit(signedIn: boolean) {
   if (counted === signedIn || navigator.webdriver || !/^(www\.)?qloudui\.com$/.test(location.hostname)) return;
   counted = signedIn;
-  void client().rpc("count_visit").then(() => {}, () => {});
+  void client().rpc("count_visit", CAME).then(() => {}, () => {});
 }
 
 let loads = 0;

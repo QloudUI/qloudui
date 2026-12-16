@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { ArrowDownRight, ArrowUpRight, ExternalLink, RefreshCw } from "lucide-react";
-import { ACCOUNTS, barsOf, countIn, dayBy, daysIn, daysUntil, fullDay, fullMonth, IDS, lastBy, longDay, monthBack, monthName, num, seriesOf, shortDay, signed, sumBy, sumOf, ticksFor, type Bar, type Numbers, type Series, type Social, type Span } from "./admin-data";
+import { ArrowDownRight, ArrowUpRight, Bot, Check, Copy, ExternalLink, Globe, Link, RefreshCw, Search } from "lucide-react";
+import { ACCOUNTS, barsOf, CHANNELS, countIn, dayBy, daysIn, daysUntil, fullDay, fullMonth, hoursOf, IDS, italianDay, lastBy, longDay, monthBack, monthName, num, releasesOf, seriesOf, shortDay, signed, splitOf, standsOut, sumBy, sumOf, ticksFor, type Bar, type Numbers, type Part, type Release, type Series, type Social, type Span } from "./admin-data";
 import { source } from "./catalogue";
 import { adminNumbers } from "./community";
 import { Loading, LoadFailed } from "./pages";
@@ -9,12 +9,11 @@ import { SHELVES } from "./shelf";
 
 /*
  * The numbers only an admin sees. App.tsx keeps the page from everyone else and the server checks again (supabase/functions/admin).
- * A panel where each number opens its own chart, one like it for the website's visitors, then every social account with its own charts,
- * then Premium and the Marketplace.
+ * A panel where each number opens its own chart, one like it for the website's visitors with where they came from, on what and when,
+ * then every social account with its own charts, then the desktop app's downloads, Premium and the Marketplace.
  */
 const panel = "rounded-xl border border-line bg-surface shadow-[var(--edge)]";
 const h2 = "font-display text-[17px] font-semibold tracking-[-0.01em] text-ink";
-const italianDay = (at: string) => new Date(at).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" }); // sv-SE writes 2026-12-16
 
 export function AdminPage() {
   const [data, setData] = useState<Numbers | string | null>(null), [busy, setBusy] = useState(true), [span, setSpan] = useState<Span>("month"), [note, setNote] = useState("");
@@ -45,7 +44,7 @@ export function AdminPage() {
             <Overview n={n} span={span} />
             <Website n={n} span={span} />
             <Accounts n={n} span={span} onSaved={setData} />
-            <div className={`grid gap-6 ${n.premium.length ? "lg:grid-cols-2" : ""}`}><Premium n={n} /><Market n={n} /></div>
+            <div className="grid items-start gap-6 lg:grid-cols-2"><div className="min-w-0 space-y-6"><Downloads n={n} /><Premium n={n} /></div><Market n={n} /></div>
           </>
           : typeof data === "string" ? <LoadFailed retry={() => { setData(null); void load(); }}>{data}</LoadFailed>
           : <div className={`${panel} grid h-[430px] place-items-center`}><Loading what="the numbers" /></div>}
@@ -98,25 +97,107 @@ function Overview({ n, span }: { n: Numbers; span: Span }) {
 
 /** Who opens qloudui.com, and whether they make an account. */
 function Website({ n, span }: { n: Numbers; span: Span }) {
-  const site = n.site ?? {}, from = Object.keys(site).sort()[0], month = n.today.slice(0, 7), last = monthBack(n.today, 1), day = +n.today.slice(8);
+  const site = n.site ?? {}, any = Object.keys(site).length > 0, month = n.today.slice(0, 7), last = monthBack(n.today, 1), day = +n.today.slice(8);
   const all = useMemo<Metric[]>(() => ([
     ["visitors", "Visitors", "visitors", "People who opened the website, once a day each. Someone who comes back on another day counts again.", (v) => v[0]],
+    ["opened", "Opened the app", "opened the app", "Visitors who opened the app in their browser, from the website or straight away.", (v) => v[3]],
     ["made", "Made an account", "made an account", "Visitors who made their account that day.", (v) => v[1]],
     ["had", "Signed in", "signed in", "Visitors who already had an account and signed in to it.", (v) => v[2]],
     ["without", "No account", "without an account", "Visitors who left without making an account or signing in. Someone who has one but didn't sign in is counted here too.", (v) => v[0] - v[1] - v[2]],
-  ] as [string, string, string, string, (v: [number, number, number]) => number][]).map(([key, name, unit, about, of]) => {
-    const s: Series = Object.fromEntries(Object.entries(site).map(([d, v]) => [d, of(v)]));
-    return { key, name, s, unit, about, adds: true, now: countIn(s, month, day), was: from <= `${last}-01` ? countIn(s, last, day) : null, than: sameDays(n.today), first: `Counted since ${from && shortDay(from)}`, from, note: `Counted since ${from && fullDay(from)}, by internet address and browser, so two people who share both count as one. The installed app isn't in here.` };
+  ] as [string, string, string, string, (v: NonNullable<Numbers["site"]>[string]) => number | null | undefined][]).flatMap(([key, name, unit, about, of]) => {
+    const s = Object.fromEntries(Object.entries(site).map(([d, v]) => [d, of(v)]).filter(([, v]) => typeof v === "number")) as Series, from = Object.keys(s).sort()[0];
+    return !from ? [] : { key, name, s, unit, about, adds: true, now: countIn(s, month, day), was: from <= `${last}-01` ? countIn(s, last, day) : null, than: sameDays(n.today), first: `Counted since ${shortDay(from)}`, from, note: `Counted since ${fullDay(from)}, by internet address and browser, so two people who share both count as one. The installed app isn't in here.` };
   }), [n]); // eslint-disable-line react-hooks/exhaustive-deps -- everything here follows from n
   const [came, made, had] = site[n.today] ?? [0, 0, 0];
   return (
     <section aria-labelledby="web-h" className={`${panel} overflow-hidden`}>
       <div className="px-5 pt-5 pb-4 max-sm:px-4">
         <h2 id="web-h" className={h2}>Website</h2>
-        <p className="mt-1 text-body text-ink-2">{!from ? "No visits to qloudui.com counted yet." : came ? `${num(came)} ${came === 1 ? "person" : "people"} on qloudui.com today: ${num(made)} made an account, ${num(had)} signed in to one they had and ${num(came - made - had)} left without one.` : "No one on qloudui.com yet today."}</p>
+        <p className="mt-1 text-body text-ink-2">{!any ? "No visits to qloudui.com counted yet." : came ? `${num(came)} ${came === 1 ? "person" : "people"} on qloudui.com today: ${num(made)} made an account, ${num(had)} signed in to one they had and ${num(came - made - had)} left without one.` : "No one on qloudui.com yet today."}</p>
       </div>
-      {from && <div className="border-t border-line"><Charts name="Website numbers" all={all} today={n.today} span={span} /></div>}
+      {any && <div className="border-t border-line"><Charts name="Website numbers" all={all} today={n.today} span={span} /></div>}
+      {any && n.split && <Details n={n} span={span} />}
     </section>
+  );
+}
+
+const h3 = "text-title font-semibold text-ink";
+/** The visitors up close: what stands out, the channels that sent them, their devices and countries, and the hours they came. */
+function Details({ n, span }: { n: Numbers; span: Span }) {
+  const says = standsOut(n, span), when = span === "month" ? fullMonth(n.today) : "Last 12 months", hours = useMemo(() => hoursOf(n, span), [n, span]);
+  return (
+    <>
+      <section aria-labelledby="out-h" className="border-t border-line p-5 max-sm:px-4">
+        <h3 id="out-h" className={h3}>What stands out</h3>
+        {says.length ? <ul className="mt-2 max-w-[75ch] space-y-1.5 text-body text-ink-2">{says.map((s) => <li key={s}>{s}</li>)}</ul>
+          : <p className="mt-2 text-body text-ink-2">Too few visitors in this time to say anything fair. From about 50 on, this puts the numbers below into words.</p>}
+      </section>
+      <div className="grid border-t border-line lg:grid-cols-2">
+        <div className="min-w-0 pb-5">
+          <Split title="Where they come from" when={when} head="Channel" parts={splitOf(n, "source", span)} made />
+          <LinkMaker />
+        </div>
+        <div className="min-w-0 space-y-2 border-line pb-5 max-lg:border-t lg:border-l">
+          <Split title="Devices" when={when} head="Device" parts={splitOf(n, "device", span)} />
+          <Split title="Countries" when={when} head="Country" parts={splitOf(n, "country", span)} />
+        </div>
+      </div>
+      <section aria-labelledby="hour-h" className="border-t border-line p-5 max-sm:px-4">
+        <h3 id="hour-h" className={h3}>When they come</h3>
+        <p className="mt-1 mb-5 text-body text-ink-2">The hour of each visitor's first visit that day, on the clock in Italy. {when}.</p>
+        <Bars bars={hours} name={`Visitors by hour of the day, ${when}`} unit="visitors" height={140} adds />
+      </section>
+    </>
+  );
+}
+
+const SHOWN = 8;
+/** One way to divide the visitors, as a table with a bar each. Past eight, the rest share the last row. made: how many made an account, in place of their share. */
+function Split({ title, when, head, parts, made }: { title: string; when: string; head: string; parts: Part[]; made?: boolean }) {
+  const id = useId(), all = parts.reduce((t, x) => t + x.visitors, 0), most = parts[0]?.visitors || 1, rest = parts.slice(SHOWN);
+  const rows = rest.length > 1 ? [...parts.slice(0, SHOWN), { key: "", name: `${rest.length} more`, visitors: rest.reduce((t, x) => t + x.visitors, 0), made: rest.reduce((t, x) => t + x.made, 0) }] : parts;
+  return (
+    <section aria-labelledby={id}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 px-5 pt-5 pb-3 max-sm:px-4"><h3 id={id} className={h3}>{title}</h3><p className="text-caption text-ink-3">{when}</p></div>
+      {rows.length ? <table className="admin-table">
+        <thead><tr><th scope="col">{head}</th><th scope="col"><span className="sr-only">Size next to the biggest</span></th><th scope="col" className="text-right">Visitors</th><th scope="col" className="text-right">{made ? "Accounts" : "Share"}</th></tr></thead>
+        <tbody>{rows.map((x) => (
+          <tr key={x.key}>
+            <th scope="row" className="text-ink"><span className="flex items-center gap-2.5">{made && <From id={x.key} />}<span className="min-w-0 truncate" title={x.name}>{x.name}</span></span></th>
+            <td className="w-[34%]">{x.key && <span aria-hidden className="block h-2 rounded-r-[4px] bg-accent-fill" style={{ width: `max(2px, ${(x.visitors / most) * 100}%)` }} />}</td>
+            <td className="text-right text-ink">{num(x.visitors)}</td>
+            <td className="text-right">{made ? num(x.made) : share(x.visitors / all)}</td>
+          </tr>
+        ))}</tbody>
+      </table> : <p className="px-5 text-body text-ink-2 max-sm:px-4">No one in this time.</p>}
+    </section>
+  );
+}
+const share = (part: number) => (part < 0.01 ? "<1%" : `${Math.round(part * 100)}%`);
+const From = ({ id }: { id: string }) => {
+  const { mark } = CHANNELS[id] ?? {}, Icon = { search: Search, ai: Bot, direct: Link }[id] ?? Globe;
+  return mark ? <Logo d={mark} /> : <Icon size={16} aria-hidden className="shrink-0" />;
+};
+
+/** A link of its own for each place it's shared, so its visitors count under the right name. */
+function LinkMaker() {
+  const [to, setTo] = useState("instagram"), [said, setSaid] = useState(""), link = `https://qloudui.com/?from=${to}`, id = useId();
+  const copy = () => Promise.resolve().then(() => navigator.clipboard.writeText(link)).then(() => setSaid("Link copied."), () => setSaid("Couldn't copy it. Select the link and copy it yourself."));
+  return (
+    <div className="mx-5 mt-5 rounded-lg border border-line p-4 max-sm:mx-4">
+      <label htmlFor={id} className="text-body font-medium text-ink">Links to share</label>
+      <p className="mt-1 text-body text-ink-2">Many phone apps don't say where a visitor comes from. Put each place's own link in your profile and posts there, and its visitors count under its name.</p>
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <select id={id} value={to} onChange={(e) => { setTo(e.target.value); setSaid(""); }} className="h-8 rounded-md border border-control bg-bg px-2 text-body text-ink">
+          {Object.entries(CHANNELS).filter(([, c]) => c.mark).map(([k, c]) => <option key={k} value={k}>{c.name}</option>)}
+        </select>
+        <code className="min-w-0 select-all break-all text-body text-ink">{link}</code>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => void copy()}>{said === "Link copied." ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />} Copy link</button>
+        <p role="status" className="text-caption text-ink-2">{said}</p>
+      </div>
+    </div>
   );
 }
 
@@ -163,7 +244,7 @@ function Bars({ bars, name, unit, height, adds }: { bars: Bar[]; name: string; u
   const [at, setAt] = useState<number | null>(null), plot = useRef<HTMLDivElement>(null);
   const top = ticksFor(Math.max(0, ...bars.map((b) => Math.max(b.now ?? 0, b.before ?? 0)))), max = top[top.length - 1];
   const none = bars.every((b) => (adds ? !b.now && !b.before : b.now === null && b.before === null));
-  const days = bars.length > 12, b = at === null ? undefined : bars[at];
+  const pair = bars.some((x) => x.beforeWhen), b = at === null ? undefined : bars[at];
   const size = (v: number | null) => (v === null || (adds && !v) ? 0 : v === 0 ? "2px" : `max(3px, ${(v / max) * 100}%)`);
   const point = (e: PointerEvent) => { const r = plot.current!.getBoundingClientRect(); setAt(Math.min(bars.length - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * bars.length)))); };
   const onKey = (e: KeyboardEvent) => {
@@ -184,8 +265,8 @@ function Bars({ bars, name, unit, height, adds }: { bars: Bar[]; name: string; u
         <div aria-hidden className="absolute inset-0 flex">
           {bars.map((x, i) => (
             <div key={x.when} className={`flex h-full min-w-0 flex-1 items-end justify-center gap-px rounded-t-sm sm:gap-0.5 ${i === at ? "bg-surface-2" : ""}`}>
-              {days && <span className="admin-bar bg-(--bar-before)" style={{ height: size(x.before) }} />}
-              <span className={`admin-bar ${x.current ? "bg-accent-fill" : "bg-(--bar-before)"}`} style={{ height: size(x.now), maxWidth: days ? undefined : "min(36px, 68%)" }} />
+              {pair && <span className="admin-bar bg-(--bar-before)" style={{ height: size(x.before) }} />}
+              <span className={`admin-bar ${x.current ? "bg-accent-fill" : "bg-(--bar-before)"}`} style={{ height: size(x.now), maxWidth: pair ? undefined : "min(36px, 68%)" }} />
             </div>
           ))}
         </div>
@@ -198,15 +279,16 @@ function Bars({ bars, name, unit, height, adds }: { bars: Bar[]; name: string; u
       </div>
       <span />
       <div aria-hidden className="mt-2 flex text-caption leading-none tabular-nums text-ink-3">
-        {/* every fifth day, and on a phone every second month */}
-        {bars.map((x, i) => <span key={x.when} className="flex min-w-0 flex-1 justify-center">{(!days || i === 0 || (i + 1) % 5 === 0) && <span className={!days && i % 2 === 0 ? "max-sm:hidden" : ""}>{x.tick}</span>}</span>)}
+        {/* on a phone every second month */}
+        {bars.map((x, i) => <span key={x.when} className="flex min-w-0 flex-1 justify-center">{x.tick && <span className={bars.length === 12 && i % 2 === 0 ? "max-sm:hidden" : ""}>{x.tick}</span>}</span>)}
       </div>
     </div>
   );
 }
 
 /* ---------- social accounts ---------- */
-const Mark = ({ id, size = 16 }: { id: Social; size?: number }) => <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden fill="currentColor" className="shrink-0"><path d={ACCOUNTS[id].mark} /></svg>;
+const Logo = ({ d, size = 16 }: { d: string; size?: number }) => <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden fill="currentColor" className="shrink-0"><path d={d} /></svg>;
+const Mark = ({ id, size }: { id: Social; size?: number }) => <Logo d={ACCOUNTS[id].mark} size={size} />;
 
 /** day: when it was last counted. */
 type Row = { id: Social; people: Series; posts: Series; day?: string; now: number | null; was: number | null; made: number | null; madeWas: number | null };
@@ -258,7 +340,7 @@ function Account({ n, row, span, last, onSaved }: { n: Numbers; row: Row; span: 
       <div>
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <h3 id="acc-h" className="flex items-center gap-2.5 text-title font-semibold text-ink"><Mark id={row.id} size={18} />{name}</h3>
-          {at && <a href={`https://${at}`} target="_blank" rel="noreferrer" className="inline-flex min-w-0 items-center gap-1 text-body text-accent underline-offset-2 hover:underline"><span className="truncate">{chat ? "Invite link" : at.split("/").pop()}</span><ExternalLink size={12} aria-hidden className="shrink-0" /><span className="sr-only"> (opens in a new tab)</span></a>}
+          {at && <a href={`https://${at}`} target="_blank" rel="noreferrer" className="inline-flex min-w-0 items-center gap-1 text-body text-accent underline-offset-2 hover:underline"><span className="truncate">{chat ? "Invite link" : at.includes("?") ? "Profile" : at.split("/").pop()}</span><ExternalLink size={12} aria-hidden className="shrink-0" /><span className="sr-only"> (opens in a new tab)</span></a>}
         </div>
         <p className="mt-1 text-body text-ink-2">{from}</p>
       </div>
@@ -274,7 +356,7 @@ function Account({ n, row, span, last, onSaved }: { n: Numbers; row: Row; span: 
 /** The numbers of an account whose site doesn't hand them over, or not yet. */
 function Typed({ id, people, posts, onSaved }: { id: Social; people: number | null; posts: number | null; onSaved: (n: Numbers) => void }) {
   const [f, setF] = useState({ people: people === null ? "" : String(people), posts: posts === null ? "" : String(posts) }), [said, setSaid] = useState(""), [busy, setBusy] = useState(false);
-  const { name, key } = ACCOUNTS[id], chat = id === "discord";
+  const { name, needs } = ACCOUNTS[id], chat = id === "discord";
   const save = async (e: FormEvent) => {
     e.preventDefault();
     const read = (s: string) => (s.trim() === "" ? null : /^\d+$/.test(s.trim()) ? Number(s) : NaN), typed = { name: id, people: read(f.people), posts: read(f.posts) }, given = [typed.people, typed.posts].filter((v) => v !== null);
@@ -294,14 +376,45 @@ function Typed({ id, people, posts, onSaved }: { id: Social; people: number | nu
   );
   return (
     <form onSubmit={save} noValidate>
-      <p className="mb-3 text-body text-ink-2">{key || chat ? `${name} can update by itself once its key is on the server. Until then, type today's numbers.` : `${name} can't be read automatically yet, so type today's numbers here.`}</p>
+      <p className="mb-3 text-body text-ink-2">{needs || chat ? `${name} can update by itself with ${needs ?? "its bot's key"}. Until then, type today's numbers.` : `${name} can't be read automatically yet, so type today's numbers here.`}</p>
       <div className="flex items-end gap-3">{input("people", chat ? "Members" : "Followers")}{!chat && input("posts", "Posts")}<button type="submit" disabled={busy} className="btn btn-secondary">{busy ? "Saving…" : "Save"}</button></div>
       <p role="status" className="mt-2 min-h-[1lh] text-caption text-ink-2">{said}</p>
     </form>
   );
 }
 
-/* ---------- Premium and the Marketplace ---------- */
+/* ---------- downloads, Premium and the Marketplace ---------- */
+/** GitHub keeps the installers, and counts their downloads for anyone to read. */
+function Downloads({ n }: { n: Numbers }) {
+  const [all, setAll] = useState<Release[] | null | "failed">(null);
+  useEffect(() => { // n: the page was refreshed
+    let here = true;
+    fetch("https://api.github.com/repos/QloudUI/qloudui/releases?per_page=100").then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then(releasesOf).then((x) => { if (here) setAll(x); }, () => { if (here) setAll((was) => (Array.isArray(was) ? was : "failed")); });
+    return () => { here = false; };
+  }, [n]);
+  const list = Array.isArray(all) ? all : [], sum = (k: "windows" | "mac", of = list) => of.reduce((t, r) => t + r[k], 0), old = list.slice(5);
+  const rows = old.length > 1 ? [...list.slice(0, 5), { version: `${old.length} older`, day: "", windows: sum("windows", old), mac: sum("mac", old) }] : list;
+  return (
+    <section aria-labelledby="dl-h" className={`${panel} overflow-hidden`}>
+      <div className="px-5 pt-5 pb-3 max-sm:px-4">
+        <h2 id="dl-h" className={h2}>Desktop app downloads</h2>
+        {list.length > 0 && <p className="mt-1 text-body text-ink-2">{num(sum("windows") + sum("mac"))} since {fullDay(list[list.length - 1].day)}: {num(sum("windows"))} for Windows and {num(sum("mac"))} for Mac.</p>}
+        {all === "failed" && <p className="mt-1 text-body text-ink-2">GitHub didn't give the download counts just now. Refresh to try again.</p>}
+        {Array.isArray(all) && !all.length && <p className="mt-1 text-body text-ink-2">No version of the app is out yet.</p>}
+        {all === null && <Loading what="the downloads" />}
+      </div>
+      {rows.length > 0 && <>
+        <table className="admin-table">
+          <thead><tr><th scope="col">Version</th><th scope="col">Released</th><th scope="col" className="text-right">Windows</th><th scope="col" className="text-right">Mac</th></tr></thead>
+          <tbody>{rows.map((r) => <tr key={r.version}><th scope="row" className="text-ink">{r.version}</th><td>{r.day && fullDay(r.day)}</td><td className="text-right text-ink">{num(r.windows)}</td><td className="text-right text-ink">{num(r.mac)}</td></tr>)}</tbody>
+        </table>
+        <p className="border-t border-line px-5 py-3 text-caption text-ink-3 max-sm:px-4">GitHub counts every download, so someone who downloads twice counts twice. On Windows, updates of the installed app are in here too.</p>
+      </>}
+    </section>
+  );
+}
+
 function Premium({ n }: { n: Numbers }) {
   const list = n.premium.map((p) => ({ ...p, left: daysUntil(n.today, p.until), over: new Date(p.until) <= new Date() }));
   const rows = [...list.filter((p) => !p.over), ...list.filter((p) => p.over).reverse()]; // who ends soonest first, then who ended last

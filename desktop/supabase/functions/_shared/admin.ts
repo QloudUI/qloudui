@@ -5,15 +5,17 @@ import { GUILD } from "./discord.ts";
  * The admin page's numbers. The page is in the app's code, which anyone can read, so nothing depends on it staying unknown: this
  * checks the role with the sign-in server on every request. Everyone else gets what Supabase says for a function that isn't there.
  */
-export const SOCIALS = ["instagram", "facebook", "x", "reddit", "tiktok", "youtube", "threads", "linkedin", "bluesky", "discord"] as const;
+export const SOCIALS = ["instagram", "facebook", "x", "reddit", "tiktok", "youtube", "threads", "linkedin", "pinterest", "bluesky", "discord"] as const;
 export type Social = (typeof SOCIALS)[number];
 export type Count = { people: number | null; posts: number | null };
 /** day: 2026-12-16. name: "active", "premium" or a Social. typed: entered by hand. */
 export type Reading = Count & { day: string; name: string; typed: boolean };
 /** joined: new accounts by day. live: the accounts read from their own site. silent: the ones among them that didn't answer just now. */
 export type Numbers = { today: string; accounts: number; joined: Record<string, number>; themes: number; premium: { name: string | null; until: string }[]; readings: Reading[]; live: Social[]; silent: Social[];
-  /** The website's visitors by day: all of them, who made an account, who signed in to one they had. Missing until migrations/20261216180000_visits.sql has run. */
-  site?: Record<string, [number, number, number]> };
+  /** The website's visitors by day: all of them, who made an account, who signed in to one they had, who opened the app (null before that was counted). Missing until migrations/20261216180000_visits.sql has run. */
+  site?: Record<string, [number, number, number, (number | null)?]>;
+  /** The same visitors by month: the month, what it's about, its name, visitors, and for a source the accounts made. A row can come twice, to be added up. Missing until migrations/20261216210000_visit_details.sql has run. */
+  split?: [string, "source" | "device" | "country" | "hour", string, number, number][] };
 
 type Res<T> = Promise<{ data: T; error: unknown }>;
 export type Keeper = {
@@ -28,7 +30,7 @@ const whole = (v: unknown): number => {
   return n as number;
 };
 /**
- * The sites that give their counts to a program, each with the key it needs. Reddit, TikTok, Threads and LinkedIn ask for an app
+ * The sites that give their counts to a program, each with the key it needs. Reddit, TikTok, Threads, LinkedIn and Pinterest ask for an app
  * of our own first (seen 16 Dec 2026), so those are typed on the page. A key goes in a header, never in the address, which gets logged.
  */
 function readers(env: Env, ask: typeof fetch): { of: Social[]; read: () => Promise<Partial<Record<Social, Count>>> }[] {

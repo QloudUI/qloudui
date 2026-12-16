@@ -51,6 +51,29 @@ describe("counting a visit", () => {
     }
   });
 
+  it("says which link or website brought them, by name only, and never a sign-in page", async () => {
+    for (const [at, before, want] of [["?from=reddit", "", { tag: "reddit", site: null }], ["?utm_source=tiktok&x=1", "https://www.tiktok.com/@someone?secret=1", { tag: "tiktok", site: "www.tiktok.com" }], ["?code=abc", "https://discord.com/oauth2", { tag: null, site: null }], ["", "", { tag: null, site: null }]] as const) {
+      vi.resetModules(); calls = [];
+      vi.stubGlobal("location", new URL(`https://qloudui.com/app/${at}`));
+      const referrer = vi.spyOn(document, "referrer", "get").mockReturnValue(before);
+      (await import("./community")).startCommunity();
+      await vi.waitFor(() => expect(counted()).toBe(1));
+      expect(calls.find((x) => x.url.endsWith("count_visit"))!.body).toEqual({ page: "app", ...want });
+      referrer.mockRestore();
+    }
+  });
+
+  it("a reload after signing in with Discord doesn't count as coming from Discord", async () => {
+    vi.resetModules(); calls = [];
+    vi.stubGlobal("location", new URL("https://qloudui.com/app/"));
+    const referrer = vi.spyOn(document, "referrer", "get").mockReturnValue("https://discord.com/");
+    vi.stubGlobal("performance", Object.assign(Object.create(performance), { now: () => Date.now(), getEntriesByType: () => [{ type: "reload" }] }));
+    (await import("./community")).startCommunity();
+    await vi.waitFor(() => expect(counted()).toBe(1));
+    expect(calls.find((x) => x.url.endsWith("count_visit"))!.body).toEqual({ page: "app", tag: null, site: null });
+    referrer.mockRestore();
+  });
+
   it("tells it again when they sign in, so the day knows who made an account", async () => {
     vi.stubGlobal("location", new URL("https://qloudui.com/app/"));
     const c = await import("./community"), user = { id: ME, aud: "authenticated", email: "sam@example.com", created_at: "2026-12-10T09:00:00Z", app_metadata: {}, user_metadata: {}, identities: [] };

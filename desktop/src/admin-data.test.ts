@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { barsOf, countIn, daysUntil, IDS, lastBy, monthBack, seriesOf, signed, sumBy, sumOf, ticksFor, type Numbers } from "./admin-data";
+import details from "../supabase/migrations/20261216210000_visit_details.sql?raw";
+import { barsOf, CHANNELS, countIn, daysUntil, IDS, lastBy, monthBack, seriesOf, signed, splitOf, standsOut, sumBy, sumOf, ticksFor, type Numbers } from "./admin-data";
 import { SOCIALS } from "../supabase/functions/_shared/admin";
 
 const N = { readings: [
@@ -61,5 +62,21 @@ describe("the admin page's sums", () => {
   it("counts days left on the Italian calendar", () => {
     expect([daysUntil("2026-12-16", "2026-12-16T22:00:00Z"), daysUntil("2026-12-16", "2026-12-16T23:30:00Z"), daysUntil("2026-12-16", "2027-01-15T09:00:00Z"), daysUntil("2026-12-16", "2026-12-10T09:00:00Z")]).toEqual([0, 1, 30, -6]);
     expect([signed(3), signed(-2), signed(0)]).toEqual(["+3", "−2", "No change"]);
+  });
+
+  it("says nothing about too few visitors, nor names a channel on a tie, and compares two full weeks", () => {
+    const base = { ...N, today: "2026-12-16", split: [["2026-12", "source", "x", 400, 4], ["2026-12", "source", "reddit", 10, 4], ["2026-12", "device", "android", 49, 0]] } as Numbers;
+    expect(standsOut({ ...base, site: { "2026-12-15": [49, 9, 0, 9] } }, "month")).toEqual([]);
+    const site = Object.fromEntries(Array.from({ length: 16 }, (_, i) => [`2026-12-${String(i + 1).padStart(2, "0")}`, [i < 8 ? 10 : i < 15 ? 15 : 500, 0, 0, null]])) as Numbers["site"]; // 2 to 8 December, 9 to 15, and today, which isn't over
+    expect(standsOut({ ...base, site }, "month")).toEqual(["105 visitors in the last 7 full days, 50% more than in the 7 before."]);
+    const { "2026-12-01": _, ...late } = site!; // then 2 December was the first day, and only part of it was counted
+    expect(standsOut({ ...base, site: late }, "month")).toEqual([]);
+    expect(standsOut({ ...base, site: { "2026-12-16": [1000, 1, 0, 0] } }, "month")).toEqual(["Of every 100 visitors, none opened the app and fewer than 1 made an account."]);
+  });
+
+  it("every channel the counter can write has a name, and every one with its own link is known to the counter", () => {
+    const channels = [...details.matchAll(/then '([a-z]+)'|else '([a-z]+)' end;/g)].map((m) => m[1] ?? m[2]).filter((c) => !["android", "iphone", "ipad", "windows", "mac", "chromebook", "linux"].includes(c));
+    expect([...new Set([...channels, "direct"])].sort()).toEqual(Object.keys(CHANNELS).sort());
+    expect(splitOf({ ...N, today: "2026-12-16", split: [["2026-12", "country", "IT", 1, 0]] } as Numbers, "country", "year")[0].name).toBe("Italy");
   });
 });

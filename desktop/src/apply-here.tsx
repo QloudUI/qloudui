@@ -454,7 +454,7 @@ const accentOffer = (t: Theme) => (t.system?.accent === undefined ? <Offer run={
 
 /** An opened design's own pictures show in the preview while its page is open, before anything is kept: without this the preview says
  *  its wallpaper isn't on this computer, though Apply takes it straight from the file. */
-function usePicturesOf(files: { asset: Theme["assets"][number]; bytes: Uint8Array<ArrayBuffer> }[] | undefined) {
+export function usePicturesOf(files: { asset: Theme["assets"][number]; bytes: Uint8Array<ArrayBuffer> }[] | undefined) {
   useEffect(() => {
     const here = usePictures.getState().urls, mine = (files ?? []).filter((f) => f.asset.kind === "image" && !here[f.asset.sha256]).map((f) => [f.asset.sha256, URL.createObjectURL(new Blob([f.bytes]))] as const);
     if (!mine.length) return;

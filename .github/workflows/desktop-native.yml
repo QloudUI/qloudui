@@ -4,7 +4,7 @@ name: Desktop native (Windows)
 
 on:
   push:
-    branches: [shimul/desktop-app-and-landing]
+    branches: [main]
     paths: ["desktop/**", ".github/workflows/desktop-native.yml"]
   pull_request:
     paths: ["desktop/**", ".github/workflows/desktop-native.yml"]

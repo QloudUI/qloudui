@@ -28,13 +28,16 @@ jobs:
       # the app embeds the built web pages, so they must exist before cargo compiles it
       - run: npm run build
       - uses: dtolnay/rust-toolchain@stable
+        with: { targets: "aarch64-apple-darwin,x86_64-apple-darwin" }
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: "desktop/src-tauri" }
-      - run: cargo test --manifest-path src-tauri/Cargo.toml --lib
-      - run: npx tauri build --bundles app
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --lib -- --show-output
+        env: { CRACKEDUI_SYSTEM_TESTS: "1" }
+      - run: npx tauri build --bundles app,dmg --target universal-apple-darwin
+        env: { APPLE_SIGNING_IDENTITY: "-" }
       - name: Open it, and check it is still up after 20 seconds
         run: |
-          open "src-tauri/target/release/bundle/macos/QloudUI.app"
+          open "src-tauri/target/universal-apple-darwin/release/bundle/macos/QloudUI.app"
           sleep 20
           pgrep -lf QloudUI.app
           screencapture -x mac.png

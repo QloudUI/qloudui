@@ -7,6 +7,7 @@ vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, medi
 const seen = vi.hoisted(() => ({ known: [] as (string[] | undefined)[] }));
 vi.mock("./wall-colours", () => ({ wallColours: async (_t: unknown, _url: unknown, known?: string[]) => { seen.known.push(known); await new Promise((r) => setTimeout(r, known ? 20 : 0)); return { colours: ["#123456"], accent: known?.[0] ?? "#2effc4" }; } }));
 const { followWallpaper, matchNow, useMatchWall } = await import("./match-wall");
+await Promise.all([import("./wall-colours"), import("./swatches")]); // matchNow loads these on first use, which can take longer than settle() waits
 
 const s = () => useDraft.getState(), accent = () => s().draft.designTokens.color.accent, wall = () => s().draft.displays[0].wallpaper.asset;
 const settle = () => new Promise((r) => setTimeout(r, 40));

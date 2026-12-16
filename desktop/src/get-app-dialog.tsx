@@ -46,7 +46,7 @@ export function GetAppDialog() {
   const steps = got && [
     <>Open <b className="font-medium text-ink">{APPS[got].file}</b> from your downloads. {FIRST[got]}</>,
     <>Open QloudUI. It finds {file ? <b className="font-medium text-ink [overflow-wrap:anywhere]">{file}</b> : "your design"} in your Downloads folder and shows it as it is here. {got === "mac" && "Your Mac asks first if QloudUI may look there. "}If it doesn't, or you already use QloudUI, double-click that file.</>,
-    got === "mac" ? <>Press Apply to my Mac in the app. On a Mac that sets the wallpaper and light or dark so far; the dock and widgets are made for Windows.</> : <>Press Apply to my PC in the app.</>,
+    got === "mac" ? <>Press Apply to my Mac in the app. When your Mac asks if QloudUI may control System Events or Finder, choose Allow.</> : <>Press Apply to my PC in the app.</>,
   ];
   return createPortal(
     <div className="palette scrim fixed inset-0 z-50 grid place-items-center p-3 sm:p-6" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>

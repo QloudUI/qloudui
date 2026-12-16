@@ -475,7 +475,7 @@ export function Studio() {
     <>
       <Header m={m}>
         <p className="mt-0.5 text-ink-2">{ABOUT[mode]}</p>
-        <div className="mt-4"><Segmented<Mode> name="Editor" value={mode} onChange={pick} options={[{ v: "simple", label: "Simple" }, { v: "full", label: "Full" }, { v: "mix", label: "Mix" }]} /></div>
+        <div className="mt-4 flex"><Segmented<Mode> name="Editor" value={mode} onChange={pick} options={[{ v: "simple", label: "Simple" }, { v: "full", label: "Full" }, { v: "mix", label: "Mix" }]} /></div>
       </Header>
       {mode === "full" ? <FullStudio /> : <Suspense fallback={<p role="status" className="px-8 py-6 text-ink-3">Loading…</p>}>{mode === "simple" ? <Simple /> : <Mix />}</Suspense>}
     </>

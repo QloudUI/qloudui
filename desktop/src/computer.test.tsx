@@ -209,7 +209,8 @@ describe("the rest of the app on a Mac", () => {
     expect(alone).toMatch(/^Taskbar.*Your Mac keeps its own\.$/);
     expect(alone).not.toMatch(/Start panel|Quick settings|Launcher/);
     expect(forOs(byId("cursor")!, "mac")).toMatchObject({ reach: "preview" });
-    expect(forOs(byId("cursor")!, "windows")).toMatchObject({ reach: "native" });
+    expect(forOs(byId("cursor")!, "windows")).toMatchObject({ reach: "preview" }); // putting a scheme on as the Windows cursor isn't built yet
+    expect(forOs(byId("wallpaper")!, "windows")).toMatchObject({ reach: "native" });
     expect(forOs(byId("wallpaper")!, "mac").about).not.toMatch(/Windows/);
   });
 

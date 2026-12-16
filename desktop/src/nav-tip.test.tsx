@@ -50,10 +50,10 @@ describe("sidebar tooltips", () => {
   it("a part's tooltip says how it reaches Windows; a touch doesn't open one", async () => {
     await open();
     vi.useFakeTimers();
-    hover(link("Cursor"));
+    hover(link("Wallpaper"));
     act(() => { vi.advanceTimersByTime(500); });
     expect(tip().textContent).toMatch(/Native: Changes the Windows setting itself/);
-    act(() => { fireEvent.click(link("Cursor")); });
+    act(() => { fireEvent.click(link("Wallpaper")); });
     expect(tip().dataset.navTip).toBeUndefined();
     fireEvent(link("Dock"), Object.assign(new MouseEvent("pointerover", { bubbles: true }), { pointerType: "touch" }));
     act(() => { vi.advanceTimersByTime(1000); });

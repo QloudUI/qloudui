@@ -62,6 +62,9 @@ describe("what icons keep clear of", () => {
     expect(auto[2]).toBeGreaterThan(32);
     expect(auto[1] + auto[3]).toBeLessThan(38 + 8 + 115); // it ends inside the first row of icons
     expect(set[2]).toBe(200 + 24);
+    clock.frame = { ...clock.frame, width: 240, height: 96 }; // as the template has it
+    const shipped = avoidBoxes(t, null, room)[1];
+    expect(shipped[1] + shipped[3]).toBeLessThan(38 + 8 + 115);
   });
 });
 

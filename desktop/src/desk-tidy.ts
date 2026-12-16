@@ -31,6 +31,8 @@ const grow = (r: Rect, by: number, top = 0): Box => [r.x - by, r.y + top - by, r
 export function avoidBoxes(t: Theme, dock: Theme | null, room: Room): Box[] {
   const area = { w: room.w, h: room.h }, top = room.top, out: Box[] = [[0, 0, room.sw, top]];
   const clock = t.components.find((c) => c.type === "clock"), cr = clockRect(t, area);
+  // a clock's frame is taller than its text, which starts at the frame's top: without this a whole row of icons under it stays empty
+  if (cr && clock && clock.frame.anchor.startsWith("top") && clock.frame.height !== "auto") cr.h = Math.min(cr.h, clock.frame.height * 0.46 * (clock.props.showDate ? 1.5 : 1));
   if (cr && clock) out.push(grow(cr, clock.frame.width === "auto" || clock.frame.height === "auto" ? 16 : 12, top));
   for (const w of t.components.filter((c): c is WidgetComponent => c.type === "widget")) out.push(grow(widgetRect(w, area), 12, top));
   const hot = deskHot(t, area).inside;

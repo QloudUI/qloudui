@@ -40,9 +40,18 @@ jobs:
           node -p "require('./src-tauri/tauri.conf.json').plugins.updater.endpoints[0]" | grep -q "github.com/$GITHUB_REPOSITORY/" || { echo "::error::installed apps look for updates in another repository than this one (tauri.conf.json)"; exit 1; }
           [ "$GITHUB_REF_NAME" = "app-v$(node -p "require('./src-tauri/tauri.conf.json').version")" ] || { echo "::error::the tag isn't the version in tauri.conf.json"; exit 1; }
           [ -n "$VITE_SUPABASE_URL" ] && [ -n "$VITE_SUPABASE_PUBLISHABLE_KEY" ] || { echo "::error::set the repository variables or secrets VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY"; exit 1; }
+          # a value piped in by Windows PowerShell starts with an invisible mark (a BOM), which would break the app's sign-in
+          [[ "$VITE_SUPABASE_URL" == https://* ]] && ! printf %s "$VITE_SUPABASE_PUBLISHABLE_KEY" | LC_ALL=C grep -q '[^A-Za-z0-9._-]' || { echo "::error::one of the two public values holds a space or an invisible character, set it again"; exit 1; }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: desktop/package-lock.json }
       - run: npm ci
+      # says so now when the key can't sign, not after the long build. Only base64 letters are kept, so a BOM or a line end does no harm
+      - name: The update key can sign
+        run: |
+          export TAURI_SIGNING_PRIVATE_KEY="$(printf %s "$RAW_KEY" | LC_ALL=C tr -cd 'A-Za-z0-9+/=')"
+          echo test > "$RUNNER_TEMP/sign-me"
+          npx tauri signer sign "$RUNNER_TEMP/sign-me" > /dev/null
+        env: { RAW_KEY: "${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}", TAURI_SIGNING_PRIVATE_KEY_PASSWORD: "" }
       - run: npm run build
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with: { toolchain: stable, targets: "${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}" }
@@ -53,10 +62,12 @@ jobs:
         env: { CRACKEDUI_SYSTEM_TESTS: "1" }
       # "-": signed by nobody, which an Apple silicon Mac needs to run it at all. tauri.conf.json turns the hardened runtime
       # off, because macOS would refuse its requests to set the wallpaper. Notarizing needs it back on, with the apple-events entitlement
-      - run: npx tauri build --bundles ${{ matrix.bundle }} ${{ matrix.args }} --config '{"bundle":{"createUpdaterArtifacts":true}}'
+      - run: |
+          export TAURI_SIGNING_PRIVATE_KEY="$(printf %s "$RAW_KEY" | LC_ALL=C tr -cd 'A-Za-z0-9+/=')"
+          npx tauri build --bundles ${{ matrix.bundle }} ${{ matrix.args }} --config '{"bundle":{"createUpdaterArtifacts":true}}'
         env:
           APPLE_SIGNING_IDENTITY: "-"
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          RAW_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
       - run: |
           mkdir "$RUNNER_TEMP/out"

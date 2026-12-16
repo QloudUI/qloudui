@@ -6,5 +6,5 @@ it("every native command is declared and allowed in a window", () => {
   const names = [...raw["../src-tauri/src/lib.rs"].match(/generate_handler!\[([^\]]+)\]/)![1].matchAll(/(\w+)\s*(?:,|$)/g)].map((m) => m[1]);
   const declared = raw["../src-tauri/build.rs"], allowed = Object.entries(raw).filter(([p]) => p.endsWith(".json")).map(([, text]) => text).join("");
   expect(names.length).toBeGreaterThan(30);
-  expect(names.filter((n) => !declared.includes(`"${n}"`) || !allowed.includes(`"allow-${n.replaceAll("_", "-")}"`))).toEqual([]);
+  expect(names.filter((n) => !declared.includes(`"${n}"`) || !allowed.includes(`"allow-${n.replace(/_/g, "-")}"`))).toEqual([]);
 });

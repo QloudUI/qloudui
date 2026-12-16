@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent, type PointerEvent, type ReactNode, useRef } from "react";
+import { lazy, Suspense, useEffect, useState, type KeyboardEvent, type PointerEvent, type ReactNode, useRef } from "react";
 import { Clock3, Dock, Grid3x3, Image, Layers, LayoutDashboard, PanelBottom, PanelLeft, Pill, Wind } from "lucide-react";
 import { isTauri } from "@tauri-apps/api/core";
 import { byId, forOs } from "./modules";
@@ -301,8 +301,7 @@ export const INSPECTORS = { wallpaper: WallpaperInspector, dock: DockInspector, 
   layouts: LayoutsPart, cursor: CursorPart, sounds: SoundsPart, system: SystemInspector };
 
 /* ---------- the page ---------- */
-export function Studio() {
-  const m = byId("studio")!;
+function FullStudio() {
   const { draft: t, edit } = useDraft();
   const asked = useSearchParams()[0].get("part"); // a part's page opens Studio on that part
   const [part, setPart] = useState<Part>(isPart(asked) ? asked : "dock"), [widgetId, setWidgetId] = useState<string | null>(null), [cutId, setCutId] = useState<string | null>(null);
@@ -405,7 +404,6 @@ export function Studio() {
   const mod = byId(part), winOnly = useOs() === "mac" && !!mod && forOs(mod, "mac").windowsOnly; // drawn as on Windows, as its own page does
   return (
     <>
-      <Header m={m}><p className="mt-0.5 text-ink-2">{m.about}</p></Header>
       <div className="@container space-y-4 px-8 py-6">
         <EditBar />
         <span role="status" className="sr-only"><span key={said.n}>{said.text}</span></span>
@@ -455,6 +453,26 @@ export function Studio() {
           </section>
         </div>
       </div>
+    </>
+  );
+}
+
+/* ---------- the three ways to edit: Simple and Mix are the old Quick edit and Mix and match pages, loaded only when asked for ---------- */
+const Simple = lazy(() => import("./customize").then((m) => ({ default: m.QuickCustomize })));
+const Mix = lazy(() => import("./mix-page").then((m) => ({ default: m.MixPage })));
+type Mode = "simple" | "full" | "mix";
+
+export function Studio() {
+  const m = byId("studio")!, [q, setQ] = useSearchParams();
+  const mode: Mode = q.get("mode") === "simple" ? "simple" : q.get("mode") === "mix" ? "mix" : "full"; // Full has no mode in the address, so /studio?part=dock still opens Full
+  const pick = (v: Mode) => setQ(v === "full" ? {} : { mode: v });
+  return (
+    <>
+      <Header m={m}>
+        <p className="mt-0.5 text-ink-2">{m.about}</p>
+        <div className="mt-4"><Segmented<Mode> name="Editor" value={mode} onChange={pick} options={[{ v: "simple", label: "Simple" }, { v: "full", label: "Full" }, { v: "mix", label: "Mix" }]} /></div>
+      </Header>
+      {mode === "full" ? <FullStudio /> : <Suspense fallback={<p role="status" className="px-8 py-6 text-ink-3">Loading…</p>}>{mode === "simple" ? <Simple /> : <Mix />}</Suspense>}
     </>
   );
 }

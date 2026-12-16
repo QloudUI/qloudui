@@ -231,7 +231,7 @@ function ProfileLink({ wide, close }: { wide: boolean; close?: () => void }) {
 }
 
 // the phone's bar: the four places people go most, and Menu for the rest (the sidebar, as a drawer)
-const TABS = ["dashboard", "customize", "studio", "themes"] as const;
+const TABS = ["dashboard", "studio", "themes"] as const;
 function PhoneBar({ menu, onMenu }: { menu: boolean; onMenu: () => void }) {
   const os = useOs(); // a Mac names some pages its own way (modules.ts, forOs)
   const saved = useLibrary((l) => l.items.length) - useFlight((f) => f.hold);
@@ -377,6 +377,12 @@ function PageError() {
 const TrialLayer = lazy(() => import("./trial").then((m) => ({ default: m.TrialLayer })));
 const Assistant = lazy(() => import("./assistant").then((m) => ({ default: m.Assistant })));
 /** A page that's its own file, fetched the first time it's opened. Clicking to it keeps the current page up until it arrives. */
+/** The old Quick edit and Mix and match addresses: Studio in that mode, keeping any other query and the state a link carried. */
+function ToStudio({ mode }: { mode: "simple" | "mix" }) {
+  const { search, state } = useLocation(), q = new URLSearchParams(search);
+  q.set("mode", mode);
+  return <Navigate to={`/studio?${q}`} replace state={state} />;
+}
 const page = (load: () => Promise<ComponentType>) => ({ lazy: () => load().then((Component) => ({ Component })), HydrateFallback: PageLoading, ErrorBoundary: PageError });
 
 export const routes = [
@@ -388,8 +394,8 @@ export const routes = [
       { path: "dashboard", ...page(() => import("./dashboard").then((m) => m.Dashboard)), loader: () => import("./dashboard").then((m) => m.loadWelcome()) },
       { path: "guide", ...page(() => import("./guide").then((m) => m.GuidePage)) },
       { path: "settings", ...page(() => import("./settings").then((m) => m.SettingsPage)) },
-      { path: "customize", ...page(() => import("./customize").then((m) => m.QuickCustomize)) },
-      { path: "mix", ...page(() => import("./mix-page").then((m) => m.MixPage)) },
+      { path: "customize", element: <ToStudio mode="simple" /> },
+      { path: "mix", element: <ToStudio mode="mix" /> },
       { path: "studio", ...page(() => import("./studio").then((m) => m.Studio)) },
       { path: "themes", ...page(() => import("./themes").then((m) => m.ThemesPage)) },
       { path: "devtools", ...page(() => import("./devtools").then((m) => m.DevTools)) },

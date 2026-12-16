@@ -9,15 +9,15 @@ import { MODULES } from "./modules";
 export type Setting = { name: string; page: string; row: string; nth?: number; gate?: string; words?: string };
 
 export const SETTINGS: Setting[] = [
-  { name: "Accent colour", page: "customize", row: "Accent", words: "color highlight" },
-  { name: "Dock position", page: "customize", row: "Position", words: "left right bottom move" },
-  { name: "Dock icon size", page: "customize", row: "Icon size", words: "bigger smaller" },
-  { name: "Hide the dock until pointed at", page: "customize", row: "Hide until pointed at", words: "auto-hide autohide" },
+  { name: "Accent colour", page: "studio?mode=simple", row: "Accent", words: "color highlight" },
+  { name: "Dock position", page: "studio?mode=simple", row: "Position", words: "left right bottom move" },
+  { name: "Dock icon size", page: "studio?mode=simple", row: "Icon size", words: "bigger smaller" },
+  { name: "Hide the dock until pointed at", page: "studio?mode=simple", row: "Hide until pointed at", words: "auto-hide autohide" },
   { name: "Grow dock icons under the pointer", page: "dock", row: "Grow icons under the pointer", words: "magnify magnification zoom hover mac" },
-  { name: "Show the clock", page: "customize", row: "Show the clock", words: "time" },
-  { name: "Clock position", page: "customize", row: "Position", nth: 1, words: "time move" },
-  { name: "Clock face", page: "customize", row: "Clock face", words: "analog digital ring stacked style" },
-  { name: "Time format", page: "customize", row: "Time format", words: "12 24 hour clock" },
+  { name: "Show the clock", page: "studio?mode=simple", row: "Show the clock", words: "time" },
+  { name: "Clock position", page: "studio?mode=simple", row: "Position", nth: 1, words: "time move" },
+  { name: "Clock face", page: "studio?mode=simple", row: "Clock face", words: "analog digital ring stacked style" },
+  { name: "Time format", page: "studio?mode=simple", row: "Time format", words: "12 24 hour clock" },
   { name: "Gap between the dock and the edge", page: "dock", row: "Gap from the edge", words: "margin space" },
   { name: "Light or dark mode for Windows", page: "system", row: "Light or dark", words: "dark mode light mode windows apps" },
   { name: "Windows accent colour", page: "system", row: "Set the Windows accent", words: "color highlight system" },
@@ -61,7 +61,7 @@ let latest = 0;
  *  A newer call cancels an older one; it gives up after 8 s. */
 /** Opens a setting's page and puts focus on its row: what Ctrl+K and the full-size launcher both do. */
 export function goToSetting(go: (to: string) => void, s: Setting) {
-  go(`/${s.page}`); focusRow(s.row, s.nth, s.gate, MODULES.find((m) => m.id === s.page)?.name);
+  go(`/${s.page}`); focusRow(s.row, s.nth, s.gate, MODULES.find((m) => m.id === s.page.split("?")[0])?.name);
 }
 
 export function focusRow(row: string, nth = 0, gate?: string, heading?: string) {

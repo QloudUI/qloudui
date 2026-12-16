@@ -24,7 +24,7 @@ export function LauncherSearch({ t, l, commands, onSetting }: { t: Theme; l: Lau
   // settings only once something is typed: an empty box offers the commands
   const rows: Row[] = [
     ...commands.filter((c) => matches(q, `${c.label} ${c.words ?? ""}`)),
-    ...(onSetting && q.trim() ? SETTINGS.filter((s) => matches(q, `${s.name} ${s.row} ${s.words ?? ""}`)).map((s) => ({ id: `set-${s.page}-${s.row}-${s.nth ?? 0}`, label: s.name, hint: MODULES.find((m) => m.id === s.page)?.name, run: () => onSetting(s) })) : []),
+    ...(onSetting && q.trim() ? SETTINGS.filter((s) => matches(q, `${s.name} ${s.row} ${s.words ?? ""}`)).map((s) => ({ id: `set-${s.page}-${s.row}-${s.nth ?? 0}`, label: s.name, hint: MODULES.find((m) => m.id === s.page.split("?")[0])?.name, run: () => onSetting(s) })) : []),
   ].slice(0, l.props.results);
   const sel = Math.min(at, rows.length - 1), id = (i: string) => `${uid}-${i}`;
   const onKey = (e: React.KeyboardEvent) => {

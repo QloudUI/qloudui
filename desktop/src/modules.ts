@@ -6,8 +6,8 @@ export const LATER = isTauri() ? "isn't in the app yet" : "comes with the deskto
 import {
   PanelsTopLeft,
   AppWindow, Bell, BellRing, Brush, CircleHelp, CodeXml, Dock, FolderOpen, Image, LayoutDashboard, LayoutGrid,
-  Link, MessageSquareText, MonitorCog, MousePointer2, Palette, PanelBottom, Pill, Puzzle, Search, Settings, SlidersHorizontal, Store, Type,
-  UserRound, Volume2, Gauge, SunMoon, MonitorUp, History, Shuffle,
+  Link, MessageSquareText, MonitorCog, MousePointer2, Palette, PanelBottom, Pill, Puzzle, Search, Settings, Store, Type,
+  UserRound, Volume2, Gauge, SunMoon, MonitorUp, History,
 } from "lucide-react";
 
 /** How a module reaches the real desktop. Shown next to every setting so nobody is told Windows changed when it didn't. */
@@ -54,8 +54,6 @@ export const MODULES: Module[] = [
     mac: { name: "Apply to my Mac", about: "See what changes, then put your theme's wallpaper, light or dark and accent on your Mac in a few short steps.", reach: "preview" } },
   { id: "past", name: "Desktops you loved", icon: History, section: "Home", reach: "native", about: "The desktops you made yours before. Bring one back in a click, or return to the look you started with." },
   { id: "studio", name: "Studio", icon: Brush, section: "Create", reach: "preview", about: "One canvas to edit a whole theme: pick a part of the desktop, change it in the inspector, see it live. Every change can be undone." },
-  { id: "customize", name: "Quick edit", icon: SlidersHorizontal, section: "Create", reach: "preview", about: "Start from a template, then change the accent, wallpaper, dock and clock and watch the preview." },
-  { id: "mix", name: "Mix and match", icon: Shuffle, section: "Create", reach: "preview", about: "Take the wallpaper from one template, the colours from another and the dock from a third. Colours can follow the wallpaper, so the mix still fits together." },
   { id: "ai", name: "Qloudy Agent", icon: MessageSquareText, section: "Create", reach: "app", about: "Chat with the cloud to change your theme or find any page. It runs on this computer and needs no account. Making new wallpapers, icons and themes with AI will come with Qloudy Premium, which isn't open yet. A reply that changed your theme has its own Undo." },
   { id: "wallpaper", name: "Wallpaper", icon: Image, section: "Customize", group: "Look", reach: "native", about: "Still wallpapers per monitor, set through Windows. Live wallpapers are drawn by the app in its own window behind your apps.", mac: { about: "Still wallpapers per monitor, set through macOS. Live wallpapers are drawn by the app in its own window behind your apps." } },
   { id: "system", name: "Windows look", icon: SunMoon, section: "Customize", group: "Look", reach: "native", about: "Light or dark, the accent colour and the lock screen picture, which Windows draws itself. Apply to my PC puts them on Windows now. The lock screen needs the QloudUI app.", mac: { about: "Windows only. On a Mac, light or dark, the accent and the lock screen come from System Settings.", windowsOnly: true } },

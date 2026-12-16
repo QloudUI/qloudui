@@ -60,7 +60,7 @@ function useItems(built: Set<string>, q: string): Item[] {
           d().edit((x) => { const before = structuredClone(x); applyMood(x, m.id); changed = JSON.stringify(x) !== JSON.stringify(before); if (changed) nameChange(before, x, m.did); });
           return changed ? `${m.did}. Undo with ${combo("Ctrl", "Z")}.` : `It's already as ${m.name.toLowerCase()} as this mood makes it.`;
         } })),
-      ...SETTINGS.map((s, n) => ({ id: `set-${n}`, group: "Settings", label: s.name, hint: MODULES.find((m) => m.id === s.page)?.name, icon: SlidersHorizontal, words: `${s.row} ${s.words ?? ""} setting`,
+      ...SETTINGS.map((s, n) => ({ id: `set-${n}`, group: "Settings", label: s.name, hint: MODULES.find((m) => m.id === s.page.split("?")[0])?.name, icon: SlidersHorizontal, words: `${s.row} ${s.words ?? ""} setting`,
         run: () => goToSetting(go, s) })),
       ...MODULES.map((m) => ({ id: `go-${m.id}`, group: "Pages", label: m.name, hint: built.has(m.id) ? undefined : "Coming soon", icon: m.icon, words: m.section,
         run: () => { go(`/${m.id}`); } })),

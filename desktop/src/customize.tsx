@@ -2,8 +2,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 import { ClipboardCopy, RotateCcw, Undo2 } from "lucide-react";
 import { setWallpaperTo } from "./pictures";
-import { byId } from "./modules";
-import { Card, Header } from "./pages";
+import { Card } from "./pages";
 import { templateById, useDraft } from "./theme-state";
 import { checkTheme, type Theme } from "./schema/theme";
 import { EditBar } from "./edit-bar";
@@ -17,7 +16,6 @@ import { CLOCK, type ClockAt, type DockAt, Pictures, Preview, Row, Segmented, St
 
 /* ---------- the page ---------- */
 export function QuickCustomize() {
-  const m = byId("customize")!;
   // the theme lives in the shared store, so edits survive leaving the page and the whole app takes on the accent
   const { baseId, draft: t, edit: editDraft, pick, parkedClock, setClock: storeClock, undo, restore } = useDraft();
   const base = templateById(baseId);
@@ -38,7 +36,6 @@ export function QuickCustomize() {
 
   return (
     <>
-      <Header m={m}><p className="mt-0.5 text-ink-2">{m.about}</p></Header>
       <div className="@container space-y-4 px-8 py-6"><EditBar /><div className="grid grid-cols-[minmax(0,1fr)] gap-6 @3xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="stage-col space-y-4 @3xl:sticky @3xl:top-6 @3xl:self-start">
           <Stage describedBy="apply-why"><Preview t={t} /></Stage>

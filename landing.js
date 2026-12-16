@@ -2,7 +2,7 @@
 
 /* ---- change these two when the name and the invite are final ---- */
 const BRAND = 'QloudUI';
-const DISCORD_URL = ''; // e.g. https://discord.gg/xxxx ; empty = buttons say the invite is coming
+const DISCORD_URL = 'https://discord.gg/2yVZHESvrr'; // the same invite as INVITE in desktop/src/community.ts; empty = buttons say the invite is coming
 
 document.documentElement.classList.add('js');
 const $ = (s, r = document) => r.querySelector(s);
@@ -102,11 +102,21 @@ const IT = {
   'Hi. Ask me about the templates, the agent, or where your data lives.': "Ciao. Chiedimi dei modelli, dell'agente o di dove stanno i tuoi dati.",
   'I answer from the FAQ on this page. In the app, the agent runs on a built-in planner by default, and a Claude-powered mode is in testing.': "Rispondo in base alle FAQ di questa pagina. Nell'app l'agente usa di base un pianificatore integrato, e una modalità basata su Claude è in prova.",
   'There are {n}: {names}. {a}': 'Sono {n}: {names}. {a}',
-  'Open the app at <a href="/app/">/app</a>. Press Ctrl+Space (Option+Space on a Mac) and describe the desktop you want.': 'Apri l\'app su <a href="/app/">/app</a>. Premi Ctrl+Spazio (Opzione+Spazio su Mac) e descrivi il desktop che vuoi.',
+  'Open the app at <a href="/app/">/app</a>, click the cloud in the corner and describe the desktop you want.': 'Apri l\'app su <a href="/app/">/app</a>, clicca la nuvola nell\'angolo e descrivi il desktop che vuoi.',
   "I don't know that one yet. Try asking about templates, the agent, your data or the price. For anything else, the team answers in the Discord.": 'Questa ancora non la so. Prova a chiedere dei modelli, dell\'agente, dei tuoi dati o del prezzo. Per tutto il resto risponde il team nel Discord.',
   "Hi, I'm the {brand} cloud. Ask me anything about the app.": "Ciao, sono la nuvola di {brand}. Chiedimi pure qualsiasi cosa sull'app.",
   'Hi! Ask me anything': 'Ciao! Chiedimi pure',
   'Concept: {name} on a Windows PC and a Mac': 'Immagine di concetto: {name} su un PC Windows e un Mac',
+  'Mix and match': 'Combina i modelli', 'Take the wallpaper from one template, the colours from another and the dock from a third. Or start from a mood.': 'Prendi lo sfondo da un modello, i colori da un altro e il dock da un terzo. Oppure parti da un\'atmosfera.',
+  'Mix and match: the Late night mood picked, with the desktop preview beside the moods and wallpapers': 'Combina i modelli: l\'atmosfera Late night è scelta, con l\'anteprima del desktop accanto alle atmosfere e agli sfondi',
+  'Keep everything readable': 'Tutto resta leggibile', 'QloudUI measures your wallpaper and fixes a clock, dock or taskbar that would be hard to read on it.': 'QloudUI misura il tuo sfondo e corregge l\'orologio, il dock o la barra delle applicazioni quando si leggerebbero male.',
+  'A pale ink wallpaper with a dark clock, and the note: made the clock easier to read, measured on this wallpaper': 'Uno sfondo chiaro a inchiostro con un orologio scuro e la nota: orologio reso più leggibile, misurato su questo sfondo',
+  'Try it for 15 seconds': 'Provalo per 15 secondi', 'See a theme at full size first. Press Keep it, or let your old look come back on its own.': 'Guarda prima un tema a schermo intero. Premi Keep it per tenerlo, oppure lascia che torni da solo l\'aspetto di prima.',
+  'A green neon theme on trial, with a 14 second countdown and buttons to stop the countdown, keep it or go back': 'Un tema verde neon in prova, con un conto alla rovescia di 14 secondi e i pulsanti per fermarlo, tenere il tema o tornare indietro',
+  'Desktops you loved': 'I desktop che hai amato', 'The themes you applied stay listed. Switch back to any of your last three in one click.': 'I temi che hai applicato restano in elenco. Torna a uno degli ultimi tre con un clic.',
+  'Three earlier themes, Cloud Nine, Ink and Paper and Midnight City, each with a Switch back button': 'Tre temi precedenti, Cloud Nine, Ink and Paper e Midnight City, ognuno con un pulsante per tornarci',
+  'Add to the taskbar': 'Aggiungi alla barra delle applicazioni', 'Put the date, battery level, network speed and processor use beside the clock. The network and processor numbers in this picture are examples.': 'Metti accanto all\'orologio la data, la batteria, la velocità della rete e l\'uso del processore. I numeri di rete e processore in questa immagine sono esempi.',
+  'The taskbar with example network and processor numbers, the battery level and the date beside the clock': 'La barra delle applicazioni con numeri di esempio per rete e processore, il livello della batteria e la data accanto all\'orologio',
   'Inside the app.': 'Dentro l\'app.',
   'Real screens from the <span data-brand></span> app. Pick a page to see what it does.': 'Schermate vere dell\'app <span data-brand></span>. Scegli una pagina per vedere cosa fa.',
   'App pages': 'Pagine dell\'app',
@@ -659,7 +669,7 @@ const agentChat = (() => {
     [/\b(price|prices|cost|costs|pay|paid|money|subscription|free|prezzo|prezzi|costo|costa|gratis|gratuito|gratuiti|pagare|abbonamento)\b/i, () => faqA(0)],
     [/(which|what|list|show|how many|quali|elenco|mostra|quanti).*(template|theme|modell|tem[ai]\b)/i, () => T('There are {n}: {names}. {a}', { n: names.length, names: esc(names.join(', ')), a: faqA(0) })],
     [/\b(download|install|windows|mac|macos|linux|replace|scarica|scaricare|installa|installare|sostituisce|sostituire)\b/i, () => faqA(1)],
-    [/\b(open|try|start|launch|apri|aprire|provare|prova|avvia)\b[^?.]*\bapp\b|\bhow (do i|to) (get|use)\b[^?.]*\bapp\b/i, () => T('Open the app at <a href="/app/">/app</a>. Press Ctrl+Space (Option+Space on a Mac) and describe the desktop you want.')],
+    [/\b(open|try|start|launch|apri|aprire|provare|prova|avvia)\b[^?.]*\bapp\b|\bhow (do i|to) (get|use)\b[^?.]*\bapp\b/i, () => T('Open the app at <a href="/app/">/app</a>, click the cloud in the corner and describe the desktop you want.')],
   ];
   function answer(text) {
     for (const [re, fn] of INTENTS) if (re.test(text)) return fn();

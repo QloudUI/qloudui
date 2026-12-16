@@ -70,7 +70,7 @@ function Card({ e, src, busy, on, mine, trying, onTry, onPut, onRemove }: { e: E
         {state.item && state.item !== "failed" && <FitNote item={state.item} />}
         <div className="mt-auto flex flex-wrap gap-2 pt-3">
           {!plugin && e.kind !== "wallpaper" && <button type="button" className="btn btn-secondary btn-sm" disabled={!!busy} onClick={onTry} aria-label={`Try on ${e.name}`}>{busy === e.id ? "Working…" : "Try on"}</button>}
-          {mine ? <button type="button" className="btn btn-secondary btn-sm" onClick={onRemove} aria-label={`${off} ${e.name}`}>{off}</button>
+          {mine && busy !== e.id /* its wallpapers may still be painting */ ? <button type="button" className="btn btn-secondary btn-sm" onClick={onRemove} aria-label={`${off} ${e.name}`}>{off}</button>
             : <button type="button" className="btn btn-primary btn-sm" disabled={!!busy} onClick={onPut} aria-label={`${verb} ${e.name}`}>{(plugin || e.kind === "wallpaper") && busy === e.id ? "Working…" : verb}</button>}
         </div>
       </div>
@@ -138,7 +138,7 @@ export function Shelf({ s, entries, q, by, src, reload }: { s: ShelfKind; entrie
         <h2 id={`${s.kind}-h`} className="text-title font-semibold text-ink">{s.tab}</h2>
         <p className="mt-0.5 text-body text-ink-2">{s.about}</p>
       </div>
-      {s.kind === "plugin" && <Segmented name="Kind of plugin" value={group} options={GROUPS} onChange={setGroup} />}
+      {s.kind === "plugin" && <div className="-m-1 overflow-x-auto p-1" style={{ scrollbarWidth: "thin" }}><div className="min-w-max"><Segmented name="Kind of plugin" value={group} options={GROUPS} onChange={setGroup} /></div></div>}
       {mac && <p className="text-body text-ink-2">These docks replace the dock QloudUI draws on Windows. A Mac keeps Apple's own Dock, so to see one here, pick Windows on the Dashboard.</p>}
       <p role="status" className={`text-body text-ink [overflow-wrap:anywhere] ${said.text ? "" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
       {trying && (
@@ -201,6 +201,12 @@ export function Catalogue({ src = source, first, onSearch }: { src?: Source; fir
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const count = (k: string) => (Array.isArray(list) ? list.filter((e) => e.kind === k && matches(e, q)).length : null);
   const go = (n: number) => { setAt(n); tabs.current[n]?.focus(); };
+  useEffect(() => { // on a phone the picked tab can sit past the edge of the row; only the row moves, never the page
+    const tab = tabs.current[at], row = tab?.parentElement;
+    if (!tab || !row) return;
+    const t = tab.getBoundingClientRect(), r = row.getBoundingClientRect();
+    row.scrollLeft += Math.max(0, t.right - r.right) || Math.min(0, t.left - r.left);
+  }, [at, got]); // got: the counts widen the tabs once they load
   const key = (e: KeyboardEvent) => {
     const to = e.key === "ArrowRight" ? (at + 1) % SHELVES.length : e.key === "ArrowLeft" ? (at + SHELVES.length - 1) % SHELVES.length : e.key === "Home" ? 0 : e.key === "End" ? SHELVES.length - 1 : -1;
     if (to >= 0) { e.preventDefault(); go(to); }

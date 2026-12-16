@@ -50,6 +50,17 @@ describe("the cloud's phrases", () => {
     expect(checkTheme(draft())).toMatchObject({ ok: true });
   });
 
+  it("takes the last change back when you type undo, one step at a time", () => {
+    useDraft.setState({ past: [], future: [] }); // only the steps made here
+    answer("dock on the left"); answer("make it pink");
+    expect(answer("undo")).toMatchObject({ changed: false, say: "Undone." }); // no Undo button under an undo
+    expect(draft().designTokens.color.accent).toBe(templateById("midnight-city").designTokens.color.accent);
+    expect(dock().frame.anchor).toContain("left"); // only the last change
+    expect(answer("Undo that, please").say).toBe("Undone.");
+    expect(dock().frame.anchor).not.toContain("left");
+    expect(answer("undo")).toMatchObject({ changed: false, say: "There's nothing left to undo." });
+  });
+
   it("keeps icon sizes inside 32 to 80 px", () => {
     for (let i = 0; i < 8; i++) answer("bigger icons");
     expect(dock().type === "dock" && dock().props.iconSize).toBe(80);
@@ -128,6 +139,15 @@ describe("the cloud on the Dashboard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo this change" }));
     expect(useDraft.getState().baseId).toBe("midnight-city");
     expect(screen.getByText("Undone.")).toBeTruthy();
+
+    // typed undo keeps the steps before it, so a second one goes further back
+    const type = async (v: string) => { fireEvent.change(screen.getByLabelText("Message Qloudy Agent"), { target: { value: v } }); fireEvent.click(screen.getByRole("button", { name: "Send" })); await act(() => vi.advanceTimersByTimeAsync(600)); };
+    useDraft.setState({ past: [], future: [] });
+    await type("dock on the left"); await type("bigger icons"); await type("12-hour clock"); await type("undo");
+    expect(useDraft.getState().past).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Undo this change" })).toBeNull(); // it would have put the change back
+    await type("undo"); await type("undo");
+    expect(useDraft.getState().past).toHaveLength(0);
 
     // a change made elsewhere retires the chat's Undo, so it can't throw that change away
     fireEvent.change(screen.getByLabelText("Message Qloudy Agent"), { target: { value: "pink" } });

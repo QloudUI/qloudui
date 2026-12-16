@@ -113,6 +113,7 @@ export const useDraft = create<DraftState>((set, get) => ({
 export function oneStep(): (also?: Also) => void {
   const { past: was } = useDraft.getState(), top = was[was.length - 1];
   return (also) => {
+    if (useDraft.getState().past.length < was.length) return; // it went back a step: nothing to fold
     const s = useDraft.getState(), from = top ? s.past.indexOf(top) + 1 : 0, past = s.past.slice(0, from + 1);
     if (!also) { if (past.length < s.past.length) useDraft.setState({ past }); return; }
     const own = past.length === from; // nothing in the theme changed, so it gets a step of its own

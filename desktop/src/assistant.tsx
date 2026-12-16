@@ -112,6 +112,11 @@ export function answer(raw: string): Reply {
     void matchNow(false); // it lands a moment later, as its own undo step
     return { say: "The accent now follows the wallpaper. Picking a colour yourself turns this off.", changed: false };
   }
+  if (/^(please )?(undo|take (it|that) back)( (it|that|this|the last (change|one|step)))?(,? please)?[.!]?$/.test(text)) {
+    if (!store().past.length) return { say: "There's nothing left to undo.", changed: false };
+    store().back();
+    return { say: "Undone.", changed: false }; // not a change of its own: an Undo button under it would redo
+  }
   if (/^(please )?(reset|start over)( it| everything| the theme| all)?[.!]?$/.test(text)) {
     store().pick(store().baseId);
     return { say: `Back to the plain ${templateById(store().baseId).metadata.name} template.`, changed: store().draft !== before };

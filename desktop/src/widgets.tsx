@@ -14,6 +14,7 @@ import { MAX_WIDGETS, WIDGET_NAME, WidgetKind, type WidgetLook, type WidgetProps
 import { resolve, type Anchor, type Theme, type UiFont, type WidgetComponent } from "./schema/theme";
 import { fetchWidget, readWidget, type WidgetFile } from "./widget-link";
 import { findCity, useWeather, type Place } from "./weather";
+import { freeSpot } from "./screen-fit";
 import { HIDDEN } from "./schema/text";
 
 /** Typed text without control or hidden characters, which a theme refuses; a line break becomes a space. */
@@ -59,16 +60,15 @@ const link = (t: Theme, group: "color" | "typography", name: string, own: string
 const widgets = (t: Theme) => t.components.filter((c): c is WidgetComponent => c.type === "widget");
 const widgetOf = (t: Theme, kind: Kind) => widgets(t).find((w) => w.props.kind === kind);
 
-/** A new widget in the theme's own colours, below any others on the left. */
+/** A new widget in the theme's own colours, in the first free place on the desktop. */
 export function fresh(t: Theme, props: WidgetProps, style?: Partial<WidgetComponent["style"]>): WidgetComponent {
   const used = new Set(t.components.map((c) => c.id));
   let id = `widget-${props.kind}`;
   for (let n = 2; used.has(id); n++) id = `widget-${props.kind}-${n}`;
-  const y = widgets(t).filter((w) => w.frame.anchor === "top-left").reduce((top, w) => Math.max(top, w.frame.y + (w.frame.height === "auto" ? 120 : w.frame.height) + 16), 32);
-  const dock = t.components.find((c) => c.type === "dock");
+  const dock = t.components.find((c) => c.type === "dock"), box = size(props.kind, props.look);
   return {
     id, display: t.displays[0].id, layer: "desktop", type: "widget",
-    frame: { anchor: "top-left", x: 32, y: Math.min(y, 700), ...size(props.kind, props.look) },
+    frame: { anchor: "top-left", ...freeSpot(t, box.width, box.height), ...box },
     style: {
       background: link(t, "color", "surface", dock?.type === "dock" ? dock.style.background : "#1b1b1b"), text: link(t, "color", "text", "#ffffff"),
       accent: link(t, "color", "accent", "#5cd2ff"), radius: dock?.type === "dock" ? dock.style.radius : 12, font: link(t, "typography", "ui", "system"), ...style,

@@ -92,6 +92,13 @@ function clashes(t: Theme, s: Screen): Clash[] {
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) if (overlap(all[i].r, all[j].r)) out.push({ a: all[i], b: all[j] });
   return out;
 }
+/** The first free place for a new part: down the left side, then further right. A full screen gives the top left corner. */
+export function freeSpot(t: Theme, w: number, h: number): { x: number; y: number } {
+  const taken = spots(t, SCREEN);
+  for (let x = 32; x + w <= SCREEN.w - GAP; x += GAP) for (let y = 32; y + h <= SCREEN.h - GAP; y += GAP / 2)
+    if (!taken.some(({ r }) => overlap({ x: x - GAP, y: y - GAP, w: w + 2 * GAP, h: h + 2 * GAP }, r))) return { x, y };
+  return { x: 32, y: 32 };
+}
 const involves = (c: Clash, id: string) => c.a.id === id || c.b?.id === id;
 
 /** Move a part by (dx, dy) on every screen: x and y grow right and down whichever corner the part is pinned to. */

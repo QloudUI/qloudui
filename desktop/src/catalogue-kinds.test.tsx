@@ -170,7 +170,7 @@ describe("the shelves", () => {
     for (const [i, s] of SHELVES.entries()) {
       fireEvent.click(tabs[i]);
       expect(await screen.findByRole("heading", { level: 2, name: s.tab })).toBeTruthy();
-      expect(screen.getAllByRole("heading", { level: 3 }).length).toBeGreaterThanOrEqual(s.kind === "wallpaper" ? 6 : 10);
+      expect((await screen.findAllByRole("heading", { level: 3 })).length).toBeGreaterThanOrEqual(s.kind === "wallpaper" ? 6 : 10);
     }
   });
   it("move with the arrow keys, Home and End", async () => {
@@ -212,6 +212,7 @@ describe("the shelves", () => {
     render(<Catalogue />);
     fireEvent.click(await screen.findByRole("button", { name: "Install Ridge Dusk" }));
     await screen.findByRole("button", { name: "Remove Ridge Dusk" });
+    expect(screen.getByRole("status").textContent).not.toBe(""); // offered only once the install is done: earlier, its wallpapers would be left behind
     fireEvent.click(screen.getByRole("button", { name: "Remove Ridge Dusk" }));
     expect(screen.getByRole("status").textContent).toContain("Every part it changed is as it was");
     expect(useCatalogue.getState().on).toEqual({});

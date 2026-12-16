@@ -86,6 +86,19 @@ describe("the Widgets page", () => {
     expect(widgets()[0].type === "widget" && widgets()[0].props.look).toBe("detailed");
   });
 
+  it("a new widget lands clear of the clock, the dock and the widgets already there", async () => {
+    const { fitProblems } = await import("./screen-fit"), { SCREEN } = await import("./frame");
+    for (const id of ["arena", "catppuccin-mocha", "midnight-city"]) { // a clock top left; a left side full of widgets and shortcuts; an empty one
+      useDraft.setState({ baseId: id, draft: structuredClone(templateById(id)), past: [], future: [] });
+      const had = widgets().length;
+      await open();
+      for (const kind of ["Countdown", "Note"]) { tab(kind); fireEvent.click(screen.getByRole("radio", { name: /^Detailed/ })); }
+      expect(widgets(), id).toHaveLength(had + 2);
+      expect(fitProblems(useDraft.getState().draft, SCREEN).map((p) => p.say), id).toEqual([]);
+      cleanup();
+    }
+  });
+
   it("adds a shared widget from a link only after showing it", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ format: "crackedui.widget", version: 1, name: "Big calendar", widget: { props: { kind: "calendar", look: "detailed", weekStart: "monday" }, style: { accent: "#ff5577" } } }))));
     await open();

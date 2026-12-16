@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { templateById } from "./theme-state";
-import { Preview, setDock, dockOf } from "./customize";
+import { Preview, setDock, dockOf } from "./preview";
 import type { Theme } from "./schema/theme";
 
 vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });

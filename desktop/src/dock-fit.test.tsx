@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { templateById, useDraft } from "./theme-state";
-import { clockOf, dockOf, moveDock, Preview } from "./customize";
+import { clockOf, dockOf, moveDock, Preview } from "./preview";
 import { dockIcons, dockRect, ratio } from "./dock-fit";
 import { px } from "./frame";
 import { describe as words } from "./change-words";

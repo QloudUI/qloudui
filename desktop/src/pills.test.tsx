@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { templateById, useDraft } from "./theme-state";
 import { checkTheme, settleVersion, type Theme } from "./schema/theme";
-import { Preview } from "./customize";
+import { Preview } from "./preview";
 import { px } from "./frame";
 
 vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });

@@ -3,7 +3,7 @@ import { StrictMode } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { templateById, useDraft } from "./theme-state";
 import { TEMPLATES, type Theme } from "./schema/theme";
-import { Preview } from "./customize";
+import { Preview } from "./preview";
 import { MIN_WIDTH, RESTART_MS, RESTART_WINDOW_MS, RESTARTS, SCENE_START_MS, eveningAt, sceneOf, stillReason, useLive } from "./live-wall";
 import { spread } from "./preview-motion";
 import { AWAKE } from "./away";

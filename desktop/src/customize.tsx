@@ -14,8 +14,6 @@ import { Slider } from "./scrub";
 import { Swatches } from "./swatches";
 import { CLOCK, type ClockAt, type DockAt, Pictures, Preview, Row, Segmented, Stage, Switch, WallpaperPicker, clockOf, dockAt, dockOf, moveDock, setDock } from "./preview";
 
-// the shared parts used to live here: kept importable from this file so nothing that imports them breaks
-export * from "./preview";
 
 /* ---------- the page ---------- */
 export function QuickCustomize() {

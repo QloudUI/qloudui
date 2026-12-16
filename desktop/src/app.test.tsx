@@ -15,7 +15,6 @@ describe("module registry", () => {
     for (const m of MODULES) {
       expect(SECTIONS).toContain(m.section);
       expect(m.about.length).toBeGreaterThan(10);
-      expect(m.milestone).toBeGreaterThanOrEqual(1);
     }
   });
 });

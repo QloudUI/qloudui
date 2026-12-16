@@ -82,7 +82,7 @@ describe("Quick edit", () => {
 
 describe("the preview", () => {
   it("draws empty dock slots as soft tiles, never dashed, and sizes the date from the clock", async () => {
-    const { Preview } = await import("./customize");
+    const { Preview } = await import("./preview");
     const t = templateById("midnight-city"), clock = t.components.find((c) => c.type === "clock")!;
     const { container, rerender } = render(<Preview t={t} />);
     const slots = [...container.querySelectorAll<HTMLElement>('[data-part="dock"] > span:not([aria-hidden])')];

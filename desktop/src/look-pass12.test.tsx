@@ -50,7 +50,7 @@ describe("pass 12: things that open on top of a page", () => {
 
   it("cloud chat: whole sizes from 12 px up, and the Undo under a reply is a 24 px target", async () => {
     await app("/dashboard");
-    fireEvent.click(screen.getByRole("button", { name: "Qloudy Agent chat" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Qloudy Agent chat" }));
     const chat = document.getElementById("cloud-chat")!;
     expect(screen.getByText("Built-in, no key").getAttribute("class")).toContain("text-caption");
     fireEvent.change(screen.getByRole("textbox", { name: "Message Qloudy Agent" }), { target: { value: "pink" } });

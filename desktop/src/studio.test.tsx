@@ -47,7 +47,7 @@ describe("undo history", () => {
 
 describe("undo across the app (the review's findings)", () => {
   it("makes a chat reply one step, and the chat's Undo goes through the history", async () => {
-    const { answer } = await import("./assistant");
+    const { answer } = await import("./answer");
     const from = S().past.length;
     answer("arena, dock on the left"); S().squash(from);
     expect(S().past).toHaveLength(1);

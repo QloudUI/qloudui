@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { answer } from "./assistant";
+import { answer } from "./answer";
 import { nextIdeas } from "./chat-parts";
 import { TEMPLATES } from "./schema/theme";
 import { templateById, useDraft } from "./theme-state";

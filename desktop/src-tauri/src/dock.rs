@@ -112,7 +112,9 @@ pub async fn show_dock(app: AppHandle, pins: State<'_, Pins>, hot: State<'_, Hot
     let m = main_screen(&app)?;
     let (s, corner) = (m.scale_factor(), m.work_area().position.to_logical::<f64>(m.scale_factor()));
     hot.0.lock().map_err(|e| e.to_string())?.insert(EDGE.to_string(), [(corner.x + edge.x) * s, (corner.y + edge.y) * s, edge.w * s, edge.h * s]);
-    put(&app, &hot, LABEL, place, Some(inside), true)
+    put(&app, &hot, LABEL, place, Some(inside), true)?;
+    crate::taskbar::dock_up(true); // on a Mac, Apple's Dock hides while this one is up (taskbar.rs)
+    Ok(())
 }
 
 /// The dock's page tells where it stands: 0 it never slides away, 1 in view, 2 slid away (see AWAY).
@@ -131,6 +133,7 @@ pub fn dock_front() -> bool {
 #[tauri::command]
 pub fn hide_dock(app: AppHandle, pins: State<Pins>, hot: State<Hot>) -> Result<(), String> {
     pins.0.lock().map_err(|e| e.to_string())?.clear();
+    crate::taskbar::dock_up(false); // Apple's Dock comes back, unless the bar still wants it hidden
     take(&app, &hot, LABEL)
 }
 

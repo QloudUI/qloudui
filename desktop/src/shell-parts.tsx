@@ -3,7 +3,9 @@ import { useDraft } from "./theme-state";
 import { Row, Segmented, Switch } from "./preview";
 import { ColourInput, FontSelect, Linkable, Num, type Edit } from "./studio";
 import { PartPage } from "./parts";
-import { columns, CORNER, HOTKEY, partOf, TASKBAR_ITEM, taskbarItems, TOGGLE, trayIconsOf } from "./shell-draw";
+import { columns, CORNER, partOf, TASKBAR_ITEM, taskbarItems, TOGGLE, trayIconsOf } from "./shell-draw";
+import { isMac } from "./keys";
+import { hotkeyName } from "./launcher-keys";
 import { PickList } from "./pick-list";
 import { Anchor, checkTheme, LauncherHotkey, resolve, settleVersion, TaskbarItem, TrayToggle, WindowCorners, type Component, type TaskbarComponent, type Theme, type UiFont } from "./schema/theme";
 import { Slider } from "./scrub";
@@ -157,10 +159,10 @@ export function LauncherInspector({ t, edit }: { t: Theme; edit: Edit }) {
   return (
     <>
       <Shown type="launcher" name="Show the launcher" on edit={edit} />
-      <Row label="Opens with" hint={l.props.hotkey === "alt+space" ? "Windows also uses this for a window's own menu" : undefined}>
+      <Row label="Opens with" hint={l.props.hotkey === "alt+space" ? (isMac() ? "Option + Space types a space in some apps" : "Windows also uses this for a window's own menu") : undefined}>
         <select aria-label="Launcher hotkey" value={l.props.hotkey} onChange={(e) => set((x) => { x.props.hotkey = e.target.value as typeof x.props.hotkey; })}
           className="rounded-md border border-control bg-bg px-2 py-1 text-body text-ink">
-          {LauncherHotkey.options.map((k) => <option key={k} value={k}>{HOTKEY[k]}</option>)}
+          {LauncherHotkey.options.map((k) => <option key={k} value={k}>{hotkeyName(k)}</option>)}
         </select>
       </Row>
       <Row label="Width" hint={`${l.props.width} px`}>
@@ -342,7 +344,7 @@ export const TaskbarPage = () => (
 export const LauncherPage = () => (
   <PartPage id="launcher" title="Launcher" add={(e) => show(e, "launcher", true)} Inspector={LauncherInspector} open="launcher" about="A search box that opens on a hotkey: its key, size, number of results and colours."
     notes={[isTauri() ? "The preview shows it open, with shapes for results. After Apply to my PC, its key opens it and it finds the apps in your Start menu." : "The preview shows it open. Searching apps and files comes with the desktop app. Until then, the shapes stand in for results."]}
-    onMac={{ windowsOnly: "On a Mac, Spotlight does this job and stays as it is." }} />
+    onMac={{ notes: ["The preview shows it open, with shapes for results. After Apply to my Mac, its key opens it and it finds the apps on your Mac. Spotlight stays as it is."] }} />
 );
 
 export const StartPage = () => (

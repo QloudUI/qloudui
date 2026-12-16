@@ -55,7 +55,7 @@ pub async fn set_launcher(app: AppHandle, hot: State<'_, Hot>, hotkey: Option<St
     // the window is made now, hidden, so the hotkey shows it at once
     dock::put(&app, &hot, LABEL, place, Some(Place { x: 0.0, y: 0.0, w: place.w, h: place.h }), true)?;
     hide(&app, LABEL)?;
-    keys.register(s).map_err(|e| format!("couldn't take {key}: Windows or another app uses it ({e})"))
+    keys.register(s).map_err(|e| format!("couldn't take {key}: {} or another app uses it ({e})", if cfg!(target_os = "macos") { "macOS" } else { "Windows" }))
 }
 
 /// The hotkey was pressed: the launcher shows, empty and ready to type into; pressed again it goes away. One that's up but lost
@@ -145,6 +145,9 @@ pub async fn found_icon(apps: State<'_, Apps>, name: String, size: u32) -> Resul
     Ok(tauri::ipc::Response::new(px))
 }
 
+/// What open_app says when the app has been uninstalled since the list was read.
+const GONE: &str = if cfg!(target_os = "macos") { "that app isn't on this Mac any more" } else { "that app isn't in the Start menu any more" };
+
 const STORE: &str = r"shell:AppsFolder\";
 
 /// Windows' own list of every app, the one its Start menu shows, Store apps too: names A to Z, one per name, each with its place in
@@ -202,36 +205,36 @@ pub struct StartApp {
     path: String,
 }
 
-/// For the main window's dock settings: the Start menu's apps with their shortcut paths, so the person can pin them.
-/// Only paths the dock would open (dock::pin_ok) are offered.
+/// For the main window's dock settings: the apps to pin with their paths (the Start menu's shortcuts, or a Mac's .app folders), so the
+/// person can pin them. Only paths the dock would open (dock::pin_ok) are offered.
 #[tauri::command]
 pub async fn start_apps() -> Result<Vec<StartApp>, String> {
-    #[cfg(target_os = "macos")]
-    let apps: Vec<(String, PathBuf)> = all_apps().into_iter().map(|(n, p)| (n, PathBuf::from(p))).collect();
-    #[cfg(not(target_os = "macos"))]
-    let apps = start_menu();
-    Ok(apps
+    Ok(pinnable()
         .into_iter()
         .map(|(name, p)| StartApp { name, path: p.to_string_lossy().into_owned() })
         .filter(|a| dock::pin_ok(&a.path))
         .collect())
 }
+#[cfg(target_os = "macos")]
+fn pinnable() -> Vec<(String, PathBuf)> { all_apps().into_iter().map(|(n, p)| (n, PathBuf::from(p))).collect() }
+#[cfg(not(target_os = "macos"))]
+fn pinnable() -> Vec<(String, PathBuf)> { start_menu() }
 
-/// The apps pinned to Windows' own taskbar, so Apply can put them on the dock too. Same checks as start_apps.
+/// The apps pinned to Windows' own taskbar, or in a Mac's own Dock, so Apply can put them on the dock too. Same checks as start_apps.
 #[tauri::command]
 pub async fn taskbar_pins(app: AppHandle) -> Result<Vec<StartApp>, String> {
-    #[cfg(target_os = "macos")]
-    {
-        let _ = &app;
-        return Ok(crate::mac_apps::dock_pins().into_iter().map(|(name, path)| StartApp { name, path }).filter(|a| dock::pin_ok(&a.path)).collect());
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
+    pinned_by_the_system(&app)
+}
+#[cfg(target_os = "macos")]
+fn pinned_by_the_system(_: &AppHandle) -> Result<Vec<StartApp>, String> {
+    Ok(crate::mac_apps::dock_pins().into_iter().map(|(name, path)| StartApp { name, path }).filter(|a| dock::pin_ok(&a.path)).collect())
+}
+#[cfg(not(target_os = "macos"))]
+fn pinned_by_the_system(app: &AppHandle) -> Result<Vec<StartApp>, String> {
     let dir = app.path().data_dir().map_err(|e| e.to_string())?.join(r"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar");
     let mut found = Vec::new();
     walk(&dir, 3, &mut found); // the pins sit right in the folder; nothing below it
     Ok(found.into_iter().map(|(name, p)| StartApp { name, path: p.to_string_lossy().into_owned() }).filter(|a| dock::pin_ok(&a.path)).collect())
-    }
 }
 
 fn walk(dir: &Path, depth: u8, found: &mut Vec<(String, PathBuf)>) {
@@ -255,7 +258,7 @@ fn walk(dir: &Path, depth: u8, found: &mut Vec<(String, PathBuf)>) {
 pub fn open_app(window: WebviewWindow, apps: State<Apps>, i: usize) -> Result<(), String> {
     let (_, at) = apps.0.lock().map_err(|e| e.to_string())?.get(i).cloned().ok_or("no app there")?;
     if !at.starts_with(STORE) && !dock::is_app(&at) {
-        return Err("that app isn't on this computer any more".into());
+        return Err(GONE.into());
     }
     dock::open(&at)?;
     hide_launcher(window)
@@ -267,7 +270,7 @@ pub fn open_app(window: WebviewWindow, apps: State<Apps>, i: usize) -> Result<()
 pub fn open_slot(apps: State<Apps>, i: usize) -> Result<(), String> {
     let (_, at) = apps.0.lock().map_err(|e| e.to_string())?.get(i).cloned().ok_or("no app there")?;
     if !at.starts_with(STORE) && !dock::is_app(&at) {
-        return Err("that app isn't on this computer any more".into());
+        return Err(GONE.into());
     }
     dock::open(&at)
 }
@@ -313,6 +316,16 @@ mod tests {
         let apps = tauri::async_runtime::block_on(start_apps()).unwrap();
         assert!(!apps.is_empty());
         assert!(apps.iter().all(|a| dock::pin_ok(&a.path) && a.path.to_lowercase().ends_with(".lnk")));
+        assert!(apps.windows(2).all(|w| w[0].name.to_lowercase() <= w[1].name.to_lowercase()), "A to Z");
+    }
+
+    // reads this Mac's real apps: every Mac has Finder, an .app the dock opens
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_apps_to_pin_are_sorted_app_bundles_the_dock_opens() {
+        let apps = tauri::async_runtime::block_on(start_apps()).unwrap();
+        assert!(apps.iter().any(|a| a.name == "Finder"));
+        assert!(apps.iter().all(|a| dock::pin_ok(&a.path) && a.path.ends_with(".app")));
         assert!(apps.windows(2).all(|w| w[0].name.to_lowercase() <= w[1].name.to_lowercase()), "A to Z");
     }
 

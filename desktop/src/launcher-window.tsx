@@ -3,7 +3,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { Globe, Search } from "lucide-react";
 import { AppPic } from "./app-pic";
 import { FONT, place } from "./frame";
-import { HOTKEY, partOf } from "./shell-draw";
+import { partOf } from "./shell-draw";
+import { hotkeyName } from "./launcher-keys";
 import { hour12Of, useLookLayer } from "./dock-look";
 import { inWindow, savedParts, stage } from "./part-windows";
 import { resolve, type Theme, type UiFont } from "./schema/theme";
@@ -64,7 +65,7 @@ export function LauncherWindow() {
               else if (e.key === "Escape") { e.preventDefault(); invoke("hide_launcher").catch(() => {}); }
             }}
             style={{ flex: 1, minWidth: 0, background: "none", border: 0, outline: "none", color: text, font: "inherit", fontSize: 17 }} />
-          <span style={{ fontSize: 11, opacity: 0.6, padding: "2px 6px", borderRadius: 5, boxShadow: `inset 0 0 0 1px ${text}33`, whiteSpace: "nowrap" }}>{HOTKEY[l.props.hotkey]}</span>
+          <span style={{ fontSize: 11, opacity: 0.6, padding: "2px 6px", borderRadius: 5, boxShadow: `inset 0 0 0 1px ${text}33`, whiteSpace: "nowrap" }}>{hotkeyName(l.props.hotkey)}</span>
         </label>
         <div id="found" role="listbox" aria-label="Apps found" style={{ marginTop: 8 }}>
           {found.map((i, k) => (

@@ -203,18 +203,18 @@ describe("exporting names", () => {
     expect(own.map((x) => x.file)).toEqual(["pic-aaaaaaaaaaaa.png", "pic-ok.png", "pic-cccccccccccc.png", "click.wav"]);
   });
 
-  it("leaves out pinned apps in the user's own folder when exporting, since their paths show the Windows user name", async () => {
+  it("leaves out pinned apps in the user's own folder and every Mac pin when exporting: their paths show the user name or fit one computer", async () => {
     const t: Theme = structuredClone(templateById("study-os")), dock = t.components.find((c) => c.type === "dock")!;
     if (dock.type !== "dock") throw new Error("no dock");
-    dock.props.pinned = [{ name: "Notes", path: "C:\\Users\\sam\\AppData\\Local\\Notes\\notes.exe" }, { name: "Paint", path: "C:\\Program Files\\Paint\\paint.exe" }];
+    dock.props.pinned = [{ name: "Notes", path: "C:\\Users\\sam\\AppData\\Local\\Notes\\notes.exe" }, { name: "Paint", path: "C:\\Program Files\\Paint\\paint.exe" }, { name: "Safari", path: "/Applications/Safari.app" }];
     const files: Blob[] = [], was = URL.createObjectURL;
     URL.createObjectURL = ((b: Blob) => { files.push(b); return "blob:test"; }) as never;
     const said = await exportTheme(t);
     URL.createObjectURL = was;
     const out = JSON.parse(await files[0].text()) as Theme, d = out.components.find((c) => c.type === "dock")!;
     expect(d.type === "dock" && d.props.pinned.map((p) => p.name)).toEqual(["Paint"]);
-    expect(said).toContain("1 pinned app in your user folder was left out");
-    expect(dock.props.pinned).toHaveLength(2); // the theme you're editing keeps it
+    expect(said).toContain("2 pinned apps were left out");
+    expect(dock.props.pinned).toHaveLength(3); // the theme you're editing keeps it
   });
 
   it("publishing draws each picture again, so what else it carried stays behind, and keeps the theme pointing at it", async () => {

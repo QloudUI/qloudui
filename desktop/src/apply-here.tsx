@@ -24,8 +24,9 @@ import { hideDock, showDock } from "./dock-window";
 import { dockApps, readMyApps, useMyApps, usePinIcons, withApps } from "./my-apps";
 import { hideParts, showParts, startOf } from "./part-windows";
 import { isMac } from "./keys";
+import { hotkeyLoses, hotkeyName } from "./launcher-keys";
 import { hideBar, liveBar, savedBar, showBar } from "./taskbar-window";
-import { barHeight, HOTKEY, LiveBarCtx, partOf, themeAccent, themeMode } from "./shell-draw";
+import { barHeight, LiveBarCtx, partOf, themeAccent, themeMode } from "./shell-draw";
 import { usePast } from "./past";
 import { ScreenCtx, type Screen } from "./frame";
 import { Preview } from "./preview";
@@ -334,7 +335,7 @@ function dockWords(t: Theme, shown: Theme, opened: boolean) {
   const d = t.components.find((c) => c.type === "dock"), s = shown.components.find((c) => c.type === "dock");
   if (d?.type !== "dock" || s?.type !== "dock") return "This theme has none";
   const n = s.props.pinned.length, apps = n === 1 ? "opens 1 app" : `opens ${n} apps`;
-  if (!n) return "Stays away until an app is pinned to your taskbar"; // an empty dock is never put up (showDock)
+  if (!n) return isMac() ? "Stays away until an app is in your Dock, or you add one in Studio" : "Stays away until an app is pinned to your taskbar"; // an empty dock is never put up (showDock)
   return `On top of your windows, ${apps}${opened && d.props.pinned.length ? ", not the file's own" : ""}${d.props.magnify ? ", grows under the pointer" : ""}`;
 }
 
@@ -349,14 +350,14 @@ function islandWords(t: Theme) {
 /** What the taskbar row says: where the bar goes, and that its apps are real (taskbar-window.tsx). */
 function barWords(b: TaskbarComponent) {
   const has = liveBar(b).props.items!;
-  return has.length ? `Along the ${b.props.position}${has.includes("apps") ? ", with the apps you have open" : ""}. Windows' own taskbar hides itself while it's up` : "It's empty, so it isn't put up";
+  return has.length ? `Along the ${b.props.position}${has.includes("apps") ? ", with the apps you have open" : ""}. ${isMac() ? "Apple's menu bar and Dock hide" : "Windows' own taskbar hides itself"} while it's up` : "It's empty, so it isn't put up";
 }
 function launcherWords(t: Theme) {
   const l = t.components.find((c) => c.type === "launcher");
   if (l?.type !== "launcher") return "This theme has none";
   // the key is taken from every app while QloudUI is open: say what that costs
-  const loses = { "alt+space": "opening a window's menu", "ctrl+space": "what it does in your other apps", "ctrl+alt+space": "", "win+shift+space": "switching back to your last keyboard language" }[l.props.hotkey];
-  return `${HOTKEY[l.props.hotkey]} finds the apps in your Start menu${l.props.webSearch ? " and searches the web with Bing" : ""}${loses ? `. While QloudUI is open, it stops ${loses}` : ""}`;
+  const loses = hotkeyLoses(l.props.hotkey);
+  return `${hotkeyName(l.props.hotkey)} finds the apps ${isMac() ? "on your Mac" : "in your Start menu"}${l.props.webSearch ? " and searches the web with Bing" : ""}${loses ? `. While QloudUI is open, it stops ${loses}` : ""}`;
 }
 
 /** What the clock and widgets row says. */

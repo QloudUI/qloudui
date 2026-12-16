@@ -138,7 +138,10 @@ pub fn close(app: &AppHandle) {
     }
     windows_bar(false);
     #[cfg(target_os = "macos")]
-    mac_run(); // the app is ending: this one waits, so the Dock and menu bar are back before it's gone
+    {
+        DOCK_UP.store(false, Ordering::SeqCst);
+        mac_run(); // the app is ending: this one waits, so the Dock and menu bar are back before it's gone
+    }
 }
 
 /// Takes the bar away, for "Put my old look back" or a theme with no taskbar, and gives Windows its space back.
@@ -339,6 +342,9 @@ fn windows_bar(hide: bool) {
 /// Whether the bar is wanted up, for `mac_run`.
 #[cfg(target_os = "macos")]
 static UP: AtomicBool = AtomicBool::new(false);
+/// Whether QloudUI's own dock is wanted up, for `mac_run`.
+#[cfg(target_os = "macos")]
+static DOCK_UP: AtomicBool = AtomicBool::new(false);
 /// The Dock's and menu bar's auto-hide (dock, menu bar) from before the bar went up; `Some` while they're hidden by this app.
 #[cfg(target_os = "macos")]
 static MAC_WAS: std::sync::Mutex<Option<(bool, bool)>> = std::sync::Mutex::new(None);
@@ -365,19 +371,45 @@ fn mac_set((dock, menu): (bool, bool)) -> bool {
     osascript(&format!("tell application \"System Events\" to tell dock preferences\nset autohide to {dock}\nset autohide menu bar to {menu}\nend tell")).is_some()
 }
 
-/// Brings the Dock and menu bar to what `UP` says: hidden while the bar is up (the old settings kept in memory and in the KEPT file),
-/// the old settings back after. If the settings can't be read or changed, nothing is touched and nothing is kept.
+/// What the Dock and menu bar are set to while this app wants them out of the way: the Dock hides when the bar or QloudUI's own dock
+/// is up, the menu bar only for the bar. Whatever the person had hidden before stays hidden.
+#[cfg(target_os = "macos")]
+fn wanted(old: (bool, bool), bar: bool, dock: bool) -> (bool, bool) {
+    (old.0 || bar || dock, old.1 || bar)
+}
+
+/// Brings the Dock and menu bar to what `UP` (the bar) and `DOCK_UP` (QloudUI's dock) say: hidden while either is up (the old settings
+/// kept in memory and in the KEPT file), the old settings back once neither is. If the settings can't be read or changed, nothing
+/// is touched and nothing is kept.
 #[cfg(target_os = "macos")]
 fn mac_run() {
     let Ok(mut was) = MAC_WAS.lock() else { return };
-    if UP.load(Ordering::SeqCst) {
-        if was.is_some() { return }
-        let Some(now) = osascript("tell application \"System Events\" to tell dock preferences to return ((autohide as text) & \" \" & (autohide menu bar as text))").and_then(|s| parse_was(&s)) else { return };
-        if let Some(p) = KEPT.get() { let _ = std::fs::write(p, format!("{} {}", now.0, now.1)); }
-        if mac_set((true, true)) { *was = Some(now) } else if let Some(p) = KEPT.get() { let _ = std::fs::remove_file(p); }
+    let (bar, dock) = (UP.load(Ordering::SeqCst), DOCK_UP.load(Ordering::SeqCst));
+    if bar || dock {
+        let old = match *was {
+            Some(o) => o,
+            None => {
+                let Some(now) = osascript("tell application \"System Events\" to tell dock preferences to return ((autohide as text) & \" \" & (autohide menu bar as text))").and_then(|s| parse_was(&s)) else { return };
+                if let Some(p) = KEPT.get() { let _ = std::fs::write(p, format!("{} {}", now.0, now.1)); }
+                now
+            }
+        };
+        if mac_set(wanted(old, bar, dock)) { *was = Some(old) } else if was.is_none() { if let Some(p) = KEPT.get() { let _ = std::fs::remove_file(p); } }
     } else if let Some(old) = *was {
         if mac_set(old) { *was = None; if let Some(p) = KEPT.get() { let _ = std::fs::remove_file(p); } } // the file stays if it didn't go back, for the next start
     }
+}
+
+/// QloudUI's own dock went up or came down. On a Mac, Apple's Dock then hides while it's up and comes back after, the same way
+/// as for the bar, so the two never sit on top of each other. Windows' taskbar stays: its work area already leaves it out.
+pub fn dock_up(up: bool) {
+    #[cfg(target_os = "macos")]
+    {
+        DOCK_UP.store(up, Ordering::SeqCst);
+        std::thread::spawn(mac_run);
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = up;
 }
 
 #[cfg(windows)]
@@ -422,6 +454,15 @@ mod tests {
         assert_eq!(homeward(s, (0, 90), here), Home::Back);
         assert_eq!(homeward(s, (0, 0), ([0, 0, 3840, 2160], 2.0)), Home::Measure);
         assert_eq!(homeward(s, (0, 0), (here.0, 1.25)), Home::Measure);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn apples_dock_hides_for_the_bar_or_our_dock_and_the_menu_bar_only_for_the_bar() {
+        assert_eq!(wanted((false, false), false, true), (true, false));
+        assert_eq!(wanted((false, false), true, false), (true, true));
+        assert_eq!(wanted((false, false), true, true), (true, true));
+        assert_eq!(wanted((false, true), false, true), (true, true)); // what the person had hidden already stays hidden
     }
 
     #[cfg(target_os = "macos")]

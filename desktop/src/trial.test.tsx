@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import { templateById, useDraft } from "./theme-state";
 import { TEMPLATES } from "./schema/theme";
 import { TRIAL_MS, useTrial } from "./trial";
@@ -150,6 +150,7 @@ describe("choosing without the countdown", () => {
     for (const path of ["/dashboard", "/customize", "/widgets", "/dock"]) {
       await open(path);
       await screen.findByRole("heading", { level: 1 });
+      await waitFor(() => expect(screen.queryByText("Loading…")).toBeNull()); // Simple and Mix load as their own chunk
       expect(within(screen.getByRole("heading", { level: 1 }).closest("header")!).getByRole("link", { name: "Apply to my PC" }).getAttribute("href"), path).toMatch(/apply$/);
       expect(document.getElementById("apply-why")!.textContent).toBe(APPLY_LATER);
       expect(document.body.textContent!.split(APPLY_LATER).length - 1, path).toBe(1);

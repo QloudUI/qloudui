@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import app from "./App.tsx?raw";
 import { templateById, useDraft } from "./theme-state";
 
@@ -12,11 +12,12 @@ async function open(path: string, title: string) {
   const { routes } = await import("./App");
   render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />);
   await screen.findByRole("heading", { level: 1, name: title });
+  await waitFor(() => expect(screen.queryByText("Loading…")).toBeNull()); // Simple and Mix load as their own chunk
 }
 
 describe("the stage: a bigger desktop on pages that show it", () => {
   // jsdom has no layout, so the sizes are checked in Chrome; this keeps the opt-in from being lost
-  it.each([["/studio", "Studio"], ["/customize", "Quick edit"], ["/dock", "Dock"], ["/widgets", "Widgets"], ["/layouts", "Layouts"], ["/ai", "Qloudy Agent"]])("%s puts its preview on the stage", async (path, title) => {
+  it.each([["/studio", "Studio"], ["/customize", "Studio"], ["/dock", "Dock"], ["/widgets", "Widgets"], ["/layouts", "Layouts"], ["/ai", "Qloudy Agent"]])("%s puts its preview on the stage", async (path, title) => {
     await open(path, title);
     const col = document.querySelector(".stage-col");
     expect(col?.querySelector("[class*=aspect-video]")).toBeTruthy(); // the column holds the desktop preview

@@ -16,6 +16,7 @@ async function open(path: string) {
   const { routes } = await import("./App");
   render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />);
   await screen.findByRole("heading", { level: 1 });
+  await waitFor(() => expect(screen.queryByText("Loading…")).toBeNull()); // Simple and Mix load as their own chunk
 }
 const noClipboard = () => Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
 const accent = (v: string) => act(() => useDraft.getState().edit((d) => { d.designTokens.color.accent = v; }));

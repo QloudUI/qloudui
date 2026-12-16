@@ -10,8 +10,8 @@ beforeAll(() => {
 
 describe("module registry", () => {
   it("has 30 modules with unique ids in known sections", () => {
-    expect(MODULES).toHaveLength(32);
-    expect(new Set(MODULES.map((m) => m.id)).size).toBe(32); // the island, the notification panel, Windows look, Apply to my PC, Desktops you loved and Mix and match each added one
+    expect(MODULES).toHaveLength(30);
+    expect(new Set(MODULES.map((m) => m.id)).size).toBe(30); // the island, the notification panel, Windows look, Apply to my PC, Desktops you loved each added one; Quick edit and Mix and match became modes of the Studio
     for (const m of MODULES) {
       expect(SECTIONS).toContain(m.section);
       expect(m.about.length).toBeGreaterThan(10);

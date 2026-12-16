@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { checkTheme, TEMPLATES, type ClockComponent, type Theme } from "./schema/theme";
 import { clockOf, Preview } from "./preview";
 import { templateById, useDraft } from "./theme-state";
@@ -90,6 +90,7 @@ describe("the Clock face control", () => {
     const { routes } = await import("./App");
     render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />);
     await screen.findByRole("heading", { level: 1 });
+    await waitFor(() => expect(screen.queryByText("Loading…")).toBeNull()); // Simple and Mix load as their own chunk
   };
   const saved = () => useDraft.getState().draft;
 

@@ -457,7 +457,7 @@ const accentOffer = (t: Theme) => (t.system?.accent === undefined ? <Offer run={
 export function AllowHint() {
   const [slow, setSlow] = useState(false);
   useEffect(() => { const t = setTimeout(() => setSlow(true), 3000); return () => clearTimeout(t); }, []);
-  return <p role="status" className={slow ? "mt-3 text-body text-ink" : "sr-only"}>{slow && "Your Mac may be asking if QloudUI can control System Events. Choose Allow, and your theme goes up. The question can be behind another window."}</p>;
+  return <p role="status" className={slow ? "mt-3 text-body text-ink" : "sr-only"}>{slow && "Your Mac may be asking if QloudUI can control System Events or Finder. Choose Allow, and your theme goes up. The question can be behind another window."}</p>;
 }
 /** Automations that came with a design: what each one does, and nothing runs until you turn them on. */
 function Waiting({ busy }: { busy: boolean }) {

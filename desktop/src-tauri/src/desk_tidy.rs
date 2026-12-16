@@ -149,8 +149,18 @@ fn jxa(script: &str, arg: Option<&str>) -> Result<String, String> {
     c.args(["-l", "JavaScript", "-e", script]).args(arg);
     let o = c.output().map_err(|e| e.to_string())?;
     if o.status.success() { return Ok(String::from_utf8_lossy(&o.stdout).trim().to_string()) }
-    let err = String::from_utf8_lossy(&o.stderr);
-    Err(if err.contains("-1743") { "macOS didn't let QloudUI control Finder. Allow it in System Settings, Privacy & Security, Automation".into() } else { err.trim().to_string() })
+    Err(refused(&String::from_utf8_lossy(&o.stderr)))
+}
+
+/// macOS' errors in plain words: the person said no (-1743), or its question went unanswered for two minutes (-1712).
+fn refused(err: &str) -> String {
+    if err.contains("-1743") {
+        "macOS didn't let QloudUI control Finder. Allow it in System Settings, Privacy & Security, Automation".into()
+    } else if err.contains("-1712") {
+        "macOS asked if QloudUI can control Finder and got no answer. Apply again and choose Allow".into()
+    } else {
+        err.trim().to_string()
+    }
 }
 
 #[cfg(target_os = "macos")]
@@ -326,6 +336,13 @@ mod tests {
         assert!(d.items.iter().all(|i| !i.n.is_empty() && !i.c.contains(' ') && i.x.is_finite() && i.y.is_finite()));
         let at = grid(&d.items, (1470.0, 956.0), 33.0, cell(d.icon, d.text), &[[0.0, 0.0, 1470.0, 33.0], [1180.0, 33.0, 290.0, 150.0], [265.0, 872.0, 940.0, 72.0]]);
         eprintln!("{} items, {} placed in {} columns: {:?}", d.items.len(), at.len(), at.iter().map(|p| p.x as i64).collect::<std::collections::BTreeSet<_>>().len(), at.iter().take(8).map(|p| (p.x, p.y)).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn macos_refusals_are_said_in_plain_words() {
+        assert!(refused("execution error: Error: Error: AppleEvent timed out. (-1712)").contains("choose Allow"));
+        assert!(refused("Not authorized to send Apple events to Finder. (-1743)").contains("System Settings"));
+        assert_eq!(refused(" odd \n"), "odd");
     }
 
     #[test]

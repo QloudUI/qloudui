@@ -1,10 +1,8 @@
 import { create } from "zustand";
 import { editCount, useDraft } from "./theme-state";
-import { wallOf } from "./preview";
+import { wallOf } from "./frame";
 import { BUILT_IN, pictureUrl } from "./pictures";
-import { SUITS } from "./swatches";
 import { TEMPLATES, type Theme } from "./schema/theme";
-import { wallColours } from "./wall-colours";
 import { nameChange } from "./change-words";
 
 /*
@@ -21,7 +19,7 @@ export const useMatchWall = create<{ on: boolean; set: (on: boolean) => void }>(
 }));
 
 /** A template's own picture comes with colours picked by eye, which beat any worked out from pixels. */
-export function handPicked(t: Theme): string[] | undefined {
+export function handPicked(t: Theme, SUITS: Record<string, [hex: string, name: string][]>): string[] | undefined {
   const i = BUILT_IN.findIndex((b) => b.asset.sha256 === wallOf(t)?.sha256);
   return i < 0 ? undefined : SUITS[TEMPLATES[i].metadata.id]?.map(([hex]) => hex);
 }
@@ -31,7 +29,8 @@ let writing = false, trip = 0, seen = editCount();
 /** Works out the wallpaper's accent and sets it, folded into the undo step that changed the wallpaper. */
 export async function matchNow(fold = true) {
   const s = useDraft.getState(), mine = ++trip, key = wallKey(s.draft), anchor = s.past[s.past.length - 1];
-  const got = await wallColours(s.draft, pictureUrl(wallOf(s.draft), undefined, true), handPicked(s.draft)).catch(() => null);
+  const [{ wallColours }, { SUITS }] = await Promise.all([import("./wall-colours"), import("./swatches")]); // loaded now, so the startup file stays small
+  const got = await wallColours(s.draft, pictureUrl(wallOf(s.draft), undefined, true), handPicked(s.draft, SUITS)).catch(() => null);
   const now = useDraft.getState();
   if (!got || mine !== trip || wallKey(now.draft) !== key) return null; // the wallpaper changed again meanwhile: that change wins
   // switched off, or a colour picked, while the picture was being read: what you did wins

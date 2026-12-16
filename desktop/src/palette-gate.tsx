@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { useTrial } from "./trial";
+import { useTrial } from "./trial-state";
 
 /*
  * Ctrl+K's code loads when the browser is idle, or as soon as someone asks for it (Ctrl+K, or the "open-palette" event from the

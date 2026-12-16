@@ -5,7 +5,7 @@ import { isMac } from "./keys";
 /** How a page says something isn't possible yet: the website points at the app, the app can't point at itself. */
 export const LATER = isTauri() ? "isn't in the app yet" : "comes with the desktop app";
 import {
-  PanelsTopLeft,
+  ChartColumn, PanelsTopLeft,
   AppWindow, Bell, BellRing, Brush, CircleHelp, CodeXml, Dock, FolderOpen, Image, LayoutDashboard, LayoutGrid,
   Link, MessageSquareText, MonitorCog, MousePointer2, Palette, PanelBottom, Pill, Puzzle, Search, Settings, Store, Type,
   UserRound, Volume2, Gauge, SunMoon, MonitorUp, History,
@@ -81,5 +81,8 @@ export const MODULES: Module[] = [
   { id: "settings", name: "Settings", icon: Settings, section: "You", reach: "app", about: "Appearance, keyboard shortcuts, what the app keeps on this computer, and what it's built with." },
   { id: "devtools", name: "Developer tools", icon: CodeXml, section: "You", reach: "app", about: "Read-only views of the theme file, the asset index and the apply log, for debugging themes and plugins. Also a place to test Qloudy Agent with your own Claude key." },
 ];
+
+/** Only in an admin's sidebar (App.tsx). Not in MODULES, so search, the guide and Qloudy Agent never offer it to anyone else. */
+export const ADMIN: Module = { id: "admin", name: "Admin", icon: ChartColumn, section: "Home", reach: "app", about: "Accounts, Premium, social accounts and the Marketplace in numbers." };
 
 export const byId = (id: string | undefined) => MODULES.find((m) => m.id === id);

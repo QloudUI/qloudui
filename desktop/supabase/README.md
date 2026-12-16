@@ -112,6 +112,42 @@ update themes set hidden = 'It uses a picture from another artist without permis
 - A maker can publish a hidden theme again as a new one. If someone keeps doing that, act on the account under Authentication, then Users.
 - Reports go away with the theme, so copy what you need before deleting one.
 
+## Admin page (accounts, Premium and social numbers)
+
+Only an account with the admin role has this page in its sidebar. For everyone else `/app/#/admin` goes to the Dashboard, as any made-up address does. The page's code is public like the rest of the app, so the numbers are guarded on the server: the `admin` function asks Supabase for the role on every request, and answers everyone else as if it didn't exist.
+
+1. In the SQL editor, run `migrations/20261216150000_admin.sql`. It makes a closed table for the counts and the function that reads them.
+2. Deploy: `supabase functions deploy admin --no-verify-jwt`.
+3. Make yourself an admin in the SQL editor, with the email address you sign in with. Then sign out of QloudUI and in again.
+
+   ```sql
+   update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"admin"}' where email = 'you@example.com' returning email, created_at;
+   ```
+
+   It has to show one row, with the day you made your own account. To take the role back:
+
+   ```sql
+   update auth.users set raw_app_meta_data = raw_app_meta_data - 'role' where email = 'you@example.com';
+   ```
+
+   The server stops answering that account at once.
+
+Anyone who can open this Supabase project can make themselves an admin, so keep its member list short.
+
+Discord and Bluesky are read by themselves, Discord with the bot token from above. Three keys let more accounts do the same. Add them under Edge Functions, then Secrets. Until a key is there, that account's numbers are typed on the page, as they are for Reddit, TikTok, Threads and LinkedIn.
+
+| Secret | What it reads | What it costs |
+|---|---|---|
+| `YOUTUBE_API_KEY` | YouTube subscribers and videos | Free |
+| `X_BEARER_TOKEN` | X followers and posts | X charges for each read, so set a spending limit first |
+| `META_PAGE_TOKEN` | Facebook page followers and posts, and the Instagram account linked to that page | Free; Instagram has to be a professional account |
+
+None of the three has been tried with a real key yet. Make the YouTube key in the Google Cloud console and limit it to the YouTube Data API v3. Give the Meta token permission to read only, never to post.
+
+The history of these counts starts the first time an admin opens the page, and grows on each day one does. New accounts are always complete, as they come from the sign-ups themselves.
+
+To check it's closed: open `/app/#/admin` signed out, then with an account that isn't an admin. Both have to land on the Dashboard.
+
 ## Where the sign-in is kept
 
 In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On the website, the tab's sessionStorage, which empties when the tab closes. Never localStorage.
@@ -134,8 +170,9 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 - A signed-in account with a profile can report someone else's theme once, 20 a day at most, and can read only its own reports. The maker can't see them. Only the SQL editor and the secret key read them all.
 - No account can hide a theme or put a hidden one back. A hidden theme is listed for no one but its maker, with the reason.
 - Rewards from the Discord are readable only by their own account, and only the secret key can give one (`give_reward`).
-- Premium is readable only by its own account, and no account can write it. Grant it from the dashboard or with the secret key on a server.
+- Premium is readable only by its own account and, with the username, by admins on the admin page. No account can write it. Grant it from the dashboard or with the secret key on a server.
 - Premium messages are counted by account and time, never what they said. Only the secret key can read or add to that count.
+- Admins see numbers, usernames with Premium and its end date. Never an email address. No account can reach the counts or `admin_numbers()` directly, admin or not. `admin.test.ts` checks this.
 - Delete my account takes down the account's themes, then removes its files, then the account. Everything tied to the account goes with it. `account.test.ts` checks both functions.
 
 ## Not built yet

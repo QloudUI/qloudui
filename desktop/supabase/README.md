@@ -134,13 +134,13 @@ Only an account with the admin role has this page in its sidebar. For everyone e
 
 Anyone who can open this Supabase project can make themselves an admin, so keep its member list short.
 
-Discord and Bluesky are read by themselves, Discord with the bot token from above. Three keys let more accounts do the same. Add them under Edge Functions, then Secrets. Until a key is there, that account's numbers are typed on the page, as they are for Reddit, TikTok, Threads and LinkedIn.
+Discord and Bluesky are read by themselves, Discord with the bot token from above. Three keys let more accounts do the same. Add them under Edge Functions, then Secrets. Until a key is there, that account's numbers are typed on the page, as they are for Reddit, TikTok, Threads, LinkedIn and Pinterest.
 
 | Secret | What it reads | What it costs |
 |---|---|---|
 | `YOUTUBE_API_KEY` | YouTube subscribers and videos | Free |
-| `X_BEARER_TOKEN` | X followers and posts | X charges for each read, so set a spending limit first |
-| `META_PAGE_TOKEN` | Facebook page followers and posts, and the Instagram account linked to that page | Free; Instagram has to be a professional account |
+| `X_BEARER_TOKEN` | X followers and posts | Paid in advance: [$0.010 for each profile read](https://docs.x.com/x-api/getting-started/pricing), normally charged once a day however often the page opens (read on 16 December 2026) |
+| `META_PAGE_TOKEN` | Facebook page followers and posts, and the Instagram account linked to that page | Free. Facebook has to be a Page, as a personal profile has no numbers to read, and Instagram a professional account linked to it |
 
 None of the three has been tried with a real key yet. Make the YouTube key in the Google Cloud console and limit it to the YouTube Data API v3. Give the Meta token permission to read only, never to post.
 
@@ -148,12 +148,12 @@ The history of these counts starts the first time an admin opens the page, and g
 
 ### Website visitors
 
-The page's Website section counts who opens qloudui.com each day, how many of them made an account, and how many signed in to one they had. Run `migrations/20261216180000_visits.sql` in the SQL editor for it. The `admin` function stays as it is. Counting starts on the first visit after that and can't look back. The file also turns on Supabase's `pg_cron`, which closes each day just after midnight in Italy. `select * from cron.job` should list `close-site-days`.
+The page's Website section counts who opens qloudui.com each day, how many opened the app, how many made an account, and how many signed in to one they had. It also shows which channel sent them, their kind of device, their country and the hour they came. Run `migrations/20261216180000_visits.sql` in the SQL editor for it, then `migrations/20261216210000_visit_details.sql`. Run them before the new pages go out: a page that asks the counter for something it doesn't know yet isn't counted, and nothing says so. Counting starts on the first visit after that and can't look back. The file also turns on Supabase's `pg_cron`, which closes each day just after midnight in Italy. `select * from cron.job` should list `close-site-days`.
 
-The landing page and the web app each call `count_visit()`, the app once more when someone signs in. Nothing is kept in the visitor's browser, cookies included.
+The landing page and the web app each call `count_visit()`, the app once more when someone signs in. Nothing is kept in the visitor's browser, cookies included. They send the page's name, the word in a link of our own (`?from=tiktok`) and the name of the website before ours, never its full address.
 
-- **During the day** the database keeps one code per visitor, made from their internet address, their browser's name and a random value that changes daily. It also keeps a code of the address alone, so one connection can't add more than 200 visitors a day, and whether they made an account or signed in. The address, the browser's name and the account aren't stored with it. Until the day closes, someone with full access to this database could still work out whose code it is, by trying every address or comparing with Supabase's list of sign-ins. So these codes are personal data for that one day.
-- **Just after midnight** those codes and the random value are deleted. Only that day's three totals stay.
+- **During the day** the database keeps one code per visitor, made from their internet address, their browser's name and a random value that changes daily. It also keeps a code of the address alone, so one connection can't add more than 200 visitors a day, and whether they opened the app, made an account or signed in. Next to the code sit the channel, the kind of device, the country (Cloudflare adds it to each call) and the hour. The address, the browser's name and the account aren't stored with it. Until the day closes, someone with full access to this database could still work out whose code it is, by trying every address or comparing with Supabase's list of sign-ins. So these codes are personal data for that one day.
+- **Just after midnight** those codes and the random value are deleted. What stays is that day's four totals, and one total a month for each channel, device, country and hour. No total combines two of those, except that a channel's also says how many made an account. With very few visitors a total can still point at someone: if one person made an account in a month, the list of accounts and that total together say which channel they came from. That's why these are kept by month and not by day.
 - **Outside the database**, Supabase logs the address and browser of every call for [1 day on the free plan and 7 on Pro](https://supabase.com/docs/guides/telemetry/logs). Netlify keeps its access logs [30 days, and up to 13 months in an archive](https://www.netlify.com/pdf/netlify-dpa.pdf) (both read on 16 December 2026). If that changes, so must the answer to "Where is my data?" on the landing page.
 
 How to read the numbers:
@@ -161,6 +161,8 @@ How to read the numbers:
 - Someone who comes back on another day counts again, so a month is its days added up and not that many different people.
 - People who share an address and have the same browser count as one. Someone on two devices counts as two.
 - Robots that say so are left out, and so are calls from other websites. Anyone can call the counter, since the website itself has to, so a script with many addresses could still push a day's number up. It stops at nearly 200,000 a day.
+- A channel comes from the word in the link, or else from the website before ours. Apps often hide that, so those visitors land under "Direct or unknown". The Admin page makes a link for each place to share. Someone who comes from TikTok and makes an account two days later by typing the address counts as direct, since nothing connects the two days.
+- Most iPads say they are a Mac.
 - The installed app, test copies of the site and copies on other addresses aren't counted.
 
 To check it's closed: open `/app/#/admin` signed out, then with an account that isn't an admin. Both have to land on the Dashboard.

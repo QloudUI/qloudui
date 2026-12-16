@@ -139,6 +139,15 @@ pub async fn dock_room(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// On a Mac: Apple's own desktop widgets hide while the theme's are up, and show again after (mac_widgets.rs). Nothing to do on Windows.
+#[tauri::command]
+pub async fn apple_widgets(app: AppHandle, hide: bool) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    return crate::mac_widgets::set(&app, hide);
+    #[cfg(not(target_os = "macos"))]
+    { let _ = (app, hide); Ok(()) }
+}
+
 /// On a Mac, the name of the app whose window is drawn over the wallpaper (a live wallpaper player), so Apply can say the theme's
 /// wallpaper is set but not in view. None when nothing covers it, and everywhere else.
 #[tauri::command]

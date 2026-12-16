@@ -105,6 +105,7 @@ pub fn recover(app: &AppHandle) {
 /// At start, on a Mac: if the app was killed while the bar was up, the Dock and menu bar are still set to hide. Puts them back.
 #[cfg(target_os = "macos")]
 pub fn recover(app: &AppHandle) {
+    crate::mac_widgets::restore(app);
     let Ok(d) = app.path().app_local_data_dir() else { return };
     let p = KEPT.get_or_init(|| d.join("mac-dock.txt"));
     let Some(was) = std::fs::read_to_string(p).ok().and_then(|s| parse_was(&s)) else { return };
@@ -139,6 +140,7 @@ pub fn close(app: &AppHandle) {
     windows_bar(false);
     #[cfg(target_os = "macos")]
     {
+        crate::mac_widgets::restore(app);
         DOCK_UP.store(false, Ordering::SeqCst);
         mac_run(); // the app is ending: this one waits, so the Dock and menu bar are back before it's gone
     }

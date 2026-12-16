@@ -31,7 +31,7 @@ const grow = (r: Rect, by: number, top = 0): Box => [r.x - by, r.y + top - by, r
 export function avoidBoxes(t: Theme, dock: Theme | null, room: Room): Box[] {
   const area = { w: room.w, h: room.h }, top = room.top, out: Box[] = [[0, 0, room.sw, top]];
   const clock = t.components.find((c) => c.type === "clock"), cr = clockRect(t, area);
-  if (cr && clock) out.push(grow(cr, clock.frame.width === "auto" || clock.frame.height === "auto" ? 48 : 12, top));
+  if (cr && clock) out.push(grow(cr, clock.frame.width === "auto" || clock.frame.height === "auto" ? 16 : 12, top));
   for (const w of t.components.filter((c): c is WidgetComponent => c.type === "widget")) out.push(grow(widgetRect(w, area), 12, top));
   const hot = deskHot(t, area).inside;
   if (hot) out.push(grow(hot, 12, top));

@@ -22,7 +22,7 @@ import { resolve, type TaskbarComponent, type Theme } from "./schema/theme";
 import { toJpeg, windowsThemePack } from "./windows-theme";
 import { hideDock, savedDock, showDock } from "./dock-window";
 import { dockApps, readMyApps, useMyApps, usePinIcons, withApps } from "./my-apps";
-import { hideParts, showParts, startOf } from "./part-windows";
+import { appleHide, setAppleHide, hideParts, showParts, startOf } from "./part-windows";
 import { isMac } from "./keys";
 import { hotkeyLoses, hotkeyName } from "./launcher-keys";
 import { coverNote, setTidy, tidied, tidyDesktop, tidyOn, untidyDesktop } from "./desk-tidy";
@@ -481,6 +481,7 @@ function Waiting({ busy }: { busy: boolean }) {
 }
 
 export function ApplyHerePage() {
+  const [apple, setApple] = useState(appleHide); // a Mac's own widgets: hidden while the theme's are up, or kept
   const [tidy, setTidyOn] = useState(tidyOn); // a Mac's desktop icons: lined up by Apply, or left where they are
   const app = isTauri(), mac = !app && useOs() === "mac", onMac = macApp(), draft = useDraft((s) => s.draft), urls = usePictures((s) => s.urls);
   const [file, setFile] = useState<Opened | undefined>(app ? undefined : null);
@@ -543,6 +544,7 @@ export function ApplyHerePage() {
     setAsk(0); requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-apply-main]")?.focus()); // back where the question came from
     if (hide !== null) go(hide);
   };
+  const ownWidgets = !!t?.components.some((c) => c.type === "widget");
   const lock = t && lockOf(t), accent = t && accentOf(t), shown = t && app ? withApps(fixedT?.t ?? t, dockApps(t, !file, mine).apps) : t; // the dock as Apply puts it up, colours fixed
   const row = (icon: ReactNode, label: string, value: ReactNode, offer?: ReactNode) => (
     <li className="flex items-center gap-3 border-t border-line py-2.5 first:border-t-0">
@@ -586,7 +588,8 @@ export function ApplyHerePage() {
                 {row(lock ? thumb(lock) : <LockKeyhole size={16} aria-hidden className="text-ink-3" />, "Lock screen", onMac ? "Shows the wallpaper" : !lock ? "Left as it is" : app ? lock.file : "Needs the QloudUI app, so it stays as it is")}
                 {row(<Dock size={16} aria-hidden className="text-ink-2" />, "Dock", !app ? "Needs the QloudUI app" : dockWords(t, shown!, !!file))}
                 {row(<Pill size={16} aria-hidden className="text-ink-2" />, "Island", !app ? "Needs the QloudUI app" : islandWords(t))}
-                {row(<Clock size={16} aria-hidden className="text-ink-2" />, "Clock and widgets", !app ? "Needs the QloudUI app" : deskWords(t))}
+                {row(<Clock size={16} aria-hidden className="text-ink-2" />, "Clock and widgets", !app ? "Needs the QloudUI app" : `${deskWords(t)}${onMac && ownWidgets ? `. Apple's own widgets ${apple ? "hide while these are up, and come back after" : "stay too"}` : ""}`,
+                  onMac && ownWidgets && <button type="button" className="mt-0.5 block text-left text-body text-accent underline" onClick={() => { setAppleHide(!apple); setApple(!apple); }}>{apple ? "Keep Apple's widgets too" : "Hide Apple's widgets"}</button>)}
                 {row(<Search size={16} aria-hidden className="text-ink-2" />, "Launcher", !app ? "Needs the QloudUI app" : launcherWords(t))}
                 {onMac && row(<Grid3x3 size={16} aria-hidden className="text-ink-2" />, "Desktop icons", tidy ? "Lined up on the right, clear of the clock and the dock" : "Left where they are",
                   <button type="button" className="mt-0.5 block text-left text-body text-accent underline" onClick={() => { setTidy(!tidy); setTidyOn(!tidy); }}>{tidy ? "Leave them where they are" : "Line them up"}</button>)}

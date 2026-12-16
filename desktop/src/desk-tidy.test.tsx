@@ -50,7 +50,7 @@ describe("what icons keep clear of", () => {
     expect(withDock[1][1]).toBeGreaterThanOrEqual(38);
   });
 
-  it("gives a clock of automatic size a wide margin, because its size is only estimated", async () => {
+  it("keeps icons clear of a clock of automatic size without leaving a row empty under it", async () => {
     const { avoidBoxes } = await import("./desk-tidy");
     const room = { w: 1512, h: 944, sw: 1512, sh: 982, top: 38 };
     const t = structuredClone(templateById("midnight-city")), clock = t.components.find((c) => c.type === "clock")!;
@@ -59,7 +59,8 @@ describe("what icons keep clear of", () => {
     const auto = avoidBoxes(t, null, room)[1];
     clock.frame = { ...clock.frame, width: 200, height: 100 };
     const set = avoidBoxes(t, null, room)[1];
-    expect(auto[2] - 96).toBeGreaterThan(0);
+    expect(auto[2]).toBeGreaterThan(32);
+    expect(auto[1] + auto[3]).toBeLessThan(38 + 8 + 115); // it ends inside the first row of icons
     expect(set[2]).toBe(200 + 24);
   });
 });
@@ -177,5 +178,29 @@ describe("the Desktop icons row on the Apply page", () => {
     cleanup(); tauri.app = false; vi.resetModules();
     await page("Apply to my PC");
     expect(screen.queryByText("Desktop icons")).toBeNull();
+  });
+});
+
+describe("Apple's own desktop widgets", () => {
+  const up = async (widget: boolean) => {
+    const { showParts } = await import("./part-windows"), { fresh } = await import("./widgets"), t = structuredClone(templateById("midnight-city"));
+    if (widget) t.components.push(fresh(t, { kind: "weather", look: "detailed", units: "c" }));
+    await showParts(t);
+    return calls("apple_widgets").map(([, a]) => a);
+  };
+  it("hide only while the theme brings its own, and show again when the parts go", async () => {
+    asMac();
+    expect(await up(false)).toEqual([{ hide: false }]);
+    tauri.calls = [];
+    expect(await up(true)).toEqual([{ hide: true }]);
+    await (await import("./part-windows")).hideParts();
+    expect(calls("apple_widgets").slice(-1)[0][1]).toEqual({ hide: false });
+  });
+  it("stay when the person keeps them, and are never touched on Windows", async () => {
+    asMac();
+    (await import("./part-windows")).setAppleHide(false);
+    expect(await up(true)).toEqual([{ hide: false }]);
+    spies.forEach((s) => s.mockRestore()); spies = []; tauri.calls = []; vi.resetModules();
+    expect(await up(true)).toEqual([]);
   });
 });

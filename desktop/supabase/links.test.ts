@@ -49,6 +49,14 @@ describe("links in a message", () => {
     expect(await pictureAt("https://www.pinterest.com/pin/12/", page2, signal)).toBeTruthy();
   });
 
+  it("takes Pinterest's no for an answer: no page, no second try", async () => {
+    for (const status of [401, 403, 429]) {
+      const get = web({ "https://pin.it/abc": () => to("https://www.pinterest.it/pin/12/sent/?invite_code=x"), "https://www.pinterest.com/oembed.json?url=https%3A%2F%2Fwww.pinterest.com%2Fpin%2F12%2F": () => new Response("", { status }) });
+      expect(await pictureAt("https://pin.it/abc", get, signal)).toBeNull();
+      expect(get).toHaveBeenCalledTimes(2);
+    }
+  });
+
   it("never goes to a private address, not from the message, a redirect or a page", async () => {
     const bad = ["http://a.example/", "https://localhost/", "https://127.0.0.1/", "https://2130706433/", "https://0x7f.1/", "https://[::1]/", "https://169.254.169.254/latest/", "https://db.internal/", "https://printer.local/", "https://intranet/", "https://a.localhost/", "https://a.example:8443/", "https://me:pw@a.example/", "https://localhost./", "file:///etc/passwd"];
     for (const u of bad) {

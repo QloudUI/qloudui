@@ -6,6 +6,7 @@
  */
 export type Picture = { media_type: string; data: string };
 type Get = (url: string, init: RequestInit) => Promise<Response>;
+const US = "QloudUI link preview (+https://qloudui.com)"; // said openly, so a site can refuse us
 const MAX_PAGE = 2_000_000, MAX_FILE = 2_500_000, HOPS = 5;
 export const MAX_LINKS = 3;
 
@@ -75,12 +76,13 @@ export async function pictureAt(link: string, get: Get, signal: AbortSignal, pag
     for (let hop = 0; u && hop < HOPS; hop++) {
       const pin = page && /(^|\.)pinterest(\.[a-z]{2,3}){1,2}$/.test(u.hostname) && /\/pin\/(?:[^/]*--)?(\d+)/.exec(u.pathname);
       if (pin) { // its page is 1.5 MB, and this answers in under 1 KB
-        const r = await get(`https://www.pinterest.com/oembed.json?url=${encodeURIComponent(`https://www.pinterest.com/pin/${pin[1]}/`)}`, { redirect: "manual", signal }).catch(() => null);
+        const r = await get(`https://www.pinterest.com/oembed.json?url=${encodeURIComponent(`https://www.pinterest.com/pin/${pin[1]}/`)}`, { redirect: "manual", signal, headers: { "user-agent": US } }).catch(() => null);
+        if (r && [401, 403, 429].includes(r.status)) return null; // refused: Pinterest limits automated visits, so no other way in is tried
         const small: unknown = r?.ok ? (await r.json().catch(() => null))?.thumbnail_url : null;
         const got = typeof small === "string" ? (await pictureAt(small.replace("/236x/", "/736x/"), get, signal, false)) ?? (await pictureAt(small, get, signal, false)) : null;
         if (got) return got;
       }
-      const r: Response = await get(u.href, { redirect: "manual", signal, headers: { "user-agent": "QloudUI link preview (+https://qloudui.com)", accept: "image/webp,image/png,image/jpeg,text/html;q=0.9" } });
+      const r: Response = await get(u.href, { redirect: "manual", signal, headers: { "user-agent": US, accept: "image/webp,image/png,image/jpeg,text/html;q=0.9" } });
       if (r.status >= 300 && r.status < 400) { const on = r.headers.get("location"); await r.body?.cancel(); u = on ? open(on, u.href) : null; continue; }
       if (!r.ok) { await r.body?.cancel(); return null; }
       const html = (r.headers.get("content-type") ?? "").includes("html"), b = await body(r, html ? MAX_PAGE : MAX_FILE);

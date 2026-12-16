@@ -56,6 +56,17 @@ beforeEach(async () => {
 afterEach(cleanup);
 
 describe("files in a Qloudy Agent message", () => {
+  it("says to paste the picture when a Pinterest link is in the box, before anything is spent", async () => {
+    useAgent.setState({ key: KEY });
+    const picker = await openPage(), box = screen.getByLabelText("Describe your desktop"), hint = /choose Copy image, then paste it here/;
+    const type = (value: string) => fireEvent.change(box, { target: { value } });
+    for (const link of ["https://pin.it/abc like this", "like https://it.pinterest.com/pin/12/", "https://www.pinterest.co.uk/pin/12/"]) { type(link); expect(screen.getByText(hint)).toBeTruthy(); type(""); }
+    for (const other of ["like https://a.example/pinterest", "a pinterest mood", "https://notpinterest.com/pin/1/"]) { type(other); expect(screen.queryByText(hint)).toBeNull(); }
+    type("https://pin.it/abc");
+    await attach(picker, png(1));
+    expect(screen.queryByText(hint)).toBeNull();
+  });
+
   it("checks each file by its bytes, not its name", async () => {
     expect(await readAttachment(png(1))).toMatchObject({ kind: "image", mime: "image/png", name: "photo-1.png" });
     expect(await readAttachment(pdf())).toMatchObject({ kind: "pdf", mime: "application/pdf" });

@@ -30,6 +30,9 @@ const VOICE_TROUBLE: Record<string, string> = {
 /** The longest message Claude gets, a full prompt. The built-in helper only knows short phrases: in a long text it would pick out stray words. */
 export const LONGEST = 100_000, HELPER_LONGEST = 600;
 
+/** Pinterest often refuses our server, and a pasted picture always arrives. */
+const PIN = /(^|[\s/.(])(pin\.it|pinterest(\.[a-z]{2,3}){1,2})\//i;
+
 export function ChatInput({ onSend, onStop, busy, label, placeholder, inputRef, className = "", away, helper, onPremium }: {
   /** Returns false when the message wasn't taken, so what you wrote stays in the box. */
   onSend: (text: string, files: Attachment[]) => boolean;
@@ -134,7 +137,7 @@ export function ChatInput({ onSend, onStop, busy, label, placeholder, inputRef, 
       </div>
       </div>
       {long && !over && onPremium && <button type="button" onClick={() => { onPremium(); inputRef.current?.focus(); }} className="btn btn-primary mt-2">Switch to Premium and keep my text</button>}
-      <p role="status" className="mt-2 text-caption text-ink-2 empty:hidden">{over ? `This text is ${text.trim().length.toLocaleString("en-US")} characters, and one message holds ${LONGEST.toLocaleString("en-US")}. Shorten it, or send it in parts.` : long ? "That's too long for the free chat, which knows short phrases like “dock on the left”. Premium, above, reads a whole prompt." : note}</p>
+      <p role="status" className="mt-2 text-caption text-ink-2 empty:hidden">{over ? `This text is ${text.trim().length.toLocaleString("en-US")} characters, and one message holds ${LONGEST.toLocaleString("en-US")}. Shorten it, or send it in parts.` : long ? "That's too long for the free chat, which knows short phrases like “dock on the left”. Premium, above, reads a whole prompt." : note || (!helper && !files.length && PIN.test(text) ? "Pinterest often blocks links. To match a pin, right-click its picture, choose Copy image, then paste it here." : "")}</p>
     </form>
   );
 }

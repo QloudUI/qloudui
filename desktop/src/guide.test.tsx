@@ -48,7 +48,7 @@ describe("How to use", () => {
   });
 
   it("its sample chat is what the cloud really answers, word for word", async () => {
-    const { answer } = await import("./assistant");
+    const { answer } = await import("./answer");
     for (const [you, cloud] of SAMPLE_CHAT) {
       useDraft.setState({ baseId: "midnight-city", draft: templateById("midnight-city"), past: [], future: [] });
       expect(answer(you).say).toBe(cloud);

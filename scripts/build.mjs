@@ -10,6 +10,11 @@ const minCss = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, ' 
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist/assets', { recursive: true });
 for (const f of FILES) await cp(f, `dist/${f}`);
+// the visitor counter's address and public key, the same two the web app is built with
+const NONE = "{ url: '', key: '' }", js = await readFile('landing.js', 'utf8'), { VITE_SUPABASE_URL: url = '', VITE_SUPABASE_PUBLISHABLE_KEY: key = '' } = process.env;
+if (!js.includes(NONE)) throw new Error('landing.js: the place for the counter is gone');
+await writeFile('dist/landing.js', js.replace(NONE, () => JSON.stringify({ url, key })));
+console.log(`visits are ${url && key ? '' : 'not '}counted`);
 const css = await readFile('landing.css', 'utf8');
 await writeFile('dist/landing.css', minCss(css));
 console.log(`landing.css ${css.length} -> ${minCss(css).length} bytes`);

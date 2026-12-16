@@ -95,6 +95,7 @@ export function startCloudCursor() {
   addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse") { on = false; paint(); return; }
     p.x = e.clientX; p.y = e.clientY;
+    if (!e.buttons) down = false; // moving the window by its top bar swallows the release
     if (off()) { on = false; paint(); return; }
     if (!cur) build();
     on = true; aim(e.target); paint(); kick();

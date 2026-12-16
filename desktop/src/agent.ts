@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type AnthropicClient from "@anthropic-ai/sdk";
-import { answer, type Reply } from "./assistant";
+import { answer, type Reply } from "./answer";
 import { CLOCK, clockOf, dockAt, dockOf, moveDock, setDock, type ClockAt, type DockAt } from "./preview";
 import { TEMPLATES } from "./schema/theme";
 import { templateById, useDraft } from "./theme-state";

@@ -94,7 +94,7 @@ describe("a side dock and the rest of the screen", () => {
 
 describe("the assistant", () => {
   it("says when the clock moved to make room", async () => {
-    const { answer } = await import("./assistant");
+    const { answer } = await import("./answer");
     expect(answer("dock on the right").say).toContain("The dock is on the right now, and the clock moved to the left to make room.");
     expect(answer("dock on the left").say).toContain("The dock is on the left now."); // the clock stays where it is
   });

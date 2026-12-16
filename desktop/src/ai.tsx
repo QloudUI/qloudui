@@ -4,7 +4,7 @@ import { Header } from "./pages";
 import { oneStep, useDraft } from "./theme-state";
 import { Preview, Stage } from "./preview";
 import { EditBar } from "./edit-bar";
-import { answer, type Reply } from "./assistant";
+import { answer, type Reply } from "./answer";
 import { Lock, PanelLeft, SquarePen, Undo2 } from "lucide-react";
 import { Cloud } from "./cloud";
 import { MOOD_HINT, MoodButtons } from "./moods-row";

@@ -3,7 +3,9 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { checkTheme } from "./schema/theme";
 import { templateById, useDraft } from "./theme-state";
-import { answer } from "./assistant";
+import { answer } from "./answer";
+import agentFile from "./agent.ts?raw";
+import answerFile from "./answer.ts?raw";
 
 // prefs.ts reads matchMedia as soon as it is imported, so the stub must exist before the imports run
 vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });
@@ -127,7 +129,7 @@ describe("the cloud on the Dashboard", () => {
     render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/dashboard"] })} />);
     await screen.findByRole("heading", { level: 1, name: "Dashboard" });
 
-    const cloud = screen.getByRole("button", { name: "Qloudy Agent chat" });
+    const cloud = await screen.findByRole("button", { name: "Qloudy Agent chat" });
     fireEvent.click(cloud);
     expect(cloud.getAttribute("aria-expanded")).toBe("true");
     fireEvent.change(screen.getByLabelText("Message Qloudy Agent"), { target: { value: "lofi" } });
@@ -170,7 +172,7 @@ describe("the cloud on every page", () => {
     const router = createMemoryRouter(routes, { initialEntries: ["/studio"] });
     render(<RouterProvider router={router} />);
     await screen.findByRole("heading", { level: 1, name: "Studio" });
-    expect(screen.getByRole("button", { name: "Qloudy Agent chat" })).toBeTruthy(); // not only on the Dashboard
+    expect(await screen.findByRole("button", { name: "Qloudy Agent chat" })).toBeTruthy(); // not only on the Dashboard
     await act(() => router.navigate("/ai"));
     await screen.findByRole("heading", { level: 1, name: "Qloudy Agent" });
     expect(screen.queryByRole("button", { name: "Qloudy Agent chat" })).toBeNull(); // it lives in the page now
@@ -191,7 +193,7 @@ describe("the cloud on every page", () => {
       const router = createMemoryRouter(routes, { initialEntries: ["/studio"] });
       render(<RouterProvider router={router} />);
       await screen.findByRole("heading", { level: 1, name: "Studio" });
-      fireEvent.click(screen.getByRole("button", { name: "Qloudy Agent chat" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Qloudy Agent chat" }));
       const box = screen.getByRole("textbox", { name: "Message Qloudy Agent" });
       fireEvent.change(box, { target: { value: "make it pink" } });
       fireEvent.submit(box.closest("form")!);
@@ -215,7 +217,7 @@ describe("the cloud on every page", () => {
       const { routes } = await import("./App");
       render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/settings"] })} />);
       await screen.findByRole("heading", { level: 1, name: "Settings" });
-      const cloud = screen.getByRole("button", { name: "Qloudy Agent chat" });
+      const cloud = await screen.findByRole("button", { name: "Qloudy Agent chat" });
       await act(() => new Promise((r) => setTimeout(r, 50)));
       expect(cloud.hasAttribute("data-duck")).toBe(false); // nothing under it
       under.push(screen.getAllByRole("radio", { name: "Light" })[0]);
@@ -307,4 +309,8 @@ describe("the rest of the app, from the chat", () => {
     expect(answer("don't use a serif font").changed).toBe(false);
     expect(draft().designTokens.typography).toEqual(font);
   });
+});
+
+it("the agent and the helper never load the floating chat: in a circle, the chat could be drawn before the agent was ready", () => {
+  for (const file of [agentFile, answerFile]) expect(file).not.toMatch(/from "\.\/assistant"/);
 });

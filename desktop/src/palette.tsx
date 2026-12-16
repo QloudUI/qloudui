@@ -10,7 +10,7 @@ import { useLibrary } from "./library";
 import { usePrefs } from "./prefs";
 import { assetOf, BUILT_IN, setWallpaperTo, usePictures } from "./pictures";
 import { clockOf } from "./preview";
-import { answer } from "./assistant";
+import { answer } from "./answer";
 import { applyMood, MOODS } from "./moods";
 import { nameChange } from "./change-words";
 import { matchNow, useMatchWall } from "./match-wall";

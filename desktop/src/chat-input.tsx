@@ -33,7 +33,7 @@ export const LONGEST = 100_000, HELPER_LONGEST = 600;
 /** Pinterest often refuses our server, and a pasted picture always arrives. */
 const PIN = /(^|[\s/.(])(pin\.it|pinterest(\.[a-z]{2,3}){1,2})\//i;
 
-export function ChatInput({ onSend, onStop, busy, label, placeholder, inputRef, className = "", away, helper, onPremium }: {
+export function ChatInput({ onSend, onStop, busy, label, placeholder, inputRef, className = "", away, helper, onPremium, fill }: {
   /** Returns false when the message wasn't taken, so what you wrote stays in the box. */
   onSend: (text: string, files: Attachment[]) => boolean;
   /** While a reply is on its way, Send is a Stop button. */
@@ -45,6 +45,8 @@ export function ChatInput({ onSend, onStop, busy, label, placeholder, inputRef, 
   helper?: boolean;
   /** Someone with Premium, on the free side: moves this chat to the Premium side, with the words still in the box. */
   onPremium?: () => void;
+  /** Words to put in the box, to change or send. A new object each time, so the same words can be put there again. */
+  fill?: { text: string };
 }) {
   const [text, setText] = useState(""), [files, setFiles] = useState<Attachment[]>([]), [note, setNote] = useState("");
   const [listening, setListening] = useState(false), [dropping, setDropping] = useState(false);
@@ -53,6 +55,8 @@ export function ChatInput({ onSend, onStop, busy, label, placeholder, inputRef, 
   const long = !!helper && text.trim().length > HELPER_LONGEST, over = text.trim().length > LONGEST, ready = (!!text.trim() || files.length > 0) && !busy && !long && !over;
   useEffect(() => () => { rec.current?.abort(); held.current.forEach(release); }, []); // leaving stops the microphone and lets go of the tray
   useEffect(() => { if (away && rec.current) { rec.current.abort(); rec.current = null; setListening(false); } }, [away]);
+
+  useEffect(() => { if (fill) { setText(fill.text); inputRef.current?.focus(); } }, [fill]); // eslint-disable-line react-hooks/exhaustive-deps -- the box is the same one throughout
 
   const add = async (list: File[]) => {
     if (!list.length) return;

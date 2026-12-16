@@ -139,6 +139,8 @@ export { DockLook as PartLook };
 /* ---------- any part: which look it wears, and the layer + surface style to wear it ---------- */
 export type Looks = Partial<Record<PartKind, Item | null>> & { /** The widgets to draw instead of the installed ones: a past build shows its own. */ widgets?: Item[] };
 /** The looks a Preview is trying on: a part named here (null for the theme's own) overrides the installed one; left out, the installed one shows. */
+/** A theme as it was made: every part its own, with none of the looks and widgets added on this computer. For lists of themes to pick from. */
+export const AS_MADE: Looks = { dock: null, taskbar: null, island: null, start: null, launcher: null, widgets: [] };
 export const LookCtx = createContext<Looks>({});
 export function useLook(kind: PartKind): Item | null {
   const tried = useContext(LookCtx), installed = useActiveLook(kind);

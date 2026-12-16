@@ -8,8 +8,6 @@ import { loneTile } from "./lone-tile";
 vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });
 beforeEach(() => { localStorage.clear(); localStorage.setItem("crackedui.welcome", "done"); useDraft.setState({ baseId: "midnight-city", draft: templateById("midnight-city"), undo: null, parkedClock: null, past: [], future: [] }); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
-/** The page's width as the layout sees it: jsdom lays nothing out, so the width is set by hand. */
-const widthIs = (px: number) => vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(px);
 const open = async (path: string) => {
   const { routes } = await import("./App");
   render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />);
@@ -30,21 +28,16 @@ describe("the Dashboard's order", () => {
     expect(document.querySelector("[data-preview-later]")).toBeNull();
   });
 
-  it("your theme, then the templates, then the details; What's inside folds on a narrow page and This computer is a line at the foot", async () => {
+  it("your theme with its actions, then the templates, then the theme's contents, folded until asked for", async () => {
     await open("/dashboard");
     const theme = screen.getByRole("region", { name: "Midnight City" }), templates = screen.getByRole("region", { name: "Start from a template" });
     expect(theme.compareDocumentPosition(templates) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const details = screen.getByRole("region", { name: "How Midnight City looks" });
-    expect(templates.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // the details come after the templates
     expect(within(theme).getByRole("link", { name: "Quick edit" })).toBeTruthy(); // the actions sit with your theme
-    const inside = within(details).getByRole("region", { name: "What's inside" });
-    const fold = inside.closest("details")!;
-    expect(fold.querySelector("summary")?.textContent).toBe("What's inside, and what it can't do");
-    expect(fold.open).toBe(false); // folded until asked for
-    const pc = screen.getByRole("region", { name: "This computer" });
-    expect(templates.compareDocumentPosition(pc) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(pc.className).not.toContain("rounded-xl"); // a line, not another card
-    expect(screen.queryByRole("heading", { name: "What works today" })).toBeNull();
+    const details = screen.getByRole("region", { name: "What's in Midnight City" });
+    expect(templates.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const fold = within(details).getByRole("region", { name: "What's inside" }).closest("details")!;
+    expect(fold.open).toBe(false);
+    await vi.waitFor(() => expect(screen.queryByRole("region", { name: "This computer" })).toBeNull()); // a web page can't check a computer, so it doesn't say so
   });
 
   it("template names are never cut, and the last of an odd number of tiles sits centred in its row on two columns", async () => {
@@ -71,16 +64,6 @@ describe("the Dashboard's order", () => {
     expect(loneTile(7, "welcome")).toBe("col-span-2 w-[calc(50%-0.25rem)] justify-self-center @md:col-span-3 @md:w-[calc((100%-1rem)/3)] @md:justify-self-center");
     expect(loneTile(9, "welcome")).toContain("@md:col-span-1 @md:w-auto @md:justify-self-stretch");
     expect(loneTile(6, "welcome")).toBe("");
-  });
-
-  it("on a page wide enough for two columns, What's inside is open from the first paint", async () => {
-    widthIs(56 * 16); // the content box at 56rem, where the two-column layout starts
-    await open("/dashboard");
-    const inside = within(screen.getByRole("region", { name: "How Midnight City looks" })).getByRole("region", { name: "What's inside" });
-    expect(inside.closest("details")).toBeNull();
-    cleanup(); widthIs(56 * 16 - 1);
-    await open("/dashboard");
-    expect(screen.getByRole("region", { name: "What's inside" }).closest("details")).not.toBeNull(); // a pixel narrower: folded
   });
 
   it("a failed system check stands out from the quiet line", async () => {

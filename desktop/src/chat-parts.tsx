@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Undo2 } from "lucide-react";
+import { Check, Undo2 } from "lucide-react";
 import { useAgent } from "./agent";
 import { Cloud, PremiumCloud } from "./cloud";
 import { shippedWall } from "./pictures";
@@ -49,7 +49,7 @@ export function takeBack(before: Snap) {
 
 /** Under a reply that changed the theme: take it back, or say that it was. Nothing once the theme has moved on. */
 export function UndoReply({ can, undone, onUndo, inline }: { can: boolean; undone?: boolean; onUndo: () => void; /** In a row of buttons, not under the words. */ inline?: boolean }) {
-  if (can) return <button onClick={onUndo} aria-label="Undo this change" className={`${inline ? "" : "mt-2 "}flex items-center gap-1 rounded-full border border-control px-2.5 py-1 text-caption text-ink-2 hover:text-ink`}><Undo2 size={12} aria-hidden /> Undo</button>;
+  if (can) return <button onClick={onUndo} aria-label="Undo this change" className={inline ? "btn btn-ghost btn-sm" : "mt-2 flex items-center gap-1 rounded-full border border-control px-2.5 py-1 text-caption text-ink-2 hover:text-ink"}><Undo2 size={inline ? 13 : 12} aria-hidden /> Undo</button>;
   return undone ? <span className={`${inline ? "" : "mt-2 block "}text-caption text-ink-3`}>Undone.</span> : null;
 }
 
@@ -89,29 +89,53 @@ export function UsedSoFar({ lines }: { lines: { spent?: Spent }[] }) {
 
 /** What Claude is doing, in plain words, by the tool it is writing. */
 const STEPS: Record<string, string> = { read: "Reading your message", web_search: "Looking it up", web_fetch: "Reading a page", design: "Finding the idea", draw_wallpaper: "Painting the wallpaper", retouch_wallpaper: "Retouching the wallpaper", set_colours: "Mixing the colours", set_accent: "Mixing the colours", set_widgets: "Making the widgets", make_look: "Making the widgets", make_cursors: "Drawing the pointers", make_automation: "Setting up the automation", say: "Finishing up", look: "Checking the picture with fresh eyes", repaint: "That picture didn't come out, drawing it again" };
-/** While an answer is on its way: the idea as soon as there is one, then each step, and the picture before it lands. */
+/** A theme's main colours, the widest first. */
+export const ColourBar = ({ colours }: { colours: string[] }) => <span aria-hidden className="flex h-3 w-full max-w-[220px] overflow-hidden rounded-full ring-1 ring-line">{colours.map((c, i) => <i key={i} style={{ background: c, flexGrow: i ? 1 : 2 }} />)}</span>;
+
+/** While an answer is on its way: the idea as soon as there is one, the picture once it's painted, and each step ticked off as the next one starts. */
 export function Working() {
-  const d = useAgent((s) => s.doing), [s, setS] = useState(0), end = useRef<HTMLSpanElement>(null);
+  const d = useAgent((s) => s.doing), [s, setS] = useState(0), [steps, setSteps] = useState<string[]>([]), end = useRef<HTMLSpanElement>(null);
   useEffect(() => { const t = setInterval(() => setS((n) => n + 1), 1000); return () => clearInterval(t); }, []);
   useEffect(() => () => useAgent.setState({ doing: null }), []); // the next message starts with a clean line
+  const step = d && d.step !== "read" ? STEPS[d.step] ?? "Dressing the desktop" : "";
+  useEffect(() => { if (step) setSteps((all) => [...all.filter((x) => x !== step), step]); }, [step]); // back at a step it did before: that one is the current one again
   useEffect(() => { // the chat follows as it grows, and only the chat: the page stays where it is
     let box = end.current?.parentElement;
     while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
     if (box && box !== document.documentElement && box !== document.body) box.scrollTop = box.scrollHeight;
-  }, [d?.idea, d?.picture]);
-  const step = d && d.step !== "read" ? STEPS[d.step] ?? "Dressing the desktop" : s >= 6 ? "Still working" : "";
+  }, [d?.idea, d?.picture, steps.length]);
+  const done = steps.slice(0, -1), now = steps[steps.length - 1] ?? (s >= 6 ? "Still working" : "");
   return (
     <div>
-      {d?.idea && <div className="msg mb-2.5">
-        <p className="font-semibold text-ink">{d.idea}</p>
+      {d?.idea && <div className="msg mb-3">
+        <p className="text-title font-semibold text-ink text-balance">{d.idea}</p>
         {d.feels && <p className="mt-0.5 text-body text-ink-2">{d.feels}</p>}
-        {!!d.colours?.length && <span aria-hidden className="mt-2 flex h-5 max-w-[220px] overflow-hidden rounded-full">{d.colours.map((c, i) => <i key={i} className="flex-1" style={{ background: c, flexGrow: i ? 1 : 2 }} />)}</span>}
-        {d.picture && <img src={d.picture} alt="" className="msg mt-2.5 aspect-video w-full max-w-[260px] rounded-xl object-cover" />}
+        {!!d.colours?.length && <div className="mt-2.5"><ColourBar colours={d.colours} /></div>}
+        {d.picture && <img src={d.picture} alt="" className="msg mt-3 aspect-video w-full max-w-[440px] rounded-xl object-cover" />}
       </div>}
-      <span ref={end} className="flex min-h-5 items-center gap-1"><i className="dot" /><i className="dot" /><i className="dot" />{step && <span className="ml-2 text-body text-ink-2">{step}{s >= 6 && <span className="tabular-nums">, {s} s</span>}</span>}</span>
+      {done.length > 0 && <ul aria-label="Done so far" className="mb-1.5 space-y-1">{done.map((x) => <li key={x} className="flex items-center gap-2 text-body text-ink-2"><Check size={14} aria-hidden className="shrink-0 text-ok" />{x}</li>)}</ul>}
+      <span ref={end} className="flex min-h-5 items-center gap-1"><i className="dot" /><i className="dot" /><i className="dot" />{now && <span className="ml-2 text-body font-medium text-ink">{now}{s >= 6 && <span className="font-normal tabular-nums text-ink-3">, {s} s</span>}</span>}</span>
     </div>
   );
 }
+
+/** Things only Qloudy Premium can build, each with the colours it brings to mind. Picked, the words go in the box to change or send: a message counts, so nothing is sent for you. */
+const BRIEFS = [
+  { ask: "A rainy neon city at two in the morning", colours: ["#0b1026", "#ff3d81", "#22d3ee", "#7c5cff"] },
+  { ask: "A paper-quiet desk for writing, warm and empty", colours: ["#f3ead9", "#c96f4a", "#5b4636", "#e2d3ba"] },
+  { ask: "A greenhouse in spring, with a watering timer", colours: ["#dff3d8", "#3f8f4f", "#f2b84b", "#1f4d36"] },
+  { ask: "An arcade from 1986, loud and full of pixels", colours: ["#1a0b3b", "#ffcb1f", "#ff4d4d", "#35e0a1"] },
+];
+export const Briefs = ({ onPick }: { onPick: (text: string) => void }) => (
+  <div role="group" aria-label="Ideas only Premium can build" className="grid w-full grid-cols-2 gap-2">
+    {BRIEFS.map((b) => (
+      <button key={b.ask} onClick={() => onPick(b.ask)} className="chat-starter chat-brief">
+        <span aria-hidden className="flex h-9 overflow-hidden rounded-[10px]">{b.colours.map((c, i) => <i key={c} style={{ background: c, flexGrow: i ? 1 : 3 }} />)}</span>
+        <span className="block px-1.5 pt-2 pb-1 text-left text-body leading-5 text-ink">{b.ask}</span>
+      </button>
+    ))}
+  </div>
+);
 
 const FEELS = ["cloud-nine", "lofi-room", "arena", "ink-paper"]; // dreamy, cosy, bold, quiet
 /** Three templates to start from that feel nothing alike, shown as their own wallpapers. Never the one you're on. */

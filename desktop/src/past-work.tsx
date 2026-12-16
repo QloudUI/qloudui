@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Check, Pencil, Save, Search, SquarePen, Trash2, X } from "lucide-react";
+import { Link } from "react-router";
+import { Check, Maximize2, MonitorUp, Pencil, Save, Search, SquarePen, Trash2, X } from "lucide-react";
 import { buildsIn, changesIn, dayGroup, looksIn, renameChat, themeOf, useChats, type Build, type Chat } from "./chats";
+import { ColourBar } from "./chat-parts";
+import { useOs } from "./computer";
 import { useLibrary } from "./library";
+import { byId, forOs } from "./modules";
 import { Preview, Segmented } from "./preview";
 import { TEMPLATES, type Theme } from "./schema/theme";
+import { useTrial } from "./trial-state";
 
 /*
  * Past work with Qloudy Premium, beside its chat (ai.tsx): the chats, what each one built, and every change that was made.
@@ -84,7 +89,7 @@ export function PastWork({ open, onClose, onNew, onChat, onDelete }: {
   return (
     <>
       <button type="button" tabIndex={-1} aria-hidden data-open={open || undefined} onClick={onClose} className="past-scrim" />
-      <section ref={box} id="past-work" aria-label="Past work" data-open={open || undefined} onKeyDown={(e) => { if (e.key === "Escape" && open) { e.stopPropagation(); onClose(); } }} className="past-work">
+      <section ref={box} id="past-work" aria-label="Past work" data-open={open || undefined} data-none={!chats.length || undefined} onKeyDown={(e) => { if (e.key === "Escape" && open) { e.stopPropagation(); onClose(); } }} className="past-work">
         <div className="flex items-center gap-1 p-2 pb-1">
           <button onClick={onNew} className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 text-body font-semibold text-ink hover:bg-surface-2"><SquarePen size={16} aria-hidden className="text-accent" /> New chat</button>
           <button onClick={onClose} aria-label="Close past work" className="past-close btn btn-ghost btn-icon"><X size={16} aria-hidden /></button>
@@ -136,21 +141,28 @@ export function saveBuild(b: Build, title: string): string {
   return b.made?.length ? `${said} The library keeps the theme; widgets and automations Qloudy made stay with this chat.` : said;
 }
 
-/** Under a reply that changed the theme: how the desktop looked after it, what changed, and the way back to it. */
-export function BuildCard({ build, on, onOpen, onSave, children }: { build: Build; /** It's the theme being worked on now. */ on: boolean; onOpen: () => void; onSave: () => void; children?: ReactNode }) {
-  const t = themeOf(build), pill = "inline-flex items-center gap-1 rounded-full border border-control px-2.5 py-1 text-caption text-ink-2 hover:text-ink";
+/** Under a reply that changed the theme: how the desktop looked after it, what changed, and what to do with it.
+ *  `newest`: the last one in the chat is shown large, as it's what was just asked for; the ones before it stay small. */
+export function BuildCard({ build, on, newest, onOpen, onSave, children }: { build: Build; /** It's the theme being worked on now. */ on: boolean; newest?: boolean; onOpen: () => void; onSave: () => void; children?: ReactNode }) {
+  const t = themeOf(build), apply = forOs(byId("apply")!, useOs()).name, named = !!t && !TEMPLATES.some((x) => x.metadata.name === t.metadata.name);
+  const c = t?.designTokens.color, colours = c ? [...new Set([c.background, c.surface, c.accent, c.text])].filter(Boolean) : [];
   return (
-    <div className="build-card">
+    <div className="build-card" data-newest={(newest && !!t) || undefined}>
       {t && <Look t={t} b={build} />}
       <div className="build-words">
-        <p className="text-body leading-5 font-semibold text-ink [overflow-wrap:anywhere]">{build.did}</p>
-        {t && on && <p className="mt-0.5 flex items-center gap-1 text-caption text-ink-2"><Check size={13} aria-hidden className="shrink-0 text-ok" /> In the preview now</p>}
+        {named && <p className="text-title font-semibold leading-tight text-ink [overflow-wrap:anywhere]">{t.metadata.name}</p>}
+        {build.idea && <p className="mt-0.5 text-body text-ink-2">{build.idea}</p>}
+        {newest && named && <div className="mt-2"><ColourBar colours={colours} /></div>}
+        <p className={named ? "mt-2 text-caption text-ink-3 [overflow-wrap:anywhere]" : "text-body leading-5 font-semibold text-ink [overflow-wrap:anywhere]"}>{build.did}</p>
+        {t && on && !newest && <p className="mt-0.5 flex items-center gap-1 text-caption text-ink-2"><Check size={13} aria-hidden className="shrink-0 text-ok" /> In the preview now</p>}
         {!t && <p className="mt-0.5 text-caption text-ink-3">This version can't be opened any more.</p>}
       </div>
       {t && (
           <div className="build-acts">
-            {!on && <button onClick={onOpen} className={pill}>Open this version</button>}
-            <button onClick={onSave} className={pill}><Save size={12} aria-hidden /> Save to library</button>
+            {on ? <Link to="/apply" className={`btn btn-sm ${newest ? "btn-primary" : "btn-secondary"}`}><MonitorUp size={13} aria-hidden /> {apply}</Link>
+              : <button onClick={onOpen} className="btn btn-secondary btn-sm">Open this version</button>}
+            {on && <button onClick={() => useTrial.getState().view()} className="btn btn-secondary btn-sm"><Maximize2 size={13} aria-hidden /> View full size</button>}
+            <button onClick={onSave} className="btn btn-secondary btn-sm"><Save size={13} aria-hidden /> Save to library</button>
             {children}
           </div>
       )}

@@ -612,6 +612,15 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 .build-words:only-child { grid-column: 1 / -1; } /* nothing to show or open: only the words */
 .build-acts { grid-area: acts; display: flex; flex-wrap: wrap; align-content: start; align-items: center; gap: 6px; }
 @container chat-talk (max-width: 540px) { .build-card { grid-template: "look words" auto "acts acts" auto / 128px minmax(0, 1fr); } }
+/* the newest build is what was just asked for: large under the words. Beside the stage, which shows it larger still, it stays small */
+.ai-page > [data-ai-stage] { container: ai-stage / inline-size; }
+@container ai-stage (max-width: 47.99rem) { .build-card[data-newest] { grid-template: "look" auto "words" auto "acts" auto / minmax(0, 1fr); gap: 12px; padding: 10px 10px 12px; } .build-card[data-newest] > :not(.build-look) { padding-inline: 4px; } }
+
+.chat-brief { display: flex; flex-direction: column; justify-content: flex-start; }
+
+/* the Dashboard's one line to Qloudy */
+.dash-ask { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 8px; border-radius: 999px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--control); transition: box-shadow 150ms ease-out; }
+.dash-ask:focus-within { box-shadow: inset 0 0 0 2px var(--accent); }
 
 /* Past work: the chats, builds and changes of Premium. Beside the chat from 38rem of panel; narrower, a sheet that slides over it. */
 .past-work { flex: none; display: flex; flex-direction: column; width: clamp(200px, 33cqw, 256px); border-right: 1px solid var(--line); background: color-mix(in oklab, var(--surface) 55%, transparent); }
@@ -631,7 +640,7 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 .past-cover:focus-visible { outline: none; }
 .past-cover:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { .past-build:not([data-on]):hover { box-shadow: inset 0 0 0 1px var(--accent); } }
-@container chat-panel (min-width: 38rem) { .past-opener { visibility: hidden; } }
+@container chat-panel (min-width: 38rem) { .past-opener { visibility: hidden; } .past-work[data-none] { display: none; } } /* no chats yet: the room goes to the first one */
 @container chat-panel (max-width: 37.99rem) {
   .past-work { position: absolute; inset: 0 auto 0 0; z-index: 20; width: min(290px, 88%); background: var(--surface); box-shadow: 24px 0 60px -30px rgba(0, 0, 0, 0.5); visibility: hidden; transform: translateX(-100%); transition: transform 220ms cubic-bezier(.23, 1, .32, 1), visibility 0s 220ms; }
   .past-work[data-open] { visibility: visible; transform: none; transition-delay: 0s; }

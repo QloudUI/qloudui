@@ -6,6 +6,7 @@ import { Header } from "./pages";
 import { Preview } from "./preview";
 import { WhatsInside } from "./whats-inside";
 import { templateById, useDraft } from "./theme-state";
+import { AS_MADE } from "./dock-look";
 import { useLibrary, type Saved, type Version } from "./library";
 import { exportTheme } from "./bundle";
 import { ImportSheet } from "./import-sheet";
@@ -78,7 +79,7 @@ function Card({ s, current, say }: { s: Saved; current: boolean; say: Say }) {
 
   return (
     <li className="rounded-xl border border-line bg-surface p-3 shadow-[var(--edge)]">
-      <Preview t={s.theme} />
+      <Preview t={s.theme} looks={current ? undefined : AS_MADE} />
       <div className="mt-3 flex items-start justify-between gap-2">
         <div className="min-w-0">
           {renaming

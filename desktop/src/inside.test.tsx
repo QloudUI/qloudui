@@ -95,7 +95,7 @@ describe("previewing templates with the keyboard", () => {
     expect(document.activeElement).toBe(radios[(i + 1) % radios.length]);
     expect(useDraft.getState().baseId).toBe("midnight-city"); // nothing switched
     expect(screen.getByRole("heading", { level: 2, name: next.metadata.name })).toBeTruthy();
-    expect(screen.getByText("A preview. You're still on Midnight City.")).toBeTruthy();
+    expect(screen.getByText("You're still on Midnight City.")).toBeTruthy();
     expect(within(screen.getByRole("region", { name: "What's inside" })).getByText("Wallpaper, Dock, Clock")).toBeTruthy();
 
     const hero = () => document.getElementById("theme-h")!.closest("section")!;

@@ -10,6 +10,9 @@ import { afterPress, byKeyboard, canAnimate, EASE_OUT, reduced } from "./motion"
  * what was undone. It eases with transitions, not keyframes, so a quick run of changes retargets instead of restarting.
  * Hidden, it is visibility: hidden too, so its button leaves the Tab order. From the keyboard it appears without moving.
  */
+let quiet = false;
+/** Runs changes that are named somewhere else already: a chat's reply says what it did and has its own Undo, so the note stays away. */
+export function quietly(fn: () => void) { quiet = true; try { fn(); } finally { quiet = false; } }
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 export function ChangeToast() {
@@ -24,7 +27,7 @@ export function ChangeToast() {
       hideSoon();
     };
     const off = useDraft.subscribe((s, p) => {
-      if (s.draft === p.draft) return;
+      if (s.draft === p.draft || quiet) return;
       // told apart by the history, not by the draft: templates are shared objects, so picking one again can equal an older step
       const undid = s.past.length === p.past.length - 1 && s.future.length === p.future.length + 1;
       const redid = !undid && s.future.length === p.future.length - 1 && s.draft === p.future[0]?.draft;

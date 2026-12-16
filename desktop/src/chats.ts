@@ -9,7 +9,7 @@ import type { Looks } from "./dock-look";
 import { Entry as ItemEntry, ItemFile, PART_KINDS, type PartItem } from "./schema/catalogue";
 import { checkTheme, TEMPLATES, type Theme } from "./schema/theme";
 import { spentOf, type Spent } from "../supabase/functions/_shared/price.ts";
-import { oneStep, useDraft } from "./theme-state";
+import { oneStep, useDraft, type Also } from "./theme-state";
 
 /*
  * Your past work with Qloudy Premium: every chat, with the theme as it was after each reply that changed it.
@@ -22,7 +22,7 @@ import { oneStep, useDraft } from "./theme-state";
 type History = ReturnType<typeof useAgent.getState>["history"];
 /** The theme after a reply, and what that reply did, in words (change-words.ts). made: the widgets, looks and automations Qloudy had
  *  made by then, which live outside the theme (catalogue-store.ts). Missing on a build saved before they could be. */
-export type Build = { baseId: string; theme: Theme; did: string; made?: Stored[] };
+export type Build = { baseId: string; theme: Theme; did: string; made?: Stored[]; /** Qloudy's idea behind it, in its own words. */ idea?: string };
 export type Line = { id: string; who: "me" | "cloud"; text: string; at: number; files?: Sent[]; go?: string; build?: Build; undone?: boolean; next?: string[]; /** What Claude used for this answer. */ spent?: Spent };
 /** history: what Claude remembers of this chat, so going back to it carries on where it stopped. */
 export type Chat = { id: string; owner: string; title: string; started: number; at: number; lines: Line[]; history: History };
@@ -71,7 +71,7 @@ export function readChat(raw: unknown): Chat | null {
   if (!c || !text(c.id) || !text(c.owner) || !text(c.title) || !Number.isFinite(c.started) || !Number.isFinite(c.at) || !Array.isArray(c.lines)) return null;
   const lines = c.lines.filter((l) => !!l && text(l.id) && (l.who === "me" || l.who === "cloud") && text(l.text) && Number.isFinite(l.at)).map((l): Line => ({
     id: l.id, who: l.who, text: l.text, at: l.at, files: files(l.files), go: text(l.go) ? l.go : undefined, undone: l.undone === true || undefined, spent: spentOf(l.spent), next: Array.isArray(l.next) ? l.next.filter((x) => text(x) && !!x.trim() && x.length <= 60).slice(0, 3) : undefined,
-    build: l.build && isTemplate(l.build.baseId) && l.build.theme && text(l.build.did) ? l.build : undefined,
+    build: l.build && isTemplate(l.build.baseId) && l.build.theme && text(l.build.did) ? { ...l.build, idea: text(l.build.idea) ? l.build.idea.slice(0, 200) : undefined } : undefined,
   }));
   const history = (Array.isArray(c.history) ? c.history : []).filter((h) => (h?.role === "user" || h?.role === "assistant") && text(h.content)).map(({ role, content }) => ({ role, content }));
   return lines.length ? { id: c.id, owner: c.owner, title: c.title, started: c.started, at: c.at, lines, history } : null;
@@ -120,18 +120,24 @@ export function watchBuild(): (before: Theme) => Build {
     return { baseId, theme, did: did || "Changed the theme", made: madeNow() };
   };
 }
+/** Swaps the items Qloudy made for these; what you installed yourself stays. Hands back how to undo it. */
+function wear(made: Stored[]): Also {
+  const { items, on } = useCatalogue.getState(), from: Items = { items, on }, to: Items = { items: {}, on: {} };
+  for (const [id, s] of Object.entries(items)) if (!isMade(s.entry)) to.items[id] = s;
+  for (const [k, ids] of Object.entries(on)) to.on[k] = (ids ?? []).filter((id) => to.items[id]);
+  for (const s of made) { const id = s.entry.id; to.items[id] = same(items[id], s) ? items[id] : s; for (const k of stacksOf(s.item)) to.on[k] = [...(to.on[k] ?? []), id]; }
+  swapItems(from, to);
+  return { undo: () => swapItems(to, from), redo: () => swapItems(from, to) };
+}
+/** Takes off the widgets and looks Qloudy made, as one undo step: they were made for another theme than the one you're on. */
+export function takeOffMade() { const fold = oneStep(); fold(wear([])); }
 /** Puts a build back: its theme and the items made for it, as one undo step. What you installed yourself stays. False when it can't be read any more. */
 export function reopen(b: Build): boolean {
   const theme = themeOf(b), fold = oneStep();
   if (!theme) return false;
   useDraft.getState().open(b.baseId, theme);
   if (madeIsOn(b)) { fold(); return true; }
-  const { items, on } = useCatalogue.getState(), from: Items = { items, on }, to: Items = { items: {}, on: {} };
-  for (const [id, s] of Object.entries(items)) if (!isMade(s.entry)) to.items[id] = s;
-  for (const [k, ids] of Object.entries(on)) to.on[k] = (ids ?? []).filter((id) => to.items[id]);
-  for (const s of madeIn(b)) { const id = s.entry.id; to.items[id] = same(items[id], s) ? items[id] : s; for (const k of stacksOf(s.item)) to.on[k] = [...(to.on[k] ?? []), id]; }
-  swapItems(from, to);
-  fold({ undo: () => swapItems(to, from), redo: () => swapItems(from, to) });
+  fold(wear(madeIn(b)));
   return true;
 }
 

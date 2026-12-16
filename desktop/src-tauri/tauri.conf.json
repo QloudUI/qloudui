@@ -45,7 +45,7 @@
   "plugins": {
     "updater": {
       "endpoints": ["https://github.com/QloudUI/qloudui/releases/latest/download/latest.json"],
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDFCQkYxMThFRDlCMUQ0NDYKUldSRzFMSFpqaEcvRzBjZkVSL1pnenMwcUwrTy9GR2FjSlhyQlp3c3BndDBNVkw3ejdyUG1oUU4K",
       "requireSignedVersion": true
     }
   }

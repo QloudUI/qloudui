@@ -167,7 +167,7 @@ Size: S is a few small edits, M is a feature in several files, L is several stag
 
 - Each picture, sound, cursor and icon can name its creator, licence and source, and a theme can name the one it was made from. These are the maker's own words. The app doesn't check them.
 - The theme file can be edited as text, with the same checks as an import.
-- Versions up to 0.1.3 can't open a format 8 theme. A theme without credits keeps its old format number, so it still opens there.
+- Versions up to 0.1.4 can't open a format 8 theme. A theme without credits keeps its old format number, so it still opens there.
 
 **Windows**
 

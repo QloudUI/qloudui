@@ -8,7 +8,7 @@
 
 use serde::{Deserialize, Serialize};
 
-/// One desktop item as Finder reports it: name, class ("folder", "application file", ...) and the icon's centre in points from the
+/// One desktop item as Finder reports it: name, class ("folder", "applicationFile", ...) and the icon's centre in points from the
 /// screen's top left (the menu bar included).
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Item {
@@ -54,7 +54,7 @@ pub fn cell(icon: f64, text: f64) -> (f64, f64) {
 fn rank(class: &str) -> u8 {
     match class {
         "folder" | "disk" => 0,
-        "application file" => 1,
+        "applicationFile" | "application file" => 1, // JavaScript for Automation's spelling, and AppleScript's
         _ => 2,
     }
 }
@@ -131,14 +131,14 @@ fn file(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
 const READ: &str = r#"function run() {
   const F = Application("Finder"), it = F.desktop.items, o = F.desktop.window.iconViewOptions;
   const n = it.name(), c = it.class(), p = it.desktopPosition();
-  return JSON.stringify({ arr: String(o.arrangement()), icon: o.iconSize(), text: o.textSize(), items: n.map((x, i) => ({ n: x, c: String(c[i]), x: p[i][0], y: p[i][1] })) });
+  return JSON.stringify({ arr: String(o.arrangement()), icon: o.iconSize(), text: o.textSize(), items: n.map((x, i) => ({ n: x, c: String(c[i]), x: p[i].x, y: p[i].y })) });
 }"#;
 
 /// Puts the items listed in argv[0] (JSON: [{n, x, y}]) at those places. One that has gone is skipped.
 #[cfg(target_os = "macos")]
 const MOVE: &str = r#"function run(argv) {
   const F = Application("Finder"); let done = 0;
-  for (const m of JSON.parse(argv[0])) { try { F.desktop.items.byName(m.n).desktopPosition = [m.x, m.y]; done++; } catch (e) {} }
+  for (const m of JSON.parse(argv[0])) { try { F.desktop.items.byName(m.n).desktopPosition = { x: m.x, y: m.y }; done++; } catch (e) {} }
   return String(done);
 }"#;
 
@@ -249,7 +249,7 @@ mod tests {
 
     #[test]
     fn folders_then_apps_then_files_each_a_to_z_down_the_right_edge() {
-        let items = [item("zeta.txt", "document file"), item("Beta", "folder"), item("alpha.pdf", "document file"), item("Safari", "application file"), item("Aaa", "folder")];
+        let items = [item("zeta.txt", "documentFile"), item("Beta", "folder"), item("alpha.pdf", "documentFile"), item("Safari", "applicationFile"), item("Aaa", "folder")];
         let at = grid(&items, SCREEN, 38.0, (122.0, 115.0), &[]);
         assert_eq!(at.iter().map(|p| p.n.as_str()).collect::<Vec<_>>(), ["Aaa", "Beta", "Safari", "alpha.pdf", "zeta.txt"]);
         assert!(at.iter().all(|p| p.x == at[0].x), "one column");
@@ -315,9 +315,22 @@ mod tests {
         assert!(to_restore(&Save::default(), &now).is_empty());
     }
 
+    /// The real Finder's answer must read: a faked one hid that positions come as {x, y} and classes as "documentFile". Reads only. Runs
+    /// only where CRACKEDUI_FINDER_TESTS=1, because macOS asks the person before Finder answers.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn this_macs_finder_reads() {
+        if std::env::var("CRACKEDUI_FINDER_TESTS").as_deref() != Ok("1") { return }
+        let d = read().expect("Finder answers");
+        assert!(d.icon > 0.0 && d.text > 0.0 && !d.arr.is_empty());
+        assert!(d.items.iter().all(|i| !i.n.is_empty() && !i.c.contains(' ') && i.x.is_finite() && i.y.is_finite()));
+        let at = grid(&d.items, (1470.0, 956.0), 33.0, cell(d.icon, d.text), &[[0.0, 0.0, 1470.0, 33.0], [1180.0, 33.0, 290.0, 150.0], [265.0, 872.0, 940.0, 72.0]]);
+        eprintln!("{} items, {} placed in {} columns: {:?}", d.items.len(), at.len(), at.iter().map(|p| p.x as i64).collect::<std::collections::BTreeSet<_>>().len(), at.iter().take(8).map(|p| (p.x, p.y)).collect::<Vec<_>>());
+    }
+
     #[test]
     fn finders_answer_reads_as_a_desk() {
-        let d: Desk = serde_json::from_str(r#"{"arr":"not arranged","icon":64,"text":12,"items":[{"n":"a \"b\".txt","c":"document file","x":1520,"y":80.5}]}"#).unwrap();
+        let d: Desk = serde_json::from_str(r#"{"arr":"not arranged","icon":64,"text":12,"items":[{"n":"a \"b\".txt","c":"documentFile","x":1520,"y":80.5}]}"#).unwrap();
         assert_eq!((d.arr.as_str(), d.icon, d.items[0].n.as_str(), d.items[0].y), ("not arranged", 64.0, "a \"b\".txt", 80.5));
     }
 }

@@ -1,5 +1,6 @@
 import { CORS } from "./account.ts";
 import { linksIn, MAX_LINKS, pictureAt, type Picture } from "./links.ts";
+import { add, costOf, type Spent, type Usage } from "./price.ts";
 import { MEMORY, SYSTEM, TOOLS } from "./qloudy-prompt.ts";
 
 /*
@@ -8,7 +9,7 @@ import { MEMORY, SYSTEM, TOOLS } from "./qloudy-prompt.ts";
  * The model, the instructions and the size of everything are set here, so a changed app can't use it as a free Claude.
  * Nothing typed is stored or logged: an error is logged by its status alone, because its text can repeat the message.
  */
-export type Answer = { stop_reason: string | null; content: { type: string; [k: string]: unknown }[] };
+export type Answer = { stop_reason: string | null; content: { type: string; [k: string]: unknown }[]; model?: string; usage?: Usage; spent?: Spent };
 export type Desk = {
   auth: { getUser(jwt: string): Promise<{ data: { user: { id: string } | null }; error: unknown }> };
   rpc(name: "ask_qloudy", args: { who: string }): PromiseLike<{ data: unknown; error: unknown }>;
@@ -74,15 +75,15 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
       const shown = seen.filter((l) => l.at === at).flatMap((l) => (look && l.picture ? [{ type: "text", text: `<link>${l.url}</link> The picture it shows:` }, image(l.picture)] : at === now ? [{ type: "text", text: `<link>${l.url}</link> Its picture couldn't be opened.` }] : []));
       return { role, content: at === now ? [...(pic ? [image(pic)] : []), ...shown, { type: "text", text: content }] : shown.length ? [...shown, { type: "text", text: content }] : content };
     });
-    const content: Answer["content"] = [];
+    const content: Answer["content"] = [], spent: (Spent | undefined)[] = [];
     for (let go = 0; ; go++) {
       const a = await claude(key, {
         model: "claude-sonnet-5-5", max_tokens: 16_000, output_config: { effort: "low" }, system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }], tools: web ? [...tools, ...WEB] : tools,
         tool_choice: { type: "auto" }, messages: [...messages],
         betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
       }, signal);
-      content.push(...a.content);
-      if (a.stop_reason !== "pause_turn" || go === 2) return { stop_reason: a.stop_reason, content }; // paused: it was still looking things up, so it goes on from there
+      content.push(...a.content); spent.push(costOf(a));
+      if (a.stop_reason !== "pause_turn" || go === 2) return { stop_reason: a.stop_reason, content, spent: add(spent) }; // paused: it was still looking things up, so it goes on from there
       messages.push({ role: "assistant", content: a.content });
     }
   };
@@ -95,7 +96,7 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
       return answer(...next).catch(orWithout(...next));
     };
     const a: Answer = await answer(true, true).catch(orWithout(true, true));
-    return reply({ stop_reason: a.stop_reason, content: a.content.filter((b) => b.type === "tool_use" || b.type === "text") });
+    return reply({ stop_reason: a.stop_reason, content: a.content.filter((b) => b.type === "tool_use" || b.type === "text"), spent: a.spent });
   } catch (e) {
     console.error("claude", (e as { status?: number })?.status ?? "no answer");
     return reply({ error: "Claude couldn't answer just now. Try again in a moment." }, 502);

@@ -16,7 +16,7 @@ import type { Attachment } from "./attach";
 import { forgetKey, MODELS, modelName, saveKey, think, useAgent, type ModelId } from "./agent";
 import { PremiumSheet, ReplyActions } from "./cloudy-premium";
 import { useStanding } from "./premium";
-import { ChatSides, ChatSky, CloudSays, Ideas, keepSide, lastSide, PREMIUM_NOTE, snapNow, Starters, takeBack, UndoReply, type ChatSide, type Snap } from "./chat-parts";
+import { ChatSides, ChatSky, CloudSays, Ideas, keepSide, lastSide, PREMIUM_NOTE, snapNow, Starters, takeBack, UndoReply, Used, UsedSoFar, type ChatSide, type Snap } from "./chat-parts";
 import type { Theme } from "./schema/theme";
 
 /*
@@ -34,7 +34,7 @@ const PHRASES: { part: string; items: string[] }[] = [
   { part: "Pages", items: ["Open the cursor page", "Sounds", "Widgets", "Publish my theme"] },
 ];
 /** A line as the page shows it. The free chat's live only here; the Premium side's are chats.ts's, which keeps them. */
-type Shown = Line & { cost?: string; premium?: boolean };
+type Shown = Line & { premium?: boolean };
 let nextId = 1;
 
 /** For testing the Claude mode with your own key; it sits in Developer tools, out of everyone else's way. */
@@ -138,9 +138,9 @@ export function AiPage() {
       let r: Reply;
       try { r = apply(); } catch { r = { say: "Something went wrong. Try again in a moment.", changed: false }; }
       fold(r.also); // a message that did three things is one undo step, with the widgets and automations it made
-      const id = kept ? answered(into, { text: r.say, go: r.go, next: r.next, ...(r.changed && { build: built(before.draft) }) }) : `free-${nextId++}`;
+      const id = kept ? answered(into, { text: r.say, go: r.go, next: r.next, spent: r.spent, ...(r.changed && { build: built(before.draft) }) }) : `free-${nextId++}`;
       if (r.changed) around.current.set(id, { before, after: useDraft.getState().draft });
-      if (!kept) setFree((l) => [...l, { id, who: "cloud" as const, text: r.say, at: Date.now(), cost: r.cost, go: r.go, premium: r.premium, next: r.next }].slice(-30));
+      if (!kept) setFree((l) => [...l, { id, who: "cloud" as const, text: r.say, at: Date.now(), spent: r.spent, go: r.go, premium: r.premium, next: r.next }].slice(-30));
       setBusy(false);
     };
     const next = ready && asks ? () => answer(q) : think(q, files, () => trip === alive.current, asks);
@@ -217,7 +217,7 @@ export function AiPage() {
                       : <li key={l.id} id={`line-${l.id}`} className="msg flex gap-3">
                           <CloudSays newest={l === last && !busy && !lost} seat>
                             <span className="whitespace-pre-line">{l.text}</span>
-                            {l.cost && <span className="mt-1 block text-caption text-ink-3">Cost {l.cost}</span>}
+                            <Used spent={l.spent} />
                             <ReplyActions go={l.go} premium={l.premium} onPremium={() => { fromReply.current = true; setSide("premium"); }} />
                             {l.build && asks
                               ? <BuildCard build={l.build} on={!l.undone && isNow(l.build)} onOpen={() => openBuild(l.build!)} onSave={() => tell(saveBuild(l.build!, chat!.title))}><UndoReply inline can={around.current.get(l.id)?.after === t} undone={l.undone} onUndo={() => undo(l)} /></BuildCard>
@@ -236,7 +236,7 @@ export function AiPage() {
                 {moved && <p className="chat-note"><span className="min-w-0 flex-1">Your desktop has changed since this chat.</span><button onClick={() => openBuild(latest!.line.build)} className="btn btn-secondary btn-sm">Open this chat's build</button></p>}
                 <p role="status" className={note.text ? "chat-note" : "sr-only"}><span key={note.n} className="min-w-0 flex-1 [overflow-wrap:anywhere]">{note.text}</span>{note.undo && <button ref={undoBtn} onClick={note.undo} className="btn btn-secondary btn-sm"><Undo2 size={13} aria-hidden /> Undo</button>}</p>
                 <ChatInput away={sheet} helper={!asks && !key} onPremium={member ? () => setSide("premium") : undefined} onSend={send} onStop={stop} busy={busy} inputRef={input} label="Describe your desktop" placeholder={key || asks ? "Calm study setup, or add a picture you like" : "Arena, dock on the left, pink"} />
-                <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-caption text-ink-3">{asks ? PREMIUM_NOTE : key ? `Testing on your Claude key (${modelName(model)}).` : <><Lock size={12} aria-hidden className="shrink-0" /> Runs on this computer. Nothing you type leaves it.</>}</p>
+                <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-caption text-ink-3">{asks ? <span>{PREMIUM_NOTE}<UsedSoFar lines={log} /></span> : key ? `Testing on your Claude key (${modelName(model)}).` : <><Lock size={12} aria-hidden className="shrink-0" /> Runs on this computer. Nothing you type leaves it.</>}</p>
               </div>
               {!sheet && !log.length && (
                 <div className="chat-lane chat-after">

@@ -74,7 +74,7 @@ describe("Qloudy Agent with your own Claude key", () => {
     expect(dockOf(s.draft).frame.anchor).toBe("center-left");
     expect(s.draft.designTokens.color.accent).toBe("#ff5fa2");
     expect(s.past).toHaveLength(1);
-    expect(screen.getByText("Cost under $0.01")).toBeTruthy(); // 2000 in, 300 out on Sonnet 5.5 = $0.007
+    expect(screen.getByText("Used 2,300 tokens (2,000 read, 300 written): $0.007")).toBeTruthy();
 
     const sent = sdk.calls[0] as { model: string; tools: { name: string }[]; messages: { content: string }[]; fallbacks: string };
     expect(sent.model).toBe("claude-sonnet-5-5");

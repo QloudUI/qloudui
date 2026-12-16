@@ -103,6 +103,7 @@ it("an answer that comes after signing out changes nothing, and the next chat st
   ask.mockImplementationOnce(() => new Promise((ok) => { reply = ok as never; }));
   const was = useDraft.getState().draft;
   send("second");
+  await waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
   act(() => useCommunity.setState({ me: null }));
   await act(async () => { reply(say("Late.", ["move_dock", { side: "left" }])); await Promise.resolve(); });
   expect(useDraft.getState().draft).toBe(was);
@@ -174,4 +175,18 @@ it("offers Claude's own next steps under its answer, asks Claude when one is pre
   await screen.findAllByText("Timer added.");
   expect(ask.mock.calls[1][0].text).toMatch(/Add a focus timer$/);
   expect(words()).not.toContain("Warmer light"); // none came with this answer, so the usual ones are back
+});
+
+it("shows what each Premium answer used and what the chat adds up to, and still does after it's reopened", async () => {
+  const spent = (usd: number) => ({ read: 9000, wrote: 2000, searches: usd > 0.05 ? 1 : 0, usd });
+  ask.mockResolvedValueOnce({ ...say("One."), spent: spent(0.04) } as never).mockResolvedValueOnce({ ...say("Two."), spent: spent(0.06) } as never).mockResolvedValueOnce({ ...say("Three."), spent: { usd: "free" } } as never);
+  await open();
+  send("first"); await screen.findAllByText("One.");
+  expect(screen.getByText("Used 11,000 tokens (9,000 read, 2,000 written): $0.040")).toBeTruthy();
+  send("second"); await screen.findAllByText("Two.");
+  expect(screen.getByText("Used 11,000 tokens (9,000 read, 2,000 written) and 1 web search: $0.060")).toBeTruthy();
+  send("third"); await screen.findAllByText("Three."); // a number that isn't one is left out
+  expect(screen.getByText("This chat so far: 22,000 tokens, $0.100")).toBeTruthy();
+  const saved = JSON.parse(JSON.stringify(useChats.getState().chats[0]));
+  expect(readChat(saved)!.lines.map((l) => l.spent?.usd)).toEqual([undefined, 0.04, undefined, 0.06, undefined, undefined]);
 });

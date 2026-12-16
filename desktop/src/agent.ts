@@ -13,6 +13,7 @@ import { partOf } from "./shell-draw";
 import { nameChange } from "./change-words";
 import { useCatalogue } from "./catalogue-store";
 import type { Built, Call } from "./agent-build";
+import { costOf, spentOf, type Spent } from "../supabase/functions/_shared/price.ts";
 import { MEMORY, SYSTEM, TOOLS } from "../supabase/functions/_shared/qloudy-prompt.ts";
 
 /*
@@ -24,9 +25,9 @@ import { MEMORY, SYSTEM, TOOLS } from "../supabase/functions/_shared/qloudy-prom
  * The key lives only in memory: it is never written to disk, a file, a log or localStorage, and it goes only to Anthropic.
  */
 export const MODELS = [
-  { id: "claude-sonnet-5-5", name: "Sonnet 5.5", inUsd: 2, outUsd: 10 },
-  { id: "claude-haiku-5-5", name: "Haiku 5.5", inUsd: 0.1, outUsd: 0.5 },
-  { id: "claude-opus-5-5", name: "Opus 5.5", inUsd: 4, outUsd: 20 },
+  { id: "claude-sonnet-5-5", name: "Sonnet 5.5" },
+  { id: "claude-haiku-5-5", name: "Haiku 5.5" },
+  { id: "claude-opus-5-5", name: "Opus 5.5" },
 ] as const;
 export type ModelId = (typeof MODELS)[number]["id"];
 export const modelName = (id: ModelId) => MODELS.find((m) => m.id === id)!.name;
@@ -70,7 +71,7 @@ export function themeNow() {
 }
 
 /** The parts of Claude's reply the app reads, from Anthropic or from QloudUI's server. */
-export type Answer = { stop_reason: string | null; content: { type: string; name?: string; input?: unknown; text?: string }[] };
+export type Answer = { stop_reason: string | null; content: { type: string; name?: string; input?: unknown; text?: string }[]; spent?: unknown };
 /** "the taskbar", from set_taskbar: what a call that didn't work is called in the reply. */
 const partName = (tool: string) => tool.replace(/^[a-z]+_/, "").replace(/_/g, " ");
 /** What Claude offers to do next, for the buttons under its answer. */
@@ -117,8 +118,6 @@ export function runCalls(asked: Call[], walls: (Asset | undefined)[] = [], build
   const words = said || (changed || made ? `Done. You're on ${templateById(store().baseId).metadata.name}.` : missed.length ? "" : "I couldn't change anything for that.");
   return { said: [words, ...notes].filter(Boolean).join(" "), changed };
 }
-
-const money = (usd: number) => (usd < 0.01 ? "under $0.01" : `about $${usd.toFixed(2)}`);
 
 function trouble(e: unknown, A: typeof AnthropicClient): string {
   if (e instanceof A.AuthenticationError) return "Anthropic rejected that key. Check it, or press Forget key and paste it again.";
@@ -177,9 +176,11 @@ export function think(raw: string, files: Attachment[] = [], live: () => boolean
   const text = `<theme>${JSON.stringify(themeNow()).replace(/</g, "\\u003c")}</theme>${listed ? `\n<attached>${listed}</attached>` : ""}\n\n${q || "(no words, only what's attached)"}`;
   const content = files.length ? [...files.map(blockOf), { type: "text" as const, text }] : text;
   const remembered = `${q.slice(0, MEMORY - (files.length ? 300 : 0))}${files.length ? ` [attached: ${files.map((f) => f.name).join(", ")}]` : ""}`.trim().slice(0, MEMORY); // later turns carry the brief, at most what the server takes back, and not the files again
+  const builder = import("./agent-build").catch(() => null); // before asking: a page opened before a release can't load it any more, and Claude's answer would be paid for and thrown away
+  const stale = (): Reply => ({ say: "QloudUI was updated while it was open, so I can't build until you refresh. Refresh the page, then send that again. This try used nothing.", changed: false, via: "claude" });
   /** Turns Claude's answer into the change to make, the same whichever key paid for it. */
-  const land = async (msg: Answer, cost?: string): Promise<() => Reply> => {
-    if (msg.stop_reason === "refusal") return () => ({ say: "Claude declined that one. Try saying it another way.", changed: false, via: "claude", cost });
+  const land = async (msg: Answer, spent?: Spent): Promise<() => Reply> => {
+    if (msg.stop_reason === "refusal") return () => ({ say: "Claude declined that one. Try saying it another way.", changed: false, via: "claude", spent });
     const cut = msg.stop_reason === "max_tokens", last = msg.content[msg.content.length - 1]; // it ran out of room, so the call it was writing is half a call
     const calls = (cut && last?.type === "tool_use" ? msg.content.slice(0, -1) : msg.content).flatMap((b) => (b.type === "tool_use" && b.name ? [{ name: b.name, input: (b.input ?? {}) as Record<string, unknown> }] : []));
     const reply = msg.content.flatMap((b) => (b.type === "text" && b.text ? [b.text] : [])).join(" ").trim();
@@ -187,7 +188,7 @@ export function think(raw: string, files: Attachment[] = [], live: () => boolean
     // only a picture Claude picks joins your pictures, and only while the reply is still wanted
     const picked = [...new Set(calls.flatMap((c) => (c.name === "use_picture_as_wallpaper" && Number.isInteger(c.input.picture) && pics[(c.input.picture as number) - 1] ? [c.input.picture as number] : [])))];
     const kept = picked.length && live() && !forgot() ? await keep(picked.map((n) => pics[n - 1])) : { assets: [], trouble: "" };
-    const kit = await import("./agent-build"), ready = await kit.prepare(calls, () => live() && !forgot());
+    const kit = (await builder)!, ready = await kit.prepare(calls, () => live() && !forgot());
     const wanted = { assets: pics.map((_, i) => kept.assets[picked.indexOf(i + 1)]), trouble: kept.trouble };
     return () => {
       if (forgot()) return { say: "You forgot the key while I was thinking, so I left the theme as it was.", changed: false, via: "claude" };
@@ -196,14 +197,16 @@ export function think(raw: string, files: Attachment[] = [], live: () => boolean
       if (cut) r.said = `${r.said} That was a lot for one message, so I stopped partway. Say "go on" and I'll build the rest.`;
       if (wanted.trouble) r.said = `${r.said} ${wanted.trouble}`;
       useAgent.setState((s) => ({ by, history: [...(s.by === by ? s.history : []), { role: "user" as const, content: remembered }, { role: "assistant" as const, content: r.said.slice(0, MEMORY) || "Done." }].slice(-MAX_TURNS) }));
-      return { say: r.said, changed: r.changed || !!also, via: "claude", cost, also, next: nextOf(calls) };
+      return { say: r.said, changed: r.changed || !!also, via: "claude", spent, also, next: nextOf(calls) };
     };
   };
   if (premium) return (async () => {
+    if (!(await builder) || !live()) return stale; // or stopped already: nothing to ask
     const r = await askQloudy({ text, history, ...(pics[0] && { picture: { media_type: pics[0].mime, data: pics[0].data } }) });
-    return typeof r === "string" ? () => ({ say: r, changed: false, via: "claude" }) : land(r);
+    return typeof r === "string" ? () => ({ say: r, changed: false, via: "claude" }) : land(r, spentOf(r.spent));
   })();
   return (async () => {
+    if (!(await builder) || !live()) return stale; // or stopped already: nothing to ask
     let A: typeof AnthropicClient | undefined;
     try {
       const { default: Anthropic } = await import("@anthropic-ai/sdk"); // loaded on the first Claude message, not with the app
@@ -214,8 +217,7 @@ export function think(raw: string, files: Attachment[] = [], live: () => boolean
         messages: [...history, { role: "user", content: content as never }], // shortcut: the blocks are built and checked in attach.ts and blockOf; spelling out the SDK's union types adds nothing
         ...(model !== "claude-haiku-5-5" && { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }),
       });
-      const price = MODELS.find((m) => m.id === msg.model) ?? MODELS.find((m) => m.id === model)!, u = msg.usage; // a fallback answers at its own price
-      return await land(msg as Answer, money((u.input_tokens * price.inUsd + u.output_tokens * price.outUsd) / 1e6));
+      return await land(msg as Answer, costOf(msg));
     } catch (e) {
       const say = A ? trouble(e, A) : "I couldn't load the part that talks to Claude. Restart QloudUI and try again.";
       return () => ({ say, changed: false, via: "claude" });

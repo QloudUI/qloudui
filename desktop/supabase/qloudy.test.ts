@@ -110,6 +110,10 @@ describe("Qloudy Premium's chat on the server", () => {
     expect(r.said).toEqual({ stop_reason: "tool_use", content: ANSWER.content.slice(1) });
     expect((await send(good, { claude: async () => half })).asked).toHaveLength(3); // and not for ever
   });
+  it("hands back what the answer used, every part of it when Claude paused in between", async () => {
+    const used = (a: Answer): Answer => ({ ...a, model: "claude-sonnet-5-5", usage: { input_tokens: 1000, output_tokens: 100 } }), turns = [used({ stop_reason: "pause_turn", content: [] }), used(ANSWER)];
+    expect((await send(good, { claude: async () => turns.shift()! })).said.spent).toEqual({ read: 2000, wrote: 200, searches: 0, usd: expect.closeTo(0.006, 9) });
+  });
   it("goes on without the one thing Claude turned down: the web tools, or a link's picture", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {}), no = (message: string) => Object.assign(new Error(message), { status: 400 });
     const tries = async (...errors: Error[]) => {

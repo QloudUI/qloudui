@@ -3,6 +3,7 @@ import { Cloud, PremiumCloud } from "./cloud";
 import { shippedWall } from "./pictures";
 import { clockOf, dockAt, dockOf, Segmented, wallOf } from "./preview";
 import type { Theme } from "./schema/theme";
+import { add, type Spent } from "../supabase/functions/_shared/price.ts";
 import { snap, templateById, useDraft } from "./theme-state";
 
 /*
@@ -72,6 +73,16 @@ export function Ideas({ turn, onSay, next, onAsk, className = "" }: { turn: numb
       {(own ?? nextIdeas(t, turn)).map((p, i) => <button key={i} onClick={() => (own ? onAsk! : onSay)(p)} className="btn btn-secondary btn-sm">{p}</button>)}
     </div>
   );
+}
+
+const count = (n: number) => n.toLocaleString("en-US"), dollars = (n: number) => (n < 0.001 ? "under $0.001" : `$${n.toFixed(n < 1 ? 3 : 2)}`);
+/** What one answer used, and its price. */
+export const Used = ({ spent: s }: { spent?: Spent }) => s && (
+  <span className="mt-1.5 block text-caption text-ink-3 tabular-nums">{`Used ${count(s.read + s.wrote)} tokens (${count(s.read)} read, ${count(s.wrote)} written)${s.searches ? ` and ${s.searches} web search${s.searches > 1 ? "es" : ""}` : ""}: ${dollars(s.usd)}`}</span>
+);
+export function UsedSoFar({ lines }: { lines: { spent?: Spent }[] }) {
+  const s = add(lines.map((l) => l.spent));
+  return s && <span className="block tabular-nums">{`This chat so far: ${count(s.read + s.wrote)} tokens, ${dollars(s.usd)}`}</span>;
 }
 
 const FEELS = ["cloud-nine", "lofi-room", "arena", "ink-paper"]; // dreamy, cosy, bold, quiet

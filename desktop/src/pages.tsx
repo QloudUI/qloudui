@@ -21,7 +21,7 @@ export const isPart = (id: string | null | undefined): id is Part => (STUDIO_PAR
 export function Header({ m, children, standIn }: { m: Module; children?: ReactNode; standIn?: boolean }) {
   const Title = standIn ? "p" : "h1", os = useOs();
   return (
-    <header aria-hidden={standIn || undefined} className="px-8 pb-6 pt-9 [&>p]:mt-1 [&>p]:min-h-[2lh] [&>p]:max-w-[64ch] [&>p]:text-title [&>p]:leading-[1.5] [&>p]:text-ink-2">
+    <header aria-hidden={standIn || undefined} className="px-8 pb-6 pt-[calc(36px-var(--bar)/2)] [&>p]:mt-1 [&>p]:min-h-[2lh] [&>p]:max-w-[64ch] [&>p]:text-title [&>p]:leading-[1.5] [&>p]:text-ink-2">
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 sm:flex-nowrap">
         <Title tabIndex={standIn ? undefined : -1} className="font-display text-[34px] font-bold leading-[1.1] tracking-[-0.025em] focus:outline-none">{forOs(m, os).name}</Title>
         <div className="flex flex-wrap gap-2 sm:shrink-0 sm:justify-end">

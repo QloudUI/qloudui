@@ -23,7 +23,7 @@ const Battery = lazy(() => import("./battery-line")); // it reads the living wal
 const FONT_NAME: Record<UiFont, string> = { system: "Segoe UI", rounded: "Rounded", serif: "Serif", mono: "Cascadia Code", tech: "Bahnschrift", display: "Display", handwritten: "Handwritten", condensed: "Condensed", modern: "Modern", geometric: "Geometric" };
 // every name comes from the one list of part names, so a new part can't show up here as "component.tray"
 const NEED: Record<string, string> = {
-  "wallpaper.static": "Wallpaper", "windows.frame": PART_NAME.windows, "cursor.scheme": PART_NAME.cursor, "sounds.events": PART_NAME.sounds, "windows.layout": PART_NAME.layout, "system.look": PART_NAME.system,
+  "wallpaper.static": "Wallpaper", "windows.frame": PART_NAME.windows, "cursor.scheme": PART_NAME.cursor, "sounds.events": PART_NAME.sounds, "windows.layout": PART_NAME.layout, "system.look": PART_NAME.system, "desktop.grid": PART_NAME.desktop, "desktop.shortcuts": PART_NAME.shortcuts,
   ...Object.fromEntries(Object.entries(PART_NAME).map(([k, v]) => [`component.${k}`, v])),
 };
 const plural = (n: number, one: string) => `${n === 0 ? "No" : n} ${one}${n === 1 ? "" : "s"}`;

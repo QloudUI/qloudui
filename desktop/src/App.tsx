@@ -26,6 +26,7 @@ import { combo, comboSpoken, isMac } from "./keys";
 import { installClicks } from "./click-sounds";
 import { LookGuard } from "./look-guard";
 import { UpdateCard } from "./update";
+import { WinBar } from "./win-bar";
 import { PluginRunner } from "./plugin-runner";
 
 // under 900 px a full sidebar leaves the page too little room: it starts as icons, and follows the window across that width
@@ -311,7 +312,7 @@ function Shell() {
   }, [pathname]);
   const built = useMemo(() => new Set(routes[0].children.map((c) => c.path).filter((p): p is string => !!p && p !== ":id" && p !== "*")), []);
   return (
-    <div className="flex h-full">
+    <div className="flex h-full pt-(--bar)">
       <span role="status" className="sr-only"><span key={said.n}>{said.text}</span></span>
       <Backdrop />
       {phone
@@ -335,6 +336,7 @@ function Shell() {
       </main>
       {phone && <PhoneBar menu={menu} onMenu={() => setMenu(true)} />}
       <Suspense fallback={null}><Assistant /></Suspense>
+      {document.documentElement.classList.contains("own-frame") && <WinBar />}{/* main.tsx decides */}
     </div>
   );
 }

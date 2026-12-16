@@ -214,6 +214,20 @@
 :root[data-lite]::view-transition-new(root) { animation: none; }
 
 html, body, #root { height: 100%; }
+
+/* the top bar the app draws on Windows (win-bar.tsx): see-through, so the sky reaches the window's edge; 0 everywhere else */
+:root { --bar: 0px; }
+.own-frame { --bar: 36px; }
+.win-bar { position: fixed; inset: 0 0 auto; z-index: 60; height: var(--bar); display: flex; justify-content: flex-end; user-select: none; } /* above a dialog's dimmed page: the window can always be moved and closed */
+:root:has(.trial) .win-bar { display: none; } /* a theme shown at full size has the whole window */
+.win-bar button { display: grid; place-items: center; width: 44px; color: var(--text-2); } /* the button reaches the window's corner, its picture doesn't */
+.win-bar span { display: grid; place-items: center; width: 36px; height: 26px; border-radius: 9px; transition: background-color 120ms ease-out, color 120ms ease-out; }
+.win-bar button:hover span { background: color-mix(in oklab, var(--text) 11%, transparent); color: var(--text); }
+.win-bar button:active span { background: color-mix(in oklab, var(--text) 18%, transparent); }
+.win-bar [data-close]:hover span { background: #d13438; color: #fff; }
+.win-bar [data-close]:active span { background: #b02a2e; }
+.away .win-bar button:not(:hover) { opacity: 0.6; }
+.own-frame .scrim { border-top: var(--bar) solid transparent; } /* a dialog's card keeps clear of the bar; the dimming still runs under it */
 html { background: var(--bg); }
 body {
   margin: 0;
@@ -340,7 +354,7 @@ label > :is(input:not([type]), input[type="text"], input[type="search"]):focus-v
    so there's never a strip between the two and the preview stays lined up with the page title. --side is the settings column's
    narrowest (360 px, Studio's 320). */
 @container (min-width: 48rem) {
-  .grid:has(> .stage-col) { grid-template-columns: minmax(0, max(22rem, calc((100dvh - 21rem) * 1.5))) minmax(var(--side, 360px), 1fr); }
+  .grid:has(> .stage-col) { grid-template-columns: minmax(0, max(22rem, calc((100dvh - var(--bar) - 21rem) * 1.5))) minmax(var(--side, 360px), 1fr); }
 }
 
 /* Phone (under 640 px, App.tsx): a bar along the bottom instead of the sidebar, and the sidebar as a drawer from the left */
@@ -420,7 +434,7 @@ aside nav { scroll-padding-block: 28px; -webkit-mask-image: linear-gradient(to b
 /* The sidebar floats: a glass panel inset from the window's edges with the sky showing around it, instead of a strip
    fused to the left side. The current page is a tinted, lit pill with its name in the accent. (The phone drawer keeps its own frame.) */
 @media (min-width: 640px) {
-  aside:not(dialog aside) { margin: 10px 0 10px 10px; border: 1px solid var(--line); border-radius: 20px; overflow: hidden;
+  aside:not(dialog aside) { margin: max(0px, 10px - var(--bar)) 0 10px 10px; border: 1px solid var(--line); border-radius: 20px; overflow: hidden;
     background: color-mix(in oklab, var(--surface) 82%, transparent); -webkit-backdrop-filter: blur(28px) saturate(160%); backdrop-filter: blur(28px) saturate(160%);
     box-shadow: var(--edge); }
   [data-theme="light"] aside:not(dialog aside) { background: rgba(255, 255, 255, 0.62); border-color: rgba(255, 255, 255, 0.9); box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(11, 27, 58, 0.05), 0 24px 60px -28px rgba(37, 99, 235, 0.3); }
@@ -465,6 +479,8 @@ aside nav a[aria-current="page"] { color: var(--accent); font-weight: 600; }
 .cur-cloud { width: 38px; height: 28px; margin: -16px 0 0 -19px; transform-origin: 19px 16px; transition: opacity 160ms ease-out; filter: drop-shadow(0 3px 5px rgba(37, 99, 235, 0.3)); }
 .cur-cloud svg { width: 100%; height: 100%; display: block; overflow: visible; transition: opacity 180ms ease-out; }
 .cur-cloud.is-hot svg { opacity: 0.45; } /* over a button the glass clears so the label reads through it; the eyes stay */
+:root:has(.win-bar button:hover) .cur-cloud svg { opacity: 0.22; } /* the window buttons are smaller than the cloud: what you press has to show through */
+:root:has(.win-bar button:hover) .cur-eyes { opacity: 0; }
 .cur-eyes { position: absolute; left: 51%; top: 60%; display: flex; gap: 4px; margin: -4.25px 0 0 -6px; will-change: transform; }
 .cur-eyes i { width: 4px; height: 8.5px; border-radius: 2px; background: linear-gradient(180deg, #7cc0ff, #2f6bff); transition: transform 160ms ease-out; }
 .cur-cloud.is-hot .cur-eyes i { transform: scaleY(0.4); } /* a happy squint over anything you can press */
@@ -478,6 +494,7 @@ aside nav a[aria-current="page"] { color: var(--accent); font-weight: 600; }
 .away :is(.cur-body, .cur-eyes i, .cloud-bob, .sky-cloud, .peek-box, .dot, .look-pulse, .look-drift, .look-sweep, .look-bob, .look-spin) { animation-play-state: paused !important; }
 @keyframes cur-float { 50% { translate: 0 -1.5px; } }
 @keyframes cur-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.12); } }
+@media (forced-colors: active) { .win-bar button { color: ButtonText; opacity: 1 !important; } .win-bar button:hover span { outline: 2px solid Highlight; } }
 @media (forced-colors: active) { .cur-cloud, .cur-puff { display: none; } .has-cursor, .has-cursor * { cursor: auto !important; } }
 
 /* ---------- Light, the main look: the landing page's sky ----------
@@ -545,7 +562,7 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 [data-theme="light"] { --sky-day: #c6e3ff; --dusk-a: #ffc4c6; --dusk-b: #ffdf9e; --tile: rgba(255, 255, 255, 0.72); }
 /* Its page: the chat takes the room, with past work on its left when there's width for it, and the desktop it changes beside it.
    As tall as the window under the page's title (12.5rem), so the box you type in is in view without scrolling. */
-.chat-panel { position: relative; isolation: isolate; container: chat-panel / size; display: flex; overflow: hidden; height: clamp(460px, calc(100dvh - 12.5rem), 980px); }
+.chat-panel { position: relative; isolation: isolate; container: chat-panel / size; display: flex; overflow: hidden; height: clamp(460px, calc(100dvh - var(--bar) - 12.5rem), 980px); }
 @container (min-width: 48rem) {
   .chat-work.grid:has(> .stage-col) { grid-template-columns: minmax(0, 1fr) minmax(20rem, 41%); }
   .chat-work > .chat-panel { position: sticky; top: 1rem; }
@@ -558,7 +575,7 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
   .ai-page > header :is(h1) { font-size: 26px; }
   .ai-page > header > p { display: none; }
   .ai-page > [data-ai-stage] { padding-block: 12px 16px; }
-  .ai-page .chat-panel { height: max(400px, calc(100dvh - 5rem)); }
+  .ai-page .chat-panel { height: max(400px, calc(100dvh - var(--bar) - 5rem)); }
 }
 @media (max-width: 639px) {
   .ai-page > header, .ai-page > [data-ai-stage] { padding-inline: 16px; }
@@ -903,7 +920,7 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 .people-all { width: min(440px, calc(100vw - 32px)); }
 .people-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 12px 10px 16px; }
 .people-all > [role="status"]:not(.sr-only) { margin: 0; padding: 0 16px 10px; }
-.people-list { height: min(440px, calc(100dvh - 180px)); overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px 10px; border-top: 1px solid var(--line); border-radius: 0 0 25px 25px; outline: none; }
+.people-list { height: min(440px, calc(100dvh - var(--bar) - 180px)); overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px 10px; border-top: 1px solid var(--line); border-radius: 0 0 25px 25px; outline: none; }
 .people-list li { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 0; }
 .people-who { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; padding: 6px 8px; border-radius: 12px; transition: background-color 150ms ease-out; }
 @media (hover: hover) and (pointer: fine) { .people-who:hover { background: var(--surface-2); } }

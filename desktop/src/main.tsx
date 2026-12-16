@@ -13,6 +13,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { startCloudCursor } from "./cloud-cursor";
 import { restWhileAway } from "./away";
 import { isMac } from "./keys";
+import { ownBar } from "./win-bar";
 
 const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
 const label = isTauri() ? getCurrentWindow().label : "main";
@@ -29,6 +30,7 @@ if (label === "dock" || label === "island" || label === "desk" || label === "lau
   page.then((Page) => root.render(<React.StrictMode><Page /></React.StrictMode>));
 } else {
   document.documentElement.classList.toggle("own-bars", !isMac()); // App.css, the scrollbars
+  document.documentElement.classList.toggle("own-frame", ownBar()); // App.css, the top bar
   restWhileAway();
   startCloudCursor(); // the main window only: the dock, island and desk windows keep the real pointer
   if (isTauri()) {

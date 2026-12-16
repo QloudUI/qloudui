@@ -72,6 +72,7 @@ describe("the Docks shelf", () => {
     const src: Source = { ...fixtureSource, file };
     const { container } = await open("Docks", src);
     await screen.findByText("Harbor");
+    await waitFor(() => expect(seen).toBeTruthy()); // the cards start watching just after they are drawn
     expect(file).not.toHaveBeenCalled();
     expect(container.querySelector("[data-dock-look]")).toBeNull();
     act(() => seen!([{ isIntersecting: true }])); // the last card's observer is the one that heard; each card has its own in a browser

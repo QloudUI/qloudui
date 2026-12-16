@@ -60,10 +60,10 @@ export const countIn = (s: Series, month: string, upTo = 31) => Object.entries(s
 export type Span = "month" | "year";
 /** now and before: null where nothing was counted yet. beforeWhen: "" when there is nothing to put beside it. */
 export type Bar = { tick: string; when: string; now: number | null; before: number | null; beforeWhen: string; current: boolean };
-/** adds: the series counts things that happened (a day without any is 0, and a month is their sum); else it's a level, read now and then. */
-export function barsOf(s: Series, today: string, span: Span, adds: boolean): Bar[] {
-  const month = today.slice(0, 7), last = monthBack(today, 1), at = (day: string) => (day > today ? null : adds ? s[day] ?? 0 : lastBy(s, day));
-  if (span === "year") return Array.from({ length: 12 }, (_, i) => monthBack(today, 11 - i)).map((m) => ({ tick: shortMonth(m), when: m === month ? `${fullMonth(m)} so far` : fullMonth(m), now: adds ? countIn(s, m) : lastBy(s, m), before: null, beforeWhen: "", current: m === month }));
+/** adds: the series counts things that happened (a day without any is 0, and a month is their sum); else it's a level, read now and then. from: the day counting them began. */
+export function barsOf(s: Series, today: string, span: Span, adds: boolean, from = ""): Bar[] {
+  const month = today.slice(0, 7), last = monthBack(today, 1), at = (day: string) => (day > today || day < from ? null : adds ? s[day] ?? 0 : lastBy(s, day));
+  if (span === "year") return Array.from({ length: 12 }, (_, i) => monthBack(today, 11 - i)).map((m) => ({ tick: shortMonth(m), when: m === month ? `${fullMonth(m)} so far` : fullMonth(m), now: m < from.slice(0, 7) ? null : adds ? countIn(s, m) : lastBy(s, m), before: null, beforeWhen: "", current: m === month }));
   return Array.from({ length: daysIn(month) }, (_, i) => {
     const day = dayOf(month, i + 1), was = i < daysIn(last) ? dayOf(last, i + 1) : "";
     return { tick: String(i + 1), when: longDay(day), now: at(day), before: was ? at(was) : null, beforeWhen: was && longDay(was), current: true };

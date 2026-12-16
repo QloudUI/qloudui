@@ -77,7 +77,7 @@ const IT = {
   'Are the templates free?': 'I modelli sono gratuiti?', 'Yes. Every template is free, and so is the app while it is in preview.': "Sì. Ogni modello è gratuito, e lo è anche l'app finché è in anteprima.",
   'Does it replace my operating system?': 'Sostituisce il mio sistema operativo?', 'No. It changes how Windows or macOS looks, and you can put your old look back. Try it in your browser first, then download the app to put it on your real desktop.': "No. Cambia l'aspetto di Windows o macOS, e puoi rimettere quello di prima. Provalo prima nel browser, poi scarica l'app per metterlo sul tuo vero desktop.",
   'Is the agent real?': "L'agente è vero?", 'The chat on this page is a demo with scripted replies. In the app, the agent runs on a built-in planner by default, and a Claude-powered mode is in testing.': "La chat di questa pagina è una demo con risposte scritte in anticipo. Nell'app l'agente usa di base un pianificatore integrato, e una modalità basata su Claude è in prova.",
-  'Where is my data?': 'Dove sono i miei dati?', 'In your browser, unless you sign in, publish a theme or use Qloudy Premium.': 'Nel tuo browser, a meno che tu non faccia l\'accesso, pubblichi un tema o usi Qloudy Premium.',
+  'Where is my data?': 'Dove sono i miei dati?', 'In your browser, unless you sign in, publish a theme or use Qloudy Premium. We count visits without cookies: your IP address and browser become a scrambled code that we delete the next day, and only the day\'s totals stay. The services that host this site keep their own technical logs, with IP addresses.': 'Nel tuo browser, a meno che tu non faccia l\'accesso, pubblichi un tema o usi Qloudy Premium. Contiamo le visite senza usare cookie: il tuo indirizzo IP e il tuo browser diventano un codice illeggibile, che cancelliamo il giorno dopo, e restano solo i totali della giornata. I servizi che ospitano questo sito tengono i propri registri tecnici, che contengono gli indirizzi IP.',
   'How do I give feedback?': 'Come posso dire la mia?', 'Come to the Discord. Tell us what you would build with it.': 'Passa dal Discord e raccontaci cosa costruiresti.',
   'Your desktop is one sentence away.': 'Il tuo desktop è a una frase di distanza.',
   'Preview build': 'Versione di anteprima', 'Language': 'Lingua',
@@ -1095,6 +1095,12 @@ const agentChat = (() => {
   addEventListener('pointercancel', () => { down = false; if (cur) kick(); });
   addEventListener('blur', () => { down = false; if (cur) show(false); });
 })();
+
+/* ---------- count this visit for the day's total: no name, no cookie, nothing kept in the browser (desktop/supabase/README.md, "Website visitors") ---------- */
+const COUNTER = { url: '', key: '' }; // scripts/build.mjs fills these in when the site is built; a copy without them counts nothing
+if (COUNTER.url && /^(www\.)?qloudui\.com$/.test(location.hostname) && !navigator.webdriver) {
+  fetch(`${COUNTER.url}/rest/v1/rpc/count_visit`, { method: 'POST', headers: { apikey: COUNTER.key, 'content-type': 'application/json' }, body: '{}', keepalive: true }).catch(() => {});
+}
 
 /* ---------- start ---------- */
 $('.pv-clock').textContent = new Date().toLocaleTimeString(LANG, { hour: '2-digit', minute: '2-digit' });

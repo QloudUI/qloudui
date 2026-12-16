@@ -9,7 +9,8 @@ import { SHELVES } from "./shelf";
 
 /*
  * The numbers only an admin sees. App.tsx keeps the page from everyone else and the server checks again (supabase/functions/admin).
- * One panel where each number opens its own chart, then every social account with its own charts, then Premium and the Marketplace.
+ * A panel where each number opens its own chart, one like it for the website's visitors, then every social account with its own charts,
+ * then Premium and the Marketplace.
  */
 const panel = "rounded-xl border border-line bg-surface shadow-[var(--edge)]";
 const h2 = "font-display text-[17px] font-semibold tracking-[-0.01em] text-ink";
@@ -42,6 +43,7 @@ export function AdminPage() {
       <div className="space-y-6 px-8 max-sm:px-4">
         {n ? <>
             <Overview n={n} span={span} />
+            <Website n={n} span={span} />
             <Accounts n={n} span={span} onSaved={setData} />
             <div className={`grid gap-6 ${n.premium.length ? "lg:grid-cols-2" : ""}`}><Premium n={n} /><Market n={n} /></div>
           </>
@@ -53,13 +55,14 @@ export function AdminPage() {
 }
 
 /* ---------- this month against last month ---------- */
-function Change({ now, was, than, first = "First counted this month" }: { now: number | null; was: number | null; than: string; first?: string }) {
+/** plain: more of it isn't good news, so the arrow has no colour. */
+function Change({ now, was, than, first = "First counted this month", plain }: { now: number | null; was: number | null; than: string; first?: string; plain?: boolean }) {
   if (now === null) return <span className="text-ink-3">Not counted yet</span>;
   if (was === null) return <span className="text-ink-3">{first}</span>;
   const by = now - was, Arrow = by > 0 ? ArrowUpRight : ArrowDownRight;
   return (
     <span className="inline-flex items-center gap-1 text-ink-2">
-      {by !== 0 && <Arrow size={14} aria-hidden className={`shrink-0 ${by > 0 ? "text-ok" : "text-warn"}`} />}
+      {by !== 0 && <Arrow size={14} aria-hidden className={`shrink-0 ${plain ? "text-ink-3" : by > 0 ? "text-ok" : "text-warn"}`} />}
       <span><span className="tabular-nums">{signed(by)}</span><span className="text-ink-3"> {than}</span></span>
     </span>
   );
@@ -68,22 +71,59 @@ function Change({ now, was, than, first = "First counted this month" }: { now: n
 /** The day the number it's compared with was read on, as that can be well before the month's end. */
 const since = (s: Series, month: string) => { const day = dayBy(s, month); return day ? `since ${shortDay(day)}` : ""; };
 
-/** The numbers along the top: each one opens its chart below. */
+/** adds: it counts things that happened. than: what it's compared with. first: said when there's nothing to compare with yet. from: the day counting began. note: under its chart. */
+type Metric = { key: string; name: string; s: Series; unit: string; about: string; adds: boolean; now: number | null; was: number | null; than: string; first?: string; from?: string; note?: string };
+/** "vs 1–16 November": a month that isn't over is compared with as many days of the last one. */
+const sameDays = (today: string) => { const day = +today.slice(8), last = monthBack(today, 1); return `vs ${day > 1 ? "1–" : ""}${Math.min(day, daysIn(last))} ${monthName(last)}`; };
+
+/** The numbers along the top. */
 function Overview({ n, span }: { n: Numbers; span: Span }) {
-  const [open, setOpen] = useState("joined"), id = useId(), month = n.today.slice(0, 7), last = monthBack(n.today, 1), day = +n.today.slice(8);
-  const all = useMemo(() => {
-    const level = (key: string, name: string, s: Series, unit: string, about: string, was = lastBy(s, last), first?: string) => ({ key, name, s, unit, about, adds: false, now: lastBy(s), was, first });
+  const month = n.today.slice(0, 7), last = monthBack(n.today, 1), day = +n.today.slice(8);
+  const all = useMemo<Metric[]>(() => {
+    const level = (key: string, name: string, s: Series, unit: string, about: string, was = lastBy(s, last), first?: string, than = since(s, last)): Metric => {
+      const began = Object.keys(s).sort()[0];
+      return { key, name, s, unit, about, adds: false, now: lastBy(s), was, first, than, note: `Counted on the days an admin opens this page${began ? `, since ${fullDay(began)}` : ""}. The days between keep the last count.` };
+    };
     const social = IDS.filter((s) => s !== "discord").map((s) => seriesOf(n, s)), counted = social.filter((s) => dayBy(s)).length, part = counted < social.length ? `${counted} of ${social.length} accounts` : "";
     return [
-      { key: "joined", name: "New accounts", s: n.joined as Series, unit: "new", about: "People who made an account.", adds: true, now: countIn(n.joined, month, day) as number | null, was: countIn(n.joined, last, day) as number | null, first: undefined },
+      { key: "joined", name: "New accounts", s: n.joined, unit: "new", about: "People who made an account.", adds: true, now: countIn(n.joined, month, day), was: countIn(n.joined, last, day), than: sameDays(n.today) },
       level("active", "Active", seriesOf(n, "active"), "active", "People who used their account in the 30 days before."),
       level("premium", "Premium", seriesOf(n, "premium"), "with Premium", "People with Premium on that day."),
       level("discord", "Discord", seriesOf(n, "discord"), "members", "Members of the QloudUI Discord server."),
-      level("followers", "Followers", sumOf(social), "followers", `${part ? `From ${part}` : "Every social account together"}, without Discord. An account joins the total on the day it's first counted.`, sumBy(social, last), part && `From ${part}`),
+      level("followers", "Followers", sumOf(social), "followers", `${part ? `From ${part}` : "Every social account together"}, without Discord. An account joins the total on the day it's first counted.`, sumBy(social, last), (part && `From ${part}`) || undefined, `since ${monthName(last)}`),
     ];
   }, [n]); // eslint-disable-line react-hooks/exhaustive-deps -- the months follow from n.today
-  const m = all.find((x) => x.key === open)!, bars = useMemo(() => barsOf(m.s, n.today, span, m.adds), [m, span]); // eslint-disable-line react-hooks/exhaustive-deps -- m is made again with n
-  const first = Object.keys(m.s).sort()[0];
+  return <section aria-label="Overview" className={`${panel} overflow-hidden`}><Charts name="Numbers" all={all} today={n.today} span={span} /></section>;
+}
+
+/** Who opens qloudui.com, and whether they make an account. */
+function Website({ n, span }: { n: Numbers; span: Span }) {
+  const site = n.site ?? {}, from = Object.keys(site).sort()[0], month = n.today.slice(0, 7), last = monthBack(n.today, 1), day = +n.today.slice(8);
+  const all = useMemo<Metric[]>(() => ([
+    ["visitors", "Visitors", "visitors", "People who opened the website, once a day each. Someone who comes back on another day counts again.", (v) => v[0]],
+    ["made", "Made an account", "made an account", "Visitors who made their account that day.", (v) => v[1]],
+    ["had", "Signed in", "signed in", "Visitors who already had an account and signed in to it.", (v) => v[2]],
+    ["without", "No account", "without an account", "Visitors who left without making an account or signing in. Someone who has one but didn't sign in is counted here too.", (v) => v[0] - v[1] - v[2]],
+  ] as [string, string, string, string, (v: [number, number, number]) => number][]).map(([key, name, unit, about, of]) => {
+    const s: Series = Object.fromEntries(Object.entries(site).map(([d, v]) => [d, of(v)]));
+    return { key, name, s, unit, about, adds: true, now: countIn(s, month, day), was: from <= `${last}-01` ? countIn(s, last, day) : null, than: sameDays(n.today), first: `Counted since ${from && shortDay(from)}`, from, note: `Counted since ${from && fullDay(from)}, by internet address and browser, so two people who share both count as one. The installed app isn't in here.` };
+  }), [n]); // eslint-disable-line react-hooks/exhaustive-deps -- everything here follows from n
+  const [came, made, had] = site[n.today] ?? [0, 0, 0];
+  return (
+    <section aria-labelledby="web-h" className={`${panel} overflow-hidden`}>
+      <div className="px-5 pt-5 pb-4 max-sm:px-4">
+        <h2 id="web-h" className={h2}>Website</h2>
+        <p className="mt-1 text-body text-ink-2">{!from ? "No visits to qloudui.com counted yet." : came ? `${num(came)} ${came === 1 ? "person" : "people"} on qloudui.com today: ${num(made)} made an account, ${num(had)} signed in to one they had and ${num(came - made - had)} left without one.` : "No one on qloudui.com yet today."}</p>
+      </div>
+      {from && <div className="border-t border-line"><Charts name="Website numbers" all={all} today={n.today} span={span} /></div>}
+    </section>
+  );
+}
+
+/** Numbers side by side: each one opens its chart below. */
+function Charts({ name, all, today, span }: { name: string; all: Metric[]; today: string; span: Span }) {
+  const [open, setOpen] = useState(all[0].key), id = useId(), month = today.slice(0, 7), last = monthBack(today, 1);
+  const m = all.find((x) => x.key === open)!, bars = useMemo(() => barsOf(m.s, today, span, m.adds, m.from), [m, today, span]);
   const onKey = (e: KeyboardEvent) => {
     const i = all.indexOf(m), j = ({ ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: all.length - 1 } as Record<string, number>)[e.key];
     if (j === undefined) return;
@@ -93,13 +133,13 @@ function Overview({ n, span }: { n: Numbers; span: Span }) {
     document.getElementById(`${id}-${to}`)?.focus();
   };
   return (
-    <section aria-label="Overview" className={`${panel} overflow-hidden`}>
-      <div role="tablist" aria-label="Numbers" onKeyDown={onKey} className="admin-tabs">
+    <>
+      <div role="tablist" aria-label={name} onKeyDown={onKey} className="admin-tabs">
         {all.map((x) => (
           <button key={x.key} id={`${id}-${x.key}`} type="button" role="tab" aria-selected={x === m} aria-controls={`${id}-chart`} tabIndex={x === m ? 0 : -1} onClick={() => setOpen(x.key)} className="admin-tab">
             <span className="text-body font-medium">{x.name}</span>
             <span className="font-display text-[28px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-ink">{x.now === null ? "–" : num(x.now)}</span>
-            <span className="text-caption"><Change now={x.now} was={x.was} first={x.first || undefined} than={x.adds ? `vs ${day > 1 ? "1–" : ""}${Math.min(day, daysIn(last))} ${monthName(last)}` : x.key === "followers" ? `since ${monthName(last)}` : since(x.s, last)} /></span>
+            <span className="text-caption"><Change now={x.now} was={x.was} first={x.first} than={x.than} plain={x.key === "without"} /></span>
           </button>
         ))}
       </div>
@@ -109,9 +149,9 @@ function Overview({ n, span }: { n: Numbers; span: Span }) {
           <p className="flex gap-4 text-caption text-ink-2"><Key soft>{span === "month" ? monthName(last) : "Earlier months"}</Key><Key>{monthName(month)}{span === "year" && " so far"}</Key></p>
         </div>
         <Bars bars={bars} unit={m.unit} name={`${m.name}, ${span === "month" ? `each day of ${fullMonth(month)}` : "the last 12 months"}`} height={220} adds={m.adds} />
-        {!m.adds && <p className="mt-3 text-caption text-ink-3">Counted on the days an admin opens this page{first ? `, since ${fullDay(first)}` : ""}. The days between keep the last count.</p>}
+        {m.note && <p className="mt-3 text-caption text-ink-3">{m.note}</p>}
       </div>
-    </section>
+    </>
   );
 }
 
@@ -149,7 +189,7 @@ function Bars({ bars, name, unit, height, adds }: { bars: Bar[]; name: string; u
             </div>
           ))}
         </div>
-        {none && <p className="pointer-events-none absolute inset-0 grid place-items-center px-4 text-center text-body text-ink-2">{adds ? "No one joined in this time." : "Nothing counted in this time."}</p>}
+        {none && <p className="pointer-events-none absolute inset-0 grid place-items-center px-4 text-center text-body text-ink-2">{adds ? "No one in this time." : "Nothing counted in this time."}</p>}
         {b && <div aria-hidden className="admin-tip" style={{ left: `clamp(84px, ${((at! + 0.5) / bars.length) * 100}%, calc(100% - 84px))` }}>
           <p className="flex items-center justify-between gap-4"><Key soft={!b.current}>{b.when}</Key><b className="font-semibold tabular-nums">{b.now === null ? "–" : num(b.now)}</b></p>
           {b.beforeWhen && <p className="flex items-center justify-between gap-4 text-ink-2"><Key soft>{b.beforeWhen}</Key><span className="tabular-nums">{b.before === null ? "–" : num(b.before)}</span></p>}

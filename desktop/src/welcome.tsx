@@ -82,7 +82,7 @@ export function Welcome() {
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <h2 id="welcome-h" ref={heading} tabIndex={-1} aria-describedby="welcome-about" className="font-display text-heading font-semibold leading-tight tracking-tight outline-none">{step < 3 ? "Let's find your first theme" : `Try ${t.metadata.name}`}</h2>
-            <p id="welcome-about" className="mt-1 text-body text-ink-3">{step < 3 ? `Question ${step} of 2. Nothing leaves this computer.` : t.metadata.description}</p>
+            <p id="welcome-about" className="mt-1 text-body text-ink-3">{step < 3 ? `Question ${step} of 2. Your answers stay on this computer.` : t.metadata.description}</p>
           </div>
           <button onClick={skip} className="btn btn-ghost shrink-0 text-ink-3 hover:text-ink">Skip</button>
         </div>

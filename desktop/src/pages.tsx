@@ -4,11 +4,12 @@ import { MonitorUp, PenLine } from "lucide-react";
 import { byId, forOs, REACH, reachHint, type Module } from "./modules";
 import { useOs } from "./computer";
 import { Cloud } from "./cloud";
+import { macApp, offerApp } from "./get-app";
 import { isTauri } from "@tauri-apps/api/core";
 
 /** What is kept and how it reaches Windows. One sentence, the same on every page that says it (View full size points at it). */
-export const APPLY_LATER = "Your theme is saved on this computer. Apply to my PC puts its wallpaper, light or dark and accent on Windows, and View full size shows it at the size of this window.";
-export const APPLY_LATER_MAC = "Your theme is saved on this computer. Apply to my Mac gives you its wallpaper and says where to set light or dark and the accent, and View full size shows it at the size of this window.";
+export const APPLY_LATER = "Your theme is saved on this computer. Apply to my PC puts it on your desktop with the QloudUI app, and View full size shows it at the size of this window.";
+export const APPLY_LATER_MAC = "Your theme is saved on this computer. Apply to my Mac sets its wallpaper and light or dark with the QloudUI app, and View full size shows it at the size of this window.";
 
 /** Every part Studio edits, named by its own page's id. Studio is the one place to edit; a part's page links into it with ?part=. */
 export const STUDIO_PARTS = ["wallpaper", "dock", "clock", "taskbar", "launcher", "start", "tray", "notifications", "island", "widgets", "desktop", "shortcuts", "edge", "motion",
@@ -21,9 +22,9 @@ export function Header({ m, children, standIn }: { m: Module; children?: ReactNo
   const Title = standIn ? "p" : "h1", os = useOs();
   return (
     <header aria-hidden={standIn || undefined} className="px-8 pb-6 pt-9 [&>p]:mt-1 [&>p]:min-h-[2lh] [&>p]:max-w-[64ch] [&>p]:text-title [&>p]:leading-[1.5] [&>p]:text-ink-2">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 sm:flex-nowrap">
         <Title tabIndex={standIn ? undefined : -1} className="font-display text-[34px] font-bold leading-[1.1] tracking-[-0.025em] focus:outline-none">{forOs(m, os).name}</Title>
-        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+        <div className="flex flex-wrap gap-2 sm:shrink-0 sm:justify-end">
           {isPart(m.id) && (standIn ? <span className={EDIT_LOOK}><PenLine size={14} aria-hidden /> Edit in Studio</span>
             : <Link to={`/studio?part=${m.id}`} className={EDIT_LOOK}><PenLine size={14} aria-hidden /> Edit in Studio</Link>)}
           <PreviewChip standIn={standIn} />
@@ -38,12 +39,12 @@ const EDIT_LOOK = "btn btn-secondary btn-sm mt-1 shrink-0";
 
 /** The same corner of every page header: the way to Apply, named for the computer picked. The sentence lives here once. */
 function PreviewChip({ standIn }: { standIn?: boolean }) {
-  const mac = useOs() === "mac" && !isTauri(), here = useLocation().pathname === "/apply"; // the app runs on Windows
+  const mac = useOs() === "mac" && (!isTauri() || macApp()), here = useLocation().pathname === "/apply";
   const why = <p id="apply-why" className="sr-only">{mac ? APPLY_LATER_MAC : APPLY_LATER}</p>;
   if (here) return why;
   const look = "btn btn-primary btn-sm mt-1 shrink-0", label = <><MonitorUp size={14} aria-hidden /> {mac ? "Apply to my Mac" : "Apply to my PC"}</>;
   if (standIn) return <span className={look}>{label}</span>;
-  return <><Link to="/apply" className={look}>{label}</Link>{why}</>;
+  return <><Link to="/apply" className={look} aria-haspopup={isTauri() ? undefined : "dialog"} onClick={offerApp}>{label}</Link>{why}</>;
 }
 
 function ReachBadge({ m }: { m: Module }) {

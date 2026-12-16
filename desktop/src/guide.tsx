@@ -129,7 +129,7 @@ export function GuidePage() {
   const m = byId("guide")!;
   return (
     <>
-      <Header m={m}><p className="mt-0.5 text-ink-2">What each page is for and how to use it. {isTauri() ? "Your theme shows in the preview first. Apply to my PC puts it on your real desktop." : "For now, your theme shows in the preview. Putting it on your real desktop comes with the desktop app."}</p></Header>
+      <Header m={m}><p className="mt-0.5 text-ink-2">What each page is for and how to use it. {isTauri() ? "Your theme shows in the preview first. Apply to my PC puts it on your real desktop." : "On this website your theme shows in the preview. Apply to my PC gives you the QloudUI app, which puts it on your real desktop."}</p></Header>
       <div className="@container max-w-5xl space-y-4 px-8 py-6">
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @3xl:grid-cols-[minmax(0,1fr)_300px]">
           <Card title="Your first theme">

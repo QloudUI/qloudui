@@ -21,10 +21,10 @@ export const stacksOf = (item: Item): string[] => (item.kind === "theme" ? THEME
 /** Widgets and plugins are all on at once; every other kind shows only its last. */
 export const ADDS = (kind: string) => kind === "widget" || kind === "plugin";
 
-function read(): State {
+export function read(text = localStorage.getItem(KEY)): State {
   const out: State = { items: {}, on: {} };
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? "null") as { items?: Record<string, { entry?: unknown; item?: unknown }>; on?: Record<string, unknown>; docks?: unknown } | null;
+    const raw = JSON.parse(text ?? "null") as { items?: Record<string, { entry?: unknown; item?: unknown }>; on?: Record<string, unknown>; docks?: unknown } | null;
     for (const [id, s] of Object.entries(raw?.items && typeof raw.items === "object" ? raw.items : {})) {
       const entry = Entry.safeParse(s?.entry), item = ItemFile.safeParse(s?.item);
       if (entry.success && item.success && entry.data.id === id && item.data.kind === entry.data.kind) out.items[id] = { entry: entry.data, item: item.data };
@@ -42,6 +42,27 @@ function read(): State {
 
 export const useCatalogue = create<State>(() => read());
 useCatalogue.subscribe((s) => { try { localStorage.setItem(KEY, JSON.stringify({ items: s.items, on: s.on })); } catch { /* storage full: it works until the app closes */ } });
+/** How the id of an item that isn't the Catalogue's own starts: the shelves list those from what you have, so they can be taken off there. */
+export const MADE = "made-";
+/** An item from a design file, ready to add to yours: where you have another one under the same id, it gets an id of its own. */
+export function fitIn(x: Stored, items: State["items"]): Stored {
+  const same = (id: string) => !items[id] || JSON.stringify(items[id].item) === JSON.stringify(x.item);
+  if (same(x.entry.id)) return x;
+  let n = 2; const id = () => `${MADE}${x.entry.id.replace(/^made-/, "").slice(0, 31).replace(/-+$/, "")}-${n}`; // an id is 40 letters at most
+  while (!same(id())) n++;
+  return { item: x.item, entry: { ...x.entry, id: id(), preview: null, file: `${x.entry.kind}/${id()}/${x.entry.version}/item.json` } };
+}
+/** Adds the looks and widgets a design file brings (setup.ts), on top of yours. Plugins and wallpaper packs are left to setup.ts. */
+export function addCatalogue(got: State) {
+  const s = useCatalogue.getState(), items = { ...s.items }, on: Stacks = { ...s.on }, ids: Record<string, string> = {};
+  for (const [id, x] of Object.entries(got.items)) {
+    if (x.item.kind === "plugin" || x.item.kind === "wallpaper") continue;
+    const y = fitIn(x, items);
+    ids[id] = y.entry.id; items[y.entry.id] ??= y;
+  }
+  for (const [kind, list] of Object.entries(got.on)) { const mine = list!.flatMap((id) => ids[id] ?? []); if (mine.length) on[kind] = [...(on[kind] ?? []).filter((id) => !mine.includes(id)), ...mine]; }
+  useCatalogue.setState({ items, on });
+}
 // a part's own window is another page: when this one installs or removes, that one hears it
 if (typeof window !== "undefined") window.addEventListener("storage", (e) => { if (e.key === KEY) useCatalogue.setState(read(), true); });
 

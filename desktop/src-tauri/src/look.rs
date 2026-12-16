@@ -340,7 +340,38 @@ mod win {
     }
 }
 
-#[cfg(not(windows))]
+/// On a Mac the same calls reach the wallpaper and light or dark through System Events, which asks the person once to allow it. The
+/// wallpaper's fit and the accent have no such way in, so those do nothing here and the Apply page says so.
+#[cfg(target_os = "macos")]
+mod win {
+    fn ask(what: &str) -> Result<String, String> {
+        crate::taskbar::osascript(&format!("tell application \"System Events\" to {what}"))
+            .ok_or_else(|| "QloudUI isn't allowed to change it. Turn on System Events for QloudUI in System Settings, Privacy & Security, Automation".into())
+    }
+    pub fn get_sz(_: &str, _: &str) -> Option<String> { None }
+    pub fn get_binary(_: &str, _: &str) -> Result<Option<Vec<u8>>, String> { Ok(None) }
+    pub fn set_binary(_: &str, _: &str, _: &[u8]) -> Result<(), String> { Ok(()) }
+    pub fn delete(_: &str, _: &str) -> Result<(), String> { Ok(()) }
+    pub fn set_sz(_: &str, _: &str, _: &str) -> Result<(), String> { Ok(()) }
+    pub fn get_dword(key: &str, _: &str) -> Result<Option<u32>, String> {
+        if key != super::PERSONALIZE { return Ok(None) }
+        Ok(Some(u32::from(ask("tell appearance preferences to get dark mode")? != "true")))
+    }
+    // one setting for everything: the theme's Windows one, as the website's Mac page says
+    pub fn set_dword(key: &str, name: &str, light: u32) -> Result<(), String> {
+        if key != super::PERSONALIZE || name != "SystemUsesLightTheme" { return Ok(()) }
+        ask(&format!("tell appearance preferences to set dark mode to {}", light == 0)).map(|_| ())
+    }
+    // shortcut: undo puts this one picture on every screen, keep one per screen when people ask for it
+    pub fn wallpaper() -> Result<String, String> { ask("get picture of current desktop") }
+    pub fn set_wallpaper(path: &str) -> Result<(), String> {
+        let quoted = path.replace('\\', "\\\\").replace('"', "\\\"");
+        ask(&format!("tell every desktop to set picture to \"{quoted}\"")).map(|_| ())
+    }
+    pub fn broadcast(_: &str) {}
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 mod win {
     const NO: &str = "only on Windows";
     pub fn get_sz(_: &str, _: &str) -> Option<String> { None }
@@ -401,6 +432,27 @@ mod tests {
     fn reads_a_save_made_before_the_accent_was_applied() {
         let old = r#"{"wallpaper":"","style":"10","tile":"0","system_light":1,"apps_light":1}"#;
         assert_eq!(serde_json::from_str::<Saved>(old).unwrap().accent, None);
+    }
+
+    /// Changes this Mac's real wallpaper and light or dark, and puts both back. Runs only where CRACKEDUI_SYSTEM_TESTS=1 (the release build).
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn applies_and_puts_back_the_real_mac_look() {
+        if std::env::var("CRACKEDUI_SYSTEM_TESTS").as_deref() != Ok("1") {
+            return;
+        }
+        let before = current().expect("read the current look");
+        let pic = std::env::temp_dir().join("qloudui \"test\" wall.bmp"); // quotes and a space, as a user name or folder may have
+        std::fs::write(&pic, bmp()).unwrap();
+        set_wallpaper(&pic, Fit::Cover).expect("set the wallpaper");
+        set_modes(Mode::Dark, Mode::Dark).expect("set dark");
+        let now = current().unwrap();
+        assert!(now.wallpaper.ends_with("wall.bmp"), "{}", now.wallpaper);
+        assert_eq!(now.apps_light, Some(0));
+        set_modes(Mode::Light, Mode::Light).expect("set light");
+        assert_eq!(current().unwrap().apps_light, Some(1));
+        restore(&before).expect("put the old look back");
+        assert_eq!(current().unwrap().apps_light, before.apps_light);
     }
 
     /// A 2 x 2 BMP, the simplest picture Windows always reads.

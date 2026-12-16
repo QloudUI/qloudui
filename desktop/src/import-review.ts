@@ -86,10 +86,10 @@ export async function review(f: File): Promise<Review> {
         }
         carried.push({ role: asset.kind === "image" && asset.sha256 === wall ? "Wallpaper" : ROLE[asset.kind], file: asset.file, what: real.what, size: size(b.length) });
       }
-      const checks = [THEME_CHECK, "Nothing inside but the theme and the files it lists.",
+      const checks = [THEME_CHECK, `Nothing inside but the theme${r.setup ? ", its settings" : ""} and the files it lists.`,
         ...(r.files.length ? ["Every file inside matches the fingerprint the theme lists for it.", "Each file starts the way its kind does. Pictures are within the size limits, and are opened in full when you keep them."] : [])];
       const sha = new Set(r.files.map((x) => x.asset.sha256));
-      return { ok: true, fileName, theme: r.theme, shown: asKept(r.theme), carried, checks, notes: [...r.notes, ...notesFor(r.theme, sha)], pictures, keep: () => importBundle(bytes, fileName) };
+      return { ok: true, fileName, theme: r.theme, shown: asKept(r.theme), carried, checks, notes: [...r.notes, ...notesFor(r.theme, sha), ...(r.setup ? ["It also carries the widgets and settings it was made with. Those stay out here. Open the file with the QloudUI app to bring them."] : [])], pictures, keep: () => importBundle(bytes, fileName) };
     }
     if (f.size > MAX_THEME_BYTES) return { ok: false, fileName, problem: "It's larger than 256 KB, so it can't be a theme file." };
     const bytes = new Uint8Array(await f.arrayBuffer()), c = checkImported(bytes);

@@ -24,6 +24,14 @@ async function open(tab = "Docks", src?: Source) {
 }
 
 describe("the Docks shelf", () => {
+  it("lists what you have though the Catalogue doesn't, so it can be taken off", async () => {
+    const e = (await fixtureSource.list()).find((x) => x.name === "Harbor")!, item = JSON.parse(new TextDecoder().decode(await fixtureSource.file(e)));
+    useCatalogue.setState({ items: { "dock-gone": { entry: { ...e, id: "dock-gone", name: "Gone", file: "dock/dock-gone/1.0.0/item.json", preview: null }, item } }, on: { dock: ["dock-gone"] } });
+    await open();
+    fireEvent.click(await screen.findByRole("button", { name: "Remove Gone" }));
+    expect(useCatalogue.getState().items).toEqual({});
+  });
+
   it("lists the catalogue's docks, Popular first, and re-orders by New", async () => {
     await open();
     await screen.findByText("Harbor");

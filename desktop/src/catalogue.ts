@@ -1,7 +1,7 @@
 import { catalogueUrl, CATALOGUE_HOST, CATALOGUE_KEY } from "./community";
 import { checkItemBytes, Entry, EntryList, MAX_FILE_BYTES, THEME_PARTS, type Item, type PartItem, type PartKind } from "./schema/catalogue";
 import { APP_VERSION, newer } from "./schema/theme";
-import { barPlaceNow, drop, keep, swap, useCatalogue, type State } from "./catalogue-store";
+import { barPlaceNow, drop, keep, MADE, swap, useCatalogue, type State } from "./catalogue-store";
 
 /*
  * The Catalogue client (docs/catalogue-plan.md). It asks a Source for the list and the files, and checks every file the way a
@@ -53,7 +53,7 @@ export const hostSource: Source = {
 export const source: Source = fixtureSource; // going live: `= hostSource`, once the table and bucket exist (docs/catalogue-plan.md, section 8)
 
 /** Items Qloudy made for you (agent-build.ts) carry this in their id. They exist only on this computer, so there is no file to fetch. */
-export const MADE = "made-";
+export { MADE };
 export const isMade = (e: Pick<Entry, "id">) => e.id.startsWith(MADE);
 
 /* ---------- checking ---------- */

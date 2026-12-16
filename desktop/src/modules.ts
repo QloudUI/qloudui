@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { Os } from "./computer";
 import { isTauri } from "@tauri-apps/api/core";
+import { isMac } from "./keys";
 /** How a page says something isn't possible yet: the website points at the app, the app can't point at itself. */
 export const LATER = isTauri() ? "isn't in the app yet" : "comes with the desktop app";
 import {
@@ -43,15 +44,15 @@ export interface Module {
   mac?: { about: string; reach?: Reach; windowsOnly?: true; name?: string };
 }
 /** A module's text and reach for the computer picked on the Dashboard. */
-// a Mac name is the website's: the app runs on Windows, so its Apply stays Apply to my PC
-export const forOs = (m: Module, os: Os) => ({ name: (os === "mac" && !isTauri() && m.mac?.name) || m.name, about: (os === "mac" && m.mac?.about) || m.about, reach: (os === "mac" && m.mac?.reach) || m.reach, windowsOnly: os === "mac" && !!m.mac?.windowsOnly });
+// a page's Mac name is for the website and the Mac app: the Windows app's Apply stays Apply to my PC, whichever computer is picked
+export const forOs = (m: Module, os: Os) => ({ name: (os === "mac" && (!isTauri() || isMac()) && m.mac?.name) || m.name, about: (os === "mac" && m.mac?.about) || m.about, reach: (os === "mac" && m.mac?.reach) || m.reach, windowsOnly: os === "mac" && !!m.mac?.windowsOnly });
 
 // The one list the sidebar, the router and the pages all read.
 export const MODULES: Module[] = [
   { id: "guide", name: "How to use", icon: CircleHelp, section: "Home", reach: "app", about: "What each page is for and how to use it, from your first theme to sharing it." },
   { id: "dashboard", name: "Dashboard", icon: LayoutDashboard, section: "Home", reach: "app", about: "The theme you are working on, the templates to start from, and a check of this computer." },
   { id: "apply", name: "Apply to my PC", icon: MonitorUp, section: "Home", reach: "native", about: "See what changes on your screen, then put your theme on Windows with one button.",
-    mac: { name: "Apply to my Mac", about: "See what changes, then put your theme's wallpaper, light or dark and accent on your Mac in a few short steps.", reach: "preview" } },
+    mac: { name: "Apply to my Mac", about: "See what changes, then set your theme's wallpaper and light or dark on your Mac with the QloudUI app.", reach: "preview" } },
   { id: "past", name: "Desktops you loved", icon: History, section: "Home", reach: "native", about: "The desktops you made yours before. Bring one back in a click, or return to the look you started with." },
   { id: "studio", name: "Studio", icon: Brush, section: "Create", reach: "preview", about: "One canvas to edit a whole theme: pick a part of the desktop, change it in the inspector, see it live. Every change can be undone." },
   { id: "customize", name: "Quick edit", icon: SlidersHorizontal, section: "Create", reach: "preview", about: "Start from a template, then change the accent, wallpaper, dock and clock and watch the preview." },

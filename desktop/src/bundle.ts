@@ -4,6 +4,7 @@ import { MAX_THEME_BYTES } from "./schema/raw";
 import { BUILT_IN, MAX_BYTES, usePictures } from "./pictures";
 import { MAX, useFiles } from "./files";
 import { exportFile, useLibrary } from "./library";
+import { MAX_SETUP, readSetup, SETUP, type Setup } from "./setup";
 
 /*
  * A theme with its own files, as one file to share: a `.crackedui` zip holding theme.json and one entry per picture,
@@ -13,7 +14,7 @@ import { exportFile, useLibrary } from "./library";
  * The files then go through the same checks as files you add yourself (what kind of file it really is, its size, that it opens).
  */
 export const MAX_BUNDLE = 64_000_000;
-const MAX_ENTRIES = 65;
+const MAX_ENTRIES = 66; // theme.json, 64 files, and a design file's setup.json
 const NAME = /^[a-z0-9-]+\.[a-z0-9]+$/; // no slashes or backslashes, so no folders and no way out of one
 const capFor = (a: Asset) => (a.kind === "image" ? MAX_BYTES : MAX[a.kind]);
 const builtIn = new Set(BUILT_IN.map((p) => p.asset.sha256));
@@ -56,7 +57,7 @@ function entries(b: Bytes): Entry[] | string {
   for (let i = b.length - 22; i >= Math.max(0, b.length - 22 - 0xffff); i--) if (v.getUint32(i, true) === 0x06054b50) { end = i; break; }
   if (end < 0) return "damaged";
   const count = v.getUint16(end + 10, true), cdSize = v.getUint32(end + 12, true), cdAt = v.getUint32(end + 16, true);
-  if (count > MAX_ENTRIES) return `has ${count} files inside. A theme carries at most ${MAX_ENTRIES - 1}`;
+  if (count > MAX_ENTRIES) return `has ${count} files inside. A theme carries at most ${MAX_ENTRIES - 2}`;
   if (cdAt + cdSize > end) return "damaged";
   const out: Entry[] = [], dec = new TextDecoder("utf-8", { fatal: true });
   for (let i = 0, p = cdAt; i < count; i++) {
@@ -102,7 +103,7 @@ async function unpack(e: Entry): Promise<Bytes | null> {
 const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, "0")).join("");
 const mb = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")} MB` : `${Math.max(1, Math.round(n / 1000))} KB`);
 
-export type Read = { ok: true; theme: Theme; themeBytes: Bytes; files: { asset: Asset; bytes: Bytes }[]; notes: string[] } | { ok: false; say: string };
+export type Read = { ok: true; theme: Theme; themeBytes: Bytes; files: { asset: Asset; bytes: Bytes }[]; notes: string[]; /** only in a design file from the website's Apply to my PC */ setup?: Setup } | { ok: false; say: string };
 /**
  * Open a bundle and check all of it. Nothing is kept here: the caller keeps the files only once this says ok.
  * `say` finishes the sentence "<file name> wasn't opened: it ...".
@@ -123,8 +124,14 @@ export async function readBundle(b: Bytes): Promise<Read> {
   if (!checked.ok) return { ok: false, say: `has a theme inside with a problem. ${checked.say.replace(/\.$/, "")}` }; // the caller adds the full stop
   const named = new Map(ownAssets(checked.theme).map((a) => [a.file, a]));
   const files: { asset: Asset; bytes: Bytes }[] = [];
+  let setup: Setup | undefined;
   for (const e of all) {
     if (e === json) continue;
+    if (e.name === SETUP) {
+      const b = e.size <= MAX_SETUP ? await unpack(e) : null, s = b && readSetup(b);
+      if (!s) return { ok: false, say: `has a damaged ${SETUP} inside` };
+      setup = s; continue;
+    }
     const asset = named.get(e.name);
     if (!asset) return { ok: false, say: `has ${e.name} inside, which the theme doesn't use` };
     if (e.size > capFor(asset)) return { ok: false, say: `has ${e.name} inside at ${mb(e.size)}. ${{ image: "Pictures", cursor: "Cursors", sound: "Sounds", icon: "Icons" }[asset.kind]} can be up to ${mb(capFor(asset))}` };
@@ -134,11 +141,11 @@ export async function readBundle(b: Bytes): Promise<Read> {
     if (hex(await crypto.subtle.digest("SHA-256", bytes)) !== asset.sha256) return changed;
     files.push({ asset, bytes });
   }
-  return { ok: true, theme: checked.theme, themeBytes, files, notes: checked.notes };
+  return { ok: true, theme: checked.theme, themeBytes, files, notes: checked.notes, ...(setup && { setup }) };
 }
 
 /* ---------- sharing from the Themes page ---------- */
-const download = (blob: Blob, name: string) => {
+export const download = (blob: Blob, name: string) => {
   const url = URL.createObjectURL(blob), a = Object.assign(document.createElement("a"), { href: url, download: name });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -162,7 +169,7 @@ export function plainNames(own: Asset[]) {
     taken.add(a.file);
   }
 }
-const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+export const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 /**
  * Export a theme. With pictures, cursors or sounds of your own it's a `.crackedui` file that carries them;
@@ -207,7 +214,8 @@ export async function packTheme(theme: Theme, publish = false): Promise<Packed> 
   const files = got.map(({ a, data }) => ({ name: a.file, data }));
   return { t, files, total: files.reduce((n, p) => n + p.data.length, JSON.stringify(t, null, 2).length + 1), mine, lost, bad };
 }
-export const zipOf = ({ t, files }: Packed) => writeZip([{ name: "theme.json", data: new TextEncoder().encode(JSON.stringify(t, null, 2) + "\n") }, ...files]);
+const json = (v: unknown) => new TextEncoder().encode(JSON.stringify(v, null, 2) + "\n");
+export const zipOf = ({ t, files }: Packed, setup?: Setup) => writeZip([{ name: "theme.json", data: json(t) }, ...files, ...(setup ? [{ name: SETUP, data: json(setup) }] : [])]);
 
 export async function exportTheme(theme: Theme): Promise<string> {
   const p = await packTheme(theme), { t, files: packed, mine, lost } = p;
@@ -221,9 +229,11 @@ export async function exportTheme(theme: Theme): Promise<string> {
 }
 
 /** Import a bundle: check everything, keep its files through the usual checks, then add the theme. Returns what to say. */
-export async function importBundle(b: Bytes, fileName: string): Promise<string> {
+export const importBundle = async (b: Bytes, fileName: string) => (await keepBundle(b, fileName)).say;
+/** The same, with the id it got in your themes. */
+export async function keepBundle(b: Bytes, fileName: string): Promise<{ ok: true; id: string; say: string } | { ok: false; say: string }> {
   const r = await readBundle(b);
-  if (!r.ok) return `${fileName} wasn't opened: it ${r.say}.`;
+  if (!r.ok) return { ok: false, say: `${fileName} wasn't opened: it ${r.say}.` };
   const name = r.theme.metadata.name, ext = (f: string) => f.slice(f.lastIndexOf("."));
   const asFile = ({ asset, bytes }: { asset: Asset; bytes: Bytes }) => new File([bytes], `${name}${asset.kind === "image" ? "" : ` ${asset.id}`}${ext(asset.file)}`);
   await Promise.all([settled(usePictures), settled(useFiles)]);
@@ -241,8 +251,8 @@ export async function importBundle(b: Bytes, fileName: string): Promise<string> 
     if (order[3].length) lines.push(...(await useFiles.getState().add(order[3].map(asFile), "icon")));
     done = useLibrary.getState().importBytes(r.themeBytes, fileName);
   } catch (e) { await takeBack(); throw e; }
-  if (!done.ok) { await takeBack(); return done.say; }
+  if (!done.ok) { await takeBack(); return done; }
   const missing = all.flatMap((f, i) => (urlOf(f.asset) ? [] : [lines[i] ?? `${f.asset.file} wasn't kept.`]));
   const n = all.length, carried = !n ? "" : missing.length ? ` It brought ${n - missing.length} of its ${n} files along.` : ` It brought ${n === 1 ? "its file" : `its ${n} files`} along.`;
-  return [done.say + carried, ...missing].join(" ");
+  return { ...done, say: [done.say + carried, ...missing].join(" ") };
 }

@@ -42,7 +42,7 @@ const HELP = "I can switch templates, move the dock, clock or taskbar, change th
 const ANSWERS: [RegExp, string][] = [
   [/\b(help|what can you|how do(es)? (this|it|you) work)\b/, HELP],
   [/\b(are you|is (this|it|the cloud))\b.*\b(real|ai|gpt|claude|bot)\b|^(ai|gpt|claude)\b/, "I'm the built-in helper: I know phrases and run on this computer without any AI service, so nothing you type leaves it. Making new pictures, icons and themes with AI is Qloudy Premium."],
-  [/\b(apply|install)\b/, isTauri() ? "Open Apply to my PC. It shows your screen after the change, one button puts the theme on your desktop, and Put my old look back undoes it." : "Open Apply to my PC. It saves a Windows theme file with your wallpaper, light or dark and accent. The dock and the other parts need the QloudUI desktop app."],
+  [/\b(apply|install)\b/, isTauri() ? "Open Apply to my PC. It shows your screen after the change, one button puts the theme on your desktop, and Put my old look back undoes it." : "Press Apply to my PC. It downloads the QloudUI desktop app for Windows or Mac, and your design with it, so the app opens with the same look."],
   [/\b(save|saved|data|stored|privacy|upload)\b/, "Your theme is saved on this computer as you edit, and it's still here after a restart. This free chat doesn't send anything anywhere; only Qloudy Premium does."],
 ];
 

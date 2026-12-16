@@ -352,7 +352,7 @@ fn parse_was(s: &str) -> Option<(bool, bool)> {
 
 /// Runs one AppleScript through System Events. A refused permission or any other failure is logged and gives `None`, never a crash.
 #[cfg(target_os = "macos")]
-fn osascript(script: &str) -> Option<String> {
+pub(crate) fn osascript(script: &str) -> Option<String> {
     match std::process::Command::new("osascript").args(["-e", script]).output() {
         Ok(o) if o.status.success() => Some(String::from_utf8_lossy(&o.stdout).trim().to_string()),
         Ok(o) => { eprintln!("osascript: {}", String::from_utf8_lossy(&o.stderr).trim()); None }

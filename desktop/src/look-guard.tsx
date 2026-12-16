@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { ShieldCheck } from "lucide-react";
+import { isMac } from "./keys";
 import { useDraftSaving } from "./theme-state";
 
 /*
@@ -55,7 +56,7 @@ export function LookGuard() {
       <ShieldCheck size={16} aria-hidden className="shrink-0 text-accent" />
       {parts.length ? (
         <>
-          <p className="min-w-0 flex-1 basis-60">Your {partsSaid(parts)} changed since you applied your theme. A Windows update or a change in Settings can do that.</p>
+          <p className="min-w-0 flex-1 basis-60">Your {partsSaid(parts)} changed since you applied your theme. {isMac() ? "A change in System Settings" : "A Windows update or a change in Settings"} can do that.</p>
           <div className="flex gap-2">
             <button type="button" className="btn btn-primary" disabled={busy} onClick={() => act("look_fix")}>Put it back</button>
             <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => act("look_accept")}>Keep it as it is</button>

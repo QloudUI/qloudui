@@ -30,6 +30,7 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "macOS": { "hardenedRuntime": false },
     "fileAssociations": [
       { "ext": ["crackedui"], "name": "QloudUI theme", "description": "A QloudUI theme", "role": "Viewer" }
     ],

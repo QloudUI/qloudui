@@ -111,7 +111,7 @@ pub fn run() {
         .manage(open_apps::Open(Mutex::new(Vec::new())))
         .manage(desk::Gauge(Mutex::new(None)))
         .manage(helper::Opened(Mutex::new(helper::theme_arg(std::env::args_os()))))
-        .invoke_handler(tauri::generate_handler![system_check, helper::opened_theme, helper::opened_theme_bytes, helper::apply_look, helper::apply_lock, helper::has_old_look, helper::restore_look, helper::look_drift, helper::look_fix, helper::look_accept, dock::work_area, dock::show_dock, dock::hide_dock, dock::dock_away, dock::dock_front, dock::show_part, dock::hide_part, dock::launch_pin, dock::pin_icon, dock::app_icon, taskbar::show_bar, taskbar::hide_bar, taskbar::press_shell, open_apps::open_apps, open_apps::open_app_icon, open_apps::focus_app, launcher::set_launcher, launcher::hide_launcher, launcher::find_apps, launcher::start_apps, launcher::taskbar_pins, desk_icons::desktop_state, desk_icons::show_desktop_icons, launcher::open_app, launcher::found_icon, launcher::set_start, launcher::search_web, keychain::session_get, keychain::session_set, keychain::session_remove, media::media_now, media::media_act, media::volume_now, media::volume_act, desk::pc_stats, desk::set_aside, desk::starts_with_windows, desk::start_with_windows, discord::discord_link, discord::discord_cancel, discord::open_link, events::keep_awake, events::set_recipe_keys, events::watch_fullscreen, media::volume_set, open_apps::close_app, launcher::open_slot, preview::show_preview, preview::hide_preview, preview::preview_now])
+        .invoke_handler(tauri::generate_handler![system_check, helper::opened_theme, helper::opened_theme_bytes, helper::find_design, helper::forget_theme, helper::apply_look, helper::apply_lock, helper::has_old_look, helper::restore_look, helper::look_drift, helper::look_fix, helper::look_accept, dock::work_area, dock::show_dock, dock::hide_dock, dock::dock_away, dock::dock_front, dock::show_part, dock::hide_part, dock::launch_pin, dock::pin_icon, dock::app_icon, taskbar::show_bar, taskbar::hide_bar, taskbar::press_shell, open_apps::open_apps, open_apps::open_app_icon, open_apps::focus_app, launcher::set_launcher, launcher::hide_launcher, launcher::find_apps, launcher::start_apps, launcher::taskbar_pins, desk_icons::desktop_state, desk_icons::show_desktop_icons, launcher::open_app, launcher::found_icon, launcher::set_start, launcher::search_web, keychain::session_get, keychain::session_set, keychain::session_remove, media::media_now, media::media_act, media::volume_now, media::volume_act, desk::pc_stats, desk::set_aside, desk::starts_with_windows, desk::start_with_windows, discord::discord_link, discord::discord_cancel, discord::open_link, events::keep_awake, events::set_recipe_keys, events::watch_fullscreen, media::volume_set, open_apps::close_app, launcher::open_slot, preview::show_preview, preview::hide_preview, preview::preview_now])
         .setup(|app| {
             taskbar::recover(app.handle()); // after a crash, Windows' own taskbar is still set to hide
             let icon = tray(app); // without its icon the app still works: closing the window quits, as below
@@ -156,6 +156,17 @@ pub fn run() {
             // Windows shutting down, or an installer closing the app, ends it without the window ever closing
             if matches!(e, tauri::RunEvent::Exit) {
                 taskbar::close(app);
+            }
+            // a Mac hands over a double-clicked theme file this way, at start and while the app runs; Windows passes it as an argument
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = &e {
+                if let Some(p) = urls.iter().filter_map(|u| u.to_file_path().ok()).find(|p| helper::is_theme(p)) {
+                    if let Ok(mut o) = app.state::<helper::Opened>().0.lock() {
+                        *o = Some(p);
+                    }
+                    let _ = app.emit("theme-opened", ());
+                    open_main(app);
+                }
             }
         });
 }

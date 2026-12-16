@@ -21,7 +21,39 @@ pub struct Opened(pub Mutex<Option<PathBuf>>);
 
 /// The theme file in a launch's arguments: the first one ending in .crackedui. Windows passes it as "app.exe" "%1".
 pub fn theme_arg<I: IntoIterator<Item = S>, S: Into<std::ffi::OsString>>(args: I) -> Option<PathBuf> {
-    args.into_iter().skip(1).map(|a| PathBuf::from(a.into())).find(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("crackedui")))
+    args.into_iter().skip(1).map(|a| PathBuf::from(a.into())).find(|p| is_theme(p))
+}
+pub fn is_theme(p: &Path) -> bool {
+    p.extension().is_some_and(|e| e.eq_ignore_ascii_case("crackedui"))
+}
+
+/// The newest design file from the website in a folder: one with a setup.json in it, whose name a zip keeps as plain text at its end.
+/// Leaves out what's too big to be one, and looks at the ten newest at most.
+pub fn newest_design(d: &Path) -> Option<PathBuf> {
+    let mut all: Vec<_> = std::fs::read_dir(d).ok()?.flatten().map(|f| f.path()).filter(|p| is_theme(p))
+        .filter_map(|p| std::fs::metadata(&p).ok().filter(|m| m.is_file() && m.len() <= MAX_THEME_FILE).and_then(|m| m.modified().ok()).map(|t| (t, p)))
+        .collect();
+    all.sort_by(|a, b| b.0.cmp(&a.0));
+    all.into_iter().take(10).map(|(_, p)| p).find(|p| std::fs::read(p).is_ok_and(|b| b.windows(10).any(|w| w == b"setup.json")))
+}
+
+/// On a first start without a file: the design the website's Apply to my PC left in Downloads counts as the opened file. The page asks
+/// for this once, and takes the file only if it's such a design (goIfOpened in src/apply-here.tsx). No other kind of file in Downloads is read.
+#[tauri::command]
+pub async fn find_design(app: tauri::AppHandle, state: tauri::State<'_, Opened>) -> Result<bool, String> {
+    let newest = app.path().download_dir().ok().and_then(|d| newest_design(&d));
+    let mut o = state.0.lock().map_err(|_| "the app is busy")?;
+    if o.is_none() {
+        *o = newest;
+    }
+    Ok(o.is_some())
+}
+
+/// The opened file became the design being edited, or was set aside: a reload must not open it again.
+#[tauri::command]
+pub async fn forget_theme(state: tauri::State<'_, Opened>) -> Result<(), String> {
+    *state.0.lock().map_err(|_| "the app is busy")? = None;
+    Ok(())
 }
 
 fn opened_path(state: &tauri::State<'_, Opened>) -> Result<Option<PathBuf>, String> {
@@ -297,6 +329,25 @@ mod tests {
         assert_eq!(theme_arg(["app.exe"]), None);
         assert_eq!(theme_arg(["night.crackedui"]), None, "the first argument is the app itself");
         assert_eq!(theme_arg(["app.exe", "notes.txt"]), None);
+    }
+
+    #[test]
+    fn finds_the_newest_design_in_downloads_and_nothing_else() {
+        let d = temp("downloads");
+        assert_eq!(newest_design(&d), None);
+        let at = |name: &str, secs: u64, inside: &str| {
+            std::fs::write(d.join(name), inside).unwrap();
+            let f = std::fs::File::options().write(true).open(d.join(name)).unwrap();
+            f.set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(secs)).unwrap();
+        };
+        at("night.crackedui", 1_000, "PK setup.json");
+        at("night (1).CRACKEDUI", 2_000, "PK setup.json");
+        at("a friend's theme.crackedui", 2_500, "PK theme.json");
+        at("notes.txt", 3_000, "setup.json");
+        std::fs::create_dir(d.join("folder.crackedui")).unwrap();
+        std::fs::File::create(d.join("huge.crackedui")).unwrap().set_len(MAX_THEME_FILE + 1).unwrap();
+        assert_eq!(newest_design(&d), Some(d.join("night (1).CRACKEDUI")));
+        assert_eq!(newest_design(&d.join("missing")), None);
     }
 
     #[test]

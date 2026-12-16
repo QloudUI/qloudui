@@ -45,7 +45,7 @@ describe("Desktops you loved", () => {
   it("shows up in the sidebar only after a theme is applied, and with one theme it offers your own look", async () => {
     await at("/apply", "Apply to my PC");
     expect(screen.queryByRole("link", { name: /Desktops you loved/ })).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: "Apply to my PC" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Download the theme file" }));
     fireEvent.click(await screen.findByRole("link", { name: /Desktops you loved/ }));
     await screen.findByRole("heading", { level: 1, name: "Desktops you loved" });
     expect(screen.getByText("On your desktop now: Midnight City.")).toBeTruthy();

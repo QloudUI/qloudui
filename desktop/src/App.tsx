@@ -12,6 +12,8 @@ import { ShortcutsDialog } from "./shortcuts";
 import { PaletteGate } from "./palette-gate";
 import { GlassThemeSwitch } from "./glass-switch";
 import { Cloud } from "./cloud";
+import { useGetApp } from "./get-app";
+import { GetAppDialog } from "./get-app-dialog";
 import { Assistant } from "./assistant";
 import { NavTip, TipText, tipId } from "./nav-tip";
 import { useDevTools } from "./prefs";
@@ -283,6 +285,7 @@ function useUndoKeys() {
 }
 
 function Shell() {
+  const getApp = useGetApp((s) => s.open);
   const os = useOs(); // a Mac names some pages its own way (modules.ts, forOs)
   const said = useUndoKeys();
   useEffect(() => followWallpaper(), []); // "Match the wallpaper": a new wallpaper brings its accent, from any page
@@ -321,6 +324,7 @@ function Shell() {
       <PaletteGate built={built} />
       <TrialLayer />
       <ShortcutsDialog />
+      {getApp && <GetAppDialog />}
       {busy && <div aria-hidden className="page-loading fixed inset-x-0 top-0 z-40 h-0.5 bg-accent" />}
       <main aria-busy={busy} className="relative min-w-0 flex-1 overflow-y-auto">
         <NotSaving />

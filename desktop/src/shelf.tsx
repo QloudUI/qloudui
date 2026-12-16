@@ -177,7 +177,7 @@ function FeaturedCard({ e, src, open }: { e: Entry; src: Source; open: (e: Entry
 }
 export function Catalogue({ src = source, first }: { src?: Source; first?: Entry["kind"] }) {
   const [got, setList] = useState<Entry[] | string | null>(null), kept = useCatalogue((x) => x.items), [q, setQ] = useState(""), [by, setBy] = useState<"popular" | "new">("popular"), [at, setAt] = useState(() => Math.max(0, SHELVES.findIndex((x) => x.kind === first)));
-  const list = useMemo(() => (Array.isArray(got) ? [...Object.values(kept).map((k) => k.entry).filter(isMade), ...got] : got), [got, kept]); // what Qloudy made for you sits with the rest, so it can be taken off here
+  const list = useMemo(() => (Array.isArray(got) ? [...Object.values(kept).map((k) => k.entry).filter((e) => isMade(e) || !got.some((g) => g.id === e.id)), ...got] : got), [got, kept]); // what Qloudy made for you, or came in a design, sits with the rest, so it can be taken off here
   const load = () => { setList(null); void Promise.all(SHELVES.map((s) => listItems(src, s.kind))).then((r) => setList(r.find((x): x is string => typeof x === "string") ?? r.flat() as Entry[])); };
   useEffect(load, [src]); // eslint-disable-line react-hooks/exhaustive-deps -- load only reads src
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);

@@ -144,7 +144,7 @@ export function TrialLayer() {
             <>
               <div className="min-w-0 flex-1 text-body leading-snug">
                 <div className="truncate font-semibold">{open.name}</div>
-                <div id="trial-what" className="text-white/80">At the size of this window. {playHint(t, mac)} {mac ? "Applying it to your Mac comes later." : "Apply to my PC puts it on Windows."}</div>
+                <div id="trial-what" className="text-white/80">At the size of this window. {playHint(t, mac)} {mac ? "Apply to my Mac puts its wallpaper on your desktop." : "Apply to my PC puts it on Windows."}</div>
               </div>
               <button ref={first} onClick={close} className={`${btn} border border-white/25 hover:bg-white/10`}><X size={14} aria-hidden /> Close</button>
             </>

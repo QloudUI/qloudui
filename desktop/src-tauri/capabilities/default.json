@@ -12,6 +12,8 @@
     "allow-system-check",
     "allow-opened-theme",
     "allow-opened-theme-bytes",
+    "allow-find-design",
+    "allow-forget-theme",
     "allow-apply-look",
     "allow-apply-lock",
     "allow-has-old-look",

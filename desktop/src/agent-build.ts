@@ -17,6 +17,7 @@ import { rasterize } from "./wallpapers";
 import { ratio } from "./dock-fit";
 import { byId } from "./modules";
 import { MADE, put, removeItem, swapItems } from "./catalogue";
+import { plainWords } from "./plugins";
 import { useCatalogue, type Stored } from "./catalogue-store";
 import { PART_KINDS, PartItem, PluginItem, type Entry, type Item } from "./schema/catalogue";
 import { MAX_WIDGETS, WidgetKind, WidgetLook, WidgetProps } from "./schema/widgets";
@@ -306,12 +307,14 @@ function switchOn(kind: Item["kind"]) {
 }
 const ITEMS: Record<string, (i: Input) => Built> = {
   make_look: (i) => { const r = look(i); if (r) switchOn(r.item.kind); return r ? { ...add(r.item), ...(r.left > 0 && { say: `I left ${r.left} ${r.left > 1 ? "pieces" : "piece"} out of ${r.item.name} that couldn't be drawn.` }) } : { ok: false }; },
-  make_automation: (i) => { const item = automation(i); return item ? add(item) : { ok: false }; },
+  // said by the app, not left to Claude: words in a picture or an imported theme could ask for one too
+  make_automation: (i) => { const item = automation(i); return item?.kind === "plugin" ? { ...add(item), say: `"${item.name}" is on: ${plainWords(item)}` } : { ok: false }; },
   remove_added(i) {
     const have = useCatalogue.getState().items, gone: Stored[] = (Array.isArray(i.ids) ? i.ids : []).flatMap((id) => (typeof id === "string" && Object.prototype.hasOwnProperty.call(have, id) ? [have[id]] : []));
     const packs = gone.filter((g) => g.item.kind === "wallpaper" || (g.item.kind === "theme" && g.item.scenes)), rest = gone.filter((g) => !packs.includes(g)); // a pack takes its painted pictures with it, which Undo couldn't bring back
     for (const g of rest) removeItem(g.entry);
-    return { ok: rest.length > 0, ...(packs.length > 0 && { say: `${packs.map((g) => g.entry.name).join(", ")} can be removed in the Marketplace.` }) };
+    const say = [rest.length > 0 && `Removed: ${rest.map((g) => g.entry.name).join(", ")}.`, packs.length > 0 && `${packs.map((g) => g.entry.name).join(", ")} can be removed in the Marketplace.`].filter(Boolean).join(" ");
+    return { ok: rest.length > 0, ...(say && { say }) };
   },
 };
 

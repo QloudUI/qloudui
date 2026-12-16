@@ -10,7 +10,7 @@ const SEARCH = 0.01; // a web search; reading a page costs only its tokens
 
 /** read and wrote are tokens. */
 export type Spent = { read: number; wrote: number; searches: number; usd: number };
-type Count = { input_tokens: number; output_tokens: number; cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null };
+type Count = { input_tokens: number; output_tokens: number; cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null; cache_creation?: { ephemeral_1h_input_tokens?: number | null } | null };
 type Try = Count & { model?: string | null };
 export type Usage = Count & { iterations?: Try[] | null; server_tool_use?: { web_search_requests?: number } | null };
 
@@ -20,10 +20,10 @@ export function costOf({ model, usage: u }: { model?: string; usage?: Usage }): 
   const all: Try[] = u.iterations?.length ? u.iterations : [u], tries = all.filter((t) => t.output_tokens > 0); // declined before writing anything is, with few exceptions, not billed
   const searches = u.server_tool_use?.web_search_requests ?? 0, sum: Spent = { read: 0, wrote: 0, searches, usd: searches * SEARCH };
   for (const t of tries) {
-    const p = PRICES[t.model ?? model ?? ""], again = t.cache_read_input_tokens ?? 0, kept = t.cache_creation_input_tokens ?? 0;
+    const p = PRICES[t.model ?? model ?? ""], again = t.cache_read_input_tokens ?? 0, kept = t.cache_creation_input_tokens ?? 0, hour = Math.min(kept, t.cache_creation?.ephemeral_1h_input_tokens ?? 0);
     if (!p) return undefined;
     sum.read += t.input_tokens + again + kept; sum.wrote += t.output_tokens;
-    sum.usd += (t.input_tokens * p[0] + kept * p[0] * 1.25 + again * p[2] + t.output_tokens * p[1]) / 1e6; // keeping text in the cache for five minutes costs a quarter more
+    sum.usd += (t.input_tokens * p[0] + (kept - hour) * p[0] * 1.25 + hour * p[0] * 2 + again * p[2] + t.output_tokens * p[1]) / 1e6; // keeping text in the cache costs a quarter more for five minutes, double for an hour
   }
   return sum;
 }

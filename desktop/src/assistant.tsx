@@ -12,7 +12,7 @@ import { modelName, think, useAgent } from "./agent";
 import { useStanding } from "./premium";
 import { PremiumSheet, ReplyActions } from "./cloudy-premium";
 import type { Spent } from "../supabase/functions/_shared/price.ts";
-import { ChatSides, ChatSky, CloudSays, Ideas, keepSide, PREMIUM_NOTE, snapNow, takeBack, UndoReply, Used, UsedSoFar, type ChatSide, type Snap } from "./chat-parts";
+import { ChatSides, ChatSky, CloudSays, Ideas, keepSide, PREMIUM_NOTE, snapNow, takeBack, UndoReply, Working, Used, UsedSoFar, type ChatSide, type Snap } from "./chat-parts";
 
 /*
  * Qloudy Agent, floating on every page. Without a key it is the built-in helper (answer.ts): a handful of phrases that
@@ -214,7 +214,7 @@ export function Assistant() {
                   <UndoReply can={!!m.undo && m.after === current} undone={m.undone} onUndo={() => undo(m)} />
                 </CloudSays>
               </li>)}
-          {typing && <li aria-hidden className="msg flex gap-2"><CloudSays newest><span className="flex h-5 items-center gap-1"><i className="dot" /><i className="dot" /><i className="dot" /></span></CloudSays></li>}
+          {typing && <li aria-hidden className="msg flex gap-2"><CloudSays newest><Working /></CloudSays></li>}
         </ol>
         {/* only the cloud's replies are announced: not your own words, not the typing dots */}
         <p aria-live="polite" className="sr-only"><span key={msgs.length}>{msgs.length > 1 && msgs[msgs.length - 1].who === "cloud" ? msgs[msgs.length - 1].text : ""}</span></p>

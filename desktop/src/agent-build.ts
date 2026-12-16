@@ -13,6 +13,7 @@ import { assetOf, setLockTo, setWallpaperTo, usePictures } from "./pictures";
 import { applyQloudUISet, BLUE, type Finish } from "./crackedui-cursors";
 import { cleanName } from "./library";
 import { cleanSvg } from "./drawn-svg";
+import { bare, drawingOf, keepDrawing, retouch } from "./drawings";
 import { rasterize } from "./wallpapers";
 import { ratio } from "./dock-fit";
 import { byId } from "./modules";
@@ -63,11 +64,16 @@ function shell<T extends Shell>(d: Theme, type: T, i: Input) {
 }
 
 /* ---------- widgets ---------- */
+/** The column of made widgets at the right edge (catalogue-widgets.tsx): how far it reaches in, and down. */
+function madeColumn() {
+  const have = useCatalogue.getState(), all = (have.on.widget ?? []).flatMap((id) => { const x = have.items[id]?.item; return x?.kind === "widget" ? [x.look.box] : []; });
+  return all.length ? { w: 24 + Math.max(...all.map((b) => b.w)), h: 72 + all.reduce((n, b) => n + b.h + 12, 0) } : { w: 0, h: 0 };
+}
 /** The first free place down a corner's column, then the next column in, clear of the bars, the dock and the clock. */
 function spot(d: Theme, at: (typeof DesktopCorner.options)[number], w: number, h: number) {
   const [v, side] = at.split("-") as ["top" | "bottom", "left" | "right"], bar = partOf(d, "taskbar");
   const first = v === "top" ? (bar?.props.position === "top" ? bar.props.height + 16 : 32) : 120, there = d.components.filter((c) => (c.type === "clock" || c.type === "widget") && c.frame.anchor === at);
-  let x = dockAt(dockOf(d).frame) === side ? 120 : 32, y = first;
+  let x = Math.max(dockAt(dockOf(d).frame) === side ? 120 : 32, at === "top-right" ? madeColumn().w + 16 : 0), y = first;
   for (let n = 0; n < 4; n++, y = first) {
     const wide = (c: (typeof there)[number]) => (typeof c.frame.width === "number" ? c.frame.width : 300), column = there.filter((c) => Math.abs(c.frame.x) < x + w && Math.abs(c.frame.x) + wide(c) > x);
     for (const c of column) y = Math.max(y, Math.abs(c.frame.y) + (typeof c.frame.height === "number" ? c.frame.height : 160) + 16);
@@ -90,7 +96,7 @@ function widgets(d: Theme, i: Input) {
     if (o) { was.set(w, o); old.splice(old.indexOf(o), 1); }
   }
   let missed = i.widgets.length > list.length;
-  const grown: Wid[] = [];
+  const grown: Wid[] = [], made = madeColumn(), under = (f: Wid["frame"]) => f.anchor === "top-right" && Math.abs(f.x) < made.w && Math.abs(f.y) < made.h;
   for (const w of [...list].sort((a, b) => Number(was.has(b)) - Number(was.has(a)))) { // the ones that stay first, so a new one finds room beside them
     const before = was.get(w), kind = one(w.kind, WidgetKind.options), look = one(w.look, WidgetLook.options) ?? before?.props.look ?? "detailed"; // one that was there keeps the colours and place it isn't told to change
     const own = before?.props as { units?: string; weekStart?: string; label?: string; date?: string; text?: string } | undefined;
@@ -99,8 +105,8 @@ function widgets(d: Theme, i: Input) {
     if (!props.success) { missed = true; continue; }
     const part = freshWidget(d, props.data, before?.style), at = one(w.at, DesktopCorner.options), size = widgetSize(props.data.kind, look);
     set(part.style, { background: colour(d, w.background), text: colour(d, w.text_colour), accent: colour(d, w.accent) });
-    if (before && (!at || at === before.frame.anchor)) { part.frame = before.props.look === look ? before.frame : { ...before.frame, ...size }; if (part.frame !== before.frame) grown.push(part); }
-    else part.frame = { ...part.frame, ...spot(d, at ?? "top-left", size.width, size.height) };
+    if (before && (!at || at === before.frame.anchor) && !under(before.frame)) { part.frame = before.props.look === look ? before.frame : { ...before.frame, ...size }; if (part.frame !== before.frame) grown.push(part); }
+    else part.frame = { ...part.frame, ...spot(d, at ?? (before && one(before.frame.anchor, DesktopCorner.options)) ?? "top-left", size.width, size.height) };
     d.components.push(part);
   }
   for (const g of grown) { // a bigger look that now covers its neighbour moves along its own side
@@ -260,6 +266,7 @@ const PARTS: Record<string, (d: Theme, i: Input, got: Made, q: string) => boolea
     setWallpaperTo(d, got.wall);
     if (yes(i.lock_screen)) setLockTo(d, wallOf(d));
   },
+  retouch_wallpaper(d, _i, got) { if (!got.wall) return false; setWallpaperTo(d, got.wall); if (d.system?.lockScreen) setLockTo(d, wallOf(d)); },
   make_cursors(d, _i, got) { if (!got.cursors) return false; got.cursors(d); },
 };
 
@@ -326,20 +333,40 @@ export function watchMade(): () => Also | undefined {
 }
 
 /* ---------- running them ---------- */
+let last: { svg: unknown; png: Blob | null } | null = null; // the wallpaper Claude looked at is painted once, not again when it lands
+const wallpaper = async (svg: unknown) => {
+  if (last?.svg !== svg) { const clean = cleanSvg(svg, 1920, 1080); last = { svg, png: clean ? await rasterize(clean, 1920, 1080) : null }; }
+  return last!.png;
+};
 const drawn = async (svg: unknown, w: number, h: number, name: string) => {
-  const clean = cleanSvg(svg, w, h), png = clean && (await rasterize(clean, w, h));
+  const clean = w < 1920 && cleanSvg(svg, w, h), png = w < 1920 ? clean && (await rasterize(clean, w, h)) : await wallpaper(svg);
   return png ? new File([png], `${name}.png`, { type: "image/png" }) : null;
 };
+export { bare, retouch };
+/** The drawing that is the wallpaper now, when Qloudy drew it. */
+export const drawingNow = () => drawingOf(wallOf(useDraft.getState().draft)?.sha256);
+/** A drawing painted small, for Claude to look at: a JPEG as base64, null when it can't be painted, "" when this window can't hand it over. */
+export async function sketch(svg: unknown): Promise<string | null> {
+  const png = await wallpaper(svg);
+  if (!png) return null;
+  try {
+    const c = document.createElement("canvas"); c.width = 1120; c.height = 630; // about 900 tokens
+    c.getContext("2d")!.drawImage(await createImageBitmap(png), 0, 0, 1120, 630);
+    return c.toDataURL("image/jpeg", 0.85).split(",")[1] ?? "";
+  } catch { return ""; }
+}
 /** Paints and stores what has to exist before the theme can use it. `wanted` turns false when the chat that asked has closed. */
 export async function prepare(calls: Call[], wanted: () => boolean): Promise<Ready> {
   const ready: Ready = new Map();
+  let now = drawingNow(); // two retouches in one answer build on each other
   for (const c of calls) {
     if (!wanted()) break;
     const i = c.input, got: Made = {};
-    if (c.name === "draw_wallpaper") {
-      const f = await drawn(i.svg, 1920, 1080, words(i.name, 40) ?? "Qloudy wallpaper");
+    if (c.name === "draw_wallpaper" || c.name === "retouch_wallpaper") {
+      const svg = c.name === "draw_wallpaper" ? i.svg : retouch(now, i.changes);
+      const f = await drawn(svg, 1920, 1080, words(i.name, 40) ?? "Qloudy wallpaper");
       const r = f && (await usePictures.getState().add([f])), sha = r && (r.added[0] ?? r.already[0]), mine = usePictures.getState().items.find((p) => p.sha256 === sha);
-      if (mine) got.wall = assetOf(mine); else got.failed = r ? r.lines[0] : undefined;
+      if (mine) { got.wall = assetOf(mine); keepDrawing(mine.sha256, now = bare(svg as string)); } else got.failed = r ? r.lines[0] : undefined;
     } else if (c.name === "make_cursors") {
       const finish = one(i.finish, ["frost", "ink", "tint"]) as Finish | undefined, accents = calls.flatMap((x) => (x.name === "set_accent" ? hex(x.input.color) ?? [] : [])), to = calls.find((x) => x.name === "apply_template" && TEMPLATES.some((t) => t.metadata.id === x.input.template));
       const then = to ? templateById(to.input.template as string) : useDraft.getState().draft, tint = hex(i.colour) ?? accents[accents.length - 1] ?? hex(then.designTokens.color.accent) ?? BLUE; // the accent this same reply leaves the theme with

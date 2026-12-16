@@ -366,7 +366,14 @@ mod win {
     pub fn wallpaper() -> Result<String, String> { ask("get picture of current desktop") }
     pub fn set_wallpaper(path: &str) -> Result<(), String> {
         let quoted = path.replace('\\', "\\\\").replace('"', "\\\"");
-        ask(&format!("tell every desktop to set picture to \"{quoted}\"")).map(|_| ())
+        ask(&format!("tell every desktop to set picture to \"{quoted}\""))?;
+        // macOS goes on naming the old picture for a moment. Whoever reads the look next (Look Guard's record) would keep the old one
+        // as the applied one, so this waits for the new name; after 5 seconds it goes on all the same
+        let t = std::time::Instant::now();
+        while t.elapsed().as_secs() < 5 && wallpaper().is_ok_and(|now| now != path) {
+            std::thread::sleep(std::time::Duration::from_millis(150));
+        }
+        Ok(())
     }
     pub fn broadcast(_: &str) {}
 }

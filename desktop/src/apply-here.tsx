@@ -449,6 +449,13 @@ const modeOffer = (t: Theme) => (!t.system?.appearance && themeMode(t) ? <Offer 
 const accentOffer = (t: Theme) => (t.system?.accent === undefined ? <Offer run={setThemeAccent}>Use my theme's accent</Offer> : undefined);
 
 /** Automations that came with a design: what each one does, and nothing runs until you turn them on. */
+/** The first Apply on a Mac stands still until the person answers macOS' question, which may sit behind another window; unanswered, it
+ *  counts as a no after two minutes. Shown only when Apply takes longer than it does without the question. */
+export function AllowHint() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setSlow(true), 3000); return () => clearTimeout(t); }, []);
+  return <p role="status" className={slow ? "mt-3 text-body text-ink" : "sr-only"}>{slow && "Your Mac may be asking if QloudUI can control System Events. Choose Allow, and your theme goes up. The question can be behind another window."}</p>;
+}
 function Waiting({ busy }: { busy: boolean }) {
   const items = useWaiting((s) => s.list), [said, setSaid] = useState(""), n = items.length;
   const done = (text: string, fn: () => void) => { fn(); setSaid(text); document.querySelector<HTMLElement>("[data-apply-main]")?.focus(); };
@@ -583,6 +590,7 @@ export function ApplyHerePage() {
               <button type="button" data-apply-main aria-haspopup={app ? undefined : "dialog"} className="btn btn-primary mt-5 w-full justify-center" disabled={busy} onClick={app ? apply : offerApp}>
                 <MonitorUp size={16} aria-hidden /> {busy && app ? "Applying…" : onMac ? "Apply to my Mac" : "Apply to my PC"}
               </button>
+              {onMac && busy && <AllowHint />}
               {!app && <>
                 <h3 className="mt-6 text-body font-semibold text-ink-2">Without the app</h3>
                 <p className="mt-1 text-body text-ink-2">Windows' own theme file sets just the wallpaper, light or dark and the accent.</p>

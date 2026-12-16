@@ -117,6 +117,28 @@ pub async fn show_dock(app: AppHandle, pins: State<'_, Pins>, hot: State<'_, Hot
     Ok(())
 }
 
+/// Before the dock is measured and put up: on a Mac, Apple's Dock hides first and this waits (2 seconds at most) until macOS gives its
+/// room back, or QloudUI's dock would stand above an empty strip. Nothing to do on Windows.
+#[tauri::command]
+pub async fn dock_room(app: AppHandle) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        crate::taskbar::dock_up_now();
+        let t = std::time::Instant::now();
+        while t.elapsed().as_secs() < 2 {
+            let m = main_screen(&app)?;
+            let (a, left) = (m.work_area(), |n: i32, k: u32| n + k as i32);
+            let gap = (left(m.position().y, m.size().height) - left(a.position.y, a.size.height)).max(m.size().width as i32 - a.size.width as i32);
+            if f64::from(gap) < 12.0 * m.scale_factor() {
+                break; // a hidden Dock keeps a few points at its edge at most
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+    }
+    let _ = app;
+    Ok(())
+}
+
 /// The dock's page tells where it stands: 0 it never slides away, 1 in view, 2 slid away (see AWAY).
 #[tauri::command]
 pub fn dock_away(state: u8) {

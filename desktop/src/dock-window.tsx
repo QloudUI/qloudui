@@ -62,6 +62,11 @@ export async function showDock(t: Theme, ownPins: boolean) {
   await put(withApps(t, apps));
 }
 async function put(kept: Theme) {
+  await invoke("dock_room"); // a Mac's own Dock goes first, or its room would be left out of the area
+  try { await show(kept); }
+  catch (e) { await invoke("hide_dock").catch(() => {}); throw e; } // no dock of ours: a Mac's own comes back
+}
+async function show(kept: Theme) {
   const area = await invoke<Area>("work_area");
   localStorage.setItem(DOCK_KEY, JSON.stringify(kept));
   localStorage.setItem(AREA_KEY, JSON.stringify(area));

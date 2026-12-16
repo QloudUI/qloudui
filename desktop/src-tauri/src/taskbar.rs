@@ -400,6 +400,13 @@ fn mac_run() {
     }
 }
 
+/// QloudUI's dock is about to go up: as `dock_up(true)`, but done when this returns.
+#[cfg(target_os = "macos")]
+pub fn dock_up_now() {
+    DOCK_UP.store(true, Ordering::SeqCst);
+    mac_run();
+}
+
 /// QloudUI's own dock went up or came down. On a Mac, Apple's Dock then hides while it's up and comes back after, the same way
 /// as for the bar, so the two never sit on top of each other. Windows' taskbar stays: its work area already leaves it out.
 pub fn dock_up(up: bool) {

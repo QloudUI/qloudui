@@ -12,6 +12,8 @@ import { useSpin } from "./spin";
  */
 const SITE = "https://qloudui.com/app/";
 export const profileUrl = (id: string) => `${SITE}#/profile?id=${id}`;
+/** The theme's own page, the link people share. */
+export const detailUrl = (id: string) => `${SITE}#/market/theme/${id}`;
 export const themeUrl = (id: string) => `${SITE}#/market?theme=${id}`;
 
 /**

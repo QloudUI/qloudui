@@ -1,5 +1,5 @@
-# Static site: the landing on /, the desktop app's dashboard (desktop/, built for the web) on /app/, and the older browser
-# prototype on /prototype (the phone preview, device.html, still embeds it). No /api/ai here.
+# Static site: the landing on /, the desktop app's dashboard (desktop/, built for the web) on /app/. No /api/ai here.
+# The older browser prototype is no longer built; /prototype and /device.html go to the app.
 [build]
   command = "node scripts/build.mjs && npm ci --prefix desktop && npm run web --prefix desktop"
   publish = "dist"
@@ -11,7 +11,7 @@
   from = "/"
   to = "/landing.html"
   status = 200
-  force = true  # index.html (the app) exists, so the rewrite must override it
+  force = true
 
 [[redirects]]
   from = "/app"
@@ -37,8 +37,13 @@
 
 [[redirects]]
   from = "/prototype"
-  to = "/index.html"
-  status = 200
+  to = "/app/"
+  status = 301
+
+[[redirects]]
+  from = "/device.html"
+  to = "/app/"
+  status = 301
 
 [[headers]]
   for = "/*"

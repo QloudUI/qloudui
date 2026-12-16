@@ -81,7 +81,7 @@ describe("screen fit", () => {
     const t = roomy();
     (part(t, "dock").props as { iconSize: number }).iconSize = 260; // five slots of 260 px: wider than 1280
     const p = fitProblems(t, SCREEN).find((x) => x.key.startsWith("dock-"))!;
-    expect(p.say).toBe("The dock runs off the left edge. Smaller icons in Quick edit make it fit.");
+    expect(p.say).toBe("The dock runs off the left edge. Smaller icons in the Studio make it fit.");
     expect(p.fix).toBeUndefined();
   });
 

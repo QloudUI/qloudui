@@ -1,5 +1,5 @@
-# Static site: the landing on /, the desktop app's dashboard (desktop/, built for the web) on /app/, and the older browser
-# prototype on /prototype (the phone preview, device.html, still embeds it). No /api/ai here.
+# Static site: the landing on /, the desktop app's dashboard (desktop/, built for the web) on /app/. No /api/ai here.
+# The older browser prototype is no longer built; /prototype and /device.html go to the app.
 [build]
   command = "node scripts/build.mjs && npm ci --prefix desktop && npm run web --prefix desktop"
   publish = "dist"
@@ -11,7 +11,7 @@
   from = "/"
   to = "/landing.html"
   status = 200
-  force = true  # index.html (the app) exists, so the rewrite must override it
+  force = true
 
 [[redirects]]
   from = "/app"
@@ -37,11 +37,41 @@
 
 [[redirects]]
   from = "/prototype"
-  to = "/index.html"
-  status = 200
+  to = "/app/"
+  status = 301
 
+[[redirects]]
+  from = "/device.html"
+  to = "/app/"
+  status = 301
+
+# Headers. A page gets exactly one Content-Security-Policy block (the paths below do not overlap), because Netlify joins the
+# values when two blocks set the same header, and two joined policies must both pass.
 [[headers]]
   for = "/*"
   [headers.values]
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
+    # microphone=(self): the chat's microphone button listens through the browser's speech recognition (chat-input.tsx)
+    Permissions-Policy = "camera=(), microphone=(self), geolocation=(), payment=(), usb=(), serial=(), bluetooth=()"
+
+# The web app (/app/, React). No inline script: the theme-before-paint script is /app/theme-init.js. style-src needs
+# 'unsafe-inline' for React's style={}. connect-src allows any https: because Widgets > "from a link" fetches a pasted https
+# address (widget-link.ts); the Report-Only line below is the narrow policy (Supabase, Open-Meteo, GitHub raw), to see in the
+# browser console what else is contacted before connect-src is tightened.
+[[headers]]
+  for = "/app/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' blob: data: https:; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    Content-Security-Policy-Report-Only = "connect-src 'self' blob: data: https://*.supabase.co https://api.open-meteo.com https://geocoding-api.open-meteo.com https://raw.githubusercontent.com"
+
+# The landing page: no inline script, no third-party origin.
+[[headers]]
+  for = "/"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+[[headers]]
+  for = "/landing.html"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"

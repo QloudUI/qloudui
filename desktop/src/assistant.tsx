@@ -61,7 +61,7 @@ const PAGE_WORDS: Record<string, string> = {
   apply: "apply|put it on (windows|my (pc|mac))", system: "lock ?screen|windows (look|accent)", launcher: "search box|app search",
   tray: "quick settings|toggles", island: "pill|dynamic island", layouts: "snap|split screen|side by side", windows: "window (borders?|style|corners|frames?)",
   guide: "how to use|tutorial|guide", devtools: "dev ?tools|theme file|json",
-  start: "start (panel|menu)", desktop: "desktop icons|icon grid", customize: "quick edit|customi[sz]e",
+  start: "start (panel|menu)", desktop: "desktop icons|icon grid", studio: "quick edit|customi[sz]e|mix and match",
 };
 /** Pages whose name is an everyday word ("Desktop", "Files"): only their own phrases above count, never the bare name. */
 const PHRASE_ONLY = new Set(["desktop", "assets", "windows", "start", "system", "apply"]);
@@ -207,7 +207,7 @@ export function answer(raw: string): Reply {
     }
     const hexIn = c.match(/#[0-9a-f]{6}\b/)?.[0];
     const word = Object.keys(COLOURS).find((w) => new RegExp(`\\b${w}\\b`).test(c));
-    if ((hexIn || word) && /\bwallpaper|background\b/.test(c)) { said.push("I can only change the accent colour. Wallpapers are in Quick edit."); continue; }
+    if ((hexIn || word) && /\bwallpaper|background\b/.test(c)) { said.push("I can only change the accent colour. Wallpapers are in the Studio."); continue; }
     if (hexIn || word) {
       const colour = hexIn ?? COLOURS[word!];
       edit((d) => { d.designTokens.color.accent = colour; });

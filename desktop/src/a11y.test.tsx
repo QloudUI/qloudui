@@ -17,6 +17,7 @@ async function open(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(<RouterProvider router={router} />);
   await screen.findByRole("heading", { level: 1 });
+  await waitFor(() => expect(screen.queryByText("Loading…")).toBeNull()); // Simple and Mix load as their own chunk
   return router;
 }
 

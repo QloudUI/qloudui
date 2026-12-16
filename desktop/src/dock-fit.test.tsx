@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { templateById, useDraft } from "./theme-state";
 import { clockOf, dockOf, moveDock, Preview } from "./preview";
@@ -101,11 +101,12 @@ describe("the assistant", () => {
 });
 
 describe("the Position choice", () => {
-  it.each([["/studio", "Studio"], ["/customize", "Quick edit"]])("on %s moves the clock out of a right-hand dock's way", async (path, title) => {
+  it.each([["/studio", "Studio"], ["/customize", "Studio"]])("on %s moves the clock out of a right-hand dock's way", async (path, title) => {
     const { routes } = await import("./App");
     const { fireEvent } = await import("@testing-library/react");
     render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />);
     await screen.findByRole("heading", { level: 1, name: title });
+    await waitFor(() => expect(screen.queryByText("Loading…")).toBeNull()); // Simple and Mix load as their own chunk
     fireEvent.click(screen.getByRole("radio", { name: "Right" }));
     expect(clockOf(useDraft.getState().draft)!.frame.anchor).toBe("top-left");
   });

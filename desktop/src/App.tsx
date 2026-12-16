@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type KeyboardEvent } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type KeyboardEvent } from "react";
 import { createHashRouter, Link, Navigate, NavLink, Outlet, RouterProvider, useLocation, useNavigation } from "react-router";
 import { ChevronRight, Menu, PanelLeftClose, PanelLeftOpen, Search, TriangleAlert, UserRound, X } from "lucide-react";
 import { useCommunity } from "./me";
@@ -6,15 +6,12 @@ import { byId, forOs, MODULES, SECTIONS } from "./modules";
 import { usePast } from "./past";
 import { useOs } from "./computer";
 import { Header, ModulePage } from "./pages";
-import { Dashboard, loadWelcome } from "./dashboard";
-import { TrialLayer, useTrial } from "./trial";
+import { useTrial } from "./trial-state";
 import { ShortcutsDialog } from "./shortcuts";
 import { PaletteGate } from "./palette-gate";
 import { GlassThemeSwitch } from "./glass-switch";
 import { Cloud } from "./cloud";
 import { useGetApp } from "./get-app";
-import { GetAppDialog } from "./get-app-dialog";
-import { Assistant } from "./assistant";
 import { NavTip, TipText, tipId } from "./nav-tip";
 import { useDevTools } from "./prefs";
 import { useDraft, useDraftSaving } from "./theme-state";
@@ -236,7 +233,7 @@ function ProfileLink({ wide, close }: { wide: boolean; close?: () => void }) {
 }
 
 // the phone's bar: the four places people go most, and Menu for the rest (the sidebar, as a drawer)
-const TABS = ["dashboard", "customize", "studio", "themes"] as const;
+const TABS = ["dashboard", "studio", "themes"] as const;
 function PhoneBar({ menu, onMenu }: { menu: boolean; onMenu: () => void }) {
   const os = useOs(); // a Mac names some pages its own way (modules.ts, forOs)
   const saved = useLibrary((l) => l.items.length) - useFlight((f) => f.hold);
@@ -323,9 +320,9 @@ function Shell() {
           </dialog>
         : <Sidebar built={built} />}
       <PaletteGate built={built} />
-      <TrialLayer />
+      <Suspense fallback={null}><TrialLayer /></Suspense>
       <ShortcutsDialog />
-      {getApp && <GetAppDialog />}
+      {getApp && <Suspense fallback={null}><GetAppDialog /></Suspense>}
       {busy && <div aria-hidden className="page-loading fixed inset-x-0 top-0 z-40 h-0.5 bg-accent" />}
       <main aria-busy={busy} className="relative min-w-0 flex-1 overflow-y-auto">
         <NotSaving />
@@ -337,7 +334,7 @@ function Shell() {
         </div>{/* room at the end so the cloud never covers the last line; on Qloudy Agent the cloud sits in the page */}
       </main>
       {phone && <PhoneBar menu={menu} onMenu={() => setMenu(true)} />}
-      <Assistant />
+      <Suspense fallback={null}><Assistant /></Suspense>
     </div>
   );
 }
@@ -382,6 +379,15 @@ function PageError() {
     </>
   );
 }
+const TrialLayer = lazy(() => import("./trial").then((m) => ({ default: m.TrialLayer })));
+const GetAppDialog = lazy(() => import("./get-app-dialog").then((m) => ({ default: m.GetAppDialog })));
+const Assistant = lazy(() => import("./assistant").then((m) => ({ default: m.Assistant })));
+/** The old Quick edit and Mix and match addresses: Studio in that mode, keeping any other query and the state a link carried. */
+function ToStudio({ mode }: { mode: "simple" | "mix" }) {
+  const { search, state } = useLocation(), q = new URLSearchParams(search);
+  q.set("mode", mode);
+  return <Navigate to={`/studio?${q}`} replace state={state} />;
+}
 /** A page that's its own file, fetched the first time it's opened. Clicking to it keeps the current page up until it arrives. */
 const page = (load: () => Promise<ComponentType>) => ({ lazy: () => load().then((Component) => ({ Component })), HydrateFallback: PageLoading, ErrorBoundary: PageError });
 
@@ -391,11 +397,11 @@ export const routes = [
     element: <Shell />,
     children: [
       { index: true, element: <Navigate to="/dashboard" replace /> },
-      { path: "dashboard", element: <Dashboard />, loader: loadWelcome, HydrateFallback: PageLoading, ErrorBoundary: PageError },
+      { path: "dashboard", ...page(() => import("./dashboard").then((m) => m.Dashboard)), loader: () => import("./dashboard").then((m) => m.loadWelcome()) },
       { path: "guide", ...page(() => import("./guide").then((m) => m.GuidePage)) },
       { path: "settings", ...page(() => import("./settings").then((m) => m.SettingsPage)) },
-      { path: "customize", ...page(() => import("./customize").then((m) => m.QuickCustomize)) },
-      { path: "mix", ...page(() => import("./mix-page").then((m) => m.MixPage)) },
+      { path: "customize", element: <ToStudio mode="simple" /> },
+      { path: "mix", element: <ToStudio mode="mix" /> },
       { path: "studio", ...page(() => import("./studio").then((m) => m.Studio)) },
       { path: "themes", ...page(() => import("./themes").then((m) => m.ThemesPage)) },
       { path: "devtools", ...page(() => import("./devtools").then((m) => m.DevTools)) },
@@ -403,6 +409,7 @@ export const routes = [
       { path: "ai", ...page(() => import("./ai").then((m) => m.AiPage)) },
       { path: "assets", ...page(() => import("./assets").then((m) => m.AssetsPage)) },
       { path: "market", ...page(() => import("./market").then((m) => m.MarketPage)) },
+      { path: "market/theme/:id", ...page(() => import("./market-detail").then((m) => m.ThemeDetail)) },
       { path: "plugins", ...page(() => import("./market").then((m) => m.PluginsPage)) },
       { path: "profile", ...page(() => import("./profile").then((m) => m.ProfilePage)) },
       { path: "dock", ...page(() => import("./parts").then((m) => m.DockPage)) },

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Link, useInRouterContext } from "react-router";
 import { Check, CirclePlay, Search } from "lucide-react";
 import { Empty, LoadFailed } from "./pages";
 import { Preview, Segmented, Stage } from "./preview";
@@ -39,13 +40,31 @@ const PAGE = 12;
 /** A plugin's first tag says what kind of recipe it is, so the shelf can be narrowed to one. */
 const GROUPS = [{ v: "", label: "All" }, { v: "bar", label: "Bar" }, { v: "time", label: "Time of day" }, { v: "power", label: "Power" }, { v: "keys", label: "Keys, sound, apps" }, { v: "desk", label: "Desktop" }];
 
+/** A card's name, linking to its own page. Outside a router (a bare shelf in a test) it is only the name. */
+function NameLink({ id, children }: { id: string; children: string }) {
+  return useInRouterContext() ? <Link to={`/market/theme/${id}`} className="underline-offset-2 hover:underline">{children}</Link> : <>{children}</>;
+}
+
+/** The small label on every card, catalogue or community: what kind of thing it is. */
+export const KindChip = ({ kind }: { kind: Entry["kind"] }) => <span className="w-fit rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium capitalize text-ink-2">{SHELVES.find((x) => x.kind === kind)?.noun ?? kind}</span>;
+
+/** Install an entry, then say what it did to your theme. The same words on a shelf and on a detail page. done: it is now yours. */
+export async function putEntry(e: Entry, src: Source): Promise<{ say: string; done: boolean }> {
+  const text = await installItem(e, src), got = useCatalogue.getState().items[e.id]?.item, t = await import("./catalogue-try"), { edit, draft } = useDraft.getState();
+  // a theme is a whole setup: it switches on the parts it dresses (Undo turns them off again); a single part only waits for its own
+  const on = got?.kind === "theme" ? t.switchOn(edit, draft, got) : [], none = got && got.kind !== "theme" ? t.missingParts(draft, got) : [];
+  return { say: on.length ? `${text} It switched on your ${on.join(", ")}; Undo turns them off again.` : none.length ? `${text} Your theme has no ${none.join(" or ")} yet, so it shows once you turn one on.` : text, done: !!got };
+}
+
 function Card({ e, src, busy, on, mine, trying, onTry, onPut, onRemove }: { e: Entry; src: Source; busy: string; on: boolean; mine: boolean; trying: boolean; onTry: () => void; onPut: () => void; onRemove: () => void }) {
   const plugin = e.kind === "plugin", verb = plugin ? "Turn on" : e.kind === "wallpaper" ? "Add" : "Install", off = isMade(e) ? "Delete" : plugin ? "Turn off" : "Remove", state = useSeenItem(e, src);
   return (
     <li className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--edge)]" data-trying-card={trying || undefined}>
       {plugin ? <PluginFace e={e} state={state} /> : <Thumb entry={e} state={state} />}
       <div className="flex flex-1 flex-col p-3">
-        <h3 className="truncate text-label font-semibold text-ink">{e.name}{on && <Check size={13} aria-label={plugin ? "On" : "On your desktop"} className="ml-1.5 inline text-accent" />}</h3>
+        <KindChip kind={e.kind} />
+        <h3 className="mt-1.5 truncate text-label font-semibold text-ink">{isMade(e) ? e.name : <NameLink id={e.id}>{e.name}</NameLink>}{on && <Check size={13} aria-label={plugin ? "On" : "On your desktop"} className="ml-1.5 inline text-accent" />}</h3>
+        {!isMade(e) && <p className="truncate text-caption text-ink-3">By QloudUI</p>}
         <p className="mt-0.5 line-clamp-2 text-body text-ink-2">{e.line}</p>
         {state.item && state.item !== "failed" && <ChangesNote item={state.item} />}
         {state.item && state.item !== "failed" && <FitNote item={state.item} />}
@@ -73,7 +92,7 @@ function FitNote({ item }: { item: Item }) {
   return <p data-fit={!uses ? "light" : light ? "lighter" : "ok"} className="mt-1.5 text-caption text-ink-3">{text}</p>;
 }
 
-function ChangesNote({ item }: { item: Item }) {
+export function ChangesNote({ item }: { item: Item }) {
   const c = changesOf(item);
   return (
     <details className="mt-2 text-caption text-ink-2">
@@ -111,10 +130,7 @@ export function Shelf({ s, entries, q, by, src, reload }: { s: ShelfKind; entrie
     const worn = v.ok ? (await import("./catalogue-try")).wornWith(draft, v.item) : null; setBusy("");
     if (v.ok) { setTrying({ entry: e, item: v.item, worn: worn! }); say(`Trying ${e.name} on your theme. Nothing is saved.`); } else say(v.say);
   };
-  const put = async (e: Entry) => { setBusy(e.id); const text = await installItem(e, src), got = useCatalogue.getState().items[e.id]?.item, t = await import("./catalogue-try");
-    // a theme is a whole setup: it switches on the parts it dresses (Undo turns them off again); a single part only waits for its own
-    const on = got?.kind === "theme" ? t.switchOn(useDraft.getState().edit, useDraft.getState().draft, got) : [], none = got && got.kind !== "theme" ? t.missingParts(draft, got) : [];
-    setBusy(""); say(on.length ? `${text} It switched on your ${on.join(", ")}; Undo turns them off again.` : none.length ? `${text} Your theme has no ${none.join(" or ")} yet, so it shows once you turn one on.` : text); if (got) setTrying(null); };
+  const put = async (e: Entry) => { setBusy(e.id); const r = await putEntry(e, src); setBusy(""); say(r.say); if (r.done) setTrying(null); };
   const looks = useMemo(() => (trying ? looksOf(trying.item) : undefined), [trying]);
   return (
     <section aria-labelledby={`${s.kind}-h`} className="space-y-4">
@@ -162,24 +178,26 @@ function Featured({ list, src, open }: { list: Entry[]; src: Source; open: (e: E
   );
 }
 function FeaturedCard({ e, src, open }: { e: Entry; src: Source; open: (e: Entry) => void }) {
-  const state = useSeenItem(e, src), noun = SHELVES.find((x) => x.kind === e.kind)?.noun ?? e.kind;
+  const state = useSeenItem(e, src);
   return (
     <li className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--edge)]">
       <Thumb entry={e} state={state} />
       <div className="flex flex-1 flex-col p-3">
-        <span className="w-fit rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium capitalize text-ink-2">{noun}</span>
-        <h4 className="mt-1.5 truncate text-label font-semibold text-ink">{e.name}</h4>
+        <KindChip kind={e.kind} />
+        <h4 className="mt-1.5 truncate text-label font-semibold text-ink"><NameLink id={e.id}>{e.name}</NameLink></h4>
         <p className="mt-0.5 line-clamp-2 text-body text-ink-2">{e.line}</p>
         <div className="mt-auto pt-3"><button type="button" className="btn btn-primary btn-sm" onClick={() => open(e)} aria-label={`See ${e.name}`}>See it</button></div>
       </div>
     </li>
   );
 }
-export function Catalogue({ src = source, first }: { src?: Source; first?: Entry["kind"] }) {
+/** onSearch: told every word typed, so the Marketplace can filter community themes by the same search. */
+export function Catalogue({ src = source, first, onSearch }: { src?: Source; first?: Entry["kind"]; onSearch?: (q: string) => void }) {
   const [got, setList] = useState<Entry[] | string | null>(null), kept = useCatalogue((x) => x.items), [q, setQ] = useState(""), [by, setBy] = useState<"popular" | "new">("popular"), [at, setAt] = useState(() => Math.max(0, SHELVES.findIndex((x) => x.kind === first)));
   const list = useMemo(() => (Array.isArray(got) ? [...Object.values(kept).map((k) => k.entry).filter((e) => isMade(e) || !got.some((g) => g.id === e.id)), ...got] : got), [got, kept]); // what Qloudy made for you, or came in a design, sits with the rest, so it can be taken off here
   const load = () => { setList(null); void Promise.all(SHELVES.map((s) => listItems(src, s.kind))).then((r) => setList(r.find((x): x is string => typeof x === "string") ?? r.flat() as Entry[])); };
   useEffect(load, [src]); // eslint-disable-line react-hooks/exhaustive-deps -- load only reads src
+  useEffect(() => onSearch?.(q), [q, onSearch]);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const count = (k: string) => (Array.isArray(list) ? list.filter((e) => e.kind === k && matches(e, q)).length : null);
   const go = (n: number) => { setAt(n); tabs.current[n]?.focus(); };
@@ -199,7 +217,7 @@ export function Catalogue({ src = source, first }: { src?: Source; first?: Entry
           <label className="relative block">
             <span className="sr-only">Search the Catalogue</span>
             <Search size={14} aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-3" />
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the Catalogue" className="w-56 rounded-md border border-control bg-bg py-1.5 pl-8 pr-2.5 text-body text-ink outline-none focus:border-accent" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search themes and parts" className="w-56 rounded-md border border-control bg-bg py-1.5 pl-8 pr-2.5 text-body text-ink outline-none focus:border-accent" />
           </label>
           <Segmented name="Order by" value={by} options={[{ v: "popular", label: "Picks" }, { v: "new", label: "New" }]} onChange={setBy} />
         </div>

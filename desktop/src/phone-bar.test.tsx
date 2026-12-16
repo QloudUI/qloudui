@@ -24,16 +24,16 @@ async function open(path: string, title: string) {
 
 describe("the phone's bottom bar", () => {
   it("takes the sidebar's place, with the page you're on marked", async () => {
-    await open("/customize", "Quick edit");
+    await open("/studio", "Studio");
     expect(document.querySelector("aside")?.closest("dialog")).toBeTruthy(); // the sidebar only lives in the drawer
     const bar = screen.getByRole("navigation", { name: "Main" });
-    expect(within(bar).getAllByRole("link").map((a) => a.textContent)).toEqual(["Dashboard", "Quick edit", "Studio", "Themes"]);
-    expect(within(bar).getByRole("link", { name: "Quick edit" }).getAttribute("aria-current")).toBe("page");
+    expect(within(bar).getAllByRole("link").map((a) => a.textContent)).toEqual(["Dashboard", "Studio", "Themes"]);
+    expect(within(bar).getByRole("link", { name: "Studio" }).getAttribute("aria-current")).toBe("page");
     expect(within(bar).getByRole("button", { name: "Menu" }).getAttribute("aria-expanded")).toBe("false");
   });
 
   it("Menu opens the whole sidebar as a drawer; a page picked there closes it and its title takes focus", async () => {
-    await open("/customize", "Quick edit");
+    await open("/studio", "Studio");
     const menu = within(screen.getByRole("navigation", { name: "Main" })).getByRole("button", { name: "Menu" });
     fireEvent.click(menu);
     const drawer = document.querySelector<HTMLDialogElement>("dialog.phone-drawer")!;
@@ -46,7 +46,7 @@ describe("the phone's bottom bar", () => {
   });
 
   it("the drawer's close button and Escape (the dialog closing) put the bar back as it was", async () => {
-    await open("/customize", "Quick edit");
+    await open("/studio", "Studio");
     const menu = within(screen.getByRole("navigation", { name: "Main" })).getByRole("button", { name: "Menu" }), drawer = document.querySelector<HTMLDialogElement>("dialog.phone-drawer")!;
     fireEvent.click(menu);
     await waitFor(() => expect(drawer.open).toBe(true));
@@ -59,19 +59,19 @@ describe("the phone's bottom bar", () => {
   });
 
   it("the page you're on, picked in the drawer, closes it too; Ctrl+Z doesn't reach the theme behind it", async () => {
-    await open("/customize", "Quick edit");
+    await open("/studio", "Studio");
     const menu = within(screen.getByRole("navigation", { name: "Main" })).getByRole("button", { name: "Menu" }), drawer = document.querySelector<HTMLDialogElement>("dialog.phone-drawer")!;
     act(() => useDraft.getState().edit((d) => { d.metadata.name = "Changed"; }));
     fireEvent.click(menu);
     await waitFor(() => expect(drawer.open).toBe(true));
     fireEvent.keyDown(window, { key: "z", ctrlKey: true });
     expect(useDraft.getState().draft.metadata.name).toBe("Changed");
-    fireEvent.click(within(drawer).getByRole("link", { name: /Quick edit/ }));
+    fireEvent.click(within(drawer).getByRole("link", { name: /Studio/ }));
     await waitFor(() => expect(drawer.open).toBe(false));
   });
 
   it("turned wider than a phone with the drawer open, then back: the drawer stays shut", async () => {
-    await open("/customize", "Quick edit");
+    await open("/studio", "Studio");
     fireEvent.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("button", { name: "Menu" }));
     await waitFor(() => expect(document.querySelector<HTMLDialogElement>("dialog.phone-drawer")?.open).toBe(true));
     turn(false);

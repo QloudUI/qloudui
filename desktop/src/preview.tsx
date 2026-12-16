@@ -4,7 +4,7 @@ import { useTrial } from "./trial-state";
 import { useScheduledWall, useSlotFade } from "./wall-schedule-hook";
 import { assetOf, BUILT_IN, knownPicture, shippedWall, usePictures, useWallUrl } from "./pictures";
 import { resolve, TEMPLATES, type UiFont, type ClockComponent, type DockComponent, type Theme } from "./schema/theme";
-import { FONT, place, px, ScreenCtx, type Frame } from "./frame";
+import { FONT, place, px, ScreenCtx, wallOf, type Frame } from "./frame";
 import { barHeight, partOf, ShellLayer, Taskbar, taskbarLift, WidgetsLayer, type Popup } from "./shell-draw";
 import { dockApps, useMyApps, usePinIcons, withApps } from "./my-apps";
 import { EdgeLayer } from "./edge-draw";
@@ -58,7 +58,7 @@ export function moveDock(d: Theme, at: DockAt) {
 // every template has a dock and Quick edit never removes it; the clock can be switched off
 export const dockOf = (t: Theme) => t.components.find((c): c is DockComponent => c.type === "dock")!;
 export const clockOf = (t: Theme) => t.components.find((c): c is ClockComponent => c.type === "clock");
-export const wallOf = (t: Theme) => t.assets.find((a) => a.id === t.displays[0].wallpaper.asset)!;
+export { wallOf };
 
 // one shared 15-second tick for every preview on screen (the Dashboard shows seven)
 export const ticks = new Set<(d: Date) => void>();

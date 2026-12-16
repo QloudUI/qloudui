@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Search, X } from "lucide-react";
-import { useTrial } from "./trial";
+import { useTrial } from "./trial-state";
 import { combo, inOrder, isMac, keyName, keySpoken, keyWords } from "./keys";
 
 /*

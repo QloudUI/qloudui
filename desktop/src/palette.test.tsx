@@ -126,7 +126,7 @@ describe("the command palette", () => {
     type("icon size");
     expect(screen.getByRole("option", { name: /Dock icon size/ }).closest('[role="group"]')!.textContent).toMatch(/^Settings/);
     enter();
-    await waitFor(() => expect(router.state.location.pathname).toBe("/customize"));
+    await waitFor(() => expect(router.state.location.pathname + router.state.location.search).toBe("/studio?mode=simple"));
     await waitFor(() => expect(rowOfFocus()).toBe("Icon size"));
   });
 
@@ -158,7 +158,7 @@ describe("the command palette", () => {
     const { focusRow } = await import("./settings-index");
     await app("/customize");
     focusRow("Accent", 0, undefined, "Nowhere"); // waits for a page that never comes
-    focusRow("Icon size", 0, undefined, "Quick edit");
+    focusRow("Icon size", 0, undefined, "Studio");
     await waitFor(() => expect(rowOfFocus()).toBe("Icon size"));
     await new Promise((r) => setTimeout(r, 100));
     expect(rowOfFocus()).toBe("Icon size");

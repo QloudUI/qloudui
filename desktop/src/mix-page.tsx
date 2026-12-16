@@ -3,8 +3,6 @@ import { Check, Lock, LockOpen, Shuffle } from "lucide-react";
 import { useLocation, useNavigate } from "react-router";
 import { FOLLOW, MOODS, mix, nameFits, PARTS, readable, startPicks, surprise, tidy, type Part, type Picks } from "./mix";
 import { screenPixels } from "./dock-fit";
-import { byId } from "./modules";
-import { Header } from "./pages";
 import { pictureUrl, usePictures, useWallUrl } from "./pictures";
 import { FONT, Preview, Stage, Switch } from "./preview";
 import { FONT_NAME } from "./look-check";
@@ -17,7 +15,7 @@ const fontOf = (t: Theme) => t.designTokens.typography.ui as UiFont;
 const FONTS = TEMPLATES.filter((t, i) => TEMPLATES.findIndex((x) => fontOf(x) === fontOf(t)) === i);
 
 export function MixPage() {
-  const m = byId("mix")!, urls = usePictures((s) => s.urls), go = useNavigate();
+  const urls = usePictures((s) => s.urls), go = useNavigate();
   const sent = (useLocation().state as { picks?: Picks } | null)?.picks; // from the Dashboard's Today's desktop; tidy checks every id
   const [p, setP] = useState<Picks>(() => (sent ? tidy({ ...startPicks(), ...sent }) : startPicks(useDraft.getState().baseId)));
   const raw = useMemo(() => mix(p), [p]), url = useWallUrl(raw), bg = raw.designTokens.color.background;
@@ -65,7 +63,6 @@ export function MixPage() {
 
   return (
     <>
-      <Header m={m}><p className="mt-0.5 text-ink-2">{m.about}</p></Header>
       <div className="@container px-8 py-6"><div className="grid grid-cols-[minmax(0,1fr)] gap-6 @3xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-3 @3xl:sticky @3xl:top-6 @3xl:self-start">
           <Stage><Preview t={t} /></Stage>

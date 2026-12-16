@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { templateById, useDraft } from "./theme-state";
 import { BUILT_IN, setWallpaperTo } from "./pictures";
@@ -17,6 +17,7 @@ const open = async () => {
   const { routes } = await import("./App");
   render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/customize"] })} />);
   await screen.findByRole("heading", { level: 1 });
+  await waitFor(() => expect(screen.queryByText("Loading…")).toBeNull()); // Simple and Mix load as their own chunk
 };
 
 describe("Match the wallpaper, in Quick edit", () => {

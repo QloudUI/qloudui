@@ -21,7 +21,7 @@ describe("the cloud's phrases", () => {
     expect(answer("use colours from the wallpaper").say).toMatch(/^The accent now follows/);
     expect(answer("stop matching the wallpaper").say).toBe("The accent stays as it is now when the wallpaper changes.");
     expect(useMatchWall.getState().on).toBe(false);
-    expect(answer("make the wallpaper pink").say).toBe("I can only change the accent colour. Wallpapers are in Quick edit."); // still not a wallpaper changer
+    expect(answer("make the wallpaper pink").say).toBe("I can only change the accent colour. Wallpapers are in the Studio."); // still not a wallpaper changer
   });
 
   it("names the closest phrase it knows when it can't read a message, and changes nothing", () => {

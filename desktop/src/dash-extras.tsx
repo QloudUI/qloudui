@@ -38,7 +38,7 @@ export function TodaysDesktop() {
         <button type="button" className="btn btn-primary btn-sm" onClick={() => useTrial.getState().start(t.metadata.name, () => useDraft.getState().open(p.wallpaper, t))}>
           <Timer size={14} aria-hidden /> Try it for 15 seconds
         </button>
-        <Link to="/mix" state={{ picks: p }} className="btn btn-secondary btn-sm"><Shuffle size={14} aria-hidden /> Change it in Mix and match</Link>
+        <Link to="/studio?mode=mix" state={{ picks: p }} className="btn btn-secondary btn-sm"><Shuffle size={14} aria-hidden /> Change it in Studio</Link>
       </div>
     </section>
   );

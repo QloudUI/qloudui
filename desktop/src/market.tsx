@@ -5,7 +5,7 @@ import { byId } from "./modules";
 import { Empty, Header, Loading, LoadFailed } from "./pages";
 import { useDraft } from "./theme-state";
 import { Flip, QrBack, themeUrl } from "./share";
-import { Catalogue } from "./shelf";
+import { Catalogue, KindChip } from "./shelf";
 import { connected, fileUrl, install, levelOf, listThemes, publish, takeDown, unseen, themeOf, useCommunity, type Listed } from "./community";
 
 const DAY = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
@@ -16,6 +16,10 @@ export const NotConnected = () => (
     This copy of QloudUI isn't set up with its server's address, so it can't show or publish themes. Everything else works as usual.
   </Empty>
 );
+
+export const makerOf = (t: Listed) => (t.profiles?.username ? `@${t.profiles.username}` : t.profiles?.name ?? "someone");
+/** Does a community theme match the Marketplace search? Its name, line and maker, word by word, like the Catalogue's. */
+export const themeMatches = (t: Listed, q: string) => q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => `${t.name} ${t.about} ${makerOf(t)}`.toLowerCase().includes(w));
 
 /** Published themes as cards: picture, name, who made it, and Install. Your own get Take down. Pressing the picture turns the card over to its QR code. `lead` makes the first one big, `mine={false}` leaves out Take down. */
 export function ThemeGrid({ list, empty, onChange, lead, mine = true }: { list: Listed[] | string | null; empty: ReactNode; onChange: () => void; lead?: boolean; mine?: boolean }) {
@@ -39,9 +43,10 @@ export function ThemeGrid({ list, empty, onChange, lead, mine = true }: { list: 
                 <span aria-hidden className="theme-pic-qr"><QrCode size={15} /></span>
               </button>
               <div className="p-3">
-                <h3 className="truncate text-label font-semibold text-ink">{t.name}</h3>
+                <KindChip kind="theme" />
+                <h3 className="mt-1.5 truncate text-label font-semibold text-ink"><Link to={`/market/theme/${t.id}`} className="underline-offset-2 hover:underline">{t.name}</Link></h3>
                 <p className="truncate text-caption text-ink-3">
-                  By <Link to={`/profile?id=${t.owner}`} className="text-ink-2 underline-offset-2 hover:underline">{t.profiles?.username ? `@${t.profiles.username}` : t.profiles?.name ?? "someone"}</Link>, {DAY.format(new Date(t.published_at))}
+                  By <Link to={`/profile?id=${t.owner}`} className="text-ink-2 underline-offset-2 hover:underline">{makerOf(t)}</Link>, {DAY.format(new Date(t.published_at))}
                 </p>
                 {me?.id === t.owner && unseen(me) && <p className="mt-1 flex items-center gap-1 text-caption text-ink-2"><Lock size={12} aria-hidden /> Only you see this</p>}
                 {t.about && <p className="mt-1.5 line-clamp-2 text-body text-ink-2 [overflow-wrap:anywhere]">{t.about}</p>}
@@ -119,21 +124,22 @@ export function PluginsPage() {
 }
 
 export function MarketPage() {
-  const m = byId("market")!, [q] = useSearchParams(), at = q.get("theme")?.toLowerCase(), [list, setList] = useState<Listed[] | string | null>(null), [round, setRound] = useState(0);
+  const m = byId("market")!, [q] = useSearchParams(), at = q.get("theme")?.toLowerCase(), [word, setWord] = useState(""), [list, setList] = useState<Listed[] | string | null>(null), [round, setRound] = useState(0);
   const load = useCallback(() => { setList(null); setRound((n) => n + 1); void listThemes().then(setList); }, []);
   useEffect(() => { if (connected()) load(); }, [load]);
   return (
     <>
       <Header m={m} />
       <div className="max-w-6xl space-y-6 px-8 py-6">
-        <Catalogue />
+        <Catalogue onSearch={setWord} />
         {!connected() ? <NotConnected /> : (
           <>
             {at && <Pointed key={at} id={at} round={round} onChange={load} />}
             <PublishBox onDone={load} />
             <section aria-labelledby="market-h">
-              <h2 id="market-h" className="mb-3 text-body font-semibold text-ink-2">Newest themes</h2>
-              <ThemeGrid list={list} onChange={load} empty={<Empty icon={Store} title="No themes yet">Themes people publish show up here, newest first.</Empty>} />
+              <h2 id="market-h" className="mb-3 text-body font-semibold text-ink-2">Community themes</h2>
+              <ThemeGrid list={word.trim() && Array.isArray(list) ? list.filter((t) => themeMatches(t, word)) : list} onChange={load}
+                empty={word.trim() ? <Empty icon={Store} title="No community theme matches">Try another word.</Empty> : <Empty icon={Store} title="No themes yet">Themes people publish show up here, newest first.</Empty>} />
             </section>
           </>
         )}

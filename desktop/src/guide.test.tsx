@@ -18,7 +18,7 @@ async function open() {
 describe("How to use", () => {
   it("has a line for every page that is built, and none for pages that don't exist", async () => {
     const routes = await open();
-    const built = routes[0].children!.map((c) => c.path).filter((p): p is string => !!p && p !== ":id" && p !== "*" && p !== "guide");
+    const built = routes[0].children!.filter((c) => "lazy" in c).map((c) => c.path).filter((p): p is string => !!p && !p.includes(":") && p !== "*" && p !== "guide");
     expect(built.filter((p) => !HOW[p])).toEqual([]); // a new page needs its line in HOW (src/guide.tsx)
     // and only built pages have one: the guide shows a page without a line as "Coming soon", with no link
     expect(Object.keys(HOW).filter((id) => !built.includes(id))).toEqual([]);
@@ -28,7 +28,7 @@ describe("How to use", () => {
     await open();
     const steps = within(screen.getByRole("heading", { name: "Your first theme" }).closest("section")!).getAllByRole("listitem");
     expect(steps.map((s) => s.querySelector("h3")!.textContent)).toEqual(["Pick a starting point", "Make it yours", "Save it", "Share it"]);
-    expect(within(steps[1]).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/customize", "/studio", "/ai"]);
+    expect(within(steps[1]).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/studio", "/ai"]);
     const community = screen.getByRole("heading", { name: "Discover" }).closest("section")!;
     expect(within(community).queryAllByText("Coming soon")).toHaveLength(0); // Plugins, Marketplace and Profile are all built
     expect(within(community).getAllByRole("link", { name: "Marketplace" }).length).toBeGreaterThan(0);

@@ -521,7 +521,7 @@ function Mine() {
         {me.discord && onCard && <Chip tone="discord"><DiscordMark size={13} /> {me.discord.handle ? `@${me.discord.handle}` : me.discord.name}</Chip>}
       </>} />
       {known && <PeopleSky state={people} name={me.name ?? ""} />}
-      {lost ? <p role="alert" className="text-body text-ink">Your badges couldn't be loaded. Check your connection. <button type="button" className="text-accent underline" onClick={() => { void getProfile(); load(); }}>Try again</button></p>
+      {lost ? <LoadFailed retry={() => { void getProfile(); load(); }}>Your badges couldn't be loaded. Check your connection.</LoadFailed>
         : known && <Badges list={badges} own engraved={me.username ? `@${me.username}` : me.name ?? ""} />}
       <div className="grid gap-8 @4xl:grid-cols-[minmax(0,1fr)_320px]">
         <section aria-labelledby="mine-h" className="min-w-0">
@@ -567,7 +567,7 @@ function Someone({ id, mine }: { id: string; mine?: boolean }) {
         <section aria-labelledby="theirs-h">
           <h2 id="theirs-h" className="mb-4 text-title font-semibold text-ink [overflow-wrap:anywhere]">{p.name}'s showcase</h2>
           {shows ? <ThemeGrid lead mine={!mine} list={list} onChange={load} empty={<Empty icon={Palette} title="Nothing published yet">{p.name} hasn't published a theme.</Empty>} />
-            : <p className="text-body text-ink-2 [overflow-wrap:anywhere]">{p.name} doesn't show their themes.</p>}
+            : <Empty icon={Palette} title="Themes aren't shown">{p.name} doesn't show their themes.</Empty>}
         </section>
       ) : (
         <section aria-labelledby="closed-h" className="closed-sky">

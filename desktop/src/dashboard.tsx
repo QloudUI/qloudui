@@ -236,7 +236,7 @@ export function Dashboard() {
             </div>
             {looking ? <p aria-hidden className="text-body text-ink-2">Enter tries it full size for 15 seconds. Space switches to it.</p> : <>
             <div className="flex flex-wrap items-center gap-2">
-              <Link to="/customize" className="btn btn-primary"><SlidersHorizontal size={14} aria-hidden /> Quick edit</Link>
+              <Link to="/studio?mode=simple" className="btn btn-primary"><SlidersHorizontal size={14} aria-hidden /> Quick edit</Link>
               <Link to="/studio" className="btn btn-secondary"><Brush size={14} aria-hidden /> Open in Studio</Link>
               <button onClick={() => useTrial.getState().view()} aria-describedby="apply-why" className="btn btn-secondary"><Maximize2 size={14} aria-hidden /> View full size</button>
             </div>

@@ -19,8 +19,7 @@ import { Key } from "./shortcuts";
  */
 export const HOW: Record<string, string> = {
   dashboard: "Shows the theme you're working on and the templates to start from. On the template grid, the arrow keys preview a template, Enter tries it full size for 15 seconds and Space or a click switches to it. What's inside lists everything the theme holds.",
-  customize: "A fast way to change a template: accent colour, wallpaper, dock and clock, with the preview beside them. Save to library keeps the result.",
-  studio: "The wallpaper, dock, clock, colours and fonts on one canvas. Click a part in the preview to select it, change it in the inspector, and drag it or move it with the arrow keys. The other parts have their own pages.",
+  studio: "The wallpaper, dock, clock, colours and fonts on one canvas. Click a part in the preview to select it, change it in the inspector, and drag it or move it with the arrow keys. The other parts have their own pages. The switch at the top picks Simple (the main choices), Full or Mix (each part from a different template). In Mix: pick a template for each row: wallpaper, colours, font, dock and clock. The preview shows the mix as you go. Use this mix makes it your theme; Surprise me picks for you.",
   ai: "Chat with the cloud to change your theme or find a page, in short phrases like \"dock on the left\" or \"make it pink\". Out of the box it runs on this computer and needs no account. Making new wallpapers, icons and themes with AI will come with Qloudy Premium.",
   desktop: "Turn on the icon grid, then pick the corner it starts from, the icon size and spacing, the label colour and a tint over the wallpaper.",
   shortcuts: "Add a shortcut with a name and where it goes: an app, a folder, a web page or a page of QloudUI. Give it an icon and a Ctrl+Alt+Shift hotkey if you want. For now they show in the preview, and opening them " + LATER + ". App, folder and web page shortcuts in a theme someone sends you arrive switched off.",
@@ -41,7 +40,6 @@ export const HOW: Record<string, string> = {
   profile: "Sign in with a code sent to your email, pick the name people see, and find the themes you've published. In Edit profile, Privacy, you choose whether you're public, private or hidden, and which parts people see.",
   apply: "Shows your screen after Apply and what changes, then puts the theme on Windows. On the website it saves a file Windows applies when you open it; the QloudUI app applies it at once and keeps your old look so you can put it back.",
   past: "Shows up once you apply a theme. Lists the 3 themes you applied before the one on your desktop, each with Switch back, and your own look from before QloudUI.",
-  mix: "Pick a template for each row: wallpaper, colours, font, dock and clock. The preview shows the mix as you go. Use this mix makes it your theme; Surprise me picks for you.",
   typography: "The font for the text the app draws, shown in the preview. Menus and windows keep the Windows font.",
   sounds: "Add .wav files, then pick one for each moment: a click, a panel opening or closing, a notification.",
   widgets: "Pick a kind, such as Clock, Weather or Note, then one of its looks, and the widget appears in the preview. From a link adds a widget someone shared.",
@@ -103,7 +101,7 @@ function StepArt({ step }: { step: number }) {
 
 const STEPS: { title: string; text: string; links: string[] }[] = [
   { title: "Pick a starting point", text: "Look through the templates on the Dashboard. Try one for 15 seconds to see it full size, then keep it or go back.", links: ["dashboard"] },
-  { title: "Make it yours", text: "Quick edit changes the main things in one place. The Studio and the part pages reach everything else. Or describe the change in a few words.", links: ["customize", "studio", "ai"] },
+  { title: "Make it yours", text: "The Studio has three modes: Simple for the main things, Full for every detail, and Mix to take each part from a different template. The part pages reach the same settings. Or describe the change in a few words.", links: ["studio", "ai"] },
   { title: "Save it", text: "Save to library gives it a name. Saving again adds a version, and the last 10 are kept.", links: ["themes"] },
   { title: "Share it", text: "Export it from Themes. A theme that uses files you added becomes a .crackedui file that carries them. One without becomes a small theme file. A file someone sends you opens there too, with its pinned apps left out and its app, folder and web page shortcuts switched off.", links: ["themes"] },
 ];
@@ -162,7 +160,7 @@ export function GuidePage() {
           {/* moved from the Dashboard: what the app can do is what a new person reads this page for */}
           <Card title="What works today">
             <ul className="space-y-1.5 text-body text-ink-2">
-              <li>{TEMPLATES.length} templates to start from, <Link to="/customize" className="text-accent underline underline-offset-2">Quick edit</Link> for the main choices, and the <Link to="/studio" className="text-accent underline underline-offset-2">Studio</Link> for every detail, with undo.</li>
+              <li>{TEMPLATES.length} templates to start from, <Link to="/studio?mode=simple" className="text-accent underline underline-offset-2">Studio's Simple mode</Link> for the main choices, and the <Link to="/studio" className="text-accent underline underline-offset-2">Studio</Link> for every detail, with undo.</li>
               <li>Every change is a real theme file, checked against the theme format.</li>
               <li>Your theme stays here when you switch pages or restart.</li>
               <li>Dark and light mode in <Link to="/settings" className="text-accent underline underline-offset-2">Settings</Link>.</li>
@@ -252,7 +250,7 @@ function AskTheCloud() {
 }
 
 const TIERS: { id: Standing; title: string; text: string }[] = [
-  { id: "guest", title: "No account", text: "Everything in the app: templates, Quick edit, the Studio, every part page, the chat, and saving and sharing theme files. Your themes stay on this computer." },
+  { id: "guest", title: "No account", text: "Everything in the app: templates, the Studio, every part page, the chat, and saving and sharing theme files. Your themes stay on this computer." },
   { id: "free", title: "Free account", text: "Publish your themes to the Marketplace and join the community under a name you pick. You sign in on your Profile with a code sent to your email." },
   { id: "premium", title: "Qloudy Premium", text: "AI that makes new wallpapers, icons and whole themes for you. It needs a free account first, then a subscription, and it isn't open yet." },
 ];

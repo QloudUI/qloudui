@@ -95,7 +95,7 @@ describe("the Dashboard's order", () => {
   it("What works today is on How to use, with its links", async () => {
     await open("/guide");
     const card = screen.getByRole("heading", { name: "What works today" }).closest("section")!;
-    expect(within(card).getByRole("link", { name: "Quick edit" }).getAttribute("href")).toBe("/customize");
+    expect(within(card).getByRole("link", { name: "Studio's Simple mode" }).getAttribute("href")).toBe("/studio?mode=simple");
     expect(within(card).getByRole("link", { name: "Settings" })).toBeTruthy();
   });
 });

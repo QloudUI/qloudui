@@ -123,7 +123,7 @@ export function fitProblems(t: Theme, s: Screen): FitProblem[] {
       const say = `${cap(c.a.name)} runs off the ${c.side} edge.`;
       const m = c.a.moves && c.a.r.w <= s.w - 2 * GAP && c.a.r.h <= s.h - 2 * GAP ? clearMove(t, s, c.a.id, [[dx, dy]]) : null;
       return m ? { key, say, fix: { label: `Move ${c.a.name} onto the screen`, did: `Moved ${c.a.name} onto the screen`, apply: (d) => shift(d, c.a.id, ...m) } }
-        : { key, say: `${say} ${c.a.id === "dock" ? "Smaller icons in Quick edit make it fit." : `Move it ${where(c.a)}.`}` };
+        : { key, say: `${say} ${c.a.id === "dock" ? "Smaller icons in the Studio make it fit." : `Move it ${where(c.a)}.`}` };
     }
     // two parts on top of each other: the one that can move steps clear, to whichever side is nearest; a widget before the clock
     const [mover, still] = c.b.moves && (!c.a.moves || c.a.name === "the clock") ? [c.b, c.a] : [c.a, c.b];

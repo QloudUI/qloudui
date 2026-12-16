@@ -84,7 +84,8 @@ const OPENS: Record<Kind, { name: string; hint: string; placeholder: string }> =
   link: { name: "A web page", hint: "An address starting with https://", placeholder: "https://" },
   page: { name: "A QloudUI page", hint: "", placeholder: "" },
 };
-const pageName = (id: string) => MODULES.find((m) => m.id === id)?.name ?? id;
+// a shortcut saved before the editors merged still names "customize" or "mix"
+const pageName = (id: string) => MODULES.find((m) => m.id === (id === "customize" || id === "mix" ? "studio" : id))?.name ?? id;
 export function whereItGoes(c: Pick<Cut, "target">) {
   const v = c.target.value;
   return c.target.kind === "app" ? `Opens ${v}` : c.target.kind === "folder" ? `Opens the folder ${v}` : c.target.kind === "link" ? `Opens ${v} in your browser` : `Opens QloudUI's ${pageName(v)} page`;

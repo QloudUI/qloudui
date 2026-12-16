@@ -31,4 +31,26 @@ describe("Studio is the one place to edit", () => {
     for (const id of ["wallpaper", "dock", "taskbar", "launcher", "start", "tray", "notifications", "island", "widgets", "desktop", "shortcuts", "windows", "layouts", "cursor", "sounds", "system"])
       expect(MODULES.some((m) => m.id === id) && isPart(id), id).toBe(true);
   });
+
+  it("one h1, a Simple / Full / Mix switch, and the old Quick edit and Mix addresses land on their modes", async () => {
+    const { routes } = await import("./App");
+    const router = createMemoryRouter(routes, { initialEntries: ["/customize?x=1"] });
+    render(<RouterProvider router={router} />);
+    await screen.findByLabelText("Accent colour picker"); // Simple: the old Quick edit
+    expect(router.state.location.pathname + router.state.location.search).toBe("/studio?x=1&mode=simple");
+    expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual(["Studio"]);
+    expect((screen.getByRole("radio", { name: "Simple" }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: "Mix" }));
+    await screen.findByRole("button", { name: /Use this mix/ });
+    expect(router.state.location.search).toBe("?mode=mix");
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("radio", { name: "Full" }));
+    expect((await screen.findByRole("radio", { name: /^Dock/ })).getAttribute("aria-checked")).toBe("true"); // Full has no mode in the address
+    expect(router.state.location.search).toBe("");
+    cleanup();
+    const mix = createMemoryRouter(routes, { initialEntries: ["/mix"] });
+    render(<RouterProvider router={mix} />);
+    await screen.findByRole("button", { name: /Use this mix/ });
+    expect(mix.state.location.pathname + mix.state.location.search).toBe("/studio?mode=mix");
+  });
 });

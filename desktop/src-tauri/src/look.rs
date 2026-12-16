@@ -444,11 +444,35 @@ mod tests {
         let before = current().expect("read the current look");
         let pic = std::env::temp_dir().join("qloudui \"test\" wall.bmp"); // quotes and a space, as a user name or folder may have
         std::fs::write(&pic, bmp()).unwrap();
+        // coming from a solid black desktop, as GitHub's Macs have, macOS 26 shows a new picture late (developer.apple.com/forums/thread/807254)
+        let shows = |name: &str, secs: u64| {
+            let t = std::time::Instant::now();
+            while t.elapsed().as_secs() < secs {
+                if current().is_ok_and(|c| c.wallpaper.ends_with(name)) {
+                    return Some(t.elapsed().as_secs());
+                }
+                std::thread::sleep(std::time::Duration::from_millis(500));
+            }
+            None
+        };
         set_wallpaper(&pic, Fit::Cover).expect("set the wallpaper");
+        let took = shows("wall.bmp", 150);
+        println!("from {} the new wallpaper showed after {took:?} s", before.wallpaper);
+        if took.is_none() {
+            // which part macOS minds: the start, the name or the kind of picture
+            let heic = "/System/Library/CoreServices/DefaultDesktop.heic";
+            let _ = win::set_wallpaper(heic);
+            println!("a system picture: {:?}", shows("DefaultDesktop.heic", 60));
+            let _ = set_wallpaper(&pic, Fit::Cover);
+            println!("ours again, from that one: {:?}", shows("wall.bmp", 60));
+            let plain = std::env::temp_dir().join("plainwall.bmp");
+            std::fs::copy(&pic, &plain).unwrap();
+            let _ = set_wallpaper(&plain, Fit::Cover);
+            println!("ours under a plain name: {:?}", shows("plainwall.bmp", 60));
+            panic!("the wallpaper never changed: {}", current().unwrap().wallpaper);
+        }
         set_modes(Mode::Dark, Mode::Dark).expect("set dark");
-        let now = current().unwrap();
-        assert!(now.wallpaper.ends_with("wall.bmp"), "{}", now.wallpaper);
-        assert_eq!(now.apps_light, Some(0));
+        assert_eq!(current().unwrap().apps_light, Some(0));
         set_modes(Mode::Light, Mode::Light).expect("set light");
         assert_eq!(current().unwrap().apps_light, Some(1));
         restore(&before).expect("put the old look back");

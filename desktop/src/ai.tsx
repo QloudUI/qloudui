@@ -16,7 +16,7 @@ import type { Attachment } from "./attach";
 import { forgetKey, MODELS, modelName, saveKey, think, useAgent, type ModelId } from "./agent";
 import { PremiumSheet, ReplyActions } from "./cloudy-premium";
 import { useStanding } from "./premium";
-import { ChatSides, ChatSky, CloudSays, Ideas, keepSide, lastSide, PREMIUM_NOTE, snapNow, Starters, takeBack, UndoReply, Used, UsedSoFar, type ChatSide, type Snap } from "./chat-parts";
+import { ChatSides, ChatSky, CloudSays, Ideas, keepSide, lastSide, PREMIUM_NOTE, snapNow, Starters, takeBack, UndoReply, Used, UsedSoFar, Working, type ChatSide, type Snap } from "./chat-parts";
 import type { Theme } from "./schema/theme";
 
 /*
@@ -78,13 +78,6 @@ export function KeyPanel() {
 function LongText({ text }: { text: string }) {
   const [all, setAll] = useState(false), long = text.length > 600 || text.split("\n").length > 10;
   return <><span className={`block whitespace-pre-line ${long && !all ? "line-clamp-[8]" : ""}`}>{text}</span>{long && <button onClick={() => setAll(!all)} aria-expanded={all} className="mt-1 text-caption font-semibold underline underline-offset-2">{all ? "Show less" : "Show all"}</button>}</>;
-}
-
-/** The dots while a reply is on its way, and after a while a word that it's still coming. */
-function Waiting() {
-  const [s, setS] = useState(0);
-  useEffect(() => { const t = setInterval(() => setS((n) => n + 1), 1000); return () => clearInterval(t); }, []);
-  return <span className="flex min-h-5 items-center gap-1"><i className="dot" /><i className="dot" /><i className="dot" />{s >= 6 && <span className="ml-2 text-body text-ink-2 tabular-nums">Still working, {s} seconds so far</span>}</span>;
 }
 
 /** Brings a line of the chat into view and lights it up once. */
@@ -224,7 +217,7 @@ export function AiPage() {
                               : <UndoReply can={around.current.get(l.id)?.after === t} undone={l.undone} onUndo={() => undo(l)} />}
                           </CloudSays>
                         </li>)}
-                    {waiting && <li aria-label="Thinking" className="msg flex gap-3"><CloudSays newest seat><Waiting /></CloudSays></li>}
+                    {waiting && <li aria-label="Thinking" className="msg flex gap-3"><CloudSays newest seat><Working /></CloudSays></li>}
                     {lost && <li className="msg flex gap-3"><CloudSays newest seat><span className="text-ink-2">This one has no answer: it was stopped, or the chat was closed before it came.</span>
                       {lost.text && !lost.files && <button onClick={() => { unask(chat!.id, lost.id); send(lost.text); }} className="btn btn-secondary btn-sm mt-2 flex">Send it again</button>}</CloudSays></li>}
                   </ol>

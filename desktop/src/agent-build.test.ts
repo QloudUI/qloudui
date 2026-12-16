@@ -340,6 +340,15 @@ describe("new widgets, looks and automations", () => {
   });
 });
 
+it("puts a ready-made widget for the top right beside the ones it made, not under them", async () => {
+  const made = { name: "make_look", input: { part: "widget", name: "Tachometer", width: 200, height: 200, blocks: [{ block: "ring", at: [18, 18, 164, 164], color: "accent", reading: "cpu" }] } }, media = { name: "set_widgets", input: { widgets: [{ kind: "media", look: "bold", at: "top-right" }] } };
+  const x = () => draft().components.find((c) => c.type === "widget")!.frame.x;
+  await run([media]); expect(x()).toBe(-32);
+  await run([{ name: "set_widgets", input: { widgets: [] } }, made, media]); expect(x()).toBe(-240);
+  await run([{ name: "set_widgets", input: { widgets: [] } }]); useCatalogue.setState({ on: {} }); await run([media]); expect(x()).toBe(-32);
+  await run([made, media]); expect(x()).toBe(-240); // one that was there already makes room too
+});
+
 describe("what Claude is told", () => {
   const props = (name: string) => (TOOLS.find((t) => t.name === name)!.input_schema.properties as Record<string, { enum?: string[]; items?: { enum?: string[] } }>);
   it("offers the app's own choices, and no others", () => {
@@ -349,7 +358,7 @@ describe("what Claude is told", () => {
     expect(props("set_window_layout").layout.enum).toEqual([...LAYOUT_IDS]);
   });
   it("has a working hand for every tool", async () => {
-    const own = ["apply_template", "move_dock", "set_dock_icons", "set_dock_hiding", "set_clock", "place_clock", "set_clock_hours", "set_accent", "use_picture_as_wallpaper", "say"];
+    const own = ["design", "apply_template", "move_dock", "set_dock_icons", "set_dock_hiding", "set_clock", "place_clock", "set_clock_hours", "set_accent", "use_picture_as_wallpaper", "say"];
     for (const t of TOOLS) if (!own.includes(t.name)) expect([t.name, build({ name: t.name, input: {} }, new Map(), "")]).not.toEqual([t.name, null]);
   });
   it("builds from any brief, stays on the platform and carries the community rules", () => {

@@ -1,4 +1,6 @@
+import { useEffect, useRef, useState } from "react";
 import { Undo2 } from "lucide-react";
+import { useAgent } from "./agent";
 import { Cloud, PremiumCloud } from "./cloud";
 import { shippedWall } from "./pictures";
 import { clockOf, dockAt, dockOf, Segmented, wallOf } from "./preview";
@@ -83,6 +85,32 @@ export const Used = ({ spent: s }: { spent?: Spent }) => s && (
 export function UsedSoFar({ lines }: { lines: { spent?: Spent }[] }) {
   const s = add(lines.map((l) => l.spent));
   return s && <span className="block tabular-nums">{`This chat so far: ${count(s.read + s.wrote)} tokens, ${dollars(s.usd)}`}</span>;
+}
+
+/** What Claude is doing, in plain words, by the tool it is writing. */
+const STEPS: Record<string, string> = { read: "Reading your message", web_search: "Looking it up", web_fetch: "Reading a page", design: "Finding the idea", draw_wallpaper: "Painting the wallpaper", retouch_wallpaper: "Retouching the wallpaper", set_colours: "Mixing the colours", set_accent: "Mixing the colours", set_widgets: "Making the widgets", make_look: "Making the widgets", make_cursors: "Drawing the pointers", make_automation: "Setting up the automation", say: "Finishing up", look: "Checking the picture with fresh eyes", repaint: "That picture didn't come out, drawing it again" };
+/** While an answer is on its way: the idea as soon as there is one, then each step, and the picture before it lands. */
+export function Working() {
+  const d = useAgent((s) => s.doing), [s, setS] = useState(0), end = useRef<HTMLSpanElement>(null);
+  useEffect(() => { const t = setInterval(() => setS((n) => n + 1), 1000); return () => clearInterval(t); }, []);
+  useEffect(() => () => useAgent.setState({ doing: null }), []); // the next message starts with a clean line
+  useEffect(() => { // the chat follows as it grows, and only the chat: the page stays where it is
+    let box = end.current?.parentElement;
+    while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+    if (box && box !== document.documentElement && box !== document.body) box.scrollTop = box.scrollHeight;
+  }, [d?.idea, d?.picture]);
+  const step = d && d.step !== "read" ? STEPS[d.step] ?? "Dressing the desktop" : s >= 6 ? "Still working" : "";
+  return (
+    <div>
+      {d?.idea && <div className="msg mb-2.5">
+        <p className="font-semibold text-ink">{d.idea}</p>
+        {d.feels && <p className="mt-0.5 text-body text-ink-2">{d.feels}</p>}
+        {!!d.colours?.length && <span aria-hidden className="mt-2 flex h-5 max-w-[220px] overflow-hidden rounded-full">{d.colours.map((c, i) => <i key={i} className="flex-1" style={{ background: c, flexGrow: i ? 1 : 2 }} />)}</span>}
+        {d.picture && <img src={d.picture} alt="" className="msg mt-2.5 aspect-video w-full max-w-[260px] rounded-xl object-cover" />}
+      </div>}
+      <span ref={end} className="flex min-h-5 items-center gap-1"><i className="dot" /><i className="dot" /><i className="dot" />{step && <span className="ml-2 text-body text-ink-2">{step}{s >= 6 && <span className="tabular-nums">, {s} s</span>}</span>}</span>
+    </div>
+  );
 }
 
 const FEELS = ["cloud-nine", "lofi-room", "arena", "ink-paper"]; // dreamy, cosy, bold, quiet

@@ -131,6 +131,43 @@ describe("Qloudy Premium's chat on the server", () => {
     log.mockRestore();
   });
 
+  it("gives an app that can paint the new tools and instructions, and an older one those it was made for", async () => {
+    const told = async (body: object) => { const p = (await send({ ...good, ...body })).asked[0].params; return [(p.tools as { name: string }[]).some((t) => t.name === "design"), (p.system as { text: string }[])[0].text.includes("The paint box"), (p.system as { cache_control: unknown }[])[0].cache_control]; };
+    const hour = { type: "ephemeral", ttl: "1h" };
+    expect([await told({ builds: true, paints: true }), await told({ builds: true }), await told({})]).toEqual([[true, true, hour], [false, false, hour], [false, false, hour]]);
+  });
+  it("opens no address that is only in a drawing or in Qloudy's own look at its work", async () => {
+    const web = vi.fn(photo);
+    await send({ ...good, text: '<drawing><svg xmlns="http://www.w3.org/2000/svg"/></drawing>\n<theme>{}</theme>\n\na bigger moon' }, { web });
+    await send({ ...good, text: "<look>painted</look>\n<asked>like https://a.example/pin</asked>\n<built>https://b.example/</built>" }, { web });
+    expect(web).not.toHaveBeenCalled();
+  });
+  it("gives a tiny change to the small model, and to the big one when the small one can't", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {}), quick = { ...good, text: "dock left", paints: true, quick: true };
+    const models = async (body: object, ...turns: (Answer | Error)[]) => { const r = await send(body, { web: photo, claude: async () => { const t = turns.shift() ?? ANSWER; if (t instanceof Error) throw t; return t; } }); expect([r.status, r.spent.length]).toEqual([200, 1]); return r.asked.map((a) => String(a.params.model).split("-")[1]); };
+    expect(await models(quick)).toEqual(["haiku"]);
+    expect((await send(quick)).asked[0].params).not.toHaveProperty("fallbacks"); // the small model has none
+    expect(await models(quick, { stop_reason: "end_turn", content: [{ type: "tool_use", id: "s", name: "say", input: { message: "I can't." } }] })).toEqual(["haiku", "sonnet"]);
+    expect(await models(quick, new Error("down"))).toEqual(["haiku", "sonnet"]);
+    expect(await models({ ...quick, text: "dock like https://a.example/pin" })).toEqual(["sonnet"]);
+    expect(await models({ ...quick, picture: { media_type: "image/jpeg", data: "aGk=" } })).toEqual(["sonnet"]);
+    log.mockRestore();
+  });
+  it("tells a waiting app what Claude is doing, then the answer or a plain error, and stops Claude when the app goes away", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const admin: Desk = { auth: { getUser: async () => ({ data: { user: { id: ME } }, error: null }) }, rpc: async () => ({ data: "ok", error: null }) };
+    const live = (claude: Parameters<typeof qloudy>[3]) => qloudy(new Request("https://x/functions/v1/qloudy", { method: "POST", headers: { authorization: "Bearer good" }, body: JSON.stringify({ ...good, stream: true }) }), admin, () => "sk-ant-made-up", claude);
+    const said = async (r: Response) => (await r.text()).trim().split("\n\n").map((l) => JSON.parse(l.slice(6)));
+    const r = await live(async (_k, _p, _s, watch) => { const b = { type: "tool_use", name: "design", input: { idea: "Dusk" } }; watch!("start", b); watch!("end", b); watch!("end", { type: "text" }); return ANSWER; });
+    expect(r.headers.get("content-type")).toBe("text/event-stream");
+    expect(await said(r)).toEqual([{ doing: "read" }, { doing: "design" }, { design: { idea: "Dusk" } }, { answer: { stop_reason: "tool_use", content: ANSWER.content.slice(1) } }]);
+    expect(await said(await live(async () => { throw new Error("sk-ant-made-up is over its limit"); }))).toEqual([{ doing: "read" }, { error: "Claude couldn't answer just now. Try again in a moment." }]);
+    let stopped = false;
+    await (await live((_k, _p, signal) => new Promise((_, no) => signal.addEventListener("abort", () => { stopped = true; no(new Error("stopped")); })))).body!.cancel();
+    expect(stopped).toBe(true);
+    log.mockRestore();
+  });
+
   it("when Claude fails, neither the app nor the log gets the details", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const r = await send(good, { claude: async () => { throw Object.assign(new Error(`bad request: ${SECRET}`), { status: 529 }); } });

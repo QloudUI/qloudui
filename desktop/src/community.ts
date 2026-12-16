@@ -110,6 +110,7 @@ export function discordOf(ids: UserIdentity[] | undefined) {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const OFFLINE = "QloudUI's server didn't answer. Check your connection and try again.";
+const CUT_OFF = "Qloudy Premium didn't answer. Check your connection and try again.";
 /** Send a sign-in code. Returns what to say, and whether it went. */
 export async function sendCode(email: string): Promise<{ ok: boolean; say: string }> {
   const e = email.trim();
@@ -409,13 +410,31 @@ export async function adminNumbers(typed?: Count & { name: Social }): Promise<Nu
   } catch { return OFFLINE; }
 }
 /** One message to Qloudy Premium (supabase/functions/qloudy): Claude's answer, or a sentence saying what went wrong. */
-export async function askQloudy(body: { text: string; history: { role: string; content: string }[]; picture?: { media_type: string; data: string } }): Promise<Answer | string> {
+/** on: what Claude is doing, as it does it. live: false once nobody waits for the answer, which also stops Claude. */
+export async function askQloudy(body: { text: string; history: { role: string; content: string }[]; picture?: { media_type: string; data: string }; quick?: boolean }, on: (e: { doing?: string; design?: unknown }) => void = () => {}, live: () => boolean = () => true): Promise<Answer | string> {
+  const stop = new AbortController(), from = Date.now(), watch = setInterval(() => { if (!live() || Date.now() - from > 130_000) stop.abort(); }, 400); // longer than the server waits for Claude
   try {
-    const { data, error } = await client().functions.invoke("qloudy", { body: { ...body, builds: true }, timeout: 130_000 }); // longer than the server waits for Claude
+    const { data, error } = await client().functions.invoke("qloudy", { body: { ...body, builds: true, paints: true, stream: true }, signal: stop.signal });
+    if (data instanceof Response && data.body) {
+      const reader = data.body.getReader(), text = new TextDecoder();
+      let rest = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) return CUT_OFF;
+        const lines = (rest + text.decode(value, { stream: true })).split("\n\n");
+        rest = lines.pop()!;
+        for (const l of lines) {
+          const e = JSON.parse(l.replace(/^data: /, "")) as { doing?: string; design?: unknown; answer?: Answer; error?: string };
+          if (e.answer && Array.isArray(e.answer.content)) return e.answer;
+          if (typeof e.error === "string") return e.error.slice(0, 200);
+          on(e);
+        }
+      }
+    }
     if (Array.isArray(data?.content)) return data as Answer;
     const said = await (error?.context as Response | undefined)?.json?.().catch(() => null);
-    return typeof said?.error === "string" ? said.error.slice(0, 200) : "Qloudy Premium didn't answer. Check your connection and try again.";
-  } catch { return OFFLINE; }
+    return typeof said?.error === "string" ? said.error.slice(0, 200) : CUT_OFF;
+  } catch { return OFFLINE; } finally { clearInterval(watch); }
 }
 /** The website, back from Discord's page: how it went, once. "" when that's not where you came from. */
 export async function backFromDiscord(): Promise<string> {

@@ -458,3 +458,36 @@ describe("keeping the sign-in in the app", () => {
     vi.doUnmock("@tauri-apps/api/core");
   });
 });
+
+describe("asking Qloudy Premium", () => {
+  const ANSWER = { stop_reason: "tool_use", content: [{ type: "text", text: "মেঘ" }] }, body = { text: "x", history: [] };
+  /** The server's words, cut up anywhere, as a network does. */
+  const flow = (text: string, size: number, end = true) => { const b = new TextEncoder().encode(text); return new Response(new ReadableStream({ start(c) { for (let i = 0; i < b.length; i += size) c.enqueue(b.slice(i, i + size)); if (end) c.close(); } }), { headers: { "content-type": "text/event-stream" } }); };
+  const line = (o: object) => `data: ${JSON.stringify(o)}\n\n`;
+
+  it("hears what Claude is doing, then the answer, however the words are cut up", async () => {
+    const { askQloudy } = await import("./community");
+    for (const size of [1, 7, 5000]) {
+      reply = (c) => (c.url.includes("/functions/v1/qloudy") ? flow(line({ doing: "read" }) + line({ design: { idea: "Dusk" } }) + line({ answer: ANSWER }), size) : undefined);
+      const heard: unknown[] = [];
+      expect(await askQloudy(body, (e) => heard.push(e))).toEqual(ANSWER);
+      expect(heard).toEqual([{ doing: "read" }, { design: { idea: "Dusk" } }]);
+    }
+  });
+  it("says the server's reason, a line that broke off, or an older server's plain answer", async () => {
+    const { askQloudy } = await import("./community"), from = async (r: Response) => { reply = (c) => (c.url.includes("/functions/v1/qloudy") ? r : undefined); return askQloudy(body); };
+    expect(await from(flow(line({ error: "Claude couldn't answer just now." }), 9))).toBe("Claude couldn't answer just now.");
+    expect(await from(flow(line({ doing: "read" }), 9))).toMatch(/didn't answer/);
+    expect(await from(json(ANSWER))).toEqual(ANSWER);
+    expect(await from(json({ error: "That's 8 messages in a minute." }, 429))).toBe("That's 8 messages in a minute.");
+  });
+  it("lets go of the server once nobody waits for the answer", async () => {
+    const { askQloudy } = await import("./community");
+    reply = (c) => (c.url.includes("/functions/v1/qloudy") ? flow(line({ doing: "read" }), 9, false) : undefined);
+    let wanted = true; setTimeout(() => { wanted = false; }, 100);
+    const signal = new Promise<AbortSignal>((ok) => { const was = globalThis.fetch; vi.stubGlobal("fetch", (u: string, i: RequestInit) => { ok(i.signal!); return was(u, i); }); });
+    void askQloudy(body, undefined, () => wanted);
+    const s = await signal;
+    await vi.waitFor(() => expect(s.aborted).toBe(true), 2000);
+  });
+});

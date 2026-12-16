@@ -13,7 +13,8 @@ import { partOf } from "./shell-draw";
 import { nameChange } from "./change-words";
 import { useCatalogue } from "./catalogue-store";
 import type { Built, Call } from "./agent-build";
-import { costOf, spentOf, type Spent } from "../supabase/functions/_shared/price.ts";
+import { isQuick } from "./quick";
+import { add, costOf, spentOf, type Spent } from "../supabase/functions/_shared/price.ts";
 import { MEMORY, SYSTEM, TOOLS } from "../supabase/functions/_shared/qloudy-prompt.ts";
 
 /*
@@ -35,10 +36,18 @@ const KEY_SHAPE = /^sk-ant-[\w-]{20,300}$/;
 const MAX_PER_MINUTE = 8; // the key's owner pays for every message: a runaway loop of clicks can't burn through it
 const MAX_TURNS = 12; // the conversation Claude sees: the last few messages, enough for "now make it darker"
 
+/** What Claude is doing now, for the chat to show while it works: a tool's name (or read, look, repaint), its idea, and the picture once it's painted. */
+export type Doing = { step: string; idea?: string; feels?: string; colours?: string[]; picture?: string };
+const doing = (d: Partial<Doing>) => useAgent.setState((s) => ({ doing: { step: "read", ...s.doing, ...d } }));
+const heard = (e: { doing?: string; design?: unknown }) => {
+  const d = e.design as Record<string, unknown> | undefined, words = (v: unknown) => (typeof v === "string" ? v.trim().slice(0, 200) : undefined);
+  if (typeof e.doing === "string" && e.doing !== "read") doing({ step: e.doing }); // "read" only says the server is there
+  if (d && typeof d === "object") doing({ idea: words(d.idea), feels: words(d.feels), colours: (Array.isArray(d.colours) ? d.colours : []).filter((c): c is string => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c)).slice(0, 5) });
+};
 type Turn = { role: "user" | "assistant"; content: string };
 /** by: whose talk the history is, a key's or one Premium member's, so nobody's words go out with someone else's message. */
-type AgentState = { key: string | null; model: ModelId; history: Turn[]; by: string; hits: number[] };
-export const useAgent = create<AgentState>(() => ({ key: null, model: "claude-sonnet-5-5", history: [], by: "", hits: [] }));
+type AgentState = { key: string | null; model: ModelId; history: Turn[]; by: string; hits: number[]; doing: Doing | null };
+export const useAgent = create<AgentState>(() => ({ key: null, model: "claude-sonnet-5-5", history: [], by: "", hits: [], doing: null }));
 
 /** Keeps the key for this run of the app, or says why it can't. */
 export function saveKey(raw: string, model: ModelId): string | null {
@@ -88,6 +97,7 @@ export function runCalls(asked: Call[], walls: (Asset | undefined)[] = [], build
   const edit = (fn: Parameters<ReturnType<typeof store>["edit"]>[0]) => store().edit(fn);
   for (const call of calls) {
     const { name, input: i } = call;
+    if (name === "design") continue; // the idea behind the rest; the chat showed it while Claude worked
     if (name === "say" && typeof i.message === "string") said = i.message.trim().slice(0, 600);
     else if (name === "apply_template" && TPL_IDS.includes(i.template as string)) store().pick(i.template as string);
     else if (name === "move_dock" && ["bottom", "left", "right"].includes(i.side as string)) edit((d) => moveDock(d, i.side as DockAt));
@@ -146,6 +156,9 @@ type Block = { type: "image" | "document"; title?: string; source: { type: "base
 const blockOf = (f: Attachment): Block => f.kind === "image" ? { type: "image", source: { type: "base64", media_type: f.mime, data: f.data } }
   : { type: "document", title: f.name, source: f.kind === "pdf" ? { type: "base64", media_type: "application/pdf", data: f.data } : { type: "text", media_type: "text/plain", data: f.data } };
 
+/** The wallpaper's own drawing goes along, so a change to it is a retouch and not a new picture. Not with a message so long that the server would turn both away. */
+const withDrawing = (text: string, svg: string) => (svg && text.length + svg.length < 115_000 ? `<drawing>${svg}</drawing>\n${text}` : text);
+
 /**
  * Reads one message. Returns the change to make, ready to run: the caller takes its undo snapshot, runs it and squashes
  * it into one undo step. With no key the answer is immediate (the built-in helper); with a key it's a promise.
@@ -154,6 +167,7 @@ const blockOf = (f: Attachment): Block => f.kind === "image" ? { type: "image", 
 export function think(raw: string, files: Attachment[] = [], live: () => boolean = () => true, premium = false): (() => Reply) | Promise<() => Reply> {
   const { key, model, hits, ...past } = useAgent.getState(), pics = files.filter((f) => f.kind === "image");
   const q = raw.trim();
+  useAgent.setState({ doing: null });
   const by = premium ? `premium ${useCommunity.getState().me?.id}` : "key", history = past.by === by ? past.history : [];
   const claude = premium || !!key, forgot = () => !premium && useAgent.getState().key !== key;
   if (premium && (pics.length > 1 || pics.length < files.length)) return () => ({ say: "Premium reads one picture with each message for now, and no other files.", changed: false, via: "claude" });
@@ -171,20 +185,40 @@ export function think(raw: string, files: Attachment[] = [], live: () => boolean
   if (!claude) return () => ({ ...answer(q), via: "helper" });
   const now = Date.now(), recent = hits.filter((t) => now - t < 60_000);
   if (recent.length >= MAX_PER_MINUTE) return () => ({ say: `That's ${MAX_PER_MINUTE} messages in a minute, the most I send to Claude. Wait a moment.`, changed: false, via: "claude" });
-  useAgent.setState({ hits: [...recent, now] });
+  useAgent.setState({ hits: [...recent, now], doing: { step: "read" } });
   const listed = files.map((f) => (f.kind === "image" ? `Picture ${pics.indexOf(f) + 1}: ${f.name}` : `File: ${f.name}`)).join("; ");
   const text = `<theme>${JSON.stringify(themeNow()).replace(/</g, "\\u003c")}</theme>${listed ? `\n<attached>${listed}</attached>` : ""}\n\n${q || "(no words, only what's attached)"}`;
-  const content = files.length ? [...files.map(blockOf), { type: "text" as const, text }] : text;
   const remembered = `${q.slice(0, MEMORY - (files.length ? 300 : 0))}${files.length ? ` [attached: ${files.map((f) => f.name).join(", ")}]` : ""}`.trim().slice(0, MEMORY); // later turns carry the brief, at most what the server takes back, and not the files again
   const builder = import("./agent-build").catch(() => null); // before asking: a page opened before a release can't load it any more, and Claude's answer would be paid for and thrown away
   const stale = (): Reply => ({ say: "QloudUI was updated while it was open, so I can't build until you refresh. Refresh the page, then send that again. This try used nothing.", changed: false, via: "claude" });
+  type Heard = { msg: Answer; spent?: Spent };
+  /** Its tool calls. One it was still writing when it ran out of room is half a call. */
+  const callsOf = (msg: Answer): Call[] => (msg.stop_reason === "max_tokens" && msg.content[msg.content.length - 1]?.type === "tool_use" ? msg.content.slice(0, -1) : msg.content).flatMap((b) => (b.type === "tool_use" && b.name ? [{ name: b.name, input: (b.input ?? {}) as Record<string, unknown> }] : []));
+  /** Shows Claude the wallpaper it drew, painted, and takes its corrections: what a designer does before handing work over. Anything that goes wrong here leaves the first version. */
+  const lookAgain = async (calls: Call[], ask: (text: string, jpeg: string) => Promise<Heard | string>): Promise<{ calls: Call[]; spent?: Spent }> => {
+    const mine = calls.find((c) => c.name === "draw_wallpaper"), kit = await builder;
+    if (!kit || typeof mine?.input.svg !== "string" || !live() || forgot()) return { calls };
+    const svg = kit.bare(mine.input.svg);
+    const jpeg = await kit.sketch(svg);
+    if (jpeg === "" || !live() || forgot()) return { calls }; // or stopped while it was being painted
+    doing(jpeg ? { step: "look", picture: `data:image/jpeg;base64,${jpeg}` } : { step: "repaint" });
+    const built = JSON.stringify(calls.filter((c) => c !== mine && c.name !== "say")).slice(0, 8000);
+    const r = await ask(`<look>${jpeg ? "The wallpaper you just drew, painted." : "Your drawing couldn't be painted: it isn't valid SVG, or it has too much in it. Draw it again with draw_wallpaper, simpler."}</look>\n<asked>${q.slice(0, 2000)}</asked>\n<built>${built}</built>\n<drawing>${svg}</drawing>`, jpeg ?? "").catch(() => "");
+    if (typeof r === "string" || r.msg.stop_reason === "refusal") return { calls };
+    const more = callsOf(r.msg), again = more.find((c) => c.name === "draw_wallpaper")?.input.svg ?? kit.retouch(svg, more.flatMap((c) => (c.name === "retouch_wallpaper" && Array.isArray(c.input.changes) ? c.input.changes : [])));
+    const better = typeof again === "string" && (await kit.sketch(again)) !== null, fixes = more.filter((c) => !["draw_wallpaper", "retouch_wallpaper", "design", "apply_template", "say"].includes(c.name)), said = more.find((c) => c.name === "say");
+    return { calls: [...calls.flatMap((c) => (c === mine && better ? [{ ...c, input: { ...c.input, svg: again } }] : c.name === "say" && said ? [] : [c])), ...fixes, ...(said ? [said] : [])], spent: r.spent };
+  };
   /** Turns Claude's answer into the change to make, the same whichever key paid for it. */
-  const land = async (msg: Answer, spent?: Spent): Promise<() => Reply> => {
+  const land = async ({ msg, spent: first }: Heard, ask: (text: string, jpeg: string) => Promise<Heard | string>): Promise<() => Reply> => {
+    let spent = first;
     if (msg.stop_reason === "refusal") return () => ({ say: "Claude declined that one. Try saying it another way.", changed: false, via: "claude", spent });
-    const cut = msg.stop_reason === "max_tokens", last = msg.content[msg.content.length - 1]; // it ran out of room, so the call it was writing is half a call
-    const calls = (cut && last?.type === "tool_use" ? msg.content.slice(0, -1) : msg.content).flatMap((b) => (b.type === "tool_use" && b.name ? [{ name: b.name, input: (b.input ?? {}) as Record<string, unknown> }] : []));
+    const cut = msg.stop_reason === "max_tokens";
+    let calls = callsOf(msg);
     const reply = msg.content.flatMap((b) => (b.type === "text" && b.text ? [b.text] : [])).join(" ").trim();
     if (!calls.some((c) => c.name === "say") && reply) calls.push({ name: "say", input: { message: reply } });
+    if (!cut) { const seen = await lookAgain(calls, ask); calls = seen.calls; spent = add([spent, seen.spent]); }
+    calls = [...calls.filter((c) => c.name !== "set_widgets"), ...calls.filter((c) => c.name === "set_widgets")]; // last, so they find room beside the widgets it made
     // only a picture Claude picks joins your pictures, and only while the reply is still wanted
     const picked = [...new Set(calls.flatMap((c) => (c.name === "use_picture_as_wallpaper" && Number.isInteger(c.input.picture) && pics[(c.input.picture as number) - 1] ? [c.input.picture as number] : [])))];
     const kept = picked.length && live() && !forgot() ? await keep(picked.map((n) => pics[n - 1])) : { assets: [], trouble: "" };
@@ -201,23 +235,27 @@ export function think(raw: string, files: Attachment[] = [], live: () => boolean
     };
   };
   if (premium) return (async () => {
-    if (!(await builder) || !live()) return stale; // or stopped already: nothing to ask
-    const r = await askQloudy({ text, history, ...(pics[0] && { picture: { media_type: pics[0].mime, data: pics[0].data } }) });
-    return typeof r === "string" ? () => ({ say: r, changed: false, via: "claude" }) : land(r, spentOf(r.spent));
+    const kit = await builder, quick = !files.length && isQuick(q);
+    if (!kit || !live()) return stale; // or stopped already: nothing to ask
+    const ask = async (body: Parameters<typeof askQloudy>[0]): Promise<Heard | string> => { const r = await askQloudy(body, heard, live); return typeof r === "string" ? r : { msg: r, spent: spentOf(r.spent) }; };
+    const r = await ask({ text: quick ? text : withDrawing(text, kit.drawingNow()), history, ...(quick && { quick }), ...(pics[0] && { picture: { media_type: pics[0].mime, data: pics[0].data } }) });
+    return typeof r === "string" ? () => ({ say: r, changed: false, via: "claude" }) : land(r, (text, data) => ask({ text, history: [], ...(data && { picture: { media_type: "image/jpeg", data } }) }));
   })();
   return (async () => {
-    if (!(await builder) || !live()) return stale; // or stopped already: nothing to ask
+    const kit = await builder;
+    if (!kit || !live()) return stale; // or stopped already: nothing to ask
     let A: typeof AnthropicClient | undefined;
     try {
       const { default: Anthropic } = await import("@anthropic-ai/sdk"); // loaded on the first Claude message, not with the app
       A = Anthropic;
       const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true, maxRetries: 1, timeout: 120_000 }); // a whole theme with a drawn wallpaper takes a while; a stalled connection frees the chat after two minutes // the person's own key, in their own app
-      const msg = await client.beta.messages.create({
+      const ask = async (messages: { role: string; content: unknown }[]): Promise<Heard> => { const msg = await client.beta.messages.create({
         model, max_tokens: 16000, output_config: { effort: "low" }, system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }], tools: TOOLS, tool_choice: { type: "auto" },
-        messages: [...history, { role: "user", content: content as never }], // shortcut: the blocks are built and checked in attach.ts and blockOf; spelling out the SDK's union types adds nothing
+        messages: messages as never, // shortcut: the blocks are built and checked in attach.ts and blockOf; spelling out the SDK's union types adds nothing
         ...(model !== "claude-haiku-5-5" && { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }),
-      });
-      return await land(msg as Answer, costOf(msg));
+      }); return { msg: msg as Answer, spent: costOf(msg) }; };
+      const full = withDrawing(text, kit.drawingNow());
+      return await land(await ask([...history, { role: "user", content: files.length ? [...files.map(blockOf), { type: "text", text: full }] : full }]), (text, data) => ask([{ role: "user", content: [...(data ? [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data } }] : []), { type: "text", text }] }]));
     } catch (e) {
       const say = A ? trouble(e, A) : "I couldn't load the part that talks to Claude. Restart QloudUI and try again.";
       return () => ({ say, changed: false, via: "claude" });

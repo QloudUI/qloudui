@@ -2,8 +2,8 @@ import { useEffect, useState, type KeyboardEvent, type PointerEvent, type ReactN
 import { Clock3, Dock, Grid3x3, Image, Layers, LayoutDashboard, PanelBottom, PanelLeft, Pill, Wind } from "lucide-react";
 import { isTauri } from "@tauri-apps/api/core";
 import { byId, forOs } from "./modules";
-import { Header } from "./pages";
-import { Link } from "react-router";
+import { Header, isPart, type Part } from "./pages";
+import { Link, useSearchParams } from "react-router";
 import { EditBar } from "./edit-bar";
 import { useDraft } from "./theme-state";
 import { FaceSelect, setFace } from "./clock-faces";
@@ -41,8 +41,7 @@ import { useOs } from "./computer";
  * Studio: every part of the theme on one screen. Pick a part (in the list or on the canvas), change it in the inspector.
  * It edits the same draft as the Dashboard and Quick edit, and every change can be undone (Ctrl+Z) and redone (Ctrl+Y).
  */
-export type Part = "wallpaper" | "dock" | "clock" | "taskbar" | "launcher" | "start" | "tray" | "notifications" | "island" | "widgets" | "desktop" | "shortcuts" | "edge" | "motion"
-  | "windows" | "layouts" | "cursor" | "sounds" | "system" | "shared";
+export type { Part };
 // every page under Parts in the sidebar has its part here, with the same name and icon (Typography is in Colours and fonts)
 const page = (id: Part) => ({ id, label: byId(id)!.name, icon: byId(id)!.icon as typeof Image });
 const PARTS: { id: Part; label: string; icon: typeof Image }[] = [
@@ -305,7 +304,8 @@ export const INSPECTORS = { wallpaper: WallpaperInspector, dock: DockInspector, 
 export function Studio() {
   const m = byId("studio")!;
   const { draft: t, edit } = useDraft();
-  const [part, setPart] = useState<Part>("dock"), [widgetId, setWidgetId] = useState<string | null>(null), [cutId, setCutId] = useState<string | null>(null);
+  const asked = useSearchParams()[0].get("part"); // a part's page opens Studio on that part
+  const [part, setPart] = useState<Part>(isPart(asked) ? asked : "dock"), [widgetId, setWidgetId] = useState<string | null>(null), [cutId, setCutId] = useState<string | null>(null);
   const allWidgets = t.components.filter((c): c is WidgetComponent => c.type === "widget");
   const widget = widgetId ? allWidgets.find((c) => c.id === widgetId) : allWidgets[0]; // a removed widget leaves nothing picked, not the next one
   const cut = t.desktop ? t.shortcuts?.find((c) => c.id === cutId) ?? t.shortcuts?.[0] : undefined;

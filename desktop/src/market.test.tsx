@@ -748,7 +748,7 @@ describe("Qloudy Premium and the account", () => {
     send("make it warm");
     await vi.waitFor(() => expect(asked).toHaveLength(4));
     expect(asked[3].history).toEqual([]);
-    // a whole prompt goes out uncut; later turns carry only its start, which is all the server takes back
+    // a whole prompt goes out uncut; and the next turn still carries it
     const prompt = `recreate this desktop ${"with calm paper colours ".repeat(300)}`.trim();
     reply = () => json({ stop_reason: "end_turn", content: [{ type: "text", text: "All set." }] });
     send(prompt);
@@ -757,7 +757,7 @@ describe("Qloudy Premium and the account", () => {
     await screen.findAllByText("All set.");
     send("and mint");
     await vi.waitFor(() => expect(asked).toHaveLength(6));
-    expect((asked[5].history[0] as { content: string }).content).toBe(prompt.slice(0, 1000));
+    expect((asked[5].history[0] as { content: string }).content).toBe(prompt); // "yes, build it" still knows the brief
     // the same prompt pasted on the free side: one press moves it to Premium, and nothing leaves until Send
     const page = screen.getByLabelText("Describe your desktop") as HTMLTextAreaElement, over = () => screen.queryByRole("button", { name: "Switch to Premium and keep my text" });
     fireEvent.click(screen.getByRole("radio", { name: "Chat" }));

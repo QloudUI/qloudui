@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import community from "./migrations/20261210000000_community.sql?raw";
 import migration from "./migrations/20261214200000_qloudy.sql?raw";
+import { MEMORY } from "./functions/_shared/qloudy-prompt";
 import { qloudy, type Answer, type Desk } from "./functions/_shared/qloudy";
 
 const ME = "11111111-1111-4111-8111-111111111111", B = "22222222-2222-4222-8222-222222222222", C = "33333333-3333-4333-8333-333333333333";
@@ -62,6 +63,7 @@ describe("Qloudy Premium's chat on the server", () => {
 
   it("takes a whole prompt", async () => {
     expect((await send({ ...good, text: "x".repeat(120_000) })).status).toBe(200);
+    expect((await send({ ...good, history: [{ role: "user", content: "x".repeat(MEMORY) }, { role: "assistant", content: "Done." }] })).status).toBe(200); // and remembers a long one
     expect((await send({ ...good, text: "আ".repeat(120_000), picture: { media_type: "image/jpeg", data: "a".repeat(2_999_999) } })).status).toBe(200); // three bytes a letter, beside the biggest picture
   });
 
@@ -69,13 +71,13 @@ describe("Qloudy Premium's chat on the server", () => {
     const turn = (role: string, content: unknown) => ({ role, content });
     for (const bad of ["not json", "null", {}, { ...good, text: "" }, { ...good, text: "x".repeat(120_001) }, { ...good, text: ["x"] }, { text: "hi" },
       { ...good, history: [turn("user", "a")] }, { ...good, history: [turn("assistant", "a"), turn("user", "b")] }, { ...good, history: [turn("system", "a"), turn("assistant", "b")] },
-      { ...good, history: [turn("user", "x".repeat(1001)), turn("assistant", "b")] }, { ...good, history: [turn("user", [{ type: "image" }]), turn("assistant", "b")] },
+      { ...good, history: [turn("user", "x".repeat(MEMORY + 1)), turn("assistant", "b")] }, { ...good, history: [turn("user", [{ type: "image" }]), turn("assistant", "b")] },
       { ...good, history: Array(14).fill(0).map((_, i) => turn(i % 2 ? "assistant" : "user", "a")) },
       { ...good, picture: { media_type: "application/pdf", data: "aaaa" } }, { ...good, picture: { media_type: "image/jpeg", data: "not base64!" } }]) {
       const r = await send(bad);
       expect([bad, r.status, r.spent, r.asked]).toEqual([bad, 400, [], []]);
     }
-    const big = await send({ ...good, picture: { media_type: "image/jpeg", data: "a".repeat(3_500_000) } });
+    const big = await send({ ...good, picture: { media_type: "image/jpeg", data: "a".repeat(4_000_000) } });
     expect([big.status, big.spent]).toEqual([413, []]);
   });
 

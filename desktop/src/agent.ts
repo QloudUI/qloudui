@@ -13,7 +13,7 @@ import { partOf } from "./shell-draw";
 import { nameChange } from "./change-words";
 import { useCatalogue } from "./catalogue-store";
 import type { Built, Call } from "./agent-build";
-import { SYSTEM, TOOLS } from "../supabase/functions/_shared/qloudy-prompt.ts";
+import { MEMORY, SYSTEM, TOOLS } from "../supabase/functions/_shared/qloudy-prompt.ts";
 
 /*
  * Qloudy Agent: the cloud's brain, shared by the Qloudy Agent page and the floating cloud.
@@ -73,6 +73,11 @@ export function themeNow() {
 export type Answer = { stop_reason: string | null; content: { type: string; name?: string; input?: unknown; text?: string }[] };
 /** "the taskbar", from set_taskbar: what a call that didn't work is called in the reply. */
 const partName = (tool: string) => tool.replace(/^[a-z]+_/, "").replace(/_/g, " ");
+/** What Claude offers to do next, for the buttons under its answer. */
+const nextOf = (calls: Call[]) => {
+  const list = calls.find((c) => c.name === "say")?.input.next;
+  return [...new Set((Array.isArray(list) ? list : []).flatMap((x) => (typeof x === "string" && x.trim() && x.trim().length <= 60 ? [x.trim()] : [])))].slice(0, 3);
+};
 /** Runs Claude's tool calls on the draft. Every input is checked again here: a tool call is untrusted input. `build` runs the tools in agent-build.ts. */
 export function runCalls(asked: Call[], walls: (Asset | undefined)[] = [], build?: (c: Call) => Built | null): { said: string; changed: boolean } {
   const store = useDraft.getState, before = store().draft, notes: string[] = [], missed: string[] = [];
@@ -171,7 +176,7 @@ export function think(raw: string, files: Attachment[] = [], live: () => boolean
   const listed = files.map((f) => (f.kind === "image" ? `Picture ${pics.indexOf(f) + 1}: ${f.name}` : `File: ${f.name}`)).join("; ");
   const text = `<theme>${JSON.stringify(themeNow()).replace(/</g, "\\u003c")}</theme>${listed ? `\n<attached>${listed}</attached>` : ""}\n\n${q || "(no words, only what's attached)"}`;
   const content = files.length ? [...files.map(blockOf), { type: "text" as const, text }] : text;
-  const remembered = `${q.slice(0, files.length ? 700 : 1000)}${files.length ? ` [attached: ${files.map((f) => f.name).join(", ")}]` : ""}`.trim().slice(0, 1000); // later turns carry how it began, at most what the server takes back, and not the files again
+  const remembered = `${q.slice(0, MEMORY - (files.length ? 300 : 0))}${files.length ? ` [attached: ${files.map((f) => f.name).join(", ")}]` : ""}`.trim().slice(0, MEMORY); // later turns carry the brief, at most what the server takes back, and not the files again
   /** Turns Claude's answer into the change to make, the same whichever key paid for it. */
   const land = async (msg: Answer, cost?: string): Promise<() => Reply> => {
     if (msg.stop_reason === "refusal") return () => ({ say: "Claude declined that one. Try saying it another way.", changed: false, via: "claude", cost });
@@ -190,8 +195,8 @@ export function think(raw: string, files: Attachment[] = [], live: () => boolean
       const also = made();
       if (cut) r.said = `${r.said} That was a lot for one message, so I stopped partway. Say "go on" and I'll build the rest.`;
       if (wanted.trouble) r.said = `${r.said} ${wanted.trouble}`;
-      useAgent.setState((s) => ({ by, history: [...(s.by === by ? s.history : []), { role: "user" as const, content: remembered }, { role: "assistant" as const, content: r.said.slice(0, 1000) || "Done." }].slice(-MAX_TURNS) }));
-      return { say: r.said, changed: r.changed || !!also, via: "claude", cost, also };
+      useAgent.setState((s) => ({ by, history: [...(s.by === by ? s.history : []), { role: "user" as const, content: remembered }, { role: "assistant" as const, content: r.said.slice(0, MEMORY) || "Done." }].slice(-MAX_TURNS) }));
+      return { say: r.said, changed: r.changed || !!also, via: "claude", cost, also, next: nextOf(calls) };
     };
   };
   if (premium) return (async () => {

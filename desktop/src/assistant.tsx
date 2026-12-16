@@ -25,7 +25,7 @@ import { ChatSides, ChatSky, CloudSays, Ideas, keepSide, PREMIUM_NOTE, snapNow, 
  */
 type State = ReturnType<typeof useDraft.getState>;
 /** go: a page id to offer as a button. premium: offer the way to Qloudy Premium. */
-export type Reply = { say: string; changed: boolean; via?: "helper" | "claude"; cost?: string; go?: string; premium?: boolean; also?: Also };
+export type Reply = { say: string; changed: boolean; via?: "helper" | "claude"; cost?: string; go?: string; premium?: boolean; also?: Also; /** What Claude offers to do next. */ next?: string[] };
 
 const COLOURS: Record<string, string> = {
   pink: "#ff5fa2", rose: "#ff5fa2", red: "#f05252", orange: "#fb923c", amber: "#fbbf24", gold: "#fbbf24", yellow: "#facc15",
@@ -227,7 +227,7 @@ export function answer(raw: string): Reply {
   return { say: ANSWERS.find(([re]) => re.test(text))?.[1] ?? (near ? `I don't know that one yet. The closest I know is “${near}”. Say that and I'll do it.` : `I don't know that one yet. ${HELP}`), changed: false };
 }
 
-type Msg = { id: number; who: "me" | "cloud"; text: string; files?: Sent[]; undo?: Snap; after?: State["draft"]; undone?: boolean; go?: string; premium?: boolean; kept?: [chat: string, line: string] };
+type Msg = { id: number; who: "me" | "cloud"; text: string; files?: Sent[]; undo?: Snap; after?: State["draft"]; undone?: boolean; go?: string; premium?: boolean; next?: string[]; kept?: [chat: string, line: string] };
 const CHIPS = ["Try Arena", "Dock on the left", "Rounder corners", "What can you do?"];
 const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 let nextId = 1;
@@ -371,8 +371,8 @@ export function Assistant() {
       let r: Reply;
       try { r = apply(); } catch { r = { say: "Something went wrong. Try again in a moment.", changed: false }; }
       fold(r.also); // a reply that did three things is one undo step
-      const line = kept ? answered(into, { text: r.say, go: r.go, ...(r.changed && { build: built(before.draft) }) }) : "";
-      const reply: Msg = { id: nextId++, who: "cloud", text: r.cost ? `${r.say} (${r.cost})` : r.say, go: r.go, premium: r.premium, ...(kept && { kept: [into, line] as [string, string] }), ...(r.changed && { undo: before, after: useDraft.getState().draft }) };
+      const line = kept ? answered(into, { text: r.say, go: r.go, next: r.next, ...(r.changed && { build: built(before.draft) }) }) : "";
+      const reply: Msg = { id: nextId++, who: "cloud", text: r.cost ? `${r.say} (${r.cost})` : r.say, go: r.go, premium: r.premium, next: r.next, ...(kept && { kept: [into, line] as [string, string] }), ...(r.changed && { undo: before, after: useDraft.getState().draft }) };
       setMsgs((m) => [...(r.changed ? m.map((x) => ({ ...x, undo: undefined })) : m), reply]);
       setTyping(false);
       bounce(false);
@@ -426,7 +426,7 @@ export function Assistant() {
         <p aria-live="polite" className="sr-only"><span key={msgs.length}>{msgs.length > 1 && msgs[msgs.length - 1].who === "cloud" ? msgs[msgs.length - 1].text : ""}</span></p>
         {/* the first four say what it can do; after a reply they are ideas for the theme as it is now */}
         <div hidden={premium} className="flex flex-wrap gap-1.5 px-4 pb-3">
-          {replies > 1 ? <Ideas turn={replies} onSay={say} /> : CHIPS.map((c) => <button key={c} onClick={() => say(c.replace(/^Try /, ""))} className="btn btn-secondary btn-sm">{c}</button>)}
+          {replies > 1 ? <Ideas turn={replies} onSay={say} next={[...msgs].reverse().find((m) => m.who === "cloud")?.next} onAsk={asks || key ? send : undefined} /> : CHIPS.map((c) => <button key={c} onClick={() => say(c.replace(/^Try /, ""))} className="btn btn-secondary btn-sm">{c}</button>)}
         </div>
         <ChatInput away={premium} helper={!asks && !key} onPremium={member ? () => setSide("premium") : undefined} onSend={send} busy={typing} inputRef={input} className={premium ? "hidden" : asks ? "px-3" : "px-3 pb-3"} label="Message Qloudy Agent" placeholder={asks ? "Calm study setup, or add a picture you like" : "Arena, dock on the left, pink…"} />
         {asks && <p className="px-4 pt-1.5 pb-3 text-center text-caption text-ink-3">{PREMIUM_NOTE}</p>}

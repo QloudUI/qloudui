@@ -22,7 +22,7 @@ type History = ReturnType<typeof useAgent.getState>["history"];
 /** The theme after a reply, and what that reply did, in words (change-words.ts). made: the widgets, looks and automations Qloudy had
  *  made by then, which live outside the theme (catalogue-store.ts). Missing on a build saved before they could be. */
 export type Build = { baseId: string; theme: Theme; did: string; made?: Stored[] };
-export type Line = { id: string; who: "me" | "cloud"; text: string; at: number; files?: Sent[]; go?: string; build?: Build; undone?: boolean };
+export type Line = { id: string; who: "me" | "cloud"; text: string; at: number; files?: Sent[]; go?: string; build?: Build; undone?: boolean; next?: string[] };
 /** history: what Claude remembers of this chat, so going back to it carries on where it stopped. */
 export type Chat = { id: string; owner: string; title: string; started: number; at: number; lines: Line[]; history: History };
 
@@ -69,7 +69,7 @@ export function readChat(raw: unknown): Chat | null {
   const c = raw as Chat;
   if (!c || !text(c.id) || !text(c.owner) || !text(c.title) || !Number.isFinite(c.started) || !Number.isFinite(c.at) || !Array.isArray(c.lines)) return null;
   const lines = c.lines.filter((l) => !!l && text(l.id) && (l.who === "me" || l.who === "cloud") && text(l.text) && Number.isFinite(l.at)).map((l): Line => ({
-    id: l.id, who: l.who, text: l.text, at: l.at, files: files(l.files), go: text(l.go) ? l.go : undefined, undone: l.undone === true || undefined,
+    id: l.id, who: l.who, text: l.text, at: l.at, files: files(l.files), go: text(l.go) ? l.go : undefined, undone: l.undone === true || undefined, next: Array.isArray(l.next) ? l.next.filter((x) => text(x) && !!x.trim() && x.length <= 60).slice(0, 3) : undefined,
     build: l.build && isTemplate(l.build.baseId) && l.build.theme && text(l.build.did) ? l.build : undefined,
   }));
   const history = (Array.isArray(c.history) ? c.history : []).filter((h) => (h?.role === "user" || h?.role === "assistant") && text(h.content)).map(({ role, content }) => ({ role, content }));
@@ -207,7 +207,7 @@ export function asked(said: string, sent?: Sent[]): string {
   return id;
 }
 /** The reply to it. Returns the new line's id. */
-export function answered(id: string, reply: Pick<Line, "text" | "go" | "build">): string {
+export function answered(id: string, reply: Pick<Line, "text" | "go" | "build" | "next">): string {
   const line: Line = { id: uid(), who: "cloud", at: Date.now(), ...reply }, { history, by } = useAgent.getState();
   void change(id, (c) => ({ ...c, at: line.at, lines: [...c.lines, line], history: by === voice(c.owner) ? history : c.history }));
   return line.id;

@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { useAgent } from "./agent";
 import { useCatalogue } from "./catalogue-store";
-import { useChats, wipeChats } from "./chats";
+import { readChat, useChats, wipeChats } from "./chats";
 import * as server from "./community";
 import { dockAt, dockOf } from "./preview";
 import { templateById, useDraft } from "./theme-state";
@@ -157,4 +157,21 @@ it("a build keeps the widget Qloudy made with it: an older build opens without i
   fireEvent.click(await past().findByRole("button", { name: "dock left please" }));
   fireEvent.click(screen.getByRole("button", { name: "Open this chat's build" }));
   expect(have()).toEqual(["made-widget-focus-ring", "widget-mine"]);
+});
+
+it("offers Claude's own next steps under its answer, asks Claude when one is pressed, and keeps them with the chat", async () => {
+  ask.mockResolvedValueOnce({ stop_reason: "tool_use", content: [{ type: "tool_use", id: "1", name: "move_dock", input: { side: "left" } }, { type: "tool_use", id: "2", name: "say", input: { message: "A dark studio.", next: ["Add a focus timer", " ", 7, "x".repeat(200), "Add a focus timer", "Warmer light", "Bigger clock", "One too many"] } }] } as never);
+  await open();
+  send("a website brief");
+  await screen.findAllByText("A dark studio.");
+  const ideas = () => within(screen.getByRole("list", { name: "Chat with the cloud" }).parentElement!).getByRole("group", { name: "Ideas to try" });
+  const words = () => within(ideas()).getAllByRole("button").map((b) => b.textContent);
+  expect(words()).toEqual(["Add a focus timer", "Warmer light", "Bigger clock"]);
+  expect(readChat(JSON.parse(JSON.stringify(useChats.getState().chats[0])))!.lines[1].next).toEqual(words());
+  const odd = JSON.parse(JSON.stringify(useChats.getState().chats[0])); odd.lines[1].next = ["", 5, "x".repeat(61), "Fine"]; expect(readChat(odd)!.lines[1].next).toEqual(["Fine"]);
+  ask.mockResolvedValueOnce(say("Timer added.") as never);
+  fireEvent.click(within(ideas()).getByRole("button", { name: "Add a focus timer" }));
+  await screen.findAllByText("Timer added.");
+  expect(ask.mock.calls[1][0].text).toMatch(/Add a focus timer$/);
+  expect(words()).not.toContain("Warmer light"); // none came with this answer, so the usual ones are back
 });

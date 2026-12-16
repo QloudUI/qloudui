@@ -23,6 +23,7 @@ vi.mock("@anthropic-ai/sdk", () => {
 });
 
 import { forgetKey, runCalls, saveKey, useAgent } from "./agent";
+import { MEMORY } from "../supabase/functions/_shared/qloudy-prompt";
 import { KeyPanel } from "./ai";
 
 const KEY = "sk-ant-test-0000000000000000000000000000"; // made up
@@ -128,7 +129,7 @@ describe("what goes to Anthropic, and replies that come back late", () => {
     expect(r.say).toMatch(/^Building\. .*Say "go on"/);
     sdk.create = async () => reply([use("add_shortcuts", { shortcuts: Array.from({ length: 12 }, (_, i) => ({ label: `${i} ${"x".repeat(36)}`, link: `https://a${i}.example/` })) }), use("say", { message: "y".repeat(900) })], "end_turn");
     await ask("claude-sonnet-5-5");
-    expect(useAgent.getState().history.every((h) => h.content.length > 0 && h.content.length <= 1000)).toBe(true);
+    expect(useAgent.getState().history.every((h) => h.content.length > 0 && h.content.length <= MEMORY)).toBe(true);
     expect(JSON.stringify((sdk.calls[1] as { messages: unknown }).messages)).toMatch(/today.{1,6}\d{4}-\d{2}-\d{2}/);
   });
 

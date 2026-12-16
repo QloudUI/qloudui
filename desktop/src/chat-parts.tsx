@@ -64,11 +64,12 @@ export function nextIdeas(t: Theme, turn: number): string[] {
   return [0, 1, 2].map((i) => all[(turn * 3 + i) % all.length]);
 }
 
-export function Ideas({ turn, onSay, className = "" }: { turn: number; onSay: (text: string) => void; className?: string }) {
-  const t = useDraft((s) => s.draft);
+/** `next`: Claude's own ideas after its answer. Only Claude can build those, so they go out as a message (onAsk). */
+export function Ideas({ turn, onSay, next, onAsk, className = "" }: { turn: number; onSay: (text: string) => void; next?: string[]; onAsk?: (text: string) => void; className?: string }) {
+  const t = useDraft((s) => s.draft), own = onAsk && next?.length ? next : null;
   return (
     <div role="group" aria-label="Ideas to try" className={`flex flex-wrap gap-1.5 ${className}`}>
-      {nextIdeas(t, turn).map((p, i) => <button key={i} onClick={() => onSay(p)} className="btn btn-secondary btn-sm">{p}</button>)}
+      {(own ?? nextIdeas(t, turn)).map((p, i) => <button key={i} onClick={() => (own ? onAsk! : onSay)(p)} className="btn btn-secondary btn-sm">{p}</button>)}
     </div>
   );
 }

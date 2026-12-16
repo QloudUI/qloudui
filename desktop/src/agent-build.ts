@@ -274,7 +274,8 @@ function look(i: Input): { item: Item; left: number } | null {
     format: 1, kind, name, ...(i.palette !== undefined && i.palette !== null && { palette: i.palette }), ...(app && { app }), ...(app === "timer" && { minutes: [num(i.focus_minutes, 1, 120) ?? 25, num(i.rest_minutes, 1, 60) ?? 5] }),
     look: { box: { w, h, radius: one(i.corners, ["sm", "md", "lg", "pill"]) ?? "md", ...pick(i, ["plate", "shape", "shadow"]), ...(border && { border: { w: num(border.w, 1, 3) ?? 1, color: border.color } }) }, blocks },
   });
-  const blocks = rows(i.blocks, 24).flatMap((b) => {
+  const given = rows(i.blocks, 24).filter((b) => !app || ["shape", "gradient", "picture"].includes(String(b.block))); // a working widget draws its own words, digits and buttons (catalogue-widgets.tsx): only a backdrop goes behind them
+  const blocks = given.flatMap((b) => {
     const at = Array.isArray(b.at) ? b.at.map((v) => num(v, 0, 2000)) : [];
     if (at.length !== 4 || at.some((v) => v === undefined)) return [];
     const x = Math.min(at[0]!, w - 1), y = Math.min(at[1]!, h - 1), block = { ...pick(b, ["block", "color", "motion", "radius", ...(BLOCK[String(b.block)] ?? [])]), ...(b.block === "text" && typeof b.text === "string" && { text: words(b.text, 24) }), ...(b.block === "button" && { label: words(b.label, 16) }), at: [x, y, Math.max(1, Math.min(at[2]!, w - x)), Math.max(1, Math.min(at[3]!, h - y))],
@@ -282,7 +283,7 @@ function look(i: Input): { item: Item; left: number } | null {
     return item([block]).success ? [block] : []; // one block that can't be drawn is left out
   });
   const r = item(blocks);
-  return r.success && (blocks.length || app) ? { item: r.data, left: (Array.isArray(i.blocks) ? i.blocks.length : 0) - blocks.length } : null;
+  return r.success && (blocks.length || app) ? { item: r.data, left: app ? given.length - blocks.length : (Array.isArray(i.blocks) ? i.blocks.length : 0) - blocks.length } : null;
 }
 function automation(i: Input): Item | null {
   const w = (i.when ?? {}) as Input, keys: Record<string, string[]> = { time: ["from", "to", "days"], sun: ["while"], battery: ["below"], hotkey: ["keys"] };

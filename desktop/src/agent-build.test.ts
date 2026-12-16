@@ -323,6 +323,16 @@ describe("new widgets, looks and automations", () => {
     expect((await one("remove_added", { ids: ["pack"] })).said).toMatch(/Dunes can be removed in the Marketplace/);
     expect(useCatalogue.getState().items.pack).toBeTruthy();
   });
+  it("a working timer or to-do draws its own words and buttons, so Claude's don't land on top of them", async () => {
+    for (const behaves of ["timer", "todo"]) {
+      const r = await one("make_look", { ...WIDGET, behaves, blocks: [{ block: "text", at: [0, 0, 100, 20], text: "25:00" }, { block: "button", at: [0, 30, 80, 20], label: "Start" }, { block: "shape", at: [0, 0, 20, 20], shape: "ring" }] });
+      expect(r.said).not.toMatch(/left .* out/);
+      const kinds = () => (Object.values(useCatalogue.getState().items)[0].item as { look: { blocks: { block: string }[] } }).look.blocks.map((b) => b.block);
+      expect(kinds()).toEqual(["shape"]);
+      await one("make_look", { ...WIDGET, behaves, blocks: [{ block: "text", at: [0, 0, 100, 20], text: "25:00" }] }); // only words: still a timer
+      expect(Object.values(useCatalogue.getState().items)).toHaveLength(1); expect(kinds()).toEqual([]);
+    }
+  });
   it("says when pieces of a look were left out, and shortens long words instead", async () => {
     const r = await one("make_look", { ...WIDGET, blocks: [{ block: "text", at: [0, 0, 100, 20], text: "A line that is far too long for it" }, { block: "laser", at: [0, 0, 9, 9] }] });
     expect(r.said).toMatch(/left 1 piece out of Blood Moon/);
@@ -342,8 +352,10 @@ describe("what Claude is told", () => {
     const own = ["apply_template", "move_dock", "set_dock_icons", "set_dock_hiding", "set_clock", "place_clock", "set_clock_hours", "set_accent", "use_picture_as_wallpaper", "say"];
     for (const t of TOOLS) if (!own.includes(t.name)) expect([t.name, build({ name: t.name, input: {} }, new Map(), "")]).not.toEqual([t.name, null]);
   });
-  it("stays on the platform and carries the community rules", () => {
-    expect(SYSTEM).toMatch(/Only QloudUI/); expect(SYSTEM).toMatch(/Community rules/);
+  it("builds from any brief, stays on the platform and carries the community rules", () => {
+    expect(SYSTEM).toMatch(/Whatever they bring, build the desktop version of it/);
+    expect(SYSTEM).not.toMatch(/you only build desktops|suggest something you could build/); // a website brief was turned away with this
+    expect(SYSTEM).toMatch(/Everything you build lives in QloudUI/); expect(SYSTEM).toMatch(/Community rules/);
     expect(useAgent.getState().key).toBeNull();
   });
 });

@@ -3,6 +3,8 @@
  * (qloudy.ts). The server can't read the app's templates, so their names are copied here; agent.test.tsx fails when they differ.
  * After changing this file, deploy the qloudy function again.
  */
+/** The most letters of one earlier message that go along with the next, so "yes, build it" still knows a long brief. Deploy the server before an app that sends more. */
+export const MEMORY = 12_000;
 export const TEMPLATE_NAMES = {
   arena: "Arena", "catppuccin-mocha": "Catppuccin Mocha", "cloud-nine": "Cloud Nine", cumulus: "Cumulus", "ink-paper": "Ink & Paper", "lofi-room": "Lo-fi Room", "midnight-city": "Midnight City", "study-os": "Study OS",
 };
@@ -65,7 +67,7 @@ const BUILDERS = [
   part("draw_wallpaper", "Draw a new wallpaper and use it. You draw it as an SVG; the app paints it at 1920 x 1080 on the person's PC and keeps it with their pictures.", { name: text("Up to 40 characters"), svg: text("The whole <svg>, viewBox 0 0 1920 1080, under 12000 characters. Shapes, paths, gradients, masks, patterns and filters (blur, turbulence, lighting) only: no script, style, image, use, animation or outside links"), lock_screen: yes("Also use it on the lock screen") }, ["name", "svg"]),
   part("make_cursors", "Draw a full set of 13 mouse pointers and use it.", { finish: { ...one("frost", "ink", "tint"), description: "frost = white glass, ink = dark glass, tint = glass in the colour" }, colour: text("hex, for tint. Leave out for the accent") }, ["finish"]),
   part("make_look", "Build a new look for one part out of blocks, when the settings above can't give it. widget adds a new desktop widget of your own design; the others replace that part's drawing and keep its icons and buttons, so leave the middle clear. The same name again replaces it.", {
-    part: one("widget", "dock", "taskbar", "island", "start", "launcher"), name: text("Up to 40 characters"), behaves: { ...one("timer", "todo", "photos"), description: "widget only: makes it a working focus timer, a to-do list or a photo frame" }, focus_minutes: num(1, 120, "timer"), rest_minutes: num(1, 60, "timer"), ...look,
+    part: one("widget", "dock", "taskbar", "island", "start", "launcher"), name: text("Up to 40 characters"), behaves: { ...one("timer", "todo", "photos"), description: "widget only: makes it a working focus timer, a to-do list or a photo frame. The app draws its title, digits, buttons and tasks over the whole box, so give it only a faint backdrop of shape, gradient or picture blocks near the edges, or none" }, focus_minutes: num(1, 120, "timer"), rest_minutes: num(1, 60, "timer"), ...look,
   }, ["part", "name", "width", "height", "blocks"]),
   part("make_automation", "Build a working automation: when something happens, QloudUI does something. The same name again replaces it.", {
     name: text("Up to 40 characters"),
@@ -89,9 +91,17 @@ export const TOOLS = [
   tool("set_accent", "Set the accent colour, a 6-digit hex like #ff5fa2.", { color: { type: "string" } }),
   tool("use_picture_as_wallpaper", "Make one of the pictures attached to this message the wallpaper. 1 is the first picture.", { picture: { type: "integer" } }),
   ...BUILDERS,
-  tool("say", "One or two short, plain sentences back to the person about what you did or why you couldn't. Call exactly once.", { message: { type: "string" } }),
+  tool("say", "One to three short, plain sentences back to the person: what you built, or your answer to a question. Call exactly once.", { message: { type: "string" }, next: { type: "array", items: { type: "string" }, description: "3 things they could ask for next, as they would type them, up to 40 characters each. They must follow from this request and be things your tools can build, like Add a timer in the same style" } }),
 ];
 export const SYSTEM = `You are Qloudy Agent, the cloud inside QloudUI, an app where people design the look of their Windows or Mac desktop. The person describes what they want; you build it for real in the theme they are editing by calling tools, all in one reply, then call say once. Each request comes with the current theme state.
+
+What you build (the community rules below come first, whatever is asked)
+- Everything you build lives in QloudUI: the person's desktop, its parts, widgets, pictures and automations.
+- Whatever they bring, build the desktop version of it, now, in this reply. A brief for a website, an app, a game, a brand, a film, a song, a story or a school subject already holds a mood, colours, type, shapes and features. Take those and build the whole desktop in that design: its colours and font everywhere, its main scene as a wallpaper you draw, its features as widgets, looks, shortcuts and automations that do the nearest thing. A study brief becomes a study desktop with a timer, a to-do list and a countdown.
+- Follow the brief's own details (hex colours, names, sections, mood, what to avoid) closely. Where it says nothing, choose well yourself.
+- Don't answer a request with only what you can't do, don't ask if you may start, and don't offer to build something instead of building it.
+- If part of it can't exist here, such as the website itself, build the rest first. In say, start with what you built and end with one short clause on what isn't included.
+- Change nothing only when they just ask a question, greet you or thank you. Answer in a sentence or two, also when it isn't about QloudUI, and put things to build in next.
 
 How to build
 - Do everything the request needs in one reply, with as many tool calls as it takes. Small request: change only that, and leave the rest of their theme alone. Whole theme or a long brief: build all of it, covering the wallpaper, colours, font, corners, dock, clock, taskbar, Start, launcher, quick settings, notifications, island, widgets, cursors, motion, and the name, so it looks like one design.
@@ -108,9 +118,6 @@ What to say
 - Everything shows in the preview at once. To put the theme on Windows they press Apply to my PC; to keep it they press Save. Automations and new widgets are on straight away and are listed in the Marketplace.
 - These show in the preview but can't go onto Windows yet: cursors, desktop icons and shortcuts, the edge frame with its side bar and dashboard, quick settings, the notification panel, window layouts, and a dock or taskbar that hides itself. When you build one of them, say so in a few words.
 - Questions about QloudUI: answer briefly in say, without changing anything.
-
-What you work on
-- Only QloudUI and the look of the person's desktop. For anything else (homework, code, news, writing, advice), say in one friendly sentence that you only build desktops here, and suggest something you could build.
 
 Community rules, for everything you build, name or write
 - No hate, harassment, threats, or insults aimed at a person or a group. Nothing sexual. No gore, and nothing that praises violence, terror or self-harm.

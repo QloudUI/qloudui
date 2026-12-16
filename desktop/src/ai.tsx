@@ -138,9 +138,9 @@ export function AiPage() {
       let r: Reply;
       try { r = apply(); } catch { r = { say: "Something went wrong. Try again in a moment.", changed: false }; }
       fold(r.also); // a message that did three things is one undo step, with the widgets and automations it made
-      const id = kept ? answered(into, { text: r.say, go: r.go, ...(r.changed && { build: built(before.draft) }) }) : `free-${nextId++}`;
+      const id = kept ? answered(into, { text: r.say, go: r.go, next: r.next, ...(r.changed && { build: built(before.draft) }) }) : `free-${nextId++}`;
       if (r.changed) around.current.set(id, { before, after: useDraft.getState().draft });
-      if (!kept) setFree((l) => [...l, { id, who: "cloud" as const, text: r.say, at: Date.now(), cost: r.cost, go: r.go, premium: r.premium }].slice(-30));
+      if (!kept) setFree((l) => [...l, { id, who: "cloud" as const, text: r.say, at: Date.now(), cost: r.cost, go: r.go, premium: r.premium, next: r.next }].slice(-30));
       setBusy(false);
     };
     const next = ready && asks ? () => answer(q) : think(q, files, () => trip === alive.current, asks);
@@ -228,7 +228,7 @@ export function AiPage() {
                     {lost && <li className="msg flex gap-3"><CloudSays newest seat><span className="text-ink-2">This one has no answer: it was stopped, or the chat was closed before it came.</span>
                       {lost.text && !lost.files && <button onClick={() => { unask(chat!.id, lost.id); send(lost.text); }} className="btn btn-secondary btn-sm mt-2 flex">Send it again</button>}</CloudSays></li>}
                   </ol>
-                  {log.length > 0 && !busy && !lost && <Ideas turn={said.length} onSay={say} className="mt-1 mb-1 pl-10" />}
+                  {log.length > 0 && !busy && !lost && <Ideas turn={said.length} onSay={say} next={last?.next} onAsk={asks || key ? send : undefined} className="mt-1 mb-1 pl-10" />}
                 </div>
               </div>
               <div hidden={sheet} className="chat-write">

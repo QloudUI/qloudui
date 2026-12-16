@@ -1,5 +1,5 @@
 import { CORS } from "./account.ts";
-import { SYSTEM, TOOLS } from "./qloudy-prompt.ts";
+import { MEMORY, SYSTEM, TOOLS } from "./qloudy-prompt.ts";
 
 /*
  * Qloudy Premium's chat: the app sends a message, this asks Claude with our key and sends back its tool calls, which the app checks
@@ -17,7 +17,7 @@ type Ask = { text: string; history: Turn[]; picture?: { media_type: string; data
 
 const MAX_PICTURE = 3_000_000; // base64 of the JPEG the app shrinks to 1568 px, with room to spare
 const MAX_TEXT = 120_000; // LONGEST in the app's src/chat-input.tsx, with room for the theme that goes with it
-const MAX_BODY = MAX_PICTURE + 400_000; // a text in Bangla takes three bytes a letter
+const MAX_BODY = MAX_PICTURE + 900_000; // a text in Bangla takes three bytes a letter, and so do the 12 earlier messages
 const words = (v: unknown, max: number): v is string => typeof v === "string" && v.trim().length > 0 && v.length <= max;
 
 /** The message when it's exactly what the app sends, else null. */
@@ -25,7 +25,7 @@ function read(raw: string): Ask | null {
   let b: Ask;
   try { b = JSON.parse(raw); } catch { return null; }
   if (!words(b?.text, MAX_TEXT) || !Array.isArray(b.history) || b.history.length > 12 || b.history.length % 2) return null;
-  if (!b.history.every((t, i) => t?.role === (i % 2 ? "assistant" : "user") && words(t.content, 1000))) return null;
+  if (!b.history.every((t, i) => t?.role === (i % 2 ? "assistant" : "user") && words(t.content, MEMORY))) return null;
   const p = b.picture;
   if (p && !(/^image\/(jpeg|png|webp)$/.test(p.media_type) && words(p.data, MAX_PICTURE) && /^[A-Za-z0-9+/]+={0,2}$/.test(p.data))) return null;
   return b;

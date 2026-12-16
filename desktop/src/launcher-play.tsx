@@ -1,7 +1,7 @@
 import { useId, useState, type CSSProperties } from "react";
 import { Search } from "lucide-react";
 import { px } from "./frame";
-import { HOTKEY } from "./shell-draw";
+import { hotkeyName } from "./launcher-keys";
 import { resolve, type LauncherComponent, type Theme } from "./schema/theme";
 import { MODULES } from "./modules";
 import { SETTINGS, type Setting } from "./settings-index";
@@ -41,7 +41,7 @@ export function LauncherSearch({ t, l, commands, onSetting }: { t: Theme; l: Lau
           role="combobox" aria-expanded={rows.length > 0} aria-controls={`${uid}-list`} aria-activedescendant={rows[sel] ? id(rows[sel].id) : undefined} aria-autocomplete="list"
           aria-label={onSetting ? "Search commands and settings" : "Search commands"} placeholder={onSetting ? "Search commands and settings" : "Search commands"}
           className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-current placeholder:opacity-55" style={{ fontSize: `max(12px, ${px(17)})`, fontFamily: "inherit", color: "inherit", outline: "none" }} /> {/* the ring is drawn on the row in the theme's accent, not the app's */}
-        <span aria-hidden style={{ fontSize: px(11), opacity: 0.6, padding: `${px(2)} ${px(6)}`, borderRadius: px(5), boxShadow: `inset 0 0 0 1px ${text}33`, whiteSpace: "nowrap" }}>{HOTKEY[l.props.hotkey]}</span>
+        <span aria-hidden style={{ fontSize: px(11), opacity: 0.6, padding: `${px(2)} ${px(6)}`, borderRadius: px(5), boxShadow: `inset 0 0 0 1px ${text}33`, whiteSpace: "nowrap" }}>{hotkeyName(l.props.hotkey)}</span>
       </div>
       {/* a press on a result must not take focus off the box, where the arrows and Enter live */}
       <div id={`${uid}-list`} role="listbox" aria-label="Results" hidden={!rows.length} onMouseDown={(e) => e.preventDefault()} style={{ marginTop: px(8) }}>

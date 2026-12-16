@@ -24,7 +24,7 @@ export const useOs = (): Os => useComputer((s) => s.os) ?? hereOs();
 /** What QloudUI can change on each system, in plain words (from the platform plan: docs/platform-plan.md in the crackedui repo). */
 export const OS_INFO: Record<Os, { name: string; line: string; keeps: string }> = {
   windows: { name: "Windows", line: "Your own taskbar, dock, Start panel, quick settings and launcher, drawn in your theme.", keeps: "The Windows taskbar hides itself while your taskbar is up, and the Windows key still opens Windows' own Start menu." },
-  mac: { name: "Mac", line: "Wallpaper, widgets, window style and a QloudUI bar under the menu bar.", keeps: "Apple's menu bar and Dock hide while your QloudUI bar is up, and come back after." },
+  mac: { name: "Mac", line: "Wallpaper, widgets, window style, a QloudUI bar under the menu bar, its own dock and a launcher on a hotkey.", keeps: "QloudUI draws its own dock and doesn't replace Apple's. Apple's menu bar and Dock hide while your QloudUI bar or dock is up, and come back after." },
 };
 
 /** Which computers a theme file says it was made for, in plain words. */

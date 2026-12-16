@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import { isMac } from "./keys";
 import { AppWindow, Plus } from "lucide-react";
 import { AppPic } from "./app-pic";
 import { PickList } from "./pick-list";
@@ -23,7 +24,7 @@ export function DockPins({ t, edit }: { t: Theme; edit: Edit }) {
   const [gone, setGone] = useState<StartApp[]>([]), [apps, setApps] = useState<StartApp[] | "loading" | null>(null);
   const [q, setQ] = useState(""), [err, setErr] = useState(""), [said, setSaid] = useState({ text: "", n: 0 }), search = useRef<HTMLInputElement>(null);
   const known = [...pinned, ...gone.filter((g) => !pinned.some((p) => p.path === g.path))], pics = usePinIcons(isTauri() ? known.map((a) => a.path) : []);
-  if (!isTauri()) return <p className="border-t border-line pt-3 text-caption text-ink-3">Pinning apps needs the QloudUI desktop app, which reads your Start menu. Here the dock shows empty slots.</p>;
+  if (!isTauri()) return <p className="border-t border-line pt-3 text-caption text-ink-3">Pinning apps needs the QloudUI desktop app, which reads your {isMac() ? "apps" : "Start menu"}. Here the dock shows empty slots.</p>;
 
   const byPath = Object.fromEntries(known.map((a) => [a.path, a]));
   const names = Object.fromEntries(known.map((a) => [a.path, { label: a.name, icon: AppWindow, pic: pics[a.path] }]));
@@ -50,19 +51,19 @@ export function DockPins({ t, edit }: { t: Theme; edit: Edit }) {
   return (
     <PickList id="dock-pins" title="Pinned apps" hint="Press Apply and these stay on your dock when you switch themes."
       all={known.map((a) => a.path)} names={names} on={pinned.map((p) => p.path)} set={set} end="at the end"
-      gone={(label) => (inBar(label) ? `${label} is pinned to your Windows taskbar, so it stays on the dock.` : `${label} taken off the dock.`)} empty="No apps yet. Add the ones you open most." max={MAX}>
-      {fromBar.length > 0 && <p className="mt-2 text-caption text-ink-3">Also on your dock, from your Windows taskbar: {fromBar.map((b) => b.name).join(", ")}. Unpin them there to take them off.</p>}
+      gone={(label) => (inBar(label) ? `${label} is ${isMac() ? "in your Mac's Dock" : "pinned to your Windows taskbar"}, so it stays on the dock.` : `${label} taken off the dock.`)} empty="No apps yet. Add the ones you open most." max={MAX}>
+      {fromBar.length > 0 && <p className="mt-2 text-caption text-ink-3">Also on your dock, from your {isMac() ? "Mac's Dock" : "Windows taskbar"}: {fromBar.map((b) => b.name).join(", ")}. {isMac() ? "Take them out of the Dock" : "Unpin them there"} to take them off.</p>}
       {apps === null && (
         <button type="button" onClick={load} disabled={full} className="btn btn-secondary btn-sm mt-3"><Plus size={14} aria-hidden />Add an app</button>
       )}
-      {apps === "loading" && <p className="mt-3 text-caption text-ink-3" role="status">Reading your Start menu…</p>}
-      {err && <p className="mt-3 text-caption text-ink-2" role="alert">Your Start menu couldn't be read: {err}</p>}
+      {apps === "loading" && <p className="mt-3 text-caption text-ink-3" role="status">Reading your {isMac() ? "apps" : "Start menu"}…</p>}
+      {err && <p className="mt-3 text-caption text-ink-2" role="alert">Your {isMac() ? "apps" : "Start menu"} couldn't be read: {err}</p>}
       {Array.isArray(apps) && (
         <div className="mt-3">
-          <input ref={search} type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} aria-label="Find an app in your Start menu" placeholder="Find an app"
+          <input ref={search} type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} aria-label={isMac() ? "Find an app on your Mac" : "Find an app in your Start menu"} placeholder="Find an app"
             className="h-8 w-full rounded-md border border-line bg-surface px-2 text-body text-ink" />
           {full && <p className="mt-2 text-caption text-ink-3">The dock holds {MAX} apps. Untick one to add another.</p>}
-          <ul aria-label="Apps in your Start menu" className="mt-2 max-h-56 space-y-0.5 overflow-auto">
+          <ul aria-label={isMac() ? "Apps on your Mac" : "Apps in your Start menu"} className="mt-2 max-h-56 space-y-0.5 overflow-auto">
             {found.map((a) => (
               <li key={a.path}>
                 <button type="button" onClick={() => add(a)} disabled={full} title={a.path}
@@ -73,7 +74,7 @@ export function DockPins({ t, edit }: { t: Theme; edit: Edit }) {
               </li>
             ))}
           </ul>
-          {!found.length && <p className="mt-2 text-caption text-ink-3">{word ? `No app in your Start menu matches "${q.trim()}".` : "Every app in your Start menu is already in the dock."}</p>}
+          {!found.length && <p className="mt-2 text-caption text-ink-3">{word ? `No app ${isMac() ? "on your Mac" : "in your Start menu"} matches "${q.trim()}".` : `Every app ${isMac() ? "on your Mac" : "in your Start menu"} is already in the dock.`}</p>}
         </div>
       )}
       <span role="status" className="sr-only"><span key={said.n}>{said.text}</span></span>

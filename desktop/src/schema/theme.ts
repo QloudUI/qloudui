@@ -54,17 +54,26 @@ export const Layer = z.enum(["above-windows", "desktop"]);
 const length = z.union([whole(1, 10000), z.literal("auto")]);
 const Frame = z.strictObject({ anchor: Anchor, x: whole(-10000, 10000), y: whole(-10000, 10000), width: length, height: length });
 
-/** A pinned app: a Windows path to an .exe or a shortcut. Templates ship with none, because paths differ per computer.
+/** A pinned app: a Windows path to an .exe or a shortcut, or a Mac path to an .app. Templates ship with none, because paths differ per computer.
  *  Passing this check doesn't make a pin safe to launch: pins in an imported theme need the person's yes, one by one
  *  (docs/architecture-decisions.md, Security, decided 7 Dec 2026). */
 // characters that don't show, or that flip the order of what follows, so a path or name could read as something else
 /** A Windows path that reads as what it is: no folder or file named like a device (nul, com1), none ending in a space or dot. */
 // a name ending in a space or dot is one Windows silently trims, so "run.bat ." would open run.bat
 const plainPath = (p: string) => shown(p) && p.split("\\").slice(1).filter(Boolean).every((s) => notDevice(s) && !/[ .]$/.test(s));
+const winPin = z.string().max(260).regex(/^[a-z]:\\[^<>"|?*:\u0000-\u001f]+\.(exe|lnk)$/i, "a full path to an .exe or .lnk file")
+  .refine(plainPath, "a path with no device names (like nul or com1), no name ending in a space or dot, and no hidden characters");
+/** A Mac path to an app: absolute, ending in .app, no "..", no hidden characters, and no .app folder inside another (nothing inside
+ *  an app is an app of its own). The same rule as mac_pin_ok in src-tauri/src/dock.rs and mac_app_path in crates/theme. */
+const macPin = z.string().max(260).regex(/^\/[^\u0000-\u001f\u007f]*[^/\u0000-\u001f\u007f]\.app$/i, "a full path to an .app, like /Applications/Notes.app")
+  .refine((p) => shown(p) && !p.split("/").some((s) => s === "..") && !p.split("/").slice(0, -1).some((s) => /\.app$/i.test(s)), "a path with no .. , no .app folder inside another and no hidden characters");
 export const PinnedApp = z.strictObject({
   name: label.refine(shown, "a name with no hidden characters"),
-  path: z.string().max(260).regex(/^[a-z]:\\[^<>"|?*:\u0000-\u001f]+\.(exe|lnk)$/i, "a full path to an .exe or .lnk file")
-    .refine(plainPath, "a path with no device names (like nul or com1), no name ending in a space or dot, and no hidden characters"),
+  // a path that starts with / is a Mac one; a theme file never carries it out of the computer (bundle.ts), and an import drops pins anyway
+  path: z.string().max(260).superRefine((p, ctx) => {
+    const r = (p.startsWith("/") ? macPin : winPin).safeParse(p);
+    if (!r.success) for (const i of r.error.issues) ctx.addIssue({ code: "custom", message: i.message });
+  }),
 });
 
 const base = { id, display: id, layer: Layer, frame: Frame };
@@ -222,7 +231,7 @@ const DesktopStyle = z.strictObject({
 const RUNS = /\.(appinstaller|application|appref-ms|appx|appxbundle|bat|chm|cmd|com|cpl|diagcab|dll|exe|gadget|hta|inf|iso|jar|jnlp|js|jse|library-ms|lnk|msc|msi|msix|msixbundle|msp|pif|ps1|psc1|psm1|reg|scf|scr|sct|search-ms|settingcontent-ms|theme|themepack|url|vbe|vbs|vhd|vhdx|ws|wsc|wsf|wsh|xll)$/i;
 /** Where a desktop shortcut goes: an app, a folder, an https:// page, or a page of QloudUI itself. Nothing else. */
 export const ShortcutTarget = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("app"), value: PinnedApp.shape.path }),
+  z.strictObject({ kind: z.literal("app"), value: winPin }),
   z.strictObject({ kind: z.literal("folder"), value: z.string().max(260).regex(/^[a-z]:\\([^<>"|?*:\u0000-\u001f]*[^<>"|?*:\u0000-\u001f .])?$/i, "a full path to a folder, like C:\\Users")
     .refine((p) => !RUNS.test(p.replace(/\\+$/, "")), "a folder, not a file Windows would run")
     .refine(plainPath, "a path with no device names (like nul or com1), no name ending in a space or dot, and no hidden characters") }),

@@ -96,4 +96,4 @@ jobs:
             The QloudUI desktop app for Windows and Mac. An installed app offers this update by itself.
 
             Neither installer is signed yet. Windows: choose More info, then Run anyway. Mac: System Settings, Privacy & Security, Open Anyway. A PC with Smart App Control on won't run it.
-            On a Mac it sets the wallpaper and light or dark. The dock, taskbar and widgets are made for Windows so far.
+            New in 0.1.4, on a Mac: the theme's own dock with your apps, the launcher and the widgets go up, and Put my old look back undoes it. The music and battery widgets don't work on a Mac yet.

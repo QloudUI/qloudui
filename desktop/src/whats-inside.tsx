@@ -4,7 +4,7 @@ import { inside } from "./inside";
 import { useOs } from "./computer";
 import { knownPicture, usePictures } from "./pictures";
 
-const WIN_ONLY = ["Start panel", "Quick settings", "Launcher"];
+const WIN_ONLY = ["Start panel", "Quick settings"];
 const PIN_RULE = "Importing a theme file always leaves pinned apps out, so a theme from someone else can't start programs.";
 const CUT_RULE = "Importing a theme file brings them in switched off. Each one shows where it goes and works only after you turn it on.";
 

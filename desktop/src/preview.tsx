@@ -1,3 +1,4 @@
+import { isMac } from "./keys";
 import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type ComponentType } from "react";
 import { ImagePlus, Maximize2, Monitor, Plus } from "lucide-react";
 import { useTrial } from "./trial-state";
@@ -82,6 +83,10 @@ export const dockTile = (pinned: boolean, c: { accent: string; text: string }): 
   ? { background: c.accent }
   : { background: `${c.text}17`, boxShadow: `inset 0 0 0 1px ${c.text}24, inset 0 1px 0 ${c.text}33` };
 
+/** A Mac app's icon is a finished tile of its own: no coloured tile goes behind it, and it fills its place (Apple leaves a margin inside the picture). */
+export const OWN_SHAPE: CSSProperties = { background: "none", boxShadow: "none", overflow: "visible" };
+export const iconSize = (mac: boolean): CSSProperties => (mac ? { width: "118%", height: "118%", maxWidth: "none" } : { width: "70%", height: "70%" });
+
 /** `open` shows one of the drawn pop-ups (launcher, start, tray, a window) as if it had just been opened. `layer` is drawn over the
  *  desktop (wallpaper, clock, widgets) and under the dock and taskbar, as windows are (the Layouts page puts sample windows there).
  *  `dashboard` shows a format 4 dashboard already open. `below` draws the real screen after Apply instead (apply-here.tsx): a strip
@@ -161,10 +166,10 @@ export function Preview({ t: t1, canvas, open, layer, dashboard, os, below, dock
             key={i}
             title={apps[i]?.name}
             style={{ flex: "none", width: px(icon), height: px(icon), borderRadius: px(Math.min(radius, icon / 2)), ...dockTile(!!apps[i], { accent, text: ink }), ...(mac && macIcon(icon)),
-              ...(yours && { display: "grid", placeItems: "center", overflow: "hidden", color: surface, fontWeight: 600, fontSize: px(icon * 0.42), lineHeight: 1 }) }}
+              ...(yours && { display: "grid", placeItems: "center", overflow: "hidden", color: surface, fontWeight: 600, fontSize: px(icon * 0.42), lineHeight: 1 }), ...(yours && isMac() && pics[apps[i].path] && OWN_SHAPE) }}
           >
             {/* as the real dock draws an app (dock-window.tsx): its icon, or its first letter where Windows has none */}
-            {yours && (pics[apps[i].path] ? <img src={pics[apps[i].path]} alt="" draggable={false} style={{ width: "70%", height: "70%", objectFit: "contain" }} /> : [...apps[i].name][0].toUpperCase())}
+            {yours && (pics[apps[i].path] ? <img src={pics[apps[i].path]} alt="" draggable={false} style={{ ...iconSize(isMac()), objectFit: "contain" }} /> : [...apps[i].name][0].toUpperCase())}
           </span>
         ))}
         {/* a Mac marks open apps with a small dot under each; the theme's bar marks the one in front */}

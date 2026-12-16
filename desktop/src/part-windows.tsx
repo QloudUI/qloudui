@@ -69,6 +69,11 @@ export function deskHot(t: Theme, area: Area): { inside?: Rect } {
   return { inside: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } };
 }
 
+/** On a Mac: whether Apple's desktop widgets hide while the theme's own are up. On unless the person says to keep them. */
+const APPLE_KEY = "crackedui.apple.widgets";
+export const appleHide = () => localStorage.getItem(APPLE_KEY) !== "keep";
+export const setAppleHide = (on: boolean) => localStorage.setItem(APPLE_KEY, on ? "hide" : "keep");
+
 /** Puts the theme's island, clock and widgets on the screen, or takes away the ones it has none of. A part's failure is said, not thrown. */
 export async function showParts(t: Theme): Promise<string> {
   const area = await invoke<Area>("work_area");
@@ -84,6 +89,8 @@ export async function showParts(t: Theme): Promise<string> {
   // an island takes the pointer over its pill when it grows on hover, or when a click there plays or pauses the music
   await run("island", iw ? invoke("show_part", { part: "island", place: iw.place, ...((isle.props.expandOnHover || isle.props.shows.includes("media")) && { inside: iw.inside }) }) : invoke("hide_part", { part: "island" }));
   await run("clock and widgets", desk ? invoke("show_part", { part: "desk", place: { x: 0, y: 0, w: area.w, h: area.h }, ...deskHot(kept, area) }) : invoke("hide_part", { part: "desk" }));
+  // Apple's own widgets can't take the theme's style, so they hide while the theme's are up; a theme with none leaves them alone
+  if (isMac()) await invoke("apple_widgets", { hide: appleHide() && kept.components.some((c) => c.type === "widget") }).catch(() => said.push("Apple's widgets stayed as they were."));
   const l = partOf(kept, "launcher");
   await run("launcher", invoke("set_launcher", l ? { hotkey: l.props.hotkey, place: launcherWindow(l, area) } : {}));
   // opened by the Start button on the theme's bar, so only with one; a theme without a panel leaves that button to Windows' own Start
@@ -112,7 +119,7 @@ export function startWindow(t: Theme, s: StartComponent, area: Area): Rect { con
 export async function hideParts() {
   localStorage.removeItem(PARTS_KEY);
   localStorage.removeItem(AREA_KEY);
-  await Promise.all([invoke("hide_part", { part: "island" }), invoke("hide_part", { part: "desk" }), invoke("set_launcher", {}), invoke("set_start", {})]);
+  await Promise.all([...(isMac() ? [invoke("apple_widgets", { hide: false })] : []), invoke("hide_part", { part: "island" }), invoke("hide_part", { part: "desk" }), invoke("set_launcher", {}), invoke("set_start", {})]);
 }
 /** The theme the part windows draw; one that no longer passes the rules draws nothing. */
 export function savedParts(): Theme | null {

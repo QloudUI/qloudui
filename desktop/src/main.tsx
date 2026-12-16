@@ -40,8 +40,8 @@ if (label === "dock" || label === "island" || label === "desk" || label === "lau
     import("./desk-prefs").then((m) => m.tellAside()).catch(() => {});
     // the taskbar first: the dock and the other parts measure the room it leaves
     import("./taskbar-window").then((m) => m.restoreBar()).catch(() => {}).finally(() => {
-      import("./dock-window").then((m) => m.restoreDock()).catch(() => {});
-      import("./part-windows").then((m) => m.restoreParts()).catch(() => {});
+      // the dock first: on a Mac, Apple's Dock gives its room back only then, and the parts are measured in what's left
+      import("./dock-window").then((m) => m.restoreDock()).catch(() => {}).finally(() => import("./part-windows").then((m) => m.restoreParts()).catch(() => {}));
     });
   }
   import("./community").then((m) => m.startCommunity()).catch(() => {}); // who is signed in, on the website and in the app

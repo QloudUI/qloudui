@@ -1,9 +1,10 @@
+import { isMac } from "./keys";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { dockIcons, dockRect, type Rect } from "./dock-fit";
 import { REACH, useDockMagnify } from "./dock-magnify";
 import { DOCK_KEY, dockApps, keepApps, readMyApps, savedDock, usePinIcons, withApps } from "./my-apps";
-import { dockTile } from "./preview";
+import { dockTile, iconSize, OWN_SHAPE } from "./preview";
 import { DockLook, plateStyle, useDockClock, useDockReadings } from "./dock-look";
 import { useDockAway } from "./dock-hide";
 import { EASE_OUT, partMotion } from "./motion";
@@ -62,6 +63,11 @@ export async function showDock(t: Theme, ownPins: boolean) {
   await put(withApps(t, apps));
 }
 async function put(kept: Theme) {
+  await invoke("dock_room"); // a Mac's own Dock goes first, or its room would be left out of the area
+  try { await show(kept); }
+  catch (e) { await invoke("hide_dock").catch(() => {}); throw e; } // no dock of ours: a Mac's own comes back
+}
+async function show(kept: Theme) {
   const area = await invoke<Area>("work_area");
   localStorage.setItem(DOCK_KEY, JSON.stringify(kept));
   localStorage.setItem(AREA_KEY, JSON.stringify(area));
@@ -119,7 +125,7 @@ export function DockWindow() {
         {look && <DockLook item={look} colours={colours} readings={readings} />}
         {Array.from({ length: slots }, (_, i) => {
           const app = d.props.pinned[i];
-          const tile: CSSProperties = { flex: "none", width: icon, height: icon, borderRadius: Math.min(radius, icon / 2), ...dockTile(!!app, { accent, text }) };
+          const tile: CSSProperties = { flex: "none", width: icon, height: icon, borderRadius: Math.min(radius, icon / 2), ...dockTile(!!app, { accent, text }), ...(app && isMac() && pics[app.path] && OWN_SHAPE) };
           return app ? (
             <span key={i} role="button" tabIndex={0} aria-label={`Open ${app.name}`} title={failed?.i === i ? `${app.name} couldn't be opened: ${failed.why}` : app.name}
               onClick={() => open(i)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(i); } }}
@@ -127,7 +133,7 @@ export function DockWindow() {
                 outline: failed?.i === i ? "2px solid #ff6b6b" : undefined, outlineOffset: 2 }}>
               {/* the window is only as big as the dock, so a click that opened nothing is marked on the app itself; the reason is in its tooltip */}
               {failed?.i === i && <span aria-hidden style={{ position: "absolute", top: -4, right: -4, width: 16, height: 16, borderRadius: 8, background: "#e5484d", color: "#fff", font: "700 11px/16px system-ui", textAlign: "center" }}>!</span>}
-              {pics[app.path] ? <img src={pics[app.path]} alt="" draggable={false} style={{ width: "70%", height: "70%", objectFit: "contain", pointerEvents: "none" }} /> : [...app.name][0].toUpperCase()}
+              {pics[app.path] ? <img src={pics[app.path]} alt="" draggable={false} style={{ ...iconSize(isMac()), objectFit: "contain", pointerEvents: "none" }} /> : [...app.name][0].toUpperCase()}
             </span>
           ) : <span key={i} style={tile} />;
         })}

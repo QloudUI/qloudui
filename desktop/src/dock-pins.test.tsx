@@ -46,6 +46,24 @@ describe("pinning apps to the dock", () => {
     expect(checkTheme(latest).ok).toBe(true);
   });
 
+  it("on a Mac, says apps and Mac, never the Start menu, and pins an .app", async () => {
+    const mac = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    START.push({ name: "Notes", path: "/System/Applications/Notes.app" });
+    try {
+      render(<Host />);
+      fireEvent.click(screen.getByRole("button", { name: "Add an app" }));
+      expect(screen.getByText("Reading your apps…")).toBeTruthy();
+      await settle();
+      fireEvent.change(screen.getByRole("searchbox", { name: "Find an app on your Mac" }), { target: { value: "zzz" } });
+      expect(screen.getByText('No app on your Mac matches "zzz".')).toBeTruthy();
+      fireEvent.change(screen.getByRole("searchbox"), { target: { value: "not" } });
+      fireEvent.click(screen.getByRole("button", { name: "Notes" }));
+      expect(dockOf(latest).props.pinned).toEqual([{ name: "Notes", path: "/System/Applications/Notes.app" }]);
+      expect(checkTheme(latest).ok).toBe(true);
+      expect(document.body.textContent).not.toMatch(/Start menu|Windows/);
+    } finally { START.pop(); mac.mockRestore(); }
+  });
+
   it("keeps an app taken off in the list, unticked, so it's one tick to put back", async () => {
     render(<Host />);
     fireEvent.click(screen.getByRole("button", { name: "Add an app" }));

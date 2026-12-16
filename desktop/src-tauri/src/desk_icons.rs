@@ -12,6 +12,10 @@ pub struct DeskState {
 /// How many files and shortcuts are on the desktop (yours and every user's), and whether their icons show now.
 #[tauri::command]
 pub fn desktop_state(app: AppHandle) -> Result<DeskState, String> {
+    // before the folder is read: a Mac asks the person to allow that and the app stands still until they answer, all for icons it can't hide
+    if !cfg!(windows) {
+        return Err("hiding desktop icons works on Windows only".into());
+    }
     let mine = app.path().desktop_dir().map_err(|e| e.to_string())?;
     let all = std::env::var_os("PUBLIC").map(|p| std::path::Path::new(&p).join("Desktop"));
     let files = [Some(mine), all].into_iter().flatten().filter_map(|d| std::fs::read_dir(d).ok())

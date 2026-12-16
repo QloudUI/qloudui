@@ -435,6 +435,23 @@ fn app_path(s: &str) -> bool {
         && s[3..].rsplit_once('.').is_some_and(|(stem, e)| !stem.is_empty() && (e.eq_ignore_ascii_case("exe") || e.eq_ignore_ascii_case("lnk")))
         && plain_path(s)
 }
+/// A Mac pin: absolute, ending in .app, no "..", no hidden characters, and no .app folder inside another. The same rule as macPin in
+/// theme.ts and mac_pin_ok in the app's dock.rs.
+fn mac_app_path(s: &str) -> bool {
+    let name = s.rsplit('/').next().unwrap_or("");
+    utf16(s) <= 260
+        && s.starts_with('/')
+        && !s.chars().any(|c| c <= '\u{1f}' || c == '\u{7f}')
+        && shown(s)
+        && name.len() > 4
+        && name.to_ascii_lowercase().ends_with(".app")
+        && !s.split('/').any(|p| p == "..")
+        && !s[..s.len() - name.len()].split('/').any(|p| p.to_ascii_lowercase().ends_with(".app"))
+}
+/// A pinned app: a Windows path to an .exe or .lnk, or (starting with /) a Mac path to an .app.
+fn pin_path(s: &str) -> bool {
+    if s.starts_with('/') { mac_app_path(s) } else { app_path(s) }
+}
 fn folder_path(s: &str) -> bool {
     let bare = s.trim_end_matches('\\');
     let runs = bare.rsplit_once('.').is_some_and(|(_, e)| RUNS.iter().any(|x| e.eq_ignore_ascii_case(x)));
@@ -689,7 +706,7 @@ pub fn check(t: &Theme) -> Vec<String> {
         }
         for (j, a) in pr.pinned.iter().flatten().enumerate() {
             need(label(&a.name) && shown(&a.name), &at(&format!("props.pinned.{j}.name")), LABEL);
-            need(app_path(&a.path), &at(&format!("props.pinned.{j}.path")), "a full path to an .exe or .lnk file");
+            need(pin_path(&a.path), &at(&format!("props.pinned.{j}.path")), "a full path to an .exe or .lnk file, or an .app on a Mac");
         }
     }
     if let Some(i) = first_repeat(t.components.iter().map(|c| c.id.as_str())) {

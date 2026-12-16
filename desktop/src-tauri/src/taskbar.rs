@@ -105,10 +105,11 @@ pub fn recover(app: &AppHandle) {
 /// At start, on a Mac: if the app was killed while the bar was up, the Dock and menu bar are still set to hide. Puts them back.
 #[cfg(target_os = "macos")]
 pub fn recover(app: &AppHandle) {
+    crate::mac_widgets::restore(app);
     let Ok(d) = app.path().app_local_data_dir() else { return };
     let p = KEPT.get_or_init(|| d.join("mac-dock.txt"));
     let Some(was) = std::fs::read_to_string(p).ok().and_then(|s| parse_was(&s)) else { return };
-    if mac_set(was) { let _ = std::fs::remove_file(p); }
+    if put_back(was) { let _ = std::fs::remove_file(p); }
 }
 
 /// The bar was moved. Windows does that whenever the work area changes: it pushes every window out of the strip, this bar too, about
@@ -138,7 +139,11 @@ pub fn close(app: &AppHandle) {
     }
     windows_bar(false);
     #[cfg(target_os = "macos")]
-    mac_run(); // the app is ending: this one waits, so the Dock and menu bar are back before it's gone
+    {
+        crate::mac_widgets::restore(app);
+        DOCK_UP.store(false, Ordering::SeqCst);
+        mac_run(); // the app is ending: this one waits, so the Dock and menu bar are back before it's gone
+    }
 }
 
 /// Takes the bar away, for "Put my old look back" or a theme with no taskbar, and gives Windows its space back.
@@ -339,15 +344,102 @@ fn windows_bar(hide: bool) {
 /// Whether the bar is wanted up, for `mac_run`.
 #[cfg(target_os = "macos")]
 static UP: AtomicBool = AtomicBool::new(false);
-/// The Dock's and menu bar's auto-hide (dock, menu bar) from before the bar went up; `Some` while they're hidden by this app.
+/// Whether QloudUI's own dock is wanted up, for `mac_run`.
 #[cfg(target_os = "macos")]
-static MAC_WAS: std::sync::Mutex<Option<(bool, bool)>> = std::sync::Mutex::new(None);
+static DOCK_UP: AtomicBool = AtomicBool::new(false);
+/// The Dock's and menu bar's settings from before the bar or dock went up; `Some` while they're hidden by this app.
+#[cfg(target_os = "macos")]
+static MAC_WAS: std::sync::Mutex<Option<Was>> = std::sync::Mutex::new(None);
 
-/// "true false" as `osascript` prints it.
+/// What the Dock and menu bar were set to: their auto-hide, and how long the Dock waits before it slides out (`autohide-delay`).
+/// `delay`: None when it wasn't looked at (a file from an older version: left alone), Some(None) when it wasn't set at all.
 #[cfg(target_os = "macos")]
-fn parse_was(s: &str) -> Option<(bool, bool)> {
-    let mut w = s.split_whitespace().map(|v| v.parse::<bool>().ok());
-    Some((w.next()??, w.next()??))
+#[derive(Clone, Copy, PartialEq, Debug)]
+struct Was { dock: bool, menu: bool, delay: Option<Option<f64>> }
+
+/// While QloudUI's dock or bar is up, Apple's Dock waits this long (seconds) before it slides out: it never does, so it can't slide over ours.
+#[cfg(target_os = "macos")]
+const HIDDEN_DELAY: f64 = 1000.0;
+
+/// "true false" or "true false 0.5" or "true false unset", as the KEPT file holds it (the first two words alone are the old format).
+#[cfg(target_os = "macos")]
+fn parse_was(s: &str) -> Option<Was> {
+    let mut w = s.split_whitespace();
+    let (dock, menu) = (w.next()?.parse().ok()?, w.next()?.parse().ok()?);
+    let delay = match w.next() {
+        None => None,
+        Some("unset") => Some(None),
+        Some(v) => Some(Some(v.parse::<f64>().ok().filter(|n| n.is_finite())?)),
+    };
+    if w.next().is_some() { return None }
+    Some(Was { dock, menu, delay })
+}
+
+#[cfg(target_os = "macos")]
+fn was_text(w: Was) -> String {
+    match w.delay {
+        None => format!("{} {}", w.dock, w.menu),
+        Some(None) => format!("{} {} unset", w.dock, w.menu),
+        Some(Some(d)) => format!("{} {} {d}", w.dock, w.menu),
+    }
+}
+
+/// What `defaults read com.apple.dock autohide-delay` said: Some(Some(n)) a number, Some(None) "does not exist", None anything else.
+#[cfg(target_os = "macos")]
+fn delay_read(ok: bool, out: &str, err: &str) -> Option<Option<f64>> {
+    if ok { out.trim().parse::<f64>().ok().filter(|n| n.is_finite()).map(Some) } else if err.contains("does not exist") { Some(None) } else { None }
+}
+
+/// The arguments `defaults` gets to set the Dock's delay to `want`, or to take the setting away (None).
+#[cfg(target_os = "macos")]
+fn delay_args(want: Option<f64>) -> Vec<String> {
+    let mut a: Vec<String> = ["com.apple.dock", "autohide-delay"].map(String::from).into();
+    match want {
+        Some(v) => { a.insert(0, "write".into()); a.extend(["-float".to_string(), v.to_string()]) }
+        None => a.insert(0, "delete".into()),
+    }
+    a
+}
+
+#[cfg(target_os = "macos")]
+fn read_delay() -> Option<Option<f64>> {
+    let o = std::process::Command::new("defaults").args(["read", "com.apple.dock", "autohide-delay"]).output().ok()?;
+    delay_read(o.status.success(), &String::from_utf8_lossy(&o.stdout), &String::from_utf8_lossy(&o.stderr))
+}
+
+/// Sets the Dock's delay, and restarts the Dock only when the value really changes: macOS reads the setting when the Dock starts.
+/// Waits until the Dock is back, so what measures the screen next sees it settled. False if it couldn't be read or set.
+#[cfg(target_os = "macos")]
+fn set_delay(want: Option<f64>) -> bool {
+    let Some(now) = read_delay() else { return false };
+    if now == want { return true }
+    let ran = |cmd: &str, args: &[String]| std::process::Command::new(cmd).args(args).output().is_ok_and(|o| o.status.success());
+    if !ran("defaults", &delay_args(want)) { return false }
+    let _ = ran("killall", &["Dock".to_string()]);
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    let t = std::time::Instant::now();
+    while t.elapsed().as_secs() < 3 && !ran("pgrep", &["-x".to_string(), "Dock".to_string()]) {
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    std::thread::sleep(std::time::Duration::from_millis(500)); // it is running, but still drawing itself
+    true
+}
+
+/// Reads what the Dock and menu bar are set to now.
+#[cfg(target_os = "macos")]
+fn read_was() -> Option<Was> {
+    let (dock, menu) = {
+        let s = osascript("tell application \"System Events\" to tell dock preferences to return ((autohide as text) & \" \" & (autohide menu bar as text))")?;
+        let mut w = s.split_whitespace().map(|v| v.parse::<bool>().ok());
+        (w.next()??, w.next()??)
+    };
+    Some(Was { dock, menu, delay: read_delay() })
+}
+
+/// Puts the Dock and menu bar to `w`: auto-hide first (System Events), then the delay (which restarts the Dock). False if either failed.
+#[cfg(target_os = "macos")]
+fn put_back(w: Was) -> bool {
+    mac_set((w.dock, w.menu)) & w.delay.is_none_or(set_delay)
 }
 
 /// Runs one AppleScript through System Events. A refused permission or any other failure is logged and gives `None`, never a crash.
@@ -365,19 +457,56 @@ fn mac_set((dock, menu): (bool, bool)) -> bool {
     osascript(&format!("tell application \"System Events\" to tell dock preferences\nset autohide to {dock}\nset autohide menu bar to {menu}\nend tell")).is_some()
 }
 
-/// Brings the Dock and menu bar to what `UP` says: hidden while the bar is up (the old settings kept in memory and in the KEPT file),
-/// the old settings back after. If the settings can't be read or changed, nothing is touched and nothing is kept.
+/// What the Dock and menu bar are set to while this app wants them out of the way: the Dock hides, and waits `HIDDEN_DELAY` before it would
+/// slide out, when the bar or QloudUI's own dock is up; the menu bar hides only for the bar. Whatever the person had hidden before stays hidden.
+#[cfg(target_os = "macos")]
+fn wanted(old: Was, bar: bool, dock: bool) -> Was {
+    Was { dock: old.dock || bar || dock, menu: old.menu || bar, delay: old.delay.map(|d| if bar || dock { Some(HIDDEN_DELAY) } else { d }) }
+}
+
+/// Brings the Dock and menu bar to what `UP` (the bar) and `DOCK_UP` (QloudUI's dock) say: hidden while either is up (the old settings
+/// kept in memory and in the KEPT file), the old settings back once neither is. If the settings can't be read or changed, nothing
+/// is touched and nothing is kept.
 #[cfg(target_os = "macos")]
 fn mac_run() {
     let Ok(mut was) = MAC_WAS.lock() else { return };
-    if UP.load(Ordering::SeqCst) {
-        if was.is_some() { return }
-        let Some(now) = osascript("tell application \"System Events\" to tell dock preferences to return ((autohide as text) & \" \" & (autohide menu bar as text))").and_then(|s| parse_was(&s)) else { return };
-        if let Some(p) = KEPT.get() { let _ = std::fs::write(p, format!("{} {}", now.0, now.1)); }
-        if mac_set((true, true)) { *was = Some(now) } else if let Some(p) = KEPT.get() { let _ = std::fs::remove_file(p); }
+    let (bar, dock) = (UP.load(Ordering::SeqCst), DOCK_UP.load(Ordering::SeqCst));
+    if bar || dock {
+        let old = match *was {
+            Some(o) => o,
+            None => {
+                let Some(now) = read_was() else { return };
+                if let Some(p) = KEPT.get() { let _ = std::fs::write(p, was_text(now)); }
+                now
+            }
+        };
+        let want = wanted(old, bar, dock);
+        if mac_set((want.dock, want.menu)) {
+            *was = Some(old);
+            if let Some(d) = want.delay { let _ = set_delay(d); } // if it can't be set, the Dock still hides, as before
+        } else if was.is_none() { if let Some(p) = KEPT.get() { let _ = std::fs::remove_file(p); } }
     } else if let Some(old) = *was {
-        if mac_set(old) { *was = None; if let Some(p) = KEPT.get() { let _ = std::fs::remove_file(p); } } // the file stays if it didn't go back, for the next start
+        if put_back(old) { *was = None; if let Some(p) = KEPT.get() { let _ = std::fs::remove_file(p); } } // the file stays if it didn't go back, for the next start
     }
+}
+
+/// QloudUI's dock is about to go up: as `dock_up(true)`, but done when this returns.
+#[cfg(target_os = "macos")]
+pub fn dock_up_now() {
+    DOCK_UP.store(true, Ordering::SeqCst);
+    mac_run();
+}
+
+/// QloudUI's own dock went up or came down. On a Mac, Apple's Dock then hides while it's up and comes back after, the same way
+/// as for the bar, so the two never sit on top of each other. Windows' taskbar stays: its work area already leaves it out.
+pub fn dock_up(up: bool) {
+    #[cfg(target_os = "macos")]
+    {
+        DOCK_UP.store(up, Ordering::SeqCst);
+        std::thread::spawn(mac_run);
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = up;
 }
 
 #[cfg(windows)]
@@ -426,10 +555,38 @@ mod tests {
 
     #[cfg(target_os = "macos")]
     #[test]
-    fn the_saved_dock_and_menu_bar_settings_read_back() {
-        assert_eq!(parse_was("true false\n"), Some((true, false)));
-        assert_eq!(parse_was("true"), None);
-        assert_eq!(parse_was("yes no"), None);
+    fn apples_dock_hides_for_the_bar_or_our_dock_and_the_menu_bar_only_for_the_bar() {
+        let was = |dock, menu, delay| Was { dock, menu, delay };
+        assert_eq!(wanted(was(false, false, None), false, true), was(true, false, None)); // an old file: the delay is left alone
+        assert_eq!(wanted(was(false, false, Some(None)), true, false), was(true, true, Some(Some(HIDDEN_DELAY))));
+        assert_eq!(wanted(was(false, true, Some(Some(0.5))), false, true), was(true, true, Some(Some(HIDDEN_DELAY)))); // what the person had hidden already stays hidden
+        assert_eq!(wanted(was(false, false, Some(Some(0.5))), false, false), was(false, false, Some(Some(0.5)))); // nothing up: as it was
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_saved_settings_read_back_in_the_old_and_the_new_format() {
+        let was = |dock, menu, delay| Some(Was { dock, menu, delay });
+        assert_eq!(parse_was("true false\n"), was(true, false, None));
+        assert_eq!(parse_was("false true unset"), was(false, true, Some(None)));
+        assert_eq!(parse_was("true true 0.5"), was(true, true, Some(Some(0.5))));
+        for bad in ["true", "yes no", "true false soon", "true false 1 2", "true false NaN", ""] { assert_eq!(parse_was(bad), None, "{bad}"); }
+        for w in [was(true, false, None), was(false, false, Some(None)), was(true, true, Some(Some(1000.0))), was(true, true, Some(Some(0.25)))] {
+            assert_eq!(parse_was(&was_text(w.unwrap())), w);
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_docks_delay_is_read_and_written_as_defaults_wants_it() {
+        assert_eq!(delay_read(true, "0.5\n", ""), Some(Some(0.5)));
+        assert_eq!(delay_read(true, "1000", ""), Some(Some(1000.0)));
+        assert_eq!(delay_read(false, "", "The domain/default pair of (com.apple.dock, autohide-delay) does not exist"), Some(None));
+        assert_eq!(delay_read(false, "", "something else broke"), None);
+        assert_eq!(delay_read(true, "soon", ""), None);
+        assert_eq!(delay_args(Some(1000.0)), ["write", "com.apple.dock", "autohide-delay", "-float", "1000"]);
+        assert_eq!(delay_args(Some(0.5)), ["write", "com.apple.dock", "autohide-delay", "-float", "0.5"]);
+        assert_eq!(delay_args(None), ["delete", "com.apple.dock", "autohide-delay"]);
     }
 
     #[test]

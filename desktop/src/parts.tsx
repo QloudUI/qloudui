@@ -76,7 +76,7 @@ export function PartPage({ id, title, about, notes, Inspector, open, onMac, add 
 
 export const DockPage = () => (
   <PartPage id="dock" Inspector={INSPECTORS.dock} title="Dock"
-    onMac={{ notes: ["On a Mac, Apple's Dock stays, with its own glass and icons, so the preview draws it that way. The preview puts it where your theme says and at its icon size, to show how the desktop fits around it. The colours here are for Windows."] }} about="The app's own dock: where it sits, icon size, gap from the edge, auto-hide and colours." notes={["Growing icons only shows in View full size. The space between icons needs a newer theme format, so it isn't here yet."]} />
+    onMac={{ notes: ["On a Mac, QloudUI draws its own dock and doesn't replace Apple's, which hides while yours is up and comes back after. Its apps are the ones in Apple's Dock, plus any you add in Studio. The preview draws a Mac dock in Apple's glass, where your theme says and at its icon size, to show how the desktop fits around it."] }} about="The app's own dock: where it sits, icon size, gap from the edge, auto-hide and colours." notes={["Growing icons only shows in View full size. The space between icons needs a newer theme format, so it isn't here yet."]} />
 );
 
 // the time-of-day settings live on this page only; the Studio's wallpaper settings stay as they were

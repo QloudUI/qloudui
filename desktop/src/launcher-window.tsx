@@ -3,7 +3,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { Globe, Search } from "lucide-react";
 import { AppPic } from "./app-pic";
 import { FONT, place } from "./frame";
-import { HOTKEY, partOf } from "./shell-draw";
+import { partOf } from "./shell-draw";
+import { hotkeyName } from "./launcher-keys";
 import { hour12Of, useLookLayer } from "./dock-look";
 import { inWindow, savedParts, stage } from "./part-windows";
 import { resolve, type Theme, type UiFont } from "./schema/theme";
@@ -55,7 +56,7 @@ export function LauncherWindow() {
         {L.layer}
         <label style={{ display: "flex", alignItems: "center", gap: 10, height: 48, padding: "0 12px", borderRadius: r, background: `${text}0f` }}>
           <Search aria-hidden style={{ width: 18, height: 18, flex: "none", color: accent }} />
-          <input ref={box} autoFocus value={q} aria-autocomplete="list" placeholder="Search apps" aria-label="Search apps" role="combobox" aria-expanded={rows > 0} aria-controls="found"
+          <input ref={box} autoFocus value={q} aria-autocomplete="list" placeholder="Search apps" aria-label="Search apps" autoCorrect="off" autoCapitalize="off" spellCheck={false} role="combobox" aria-expanded={rows > 0} aria-controls="found"
             aria-activedescendant={rows ? `found-${sel}` : undefined}
             onChange={(e) => { setQ(e.target.value); setAt(0); }}
             onKeyDown={(e) => {
@@ -64,7 +65,7 @@ export function LauncherWindow() {
               else if (e.key === "Escape") { e.preventDefault(); invoke("hide_launcher").catch(() => {}); }
             }}
             style={{ flex: 1, minWidth: 0, background: "none", border: 0, outline: "none", color: text, font: "inherit", fontSize: 17 }} />
-          <span style={{ fontSize: 11, opacity: 0.6, padding: "2px 6px", borderRadius: 5, boxShadow: `inset 0 0 0 1px ${text}33`, whiteSpace: "nowrap" }}>{HOTKEY[l.props.hotkey]}</span>
+          <span style={{ fontSize: 11, opacity: 0.6, padding: "2px 6px", borderRadius: 5, boxShadow: `inset 0 0 0 1px ${text}33`, whiteSpace: "nowrap" }}>{hotkeyName(l.props.hotkey)}</span>
         </label>
         <div id="found" role="listbox" aria-label="Apps found" style={{ marginTop: 8 }}>
           {found.map((i, k) => (

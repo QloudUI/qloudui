@@ -175,7 +175,7 @@ export const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice
  * Export a theme. With pictures, cursors or sounds of your own it's a `.crackedui` file that carries them;
  * with only the app's own pictures it stays the plain theme file any version of the app reads. Returns what to say.
  */
-const USER_DIR = /^[a-z]:\\users\\/i;
+const USER_DIR = /^([a-z]:\\users\\|\/)/i; // a Windows user folder, or any Mac path: Mac pins never leave the computer
 const sha = async (b: Bytes) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map((x) => x.toString(16).padStart(2, "0")).join("");
 /** A picture drawn again, which leaves behind what the file carried besides the picture, such as where a phone took it. */
 async function redrawn(b: Bytes): Promise<Bytes | null> {
@@ -188,12 +188,12 @@ async function redrawn(b: Bytes): Promise<Bytes | null> {
 
 export type Packed = { t: Theme; files: { name: string; data: Bytes }[]; total: number; mine: number; lost: string[]; bad: string[] };
 /**
- * A theme and its own files, ready to share. Exporting leaves out pins in the user's folder; publishing leaves out every pin
+ * A theme and its own files, ready to share. Exporting leaves out pins in the user's folder and every Mac pin; publishing leaves out every pin
  * (a stranger's file shouldn't start programs) and draws each picture again, so no location travels with it.
  */
 export async function packTheme(theme: Theme, publish = false): Promise<Packed> {
   const t = settleVersion(structuredClone(theme)), own = ownAssets(t), got: { a: Asset; data: Bytes }[] = [], lost: string[] = [], bad: string[] = [];
-  let mine = 0; // a pin under C:\Users\<name> shows that name to whoever gets the file
+  let mine = 0; // a pin under C:\Users\<name> shows that name to whoever gets the file; a Mac path is the same and only means something on that Mac
   for (const c of t.components) if (c.type === "dock" || c.type === "start") { const n = c.props.pinned.length; c.props.pinned = c.props.pinned.filter((p) => !publish && !USER_DIR.test(p.path)); mine += n - c.props.pinned.length; }
   await Promise.all([settled(usePictures), settled(useFiles)]);
   for (const a of own) {
@@ -219,7 +219,7 @@ export const zipOf = ({ t, files }: Packed, setup?: Setup) => writeZip([{ name: 
 
 export async function exportTheme(theme: Theme): Promise<string> {
   const p = await packTheme(theme), { t, files: packed, mine, lost } = p;
-  const left = (mine ? ` ${mine} pinned app${mine === 1 ? "" : "s"} in your user folder ${mine === 1 ? "was" : "were"} left out, because ${mine === 1 ? "its path shows" : "their paths show"} your Windows user name.` : "")
+  const left = (mine ? ` ${mine} pinned app${mine === 1 ? "" : "s"} ${mine === 1 ? "was" : "were"} left out, because ${mine === 1 ? "its path shows" : "their paths show"} your user name or only fit${mine === 1 ? "s" : ""} this computer.` : "")
     + (lost.length ? ` ${list(lost)} ${lost.length === 1 ? "isn't" : "aren't"} on this computer, so the theme was exported without ${lost.length === 1 ? "it" : "them"}.` : "");
   if (!packed.length) { exportFile(t); return `Exported ${t.metadata.id}.crackedui.json. Send it to anyone with QloudUI.${left}`; }
   if (p.total > MAX_BUNDLE) return `${t.metadata.name} with its files comes to ${mb(p.total)}. A theme file can carry up to ${mb(MAX_BUNDLE)}, so use smaller pictures and export again.`;

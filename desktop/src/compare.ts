@@ -1,7 +1,8 @@
 import type { Theme, UiFont } from "./schema/theme";
 import { CLOCK } from "./preview";
 import { PART_NAME } from "./inside";
-import { CORNER, HOTKEY, TASKBAR_ITEM, taskbarItems, TOGGLE, trayIconsOf } from "./shell-draw";
+import { CORNER, TASKBAR_ITEM, taskbarItems, TOGGLE, trayIconsOf } from "./shell-draw";
+import { hotkeyName } from "./launcher-keys";
 import { EVENTS, ROLES } from "./cursor-sounds";
 
 /*
@@ -32,7 +33,7 @@ function val(k: string, v: unknown): string {
   const m = TOKEN.exec(v);
   if (m) return `the theme's ${m[2]}`;
   if (k === "font") return FONT[v as UiFont] ?? v;
-  if (k === "hotkey") return HOTKEY[v as keyof typeof HOTKEY] ?? v;
+  if (k === "hotkey") return hotkeyName(v as Parameters<typeof hotkeyName>[0]) ?? v;
   if (k === "corners") return CORNER[v as keyof typeof CORNER]?.label ?? v;
   return v;
 }

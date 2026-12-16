@@ -1,6 +1,6 @@
 [package]
 name = "crackedui-theme"
-version = "0.1.3"
+version = "0.1.4"
 edition = "2021"
 description = "Theme file v1: parse and check. Shared by the desktop app and the runtime; mirrors src/schema/theme.ts."
 publish = false

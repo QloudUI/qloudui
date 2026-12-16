@@ -67,12 +67,12 @@ describe("the Docks shelf", () => {
 
   it("draws a thumbnail only once it scrolls into view", async () => {
     let seen: ((hits: { isIntersecting: boolean }[]) => void) | undefined;
-    vi.stubGlobal("IntersectionObserver", class { constructor(cb: typeof seen) { seen = cb; } observe() {} disconnect() {} });
+    vi.stubGlobal("IntersectionObserver", class { constructor(cb: typeof seen) { if (typeof cb === "function") seen = cb; } observe() {} disconnect() {} });
     const file = vi.fn(fixtureSource.file);
     const src: Source = { ...fixtureSource, file };
     const { container } = await open("Docks", src);
     await screen.findByText("Harbor");
-    await waitFor(() => expect(seen).toBeTruthy()); // the cards start watching just after they are drawn
+    await waitFor(() => expect(seen).toBeTypeOf("function")); // the cards start watching just after they are drawn
     expect(file).not.toHaveBeenCalled();
     expect(container.querySelector("[data-dock-look]")).toBeNull();
     act(() => seen!([{ isIntersecting: true }])); // the last card's observer is the one that heard; each card has its own in a browser

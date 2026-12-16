@@ -167,9 +167,11 @@ describe("the Studio page", () => {
     try {
       await open();
       fireEvent.click(screen.getByRole("radio", { name: /^Launcher/ }));
+      expect(document.querySelector("[data-windows-only]"), "the launcher works on a Mac now").toBeNull();
+      fireEvent.click(screen.getByRole("radio", { name: /^Start panel/ }));
       const note = document.querySelector("[data-windows-only]")!;
       expect(note.textContent!.match(/Windows only/g)).toHaveLength(1);
-      expect(note.textContent).toContain("Spotlight");
+      expect(note.textContent).toContain("Launchpad");
       expect(document.querySelector("figure [data-screen]"), "drawn as on Windows: no Mac menu bar inset").toBeNull();
       fireEvent.click(screen.getByRole("radio", { name: /^Dock/ }));
       expect(document.querySelector("[data-windows-only]")).toBeNull();

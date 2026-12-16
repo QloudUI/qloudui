@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>QloudUI sets your theme's wallpaper and light or dark, and hides the Dock and the menu bar while your theme's bar is up.</string>
+	<string>QloudUI sets your theme's wallpaper and light or dark, and hides the Dock and the menu bar while your theme's bar or dock is up, and lines up your desktop icons through Finder.</string>
 	<key>NSDownloadsFolderUsageDescription</key>
 	<string>QloudUI opens the design you downloaded from the website, so it looks the same here.</string>
 </dict>

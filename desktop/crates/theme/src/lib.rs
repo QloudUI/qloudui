@@ -1,4 +1,4 @@
-//! The theme contract, theme formats 1 to 7 (the header of `src/schema/theme.ts` says where each was approved).
+//! The theme contract, theme formats 1 to 8 (the header of `src/schema/theme.ts` says where each was approved).
 //! Mirrors `src/schema/theme.ts` and `src/schema/widgets.ts` rule for rule. Both are tested against the same files in
 //! `resources/default-themes` and `resources/theme-fixtures`, and `src/schema/parity.test.ts` compares their verdicts.
 //!
@@ -17,7 +17,7 @@ use std::collections::{BTreeMap, HashSet};
 /// Must equal "version" in package.json; a test checks it.
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The newest theme format this reader knows.
-pub const SCHEMA_VERSION: i64 = 7;
+pub const SCHEMA_VERSION: i64 = 8;
 
 /* ---------- value types ---------- */
 
@@ -123,6 +123,16 @@ pub struct Metadata {
     pub author: Option<String>,
     #[serde(default, deserialize_with = "some", skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    #[serde(rename = "remixOf", default, deserialize_with = "some", skip_serializing_if = "Option::is_none")]
+    pub remix_of: Option<RemixOf>,
+}
+
+/// Format 8: the published Marketplace theme this one was made from, under the name it had then.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RemixOf {
+    pub id: String,
+    pub name: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -149,7 +159,14 @@ pub struct Asset {
     pub file: String,
     pub sha256: String,
     pub bytes: Whole,
+    #[serde(default, deserialize_with = "some", skip_serializing_if = "Option::is_none")]
+    pub credit: Option<Credit>,
 }
+
+optional_fields!(
+    /// Format 8: whose work a file is, in the maker's own word. At least one part must be set. The source is never fetched.
+    Credit { creator: String, licence: String, source: String }
+);
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -311,6 +328,7 @@ const SOUND_EVENTS: &[&str] = &["click", "open", "close", "notify"];
 const LAYOUT_IDS: &[&str] = &["side", "main-notes", "stack", "three", "wide-centre", "grid", "focus"];
 const WIDGET_KINDS: &[&str] = &["weather", "calendar", "countdown", "note", "battery", "media"];
 const MAX_WIDGETS: usize = 8;
+const LICENCES: &[&str] = &["own-work", "cc0", "public-domain", "cc-by-4.0", "cc-by-sa-4.0", "cc-by-nc-4.0", "site-licence", "permission", "unknown"];
 /// File types Windows runs rather than opens: a "folder" ending in one of these could start a program.
 const RUNS: &[&str] = &["appinstaller", "application", "appref-ms", "appx", "appxbundle", "bat", "chm", "cmd", "com", "cpl", "diagcab", "dll", "exe", "gadget", "hta", "inf", "iso", "jar", "jnlp", "js", "jse", "library-ms", "lnk", "msc", "msi", "msix", "msixbundle", "msp", "pif", "ps1", "psc1", "psm1", "reg", "scf", "scr", "sct", "search-ms", "settingcontent-ms", "theme", "themepack", "url", "vbe", "vbs", "vhd", "vhdx", "ws", "wsc", "wsf", "wsh", "xll"];
 
@@ -457,17 +475,21 @@ fn folder_path(s: &str) -> bool {
     let runs = bare.rsplit_once('.').is_some_and(|(_, e)| RUNS.iter().any(|x| e.eq_ignore_ascii_case(x)));
     utf16(s) <= 260 && drive_path(s) && !s[3..].ends_with([' ', '.']) && !runs && plain_path(s)
 }
-/// An https:// web address with no login part, the same pattern as the shortcut link in theme.ts.
-fn web_link(s: &str) -> bool {
+/// An https:// web address with no login part, the same as `webAddress` in theme.ts.
+fn web_link(s: &str, max: usize) -> bool {
     let Some(rest) = s.get(..8).filter(|p| p.eq_ignore_ascii_case("https://")).map(|_| &s[8..]) else { return false };
     let (host_port, path) = rest.find('/').map_or((rest, ""), |i| rest.split_at(i));
     let (host, port) = host_port.split_once(':').map_or((host_port, None), |(h, p)| (h, Some(p)));
-    utf16(s) <= 2000
+    utf16(s) <= max
         && shown(s)
         && host.split('.').all(|l| !l.is_empty() && l.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-'))
         && port.is_none_or(|p| (1..=5).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_digit()))
         // JS's \s is is_whitespace plus U+FEFF minus U+0085; both of those fail `shown` already
         && !path.chars().any(|c| c.is_whitespace() || "\"<>\\^`{|}".contains(c) || c <= '\u{1f}')
+}
+/// A published theme's id, as the database writes it: lowercase hex in groups of 8, 4, 4, 4 and 12.
+fn uuid(s: &str) -> bool {
+    s.split('-').map(str::len).eq([8, 4, 4, 4, 12]) && s.bytes().all(|b| b == b'-' || b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 /// A day like 2027-06-30 that is on the calendar.
 fn day(s: &str) -> bool {
@@ -493,11 +515,12 @@ fn set_fields<T: Serialize>(v: &T) -> HashSet<String> {
     }
 }
 
-/// The lowest theme format that has every part this theme uses (usesV2 to usesV7 in theme.ts).
+/// The lowest theme format that has every part this theme uses (usesV2 to usesV8 in theme.ts).
 pub fn needed_version(t: &Theme) -> i64 {
     let x = t;
     let has = |kind: &str| t.components.iter().any(|c| c.kind == kind);
     let any = |f: &dyn Fn(&Component) -> bool| t.components.iter().any(f);
+    let v8 = x.metadata.remix_of.is_some() || x.assets.iter().any(|a| a.credit.is_some());
     let v7 = x.system.is_some();
     let v6 = x.layout.is_some() || has("notifications") || has("island")
         || any(&|c| (c.kind == "clock" && c.props.face.is_some()) || (c.kind == "dock" && c.props.magnify.is_some()));
@@ -511,7 +534,7 @@ pub fn needed_version(t: &Theme) -> i64 {
         || t.design_tokens.typography.values().any(|f| V3_FONTS.contains(&f.as_str()));
     let v2 = ["taskbar", "launcher", "start", "tray"].iter().any(|&k| has(k)) || t.assets.iter().any(|a| a.kind != "image")
         || x.windows.is_some() || x.cursor.is_some() || x.sounds.is_some();
-    [v7, v6, v5, v4, v3, v2].iter().position(|on| *on).map_or(1, |i| 7 - i as i64)
+    [v8, v7, v6, v5, v4, v3, v2].iter().position(|on| *on).map_or(1, |i| 8 - i as i64)
 }
 
 /// Every rule the shape can't carry. Problems name the field, like "components.0.props.iconSize: 32 to 80".
@@ -539,7 +562,7 @@ pub fn check(t: &Theme) -> Vec<String> {
     };
 
     need(t.format == "crackedui.theme", "format", "expected \"crackedui.theme\"");
-    need((1..=SCHEMA_VERSION).contains(&t.schema_version.0), "schemaVersion", "1 to 7");
+    need((1..=SCHEMA_VERSION).contains(&t.schema_version.0), "schemaVersion", "1 to 8");
     let v = needed_version(t);
     need(t.schema_version.0 >= v, "schemaVersion", &format!("this theme uses theme format {v} parts, so schemaVersion must be at least {v}"));
 
@@ -552,6 +575,10 @@ pub fn check(t: &Theme) -> Vec<String> {
     }
     if let Some(d) = &m.description {
         need(utf16(d) <= 280 && !control(d), "metadata.description", "at most 280 characters, no control characters");
+    }
+    if let Some(r) = &m.remix_of {
+        need(uuid(&r.id), "metadata.remixOf.id", "a published theme's id");
+        need(label(&r.name), "metadata.remixOf.name", LABEL);
     }
 
     let c = &t.compatibility;
@@ -589,6 +616,12 @@ pub fn check(t: &Theme) -> Vec<String> {
         need(file_name(&a.file, exts), &format!("assets.{i}.file"), "a file name of the right type, like midnight-city.jpg");
         need(a.sha256.len() == 64 && a.sha256.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)), &format!("assets.{i}.sha256"), "64 lowercase hex characters");
         need((1..=most).contains(&a.bytes.0), &format!("assets.{i}.bytes"), "too big for this kind of file");
+        if let Some(c) = &a.credit {
+            need(c.creator.is_some() || c.licence.is_some() || c.source.is_some(), &format!("assets.{i}.credit"), "give at least one of creator, licence or source, or leave credit out");
+            need(c.creator.as_ref().is_none_or(|s| label(s) && shown(s)), &format!("assets.{i}.credit.creator"), LABEL);
+            need(c.licence.as_ref().is_none_or(|s| LICENCES.contains(&s.as_str())), &format!("assets.{i}.credit.licence"), NOT_ALLOWED);
+            need(c.source.as_ref().is_none_or(|s| web_link(s, 300)), &format!("assets.{i}.credit.source"), "an https:// web address of at most 300 characters");
+        }
     }
     if let Some(i) = first_repeat(t.assets.iter().map(|a| a.id.as_str())) {
         need(false, &format!("assets.{i}.id"), "this asset id is used twice");
@@ -747,7 +780,7 @@ pub fn check(t: &Theme) -> Vec<String> {
             let ok = match s.target.kind.as_str() {
                 "app" => app_path(&s.target.value),
                 "folder" => folder_path(&s.target.value),
-                "link" => web_link(&s.target.value),
+                "link" => web_link(&s.target.value, 2000),
                 "page" => is_id(&s.target.value),
                 _ => false,
             };
@@ -910,7 +943,7 @@ mod tests {
     #[test]
     fn rejects_every_broken_fixture() {
         let bad = files("theme-fixtures/invalid");
-        assert!(bad.len() >= 121);
+        assert!(bad.len() >= 137);
         for (name, bytes) in bad {
             assert!(check_bytes(&bytes).is_err(), "{name} should fail");
         }
@@ -940,7 +973,7 @@ mod tests {
     #[test]
     fn explains_a_theme_that_is_too_new() {
         let mut v: Value = serde_json::from_slice(&files("default-themes")[0].1).unwrap();
-        v["schemaVersion"] = 8.into();
+        v["schemaVersion"] = 9.into();
         v["somethingNew"] = true.into();
         let p = check_value(v).unwrap_err();
         assert_eq!(p.len(), 1);

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { Theme } from "./schema/theme";
-import { assetOf, BUILT_IN, pictureUrl, usePictures } from "./pictures";
+import { assetOf, BUILT_IN, pictureUrl, usePictures, type Picture } from "./pictures";
 import { canAnimate, reduced } from "./motion";
 import { useDraft } from "./theme-state";
 import { slotsNow, useSchedule, withPicture, type Slot } from "./wall-schedule";
@@ -8,6 +8,9 @@ import { slotsNow, useSchedule, withPicture, type Slot } from "./wall-schedule";
 /** The theme asset for a slot's picture: one that ships with the app, or one of yours. null when it isn't on this computer. */
 export const assetFor = (sha: string, mine = usePictures.getState().items) =>
   BUILT_IN.find((p) => p.asset.sha256 === sha)?.asset ?? (mine.find((p) => p.sha256 === sha) ? assetOf(mine.find((p) => p.sha256 === sha)!) : null);
+
+/** The pictures a list can offer: the ones that ship with the app, then yours. */
+export const pictureChoices = (mine: Picture[]) => [...BUILT_IN.map((p) => ({ sha: p.asset.sha256, name: p.name })), ...mine.map((p) => ({ sha: p.sha256, name: p.name }))];
 
 /** The current time, moved on once at each slot boundary: one timer to the next one, not a poll. A computer that slept through
  *  a boundary is caught up when the window shows again. Nothing runs while the schedule is off. */

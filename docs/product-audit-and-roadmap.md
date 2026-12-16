@@ -2,6 +2,8 @@
 
 16 December 2026, from the code at commit `865e4f4`. It answers section 21 of the master product prompt.
 
+**Sections A and B describe that day's app, before the later stages.** Section C has today's state, and section E what the later stages added.
+
 **Read** means seen in the code. **Ran** means it was run and the result seen. **Open** means nobody has checked it yet.
 
 ## The short version
@@ -75,7 +77,7 @@
 | Mac said "Applied" without saying the accent and lock screen were skipped | Misleading | Fixed |
 | Dashboard left out the Windows look and window layout from "Changes" | Under-reported what a theme does | Fixed |
 | Every theme page had the tab title "QloudUI" | Useless bookmarks | Fixed |
-| `README.md`, `desktop/README.md` and `docs/progress-map.md` describe the old prototype or early milestones | Confuses anyone new, and the repo is public | To do |
+| `README.md`, `desktop/README.md` and `docs/progress-map.md` describe the old prototype or early milestones | Confuses anyone new, and the repo is public | Fixed |
 | The server never looks inside an uploaded theme | The app checks on install, so people are protected, but junk can be stored | To do |
 | The landing line "the whole desktop follows" | Too strong: in a browser only the preview changes | Wording for you to decide |
 
@@ -111,23 +113,25 @@ Keep what's there. The changes below are small and can be made one at a time.
 
 Size: S is a few small edits, M is a feature in several files, L is several stages.
 
-| # | Work | Size | Depends on | Main risk |
+| # | Work | Size | State on 16 December 2026 | What's still open |
 |---|---|---|---|---|
-| 1 | Reports, hiding, readings, honest texts, paging | M | Built, see D | The dock fix needs a new app release |
-| 2 | Install 0.1.2 on a clean Windows PC and a Mac, and time it | S | A person at each computer | Windows and Mac warn about unsigned apps |
-| 3 | Rewrite the stale readmes, remove the old prototype | S | Your yes to delete files | Low, nothing ships from it |
-| 4 | Theme page with system, parts and version, filters in the Marketplace | M | New columns filled in at publish | Older themes have none of that information |
-| 5 | Update a published theme and keep its link | M | SQL | Someone could swap in a different file, so versions must be kept |
-| 6 | Real share links with picture and title | M | Netlify function | Private themes must not leak |
-| 7 | Editable theme file with live checks | M | Nothing | Low, the checker exists |
-| 8 | Theme format 8 with licences and credits | L | Your yes | Hard to change later |
-| 9 | Saves, then reviews, then install counts | L | 1, and someone to moderate | Spam and fake numbers |
-| 10 | Monitors, then live wallpaper on Windows | L | Two screens to test on | Battery use |
-| 11 | Mac: sign-in that lasts, app list, dock | L | A Mac | Apple's permissions |
-| 12 | Signed installers | M | Money, see `release-options.md` | Cost each year |
-| 13 | Creator dashboard and payments | L | 8, 9, legal and tax advice | Money and the law |
+| 1 | Reports, hiding, readings, honest texts, paging | M | Live, in app 0.1.3 | Someone has to read the reports |
+| 2 | Install the app on a clean Windows PC and a Mac, and time it | S | Not done | A person at each computer |
+| 3 | Rewrite the stale readmes, remove the old prototype | S | Readmes rewritten | Deleting the prototype needs your yes |
+| 4 | Theme page with system, parts and version, filters in the Marketplace | M | Built | Going live (below) |
+| 5 | Update a published theme and keep its link | M | Built | Going live |
+| 6 | Real share links with picture and title | M | Built | Going live, then one look in WhatsApp or Discord |
+| 7 | Editable theme file with live checks | M | Built | A new app release |
+| 8 | Theme format 8 with licences and credits | L | Built | A new app release |
+| 9 | Saves, reviews, install counts | L | Built | Going live, and someone to read review reports |
+| 10 | Monitors, then live wallpaper on Windows | L | Built, tested in code only | A PC with two screens, and a look at the real desktop |
+| 11 | Mac: sign-in that lasts, app list, dock | L | Built. The app list and Dock are Manuel's and ran on a Mac; the sign-in and opening at login haven't | A Mac |
+| 12 | Signed installers | M | Not started | Money each year, see `release-options.md` |
+| 13 | Creator dashboard and payments | L | The numbers are built | Payments need legal and tax advice first |
 
-**First after stage 1:** number 2. Success is "a first changed desktop in under 5 minutes", and only a real install can show whether that happens. Measuring it for everyone would mean collecting data, so that also needs your decision.
+**Going live** means running `20261217000000_marketplace.sql` on the live database, then deploying `export-data`. Until then the website says those parts aren't switched on yet, and everything else works. The live database has no backups.
+
+**First now:** number 2. Success is "a first changed desktop in under 5 minutes", and only a real install can show whether that happens. Measuring it for everyone would mean collecting data, so that also needs your decision.
 
 ## D. Stage 1, built now
 
@@ -146,3 +150,36 @@ Size: S is a few small edits, M is a feature in several files, L is several stag
 - The dock and widget fix reaches people only with the next app release.
 
 **Who reads the reports?** `community-plan.md` left this open, and it still is. Reporting only helps if one of you checks it.
+
+## E. What the later stages added
+
+**Marketplace**
+
+- A theme's page lists the parts it changes and how each one reaches the computer you're on, with its kind, version and format. A theme made with a newer app says so instead of failing to install.
+- Filters by kind, computer and part. Sorting by newest, most installed or most saved.
+- A maker can publish an update in place of an older version. The link, reviews and numbers stay. The server keeps the version before it, so a report about it can still be checked.
+- Saving themes, and one review for each person and theme, after installing it. Reviews can be reported and hidden.
+- The server counts, so a browser can't write a number. One person with several accounts can still add one for each.
+- Makers see their numbers on their Profile.
+- Share links at `qloudui.com/t/<id>` show the theme's name and picture. Private and hidden themes give nothing away.
+
+**Theme format 8**
+
+- Each picture, sound, cursor and icon can name its creator, licence and source, and a theme can name the one it was made from. These are the maker's own words. The app doesn't check them.
+- The theme file can be edited as text, with the same checks as an import.
+- Versions up to 0.1.3 can't open a format 8 theme. A theme without credits keeps its old format number, so it still opens there.
+
+**Windows**
+
+- A picture for each screen. "Put my old look back" returns each screen's own.
+- Live wallpaper on the desktop, off by default. It runs only while the desktop icons are hidden and the PC is plugged in.
+
+**Mac**
+
+- The sign-in is kept in the login keychain, and the app can open at login.
+
+**Left out on purpose**
+
+- People who installed a theme aren't told about its updates.
+- Earlier versions are listed but can't be installed.
+- No collections, rankings page or activity feed.

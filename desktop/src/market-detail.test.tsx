@@ -19,7 +19,7 @@ describe("theme detail page", () => {
     await open(`/market/theme/${ID}`);
     expect((await screen.findByRole("heading", { level: 2, name: "Night Harbour" })).textContent).toBe("Night Harbour");
     expect(screen.getByRole("link", { name: "@mara" }).getAttribute("href")).toBe(`/profile?id=${OWNER}`);
-    expect((screen.getByLabelText("Share this theme") as HTMLInputElement).value).toBe(`https://qloudui.com/app/#/market/theme/${ID}`);
+    expect((screen.getByLabelText("Share this theme") as HTMLInputElement).value).toBe(`https://qloudui.com/t/${ID}`);
     fireEvent.click(screen.getByRole("button", { name: "Install" }));
     expect(await screen.findByText("Night Harbour is installed.")).toBeTruthy();
     expect(installed).toHaveBeenCalledWith(listed);

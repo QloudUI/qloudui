@@ -198,7 +198,7 @@ describe("What it changes", () => {
     const dock = changesOf(await get("dock", "Pebble")); expect(dock.changes[0]).toBe("The look of your dock"); expect(dock.reads).toEqual(["your battery level"]); expect(dock.can[0]).toContain("cannot run code");
     const theme = changesOf(await get("theme", "Ridge Dusk")); expect(theme.changes[0]).toContain("dock, taskbar, island"); expect(theme.can.join(" ")).toContain("Your theme file is not changed");
     const key = changesOf(await get("plugin", "Awake Key")); expect(key.reads[0]).toContain("Ctrl + Alt + 9"); expect(key.can.join(" ")).toContain("Needs the Windows app");
-    const app = changesOf(await get("plugin", "App One Key")); expect(app.can.join(" ")).toContain("only opens an app you put in a slot yourself");
+    const app = changesOf(await get("plugin", "App One Key")); expect(app.can.join(" ")).toContain("only opens an app you put in a slot yourself"); expect(app.can).toContain("Needs the QloudUI app, on Windows or a Mac.");
     expect(changesOf(await get("widget", "Pulse")).reads).toEqual(expect.arrayContaining(["how busy the processor is", "the time"]));
   });
   it("is on every card, before anything is installed", async () => {

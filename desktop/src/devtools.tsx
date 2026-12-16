@@ -1,17 +1,20 @@
-import { useMemo, useState, type DragEvent, type ReactNode } from "react";
-import { Check, ClipboardCopy, TriangleAlert } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { Check, ClipboardCopy, PenLine, TriangleAlert } from "lucide-react";
 import { byId } from "./modules";
 import { Card, Header } from "./pages";
-import { useDraft } from "./theme-state";
-import { useLibrary } from "./library";
-import { checkTheme, checkThemeBytes, requiredCapabilities, TOKEN_LINK, type Checked, type Theme } from "./schema/theme";
+import { ensureDock, useDraft } from "./theme-state";
+import { freeId, guardOutside, useLibrary } from "./library";
+import { checkTheme, checkThemeBytes, requiredCapabilities, settleVersion, TOKEN_LINK, type Checked, type Theme } from "./schema/theme";
 import { MAX_THEME_BYTES } from "./schema/raw";
 import { pictureSource } from "./pictures";
 import { fileSource } from "./files";
 import { KeyPanel } from "./ai";
+import { nameChange } from "./change-words";
+import { combo } from "./keys";
 
 /*
- * Developer tools: read-only views for people who make themes. Nothing on this page changes the theme or the library.
+ * Developer tools: a look at the theme file for people who make themes, and a way to edit it as text. Only "Use this theme" in the
+ * editor changes the theme, as one undo step. Nothing here changes the library.
  * The file checker runs the same checks as an import, so "passes here" means "imports fine".
  */
 
@@ -43,8 +46,8 @@ function tokenUse(t: Theme) {
   return all.map((k) => ({ token: k, by: used.get(k) ?? [] }));
 }
 
-function Result({ r }: { r: Checked }) {
-  if (r.ok) return <p className="inline-flex items-center gap-1.5 text-body text-ok"><Check size={15} aria-hidden /> Passes the theme check. It will import without problems.</p>;
+function Result({ r, good = "Passes the theme check. It will import without problems." }: { r: Checked; good?: string }) {
+  if (r.ok) return <p className="inline-flex items-center gap-1.5 text-body text-ok"><Check size={15} aria-hidden /> {good}</p>;
   return (
     <div className="text-body">
       <p className="mb-1 inline-flex items-center gap-1.5 text-warn"><TriangleAlert size={15} aria-hidden /> {r.problems.length} problem{r.problems.length === 1 ? "" : "s"}. Each one starts with the field it is about.</p>
@@ -53,10 +56,65 @@ function Result({ r }: { r: Checked }) {
   );
 }
 
+const asText = (t: Theme) => JSON.stringify(t, null, 2);
+/** Edited text as the theme it would become. It can be pasted from anywhere, so what it adds is held back as an import's would be. */
+function fromText(theme: Theme, mine: Theme): { next: Theme; notes: string[] } {
+  const { theme: next, added } = ensureDock(structuredClone(theme)), { pins, off } = guardOutside(next, mine), lib = useLibrary.getState().items.map((s) => s.id), notes: string[] = [];
+  if (added) notes.push("It has no dock, so the standard one is added.");
+  if (pins) notes.push(`${pins} new pinned app${pins === 1 ? " is" : "s are"} left out. Pin apps on the Dock or Start page instead.`);
+  if (off) notes.push(`${off} shortcut${off === 1 ? " is" : "s are"} switched off. Check where each one goes in Desktop shortcuts, then turn it on there.`);
+  if (next.metadata.id !== mine.metadata.id && lib.includes(next.metadata.id)) { // else the next Save would go over that theme
+    next.metadata.id = freeId(next.metadata.name, lib);
+    notes.push(`Another theme in your library has its id, so it gets ${next.metadata.id}.`);
+  }
+  return { next: settleVersion(next), notes };
+}
+
+/** The theme file as text you can change. Checked a moment after you stop typing, by the same check as an import. */
+function FileEditor({ t, onDone }: { t: Theme; onDone: (said: string) => void }) {
+  const [from, setFrom] = useState(t), [text, setText] = useState(() => asText(t)), [settled, setSettled] = useState(text);
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { box.current?.focus(); box.current?.setSelectionRange(0, 0); }, []);
+  useEffect(() => { const id = setTimeout(() => setSettled(text), 300); return () => clearTimeout(id); }, [text]);
+  const r = useMemo(() => checkThemeBytes(new TextEncoder().encode(settled)), [settled]);
+  const got = useMemo(() => (r.ok ? fromText(r.theme, t) : null), [r, t]);
+  const moved = useMemo(() => t !== from && asText(t) !== asText(from), [t, from]);
+  const ready = !!got && settled === text && !moved;
+  const use = () => {
+    if (!got || !ready) return;
+    if (asText(got.next) === asText(t)) return onDone(["Nothing changed.", ...got.notes].join(" "));
+    nameChange(t, got.next, "Theme file edited");
+    useDraft.getState().open(useDraft.getState().baseId, got.next);
+    onDone([`${got.next.metadata.name} uses your text now. Undo (${combo("Ctrl", "Z")}) takes it back.`, ...got.notes].join(" "));
+  };
+  const reload = () => { setFrom(t); setText(asText(t)); setSettled(asText(t)); box.current?.focus(); };
+  return (
+    <div>
+      <textarea ref={box} aria-label="Theme file JSON, editing" aria-describedby="edit-check" aria-invalid={!r.ok} value={text} spellCheck={false} autoComplete="off" onChange={(e) => setText(e.target.value)}
+        className="h-[28rem] w-full resize-y rounded-md border border-control bg-bg/60 p-3 font-mono text-caption leading-relaxed text-ink outline-none focus:border-accent" />
+      {moved && <div role="alert" className="mt-2 flex flex-wrap items-center gap-2 text-body text-warn">
+        <p>The theme changed somewhere else while you were editing. Using your text would replace that change.</p>
+        <button onClick={reload} className="btn btn-secondary btn-sm">Load the theme as it is now</button>
+        <button onClick={() => { setFrom(t); box.current?.focus(); }} className="btn btn-secondary btn-sm">Go on with my text</button>
+      </div>}
+      <div id="edit-check" role="status" className="mt-2 space-y-1">
+        <Result r={r} good="Passes the theme check." />
+        {got?.notes.map((n) => <p key={n} className="text-body text-ink-2">{n}</p>)}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button onClick={use} disabled={!ready} className="btn btn-primary">Use this theme</button>
+        <button onClick={() => onDone("Your text was left out. The theme is as it was.")} className="btn btn-ghost">Cancel</button>
+        <span className="text-caption text-ink-3">Leaving this page drops text you haven't used.</span>
+      </div>
+    </div>
+  );
+}
+
 export function DevTools() {
   const m = byId("devtools")!;
   const t = useDraft((s) => s.draft), lib = useLibrary((l) => l.items);
-  const [copied, setCopied] = useState("");
+  const [copied, setCopied] = useState(""), [editing, setEditing] = useState(false), editBtn = useRef<HTMLButtonElement>(null), wasEditing = useRef(false);
+  useEffect(() => { if (wasEditing.current && !editing) editBtn.current?.focus(); wasEditing.current = editing; }, [editing]);
   const [src, setSrc] = useState(""), [from, setFrom] = useState<string | null>(null), [over, setOver] = useState(false), [dropSaid, setDropSaid] = useState("");
   const own = useMemo(() => checkTheme(t), [t]);
   const pasted = useMemo(() => (src.trim() ? checkThemeBytes(new TextEncoder().encode(src)) : null), [src]);
@@ -74,17 +132,21 @@ export function DevTools() {
 
   return (
     <>
-      <Header m={m}><p className="mt-0.5 text-ink-2">Read-only views for people who make themes. Nothing here changes your theme or your library.</p></Header>
+      <Header m={m}><p className="mt-0.5 text-ink-2">The theme file, for people who make themes. Edit it as text here, or check a file from someone else. Your library stays as it is.</p></Header>
       <div className="@container space-y-4 px-8 py-6">
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @3xl:grid-cols-[minmax(0,1fr)_340px]">
           <Card title={`Theme file: ${t.metadata.name}`}>
             <div className="mb-2 flex flex-wrap items-center gap-3">
+              {editing ? <span className="text-caption text-ink-3">Checked as you type, by the same rules as an import.</span> : <>
               {own.ok ? <span className="inline-flex items-center gap-1 text-caption text-ok"><Check size={14} aria-hidden /> Passes the theme check</span> : <span className="text-caption text-warn">{own.problems.length} problem(s)</span>}
               <span className="text-caption text-ink-3">{new TextEncoder().encode(JSON.stringify(t, null, 2)).length.toLocaleString()} bytes of 256 KB</span>
-              <button onClick={copy} className="ml-auto btn btn-secondary btn-sm"><ClipboardCopy size={13} aria-hidden /> Copy</button>
+              <span className="ml-auto flex gap-2">
+                <button ref={editBtn} onClick={() => { setCopied(""); setEditing(true); }} className="btn btn-secondary btn-sm"><PenLine size={13} aria-hidden /> Edit</button>
+                <button onClick={copy} className="btn btn-secondary btn-sm"><ClipboardCopy size={13} aria-hidden /> Copy</button>
+              </span></>}
             </div>
-            <p role="status" className={copied ? "mt-2 text-caption text-ink-2" : "sr-only"}>{copied}</p>
-            <JsonView value={t} />
+            <p role="status" className={copied ? "my-2 text-caption text-ink-2" : "sr-only"}>{copied}</p>
+            {editing ? <FileEditor t={t} onDone={(said) => { setCopied(said); setEditing(false); }} /> : <JsonView value={t} />}
           </Card>
 
           <div className="space-y-4">

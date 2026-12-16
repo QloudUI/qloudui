@@ -1,6 +1,6 @@
 //! The small native layer plugin recipes share (docs/catalogue-plan.md, sections 7 and 9). Each thing a recipe can ask of Windows is
-//! one fixed command here or in media.rs, open_apps.rs and launcher.rs; no recipe supplies a path, a command line or a window. Windows
-//! only: elsewhere the commands answer that they don't work there, so the app still builds and runs on a Mac or Linux.
+//! one fixed command here or in media.rs, open_apps.rs and launcher.rs; no recipe supplies a path, a command line or a window. A Mac
+//! has the keys and opening an app; the rest answers there that it works on Windows only.
 //!  - keep the PC awake (a thread that holds Windows' "system required" state for as long as it is asked to)
 //!  - the keys a recipe may wait for: Ctrl + Alt + 1 to 9, kept apart from the launcher's own key
 //!  - whether to tell the pages when a full-screen app starts or ends (the check itself is desk.rs, once a second as before)

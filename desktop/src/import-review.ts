@@ -1,6 +1,6 @@
 import { importBundle, isZip, MAX_BUNDLE, readBundle } from "./bundle";
 import { knownFile, sniff, size } from "./files";
-import { useLibrary } from "./library";
+import { guardOutside, useLibrary } from "./library";
 import { headerSize, knownPicture, MAX_PIXELS, MAX_SIDE, usePictures } from "./pictures";
 import { ensureDock } from "./theme-state";
 import { type Asset, type Theme } from "./schema/theme";
@@ -38,8 +38,7 @@ export function realKind(b: Uint8Array, kind: Asset["kind"]): { what: string; ty
 /** The theme as keeping would store it, for the preview: the same changes importBytes makes (library.ts). */
 function asKept(t: Theme): Theme {
   const k = ensureDock(structuredClone(t)).theme;
-  for (const c of k.components) if (c.type === "dock" || c.type === "start") c.props.pinned = [];
-  for (const s of k.shortcuts ?? []) if (s.target.kind !== "page") s.enabled = false;
+  guardOutside(k);
   return k;
 }
 

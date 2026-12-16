@@ -5,6 +5,7 @@ import { Preview } from "./preview";
 import { lendPictures, review, type Review } from "./import-review";
 import { usePictures } from "./pictures";
 import { madeFor } from "./computer";
+import { CreditList, hasCredits } from "./credits";
 
 /*
  * The sheet a theme file opens in before anything is kept: what it is, what it carries, what was checked.
@@ -82,6 +83,10 @@ export function ImportSheet({ files, onDone }: { files: File[]; onDone: (lines: 
                         <li key={c.file} className="px-3 py-2"><span className="flex items-baseline justify-between gap-3"><span className="text-ink">{c.role}</span><span className="shrink-0 text-caption text-ink-3">{c.what}, {c.size}</span></span><span className="block text-caption text-ink-3 [overflow-wrap:anywhere]">{c.file}</span></li>))}</ul>
                     : <p className="mt-1.5 text-body text-ink-2">Settings only, no files of its own.</p>}
                 </section>
+                {hasCredits(r.theme) && <section aria-labelledby="rv-credits">
+                  <h3 id="rv-credits" className="mb-1.5 text-body font-semibold text-ink-2">Credits, as its maker wrote them</h3>
+                  <CreditList t={r.theme} />
+                </section>}
                 <section aria-labelledby="rv-checked">
                   <h3 id="rv-checked" className="text-body font-semibold text-ink-2">What was checked</h3>
                   <ul className="mt-2 space-y-1.5 text-body text-ink-2">{r.checks.map((c) => <li key={c} className="flex gap-2"><Check size={15} aria-hidden className="mt-0.5 shrink-0 text-ok" />{c}</li>)}</ul>

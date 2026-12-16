@@ -110,6 +110,8 @@ export const useEffects = create<{ effects: Effects; slow: boolean; slowWhy: str
 }));
 applyFx(useEffects.getState().effects, useEffects.getState().slow);
 remember(slowReason || measured);
+// the parts on the desktop are windows of their own: they hear the choice from the main one
+addEventListener("storage", (e) => { if (e.key === FX) { const effects = fxRead(); useEffects.setState({ effects }); applyFx(effects, useEffects.getState().slow); } });
 
 let gpuWhy = "";
 const decide = (why: string) => {

@@ -94,6 +94,9 @@ fn parts_up() -> Vec<&'static str> {
 pub fn any_up() -> bool {
     !parts_up().is_empty()
 }
+pub fn is_up(label: &str) -> bool {
+    parts_up().contains(&label)
+}
 
 #[tauri::command]
 pub fn set_aside(on: bool) {
@@ -113,6 +116,7 @@ pub fn watch_full_screen(app: AppHandle) {
             std::thread::sleep(std::time::Duration::from_secs(1));
             crate::taskbar::keep_away();
             crate::dock::watch_front(&app);
+            crate::live::watch(&app);
             let (aside, tell) = (STEP_ASIDE.load(Ordering::SeqCst), crate::events::TELL_FULL.load(Ordering::SeqCst));
             let raw = (aside || tell) && full_screen();
             if tell {
@@ -231,12 +235,72 @@ mod run_key {
     }
 }
 
-/// Whether Windows starts QloudUI when you sign in, read from Windows' own list, with what you switched off in Task Manager.
+/// Opening at login on a Mac: a file in the person's own LaunchAgents folder that macOS reads at login. There means on, gone means off.
+// shortcut: macOS' own switch for it (System Settings, General, Login Items) isn't read back; ask SMAppService if people mix the two up
+#[cfg(any(target_os = "macos", test))]
+mod agent {
+    use std::path::Path;
+    pub const FILE: &str = "Library/LaunchAgents/dev.crackedui.desktop.plist";
+
+    /// Interactive: without it macOS holds the app back as background work.
+    fn text(exe: &str) -> String {
+        let exe = exe.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+        format!(r#"<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>dev.crackedui.desktop</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>{exe}</string>
+		<string>{}</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>ProcessType</key>
+	<string>Interactive</string>
+</dict>
+</plist>
+"#, super::QUIET)
+    }
+    /// False for a place that's gone at the next login: the disk image the app came on, or the temporary one macOS runs an app from
+    /// until it's moved out of Downloads.
+    fn stays(exe: &str) -> bool {
+        !exe.starts_with("/Volumes/") && !exe.contains("/AppTranslocation/") && !exe.contains(char::is_control)
+    }
+    /// The file is there and starts this very app, not a copy that has moved since.
+    pub fn has(file: &Path, exe: &str) -> bool {
+        std::fs::read_to_string(file).is_ok_and(|s| s == text(exe))
+    }
+    pub fn set(file: &Path, exe: &str, on: bool) -> Result<(), String> {
+        if !on {
+            return match std::fs::remove_file(file) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
+                _ => Ok(()),
+            };
+        }
+        if !stays(exe) {
+            return Err("QloudUI isn't in the Applications folder yet".into());
+        }
+        if let Some(dir) = file.parent() { std::fs::create_dir_all(dir).map_err(|e| e.to_string())?; }
+        std::fs::write(file, text(exe)).map_err(|e| e.to_string())
+    }
+    #[cfg(target_os = "macos")]
+    pub fn here() -> Option<(std::path::PathBuf, String)> {
+        Some((Path::new(&std::env::var_os("HOME")?).join(FILE), std::env::current_exe().ok()?.to_str()?.to_string()))
+    }
+}
+
+/// Whether Windows starts QloudUI when you sign in, read from Windows' own list, with what you switched off in Task Manager. On a
+/// Mac, whether it opens at login.
 #[tauri::command]
 pub fn starts_with_windows() -> bool {
     #[cfg(windows)]
     return run_key::has(NAME);
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    return agent::here().is_some_and(|(file, exe)| agent::has(&file, &exe));
+    #[cfg(not(any(windows, target_os = "macos")))]
     false
 }
 
@@ -250,8 +314,13 @@ pub fn start_with_windows(on: bool) -> Result<(), String> {
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
         run_key::set(NAME, on.then(|| format!("\"{}\" {QUIET}", exe.display())).as_deref())
     }
-    #[cfg(not(windows))]
-    Err(format!("starting by itself works on Windows only ({on})"))
+    #[cfg(target_os = "macos")]
+    {
+        let (file, exe) = agent::here().ok_or("couldn't tell where QloudUI is")?;
+        agent::set(&file, &exe, on)
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    Err(format!("starting by itself works on Windows and Mac only ({on})"))
 }
 
 #[cfg(test)]
@@ -287,6 +356,27 @@ mod tests {
         assert!(run_key::has(name));
         run_key::set(name, None).unwrap();
         assert!(!run_key::has(name));
+    }
+
+    #[test]
+    fn opening_at_login_on_a_mac_is_one_file_that_comes_and_goes() {
+        let home = std::env::temp_dir().join(format!("qloudui-agent-{}", std::process::id())); // never the real one
+        let (file, exe) = (home.join(agent::FILE), "/Applications/Tom & <Jerry>/QloudUI.app/Contents/MacOS/crackedui-desktop");
+        assert!(!agent::has(&file, exe));
+        agent::set(&file, exe, false).unwrap(); // off when it's off already is fine
+        agent::set(&file, exe, true).unwrap(); // makes the folder too: a new Mac has none
+        assert!(agent::has(&file, exe));
+        assert!(!agent::has(&file, "/Applications/QloudUI.app/Contents/MacOS/crackedui-desktop")); // the app has moved since
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert!(text.contains("<string>/Applications/Tom &amp; &lt;Jerry&gt;/QloudUI.app/Contents/MacOS/crackedui-desktop</string>\n\t\t<string>--quiet</string>"));
+        #[cfg(target_os = "macos")] // Apple's own reader takes it
+        assert!(std::process::Command::new("plutil").arg("-lint").arg(&file).status().unwrap().success());
+        agent::set(&file, exe, false).unwrap();
+        assert!(!file.exists());
+        for gone in ["/Volumes/QloudUI/QloudUI.app/Contents/MacOS/x", "/private/var/folders/a/T/AppTranslocation/B/d/QloudUI.app/Contents/MacOS/x", "/Applications/a\nb"] {
+            assert!(agent::set(&file, gone, true).is_err() && !file.exists(), "{gone}");
+        }
+        std::fs::remove_dir_all(&home).unwrap();
     }
 
     #[test]

@@ -109,7 +109,7 @@ export function ToolsPanel() {
           <div>
             <h4 className="text-body font-semibold text-ink">App slots</h4>
             <p className="mt-0.5 text-caption text-ink-3">Recipes can open "slot 1, 2 or 3" and never a program of their own. You choose what is in each slot.</p>
-            {apps && !apps.length ? <p className="mt-1.5 text-caption text-ink-2">Open QloudUI on Windows to pick from the apps on your PC.</p> : SLOTS.map((k) => (
+            {apps && !apps.length ? <p className="mt-1.5 text-caption text-ink-2">Open the QloudUI app to pick from the apps on your computer.</p> : SLOTS.map((k) => (
               <label key={k} className="mt-1.5 block text-caption text-ink-2">Slot {k}
                 <select className={`${field} ml-2 max-w-[16rem]`} value={slots[k] ?? ""} onChange={(e) => setSlot(k, e.target.value || undefined)} disabled={!apps}>
                   <option value="">Empty</option>

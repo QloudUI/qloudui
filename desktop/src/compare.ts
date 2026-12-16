@@ -4,6 +4,7 @@ import { PART_NAME } from "./inside";
 import { CORNER, TASKBAR_ITEM, taskbarItems, TOGGLE, trayIconsOf } from "./shell-draw";
 import { hotkeyName } from "./launcher-keys";
 import { EVENTS, ROLES } from "./cursor-sounds";
+import { creditText } from "./credits";
 
 /*
  * What changed between two versions of a theme, in plain words: "Theme accent colour #5cd2ff to #ff7a59", "Dock position bottom to left".
@@ -48,6 +49,8 @@ function flat(t: Theme) {
   set("Name", t.metadata.name);
   set("Description", t.metadata.description ?? "none");
   set("Author", t.metadata.author ?? "none");
+  if (t.metadata.remixOf) set("Remix of", t.metadata.remixOf.name);
+  for (const a of t.assets) if (a.credit) set(`Credit for ${a.file}`, creditText(a.credit));
   for (const [n, v] of Object.entries(t.designTokens.color)) set(`Theme ${n} colour`, v);
   for (const [n, v] of Object.entries(t.designTokens.typography)) set(`Theme ${n} font`, FONT[v]);
   for (const [n, v] of Object.entries(t.designTokens.radius)) set(`Theme ${n} corners`, `${v} px`);

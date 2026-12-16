@@ -5,6 +5,7 @@
 //! The accent has no supported API: Windows keeps it in six registry values and an eight-shade palette that change together,
 //! as Settings does (community-documented, not Microsoft's; see docs/plans/native-apply.md). The lock screen picture is in src/lock.rs.
 
+use crate::screens;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -40,6 +41,7 @@ impl Fit {
 /// The look before an apply. Missing values stay missing on restore, so nothing is invented.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Saved {
+    /// With more than one screen, the main one's.
     pub wallpaper: String,
     pub style: Option<String>,
     pub tile: Option<String>,
@@ -51,6 +53,9 @@ pub struct Saved {
     /// A copy of the lock screen picture from before, kept by the helper (src/helper.rs). None until a lock screen is applied.
     #[serde(default)]
     pub lock: Option<String>,
+    /// What each screen showed (src/screens.rs). Saves from before it was kept have none.
+    #[serde(default)]
+    pub screens: Vec<screens::Kept>,
 }
 
 /// The accent as Windows keeps it. A value that was missing is taken out again on undo.
@@ -144,15 +149,25 @@ pub fn set_accent(rgb: [u8; 3]) -> Result<(), String> {
 }
 
 pub fn current() -> Result<Saved, String> {
+    let all = screens::now()?;
     Ok(Saved {
-        wallpaper: win::wallpaper()?,
+        wallpaper: match screens::main_picture(&all) { Some(p) => p, None => win::wallpaper()? },
         style: win::get_sz(DESKTOP, "WallpaperStyle"),
         tile: win::get_sz(DESKTOP, "TileWallpaper"),
         system_light: win::get_dword(PERSONALIZE, "SystemUsesLightTheme")?,
         apps_light: win::get_dword(PERSONALIZE, "AppsUseLightTheme")?,
         accent: Some(current_accent()?),
         lock: None,
+        screens: screens::kept(&all),
     })
+}
+
+/// The main screen shows a picture from this folder. One answer does for the whole desktop, unless the screens differ.
+#[cfg(windows)]
+pub fn wallpaper_from(dir: &Path) -> bool {
+    let own = dir.to_string_lossy().to_lowercase();
+    let from = |p: &str| p.to_lowercase().starts_with(&own);
+    win::wallpaper().is_ok_and(|p| from(&p)) || screens::now().ok().and_then(|all| screens::main_picture(&all)).is_some_and(|p| from(&p))
 }
 
 pub fn set_wallpaper(p: &Path, fit: Fit) -> Result<(), String> {
@@ -177,7 +192,8 @@ pub fn set_modes(windows: Mode, apps: Mode) -> Result<(), String> {
 /// picks it from the wallpaper, not by the shade table, which Windows may work out again on its own.
 pub fn drift(applied: &Saved, now: &Saved) -> Vec<&'static str> {
     let mut out = Vec::new();
-    if !applied.wallpaper.eq_ignore_ascii_case(&now.wallpaper) || applied.style != now.style || applied.tile != now.tile {
+    let same = screens::unchanged(&applied.screens, &now.screens).unwrap_or_else(|| applied.wallpaper.eq_ignore_ascii_case(&now.wallpaper));
+    if !same || applied.style != now.style || applied.tile != now.tile {
         out.push("wallpaper");
     }
     // parts the theme left alone have no value in the record (only, below), so the person's own changes to them don't count
@@ -436,9 +452,10 @@ mod tests {
     }
 
     #[test]
-    fn reads_a_save_made_before_the_accent_was_applied() {
+    fn reads_a_save_made_before_the_accent_and_the_screens_were_kept() {
         let old = r#"{"wallpaper":"","style":"10","tile":"0","system_light":1,"apps_light":1}"#;
-        assert_eq!(serde_json::from_str::<Saved>(old).unwrap().accent, None);
+        let s = serde_json::from_str::<Saved>(old).unwrap();
+        assert_eq!((s.accent, s.screens), (None, vec![]));
     }
 
     /// Changes this Mac's real wallpaper and light or dark, and puts both back. Runs only where CRACKEDUI_SYSTEM_TESTS=1 (the release build).
@@ -543,6 +560,7 @@ mod tests {
 
         assert_eq!(restore(&before), Ok(None), "everything comes back");
         let after = current().unwrap();
-        assert_eq!(after, before);
+        // Windows may tell a screen's own picture a moment later, or name it another way there (src/screens.rs)
+        assert_eq!(Saved { screens: vec![], ..after }, Saved { screens: vec![], ..before });
     }
 }

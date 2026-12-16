@@ -12,9 +12,11 @@ import { useSpin } from "./spin";
  */
 const SITE = "https://qloudui.com/app/";
 export const profileUrl = (id: string) => `${SITE}#/profile?id=${id}`;
-/** The theme's own page, the link people share. */
-export const detailUrl = (id: string) => `${SITE}#/market/theme/${id}`;
-export const themeUrl = (id: string) => `${SITE}#/market?theme=${id}`;
+/** The theme's own page. */
+const detailUrl = (id: string) => `${SITE}#/market/theme/${id}`;
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+/** The link people share. A community theme's goes through netlify/functions/theme.mts, so a chat or a post shows its name and picture. (Codes made before that point at #/market?theme=, which still works.) */
+export const shareUrl = (id: string) => (UUID.test(id) ? `https://qloudui.com/t/${id}` : detailUrl(id));
 
 /**
  * A QR code as raindrops: a dot for each dark square, except the three corner eyes (drawn as rounded squares) and a gap in the
@@ -23,7 +25,7 @@ export const themeUrl = (id: string) => `${SITE}#/market?theme=${id}`;
  */
 export function drops(url: string) {
   const { size, data } = encode(url, { ecc: "M", border: 0 });
-  const gap = Math.floor(size / 10), mid = (size - 1) / 2;
+  const gap = Math.floor((size - 4) / 10), mid = (size - 1) / 2;
   const eye = (x: number, y: number) => (x < 7 || x >= size - 7) && y < 7 || x < 7 && y >= size - 7;
   const dark = data.map((row, y) => row.map((on, x) => on && !(Math.abs(x - mid) <= gap && Math.abs(y - mid) <= gap)));
   const d = dark.flatMap((row, y) => row.map((on, x) => (on && !eye(x, y) ? `M${x} ${y + 0.5}a.5.5 0 1 0 1 0a.5.5 0 1 0-1 0` : ""))).join("");

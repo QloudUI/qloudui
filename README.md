@@ -1,30 +1,36 @@
 # QloudUI
 
-A desktop shell prototype that runs in one browser tab: top bar, dock, tiling windows, a launcher, quick settings, and an AI that builds the desktop from a prompt. Built after a teardown of Seelen UI (`seelen-ui-teardown.md`); no Seelen code or assets are used.
+QloudUI lets you design how your desktop looks and put it on your computer. You pick a template or start from a theme someone published, change it in the Studio, and apply it. It runs as a desktop app and in the browser at [qloudui.com/app](https://qloudui.com/app/).
 
-## Run
+## Get it
 
-```
-npm install
-npm start
-```
+[Download the latest version](https://github.com/QloudUI/qloudui/releases/latest) for Windows 11 or Mac. The installers aren't signed by Microsoft or Apple yet, so both systems warn you before the first start.
 
-Open http://localhost:4433/. Press Option+Space (Ctrl+Space on Windows and Linux), type what you want ("a cozy rainy night desktop set up for coding") and press Enter. `?` lists every shortcut. In the Terminal app, `ask <anything>` does the same.
+What works depends on the computer, and each page of the app says which of these it does:
 
-## AI modes
+- **Windows:** the wallpaper, light or dark, and the accent are set through Windows itself. On top of that the app draws its own parts: taskbar, dock, Start panel, launcher, island, widgets. Nothing inside Windows is patched.
+- **Mac:** the wallpaper and light or dark. The rest of a theme shows in the preview.
+- **Browser:** the Studio, the Marketplace and a preview. It can't change your desktop.
 
-- **Offline (default, free):** a keyword planner turns the prompt into the same tool calls Claude would make: a custom theme (palette, wallpaper, glass, corners, font, light or dark), opening, closing and arranging windows, layouts, workspaces, notes. No network calls.
-- **Live (Claude, paid per request):** `npm run start:live`. Needs Claude credentials on this machine: `ant auth login`, or an `ANTHROPIC_API_KEY` set in your shell (never in a file inside this repo). Model: `claude-opus-5-5` by default, change it with `TESSERA_MODEL`. The server allows 8 requests a minute and logs token usage per request.
+## Where things are
 
-The browser never sees a key: it posts the prompt and a short description of the screen to `/api/ai` on the local server, which calls Claude with a fixed set of shell tools and returns the tool calls. Every value the model returns is validated (hex colours, number ranges, app names) before it touches the page.
+| Folder | What it is |
+|---|---|
+| `desktop/` | The app: React and TypeScript, with Rust (Tauri 2) around it. The website's `/app/` is built from the same code. Start with [desktop/README.md](desktop/README.md). |
+| `desktop/supabase/` | The server: tables, their access rules and functions. [Its README](desktop/supabase/README.md) has the setup steps. |
+| `landing.html`, `landing.css`, `landing.js`, `templates.js` | The page at qloudui.com. |
+| `netlify/functions/` | The page behind a theme's share link. |
+| `docs/` | Plans and records. [The product audit and roadmap](docs/product-audit-and-roadmap.md) is the current one. |
 
-## Deploy (Netlify)
+The other `.js`, `.css` and `.html` files in the root, with `server.mjs`, are the first browser prototype. Nothing builds or ships them any more.
 
-`netlify.toml` runs `node scripts/build.mjs`, which copies only the public files (the two pages, their CSS and JS, `assets/`) into `dist/`. `/` serves the landing page and `/app` the desktop. There is no `/api/ai` on Netlify, so the AI uses the offline planner there; live Claude mode only exists on the local server.
+## Website
+
+Netlify runs the build in `netlify.toml` on each push to `main`: `scripts/build.mjs` copies the landing page to `dist/`, then the app is built into `dist/app/`.
 
 ## Contributing
 
-Pull requests are welcome; see `CONTRIBUTING.md`. Changes reach `main` only through a reviewed pull request.
+Pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

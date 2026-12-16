@@ -290,7 +290,7 @@ describe("your photo and cover", () => {
   it("explains a full folder and a file that can't be read", async () => {
     canDraw(); reply = (c) => (c.method === "POST" ? json({ statusCode: "403", error: "Unauthorized", message: "new row violates row-level security policy" }, 400) : server(c));
     const c = await signedIn();
-    expect(await c.setPicture("cover", new Blob([PNG]))).toContain("40 files");
+    expect(await c.setPicture("cover", new Blob([PNG]))).toContain("reached the most");
     const gone = new Blob([PNG]); gone.arrayBuffer = () => Promise.reject(new DOMException("gone", "NotReadableError"));
     expect(await c.setPicture("cover", gone)).toBe("That picture couldn't be read. It may have moved, or still be online only.");
   });
@@ -364,6 +364,71 @@ describe("publishing", () => {
     expect(read.ok && read.theme.components.flatMap((x) => (x.type === "dock" ? x.props.pinned : []))).toEqual([]);
   });
 
+  it("says what the theme holds next to its file, and still publishes on a server that has no place for it", async () => {
+    const c = await signedIn(), rows = () => calls.filter((x) => x.url.startsWith(`${URL_}/rest/v1/themes`) && x.method === "POST").map((x) => x.body as Record<string, unknown>);
+    await c.publish(theme(), "", { category: "work" });
+    expect(rows()[0]).toMatchObject({ category: "work", platforms: ["windows"], version: expect.stringMatching(/^\d+\.\d+\.\d+$/), format: expect.any(Number) });
+    expect(rows()[0].parts).toEqual(expect.arrayContaining(["wallpaper", "dock"]));
+    calls = []; reply = (x) => (x.url.startsWith(`${URL_}/rest/v1/themes`) && x.method === "POST" && "parts" in (x.body as object) ? json({ code: "PGRST204", message: "no column" }, 400) : undefined);
+    expect(await c.publish(theme(), "")).toMatch(/^Published/);
+    expect(Object.keys(rows()[1]).sort()).toEqual(["about", "bytes", "file", "name", "owner", "picture"]);
+  });
+
+  it("keeps the new file when the server said yes and only its reply got lost, and leaves it alone when that can't be known", async () => {
+    const over = { id: "t1", name: "Night", about: "", file: `${ME}/b.crackedui`, picture: null, bytes: 1, published_at: "", owner: ME, profiles: null };
+    let there: Response | undefined;
+    reply = (x) => (x.method === "PATCH" || (x.method === "POST" && x.url.includes("/rest/v1/themes")) ? json({ message: "gateway" }, 502) : x.url.includes("/rest/v1/themes") && x.url.includes("file=eq") ? there!.clone() : undefined);
+    const c = await signedIn(), gone = () => calls.filter((x) => x.method === "DELETE").length;
+    there = json([{ id: "t1" }]);
+    expect(await c.publish(theme(), "", { over })).toMatch(/^Updated/);
+    expect(await c.publish(theme(), "")).toMatch(/^Published/);
+    there = json({ message: "down" }, 400);
+    expect(await c.publish(theme(), "", { over })).toMatch(/couldn't be updated/);
+    expect(gone()).toBe(0);
+    there = json([]);
+    expect(await c.publish(theme(), "", { over })).toMatch(/couldn't be updated/);
+    expect(gone()).toBe(1);
+  });
+
+  it("clears files nothing points at before an upload, but never a fresh one or one in use, and none when it can't be sure", async () => {
+    const at = (name: string, old = true) => ({ name, id: name, created_at: old ? "2026-01-01T00:00:00Z" : new Date().toISOString() });
+    let versions = json([{ file: `${ME}/before.crackedui`, picture: null }]);
+    reply = (x) => (x.url.includes("/object/list/themes") ? json([at("live.crackedui"), at("before.crackedui"), at("me.jpg"), at("lost.crackedui"), at("new.crackedui", false)])
+      : x.url.includes("/rest/v1/theme_versions") ? versions.clone() : x.method === "GET" && x.url.includes("/rest/v1/themes") ? json([{ file: `${ME}/live.crackedui`, picture: null }])
+      : x.url.includes("/rest/v1/profiles") ? json([{ avatar: `${ME}/me.jpg`, cover: null }]) : undefined);
+    const c = await signedIn();
+    expect(await c.publish(theme(), "")).toMatch(/^Published/);
+    expect(calls.filter((x) => x.method === "DELETE").map((x) => x.body)).toEqual([{ prefixes: [`${ME}/lost.crackedui`] }]);
+    calls = []; versions = json({ code: "XX000", message: "down" }, 400);
+    expect(await c.publish(theme(), "")).toMatch(/^Published/);
+    expect(calls.some((x) => x.method === "DELETE")).toBe(false);
+  });
+
+  it("leaves out a version number the server has no room for, instead of failing for ever", async () => {
+    const c = await signedIn(), t = theme(); t.metadata.version = "1.0.20261216";
+    expect(await c.publish(t, "")).toMatch(/^Published/);
+    expect(calls.find((x) => x.method === "POST" && x.url.includes("/rest/v1/themes"))!.body).toMatchObject({ version: null });
+  });
+
+  it("updates a theme in its place: the new file takes over the same listing, then the version before last goes", async () => {
+    const over = { id: "t1", name: "Night", about: "", file: `${ME}/b.crackedui`, picture: null, bytes: 1, published_at: "", owner: ME, profiles: null };
+    let row: unknown = [{ id: "t1" }], status = 200;
+    reply = (x) => (x.url.includes("/rest/v1/theme_versions") ? json([{ file: `${ME}/a.crackedui`, picture: null }]) : x.method === "PATCH" ? json(row, status) : x.method === "DELETE" ? json([{}]) : undefined);
+    const c = await signedIn();
+    expect(await c.publish(theme(), "Darker.", { over, note: " New dock. " })).toMatch(/^Updated Study OS\./);
+    const patch = calls.find((x) => x.method === "PATCH")!, removed = calls.filter((x) => x.method === "DELETE");
+    expect(new URL(patch.url).searchParams.get("id")).toBe("eq.t1");
+    expect(patch.body).toMatchObject({ name: "Study OS", about: "Darker.", note: "New dock." });
+    expect(patch.body).not.toHaveProperty("owner");
+    expect(removed.map((x) => JSON.stringify(x.body))).toEqual([expect.stringContaining(`${ME}/a.crackedui`)]);
+    for (const [r, s, say] of [[[], 200, /isn't on the Marketplace any more/], [{ code: "PGRST204", message: "x" }, 400, /isn't switched on yet/], [{ code: "P0001", message: "update limit" }, 400, /10 times in the last hour/], [{ code: "P0001", message: "version limit" }, 400, /200 updates/]] as const) {
+      row = r; status = s; calls = [];
+      expect(await c.publish(theme(), "", { over })).toMatch(say);
+      const up = calls.find((x) => x.method === "POST" && x.url.includes("/object/themes/"))!.url.split("/themes/")[1];
+      expect(JSON.stringify(calls.filter((x) => x.method === "DELETE").pop()!.body)).toContain(up); // the new file doesn't stay behind
+    }
+  });
+
   it("takes the upload back when the listing fails, so nothing is half published", async () => {
     reply = (x) => (x.url.startsWith(`${URL_}/rest/v1/themes`) && x.method === "POST" ? json({ message: "publish limit: 10 themes an hour" }, 400) : undefined);
     const c = await signedIn();
@@ -385,7 +450,7 @@ describe("browsing and installing", () => {
 
   it("asks for the next page from the date of the last one", async () => {
     reply = (x) => (x.url.includes("/rest/v1/themes") ? json([]) : undefined);
-    await (await import("./community")).listThemes(undefined, "2026-12-10T10:00:00Z");
+    await (await import("./community")).listThemes(undefined, [{ published_at: "2026-12-11T10:00:00Z" }, { published_at: "2026-12-10T10:00:00Z" }]);
     const q = new URL(calls[0].url).searchParams;
     expect([q.get("published_at"), q.get("limit")]).toEqual(["lt.2026-12-10T10:00:00Z", "48"]);
   });
@@ -402,6 +467,17 @@ describe("browsing and installing", () => {
     expect(await say("42501")).toEqual([false, "This theme isn't there any more."]);
     expect(await say("P0001", "report limit: 20 a day")).toEqual([false, "You've sent 20 reports today. Try again tomorrow."]);
     expect(await say("500")).toEqual([false, "The report couldn't be sent. Try again."]);
+  });
+
+  it("asks the server for what you filter by, and pages a list sorted by a number by place, not by date", async () => {
+    const c = await import("./community"), ask = async (by: object, have: { published_at: string }[] = []) => { calls = []; await c.listThemes(undefined, have, { sort: "newest", category: "", os: "", part: "", ...by } as never); return new URL(calls[0].url).searchParams; };
+    const q = await ask({ category: "calm", os: "mac", part: "dock" });
+    expect([q.get("category"), q.get("platforms"), q.get("parts")]).toEqual(["eq.calm", "cs.{macos}", "cs.{dock}"]);
+    const n = await ask({ sort: "installs" }, [{ published_at: "a" }, { published_at: "b" }]);
+    expect([n.get("order"), n.get("offset"), n.get("limit"), n.get("published_at")]).toEqual(["installs.desc,published_at.desc", "2", "48", null]);
+    expect((await ask({ sort: "saved" })).get("select")).toContain("mine:saves!inner(created_at)");
+    reply = () => json({ code: "42703", message: "no such column" }, 400);
+    expect(await c.listThemes(undefined, [], { sort: "installs", category: "", os: "", part: "" })).toBe("Filters aren't switched on yet on QloudUI's server.");
   });
 
   it("says so when the server can't be reached", async () => {
@@ -425,6 +501,60 @@ describe("browsing and installing", () => {
     calls = []; reply = (x) => (x.url.includes("/storage/v1/object/themes") ? json({ statusCode: "500", error: "x", message: "x" }, 500) : undefined);
     expect(await c.takeDown(t)).toBe("It couldn't be taken down. Try again.");
     expect(calls.some((x) => x.url.includes("/rest/v1/themes") && x.method === "DELETE")).toBe(false);
+  });
+
+  it("takes down the earlier version's files too", async () => {
+    const t = { id: "t1", name: "Night", about: "", file: `${ME}/b.crackedui`, picture: null, bytes: 1, published_at: "", owner: ME, profiles: null };
+    reply = (x) => (x.url.includes("/rest/v1/theme_versions") ? json([{ file: `${ME}/a.crackedui`, picture: `${ME}/a.jpg` }]) : x.method === "DELETE" ? json([{}]) : undefined);
+    const c = await signedIn();
+    expect(await c.takeDown(t)).toBe("Took down Night.");
+    expect(calls.find((x) => x.method === "DELETE" && x.url.includes("/storage/"))!.body).toEqual({ prefixes: [t.file, `${ME}/a.crackedui`, `${ME}/a.jpg`] });
+  });
+
+  it("names the theme yours was made from when you publish it, until you remove it from your themes", async () => {
+    const b = await import("./bundle"), zip = b.zipOf(await b.packTheme(structuredClone(templateById("study-os"))));
+    reply = (x) => (x.url.includes("/object/public/") ? new Response(zip) : undefined);
+    const c = await signedIn(), { useLibrary } = await import("./library"), id = "99999999-9999-4999-8999-999999999999";
+    await c.install({ id, name: "Night", about: "", file: "x/a.crackedui", picture: null, bytes: 1, published_at: "", owner: "someone", profiles: null });
+    const mine = useLibrary.getState().items[0], sent = async () => {
+      calls = []; expect(await c.publish(mine.theme, "")).toMatch(/^Published/);
+      const r = await b.readBundle(new Uint8Array(await ((calls.find((x) => x.method === "POST" && x.url.includes("/object/themes/") && x.url.endsWith(".crackedui"))!.body as FormData).get("") as File).arrayBuffer()));
+      if (!r.ok) throw new Error(r.say);
+      return r.theme.metadata.remixOf;
+    };
+    expect(await sent()).toEqual({ id, name: mine.theme.metadata.name });
+    useLibrary.getState().remove(mine.id);
+    expect(await sent()).toBeUndefined();
+  });
+
+  it("counts an install once it's in your themes, only when you're signed in and it isn't yours", async () => {
+    const { packTheme, zipOf } = await import("./bundle"), zip = zipOf(await packTheme(structuredClone(templateById("study-os"))));
+    const t = { id: "t1", name: "Night", about: "", file: "x/a.crackedui", picture: null, bytes: 1, published_at: "", owner: "someone", profiles: null };
+    const counted = () => calls.filter((x) => x.url.includes("/rest/v1/installs")).map((x) => x.body);
+    reply = (x) => (x.url.includes("/object/public/") ? new Response(zip) : x.url.includes("/installs") ? json({ code: "42P01", message: "x" }, 404) : undefined);
+    let c = await import("./community");
+    expect(await c.install(t)).toMatch(/Study OS/);
+    expect(counted()).toEqual([]);
+    c = await signedIn();
+    expect(await c.install(t)).toMatch(/Study OS/); // counting failed, the theme is in all the same
+    expect(counted()).toEqual([{ theme: "t1" }]);
+    calls = []; await c.install({ ...t, owner: ME });
+    expect(counted()).toEqual([]);
+    reply = (x) => (x.url.includes("/object/public/") ? new Response("not a theme") : undefined);
+    calls = []; await c.install(t);
+    expect(counted()).toEqual([]);
+  });
+
+  it("changes your review when there is one, else writes it, and says why it can't", async () => {
+    let has = true, code = "";
+    reply = (x) => (!x.url.includes("/rest/v1/reviews") ? undefined : x.method === "PATCH" ? json(has ? [{ id: "r1" }] : []) : code ? json({ code, message: code === "P0001" ? "review limit" : "x" }, 400) : json(null, 201));
+    const c = await signedIn(), sent = () => calls.filter((x) => x.url.includes("/reviews")).map((x) => [x.method, x.body]);
+    expect(await c.saveReview("t1", 4, " Quiet. ")).toBe("");
+    expect(sent()).toEqual([["PATCH", { stars: 4, words: "Quiet." }]]);
+    has = false; calls = [];
+    expect(await c.saveReview("t1", 4, "Quiet.")).toBe("");
+    expect(sent()[1]).toEqual(["POST", { theme: "t1", stars: 4, words: "Quiet." }]);
+    for (const [k, say] of [["42501", /Install the theme first/], ["P0001", /20 reviews today/], ["PGRST205", /isn't switched on yet/], ["500", /Try again/]] as const) { code = k; expect(await c.saveReview("t1", 4, "")).toMatch(say); }
   });
 
   it("saving a name makes the profile when renaming finds none, whatever the app last read", async () => {

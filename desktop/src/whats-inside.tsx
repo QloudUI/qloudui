@@ -3,6 +3,7 @@ import type { Theme } from "./schema/theme";
 import { inside } from "./inside";
 import { useOs } from "./computer";
 import { knownPicture, usePictures } from "./pictures";
+import { CreditList, hasCredits } from "./credits";
 
 const WIN_ONLY = ["Start panel", "Quick settings"];
 const PIN_RULE = "Importing a theme file always leaves pinned apps out, so a theme from someone else can't start programs.";
@@ -23,6 +24,10 @@ export function WhatsInside({ t, id }: { t: Theme; id: string }) {
         <dd className="min-w-0 text-ink">{s.parts.join(", ")}</dd>
         <dt className="text-ink-3">Files</dt>
         <dd className="min-w-0 text-ink">{s.files.join(", ")}{s.unused ? `, and ${s.unused} listed file${s.unused === 1 ? "" : "s"} it doesn't use` : ""}</dd>
+        {hasCredits(t) && <>
+          <dt className="text-ink-3">Credits</dt>
+          <dd className="min-w-0"><CreditList t={t} /></dd>
+        </>}
         {alone.length > 0 && <>
           <dt className="text-ink-3">Leaves alone</dt>
           <dd className="min-w-0 text-ink-2">{alone.join(", ")}. {keeps}</dd>

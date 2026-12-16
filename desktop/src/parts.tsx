@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { byId, forOs, LATER, REACH, reachHint } from "./modules";
+import { byId, forOs, REACH, reachHint } from "./modules";
 import { Header } from "./pages";
 import { useDraft } from "./theme-state";
 import { Preview, Stage } from "./preview";
@@ -14,6 +14,7 @@ import { useMemo, useRef, type ReactNode } from "react";
 import { Monitor } from "lucide-react";
 import { useOs } from "./computer";
 import { ScheduleSection } from "./wall-schedule-ui";
+import { DesktopSection } from "./wall-desktop";
 
 /*
  * Pages for one part of the theme (Dock, Wallpaper, Widgets): a large preview and only that part's settings.
@@ -79,10 +80,11 @@ export const DockPage = () => (
     onMac={{ notes: ["On a Mac, QloudUI draws its own dock and doesn't replace Apple's, which hides while yours is up and comes back after. Its apps are the ones in Apple's Dock, plus any you add in Studio. The preview draws a Mac dock in Apple's glass, where your theme says and at its icon size, to show how the desktop fits around it."] }} about="The app's own dock: where it sits, icon size, gap from the edge, auto-hide and colours." notes={["Growing icons only shows in View full size. The space between icons needs a newer theme format, so it isn't here yet."]} />
 );
 
-// the time-of-day settings live on this page only; the Studio's wallpaper settings stay as they were
-const WallpaperSettings = (p: { t: Theme; edit: Edit }) => <><INSPECTORS.wallpaper {...p} /><ScheduleSection /></>;
+// the time-of-day settings and this PC's own live on this page only; the Studio's wallpaper settings stay as they were
+const WallpaperSettings = (p: { t: Theme; edit: Edit }) => <><INSPECTORS.wallpaper {...p} /><DesktopSection t={p.t} /><ScheduleSection /></>;
 export const WallpaperPage = () => (
   <PartPage id="wallpaper" Inspector={WallpaperSettings} title="Wallpaper" about="The picture behind your desktop and how it fills the screen."
-    notes={[`One picture for your main screen. A different picture per monitor ${LATER}.`]} />
+    onMac={{ notes: ["The picture goes on every screen. A different one for each works on Windows only."] }}
+    notes={["The theme's picture goes on every screen. With more than one connected, the QloudUI app lets you pick another picture here for each of the others."]} />
 );
 

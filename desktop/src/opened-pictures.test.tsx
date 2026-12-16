@@ -1,9 +1,10 @@
 import { renderHook } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { usePicturesOf } from "./apply-here";
 import { usePictures } from "./pictures";
 import { TEMPLATES } from "./schema/theme";
 
+vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });
 URL.createObjectURL ||= (() => "blob:opened") as never;
 URL.revokeObjectURL ||= () => {};
 

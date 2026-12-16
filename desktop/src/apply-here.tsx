@@ -7,6 +7,7 @@ import { bringSetup, leaveWaiting, namesIn, setupNow, turnOnWaiting, untouched, 
 import { read as readCatalogue, useCatalogue } from "./catalogue-store";
 import { plainWords } from "./plugins";
 import { assetFor } from "./wall-schedule-hook";
+import { otherScreens, screenName, useScreenPicks } from "./wall-screens";
 import { useSchedule } from "./wall-schedule";
 import { useLibrary } from "./library";
 import { macApp, offerApp } from "./get-app";
@@ -71,6 +72,19 @@ async function pictureBytes(wall: Theme["assets"][number], files: Files = []): P
   return new Uint8Array(await pic.arrayBuffer());
 }
 
+/** The pictures picked for the other screens (wall-screens.ts), once the theme's is on all of them. Says what didn't go on. */
+async function applyScreens(): Promise<string> {
+  const { picks } = useScreenPicks.getState(), said: string[] = [];
+  if (!Object.keys(picks).length) return "";
+  for (const [i, s] of (await otherScreens()).entries()) {
+    if (!picks[s.id]) continue;
+    const a = assetFor(picks[s.id]), pic = a && (await pictureBytes(a).catch(() => null));
+    if (!pic) { said.push(` ${screenName(i)} shows the main picture: its own isn't on this computer.`); continue; }
+    await invoke("apply_screen", pic, { headers: { "x-screen": s.id } }).catch((e) => { said.push(` ${screenName(i)} didn't get its own picture: ${String(e)}.`); });
+  }
+  return said.join("");
+}
+
 /** Apply a theme to Windows from inside the app. Returns what to say. */
 export async function applyHere(t: Theme, files?: Files): Promise<string> {
   try { return await applyNow(t, files); } finally { window.dispatchEvent(new Event(LOOK_CHANGED)); } // Look Guard compares with what's on screen now
@@ -83,13 +97,14 @@ async function applyNow(t: Theme, files?: Files): Promise<string> {
     if (!pic) return `This theme's wallpaper, ${wallOf(t).file}, isn't on this computer. Pick another on the Wallpaper page first.`;
     if (lock && !lockPic) return `This theme's lock screen picture, ${lock.file}, isn't on this computer. Pick another on the Windows look page first.`;
     await invoke("apply_look", pic, { headers: lookHeaders(t) });
+    const screenSay = await applyScreens();
     // registry read-back is checked on GitHub's Windows machine; whether every window repaints at once isn't seen yet
     const accent = accentOf(t) && !macApp() ? " If the accent hasn't changed everywhere, sign out and back in." : "";
     // the dock before the lock screen, so a lock screen failure can't leave the last theme's dock up
     // a theme file someone else made brings no pinned apps, the same rule as importing one
     // the taskbar first: it takes its strip of the screen, and the dock and the other parts measure the room left
     const barSay = await showBar(t).then(() => "", (e) => ` The taskbar didn't show: ${String(e)}.`);
-    const dockSay = barSay + await showDock(t, files === undefined).then(() => "", (e) => ` The dock didn't show: ${String(e)}.`)
+    const dockSay = screenSay + barSay + await showDock(t, files === undefined).then(() => "", (e) => ` The dock didn't show: ${String(e)}.`)
       + await showParts(t).catch((e) => ` The island, clock and widgets didn't show: ${String(e)}.`);
     // on a Mac: the icons line up now that the parts stand where they stand, and an app drawn over the wallpaper is named
     const macSay = macApp() ? await tidyDesktop(t, savedDock()) + await coverNote() : "";
@@ -140,8 +155,8 @@ export async function restoreHere(): Promise<string> {
 /** Desktop icons Apply hid ("Hide them" in KeepIcons): only the icons, the files stay put. Put my old look back shows them again. */
 const ICONS_KEY = "crackedui.icons.hidden";
 type Desk = { files: number; shown: boolean };
-const deskState = () => invoke<Desk | null>("desktop_state").catch(() => null);
-async function hideIcons(): Promise<string> {
+export const deskState = () => invoke<Desk | null>("desktop_state").catch(() => null);
+export async function hideIcons(): Promise<string> {
   try { await invoke("show_desktop_icons", { show: false }); localStorage.setItem(ICONS_KEY, "1"); return " Your desktop icons are hidden. The files are still in your Desktop folder."; }
   catch (e) { return ` The desktop icons didn't hide: ${String(e)}.`; }
 }

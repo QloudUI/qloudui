@@ -45,7 +45,7 @@ pub fn show_desktop_icons(show: bool) -> Result<(), String> {
 }
 
 #[cfg(windows)]
-mod win {
+pub(crate) mod win {
     use windows_sys::Win32::Foundation::{BOOL, HWND, LPARAM};
     use windows_sys::Win32::UI::WindowsAndMessaging::{EnumWindows, FindWindowExW, FindWindowW};
 
@@ -78,7 +78,7 @@ mod win {
 }
 
 #[cfg(windows)]
-fn shown() -> Result<bool, String> {
+pub(crate) fn shown() -> Result<bool, String> {
     use windows_sys::Win32::UI::WindowsAndMessaging::{FindWindowExW, IsWindowVisible};
     let v = win::view();
     if v.is_null() {
@@ -105,6 +105,6 @@ fn toggle() -> Result<(), String> {
 }
 
 #[cfg(not(windows))]
-fn shown() -> Result<bool, String> { Ok(true) }
+pub(crate) fn shown() -> Result<bool, String> { Ok(true) }
 #[cfg(not(windows))]
 fn toggle() -> Result<(), String> { Err("hiding desktop icons works on Windows only".into()) }

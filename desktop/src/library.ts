@@ -53,6 +53,19 @@ const bump = (v: string) => { const [a, b, c] = v.split("."); return `${a}.${b}.
 /** Ids in use: the library's, and the draft's, so a new entry never takes over the theme being worked on. */
 const takenIds = (items: Saved[]) => [...items.map((s) => s.id), useDraft.getState().draft.metadata.id];
 
+const pinsOf = (t?: Theme) => (t?.components ?? []).flatMap((c) => (c.type === "dock" || c.type === "start" ? c.props.pinned.map((p) => p.path) : []));
+const goes = (s: NonNullable<Theme["shortcuts"]>[number]) => `${s.target.kind} ${s.target.value}`;
+/** A theme from a file or pasted text: pinned apps start programs, so it never brings them in unasked (decided 7 Dec 2026), and a shortcut
+ *  opens something on this computer or online, so it stays off until you say yes to it (docs/format-v3-proposal.md). Changes `t`, says how many.
+ *  `mine`: the theme whose own text was edited. What it already pins or has switched on was agreed to before, so that stays. */
+export function guardOutside(t: Theme, mine?: Theme): { pins: number; off: number } {
+  const had = pinsOf(mine), on = (mine?.shortcuts ?? []).filter((s) => s.enabled).map(goes), all = pinsOf(t).length;
+  for (const c of t.components) if (c.type === "dock" || c.type === "start") c.props.pinned = c.props.pinned.filter((p) => had.includes(p.path));
+  const off = (t.shortcuts ?? []).filter((s) => s.target.kind !== "page" && s.enabled && !on.includes(goes(s)));
+  for (const s of off) s.enabled = false;
+  return { pins: all - pinsOf(t).length, off: off.length };
+}
+
 export const useLibrary = create<{
   items: Saved[];
   /** Save the draft: a new entry if its id isn't in the library (give a name), otherwise a new version of that entry. */
@@ -124,18 +137,13 @@ export const useLibrary = create<{
       if (items.length >= MAX) return { ok: false, say: `The library holds ${MAX} themes. Delete or export one to make room.` };
       const docked = ensureDock(structuredClone(r.theme)), theme = docked.theme, notes: string[] = r.notes.map((n) => n[0].toLowerCase() + n.slice(1, -1)); // the notes below are joined into one sentence
       if (docked.added) notes.push("it had no dock, so the standard one was added, because every theme in this version has one");
-      // pinned apps start programs, so a file from someone else never brings them in unasked (decided 7 Dec 2026)
-      let pins = 0;
-      for (const c of theme.components) if (c.type === "dock" || c.type === "start") { pins += c.props.pinned.length; c.props.pinned = []; }
+      const { pins, off } = guardOutside(theme);
       if (pins) notes.push(`${pins} pinned app${pins === 1 ? " was" : "s were"} left out, because a theme file shouldn't start programs on your computer`);
       const missing = theme.assets.filter((a) => a.kind === "image" && !knownPicture(a.sha256)).map((a) => a.file);
       if (missing.length) notes.push(`it uses ${missing.join(", ")}, which this app doesn't have yet, so the background colour shows instead`);
       const files = theme.assets.filter((a) => a.kind !== "image" && !knownFile(a.sha256)).map((a) => a.file);
       if (files.length) notes.push(`its files ${files.join(", ")} aren't on this computer, so the system's own cursor, no sound or a plain tile is used for those until you add them`);
-      // a shortcut opens something on this computer or online, so one from someone else stays off until you say yes to it (docs/format-v3-proposal.md)
-      const off = (theme.shortcuts ?? []).filter((s) => s.target.kind !== "page" && s.enabled);
-      for (const s of off) s.enabled = false;
-      if (off.length) notes.push(`${off.length} desktop shortcut${off.length === 1 ? " arrives" : "s arrive"} switched off. Check where each one goes in Desktop shortcuts before turning it on`);
+      if (off) notes.push(`${off} desktop shortcut${off === 1 ? " arrives" : "s arrive"} switched off. Check where each one goes in Desktop shortcuts before turning it on`);
       if (isTemplate(theme.metadata.id) || takenIds(items).includes(theme.metadata.id)) theme.metadata.id = freeId(theme.metadata.name, takenIds(items));
       if (!valid(theme)) return { ok: false, say: `${fileName} couldn't be added without breaking it.` };
       const baseId = TEMPLATES.find((t) => t.assets.some((a) => a.sha256 === theme.assets.find((x) => x.id === theme.displays[0].wallpaper.asset)?.sha256))?.metadata.id ?? "midnight-city";

@@ -1,8 +1,8 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 
 /*
- * The few things recipes can ask of Windows, each one a fixed command on the Rust side (src-tauri/src/events.rs and media.rs). Each does
- * nothing outside the Windows app and never throws: a failure is said once and the rest of the app carries on. Nothing here takes a path
+ * The few things recipes can ask of the computer, each one a fixed command on the Rust side (src-tauri/src/events.rs and media.rs). Each
+ * does nothing on the website, only the keys and opening an app work on a Mac, and none throws: a failure is said once and the rest of the app carries on. Nothing here takes a path
  * or a command from a recipe.
  */
 const quietly = (what: string, p: Promise<unknown>) => p.catch((e) => { console.warn(`${what}: ${String(e)}`); });
@@ -28,7 +28,7 @@ export async function listenNative(on: { fullscreen: (b: boolean) => void; hotke
   const off = await Promise.all([listen<boolean>("qloud-fullscreen", (e) => on.fullscreen(e.payload === true)), listen<string>("qloud-hotkey", (e) => on.hotkey(String(e.payload)))]);
   return () => off.forEach((f) => f());
 }
-/** The names of the apps on this PC, for the three app slots. Empty outside the Windows app. */
+/** The names of the apps on this PC, for the three app slots. Empty on the website. */
 export async function listApps(): Promise<string[]> {
   if (!isTauri()) return [];
   try { return await invoke<string[]>("find_apps"); } catch { return []; }

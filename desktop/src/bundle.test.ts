@@ -65,6 +65,16 @@ describe("reading a theme bundle", () => {
     expect(Object.fromEntries(r.files.map((f) => [f.asset.file, f.bytes]))).toEqual(files);
   });
 
+  it("credits come through an import, on every kind of file", async () => {
+    const { t, files } = await studyWithFiles(png(90, 9));
+    for (const a of t.assets) a.credit = { creator: "Ada Example", licence: "permission" };
+    useLibrary.setState({ items: [] });
+    await importBundle(bundle(t, files), "credited.crackedui");
+    const got = useLibrary.getState().items[0].theme;
+    expect(got.assets.map((a) => a.credit)).toEqual(t.assets.map((a) => a.credit));
+    expect(got.schemaVersion).toBe(8);
+  });
+
   it("refuses a file changed after the theme was made", async () => {
     const { t, files } = await studyWithFiles();
     const [name] = Object.keys(files).filter((n) => n.startsWith("pic-"));
@@ -219,6 +229,7 @@ describe("exporting names", () => {
 
   it("publishing draws each picture again, so what else it carried stays behind, and keeps the theme pointing at it", async () => {
     const { t, files } = await studyWithFiles(), wall = t.assets.find((a) => a.kind === "image")!, clean = png(64, 3);
+    wall.credit = { creator: "Ada Example", licence: "cc-by-4.0", source: "https://example.com/harbour" };
     const byUrl: Record<string, Uint8Array> = {};
     usePictures.setState({ ready: true, urls: { [wall.sha256]: "blob:pic" } }); byUrl["blob:pic"] = files[wall.file];
     const kept = t.assets.filter((a) => a.kind !== "image");
@@ -229,6 +240,8 @@ describe("exporting names", () => {
     vi.stubGlobal("OffscreenCanvas", class { getContext() { return { drawImage() {} }; } async convertToBlob() { return new Blob([clean]); } });
     const p = await packTheme(t, true), a = p.t.assets.find((x) => x.kind === "image")!;
     vi.unstubAllGlobals();
+    expect(a.credit).toEqual(wall.credit); // a new fingerprint and name, the same maker
+    expect(p.t.schemaVersion).toBe(8);
     expect(a.sha256).toBe(await hex(clean)); // the redrawn picture, under its own fingerprint and name
     expect(p.files.find((f) => f.name === a.file)!.data).toEqual(clean);
     expect(p.t.displays[0].wallpaper.asset).toBe(a.id);

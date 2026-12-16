@@ -1,5 +1,7 @@
 # CrackedUI: plan and progress map
 
+> **Old.** A record of 7 December 2026, when the app was a skeleton and the browser prototype was the product. Almost nothing here is true any more. For today, read [product-audit-and-roadmap.md](product-audit-and-roadmap.md).
+
 Written 7 December 2026 so another AI can evaluate the work without having seen the conversations. Everything below comes from the repositories and the test runs. Where something was not checked, it says so.
 
 ## 1. What CrackedUI is meant to be

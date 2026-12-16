@@ -1,4 +1,5 @@
 import { isTauri } from "@tauri-apps/api/core";
+import { isMac } from "./keys";
 import { Link } from "react-router";
 import { FileDown, Keyboard, MessageCircle, Search } from "lucide-react";
 import { byId, forOs, LATER, MODULES, REACH, SECTIONS, type Reach } from "./modules";
@@ -33,9 +34,9 @@ export const HOW: Record<string, string> = {
   layouts: "Pick a way to arrange windows, such as Side by side or Three columns, and the preview fills it with sample windows. Each one says when its windows get too narrow on the screen picked under the preview, and the page lists the Windows keys that snap windows today.",
   windows: "The border colour and corners of the app's own windows. Other apps keep their usual look.",
   cursor: "Add .cur and .ani files, then pick one for each pointer, such as the arrow or the busy pointer.",
-  wallpaper: "The picture behind the desktop in the preview, and how it fills the screen. Your own pictures come from Files.",
+  wallpaper: "The picture behind the desktop in the preview, and how it fills the screen. Your own pictures come from Files." + (isTauri() && !isMac() ? " On this PC sets the live wallpaper on your real desktop, and a picture for each extra screen." : ""),
   system: "Choose light or dark for Windows and for apps, an accent colour, and a lock screen picture. Windows draws these itself, so the desktop preview doesn't show them. Apply to my PC puts the wallpaper, light or dark and the accent on Windows; the lock screen needs the QloudUI app. Save for Windows downloads the same kind of file for another PC.",
-  market: "Anyone can browse the newest themes people published and install any of them; each goes through the same checks as a file you open. Publishing the theme you're editing needs a free account, and it goes without its pinned apps.",
+  market: "Anyone can browse the newest themes people published and install any of them; each goes through the same checks as a file you open. Each theme's page says which parts it changes and on which computers. With a free account you can save themes, review the ones you installed, and publish the theme you're editing, without its pinned apps. Publish it again as an update and its link stays the same.",
   plugins: "Recipes from the Catalogue: when something happens, QloudUI does something, such as dark after sunset, a quiet look on battery, volume on a key. Each one says what it does in plain words before you turn it on, and none of them can run code. Turn off or Reset everything puts it all back.",
   profile: "Sign in with a code sent to your email, pick the name people see, and find the themes you've published. In Edit profile, Privacy, you choose whether you're public, private or hidden, and which parts people see.",
   apply: "Shows your screen after Apply and what changes, then puts the theme on Windows. On the website it saves a file Windows applies when you open it; the QloudUI app applies it at once and keeps your old look so you can put it back.",
@@ -43,10 +44,10 @@ export const HOW: Record<string, string> = {
   typography: "The font for the text the app draws, shown in the preview. Menus and windows keep the Windows font.",
   sounds: "Add .wav files, then pick one for each moment: a click, a panel opening or closing, a notification.",
   widgets: "Pick a kind, such as Clock, Weather or Note, then one of its looks, and the widget appears in the preview. From a link adds a widget someone shared.",
-  assets: "Add your own JPEG, PNG or WebP pictures with the button or by dropping them on the page, then use one as your wallpaper. Delete one and Undo brings it back while you're still on the page.",
+  assets: "Add your own JPEG, PNG or WebP pictures with the button or by dropping them on the page, then use one as your wallpaper. Under Credits, say who made it. Delete one and Undo brings it back while you're still on the page.",
   themes: "Save the theme you're working on, then open, rename or duplicate saved ones and see what changed between versions. Export a theme to share it, or import one someone sent you.",
   settings: "Light or dark appearance, Effects (Light helps slower computers), every keyboard shortcut, what the app keeps on this computer, and Copy diagnostics for a bug report.",
-  devtools: "Read-only views of the theme file and the shared styles it uses. Paste or drop a theme file to check it the way an import would.",
+  devtools: "See the theme file and the shared styles it uses. Edit changes the file as text and checks it as you type. Paste or drop a theme file to check it the way an import would.",
 };
 
 /** The same help where a Mac does it differently, for someone who picked Mac on the Dashboard. */

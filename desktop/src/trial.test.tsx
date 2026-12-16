@@ -10,7 +10,7 @@ beforeEach(() => {
   useTrial.setState({ open: null });
   useDraft.setState({ baseId: "midnight-city", draft: templateById("midnight-city"), undo: null, parkedClock: null, past: [], future: [] });
 });
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 async function open(path: string) {
   const { createMemoryRouter, RouterProvider } = await import("react-router");
@@ -120,7 +120,9 @@ describe("trying a theme for 15 seconds", () => {
 
   it("a Keep pressed the moment the trial opens is ignored, and closing the window mid-trial keeps what you had", async () => {
     await open("/dashboard");
-    fireEvent.click(await screen.findByRole("button", { name: `Try ${name} full size for 15 seconds` }));
+    const tryBtn = await screen.findByRole("button", { name: `Try ${name} full size for 15 seconds` });
+    vi.spyOn(Date, "now").mockReturnValue(Date.now()); // the same moment, however slowly this computer draws the trial
+    fireEvent.click(tryBtn);
     fireEvent.click(screen.getByRole("button", { name: "Keep it" }));
     expect(screen.getByRole("dialog")).toBeTruthy();
     dispatchEvent(new Event("pagehide"));

@@ -452,6 +452,21 @@ function Offer({ run, children }: { run: () => void; children: ReactNode }) {
 const modeOffer = (t: Theme) => (!t.system?.appearance && themeMode(t) ? <Offer run={setThemeMode}>Use {themeMode(t)}, like my theme</Offer> : undefined);
 const accentOffer = (t: Theme) => (t.system?.accent === undefined ? <Offer run={setThemeAccent}>Use my theme's accent</Offer> : undefined);
 
+/** An opened design's own pictures show in the preview while its page is open, before anything is kept: without this the preview says
+ *  its wallpaper isn't on this computer, though Apply takes it straight from the file. */
+function usePicturesOf(files: { asset: Theme["assets"][number]; bytes: Uint8Array<ArrayBuffer> }[] | undefined) {
+  useEffect(() => {
+    const here = usePictures.getState().urls, mine = (files ?? []).filter((f) => f.asset.kind === "image" && !here[f.asset.sha256]).map((f) => [f.asset.sha256, URL.createObjectURL(new Blob([f.bytes]))] as const);
+    if (!mine.length) return;
+    usePictures.setState((s) => ({ urls: { ...s.urls, ...Object.fromEntries(mine) } }));
+    return () => {
+      // one kept since (Edit this design) has an address of its own by now, which stays
+      usePictures.setState((s) => { const urls = { ...s.urls }; for (const [sha, u] of mine) if (urls[sha] === u) delete urls[sha]; return { urls }; });
+      for (const [, u] of mine) URL.revokeObjectURL(u);
+    };
+  }, [files]);
+}
+
 /** The first Apply on a Mac stands still until the person answers macOS' question, which may sit behind another window; unanswered, it
  *  counts as a no after two minutes. Shown only when Apply takes longer than it does without the question. */
 export function AllowHint() {
@@ -492,6 +507,7 @@ export function ApplyHerePage() {
   const readAgain = () => Promise.all([readMyApps(), readPc().then(setPc)]);
   useEffect(() => { if (app) readAgain(); }, [app]);
   // the wallpaper at a tenth of the size, so anything hard to read on it is fixed before it reaches the screen (readable, the Mix page's fix)
+  usePicturesOf(file?.read?.ok ? file.read.files : undefined);
   const raw = file ? (file.read?.ok ? file.read.theme : null) : draft, wallUrl = useWallUrl(raw ?? draft), [seen, setSeen] = useState<{ key: string; px: ImageData | null } | null>(null);
   const pxKey = raw && JSON.stringify([app && roomOn(raw, pc), wallUrl, raw.displays[0].wallpaper.fit, raw.designTokens.color.background]);
   useEffect(() => {

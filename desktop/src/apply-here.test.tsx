@@ -51,6 +51,16 @@ async function at(path: string, heading: string) {
 const sent = () => tauri.calls.filter(([c]) => c === "apply_look").map(([, a, o]) => ({ picture: Array.from(a as Uint8Array), ...(o as { headers: object }).headers }));
 
 describe("Apply to my PC, applying", () => {
+  it("on a Mac, says which parts of the look it left alone", async () => {
+    tauri.app = true;
+    const mac = vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Macintosh"), plat = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    useDraft.getState().edit((d) => { d.system = { appearance: { windows: "dark", apps: "dark" }, accent: "#0A7CFF", lockScreen: d.displays[0].wallpaper.asset }; });
+    const { applyHere } = await import("./apply-here");
+    expect(await applyHere(useDraft.getState().draft)).toContain("to your Mac. Your old look is saved, so you can put it back. Not changed on a Mac: the accent and lock screen.");
+    expect(tauri.calls.some(([c]) => c === "apply_lock")).toBe(false);
+    mac.mockRestore(); plat.mockRestore();
+  });
+
   it("in the app, applies the wallpaper, light or dark, the accent and the lock screen at once, and nothing else", async () => {
     tauri.app = true;
     useDraft.getState().edit((d) => { d.system = { appearance: { windows: "dark", apps: "light" }, accent: "#0A7CFF", lockScreen: d.displays[0].wallpaper.asset }; });

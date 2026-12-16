@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
-import { ArrowLeft, Image, Link2, Store } from "lucide-react";
+import { ArrowLeft, Flag, Image, Link2, Store } from "lucide-react";
 import { byId } from "./modules";
 import { Empty, Header, Loading, LoadFailed } from "./pages";
 import { Preview, Stage } from "./preview";
@@ -8,7 +8,7 @@ import { useDraft } from "./theme-state";
 import { fetchItem, looksOf, source } from "./catalogue";
 import { useCatalogue } from "./catalogue-store";
 import { changesOf } from "./changes";
-import { connected, fileUrl, install, themeOf, type Listed } from "./community";
+import { connected, fileUrl, install, REASONS, reportTheme, themeOf, useCommunity, type Listed, type Reason } from "./community";
 import { detailUrl } from "./share";
 import { makerOf } from "./market";
 import { KindChip, putEntry, SHELVES } from "./shelf";
@@ -91,6 +91,40 @@ function EntryBody({ e, say }: { e: Entry; say: (t: string) => void }) {
   );
 }
 
+/** Tell QloudUI something is wrong with a theme someone else published. */
+function Report({ t }: { t: Listed }) {
+  const me = useCommunity((s) => s.me), [open, setOpen] = useState(false), [reason, setReason] = useState<Reason | "">(""), [note, setNote] = useState(""), [busy, setBusy] = useState(false), [sent, setSent] = useState(false), [said, setSaid] = useState({ text: "", n: 0 }), told = useRef<HTMLParagraphElement>(null);
+  if (me?.id === t.owner) return null;
+  const send = async () => {
+    if (!reason || busy) return;
+    setBusy(true); const r = await reportTheme(t.id, reason, note); setBusy(false);
+    setSent(r.ok); setSaid((x) => ({ text: r.say, n: x.n + 1 }));
+    if (r.ok) told.current?.focus(); // the form goes: the keyboard stays here, not back at the top
+  };
+  const field = "mt-1 block w-full rounded-md border border-control bg-bg px-2.5 text-body text-ink outline-none focus:border-accent";
+  return (
+    <div>
+      {!sent && <button type="button" className="btn btn-ghost btn-sm -ml-2" aria-expanded={open} onClick={() => setOpen(!open)}><Flag size={14} aria-hidden /> Report this theme</button>}
+      {open && !sent && (!me?.name
+        ? <p className="mt-1 text-body text-ink-2">To report it, first <Link to="/profile" className="text-accent underline">{me ? "pick a name on your Profile" : "sign in on your Profile"}</Link>. The maker isn't told who reported it.</p>
+        : <form className="mt-2 space-y-3 rounded-xl border border-line bg-surface p-4" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+            <label className="block text-caption text-ink-2">What's wrong with it?
+              <select required value={reason} onChange={(e) => setReason(e.target.value as Reason)} className={`${field} h-10`}>
+                <option value="" disabled>Choose one</option>
+                {Object.entries(REASONS).map(([k, say]) => <option key={k} value={k}>{say}</option>)}
+              </select>
+            </label>
+            <label className="block text-caption text-ink-2">Anything that helps us check, such as a link to the original
+              <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={3} className={`${field} resize-y py-1.5`} />
+            </label>
+            <p className="text-caption text-ink-3">The maker isn't told who reported it.</p>
+            <button type="submit" className="btn btn-secondary btn-sm" aria-disabled={busy}>{busy ? "Sending…" : "Send report"}</button>
+          </form>)}
+      <p ref={told} tabIndex={-1} role="status" className={`text-body text-ink outline-none ${said.text ? "mt-2" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
+    </div>
+  );
+}
+
 /** A community theme: its picture, its maker and Install. There is no Try for these: the file is only opened when you install it. */
 function ThemeBody({ t, say }: { t: Listed; say: (t: string) => void }) {
   const [busy, setBusy] = useState(false);
@@ -102,9 +136,11 @@ function ThemeBody({ t, say }: { t: Listed; say: (t: string) => void }) {
           <KindChip kind="theme" /><h2 className="mt-1.5 font-display text-[26px] font-bold leading-tight text-ink [overflow-wrap:anywhere]">{t.name}</h2>
           <p className="text-body text-ink-3">By <Link to={`/profile?id=${t.owner}`} className="text-accent underline-offset-2 hover:underline">{makerOf(t)}</Link></p>
         </div>
+        {t.hidden && <p className="rounded-lg border border-line bg-surface p-3 text-body text-ink [overflow-wrap:anywhere]">QloudUI took this off the Marketplace, so only you see it: {t.hidden}</p>}
         {t.about && <p className="text-body text-ink-2 [overflow-wrap:anywhere]">{t.about}</p>}
         <div className="flex flex-wrap gap-2"><button type="button" className="btn btn-primary" disabled={busy} onClick={async () => { setBusy(true); const text = await install(t); setBusy(false); say(text); }}>{busy ? "Working…" : "Install"}</button></div>
         <ShareLink id={t.id} />
+        <Report t={t} />
       </div>
       <section aria-labelledby="changes-h" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] lg:col-span-2">
         <h3 id="changes-h" className="text-label font-semibold text-ink">What it changes</h3>
@@ -117,6 +153,8 @@ function ThemeBody({ t, say }: { t: Listed; say: (t: string) => void }) {
 export function ThemeDetail() {
   const m = byId("market")!, { id = "" } = useParams(), [round, setRound] = useState(0), found = useFound(id, round), [said, setSaid] = useState({ text: "", n: 0 });
   const say = (text: string) => setSaid((x) => ({ text, n: x.n + 1 }));
+  const name = found && typeof found === "object" ? (found.from === "catalogue" ? found.entry : found.theme).name : "";
+  useEffect(() => { if (name) document.title = `${name} · QloudUI`; }, [name, id]); // a bookmark or a shared tab says which theme
   return (
     <>
       <Header m={m} />

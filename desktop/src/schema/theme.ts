@@ -432,6 +432,7 @@ export const requiredCapabilities = (t: Theme) => [
   ...(t.windows ? ["windows.frame"] : []), ...(t.cursor && Object.values(t.cursor).some(Boolean) ? ["cursor.scheme"] : []), ...(t.sounds && Object.values(t.sounds).some(Boolean) ? ["sounds.events"] : []),
   ...(t.desktop ? ["desktop.grid"] : []), ...(t.shortcuts?.length ? ["desktop.shortcuts"] : []),
   ...(t.edge ? ["shell.edge"] : []), ...(t.motion ? ["shell.motion"] : []),
+  ...(t.layout ? ["windows.layout"] : []), ...(t.system ? ["system.look"] : []),
 ];
 
 /** A style value with its token link followed. Only call on a theme that passed checkTheme. */

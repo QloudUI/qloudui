@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Image, Lock, QrCode, Store, Upload } from "lucide-react";
 import { byId } from "./modules";
@@ -6,7 +6,7 @@ import { Empty, Header, Loading, LoadFailed } from "./pages";
 import { useDraft } from "./theme-state";
 import { Flip, QrBack, themeUrl } from "./share";
 import { Catalogue, KindChip } from "./shelf";
-import { connected, fileUrl, install, levelOf, listThemes, publish, takeDown, unseen, themeOf, useCommunity, type Listed } from "./community";
+import { connected, fileUrl, install, levelOf, listThemes, PAGE, publish, takeDown, unseen, themeOf, useCommunity, type Listed } from "./community";
 
 const DAY = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
 
@@ -48,7 +48,8 @@ export function ThemeGrid({ list, empty, onChange, lead, mine = true }: { list: 
                 <p className="truncate text-caption text-ink-3">
                   By <Link to={`/profile?id=${t.owner}`} className="text-ink-2 underline-offset-2 hover:underline">{makerOf(t)}</Link>, {DAY.format(new Date(t.published_at))}
                 </p>
-                {me?.id === t.owner && unseen(me) && <p className="mt-1 flex items-center gap-1 text-caption text-ink-2"><Lock size={12} aria-hidden /> Only you see this</p>}
+                {me?.id === t.owner && unseen(me) && !t.hidden && <p className="mt-1 flex items-center gap-1 text-caption text-ink-2"><Lock size={12} aria-hidden /> Only you see this</p>}
+                {t.hidden && <p className="mt-1 text-caption text-ink-2 [overflow-wrap:anywhere]">QloudUI took this off the Marketplace: {t.hidden}</p>}
                 {t.about && <p className="mt-1.5 line-clamp-2 text-body text-ink-2 [overflow-wrap:anywhere]">{t.about}</p>}
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button type="button" className="btn btn-secondary btn-sm" disabled={!!busy} onClick={() => act(t.id, install(t))} aria-label={`Install ${t.name}`}>
@@ -125,7 +126,20 @@ export function PluginsPage() {
 
 export function MarketPage() {
   const m = byId("market")!, [q] = useSearchParams(), at = q.get("theme")?.toLowerCase(), [word, setWord] = useState(""), [list, setList] = useState<Listed[] | string | null>(null), [round, setRound] = useState(0);
-  const load = useCallback(() => { setList(null); setRound((n) => n + 1); void listThemes().then(setList); }, []);
+  const [end, setEnd] = useState(false), [more, setMore] = useState({ busy: false, say: "" }), turn = useRef(0), told = useRef<HTMLParagraphElement>(null);
+  const load = useCallback(() => {
+    const mine = ++turn.current; setList(null); setEnd(false); setMore({ busy: false, say: "" }); setRound((n) => n + 1);
+    void listThemes().then((l) => { if (turn.current === mine) { setList(l); setEnd(l.length < PAGE); } });
+  }, []);
+  const older = async () => {
+    if (!Array.isArray(list) || more.busy) return;
+    const mine = turn.current; setMore({ busy: true, say: "" });
+    const l = await listThemes(undefined, list[list.length - 1].published_at);
+    if (turn.current !== mine) return; // the list was loaded again meanwhile
+    if (typeof l === "string") return setMore({ busy: false, say: l });
+    setList([...list, ...l]); setEnd(l.length < PAGE); setMore({ busy: false, say: l.length < PAGE ? "That's all of them." : `${l.length} more themes.` });
+    if (l.length < PAGE) told.current?.focus(); // the button goes: the keyboard stays here, not back at the top
+  };
   useEffect(() => { if (connected()) load(); }, [load]);
   return (
     <>
@@ -139,7 +153,9 @@ export function MarketPage() {
             <section aria-labelledby="market-h">
               <h2 id="market-h" className="mb-3 text-body font-semibold text-ink-2">Community themes</h2>
               <ThemeGrid list={word.trim() && Array.isArray(list) ? list.filter((t) => themeMatches(t, word)) : list} onChange={load}
-                empty={word.trim() ? <Empty icon={Store} title="No community theme matches">Try another word.</Empty> : <Empty icon={Store} title="No themes yet">Themes people publish show up here, newest first.</Empty>} />
+                empty={word.trim() ? <Empty icon={Store} title={end ? "No community theme matches" : "None of the newest themes match"}>{end ? "Try another word." : "Try another word, or look through older themes."}</Empty> : <Empty icon={Store} title="No themes yet">Themes people publish show up here, newest first.</Empty>} />
+              {Array.isArray(list) && list.length > 0 && !end && <button type="button" className="btn btn-secondary mt-4" aria-disabled={more.busy} onClick={() => void older()}>{more.busy ? "Loading…" : "Show older themes"}</button>}
+              <p ref={told} tabIndex={-1} role="status" className={`text-body text-ink-2 outline-none ${more.say ? "mt-2" : "sr-only"}`}>{more.say}</p>
             </section>
           </>
         )}

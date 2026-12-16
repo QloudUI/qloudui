@@ -168,13 +168,15 @@ export async function setName(name: string): Promise<string> {
   return "Saved.";
 }
 
-export type Listed = { id: string; name: string; about: string; file: string; picture: string | null; bytes: number; published_at: string; owner: string; profiles: { name: string; username?: string } | null };
-const COLUMNS = "id,name,about,file,picture,bytes,published_at,owner,profiles(*)"; // * so a server without usernames still answers
-/** The newest themes, everyone's or one person's. A string means it didn't work, and says why. */
-export async function listThemes(owner?: string): Promise<Listed[] | string> {
+export type Listed = { id: string; name: string; about: string; file: string; picture: string | null; bytes: number; published_at: string; owner: string; profiles: { name: string; username?: string } | null; hidden?: string | null }; // hidden: why QloudUI took it off the Marketplace. Only its maker gets such a theme
+const COLUMNS = "*,profiles(*)"; // * so a server without the newest columns still answers
+export const PAGE = 48;
+/** The newest themes, everyone's or one person's, PAGE at a time: `before` is the date of the last one you have. A string means it didn't work, and says why. */
+export async function listThemes(owner?: string, before?: string): Promise<Listed[] | string> {
   try {
-    let q = client().from("themes").select(COLUMNS).order("published_at", { ascending: false }).limit(48);
+    let q = client().from("themes").select(COLUMNS).order("published_at", { ascending: false }).limit(PAGE);
     if (owner) q = q.eq("owner", owner);
+    if (before) q = q.lt("published_at", before);
     const { data, error } = await q;
     return error ? "The themes couldn't be loaded." : (data as unknown as Listed[]);
   } catch { return OFFLINE; }
@@ -479,6 +481,23 @@ export async function takeDown(t: Listed): Promise<string> {
     const { error } = await client().from("themes").delete().eq("id", t.id);
     return error ? failed : `Took down ${t.name}.`;
   } catch { return OFFLINE; }
+}
+
+/** Why a theme can be reported, as the server keeps it and as people read it. */
+export const REASONS = { copied: "It copies someone's work", harmful: "It looks harmful or tries to trick people", sexual: "It has sexual content", hateful: "It's hateful or bullies someone", misleading: "It isn't what it says it is", other: "Something else" } as const;
+export type Reason = keyof typeof REASONS;
+/** Tell QloudUI about someone's theme. Its maker never learns who did. */
+export async function reportTheme(id: string, reason: Reason, note: string): Promise<{ ok: boolean; say: string }> {
+  const no = (say: string) => ({ ok: false, say });
+  if (!useCommunity.getState().me?.name) return no("Pick a name on your Profile first.");
+  try {
+    const { error } = await client().from("reports").insert({ theme: id, reason, note: note.trim().slice(0, 500) });
+    if (!error) return { ok: true, say: "Reported. QloudUI will look at it. The maker isn't told who reported it." };
+    if (error.code === "23505") return { ok: true, say: "You've already reported this theme." };
+    if (/^(PGRST205|42P01)$/.test(error.code)) return no("Reporting isn't switched on yet on QloudUI's server.");
+    if (/^(42501|23503)$/.test(error.code)) return no("This theme isn't there any more.");
+    return no(/report limit/.test(error.message) ? "You've sent 20 reports today. Try again tomorrow." : "The report couldn't be sent. Try again.");
+  } catch { return no(OFFLINE); }
 }
 
 /** Delete the account and everything published with it, on the server. Your themes on this computer stay. */

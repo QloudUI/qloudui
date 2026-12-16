@@ -9,9 +9,12 @@ use sysinfo::{Networks, System};
 use tauri::{AppHandle, Manager, State};
 
 /// The readings from last time: the processor and the network are both measured between two looks.
-pub struct Gauge(pub Mutex<Option<(System, Networks, Instant)>>);
+pub struct Gauge(pub Mutex<Looked>);
+type Looked = Option<(System, Networks, Instant, Option<Stats>)>;
+/// The bar, the dock and each widget ask on their own. Two looks this close together measure next to nothing, so the second gets the first's answer.
+const FRESH: std::time::Duration = std::time::Duration::from_millis(900);
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Copy, Serialize)]
 pub struct Stats {
     cpu: u8,
     memory: u8,
@@ -26,12 +29,20 @@ pub struct Stats {
 #[tauri::command]
 pub async fn pc_stats(gauge: State<'_, Gauge>, disk: Option<bool>) -> Result<Option<Stats>, String> {
     let mut g = gauge.0.lock().map_err(|e| e.to_string())?;
+    look(&mut g, disk.unwrap_or(false))
+}
+
+fn look(g: &mut Looked, disk: bool) -> Result<Option<Stats>, String> {
     let first = g.is_none();
     if first {
         let said = |e| format!("Windows didn't say how busy it is ({e})");
-        *g = Some((System::new().map_err(said)?, Networks::new_with_refreshed_list().map_err(said)?, Instant::now()));
+        *g = Some((System::new().map_err(said)?, Networks::new_with_refreshed_list().map_err(said)?, Instant::now(), None));
     }
-    let Some((sys, nets, at)) = g.as_mut() else { return Ok(None) };
+    let Some((sys, nets, at, last)) = g.as_mut() else { return Ok(None) };
+    let drive = || if disk { system_drive_used() } else { 0 };
+    if !first && at.elapsed() < FRESH {
+        return Ok(last.map(|s| Stats { disk: drive(), ..s }));
+    }
     sys.refresh_cpu_usage();
     sys.refresh_memory();
     nets.refresh(true);
@@ -42,13 +53,14 @@ pub async fn pc_stats(gauge: State<'_, Gauge>, disk: Option<bool>) -> Result<Opt
     }
     // the busiest connection, not the sum: Windows lists one cable or antenna several times over (filters, virtual switches)
     let most = |f: fn(&sysinfo::NetworkData) -> u64| (nets.values().map(f).max().unwrap_or(0) as f64 / secs) as u64;
-    Ok(Some(Stats {
+    *last = Some(Stats {
         cpu: sys.global_cpu_usage().round().clamp(0.0, 100.0) as u8,
         memory: share(sys.used_memory(), sys.total_memory()),
-        disk: if disk.unwrap_or(false) { system_drive_used() } else { 0 },
+        disk: 0,
         down: most(|n| n.received()),
         up: most(|n| n.transmitted()),
-    }))
+    });
+    Ok(last.map(|s| Stats { disk: drive(), ..s }))
 }
 
 /// How full the drive Windows lives on is (C:, or the biggest drive when there is no C:).
@@ -249,6 +261,17 @@ mod tests {
     #[test]
     fn memory_is_a_share_of_the_whole() {
         assert_eq!((share(8, 16), share(0, 16), share(16, 16), share(20, 16), share(1, 0)), (50, 0, 100, 100, 0));
+    }
+
+    #[test]
+    fn two_parts_asking_at_once_get_the_same_reading() {
+        let mut g = None;
+        assert!(look(&mut g, false).unwrap().is_none()); // the first look only sets the start
+        assert!(look(&mut g, true).unwrap().is_none()); // a second widget, right after: nothing measured yet, so nothing is said
+        std::thread::sleep(FRESH);
+        let (bar, dock) = (look(&mut g, false).unwrap().unwrap(), look(&mut g, true).unwrap().unwrap());
+        assert_eq!((bar.cpu, bar.memory, bar.down, bar.up), (dock.cpu, dock.memory, dock.down, dock.up));
+        assert!(bar.memory > 0 && bar.disk == 0 && dock.disk > 0);
     }
 
     #[cfg(windows)]

@@ -96,7 +96,9 @@ async function applyNow(t: Theme, files?: Files): Promise<string> {
       catch (e) { usePast.getState().applied(kept); return `Applied the wallpaper, light or dark and accent of ${t.metadata.name}. The lock screen didn't change: ${String(e)}. Your old look is saved, so you can put it back.${dockSay}${accent}`; }
     }
     usePast.getState().applied(kept);
-    return `Applied ${t.metadata.name} to ${macApp() ? "your Mac" : "Windows"}. Your old look is saved, so you can put it back.${lockSay}${dockSay}${accent}`;
+    // on a Mac the app sets only the wallpaper and light or dark: the rest of the theme's look is said, not passed over
+    const left = macApp() ? [accentOf(t) && "accent", lockOf(t) && "lock screen"].filter(Boolean).join(" and ") : "";
+    return `Applied ${t.metadata.name} to ${macApp() ? "your Mac" : "Windows"}. Your old look is saved, so you can put it back.${left && ` Not changed on a Mac: the ${left}.`}${lockSay}${dockSay}${accent}`;
   } catch (e) {
     // part of it may have changed before the error, and the old look is saved first, so undo covers it
     return `${macApp() ? "Your Mac" : "Windows"} didn't take the theme: ${String(e)}.${(await hasOldLook()) ? " Put my old look back undoes anything that changed." : ""}`;

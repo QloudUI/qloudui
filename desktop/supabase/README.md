@@ -89,6 +89,29 @@ The app sends a Premium member's message to the `qloudy` function, which asks Cl
 - Each answer comes back with what it used: tokens read and written, web searches, and the price in dollars (`_shared/price.ts`, from the counts Anthropic sends and its price list; change the prices there when Anthropic does). The chat shows it under the answer, only to the accounts in the secret `COST_VIEWERS` (their ids from Authentication > Users, with commas between them). Without that secret nobody gets it. Nothing about it is stored on the server, and an answer stopped halfway is billed but not shown.
 - Claude can change every part of a theme, use a picture someone attaches, and make new things: drawn wallpapers, cursors, shortcut icons, widgets, looks and automations. The tools and the community rules are in `_shared/qloudy-prompt.ts`; the app checks and runs each call (`src/agent.ts`, `src/agent-build.ts`). Photos still need an image service with its own key. Changing the prompt or the tools means deploying `qloudy` again; an app from before the builder doesn't send `builds`, so it only gets the first ten tools.
 
+## Reports (a theme's page in the Marketplace)
+
+In the SQL editor, run `migrations/20261216000000_reports.sql`, then deploy `export-data` again: it reads the new table and column, so deploying it before the file breaks Download my data. Run the file before the website with the Report button goes live; until then, sending a report says it isn't switched on yet.
+
+Nobody gets a message when a report comes in. Look for new ones in the SQL editor:
+
+```sql
+select r.created_at, r.reason, r.note, t.id, t.name, p.name as maker, t.hidden
+from reports r join themes t on t.id = r.theme join profiles p on p.id = t.owner
+order by r.created_at desc;
+```
+
+To take a theme off the Marketplace, write why. Its maker reads those words:
+
+```sql
+update themes set hidden = 'It uses a picture from another artist without permission.' where id = '…';
+```
+
+- To put it back: `update themes set hidden = null where id = '…';`.
+- Hiding takes the theme out of the list and off its link. The file stays in the public `themes` bucket, and anyone who kept its web address can still open it. For something harmful or illegal, also delete the `file` and `picture` named in its row, under Storage.
+- A maker can publish a hidden theme again as a new one. If someone keeps doing that, act on the account under Authentication, then Users.
+- Reports go away with the theme, so copy what you need before deleting one.
+
 ## Where the sign-in is kept
 
 In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On the website, the tab's sessionStorage, which empties when the tab closes. Never localStorage.
@@ -108,6 +131,8 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 - Only its owner can change a profile's name, username, bio, photo, cover, links and who can see it. Links are names on ten known sites, plus one https website.
 - Files upload only into the account's own folder, with no folders inside it and 40 files at most, and only the owner can remove them. Taking a theme down removes its files before its listing.
 - Each account can publish 10 themes an hour at most.
+- A signed-in account with a profile can report someone else's theme once, 20 a day at most, and can read only its own reports. The maker can't see them. Only the SQL editor and the secret key read them all.
+- No account can hide a theme or put a hidden one back. A hidden theme is listed for no one but its maker, with the reason.
 - Rewards from the Discord are readable only by their own account, and only the secret key can give one (`give_reward`).
 - Premium is readable only by its own account, and no account can write it. Grant it from the dashboard or with the secret key on a server.
 - Premium messages are counted by account and time, never what they said. Only the secret key can read or add to that count.
@@ -115,6 +140,7 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 
 ## Not built yet
 
+- A page for reading reports, and a message when one arrives. Reporting needs an account; people without one have no way to report yet.
 - The Discord bot that calls `give_reward()`, and the QloudUI Discord server itself.
 
 - The server doesn't check theme files yet. Installs still go through every check in the app, as with any file someone sends you.

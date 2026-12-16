@@ -188,6 +188,7 @@ describe("theme contract v1", () => {
     t.motion = { panels: "glide", speed: "calm" };
     expect(settleVersion(t).schemaVersion).toBe(4);
     expect(requiredCapabilities(t)).toContain("shell.motion");
+    expect(requiredCapabilities({ ...t, system: {}, layout: {} } as Theme)).toEqual(expect.arrayContaining(["system.look", "windows.layout"]));
     delete t.motion;
     expect(settleVersion(t).schemaVersion).toBe(1);
   });

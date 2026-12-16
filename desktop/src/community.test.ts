@@ -336,6 +336,27 @@ describe("browsing and installing", () => {
     expect(q.searchParams.get("select")).toContain("profiles(*)");
   });
 
+  it("asks for the next page from the date of the last one", async () => {
+    reply = (x) => (x.url.includes("/rest/v1/themes") ? json([]) : undefined);
+    await (await import("./community")).listThemes(undefined, "2026-12-10T10:00:00Z");
+    const q = new URL(calls[0].url).searchParams;
+    expect([q.get("published_at"), q.get("limit")]).toEqual(["lt.2026-12-10T10:00:00Z", "48"]);
+  });
+
+  it("sends a report without saying who or when, and says what the server answered", async () => {
+    let code = "", message = "x";
+    reply = (x) => (x.url.includes("/rest/v1/reports") ? (code ? json({ code, message }, 400) : json(null, 201)) : undefined);
+    const c = await signedIn();
+    expect(await c.reportTheme("t1", "copied", "  Mine  ")).toMatchObject({ ok: true });
+    expect(calls.find((x) => x.url.includes("/reports"))!.body).toEqual({ theme: "t1", reason: "copied", note: "Mine" });
+    const say = async (k: string, m = "x") => { code = k; message = m; const r = await c.reportTheme("t1", "copied", ""); return [r.ok, r.say]; };
+    expect(await say("23505")).toEqual([true, "You've already reported this theme."]);
+    expect(await say("PGRST205")).toEqual([false, "Reporting isn't switched on yet on QloudUI's server."]);
+    expect(await say("42501")).toEqual([false, "This theme isn't there any more."]);
+    expect(await say("P0001", "report limit: 20 a day")).toEqual([false, "You've sent 20 reports today. Try again tomorrow."]);
+    expect(await say("500")).toEqual([false, "The report couldn't be sent. Try again."]);
+  });
+
   it("says so when the server can't be reached", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("offline"); }));
     expect(await (await import("./community")).listThemes()).toMatch(/didn't answer|couldn't be loaded/);

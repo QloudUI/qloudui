@@ -48,6 +48,23 @@ const session = async (identities: object[] = []) => { sessionStorage.setItem("s
 })); (await import("./community")).startCommunity(); };
 
 describe("Marketplace and Profile", () => {
+  it("shows older themes a page at a time, and says when that's all", async () => {
+    const row = (i: number) => ({ id: `t${i}`, name: `Theme ${i}`, about: "", file: "f", picture: null, bytes: 1, published_at: new Date(Date.UTC(2026, 11, 10) - i * 60_000).toISOString(), owner: ME, profiles: { name: "Sam" } });
+    const all = Array.from({ length: 50 }, (_, i) => row(i));
+    vi.stubGlobal("fetch", srv(async (u: RequestInfo | URL) => {
+      if (!String(u).includes("/rest/v1/themes")) return json([]);
+      const before = new URL(String(u)).searchParams.get("published_at")?.slice(3);
+      return json(all.filter((t) => !before || t.published_at < before).slice(0, 48));
+    }));
+    await at("/market", "Marketplace");
+    expect(await screen.findByRole("button", { name: "Install Theme 47" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Install Theme 48" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show older themes" }));
+    expect(await screen.findByRole("button", { name: "Install Theme 49" })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByText("That's all of them."));
+    expect(screen.queryByRole("button", { name: "Show older themes" })).toBeNull();
+  });
+
   it("without a server, both pages say so and offer nothing that can't work", async () => {
     vi.stubEnv("VITE_SUPABASE_URL", "");
     await at("/market", "Marketplace");

@@ -301,7 +301,7 @@ function Shell() {
   useEffect(() => {
     if (drawer.current?.open) drawer.current.close(); // a page picked in the drawer: it closes first, so the new page's title can take focus
     setMenu(false);
-    const m = byId(pathname.slice(1));
+    const m = byId(pathname.split("/")[1]); // a theme's own page counts as the Marketplace until it knows its name (market-detail.tsx)
     document.title = m ? `${forOs(m, os).name} · QloudUI` : "QloudUI";
     const was = last.current;
     last.current = pathname;

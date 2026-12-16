@@ -8,6 +8,7 @@ import privacy from "./migrations/20261213180000_username_privacy.sql?raw";
 import follows from "./migrations/20261213210000_follows.sql?raw";
 import members from "./migrations/20261213230000_discord_members.sql?raw";
 import sees from "./migrations/20261213235000_who_sees_what.sql?raw";
+import reports from "./migrations/20261216000000_reports.sql?raw";
 
 // The parts of Supabase the migration leans on, cut down to what its rules read: who is signed in, and the storage tables.
 const SUPABASE = `
@@ -57,6 +58,7 @@ beforeAll(async () => {
   await db.exec(sees);
   before = (await db.query("select name, open, listed from public.profiles order by name")).rows;
   await db.exec(`update public.profiles set open = true where id = '${B}'`);
+  await db.exec(reports);
 }, 60000);
 
 describe("the community tables, with Supabase's rules", () => {
@@ -447,5 +449,60 @@ describe("rewards from the QloudUI Discord", () => {
     expect(await asBot("select public.give_reward('80351110224678912', 'Winner', 'Won the December contest') is not null as given; reset role; select account, title, about from public.rewards where title = 'Winner'"))
       .toEqual([{ account: A, title: "Winner", about: "Won the December contest" }]);
     expect(await asBot("select public.give_reward('999', 'Winner') as given")).toEqual([{ given: null }]);
+  });
+});
+
+describe("reporting a theme", () => {
+  const night = "(select id from public.themes where name = 'Night')";
+  const report = (who: string | null, more = "", reason = "copied") => as(who, `insert into public.reports (theme, reason, note) values (${night}, '${reason}', 'My picture') returning reporter, reason; ${more}`);
+  /** With something set up first, as the SQL editor would; all of it rolled back. */
+  async function after(setup: string, who: string | null, sql: string) {
+    await db.exec("begin");
+    try { await db.exec(setup); await db.exec(`set local role ${who ? "authenticated" : "anon"}; select set_config('request.jwt.claim.sub', '${who ?? ""}', true);`); return (await db.exec(sql)).at(-1)!.rows; } finally { await db.exec("rollback"); }
+  }
+  const filed = `insert into public.reports (theme, reporter, reason) select id, '${B}', 'copied' from public.themes where name = 'Night';`;
+  const hide = "update public.themes set hidden = 'Copied artwork' where name = 'Night';";
+
+  it("takes a report from someone signed in, as themselves", async () => {
+    expect(await report(B)).toEqual([{ reporter: B, reason: "copied" }]);
+    await fails(report(null));
+    await fails(report(A)); // your own theme
+    await fails(report(B, "", "boring")); // not one of the reasons
+    await fails(as(B, `insert into public.reports (theme, reporter, reason) values (${night}, '${A}', 'copied')`)); // in someone else's name
+    await fails(as(B, `insert into public.reports (theme, reason, created_at) values (${night}, 'copied', now() - interval '1 year')`));
+  });
+
+  it("takes one report of a theme from each account, and 20 a day", async () => {
+    await expect(after(filed, B, `insert into public.reports (theme, reason) values (${night}, 'other')`)).rejects.toThrow(/duplicate key/);
+    const many = (n: number) => `alter table public.themes disable trigger publish_limit; insert into public.themes (owner, name, file, bytes) select '${A}', 'M' || i, '${A}/${T}.crackedui', 1 from generate_series(1, ${n}) i;`;
+    const all = "insert into public.reports (theme, reason) select id, 'other' from public.themes where name like 'M%'; select count(*)::int as n from public.reports";
+    expect(await after(many(20), B, all)).toEqual([{ n: 20 }]);
+    await expect(after(many(21), B, all)).rejects.toThrow(/report limit/);
+  });
+
+  it("shows a report to whoever sent it, and to no one else, the maker included", async () => {
+    expect(await after(filed, B, "select reason from public.reports")).toEqual([{ reason: "copied" }]);
+    expect(await after(filed, A, "select reason from public.reports")).toEqual([]);
+    await expect(after(filed, null, "select reason from public.reports")).rejects.toThrow(/permission denied/);
+    await expect(after(filed, B, "delete from public.reports")).rejects.toThrow(/permission denied/);
+  });
+
+  it("takes a hidden theme off the Marketplace, and tells its maker why", async () => {
+    for (const who of [null, B]) expect(await after(hide, who, "select name from public.themes")).toEqual([]);
+    expect(await after(hide, A, "select name, hidden from public.themes")).toEqual([{ name: "Night", hidden: "Copied artwork" }]);
+    const named = `update public.themes set id = '${T}' where name = 'Night';`, send = `insert into public.reports (theme, reason) values ('${T}', 'other') returning reason`;
+    expect(await after(named, B, send)).toEqual([{ reason: "other" }]);
+    await expect(after(named + hide, B, send)).rejects.toThrow(/row-level security/); // you can't see it, so you can't report it
+  });
+
+  it("lets no account hide a theme, or put its own back", async () => {
+    await fails(as(B, "update public.themes set hidden = 'x'"));
+    await expect(after(hide, A, "update public.themes set hidden = null")).rejects.toThrow(/permission denied/);
+    await fails(as(B, `insert into public.themes (owner, name, file, bytes, hidden) values ('${B}', 'Dawn', '${B}/${T}.crackedui', 10, 'x')`));
+  });
+
+  it("goes when the theme or the reporter's account does", async () => {
+    expect(await after(filed + "delete from public.themes;", B, "select reason from public.reports")).toEqual([]);
+    expect(await after(filed + `delete from auth.users where id = '${B}'; reset role;`, B, "select reason from public.reports")).toEqual([]);
   });
 });

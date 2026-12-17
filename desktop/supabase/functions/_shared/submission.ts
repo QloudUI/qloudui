@@ -23,6 +23,7 @@ export type Admin = {
   };
   storage: { from(bucket: string): {
     download(path: string): Promise<{ data: Blob | null; error: unknown }>; remove(paths: string[]): Promise<{ error: unknown }>;
+    list(folder: string, o: { limit: number }): Promise<{ data: { name: string; updated_at?: string | null }[] | null; error: unknown }>;
     upload(path: string, body: Uint8Array, o: { contentType: string; upsert: boolean }): Promise<{ error: unknown }>;
   } };
 };
@@ -82,9 +83,21 @@ export async function submission(req: Request, admin: Admin, check: Check): Prom
     await waiting.remove(files); // a refused file isn't kept
     return reply({ state: "refused", problems });
   };
+  // files of theirs in the closed bucket that nothing points at, left when a check or a take down stopped halfway: their maker can't list them, so
+  // the app can't clear them as it does pictures. Only ones over an hour old, as another check may be publishing right now. Unsure: nothing goes
+  const sweep = async () => {
+    const shut = admin.storage.from("published"), old = Date.now() - 3600_000;
+    const there = ((await shut.list(me, { limit: 100 })).data ?? []).filter((f) => Date.parse(f.updated_at ?? "") < old).map((f) => `${me}/${f.name}`);
+    if (!there.length) return;
+    const used = await Promise.all([admin.from("themes").select("file, picture").eq("owner", me).not("file", "is", null), admin.from("theme_versions").select("file, picture, themes!inner(owner)").eq("themes.owner", me).not("file", "is", null)]);
+    if (used.some((x) => x.error || !x.data)) return;
+    const lost = there.filter((f) => !used.some((x) => x.data!.some((r) => r.file === f)));
+    if (lost.length) await shut.remove(lost);
+  };
   const published = async (name: string) => {
     await admin.from("submissions").update({ state: "published", name, checked_at: new Date().toISOString() }).eq("id", id);
     await waiting.remove(files);
+    await sweep().catch((e) => console.error("sweep failed", e)); // it's published all the same
     return reply({ state: "published", problems: [], name, theme: to ?? id });
   };
   // an earlier try got as far as the Marketplace, even if a newer update has replaced it since: nothing is written again

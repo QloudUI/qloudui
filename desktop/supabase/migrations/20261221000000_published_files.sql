@@ -1,11 +1,11 @@
 -- The files of what people publish move to a closed bucket, so downloading one really takes an account (supabase/README.md,
 -- Published files). The preview pictures stay in the public one. Run it after 20261217120000_submissions.sql, and before
--- check-submission, export-data and delete-account go out.
+-- delete-account, export-data and check-submission go out.
 begin;
 
 -- a file already in the public bucket would stay open, and its listing would point into the closed one
 do $$ begin
-  if exists (select 1 from public.themes) then raise exception 'something is published already: move its files to the new bucket first'; end if;
+  if exists (select 1 from public.themes) then raise exception 'something is published already: take it down, run this, then publish it again'; end if;
 end $$;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

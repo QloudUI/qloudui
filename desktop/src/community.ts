@@ -602,7 +602,7 @@ export async function takeDown(t: Listed): Promise<string> {
   const failed = "It couldn't be taken down. Try again.";
   try {
     const files = [t.file, ...(t.picture ? [t.picture] : []), ...(await earlierFiles(t.id))], pictures = files.filter((f) => f.endsWith(".jpg"));
-    if ((await client().storage.from("published").remove(files.filter((f) => !pictures.includes(f)))).error || (pictures.length && (await client().storage.from("themes").remove(pictures)).error)) return failed;
+    if ((pictures.length && (await client().storage.from("themes").remove(pictures)).error) || (await client().storage.from("published").remove(files.filter((f) => !pictures.includes(f)))).error) return failed; // the file last: while it's listed it can be downloaded
     const { error } = await client().from("themes").delete().eq("id", t.id);
     return error ? failed : `Took down ${t.name}.`;
   } catch { return OFFLINE; }

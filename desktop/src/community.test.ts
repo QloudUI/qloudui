@@ -516,7 +516,7 @@ describe("browsing and installing", () => {
     reply = (x) => (x.url.includes("/rest/v1/theme_versions") ? json([{ file: `${ME}/a.crackedui`, picture: `${ME}/a.jpg` }]) : x.method === "DELETE" ? json([{}]) : undefined);
     const c = await signedIn();
     expect(await c.takeDown(t)).toBe("Took down Night.");
-    expect(calls.filter((x) => x.method === "DELETE" && x.url.includes("/storage/")).map((x) => [x.url.split("/").pop(), x.body])).toEqual([["published", { prefixes: [t.file, `${ME}/a.crackedui`] }], ["themes", { prefixes: [`${ME}/a.jpg`] }]]);
+    expect(calls.filter((x) => x.method === "DELETE" && x.url.includes("/storage/")).map((x) => [x.url.split("/").pop(), x.body])).toEqual([["themes", { prefixes: [`${ME}/a.jpg`] }], ["published", { prefixes: [t.file, `${ME}/a.crackedui`] }]]); // the file last: until it goes, what's still listed can still be downloaded
   });
 
   it("names the theme yours was made from in the file you send, and never your own", async () => {

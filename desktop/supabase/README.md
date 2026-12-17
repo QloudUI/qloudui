@@ -205,12 +205,12 @@ update reviews set hidden = 'It insults someone.' where id = '…';
 
 Until this is set up, anyone signed in can put a file on the Marketplace, and nothing on the server looks at it. After it, the app hands a file in, the server checks it, and only the server publishes it. Do these in order:
 
-1. In the SQL editor, run `migrations/20261217120000_submissions.sql` (after `20261217000000_marketplace.sql`). It makes the closed `submissions` bucket and table, and takes away every account's right to add or change a listing. From then on publishing stops for everyone until step 2 and an app that hands things in. Browsing, downloading, saving and reviewing go on as before.
-2. Wait two hours. An upload link made before step 1 works that long, and could still put a picture where a checked one goes. Run Published files below first, as the check writes there. Then build the check and deploy it: `npm run checker`, then `supabase functions deploy check-submission --no-verify-jwt`.
-3. Deploy `export-data` and `delete-account` again. They read and clear what's waiting for a check, so deploying them before step 1 breaks them.
+1. In the SQL editor, run `migrations/20261217120000_submissions.sql` (after `20261217000000_marketplace.sql`). It makes the closed `submissions` bucket and table, and takes away every account's right to add or change a listing. From then on publishing stops for everyone until step 3 and an app that hands things in. Browsing, downloading, saving and reviewing go on as before.
+2. Do step 1 of Published files below, then deploy `delete-account` and `export-data` again. They read and clear what's waiting for a check and what's published, so deploying them before both files ran breaks them.
+3. Two hours after step 1, build the check and deploy it: `npm run checker`, then `supabase functions deploy check-submission --no-verify-jwt`. An upload link made before step 1 works that long, and could still put a picture where a checked one goes.
 4. Release the app and the website. Copies from before this can't publish any more; they say it didn't work.
 
-What happens to a file: it goes to the closed bucket, where only its sender can read it. `check-submission` opens it with the app's own reader, looks at every file inside, reads the words and writes the file again from what it checked. That new file is the one that's published, in the closed `published` bucket. The picture on its card gets a name ending in `.cover.jpg`, which no account may upload, so it can't be swapped later. What's refused is deleted, and its maker reads why on the Publish page. One check at a time runs on a submission, and after three that didn't finish it's refused. The rules are in `src/submission-check.ts`; after changing them, do step 2 again, or the server keeps checking by the old ones.
+What happens to a file: it goes to the closed bucket, where only its sender can read it. `check-submission` opens it with the app's own reader, looks at every file inside, reads the words and writes the file again from what it checked. That new file is the one that's published, in the closed `published` bucket. The picture on its card gets a name ending in `.cover.jpg`, which no account may upload, so it can't be swapped later. What's refused is deleted, and its maker reads why on the Publish page. One check at a time runs on a submission, and after three that didn't finish it's refused. The rules are in `src/submission-check.ts`; after changing them, do step 3 again, or the server keeps checking by the old ones.
 
 The check is not an antivirus and can't judge what a picture shows. Its word rules catch the common ways to advertise, not every one: a phone number without its country code gets through, for example. Keep an eye on how full Storage is: upload links made in advance get past the limits on how many files an account may have waiting. Themes and plugins hold only settings, never code, and reports cover the rest. To see what was refused lately:
 
@@ -220,13 +220,13 @@ select s.created_at, p.username, s.kind, s.name, s.state, s.problems from submis
 
 ## Published files: downloading takes an account
 
-The files of what people publish sit in the closed `published` bucket. Their preview pictures, with QloudUI's name on them, stay in the public `themes` bucket, which takes nothing but pictures from then on. Do this after step 1 of Submissions and before `check-submission`, `export-data` and `delete-account` are deployed:
+The files of what people publish sit in the closed `published` bucket. Their preview pictures, with QloudUI's name on them, stay in the public `themes` bucket, which takes nothing but pictures from then on. Do this after step 1 of Submissions and before the three functions below are deployed:
 
-1. In the SQL editor, run `migrations/20261221000000_published_files.sql`. It stops without changing anything when something is published already, because that file would stay behind in the public bucket.
-2. Deploy `check-submission`, `export-data` and `delete-account`. All three use the new bucket, so deploying them before step 1 breaks them. An older `check-submission` can't publish after step 1: the public bucket refuses its files.
+1. In the SQL editor, run `migrations/20261221000000_published_files.sql`. It stops without changing anything when something is published already, because that file would stay behind in the public bucket: take it down, run this, then publish it again.
+2. Deploy `delete-account` and `export-data`, and only then `check-submission`. All three use the new bucket, so deploying them before step 1 breaks them. With `check-submission` first, someone who publishes and then deletes their account would leave files behind. `export-data` also reads the Library's table, so run that section's file first. An older `check-submission` can't publish after step 1: the public bucket refuses its files.
 3. Release the app and the website. Copies from before this can't download what people publish; they say it didn't work.
 
-The bucket gives a file only to someone signed in, only as a real download, and only while they can see the thing on the Marketplace. Nobody can list the files or make a link to one that works without an account, not even its maker. Who downloaded something can still pass the file on.
+The bucket gives a file only to someone signed in, only as a real download, and only while they can see the thing on the Marketplace. Nobody can list the files or make a link to one that works without an account, not even its maker. A file left behind when a check or a take down stops halfway opens for nobody, and goes the next time its maker publishes something. Who downloaded something can still pass the file on.
 
 ## Library: what people saved and own
 

@@ -432,21 +432,24 @@ export async function adminNumbers(typed?: Count & { name: Social }): Promise<Nu
 }
 /** One message to Qloudy Premium (supabase/functions/qloudy): Claude's answer, or a sentence saying what went wrong. */
 /** on: what Claude is doing, as it does it. live: false once nobody waits for the answer, which also stops Claude. */
-export async function askQloudy(body: { text: string; history: { role: string; content: string }[]; picture?: { media_type: string; data: string }; quick?: boolean }, on: (e: { doing?: string; design?: unknown }) => void = () => {}, live: () => boolean = () => true): Promise<Answer | string> {
+export async function askQloudy(body: { text: string; history: { role: string; content: string }[]; picture?: { media_type: string; data: string }; quick?: boolean; painted?: string }, on: (e: { doing?: string; design?: unknown; picture?: unknown }) => void = () => {}, live: () => boolean = () => true): Promise<Answer | string> {
   const stop = new AbortController(), from = Date.now(), watch = setInterval(() => { if (!live() || Date.now() - from > 130_000) stop.abort(); }, 400); // longer than the server waits for Claude
   try {
-    const { data, error } = await client().functions.invoke("qloudy", { body: { ...body, builds: true, paints: true, stream: true }, signal: stop.signal });
+    const { data, error } = await client().functions.invoke("qloudy", { body: { ...body, builds: true, paints: true, photos: true, stream: true }, signal: stop.signal });
     if (data instanceof Response && data.body) {
       const reader = data.body.getReader(), text = new TextDecoder();
-      let rest = "";
+      let rest = "", picture: unknown;
       for (;;) {
         const { done, value } = await reader.read();
         if (done) return CUT_OFF;
-        const lines = (rest + text.decode(value, { stream: true })).split("\n\n");
+        const part = text.decode(value, { stream: true });
+        if (!part.includes("\n")) { rest += part; continue; } // a picture comes in hundreds of pieces: looking through all of it each time would freeze the window
+        const lines = (rest + part).split("\n\n");
         rest = lines.pop()!;
         for (const l of lines) {
-          const e = JSON.parse(l.replace(/^data: /, "")) as { doing?: string; design?: unknown; answer?: Answer; error?: string };
-          if (e.answer && Array.isArray(e.answer.content)) return e.answer;
+          const e = JSON.parse(l.replace(/^data: /, "")) as { doing?: string; design?: unknown; picture?: unknown; answer?: Answer; error?: string };
+          if (e.picture) picture = e.picture;
+          if (e.answer && Array.isArray(e.answer.content)) return !picture ? e.answer : { ...e.answer, content: e.answer.content.map((b) => (b.type === "tool_use" && b.name === "paint_wallpaper" ? { ...b, input: { ...(b.input as object), picture } } : b)) }; // it comes once, before the answer: it is megabytes
           if (typeof e.error === "string") return e.error.slice(0, 200);
           on(e);
         }

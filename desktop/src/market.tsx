@@ -184,7 +184,7 @@ export function DownloadedPage() {
           {shown.length ? <><List id="used-h" title="In use" list={shown.filter(used)} /><List id="rest-h" title="Ready to use" list={shown.filter((t) => !used(t))} /></> : <Empty icon={Search} title="Nothing matches">Try another word.</Empty>}
         </section>
       )}
-      <p className="text-body text-ink-2">Themes you made yourself are in <Link to="/themes" className="text-accent underline">Themes</Link>.</p>
+      <p className="text-body text-ink-2">Themes you made yourself are in <Link to="/themes" className="text-accent underline">Themes</Link>. Wallpapers from the library are with your pictures in <Link to="/assets" className="text-accent underline">Files</Link>.</p>
       <ToolsPanel />
       <MarketBar />
     </MarketFrame>

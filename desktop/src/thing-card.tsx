@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link, useInRouterContext } from "react-router";
 import { Check, CirclePlay, Eye, Image, Lock, QrCode } from "lucide-react";
+import { QLOUDUI } from "./by-us";
 import { fileUrl, unseen, useCommunity } from "./community";
 import { Small } from "./people";
 import { plainWords } from "./plugins";
@@ -26,7 +27,7 @@ export const KindChip = ({ kind }: { kind: Kind }) => <span className="inline-bl
 /** Who made it: QloudUI's own cloud, or someone's face and name, linking to their profile. */
 export function MadeBy({ t }: { t: Thing }) {
   if (t.entry?.id.startsWith("made-")) return <span className="text-caption text-ink-3">Made by you with Qloudy</span>;
-  if (!t.by) return <span className="flex items-center gap-1.5 text-caption text-ink-3"><img src={`${import.meta.env.BASE_URL}favicon.png`} alt="" className="size-[18px] shrink-0" /> QloudUI</span>;
+  if (!t.by) return <To to={`/profile?id=${QLOUDUI}`} className="flex w-fit items-center gap-1.5 text-caption text-ink-2 underline-offset-2 hover:underline"><img src={`${import.meta.env.BASE_URL}favicon.png`} alt="" className="size-[18px] shrink-0" /> QloudUI</To>;
   const p = t.listed?.profiles;
   return <To to={`/profile?id=${t.by.id}`} className="flex w-fit max-w-full items-center gap-1.5 text-caption text-ink-2 underline-offset-2 hover:underline"><Small size="face-xs" p={{ id: t.by.id, name: p?.name ?? t.by.name.replace(/^@/, ""), avatar: p?.avatar ? fileUrl(p.avatar) : null }} /> <span className="truncate">{t.by.name}</span></To>;
 }

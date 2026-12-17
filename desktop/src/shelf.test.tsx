@@ -6,6 +6,7 @@ import { useTrial } from "./trial";
 import { activeDock, useCatalogue } from "./catalogue-store";
 import { fixtureSource, type Source } from "./catalogue";
 import { Catalogue } from "./shelf";
+import { useWalls } from "./wall-library";
 
 vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });
 beforeEach(() => {
@@ -24,6 +25,23 @@ async function open(tab = "Docks", src?: Source) {
   if (tab === "Docks") await docks(); else fireEvent.click(await screen.findByRole("tab", { name: new RegExp(`^${tab}`) }));
   return r;
 }
+
+describe("the wallpaper library on the shelves", () => {
+  it("is counted with the packs, and found by the search in All", async () => {
+    const wall = (id: string, name: string, words: string) => ({ id, name, words, about: name, colours: ["#102030"], sha256: id, group: "Anime", live: "", wide: 3840 });
+    useWalls.setState({ walls: [wall("train", "Night train", "zeppelin"), wall("hill", "Green hill", "grass")], failed: false });
+    render(<Catalogue />);
+    const tab = await screen.findByRole("tab", { name: /^Wallpapers/ }), n = () => Number(/\d+$/.exec(tab.textContent!)?.[0]);
+    const packs = (await fixtureSource.list()).filter((e) => e.kind === "wallpaper").length;
+    await waitFor(() => expect(n()).toBe(packs + 2));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zeppelin" } });
+    expect(await screen.findByRole("button", { name: /Night train/ })).toBeTruthy();
+    expect(screen.queryByText("Nothing matches")).toBeNull(); expect(n()).toBe(1);
+    fireEvent.click(tab); // packs that don't match say nothing while a picture does
+    expect(screen.getByRole("button", { name: /Night train/ })).toBeTruthy(); expect(screen.queryByText("Wallpaper packs")).toBeNull();
+    useWalls.setState({ walls: null, failed: false });
+  });
+});
 
 describe("the Docks shelf", () => {
   it("lists the catalogue's docks, Picks first, and re-orders by New", async () => {

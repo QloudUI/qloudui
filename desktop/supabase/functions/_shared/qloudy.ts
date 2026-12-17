@@ -1,7 +1,9 @@
 import { CORS } from "./account.ts";
+import { LIBRARY, wallsIn, type Wall } from "./library.ts";
 import { linksIn, MAX_LINKS, pictureAt, type Picture } from "./links.ts";
+import { canPaint, MAX_SMALL, paint, PICTURE_USD } from "./painter.ts";
 import { add, costOf, type Spent, type Usage } from "./price.ts";
-import { MEMORY, OLD_SYSTEM, OLD_TOOLS, SYSTEM, TOOLS } from "./qloudy-prompt.ts";
+import { MEMORY, OLD_SYSTEM, OLD_TOOLS, LIBRARY_TOOL, PHOTO_SYSTEM, PHOTO_TOOLS, shelf, SYSTEM, TOOLS } from "./qloudy-prompt.ts";
 
 /*
  * Qloudy Premium's chat: the app sends a message, this asks Claude with our key and sends back its tool calls, which the app checks
@@ -12,10 +14,10 @@ import { MEMORY, OLD_SYSTEM, OLD_TOOLS, SYSTEM, TOOLS } from "./qloudy-prompt.ts
 export type Answer = { stop_reason: string | null; content: { type: string; [k: string]: unknown }[]; model?: string; usage?: Usage; spent?: Spent };
 export type Desk = {
   auth: { getUser(jwt: string): Promise<{ data: { user: { id: string } | null }; error: unknown }> };
-  rpc(name: "ask_qloudy", args: { who: string }): PromiseLike<{ data: unknown; error: unknown }>;
+  rpc(name: "ask_qloudy" | "paint_qloudy", args: { who: string; back?: boolean }): PromiseLike<{ data: unknown; error: unknown }>;
 };
 type Turn = { role: "user" | "assistant"; content: string };
-type Ask = { text: string; history: Turn[]; picture?: { media_type: string; data: string }; builds?: boolean; paints?: boolean; stream?: boolean; quick?: boolean };
+type Ask = { text: string; history: Turn[]; picture?: { media_type: string; data: string }; builds?: boolean; paints?: boolean; stream?: boolean; quick?: boolean; photos?: boolean; painted?: string };
 /** Called as Claude writes: a block begins, a block is whole. */
 export type Watch = (when: "start" | "end", block: { type: string; name?: string; input?: unknown }) => void;
 type Claude = (key: string, params: object, signal: AbortSignal, watch?: Watch) => Promise<Answer>;
@@ -24,7 +26,7 @@ const TIME = 125_000; // for everything: links, Claude, a second try. The functi
 const WEB = [{ type: "web_search_20250305", name: "web_search", max_uses: 2 }, { type: "web_fetch_20250910", name: "web_fetch", max_uses: 2, max_content_tokens: 6000 }]; // a search is 1 cent; Anthropic runs both
 const MAX_PICTURE = 3_000_000; // base64 of the JPEG the app shrinks to 1568 px, with room to spare
 const MAX_TEXT = 120_000; // LONGEST in the app's src/chat-input.tsx, with room for the theme that goes with it
-const MAX_BODY = MAX_PICTURE + 900_000; // a text in Bangla takes three bytes a letter, and so do the 12 earlier messages
+const MAX_BODY = MAX_PICTURE + MAX_SMALL + 900_000; // a text in Bangla takes three bytes a letter, and so do the 12 earlier messages
 const words = (v: unknown, max: number): v is string => typeof v === "string" && v.trim().length > 0 && v.length <= max;
 
 /** The message when it's exactly what the app sends, else null. */
@@ -33,8 +35,9 @@ function read(raw: string): Ask | null {
   try { b = JSON.parse(raw); } catch { return null; }
   if (!words(b?.text, MAX_TEXT) || !Array.isArray(b.history) || b.history.length > 12 || b.history.length % 2) return null;
   if (!b.history.every((t, i) => t?.role === (i % 2 ? "assistant" : "user") && words(t.content, MEMORY))) return null;
-  const p = b.picture;
-  if (p && !(/^image\/(jpeg|png|webp)$/.test(p.media_type) && words(p.data, MAX_PICTURE) && /^[A-Za-z0-9+/]+={0,2}$/.test(p.data))) return null;
+  const p = b.picture, base = (v: unknown, max: number) => words(v, max) && /^[A-Za-z0-9+/]+={0,2}$/.test(v);
+  if (p && !(/^image\/(jpeg|png|webp)$/.test(p.media_type) && base(p.data, MAX_PICTURE))) return null;
+  if (b.painted !== undefined && !base(b.painted, MAX_SMALL)) return null;
   return b;
 }
 
@@ -45,9 +48,23 @@ const REFUSED: Record<string, [string, number]> = {
   month: ["You've used your 200 Premium messages for the last 31 days. They come back one by one as the days pass.", 429],
 };
 
+/** The wallpaper library, read once in ten minutes. Without it Qloudy works as if there were none. */
+let walls: Wall[] = [], read_at = -Infinity;
+export const forget = () => { walls = []; read_at = -Infinity; };
+async function library(env: (k: string) => string | undefined, get: (url: string, init: RequestInit) => Promise<Response>): Promise<Wall[]> {
+  if (Date.now() - read_at < 600_000) return walls;
+  try {
+    const r = await get(`${env("LIBRARY_URL") ?? LIBRARY}/index.json`, { signal: AbortSignal.timeout(3000) });
+    if (!r.ok) throw r.status;
+    walls = wallsIn(await r.json());
+  } catch (e) { console.error("library", typeof e === "number" ? e : "no answer"); } // the last list that came is still good
+  read_at = Date.now();
+  return walls;
+}
+
 /** `error` is always a sentence the app can show as it is. */
 /** A message without the parts the app adds: an address in a drawing isn't a link somebody sent. */
-const typed = (text: string) => (text.startsWith("<look>") ? "" : text.replace(/<drawing>[\s\S]*?<\/drawing>/, ""));
+const typed = (text: string) => (text.startsWith("<look>") ? "" : text.replace(/<(drawing|painted)>[\s\S]*?<\/\1>/, ""));
 export async function qloudy(req: Request, admin: Desk, env: (k: string) => string | undefined, claude: Claude, get: (url: string, init: RequestInit) => Promise<Response> = fetch): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method !== "POST") return reply({ error: "POST only" }, 405);
@@ -73,18 +90,20 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
   const turns = [...ask.history, { role: "user" as const, content: ask.text }], now = turns.length - 1;
   const links = turns.flatMap((t, at) => (t.role === "user" ? linksIn(typed(t.content)).map((url) => ({ at, url })) : [])).reverse().filter((l, i, all) => all.findIndex((x) => x.url === l.url) === i).slice(0, MAX_LINKS).reverse(); // the latest ones, each in the message it came with, so "now darker" still has the pin from before
   const seen = await Promise.all(links.map(async (l) => ({ ...l, picture: await pictureAt(l.url, get, AbortSignal.timeout(8000)) })));
+  let photos = ask.photos === true && !ask.text.startsWith("<look>") && canPaint(env); // whether the wallpaper is ordered as a picture or drawn by Claude
+  const shelved = ask.photos === true && !ask.text.startsWith("<look>") ? await library(env, get) : [];
   /** One answer from Claude. look: with the links' pictures. web: with the tools to look things up. */
   const answer = async (look: boolean, web: boolean, watch?: Watch, quick = false): Promise<Answer> => {
-    const paints = ask.paints === true, tools = paints ? TOOLS : ask.builds === true ? OLD_TOOLS : OLD_TOOLS.filter((t) => "strict" in t); // an app from before the builder can only run the first ones
+    const paints = ask.paints === true, base = photos ? PHOTO_TOOLS : paints ? TOOLS : ask.builds === true ? OLD_TOOLS : OLD_TOOLS.filter((t) => "strict" in t), tools = shelved.length ? [...base, LIBRARY_TOOL] : base; // an app from before the builder can only run the first ones
     const messages: object[] = turns.map(({ role, content }, at) => {
       const shown = seen.filter((l) => l.at === at).flatMap((l) => (look && l.picture ? [{ type: "text", text: `<link>${l.url}</link> The picture it shows:` }, image(l.picture)] : at === now ? [{ type: "text", text: `<link>${l.url}</link> Its picture couldn't be opened.` }] : []));
-      return { role, content: at === now ? [...(pic ? [image(pic)] : []), ...shown, { type: "text", text: content }] : shown.length ? [...shown, { type: "text", text: content }] : content };
+      return { role, content: at === now ? [...(pic ? [image(pic)] : []), ...(photos && ask.painted ? [{ type: "text", text: "The picture in <painted>, as it is now:" }, image({ media_type: "image/jpeg", data: ask.painted })] : []), ...shown, { type: "text", text: content }] : shown.length ? [...shown, { type: "text", text: content }] : content };
     });
     const content: Answer["content"] = [], spent: (Spent | undefined)[] = [];
     for (let go = 0; ; go++) {
       const a = await claude(key, {
         model: quick ? "claude-haiku-5-5" : "claude-sonnet-5-5", max_tokens: quick ? 2000 : 16_000, output_config: { effort: "low" },
-        system: [{ type: "text", text: paints ? SYSTEM : OLD_SYSTEM, cache_control: { type: "ephemeral", ttl: "1h" } }], tools: web ? [...tools, ...WEB] : tools, // the instructions are the same for everyone, so one person's message keeps them cheap for the next, for an hour
+        system: [{ type: "text", text: photos ? PHOTO_SYSTEM : paints ? SYSTEM : OLD_SYSTEM, cache_control: { type: "ephemeral", ttl: "1h" } }, ...(shelved.length ? [{ type: "text", text: shelf(shelved, photos), cache_control: { type: "ephemeral", ttl: "1h" } }] : [])], tools: web ? [...tools, ...WEB] : tools, // the instructions are the same for everyone, so one person's message keeps them cheap for the next, for an hour
         tool_choice: { type: "auto" }, messages: [...messages],
         ...(!quick && { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
       }, signal, watch);
@@ -108,8 +127,37 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
     tried = a?.spent;
     return a?.stop_reason !== "refusal" && a?.stop_reason !== "max_tokens" && a?.content.some((b) => b.type === "tool_use" && b.name !== "say") ? a : null;
   };
-  const whole = async (watch?: Watch) => {
-    const little = await small(), a = little ?? await answer(true, true, watch).catch(orWithout(true, true, watch));
+  /** The picture Claude ordered, one a message. A picture to change comes from the person's app, so it could be any picture: Claude sees it above and decides.  It is started the moment the order is written, so it is painted while Claude builds the rest. */
+  let job: Promise<Picture | null> | undefined, fresh = true;
+  const order = (b: { type: string; name?: unknown; input?: unknown }, done?: (p: Picture) => void) => {
+    const i = b.input as { prompt?: unknown; change_current?: unknown; instead?: unknown } | undefined;
+    const change = i?.change_current === true;
+    if (job || !photos || b.name !== "paint_wallpaper" || !words(i?.prompt, 4000) || (change && !ask.painted)) return; // "make it night" without the picture would be any night
+    fresh = !change && !shelved.some((w) => w.id === i.instead); // the app takes that one from the library when no picture comes
+    const prompt = i.prompt;
+    job = Promise.resolve(admin.rpc("paint_qloudy", { who: data.user!.id })).then(async (may) => {
+      if (may.data !== true) return null;
+      const p = await paint(prompt, change ? ask.painted : undefined, env, get, signal);
+      if (!p && !signal.aborted) await Promise.resolve(admin.rpc("paint_qloudy", { who: data.user!.id, back: true })).catch(() => {}); // nothing came, so it doesn't count
+      return p;
+    }).catch(() => null);
+    if (done) job.then((p) => p && done(p));
+  };
+  const whole = async (watch?: Watch, shown?: (p: Picture) => void) => {
+    const began = Date.now(), look: Watch | undefined = watch && ((when, b) => { watch(when, b); if (when === "end") order(b, shown); });
+    const little = await small();
+    let a = little ?? await answer(true, true, look).catch(orWithout(true, true, look));
+    for (const b of a.content) if (b.type === "tool_use") order(b, shown);
+    const picture = await job;
+    if (job && !picture && fresh && Date.now() - began < TIME / 2) { // no picture today: Claude builds it again with a wallpaper it draws, while there is time. A change to a picture can't be drawn
+      photos = false;
+      const b = await answer(true, true, watch).catch(() => null);
+      if (b) a = { ...(b.content.some((c) => c.name === "draw_wallpaper" || c.name === "use_library_picture") ? b : a), spent: add([a.spent, b.spent]) }; // a refusal or half an answer doesn't replace the theme that is there
+    }
+    if (picture) { // it goes back inside the first order, or just before the answer when that is streamed; a second one in the same answer is dropped
+      const first = a.content.find((b) => b.name === "paint_wallpaper");
+      a = { ...a, spent: add([a.spent, { read: 0, wrote: 0, searches: 0, usd: PICTURE_USD }]), content: a.content.filter((b) => b.name !== "paint_wallpaper" || b === first).map((b) => (b === first ? { ...b, input: { ...(b.input as object), ...(!shown && { picture }) } } : b)) };
+    }
     const sees = (env("COST_VIEWERS") ?? "").split(",").some((id) => id.trim() === data.user!.id); // account ids; everyone else's app never gets the cost
     return { stop_reason: a.stop_reason, content: a.content.filter((b) => b.type === "tool_use" || b.type === "text"), ...(sees && { spent: little ? a.spent : add([tried, a.spent]) }) };
   };
@@ -120,7 +168,7 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
       async start(out) {
         const tell = (o: object) => { try { out.enqueue(text.encode(`data: ${JSON.stringify(o)}\n\n`)); } catch { /* the app has gone */ } };
         tell({ doing: "read" });
-        await whole((when, b) => { if (when === "start" && b.name) tell({ doing: b.name }); else if (b.type === "tool_use" && b.name === "design") tell({ design: b.input }); }).then((answer) => tell({ answer }), (e) => tell(failed(e)));
+        await whole((when, b) => { if (when === "start" && b.name) tell({ doing: b.name }); else if (b.type === "tool_use" && b.name === "design") tell({ design: b.input }); }, (picture) => tell({ picture })).then((answer) => tell({ answer }), (e) => tell(failed(e)));
         try { out.close(); } catch { /* closed already */ }
       },
       cancel() { gone.abort(); },

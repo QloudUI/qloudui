@@ -92,6 +92,11 @@ describe("the part windows' pages", () => {
     expect(wall.dataset.live).toBe("midnight");
     expect(wall.parentElement!.style.width).toBe(`${window.screen.width}px`);
     expect(tauri.calls.filter(([c]) => c === "desk_live").map(([, a]) => a)).toEqual([{ on: true }]);
+    cleanup(); // a live picture from the library is one of your own: this window reads it too
+    const { usePictures } = await import("./pictures"), { keepLive } = await import("./live-fx"), sha = "c".repeat(64), mine = structuredClone(bare);
+    mine.assets.find((a) => a.id === mine.displays[0].wallpaper.asset)!.sha256 = sha; keepLive(sha, "rain"); usePictures.setState({ urls: { [sha]: "blob:mine" } });
+    await showParts(mine);
+    expect(render(<DeskWindow />).container.querySelector<HTMLElement>("[data-live]")!.dataset.live).toBe("fx:rain");
     const stays = withIsland(); stays.displays[0].wallpaper.fit = "contain"; // a picture that doesn't move
     await showParts(stays);
     expect(render(<DeskWindow />).container.querySelector("[data-live]")).toBeNull();

@@ -13,7 +13,7 @@ export type Picture = { sha256: string; file: string; name: string; bytes: numbe
 type Stored = Picture & { blob: Blob };
 type Asset = Theme["assets"][number];
 
-const MAX_PICTURES = 100;
+export const MAX_PICTURES = 100;
 const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as const;
 type Kind = keyof typeof EXT;
 
@@ -117,6 +117,7 @@ export const usePictures = create<{
   add: (files: File[]) => Promise<{ lines: string[]; added: string[]; already: string[] }>;
   remove: (sha: string) => Promise<Stored | null>;
   putBack: (p: Stored) => Promise<boolean>;
+  blobOf: (sha: string) => Promise<Blob | undefined>;
 }>((set, get) => {
   const show = (all: Stored[]) => {
     const urls = { ...get().urls };
@@ -164,6 +165,7 @@ export const usePictures = create<{
       blobs.set(p.sha256, p.blob); show([p]);
       return true;
     },
+    blobOf: async (sha) => { await loaded; return blobs.get(sha); },
   };
 });
 

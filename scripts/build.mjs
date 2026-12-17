@@ -20,4 +20,6 @@ await writeFile('dist/landing.css', minCss(css));
 console.log(`landing.css ${css.length} -> ${minCss(css).length} bytes`);
 let n = 0;
 for (const f of await readdir('assets')) if (/^[a-z0-9-]+\.(png|svg|jpg|webp)$/.test(f) && !SKIP_ASSETS.test(f)) { await cp(`assets/${f}`, `dist/assets/${f}`); n++; }
+// the free wallpapers the app shows (desktop/src/wall-library.ts); ideas.json stays here
+await cp('library', 'dist/library', { recursive: true, filter: (f) => !/ideas\.json$|_headers$/.test(f) });
 console.log(`dist/ ready: ${FILES.length} files + ${n} assets`);

@@ -15,11 +15,16 @@ export function onEdge(t: Theme) {
   const r = partOf(t, "tray"), { v, y } = edge(t);
   return !!r && r.frame.anchor.startsWith(`${v}-`) && r.frame.y === y;
 }
+/** How far down something at the top has to start to clear a top taskbar; 0 without one. Pills float 6 px down, plus a gap. */
+export function underBar(t: Theme) {
+  const b = partOf(t, "taskbar");
+  return b && b.props.position === "top" && !b.props.autoHide ? b.props.height + 16 : 0;
+}
 export const SIDE_X = { left: 12, center: 0, right: -12 } as const;
 /** Start always follows the taskbar; Quick settings only if it was on the taskbar's edge before the change, keeping its side. */
 export function sync(t: Theme, trayFollows = true) {
-  const { v, y } = edge(t), b = partOf(t, "taskbar");
-  const below = b && b.props.position === "top" && !b.props.autoHide ? b.props.height + 16 : 0; // pills float 6 px down, plus a gap
+  const { v, y } = edge(t);
+  const below = underBar(t);
   for (const p of t.components) {
     // a top taskbar would cover a clock in the top corners: the clock moves just below it, in the file itself, so the file,
     // the picture and dragging in the Studio all agree

@@ -10,6 +10,8 @@ import { useOs } from "./computer";
 import { MarketBar } from "./market-bar";
 import { ThingCard } from "./thing-card";
 import { found, note, official, owned, use, type Thing } from "./things";
+import { findWalls, useWalls } from "./wall-library";
+import { WallLibrary } from "./wall-library-ui";
 import type { Entry, Item } from "./schema/catalogue";
 import type { Theme } from "./schema/theme";
 
@@ -93,14 +95,14 @@ const SeeAll = ({ go, n, what }: { go: () => void; n?: number; what: string }) =
 const picksOf = (things: Thing[], k: Entry["kind"]) => inOrder(things.filter((t) => t.kind === k && !t.by), "popular");
 
 /** All: how the Marketplace opens. */
-function Home({ things, community, go, ...tr }: Try & { things: Thing[]; community?: Community; go: (t: Tab) => void }) {
+function Home({ things, painted, community, go, ...tr }: Try & { things: Thing[]; /** how many are in the wallpaper library */ painted: number; community?: Community; go: (t: Tab) => void }) {
   const top = picksOf(things, "theme").slice(0, 3), fresh = community?.things.slice(0, ROW) ?? [];
   return (
     <div className="space-y-9">
       {top.length > 0 && <Row id="picks-h" title="Picked by QloudUI"><ul className="thing-row" data-three>{top.map((t) => <ThingCard key={t.id} t={t} onTry={tr.tryOn} trying={tr.trying === t.id} />)}</ul></Row>}
       {TABS.slice(1).map(({ v, label }) => { // Parts shows the best of each part, up to a row
         const some = v === "part" ? PARTS.flatMap((s) => picksOf(things, s.kind).slice(0, 1)).slice(0, ROW) : picksOf(things, v as Entry["kind"]).slice(v === "theme" ? top.length : 0).slice(0, ROW);
-        return some.length > 0 && <Row key={v} id={`row-${v}`} title={label} action={<SeeAll go={() => go(v)} n={things.filter((t) => tabOf(t.kind) === v).length} what={label.toLowerCase()} />}><ul className="thing-row">{some.map((t) => <ThingCard key={t.id} t={t} chip={v === "part"} onTry={tr.tryOn} trying={tr.trying === t.id} />)}</ul></Row>;
+        return some.length > 0 && <Row key={v} id={`row-${v}`} title={label} action={<SeeAll go={() => go(v)} n={things.filter((t) => tabOf(t.kind) === v).length + (v === "wallpaper" ? painted : 0)} what={label.toLowerCase()} />}><ul className="thing-row">{some.map((t) => <ThingCard key={t.id} t={t} chip={v === "part"} onTry={tr.tryOn} trying={tr.trying === t.id} />)}</ul></Row>;
       })}
       {community && <Row id="fresh-h" title="New from the community" action={fresh.length > 0 && <SeeAll go={() => go("community")} what="community things" />}>{fresh.length ? <ul className="thing-row">{fresh.map((t) => <ThingCard key={t.id} t={t} chip onTry={tr.tryOn} trying={tr.trying === t.id} />)}</ul> : community.instead}</Row>}
     </div>
@@ -161,8 +163,10 @@ export function Catalogue({ src = source, only, community, start, onMove }: { sr
   const load = () => { setGot(null); void Promise.all(SHELVES.map((s) => listItems(src, s.kind))).then((r) => setGot(r.find((x): x is string => typeof x === "string") ?? r.flat() as Entry[])); };
   useEffect(load, [src]); // eslint-disable-line react-hooks/exhaustive-deps -- load only reads src
   const theirs = community?.things, things = useMemo(() => [...(Array.isArray(got) ? got.map((e) => official(e, src)) : []), ...(theirs ?? [])], [got, theirs, src]);
-  const word = q.trim(), tabs = community ? [...TABS, { v: "community" as const, label: "Community" }] : TABS, tab0 = tabOf(at);
-  const hits = useMemo(() => things.filter((t) => found(t, word)), [things, word]), count = (v: Tab) => (v === "all" ? hits : v === "community" ? hits.filter((t) => t.by) : hits.filter((t) => t.kind === v || tabOf(t.kind) === v)).length;
+  const walls = useWalls((x) => x.walls), loadWalls = useWalls((x) => x.load);
+  useEffect(() => { if (!only) void loadWalls(); }, [only, loadWalls]);
+  const word = q.trim(), painted = walls ? findWalls(walls, word).length : 0, tabs = community ? [...TABS, { v: "community" as const, label: "Community" }] : TABS, tab0 = tabOf(at);
+  const hits = useMemo(() => things.filter((t) => found(t, word)), [things, word]), count = (v: Tab) => (v === "all" ? hits : v === "community" ? hits.filter((t) => t.by) : hits.filter((t) => t.kind === v || tabOf(t.kind) === v)).length + (v === "all" || v === "wallpaper" ? painted : 0);
   const els = useRef(new Map<Tab, HTMLButtonElement | null>()), top = useRef<HTMLDivElement>(null);
   const go = (v: Tab, focus = true) => { setAt(v); if (focus) els.current.get(tabOf(v))?.focus({ preventScroll: true }); };
   const see = (v: Tab) => { go(v); top.current?.scrollIntoView?.({ block: "nearest" }); }; // See all, far down the page
@@ -186,11 +190,12 @@ export function Catalogue({ src = source, only, community, start, onMove }: { sr
         : word && tab!.things.length ? <><Empty icon={Search} title={tab!.end ? "Nothing from the community matches" : "None of these match"}>{tab!.end ? "Try another word." : "Try another word, or load more."}</Empty>{tab!.older}</> : tab!.instead}</>
     : got === null ? <Skeleton what={s ? s.tab.toLowerCase() : "the Marketplace"} />
     : typeof got === "string" ? <LoadFailed retry={load}>{got}</LoadFailed>
+    : at === "wallpaper" ? <div className="space-y-8"><WallLibrary market={word} />{(!painted || count("wallpaper") > painted) && <Shelf s={{ ...s!, tab: "Wallpaper packs" }} things={things} q={word} by={by} {...sayings} more={rest} />}</div>
     : s ? <Shelf key={s.kind} s={s} things={things} q={word} by={by} plain={!!only} {...sayings} more={rest} />
     : at === "part" ? <Parts things={things} q={word} by={by} go={see} {...sayings} more={rest} />
     : word ? <>{hits.length ? <section aria-labelledby="hits-h" className="space-y-4"><h2 id="hits-h" className="text-title font-semibold text-ink">{hits.length === 1 ? "1 match" : `${hits.length} matches`}</h2><Grid key={`${word} ${by}`} list={inOrder(hits, by)} what="matches" chip {...sayings} /></section>
-      : <Empty icon={Search} title="Nothing matches">Try another word, such as a colour, a part or a maker's name.</Empty>}{deeper}</>
-    : <Home things={things} community={community} go={see} {...sayings} />;
+      : !painted && <Empty icon={Search} title="Nothing matches">Try another word, such as a colour, a part or a maker's name.</Empty>}{painted > 0 && <WallLibrary market={word} />}{deeper}</>
+    : <Home things={things} painted={painted} community={community} go={see} {...sayings} />;
   return (
     <div className="space-y-6">
       <div ref={top} className="scroll-mt-4 space-y-4">

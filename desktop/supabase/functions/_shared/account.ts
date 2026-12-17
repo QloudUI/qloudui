@@ -54,7 +54,7 @@ export async function handle(req: Request, admin: Admin, job: "delete" | "export
       admin.from("follows").select("profile:profiles!follows_follower_fkey(name, username)").eq("followed", me.id),
       admin.from("follows").select("created_at, profile:profiles!follows_followed_fkey(name, username)").eq("follower", me.id),
       admin.from("discord_members").select("joined_at").eq("account", me.id).maybeSingle(),
-      admin.from("qloudy_asks").select("asked_at").eq("account", me.id),
+      admin.from("qloudy_asks").select("asked_at, painted").eq("account", me.id),
       admin.from("reports").select("theme, release, reason, note, created_at").eq("reporter", me.id),
       admin.from("saves").select("theme, created_at").eq("account", me.id),
       admin.from("installs").select("theme, created_at").eq("account", me.id),

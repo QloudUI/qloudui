@@ -673,6 +673,15 @@ describe("usernames and who can see you, on a server that has them", () => {
     });
   });
 
+  it("QloudUI's own profile shows everything QloudUI made, open on its wallpapers; nobody else's does", async () => {
+    rpc = { profile_of: () => card({ name: "QloudUI", username: "qloudui", open: true }) };
+    vi.stubGlobal("fetch", srv(async () => json([])));
+    await at("/profile?id=a93c3e37-bf06-412a-ba90-d86da94a398f", "Profile");
+    expect(await screen.findByRole("heading", { name: "QloudUI's showcase" })).toBeTruthy();
+    expect((await screen.findByRole("tab", { name: /^Wallpapers/ })).getAttribute("aria-selected")).toBe("true"); expect(screen.queryByText("Nothing published yet")).toBeNull();
+    cleanup(); rpc = { profile_of: () => card({ open: true }) };
+    await at(`/profile?id=22222222-2222-4222-8222-222222222222`, "Profile"); await screen.findByRole("heading", { name: "Ada's showcase" }); expect(screen.queryByRole("tab", { name: /^Wallpapers/ })).toBeNull();
+  });
   it("lets you see your own the way others do, asking the server for exactly that", async () => {
     const asked: unknown[] = [];
     rpc = { profile_of: (a) => { asked.push(a.as_visitor); return card({ name: "Sam", username: "sam" }); } };

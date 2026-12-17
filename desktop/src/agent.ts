@@ -1,8 +1,8 @@
 import { create } from "zustand";
 import type AnthropicClient from "@anthropic-ai/sdk";
 import { answer, type Reply } from "./answer";
-import { CLOCK, clockOf, dockAt, dockOf, moveDock, setDock, type ClockAt, type DockAt } from "./preview";
-import { TEMPLATES } from "./schema/theme";
+import { CLOCK, clockOf, dockAt, dockOf, moveDock, placeClock, setDock, type ClockAt, type DockAt } from "./preview";
+import { TEMPLATES, type Theme } from "./schema/theme";
 import { templateById, useDraft } from "./theme-state";
 import { assetOf, BUILT_IN, setWallpaperTo, usePictures } from "./pictures";
 import type { Asset } from "./schema/theme";
@@ -14,6 +14,7 @@ import { nameChange } from "./change-words";
 import { useCatalogue } from "./catalogue-store";
 import type { Built, Call } from "./agent-build";
 import { isQuick } from "./quick";
+import { ORDERED, photoOf } from "./drawings";
 import { add, costOf, spentOf, type Spent } from "../supabase/functions/_shared/price.ts";
 import { MEMORY, SYSTEM, TOOLS } from "../supabase/functions/_shared/qloudy-prompt.ts";
 
@@ -39,9 +40,11 @@ const MAX_TURNS = 12; // the conversation Claude sees: the last few messages, en
 /** What Claude is doing now, for the chat to show while it works: a tool's name (or read, look, repaint), its idea, and the picture once it's painted. */
 export type Doing = { step: string; idea?: string; feels?: string; colours?: string[]; picture?: string };
 const doing = (d: Partial<Doing>) => useAgent.setState((s) => ({ doing: { step: "read", ...s.doing, ...d } }));
-const heard = (e: { doing?: string; design?: unknown }) => {
+const heard = (e: { doing?: string; design?: unknown; picture?: unknown }) => {
   const d = e.design as Record<string, unknown> | undefined, words = (v: unknown) => (typeof v === "string" ? v.trim().slice(0, 200) : undefined);
   if (typeof e.doing === "string" && e.doing !== "read") doing({ step: e.doing }); // "read" only says the server is there
+  const p = photoOf(e.picture);
+  if (p) doing({ picture: `data:${p.media_type};base64,${p.data}` });
   if (d && typeof d === "object") doing({ idea: words(d.idea), feels: words(d.feels), colours: (Array.isArray(d.colours) ? d.colours : []).filter((c): c is string => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c)).slice(0, 5) });
 };
 type Turn = { role: "user" | "assistant"; content: string };
@@ -89,16 +92,25 @@ const nextOf = (calls: Call[]) => {
   const list = calls.find((c) => c.name === "say")?.input.next;
   return [...new Set((Array.isArray(list) ? list : []).flatMap((x) => (typeof x === "string" && x.trim() && x.trim().length <= 60 ? [x.trim()] : [])))].slice(0, 3);
 };
+/** A whole new theme: every part takes the theme's colours again, so a dock painted for the last one doesn't stay behind. What this reply paints comes after. */
+function followTheme(t: Theme) {
+  const to: Record<string, string> = { background: "surface", text: "text", color: "text", accent: "accent" };
+  if (t.edge) t.edge.color = "{color.surface}";
+  for (const c of t.components) for (const k of Object.keys(c.style)) if (to[k] && t.designTokens.color[to[k]]) (c.style as Record<string, unknown>)[k] = `{color.${to[k]}}`;
+}
 /** Runs Claude's tool calls on the draft. Every input is checked again here: a tool call is untrusted input. `build` runs the tools in agent-build.ts. */
 export function runCalls(asked: Call[], walls: (Asset | undefined)[] = [], build?: (c: Call) => Built | null): { said: string; changed: boolean } {
   const store = useDraft.getState, before = store().draft, notes: string[] = [], missed: string[] = [];
   let said = "", made = false;
-  const turn = (c: Call) => (c.name === "apply_template" ? 0 : c.name === "set_widgets" ? 2 : /^(set_desktop_icons|add_shortcuts)$/.test(c.name) ? 3 : 1);
+  const turn = (c: Call) => (c.name === "apply_template" ? 0 : c.name === "design" ? 0.5 : c.name === "set_widgets" ? 2 : /^(set_desktop_icons|add_shortcuts)$/.test(c.name) ? 3 : 1);
   const calls = [...asked].sort((a, b) => turn(a) - turn(b)); // a template replaces everything, so it goes first; widgets find room beside the clock and bars, and the shortcuts beside all of them
   const edit = (fn: Parameters<ReturnType<typeof store>["edit"]>[0]) => store().edit(fn);
   for (const call of calls) {
     const { name, input: i } = call;
-    if (name === "design") continue; // the idea behind the rest; the chat showed it while Claude worked
+    if (name === "design") { // the idea behind the rest; the chat showed it while Claude worked
+      if (i.whole_theme === true) edit(followTheme);
+      continue;
+    }
     if (name === "say" && typeof i.message === "string") said = i.message.trim().slice(0, 600);
     else if (name === "apply_template" && TPL_IDS.includes(i.template as string)) store().pick(i.template as string);
     else if (name === "move_dock" && ["bottom", "left", "right"].includes(i.side as string)) edit((d) => moveDock(d, i.side as DockAt));
@@ -107,7 +119,7 @@ export function runCalls(asked: Call[], walls: (Asset | undefined)[] = [], build
     else if (name === "set_clock" && typeof i.show === "boolean") store().setClock(i.show);
     else if (name === "place_clock" && CLOCK_AT.includes(i.where as ClockAt)) {
       if (!clockOf(store().draft)) store().setClock(true);
-      edit((d) => { clockOf(d)!.frame = { ...CLOCK[i.where as ClockAt].frame }; });
+      edit((d) => placeClock(d, i.where as ClockAt));
     } else if (name === "set_clock_hours" && (i.hours === "12" || i.hours === "24")) {
       if (!clockOf(store().draft)) store().setClock(true);
       edit((d) => { clockOf(d)!.props.hour12 = i.hours === "12"; });
@@ -157,8 +169,11 @@ type Block = { type: "image" | "document"; title?: string; source: { type: "base
 const blockOf = (f: Attachment): Block => f.kind === "image" ? { type: "image", source: { type: "base64", media_type: f.mime, data: f.data } }
   : { type: "document", title: f.name, source: f.kind === "pdf" ? { type: "base64", media_type: "application/pdf", data: f.data } : { type: "text", media_type: "text/plain", data: f.data } };
 
-/** The wallpaper's own drawing goes along, so a change to it is a retouch and not a new picture. Not with a message so long that the server would turn both away. */
-const withDrawing = (text: string, svg: string) => (svg && text.length + svg.length < 115_000 ? `<drawing>${svg}</drawing>\n${text}` : text);
+/** The wallpaper's own drawing goes along, or the words it was ordered with, so a change to it is a retouch and not a new picture. Not with a message so long that the server would turn both away. */
+const withDrawing = (text: string, now: string) => {
+  const tag = now.startsWith(ORDERED) ? "painted" : "drawing", what = now.replace(ORDERED, "");
+  return what && text.length + what.length < 115_000 ? `<${tag}>${what}</${tag}>\n${text}` : text;
+};
 
 /**
  * Reads one message. Returns the change to make, ready to run: the caller takes its undo snapshot, runs it and squashes
@@ -239,7 +254,9 @@ export function think(raw: string, files: Attachment[] = [], live: () => boolean
     const kit = await builder, quick = !files.length && isQuick(q);
     if (!kit || !live()) return stale; // or stopped already: nothing to ask
     const ask = async (body: Parameters<typeof askQloudy>[0]): Promise<Heard | string> => { const r = await askQloudy(body, heard, live); return typeof r === "string" ? r : { msg: r, spent: spentOf(r.spent) }; };
-    const r = await ask({ text: quick ? text : withDrawing(text, kit.drawingNow()), history, ...(quick && { quick }), ...(pics[0] && { picture: { media_type: pics[0].mime, data: pics[0].data } }) });
+    const painted = quick ? "" : await kit.paintedNow();
+    if (!live()) return stale;
+    const r = await ask({ text: quick ? text : withDrawing(text, kit.drawingNow()), history, ...(quick && { quick }), ...(painted && { painted }), ...(pics[0] && { picture: { media_type: pics[0].mime, data: pics[0].data } }) });
     return typeof r === "string" ? () => ({ say: r, changed: false, via: "claude" }) : land(r, (text, data) => ask({ text, history: [], ...(data && { picture: { media_type: "image/jpeg", data } }) }));
   })();
   return (async () => {

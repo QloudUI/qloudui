@@ -12,7 +12,7 @@ import { isMac } from "./keys";
 import { edge } from "./taskbar-edge";
 import { barPlaceNow, useCatalogue } from "./catalogue-store";
 import { LiveWall, readDeskLive, sceneOf } from "./live-wall";
-import { pictureUrl } from "./pictures";
+import { useWallUrl } from "./pictures";
 
 /*
  * The island, the desktop clock and the widgets on the real screen (docs/plans/native-apply.md, order of work, step 3), drawn the
@@ -166,10 +166,10 @@ function useMayMove(live: boolean) {
 /** The scene over the picture Windows shows. That one fills the whole screen and this window only the work area, so the scene is laid
  *  out on the screen, or it would jump as it fades in. */
 function DeskLive({ t, may }: { t: Theme; may: boolean }) {
-  const s = window.screen as Screen & { availLeft?: number; availTop?: number }, wall = t.assets.find((a) => a.id === t.displays[0].wallpaper.asset);
+  const s = window.screen as Screen & { availLeft?: number; availTop?: number }, url = useWallUrl(t); // also a picture of your own, once this window has read it
   return (
     <div style={{ position: "absolute", left: -(s.availLeft ?? 0), top: -(s.availTop ?? 0), width: s.width, height: s.height }}>
-      <LiveWall t={t} url={wall ? pictureUrl(wall, {}) : null} paused={!may} />
+      <LiveWall t={t} url={url} paused={!may} />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { useLibrary } from "./library";
 import { assetOf, BUILT_IN, MAX_BYTES, setWallpaperTo, shippedSrcSet, shippedWall, usePictures, type Picture } from "./pictures";
 import type { Theme } from "./schema/theme";
 import { combo } from "./keys";
+import { WallLibrary } from "./wall-library-ui";
 import { CreditEditor } from "./credits";
 
 /*
@@ -114,6 +115,8 @@ export function AssetsPage() {
             ? <p className="text-caption text-ink-3">Pictures stay on this computer. Exporting a theme from Themes carries its picture along, so whoever you send it to sees it too.</p>
             : <p className="text-caption text-warn">This computer won't let the app store pictures, so the ones you add last until you close the app.</p>}
         </section>
+
+        <WallLibrary />
 
         <CreditEditor />
 

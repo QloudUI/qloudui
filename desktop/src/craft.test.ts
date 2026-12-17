@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });
-import { think, useAgent } from "./agent";
+import { runCalls, think, useAgent } from "./agent";
 import * as kit from "./agent-build";
 import { useCatalogue } from "./catalogue-store";
 import * as server from "./community";
@@ -9,7 +9,9 @@ import { cleanSvg } from "./drawn-svg";
 import { drawingOf, keepDrawing, retouch } from "./drawings";
 import { FILTERS, PAINTS } from "./paint-box";
 import { isQuick } from "./quick";
-import { dockAt, dockOf, wallOf } from "./preview";
+import { usePictures } from "./pictures";
+import { clockOf, dockAt, dockOf, wallOf } from "./preview";
+import { checkTheme } from "./schema/theme";
 import { templateById, useDraft } from "./theme-state";
 import { setRasterizer } from "./wallpapers";
 import { OLD_TOOLS, SYSTEM } from "../supabase/functions/_shared/qloudy-prompt";
@@ -77,9 +79,9 @@ describe("retouching a drawing", () => {
     for (const none of [undefined, "x", [], [null], [{ find: "", put: "x" }], [{ find: "z", put: "x" }], [{ find: "a", put: 3 }]]) expect(retouch("a b", none)).toBeNull();
   });
   it("keeps the last few drawings, and survives a broken store", () => {
-    for (let i = 0; i < 14; i++) keepDrawing(`s${i}`, `<svg>${i}</svg>`);
-    expect([drawingOf("s13"), drawingOf("s4"), drawingOf("s3"), drawingOf(undefined)]).toEqual(["<svg>13</svg>", "<svg>4</svg>", "", ""]);
-    localStorage.setItem("qloudui.drawings", "{oops"); expect(drawingOf("s13")).toBe("");
+    for (let i = 0; i < 34; i++) keepDrawing(`s${i}`, `<svg>${i}</svg>`);
+    expect([drawingOf("s33"), drawingOf("s4"), drawingOf("s3"), drawingOf(undefined)]).toEqual(["<svg>33</svg>", "<svg>4</svg>", "", ""]);
+    localStorage.setItem("qloudui.drawings", "{oops"); expect(drawingOf("s33")).toBe("");
   });
 });
 
@@ -141,3 +143,48 @@ describe("Qloudy looks at its own picture before handing it over", () => {
 });
 
 it("an older app is never told about the paint box it doesn't have", () => expect(JSON.stringify(OLD_TOOLS)).not.toMatch(/paint box|<paint|retouch_wallpaper/));
+
+describe("a wallpaper from the image model", () => {
+  const photo = btoa("\xff\xd8\xff\xe0 a made-up picture");
+  const order = (extra: object = {}) => say("Built.", ["paint_wallpaper", { name: "Bay", prompt: "A bay at dusk", picture: { media_type: "image/jpeg", data: photo }, ...extra }]);
+  it("joins your pictures, becomes the wallpaper in one message, and can be changed later", async () => {
+    vi.spyOn(usePictures.getState(), "add").mockImplementation(async ([f]) => {
+      expect(f).toMatchObject({ type: "image/jpeg", name: "Bay.jpeg" });
+      usePictures.setState({ items: [{ sha256: "a".repeat(64), file: "pic-aaaaaaaaaaaa.jpg", name: "Bay", bytes: f.size, type: f.type, width: 1920, height: 1088, addedAt: 1 }] });
+      return { lines: [], added: ["a".repeat(64)], already: [] };
+    });
+    const ask = vi.spyOn(server, "askQloudy").mockResolvedValueOnce(order());
+    expect(await (await think("a bay", [], () => true, true))()).toMatchObject({ say: "Built.", changed: true });
+    expect(ask).toHaveBeenCalledTimes(1); // no second message to look at it
+    expect(wallOf(useDraft.getState().draft).sha256).toBe("a".repeat(64));
+    vi.spyOn(kit, "paintedNow").mockResolvedValue("aGk=");
+    ask.mockResolvedValueOnce(say("Ok."));
+    await (await think("make it night", [], () => true, true))();
+    expect(ask.mock.calls[1][0]).toMatchObject({ painted: "aGk=" }); expect(ask.mock.calls[1][0].text).toContain("<painted>A bay at dusk</painted>");
+  });
+  it("says so when there is no picture in the order, and the rest still lands", async () => {
+    for (const picture of [undefined, "x", { media_type: "image/svg+xml", data: "aGk=" }, { media_type: "image/png", data: "<svg>" }]) {
+      vi.spyOn(server, "askQloudy").mockResolvedValueOnce(order({ picture }));
+      expect((await (await think("a bay", [], () => true, true))()).say).toContain("I couldn't do this part: wallpaper.");
+    }
+  });
+});
+
+it("a whole new theme leaves no colours of the last one behind, and keeps the ones it asks for", () => {
+  const dock = () => dockOf(useDraft.getState().draft).style;
+  useDraft.getState().edit((d) => { Object.assign(dockOf(d).style, { background: "#3a1633", accent: "#ff4d8d" }); });
+  const colours = { name: "set_colours", input: { background: "#0a0a0b", surface: "#161617", text: "#e6dcc8" } }, run = (...calls: { name: string; input: Record<string, unknown> }[]) => runCalls(calls, [], (c) => kit.build(c, new Map(), ""));
+  run(colours); expect(dock().background).toBe("#3a1633"); // a small change leaves the rest alone
+  run(colours, { name: "design", input: { whole_theme: false } }); expect(dock().background).toBe("#3a1633"); // nor does a new wallpaper
+  run(colours, { name: "design", input: { whole_theme: true } }); expect(dock()).toMatchObject({ background: "{color.surface}", accent: "{color.accent}" });
+  run({ name: "design", input: { whole_theme: true } }, { name: "style_dock", input: { background: "#112233" } }, colours); expect(dock().background).toBe("#112233");
+  expect(checkTheme(useDraft.getState().draft).ok).toBe(true);
+});
+it("a clock put at the top sits below a top taskbar", () => {
+  const run = (...calls: { name: string; input: Record<string, unknown> }[]) => runCalls(calls, [], (c) => kit.build(c, new Map(), ""));
+  run({ name: "set_taskbar", input: { show: true, position: "top", height: 40 } }, { name: "place_clock", input: { where: "top-left" } });
+  expect(clockOf(useDraft.getState().draft)!.frame.y).toBe(56);
+  useDraft.getState().pick("cumulus");
+  const rest = () => JSON.stringify(useDraft.getState().draft.components.filter((c) => c.type !== "clock")), was = rest();
+  run({ name: "place_clock", input: { where: "bottom-right" } }); expect(rest()).toBe(was); // Start stays where it was
+});

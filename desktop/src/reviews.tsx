@@ -43,7 +43,7 @@ function Form({ t, mine, done }: { t: Listed; mine?: Review; done: (say: string,
   );
 }
 
-/** What people who installed a theme say about it. Nothing at all on a server without reviews. */
+/** What people who downloaded it say about it. Nothing at all on a server without reviews. */
 export function Reviews({ t, installed }: { t: Listed; installed: boolean }) {
   const me = useCommunity((s) => s.me), [list, setList] = useState<Review[] | null | string | undefined>(undefined), [said, setSaid] = useState({ text: "", n: 0 }), told = useRef<HTMLParagraphElement>(null);
   const load = useCallback(() => reviewsOf(t.id).then(setList), [t.id]);
@@ -53,15 +53,15 @@ export function Reviews({ t, installed }: { t: Listed; installed: boolean }) {
   const all = Array.isArray(list) ? list : [], mine = all.find((r) => r.yours), on = all.filter((r) => !r.hidden);
   const sum = all.length < 50 ? { reviews: on.length, stars: on.reduce((n, r) => n + r.stars, 0) } : t; // the whole list is here: it's fresher than the number on the theme
   return (
-    <section aria-labelledby="reviews-h" className="lg:col-span-2">
-      <h3 id="reviews-h" className="text-title font-semibold text-ink">Reviews</h3>
+    <section aria-labelledby="reviews-h">
+      <h2 id="reviews-h" className="text-title font-semibold text-ink">Reviews</h2>
       {list === undefined ? <Loading what="the reviews" /> : typeof list === "string" ? <LoadFailed retry={() => { setList(undefined); void load(); }}>{list}</LoadFailed> : (
         <>
           <p className="mt-1 text-body text-ink-2">{sum.reviews ? <><Stars n={+average(sum)} /> {average(sum)} out of 5, from {many(sum.reviews, "review")}</> : "No one has reviewed it yet."}</p>
           {me?.id === t.owner ? null
             : mine?.hidden ? <p className="mt-3 rounded-lg border border-line bg-surface p-3 text-body text-ink [overflow-wrap:anywhere]">QloudUI took your review off, so only you see it: {mine.hidden}</p>
             : installed && me ? <Form key={mine?.id ?? "new"} t={t} mine={mine} done={(text, saved) => { say(text); if (saved) void load(); /* else what you wrote stays, also when the list can't be read */ told.current?.focus(); }} />
-            : <p className="mt-2 text-body text-ink-2">{me ? "Install it to write a review." : <>To write a review, <Link to="/profile" className="text-accent underline">sign in on your Profile</Link> and install it.</>}</p>}
+            : <p className="mt-2 text-body text-ink-2">{me ? "Get it to write a review." : <>To write a review, <Link to="/profile" className="text-accent underline">sign in on your Profile</Link> and get it.</>}</p>}
           <p ref={told} tabIndex={-1} role="status" className={`text-body text-ink outline-none ${said.text ? "mt-3" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
           {all.length > 0 && (
             <ul className="mt-4 divide-y divide-line">
@@ -95,11 +95,11 @@ export function MyNumbers({ list }: { list: Listed[] }) {
   const rating = (t: { reviews?: number; stars?: number }) => (t.reviews ? `${average(t)} (${t.reviews})` : "None yet");
   return (
     <section aria-labelledby="numbers-h" className="min-w-0">
-      <h2 id="numbers-h" className="text-title font-semibold text-ink">How your themes are doing</h2>
-      <p className="mt-1 text-body text-ink-2">Each account counts once. People who install without signing in aren't counted, so there may be more of them.</p>
+      <h2 id="numbers-h" className="text-title font-semibold text-ink">How what you published is doing</h2>
+      <p className="mt-1 text-body text-ink-2">Each account counts once. People who download without signing in aren't counted, so there may be more of them.</p>
       <div className="mt-3 overflow-x-auto" tabIndex={0} role="group" aria-labelledby="numbers-h">
         <table className="w-full min-w-[30rem] text-body text-ink">
-          <thead><tr className="border-b border-line text-left text-caption text-ink-3"><th scope="col" className="py-2 font-medium">Theme</th>{["Installs", "Saves", "Rating", "Updates"].map((h) => <th key={h} scope="col" className={`${num} font-medium`}>{h}</th>)}</tr></thead>
+          <thead><tr className="border-b border-line text-left text-caption text-ink-3"><th scope="col" className="py-2 font-medium">Name</th>{["Downloads", "Saves", "Rating", "Updates"].map((h) => <th key={h} scope="col" className={`${num} font-medium`}>{h}</th>)}</tr></thead>
           <tbody>
             {of.map((t) => <tr key={t.id} className="border-b border-line"><th scope="row" className="max-w-56 truncate py-2 text-left font-medium"><Link to={`/market/theme/${t.id}`} className="underline-offset-2 hover:underline">{t.name}</Link></th><td className={num}>{t.installs}</td><td className={num}>{t.saves}</td><td className={num}>{rating(t)}</td><td className={num}>{t.release! - 1}</td></tr>)}
           </tbody>

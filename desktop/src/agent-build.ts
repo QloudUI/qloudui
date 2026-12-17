@@ -321,7 +321,7 @@ const ITEMS: Record<string, (i: Input) => Built> = {
     const have = useCatalogue.getState().items, gone: Stored[] = (Array.isArray(i.ids) ? i.ids : []).flatMap((id) => (typeof id === "string" && Object.prototype.hasOwnProperty.call(have, id) ? [have[id]] : []));
     const packs = gone.filter((g) => g.item.kind === "wallpaper" || (g.item.kind === "theme" && g.item.scenes)), rest = gone.filter((g) => !packs.includes(g)); // a pack takes its painted pictures with it, which Undo couldn't bring back
     for (const g of rest) removeItem(g.entry);
-    const say = [rest.length > 0 && `Removed: ${rest.map((g) => g.entry.name).join(", ")}.`, packs.length > 0 && `${packs.map((g) => g.entry.name).join(", ")} can be removed in the Marketplace.`].filter(Boolean).join(" ");
+    const say = [rest.length > 0 && `Removed: ${rest.map((g) => g.entry.name).join(", ")}.`, packs.length > 0 && `${packs.map((g) => g.entry.name).join(", ")} can be removed in the Marketplace, under Downloaded.`].filter(Boolean).join(" ");
     return { ok: rest.length > 0, ...(say && { say }) };
   },
 };

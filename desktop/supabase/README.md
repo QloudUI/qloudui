@@ -192,6 +192,23 @@ To take a review off, write why. Its writer reads those words, can't delete it t
 update reviews set hidden = 'It insults someone.' where id = '…';
 ```
 
+## Submissions: the check before anything is published
+
+Until this is set up, anyone signed in can put a file on the Marketplace, and nothing on the server looks at it. After it, the app hands a file in, the server checks it, and only the server publishes it. Do these in order:
+
+1. In the SQL editor, run `migrations/20261217120000_submissions.sql` (after `20261217000000_marketplace.sql`). It makes the closed `submissions` bucket and table, and takes away every account's right to add or change a listing. From then on publishing stops for everyone until step 2 and an app that hands things in. Browsing, downloading, saving and reviewing go on as before.
+2. Wait two hours. An upload link made before step 1 works that long, and could still put a picture where a checked one goes. Then build the check and deploy it: `npm run checker`, then `supabase functions deploy check-submission --no-verify-jwt`.
+3. Deploy `export-data` and `delete-account` again. They read and clear what's waiting for a check, so deploying them before step 1 breaks them.
+4. Release the app and the website. Copies from before this can't publish any more; they say it didn't work.
+
+What happens to a file: it goes to the closed bucket, where only its sender can read it. `check-submission` opens it with the app's own reader, looks at every file inside, reads the words and writes the file again from what it checked. That new file is the one that's published. The picture on its card gets a name ending in `.cover.jpg`, which no account may upload, so it can't be swapped later. What's refused is deleted, and its maker reads why on the Publish page. One check at a time runs on a submission, and after three that didn't finish it's refused. The rules are in `src/submission-check.ts`; after changing them, do step 2 again, or the server keeps checking by the old ones.
+
+The check is not an antivirus and can't judge what a picture shows. Its word rules catch the common ways to advertise, not every one: a phone number without its country code gets through, for example. Keep an eye on how full Storage is: upload links made in advance get past the limits on how many files an account may have waiting. Themes and plugins hold only settings, never code, and reports cover the rest. To see what was refused lately:
+
+```sql
+select s.created_at, p.username, s.kind, s.name, s.state, s.problems from submissions s left join profiles p on p.id = s.owner order by s.created_at desc limit 50;
+```
+
 ### Share links
 
 `https://qloudui.com/t/<theme id>` is answered by `netlify/functions/theme.mts`, so a chat or a post shows the theme's name and picture. It asks this server as a signed-out visitor: a private or hidden theme gives nothing away. It needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in Netlify's environment variables to be open to functions as well as builds. Without them the links still open the theme, only without its name and picture.
@@ -211,12 +228,13 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 - Others see a follow only when both people show it: someone who doesn't show who they follow isn't in anyone's followers either. A hidden person is named only to the people they follow and to those who follow them. A closed profile's own followers and following are for its owner only.
 - An account can follow only as itself, and never itself. Either side can end a follow.
 - A username has one owner, and only signed-in people can ask whether one is free.
-- An account can make and rename only its own profile, and can publish or take down only its own themes.
-- Only its owner can change a profile's name, username, bio, photo, cover, links and who can see it. Links are names on ten known sites, plus one https website.
-- Files upload only into the account's own folder, with no folders inside it and 80 files at most, and only the owner can remove them. Taking a theme down removes its files before its listing.
-- Each account can publish 10 themes an hour at most.
+- An account can make and rename only its own profile, and can take down only its own themes. It can't add or change a listing: only `check-submission`, with the secret key, can, after the check.
+- An account can't give its profile a name that passes for QloudUI's. Only its owner can change a profile's name, username, bio, photo, cover, links and who can see it. Links are names on ten known sites, plus one https website.
+- In the public bucket an account can add only `.jpg` pictures, in its own folder, ten besides the ones its listings use, and never in the place of one that's published. Only the owner can remove files there. Taking a theme down removes its files before its listing.
+- Each account can hand in 10 things an hour, refused ones included, and have 20 on the Marketplace. Waiting files sit in a closed bucket: four at a time, 20 MB each, readable by their sender alone.
+- An account reads only its own submissions and can't write them, so nobody can say their own passed.
 - A signed-in account with a profile can report someone else's theme once, 20 a day at most, and can read only its own reports. The maker can't see them. Only the SQL editor and the secret key read them all.
-- Only its maker can update a theme, from their own folder, 10 times an hour at most. The numbers on it (installs, saves, reviews, stars, version count) are written by the server alone.
+- An update goes through the same check, only for its maker, 10 times an hour at most. The numbers on it (installs, saves, reviews, stars, version count) are written by the server alone.
 - An account reads only its own saves and installs, not even the maker sees whose they are. Each counts once, never on your own theme.
 - A review needs an install counted for the same account. There's one for each person and theme, 20 a day at most, and only its writer can change or remove it. Others read reviews through `reviews_of()`, which names the writer only when their profile is public or private, never when it's hidden.
 - A review can be reported by any other account, once. No account can read who reported what.
@@ -233,7 +251,7 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 - A page for reading reports, of themes and of reviews, and a message when one arrives. Reporting needs an account; people without one have no way to report yet.
 - The Discord bot that calls `give_reward()`, and the QloudUI Discord server itself.
 
-- The server doesn't check theme files yet. Installs still go through every check in the app, as with any file someone sends you.
+- Handing in a wallpaper pack. Themes, docks, taskbars, widgets, islands, Start panels, launchers and plugins can be.
 - Paying for premium.
 - Blocking someone. You can take a follower off, and they can follow you again, whoever can see you. There is also no limit yet on how many people one account can follow.
 - Someone with many accounts could still fill the free plan's 1 GB of storage. Supabase limits how many sign-in emails go out, but watch storage use on the dashboard.

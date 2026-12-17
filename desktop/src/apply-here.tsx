@@ -608,7 +608,7 @@ export function ApplyHerePage() {
                 </p>
               )}
               {file && r?.ok && <button type="button" className="btn btn-secondary btn-sm mt-2" disabled={busy} onClick={edit}><PenLine size={14} aria-hidden /> Edit this design</button>}
-              {file && r?.ok && r.setup && namesIn(r.setup).length > 0 && <p className="mt-2 text-body text-ink-2 [overflow-wrap:anywhere]">It also adds {list(namesIn(r.setup))}. You can remove {namesIn(r.setup).length === 1 ? "it" : "them"} in the Marketplace.</p>}
+              {file && r?.ok && r.setup && namesIn(r.setup).length > 0 && <p className="mt-2 text-body text-ink-2 [overflow-wrap:anywhere]">It also adds {list(namesIn(r.setup))}. You can remove {namesIn(r.setup).length === 1 ? "it" : "them"} in the Marketplace, under Downloaded.</p>}
               <p role="status" className={arrived ? "mt-1 text-body text-ink [overflow-wrap:anywhere]" : "sr-only"}>{arrived}</p>
               {app && <Waiting busy={busy} />}
               <p className="mt-1 text-body text-ink-2">What changes on this {onMac ? "Mac" : "PC"}:</p>

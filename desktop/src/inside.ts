@@ -33,6 +33,9 @@ export function insideParts(t: Theme): Part[] {
   return (Object.keys(PART_NAME) as Part[]).filter((p) => has.has(p));
 }
 
+/** What the Marketplace lists about a theme, next to its file (market-facts.ts). */
+export const factsOf = (t: Theme) => ({ parts: insideParts(t) as string[], platforms: t.compatibility.platforms, version: /^(\d{1,5}\.){2}\d{1,5}$/.test(t.metadata.version) ? t.metadata.version : null, format: t.schemaVersion });
+
 export function inside(t: Theme) {
   const parts = insideParts(t), cuts = t.shortcuts ?? [];
   // only files the theme uses count: a valid theme may list one it never uses

@@ -44,7 +44,7 @@ describe("the frame on the desk", () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     render(<CatalogueWidgets t={templateById("midnight-city")} />);
     await act(async () => { await installItem(await frame("Photo Frame")); });
-    expect(screen.getByText(/Pick a folder of pictures in Tools/)).toBeTruthy();
+    expect(screen.getByText(/Pick a folder of pictures in the Marketplace, under Downloaded, Tools/)).toBeTruthy();
     expect(vi.getTimerCount()).toBe(0); // nothing to slide: no timer
     await act(async () => { await keepPhotos([img("a.png"), img("b.png"), img("c.png")]); });
     const first = await waitFor(() => { const i = document.querySelector<HTMLImageElement>("[data-widget-look='Photo Frame'] img"); if (!i) throw new Error("no picture"); return i.src; });

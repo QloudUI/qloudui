@@ -1,7 +1,7 @@
 import { catalogueUrl, CATALOGUE_HOST, CATALOGUE_KEY } from "./community";
 import { checkItemBytes, Entry, EntryList, MAX_FILE_BYTES, THEME_PARTS, type Item, type PartItem, type PartKind } from "./schema/catalogue";
 import { APP_VERSION, newer } from "./schema/theme";
-import { barPlaceNow, drop, keep, MADE, swap, useCatalogue, type State } from "./catalogue-store";
+import { barPlaceNow, drop, keep, MADE, own, rest, swap, useCatalogue, type Maker, type State } from "./catalogue-store";
 
 /*
  * The Catalogue client (docs/catalogue-plan.md). It asks a Source for the list and the files, and checks every file the way a
@@ -62,8 +62,8 @@ export type Verified = { ok: true; item: Item } | { ok: false; say: string };
 
 /** Fetch an entry's file and check it. Never throws, never keeps anything: a failed check says why in one sentence. */
 export async function fetchItem(src: Source, e: Entry): Promise<Verified> {
-  const mine = isMade(e) ? useCatalogue.getState().items[e.id] : undefined;
-  if (mine) return { ok: true, item: mine.item };
+  const mine = useCatalogue.getState().items[e.id]; // what you downloaded works offline; a file that changed since is fetched
+  if (mine && (isMade(e) || mine.entry.sha256 === e.sha256)) return { ok: true, item: mine.item };
   if (!INSTALLABLE.includes(e.kind)) return { ok: false, say: "This kind isn't open yet." };
   if (newer(e.min_app, APP_VERSION)) return { ok: false, say: `It needs QloudUI ${e.min_app} or newer. Update QloudUI to use it.` };
   let bytes: Uint8Array;
@@ -79,10 +79,10 @@ export async function fetchItem(src: Source, e: Entry): Promise<Verified> {
 /** The list the shelf shows: what is switched on and made for this system. A string says why it couldn't be loaded. */
 export async function listItems(src: Source = source, kind = "dock"): Promise<Entry[] | string> {
   try { return (await src.list()).filter((e) => e.kind === kind && !e.disabled && e.systems.includes("windows")); }
-  catch { return "The Catalogue couldn't be loaded. Check your connection and try again."; }
+  catch { return "The Marketplace couldn't be loaded. Check your connection and try again."; }
 }
 
-/** What each kind is called in a sentence, and what Install and Remove do to it. */
+/** What each kind is called in a sentence, and what Use and Stop using do to it. */
 const NOUN: Record<string, string> = { dock: "dock", taskbar: "taskbar", island: "island", start: "Start panel", launcher: "launcher" };
 const installed = (e: Entry) => e.kind === "wallpaper" ? `${e.name} is in your pictures.` : e.kind === "theme" ? `${e.name} is on. Its parts replace your dock, taskbar and the rest it covers, all at once, and your theme file is as it was.`
   : e.kind === "widget" ? `${e.name} is on your desktop.` : e.kind === "plugin" ? `${e.name} is on.` : `${e.name} is your ${NOUN[e.kind]} now. Your theme is as it was.`;
@@ -114,7 +114,14 @@ export function put(e: Entry, item: Item) {
   if (e.kind === "widget") void refreshDesk();
   if (barPlaceNow() !== was) void refreshBar(); // this look, or the one it replaced, stood the bar on another edge
 }
-/** Install: check the file, then put it in place. Only the parts it is for change; what it replaces is remembered for Remove. */
+/** Get: check the file, then save it on this computer. Nothing on the desktop changes until it's used. */
+export async function getItem(e: Entry, src: Source = source, by?: Maker): Promise<{ ok: boolean; say: string }> {
+  const v = await fetchItem(src, e);
+  if (!v.ok) return v;
+  own(e, v.item, by);
+  return { ok: true, say: "" };
+}
+/** Use: check the file (your own copy, once you have it), then put it in place. Only the parts it is for change; what it replaces is remembered for Remove. */
 export async function installItem(e: Entry, src: Source = source): Promise<string> {
   const v = await fetchItem(src, e);
   if (!v.ok) return v.say;
@@ -130,15 +137,17 @@ export async function installItem(e: Entry, src: Source = source): Promise<strin
   }
   return installed(e);
 }
-/** Remove: whatever it replaced comes back. */
-export function removeItem(e: Entry): string {
+function takeOff(e: Entry, off: (id: string) => void) {
   const was = barPlaceNow();
-  drop(e.id);
+  off(e.id);
   if (barPlaceNow() !== was) void refreshBar();
   if (e.kind === "widget") void refreshDesk();
   if (e.kind === "wallpaper" || e.kind === "theme") void import("./wallpapers").then((m) => m.removeWallpapers(e.id)); // a theme with no wallpapers has none to take out
-  return removed(e);
 }
+/** Remove: off this computer, and whatever it replaced comes back. */
+export function removeItem(e: Entry): string { takeOff(e, drop); return removed(e); }
+/** Stop using: off the desktop, still yours. */
+export function stopItem(e: Entry): string { takeOff(e, rest); return `${e.kind === "wallpaper" ? `${e.name}'s pictures are out of your pictures.` : e.kind === "widget" || e.kind === "plugin" ? `${e.name} is off.` : `${e.name} is off, and what it replaced is back.`} It's still in Downloaded.`; }
 /** swap(), and what it changes on the screen. */
 export function swapItems(from: State, to: State) {
   const was = barPlaceNow();

@@ -73,7 +73,7 @@ export const Face = ({ name, avatar, className, tone }: { name: string; avatar: 
     {avatar && <img key={avatar} src={avatar} alt="" onError={(e) => { e.currentTarget.hidden = true; }} />}
   </span>
 );
-export const Small = ({ p }: { p: Pick<Person, "id" | "name" | "avatar"> }) => <Face name={p.name} avatar={p.avatar} className="face" tone={TONES[parseInt(p.id.slice(0, 4), 16) % TONES.length]} />;
+export const Small = ({ p, size = "" }: { p: Pick<Person, "id" | "name" | "avatar">; size?: "face-xs" | "" }) => <Face name={p.name} avatar={p.avatar} className={`face ${size}`} tone={TONES[parseInt(p.id.slice(0, 4), 16) % TONES.length]} />;
 
 /** The section on a profile. Someone can show only one of the two lists, or neither: the server leaves out the other. */
 export function PeopleSky({ state, name }: { state: State; name: string }) {

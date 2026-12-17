@@ -5,7 +5,7 @@
  * may be shown. A theme that is private, taken off or not there gets the same page as a wrong link: nothing about it.
  */
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
-const PICTURE = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/;
+const PICTURE = /^[0-9a-f-]{36}\/[0-9a-f-]{36}(\.cover)?\.jpg$/;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 type Theme = { name: string; about: string; picture: string | null; profiles: { name: string } | null };
 

@@ -12,7 +12,9 @@ import { knownFile } from "./files";
  * A saved theme is linked to the draft by metadata.id: the draft "is" a saved theme when their ids match.
  */
 export type Version = { savedAt: number; theme: Theme };
-export type Saved = { id: string; baseId: string; savedAt: number; theme: Theme; versions: Version[] };
+/** from: the Marketplace theme it was downloaded from and who made that, so the Marketplace knows you have it. name: what it was called in its file, for a remix of it. */
+export type From = { id: string; by: string; owner: string; name?: string };
+export type Saved = { id: string; baseId: string; savedAt: number; theme: Theme; versions: Version[]; from?: From };
 type Result = { ok: true; id: string; say: string } | { ok: false; say: string };
 
 const KEY = "theme-library", MAX = 50, VERSIONS = 10;
@@ -74,7 +76,7 @@ export const useLibrary = create<{
   duplicate: (id: string) => Result;
   remove: (id: string) => { item: Saved; at: number } | null;
   putBack: (r: { item: Saved; at: number }) => boolean;
-  importBytes: (bytes: Uint8Array, fileName: string) => Result;
+  importBytes: (bytes: Uint8Array, fileName: string, from?: From) => Result;
   /** Replace the whole library (Settings > Start over, and its Undo). False if storage refused it. */
   replaceAll: (items: Saved[]) => boolean;
 }>((set, get) => {
@@ -130,7 +132,7 @@ export const useLibrary = create<{
     },
     replaceAll: (items) => commit(items),
     putBack: ({ item, at }) => { const items = get().items.filter((s) => s.id !== item.id); return commit([...items.slice(0, at), item, ...items.slice(at)]); },
-    importBytes: (bytes, fileName) => {
+    importBytes: (bytes, fileName, from) => {
       const r = checkImported(bytes);
       if (!r.ok) return { ok: false, say: `${fileName} wasn't added. ${r.say}` };
       const items = get().items;
@@ -147,8 +149,8 @@ export const useLibrary = create<{
       if (isTemplate(theme.metadata.id) || takenIds(items).includes(theme.metadata.id)) theme.metadata.id = freeId(theme.metadata.name, takenIds(items));
       if (!valid(theme)) return { ok: false, say: `${fileName} couldn't be added without breaking it.` };
       const baseId = TEMPLATES.find((t) => t.assets.some((a) => a.sha256 === theme.assets.find((x) => x.id === theme.displays[0].wallpaper.asset)?.sha256))?.metadata.id ?? "midnight-city";
-      if (!commit([{ id: theme.metadata.id, baseId, savedAt: Date.now(), theme, versions: [] }, ...items])) return full;
-      return { ok: true, id: theme.metadata.id, say: `Imported ${theme.metadata.name}.${notes.length ? ` Note: ${notes.join("; ")}.` : ""}` };
+      if (!commit([{ id: theme.metadata.id, baseId, savedAt: Date.now(), theme, versions: [], ...(from && { from: { ...from, name: theme.metadata.name } }) }, ...items])) return full;
+      return { ok: true, id: theme.metadata.id, say: `${from ? "Downloaded" : "Imported"} ${theme.metadata.name}.${notes.length ? ` Note: ${notes.join("; ")}.` : ""}` };
     },
   };
 });

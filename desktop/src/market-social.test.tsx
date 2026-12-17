@@ -14,14 +14,18 @@ const did: unknown[][] = [];
 vi.mock("./community", async (orig) => ({ ...(await orig<typeof import("./community")>()), connected: () => true, themeOf: async () => s.theme, mineWith: async () => s.mine, reviewsOf: async () => (s.down ? "The reviews couldn't be loaded." : s.reviews),
   versionsOf: async () => [{ release: 1, version: "1.0.0", note: "", made_at: "2026-12-01T12:00:00Z" }],
   listThemes: async (owner?: string, have: Listed[] = [], by?: object) => { if (!owner) did.push(["list", have.length, by]); return owner ? s.own : s.list; },
-  publish: async (_t: unknown, about: string, more: object) => { did.push(["publish", about, more]); return "Updated Study OS."; },
-  install: async () => { s.mine = { saved: false, installed: true }; return "Night is installed."; },
+  submit: async (_t: unknown, about: string, more: object) => { did.push(["publish", about, more]); return { state: "published", say: "Harbour Desk passed the check.", problems: [] }; }, mySubmissions: async () => [], peopleOf: async () => null,
+  install: async () => { // lands in your themes, as the real one does
+    s.mine = { saved: false, installed: true };
+    const [{ useLibrary }, { templateById }] = await Promise.all([import("./library"), import("./theme-state")]), t = structuredClone(templateById("study-os")); t.metadata.id = "night";
+    useLibrary.getState().replaceAll([{ id: "night", baseId: "study-os", savedAt: 1, theme: t, versions: [], from: { id: s.theme.id, by: "@ada", owner: s.theme.owner } }]);
+    return { ok: true, id: "x", say: "" }; },
   setSave: async (_id: string, on: boolean) => { did.push(["save", on]); return s.no; },
   saveReview: async (_id: string, stars: number, words: string) => { did.push(["review", stars, words]); if (!s.no) s.reviews = [review({ stars, words, yours: true })]; return s.no; },
   removeReview: async () => { did.push(["remove"]); s.reviews = []; return ""; }, reportReview: async (id: string) => { did.push(["report", id]); return "Reported. QloudUI will look at it."; } }));
 
 beforeEach(() => { localStorage.setItem("crackedui.welcome", "done"); Object.assign(s, { theme: theme(), list: [theme()], own: [], mine: { saved: false, installed: false }, reviews: [], no: "", down: false }); did.length = 0; });
-afterEach(cleanup);
+afterEach(async () => { cleanup(); (await import("./library")).useLibrary.getState().replaceAll([]); });
 const as = async (id: string | null) => (await import("./community")).useCommunity.setState({ ready: true, me: id ? ({ id, name: "Me", email: "me@example.com", joined: "2026-12-01", discord: null, premium: false } as never) : null });
 const open = async (to: string) => { const { routes } = await import("./App"); render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [to] })} />); };
 const page = async () => { await open(`/market/theme/${ID}`); await screen.findByRole("heading", { level: 2, name: "Night" }); };
@@ -43,13 +47,13 @@ describe("what a theme's page says about it", () => {
     expect(screen.queryByText(/part by part/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Reviews" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Install" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Get Night" })).toBeTruthy();
   });
 
-  it("doesn't offer to install a theme made with a newer app", async () => {
+  it("doesn't offer a theme made with a newer app", async () => {
     s.theme = theme({ format: 99 }); await as(null); await page();
-    expect((screen.getByRole("button", { name: "Install" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText(/Update QloudUI, then install it/)).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Get Night" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(/Update QloudUI, then get it/)).toBeTruthy();
   });
 });
 
@@ -58,10 +62,10 @@ describe("saving a theme", () => {
     await as(BO); await page();
     fireEvent.click(await screen.findByRole("button", { name: "Save" }));
     expect((await screen.findByRole("button", { name: "Saved" })).getAttribute("aria-pressed")).toBe("true");
-    expect(await screen.findByText(/Saved by you/)).toBeTruthy();
+    expect(await screen.findAllByText(/^Saved Night\. Find it under Community/)).toHaveLength(2); // on screen, and said to a screen reader
     s.no = "It couldn't be saved. Try again.";
     fireEvent.click(screen.getByRole("button", { name: "Saved" }));
-    expect(await screen.findByText(s.no)).toBeTruthy();
+    expect(await screen.findAllByText(s.no)).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Saved" })).toBeTruthy();
     expect(did).toEqual([["save", true], ["save", false]]);
   });
@@ -71,15 +75,15 @@ describe("saving a theme", () => {
     expect(screen.getByRole("link", { name: "Sign in to save" }).getAttribute("href")).toBe("/profile");
     cleanup(); await as(ADA); await page();
     expect(screen.queryByText(/^Save$|to save/)).toBeNull();
-    expect(screen.getByText(/publish it/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "publish an update" }).getAttribute("href")).toBe(`/market/publish?over=${ID}`);
   });
 });
 
 describe("reviews", () => {
   it("opens the form once you've installed it, needs stars, and shows your review", async () => {
     await as(BO); await page();
-    expect(await screen.findByText("Install it to write a review.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Install" }));
+    expect(await screen.findByText("Get it to write a review.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Get Night" }));
     const post = await screen.findByRole("button", { name: "Post review" });
     fireEvent.submit(post.closest("form")!);
     expect(did).toEqual([]);
@@ -138,38 +142,38 @@ describe("reviews", () => {
 describe("the Marketplace's filters and updates", () => {
   const lists = () => did.filter((x) => x[0] === "list").map((x) => x[2]);
   it("asks the server again for what you pick, and clears", async () => {
-    await as(BO); await open("/market");
+    await as(BO); await open("/market?kind=community");
     fireEvent.change(await screen.findByLabelText("Made for"), { target: { value: "mac" } });
     await waitFor(() => expect(lists().pop()).toMatchObject({ os: "mac", sort: "newest" }));
     s.list = [];
     fireEvent.change(screen.getByLabelText("Changes the"), { target: { value: "dock" } });
-    expect(await screen.findByText("No theme matches these filters")).toBeTruthy();
+    expect(await screen.findByText("Nothing matches these filters")).toBeTruthy();
     expect(lists().pop()).toMatchObject({ os: "mac", part: "dock" });
     fireEvent.click(screen.getAllByRole("button", { name: "Clear filters" })[0]);
-    await waitFor(() => expect(lists().pop()).toEqual({ sort: "newest", category: "", os: "", part: "" }));
+    await waitFor(() => expect(screen.queryByText("Nothing matches these filters")).toBeNull());
     fireEvent.change(screen.getByLabelText("Sort by"), { target: { value: "saved" } });
     expect(await screen.findByText("Nothing saved yet")).toBeTruthy();
   });
 
   it("offers Saved by you only when you're signed in, and no filters on a server that can't do them", async () => {
-    await as(null); await open("/market");
+    await as(null); await open("/market?kind=community");
     expect(within(await screen.findByLabelText("Sort by")).queryByRole("option", { name: "Saved by you" })).toBeNull();
-    cleanup(); s.list = [{ ...theme(), release: undefined }]; await open("/market");
-    await screen.findByRole("button", { name: "Install Night" });
+    cleanup(); s.list = [{ ...theme(), release: undefined }]; await open("/market?kind=community");
+    await screen.findByRole("button", { name: "Get Night" });
     expect(screen.queryByLabelText("Sort by")).toBeNull();
   });
 
-  it("updates a theme of yours in its place, starting from what its page says now", async () => {
-    s.own = [theme({ owner: ADA })]; await as(ADA); await open("/market");
-    fireEvent.change(await screen.findByLabelText("Publish it as"), { target: { value: ID } });
-    expect((screen.getByLabelText("A line about it, if you like") as HTMLTextAreaElement).value).toBe("Dark.");
-    expect(screen.getByText(/page and link stay/)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("What's new in it, if you like"), { target: { value: "Bigger dock." } });
-    fireEvent.change(screen.getByLabelText("Sort by"), { target: { value: "installs" } }); // looking around meanwhile loads the list again
-    await waitFor(() => expect(did.filter((x) => x[0] === "list").length).toBeGreaterThan(1));
-    await screen.findByRole("button", { name: /Install Night/ });
-    expect((screen.getByLabelText("Publish it as") as HTMLSelectElement).value).toBe(ID);
-    fireEvent.click(screen.getByRole("button", { name: "Update" }));
+  it("updates something of yours in its place, starting from what its page says now", async () => {
+    const [{ useLibrary }, { templateById }] = await Promise.all([import("./library"), import("./theme-state")]), t = structuredClone(templateById("study-os")); t.metadata.id = "mine"; t.metadata.name = "Night";
+    useLibrary.getState().replaceAll([{ id: "mine", baseId: "study-os", savedAt: 1, theme: t, versions: [] }]);
+    s.own = [theme({ owner: ADA })]; await as(ADA); await open(`/market/publish?over=${ID}`);
+    expect((await screen.findByLabelText("Publish it as") as HTMLSelectElement).value).toBe(ID);
+    await waitFor(() => expect((screen.getByLabelText(/One line about it/) as HTMLTextAreaElement).value).toBe("Dark."));
+    expect(screen.getByText(/page, link, reviews and numbers stay/)).toBeTruthy();
+    expect((screen.getByRole("radio", { checked: true }) as HTMLInputElement).value).toBe("mine"); // yours of the same name, not the theme that happens to be open
+    fireEvent.change(screen.getByLabelText(/What's new in it/), { target: { value: "Bigger dock." } });
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Submit for the check" }));
     await waitFor(() => expect(did.find((x) => x[0] === "publish")).toEqual(["publish", "Dark.", { category: "calm", note: "Bigger dock.", over: s.own[0] }]));
   });
 });
@@ -179,7 +183,7 @@ describe("a maker's numbers", () => {
     const { MyNumbers } = await import("./reviews"), { MemoryRouter } = await import("react-router");
     const at = (list: Listed[]) => render(<MemoryRouter><MyNumbers list={list} /></MemoryRouter>);
     at([theme(), theme({ id: BO, name: "Dawn", installs: 8, saves: 0, reviews: 0, stars: 0, release: 1 })]);
-    expect(screen.getAllByRole("row").map((r) => [...r.children].map((c) => c.textContent))).toEqual([["Theme", "Installs", "Saves", "Rating", "Updates"], ["Night", "1200", "3", "4 (1)", "1"], ["Dawn", "8", "0", "None yet", "0"], ["All of them", "1208", "3", "4 (1)", "1"]]);
+    expect(screen.getAllByRole("row").map((r) => [...r.children].map((c) => c.textContent))).toEqual([["Name", "Downloads", "Saves", "Rating", "Updates"], ["Night", "1200", "3", "4 (1)", "1"], ["Dawn", "8", "0", "None yet", "0"], ["All of them", "1208", "3", "4 (1)", "1"]]);
     cleanup(); at([theme({ release: undefined })]);
     expect(screen.queryByRole("table")).toBeNull();
   });

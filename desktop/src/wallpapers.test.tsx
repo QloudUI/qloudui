@@ -72,8 +72,9 @@ describe("installing and removing a pack", () => {
   it("has its own shelf with its own button", async () => {
     render(<Catalogue />);
     fireEvent.click(await screen.findByRole("tab", { name: /^Wallpapers/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "Add Dune Hour" }));
-    await screen.findByRole("button", { name: "Remove Dune Hour" });
+    fireEvent.click(await screen.findByRole("button", { name: "Get Dune Hour" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Use Dune Hour" }));
+    await screen.findByRole("button", { name: "Stop using Dune Hour" });
     expect(screen.queryByRole("button", { name: /^Try on/ })).toBeNull(); // a picture is not tried on a part
   });
 });
@@ -233,15 +234,26 @@ describe("rice themes: a whole setup in one install", () => {
   });
 });
 
-describe("the Catalogue opens like a store", () => {
-  it("shows three featured themes with their kind, and See it opens its shelf on that item", async () => {
+describe("the Marketplace opens like a store", () => {
+  it("shows three picks and a row of each main kind, and See all opens that kind", async () => {
     render(<Catalogue src={fixtureSource} />);
-    const featured = (await screen.findByRole("heading", { name: "Featured" })).closest("section")!;
-    const see = featured.querySelectorAll("button");
-    expect(see).toHaveLength(3); expect(featured.textContent).toContain("theme"); // the badge, capitalised by CSS
-    const name = see[0].getAttribute("aria-label")!.replace(/^See /, "");
-    fireEvent.click(see[0]);
-    expect((screen.getByRole("searchbox", { name: "Search the Catalogue" }) as HTMLInputElement).value).toBe(name);
-    expect(screen.queryByRole("heading", { name: "Featured" })).toBeNull(); // a search hides it
+    const picks = (await screen.findByRole("heading", { name: "Picked by QloudUI" })).closest("section")!;
+    expect(picks.querySelectorAll("li")).toHaveLength(3);
+    for (const name of ["Themes", "Parts", "Widgets", "Plugins", "Wallpapers"]) expect(screen.getByRole("heading", { level: 2, name }).closest("section")!.querySelectorAll("li").length).toBe(4);
+    fireEvent.click(screen.getByRole("button", { name: "See all widgets" }));
+    expect(screen.getByRole("tab", { name: /^Widgets/ }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByRole("heading", { name: "Picked by QloudUI" })).toBeNull();
+  });
+  it("Parts has a row of each part, and opens one of them without leaving Parts", async () => {
+    render(<Catalogue src={fixtureSource} start={{ kind: "part", q: null }} />);
+    for (const name of ["Docks", "Taskbars", "Islands", "Start panels", "Launchers"]) expect((await screen.findByRole("heading", { level: 2, name })).closest("section")!.querySelectorAll("li").length).toBe(4);
+    fireEvent.click(screen.getByRole("button", { name: "See all islands" }));
+    expect(screen.getByRole("tab", { name: /^Parts/ }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: /^Islands/ }).checked).toBe(true);
+    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(10);
+    fireEvent.click(screen.getByRole("radio", { name: "All parts" }));
+    fireEvent.change(screen.getByLabelText("Search the Marketplace"), { target: { value: "glass" } });
+    const kinds = new Set([...document.querySelectorAll("[data-thing]")].map((c) => c.getAttribute("data-thing")!.split("-")[0]));
+    expect(kinds.size).toBeGreaterThan(1); for (const k of ["theme", "widget", "plugin"]) expect(kinds.has(k)).toBe(false);
   });
 });

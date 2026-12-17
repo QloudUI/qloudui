@@ -769,9 +769,42 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 .flip-back { position: absolute; inset: 0; transform: rotateY(180deg); }
 .theme-pic { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 10; background: var(--surface-2); cursor: pointer; }
 .theme-pic:focus-visible { outline-offset: -3px; }
-.theme-pic-qr { position: absolute; right: 8px; bottom: 8px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; color: #fff; background: rgba(6, 13, 34, 0.62);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); transition: scale 300ms var(--spring); }
-@media (hover: hover) and (pointer: fine) { .theme-pic:hover .theme-pic-qr { scale: 1.14; } }
+.pic-btn { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; color: #fff; background: rgba(6, 13, 34, 0.66); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); transition: scale 300ms var(--spring); cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { .pic-btn:hover { scale: 1.1; } }
+@media (pointer: coarse) { .pic-btn { width: 40px; height: 40px; } }
+
+/* ---------- The Marketplace (shelf.tsx, market.tsx) ---------- */
+.thing a { cursor: pointer; }
+.thing .theme-pic { cursor: inherit; }
+.face.face-xs { width: 18px; font-size: 10px; }
+/* a row of four: in a narrow window it scrolls sideways instead of stacking (the padding keeps focus rings and shadows whole) */
+.thing-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, calc((100% - 48px) / 4)); gap: 16px; margin: -6px -16px -30px; padding: 6px 16px 30px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; }
+.thing-row > li { scroll-snap-align: start; scroll-margin: 16px; }
+.thing-row[data-three] { grid-auto-columns: minmax(260px, calc((100% - 32px) / 3)); }
+:root[data-theme="light"] .thing-row { --edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 8px 18px -2px rgba(30, 107, 255, 0.1), 0 2px 6px rgba(11, 27, 58, 0.04); } /* a shadow that fits inside the row, which cuts off what hangs out */
+.market-nav { display: flex; gap: 4px; margin-inline: -4px; padding: 0 4px; overflow-x: auto; box-shadow: inset 0 -1px var(--line); scrollbar-width: none; }
+.market-nav > a { display: flex; flex: none; align-items: center; gap: 7px; padding: 10px 12px; border-bottom: 2px solid transparent; font-size: 14px; font-weight: 550; color: var(--text-2); white-space: nowrap; }
+.market-nav > a[aria-current] { border-color: var(--accent); color: var(--text); }
+@container (max-width: 26rem) { .market-nav svg { display: none; } } /* all three in sight on a phone */
+.market-nav > a:focus-visible { outline-offset: -3px; border-radius: 8px; }
+.kind-tabs { display: flex; gap: 6px; margin: -4px; padding: 4px; overflow-x: auto; scrollbar-width: thin; }
+@container (min-width: 44rem) { .kind-tabs { flex-wrap: wrap; } } /* every kind in sight; only a narrow window scrolls them */
+.kind-tabs > button { display: flex; flex: none; align-items: center; gap: 6px; height: 32px; padding: 0 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 13px; font-weight: 500; color: var(--text-2); white-space: nowrap; }
+.kind-tabs > button[aria-selected="true"] { border-color: transparent; background: var(--text); color: var(--bg); }
+.kind-n { font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; opacity: 0.72; }
+@media (hover: hover) and (pointer: fine) { .market-nav > a:hover { color: var(--text); } .kind-tabs > button:not([aria-selected="true"]):hover { border-color: var(--control); color: var(--text); } }
+@media (forced-colors: active) { .kind-tabs > button[aria-selected="true"] { outline: 2px solid Highlight; } }
+.market-bar { bottom: 24px; }
+:root:has([data-change-toast][data-shown]) .market-bar { bottom: 84px; } /* above the note that names a change to your theme, which has Undo */
+@media (width < 640px) { /* over the bar along a phone's bottom, both of them */
+  .market-bar, [data-change-toast] { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  :root:has([data-change-toast][data-shown]) .market-bar { bottom: calc(136px + env(safe-area-inset-bottom)); }
+}
+.pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; max-height: 23rem; margin: -4px; padding: 4px; overflow-y: auto; }
+.pick { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); cursor: pointer; }
+.pick:has(:checked) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.pick:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.detail-pic .theme-pic { cursor: default; }
 
 .qr-back { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; height: 100%; padding: 14px; overflow: hidden; border-radius: var(--radius-xl); color: #fff; text-align: center; cursor: pointer;
   background: linear-gradient(165deg, color-mix(in oklab, var(--sky, #2d6bf3) 42%, #06112e), color-mix(in oklab, var(--sky, #2d6bf3) 24%, #060d22)); }

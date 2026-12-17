@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { PartLook, SAMPLE, SampleCtx, inks, plateStyle, type Colours } from "./dock-look";
 import { fetchItem, looksOf, type Source } from "./catalogue";
 import { sceneCss } from "./wallpapers";
+import { Image } from "lucide-react";
 import { THEME_PARTS, type Entry, type Item, type PartItem, type PartKind } from "./schema/catalogue";
 
 /*
@@ -35,6 +36,26 @@ function Rail({ look, c, k, scene }: { look: PartItem; c: Colours; k: Colours; s
       <span data-rail-clock style={{ marginTop: "auto", display: "flex", flexDirection: "column", alignItems: "center", fontSize: "7px", lineHeight: 1.1, fontVariantNumeric: "tabular-nums", opacity: 0.85 }}><span>10</span><span>24</span></span>
     </Piece>
   );
+}
+
+const TASKS = ["Read chapter 4", "Water the plants", "Call home"];
+/** The working part of a timer, a to-do list or a photo frame, standing still: the same sizes as on the desktop (catalogue-widgets.tsx). */
+function AppFace({ look, c }: { look: PartItem; c: Colours }) {
+  const pill: CSSProperties = { border: `1px solid ${c.text}55`, borderRadius: 99, padding: "0 10px", display: "flex", alignItems: "center" }, box: CSSProperties = { position: "absolute", inset: 0, display: "flex", flexDirection: "column", containerType: "size", color: c.text };
+  if (look.app === "timer") return (
+    <div style={{ ...box, alignItems: "center", justifyContent: "center", gap: "4%" }}>
+      <span style={{ fontSize: "9cqh", opacity: 0.7, letterSpacing: "0.08em" }}>FOCUS</span>
+      <span style={{ fontSize: "34cqh", fontWeight: 600, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{look.minutes?.[0] ?? 25}:00</span>
+      <span style={{ display: "flex", gap: "6cqh", height: "16cqh", fontSize: "9cqh" }}><span style={{ ...pill, background: c.accent, color: c.surface, borderColor: c.accent }}>Start</span><span style={pill}>Reset</span></span>
+    </div>
+  );
+  if (look.app === "todo") return (
+    <div style={{ ...box, padding: "8%", gap: "6%" }}>
+      <span style={{ fontSize: "9cqh", opacity: 0.7, letterSpacing: "0.08em" }}>TO DO</span>
+      {TASKS.map((x, i) => <span key={x} style={{ display: "flex", alignItems: "center", gap: "5%", fontSize: "10cqh", whiteSpace: "nowrap", opacity: i ? 1 : 0.6, textDecoration: i ? "none" : "line-through" }}><span style={{ flex: "none", width: "10cqh", height: "10cqh", borderRadius: 4, border: `2px solid ${c.accent}`, background: i ? "transparent" : c.accent }} />{x}</span>)}
+    </div>
+  );
+  return <div style={{ ...box, alignItems: "center", justifyContent: "center", gap: "6%" }}><Image style={{ width: "20cqh", height: "20cqh", color: c.accent }} /><span style={{ fontSize: "9cqh" }}>Your pictures</span></div>;
 }
 
 /** `scene`: part of a theme's small desktop. At most one panel, never over the dock or the bar. */
@@ -71,7 +92,7 @@ function Mock({ kind, look, c, scene }: { kind: PartKind; look: PartItem; c: Col
   );
   // a widget stands alone, as large as its own shape lets it be
   const wide = w / h > 16 / 10 * 0.8;
-  return <Piece look={look} base={c} style={{ position: "absolute", left: "50%", top: "50%", translate: "-50% -50%", ...(wide ? { width: "64%", aspectRatio: `${w} / ${h}` } : { height: "70%", aspectRatio: `${w} / ${h}` }) }}>{null}</Piece>;
+  return <Piece look={look} base={c} style={{ position: "absolute", left: "50%", top: "50%", translate: "-50% -50%", ...(wide ? { width: "64%", aspectRatio: `${w} / ${h}` } : { height: "70%", aspectRatio: `${w} / ${h}` }) }}>{look.app && <AppFace look={look} c={k} />}</Piece>;
 }
 
 const stand = (c: Colours): CSSProperties => ({ position: "absolute", inset: 0, background: `radial-gradient(ellipse at 20% 15%, ${c.accent}55, transparent 55%), radial-gradient(ellipse at 85% 80%, ${c.accent}33, transparent 50%), linear-gradient(150deg, ${c.surface}, #0d1018)` });

@@ -479,10 +479,10 @@ function Account() {
         <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => run(downloadMyData)}>Download my data</button>
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => void signOut().then(say)}>Sign out</button>
       </div>
-      <p className="mt-3 text-caption text-ink-3">QloudUI's server holds your email, your profile (name, username, photo, cover, bio and links), what you've published, who you follow and who follows you, which Marketplace themes you saved, installed and reviewed, your rewards, whether you have premium, when you sent Qloudy Premium a message, and, if you link it, your Discord and when you joined our server. Your themes, pictures, settings and Premium chats stay on this computer, also after you sign out.</p>
+      <p className="mt-3 text-caption text-ink-3">QloudUI's server holds your email, your profile (name, username, photo, cover, bio and links), what you've published, the words of what you handed in for the check and what came of it, who you follow and who follows you, what you saved, downloaded and reviewed on the Marketplace, your rewards, whether you have premium, when you sent Qloudy Premium a message, and, if you link it, your Discord and when you joined our server. Your themes, pictures, settings and Premium chats stay on this computer, also after you sign out.</p>
       <details className="profile-danger mt-4">
         <summary className="cursor-pointer text-body font-medium text-ink-2">Delete my account</summary>
-        <p className="mt-2 text-caption text-ink-3">Removes your account, your profile, your follows and followers, your rewards and every theme you published. People who installed your themes keep their copies. Your Premium chats are deleted from this computer. To confirm, type your email.</p>
+        <p className="mt-2 text-caption text-ink-3">Removes your account, your profile, your follows and followers, your rewards and everything you published. People who downloaded it keep their copies. Your Premium chats are deleted from this computer. To confirm, type your email.</p>
         <div className="mt-2 flex flex-wrap gap-2">
           <input aria-label="Type your email to confirm" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} className={`${field} min-w-0 flex-1`} />
           <button type="button" className="btn btn-secondary" disabled={busy || typed.trim().toLowerCase() !== me.email.toLowerCase()} onClick={() => run(async () => { const id = me.id, said = await deleteAccount(); const left = !useCommunity.getState().me && !(await wipeChats(id)); return left ? `${said} Your Premium chats couldn't be deleted from this computer.` : said; })}>Delete my account</button>
@@ -528,7 +528,7 @@ function Mine() {
         <section aria-labelledby="mine-h" className="min-w-0">
           <h2 id="mine-h" className="text-title font-semibold text-ink">Your showcase</h2>
           <p className="mb-4 mt-1 text-body text-ink-2">{me.open === false ? `The themes you publish. Only you see them while your profile is ${levelOf(me)}.` : me.showThemes === false ? "The themes you publish. You don't show them, so only you see them." : "The themes you publish, open to everyone."}</p>
-          <ThemeGrid lead list={list} onChange={load} empty={<Empty icon={Palette} title="Nothing published yet" action={<Link to="/market" className="btn btn-secondary btn-sm">Go to the Marketplace</Link>}>Themes you publish show up here and on the Marketplace, and earn you First drop.</Empty>} />
+          <ThemeGrid lead list={list} onChange={load} empty={<Empty icon={Palette} title="Nothing published yet" action={<Link to="/market/publish" className="btn btn-secondary btn-sm">Publish something</Link>}>What you publish shows up here and on the Marketplace, and earns you First drop.</Empty>} />
           {Array.isArray(list) && <div className="mt-8"><MyNumbers list={list} /></div>}
         </section>
         <div className="space-y-8">
@@ -588,6 +588,7 @@ export function ProfilePage() {
   useEffect(() => { if (view.current !== showing) { view.current = showing; document.querySelector<HTMLElement>("main h1")?.focus(); } }, [showing]);
   const next = q.get("next"); // who you wanted to follow before signing in
   const body = !connected() ? <NotConnected />
+    : me && next === "publish" ? <Navigate replace to="/market/publish" />
     : me && next && UUID.test(next) ? <Navigate replace to={`/profile?id=${next}`} />
     : id && id !== me?.id ? (UUID.test(id) ? <Someone key={id} id={id} /> : <Empty icon={UserRound} title="No one has this profile">The link isn't a profile's. <Link to="/market" className="text-accent underline">Back to the Marketplace</Link></Empty>)
     : !ready ? <Loading what="your profile" />

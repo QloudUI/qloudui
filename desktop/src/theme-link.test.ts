@@ -12,9 +12,9 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("a theme's share link", () => {
   it("names the theme and shows its picture to whoever reads the page, and sends people on to it", async () => {
-    const { r, ask, doc } = await open(`/t/${ID}`, [{ name: "Night", about: "Dark and quiet.", picture: `${ID}/${ID}.jpg`, profiles: { name: "Ada" } }]);
+    const { r, ask, doc } = await open(`/t/${ID}`, [{ name: "Night", about: "Dark and quiet.", picture: `${ID}/${ID}.cover.jpg`, profiles: { name: "Ada" } }]);
     expect(r.status).toBe(200);
-    expect([doc.title, meta(doc, "og:title"), meta(doc, "og:description"), meta(doc, "og:image")]).toEqual(["Night by Ada", "Night by Ada", "Dark and quiet.", `${env.VITE_SUPABASE_URL}/storage/v1/object/public/themes/${ID}/${ID}.jpg`]);
+    expect([doc.title, meta(doc, "og:title"), meta(doc, "og:description"), meta(doc, "og:image")]).toEqual(["Night by Ada", "Night by Ada", "Dark and quiet.", `${env.VITE_SUPABASE_URL}/storage/v1/object/public/themes/${ID}/${ID}.cover.jpg`]);
     expect(doc.querySelector("meta[http-equiv=refresh]")!.getAttribute("content")).toBe(`0; url=/app/#/market/theme/${ID}`);
     expect(doc.querySelector("a")!.getAttribute("href")).toBe(`/app/#/market/theme/${ID}`);
     expect(ask.mock.calls[0][1]!.headers).toEqual({ apikey: "sb_publishable_test" }); // as a signed-out visitor: the server hides what isn't public

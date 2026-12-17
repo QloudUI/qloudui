@@ -1,17 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router";
-import { Image, Lock, QrCode, Store, Upload } from "lucide-react";
+import { Link, Navigate, NavLink, useSearchParams } from "react-router";
+import { Bookmark, HardDriveDownload, Search, Store, Trash2, Upload } from "lucide-react";
 import { byId } from "./modules";
 import { Empty, Header, Loading, LoadFailed } from "./pages";
+import { isOn, useCatalogue } from "./catalogue-store";
+import { useLibrary } from "./library";
 import { useDraft } from "./theme-state";
-import { Flip, QrBack, shareUrl } from "./share";
+import { useWallPacks } from "./wallpapers";
+import { MarketBar } from "./market-bar";
+import { Segmented } from "./preview";
 import { PART_NAME } from "./inside";
-import { ALL, average, CATEGORIES, FILTER_PARTS, many, SORTS, type Category, type Filter } from "./market-facts";
-import { Catalogue, KindChip } from "./shelf";
-import { connected, fileUrl, install, levelOf, listThemes, PAGE, publish, takeDown, unseen, themeOf, useCommunity, type Listed } from "./community";
+import { ALL, CATEGORIES, FILTER_PARTS, SORTS, type Filter } from "./market-facts";
+import { Catalogue, SHELVES, type Community, type Pages } from "./shelf";
+import { KindChip, MadeBy, MainButton, pageOf, Picture, ThingCard } from "./thing-card";
+import { downloads, found, note, remove, shared, useDownloadCount, useHave, type Kind, type Thing } from "./things";
+import { ToolsPanel } from "./tools-panel";
+import { connected, listThemes, PAGE, takeDown, useCommunity, type Listed } from "./community";
 
-const DAY = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
-
+/*
+ * The Marketplace: Discover (shelf.tsx), Downloaded (what's on this computer) and Publish (publish.tsx). Looking needs no account.
+ */
 /** Said when this copy of QloudUI has no server address: the page explains, and nothing else changes. */
 export const NotConnected = () => (
   <Empty icon={Store} title="The community isn't reachable from this copy">
@@ -19,151 +27,62 @@ export const NotConnected = () => (
   </Empty>
 );
 
-export const makerOf = (t: Listed) => (t.profiles?.username ? `@${t.profiles.username}` : t.profiles?.name ?? "someone");
-/** Does a community theme match the Marketplace search? Its name, line and maker, word by word, like the Catalogue's. */
-export const themeMatches = (t: Listed, q: string) => q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => `${t.name} ${t.about} ${makerOf(t)}`.toLowerCase().includes(w));
+/** The shelf and search you last had open in Discover, for the way back from a thing's own page. */
+export const place = { now: "" };
 
-/** Published themes as cards: picture, name, who made it, and Install. Your own get Take down. Pressing the picture turns the card over to its QR code. `lead` makes the first one big, `mine={false}` leaves out Take down. */
+/** The Marketplace's three places, under its title. */
+export function MarketNav() {
+  const n = useDownloadCount();
+  return (
+    <nav aria-label="Marketplace" className="market-nav">
+      <NavLink to="/market" end><Store size={15} aria-hidden /> Discover</NavLink>
+      <NavLink to="/market/downloaded"><HardDriveDownload size={15} aria-hidden /> Downloaded <span className="kind-n">{n}</span></NavLink>
+      <NavLink to="/market/publish"><Upload size={15} aria-hidden /> Publish</NavLink>
+    </nav>
+  );
+}
+export const MarketFrame = ({ children }: { children: ReactNode }) => <><Header m={byId("market")!}><p>{byId("market")!.about}</p></Header><div className="@container max-w-6xl space-y-6 px-8 pb-24"><MarketNav />{children}</div></>;
+
+/** Published things as cards, on a profile and on Publish. Your own get Take down. `lead` makes the first one big, `mine={false}` leaves out Take down. */
 export function ThemeGrid({ list, empty, onChange, lead, mine = true }: { list: Listed[] | string | null; empty: ReactNode; onChange: () => void; lead?: boolean; mine?: boolean }) {
-  const me = useCommunity((s) => s.me), [said, setSaid] = useState({ text: "", n: 0 }), [busy, setBusy] = useState("");
-  const act = async (id: string, job: Promise<string>, changes = false) => {
-    setBusy(id); const text = await job; setBusy(""); setSaid((x) => ({ text, n: x.n + 1 }));
-    if (changes) onChange();
-  };
+  const me = useCommunity((s) => s.me), [busy, setBusy] = useState("");
   if (list === null) return <Loading what="themes" />;
   if (typeof list === "string") return <LoadFailed retry={onChange}>{list}</LoadFailed>;
+  const down = async (t: Listed) => {
+    if (busy || !confirm(`Take ${t.name} off the Marketplace? People who downloaded it keep their copy.`)) return;
+    setBusy(t.id); const text = await takeDown(t); setBusy(""); note(text); onChange();
+  };
   return (
     <>
-      <p role="status" className={`text-body text-ink [overflow-wrap:anywhere] ${said.text ? "mb-3" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
       {!list.length ? empty : (
         <ul className="theme-grid" data-lead={(lead && list.length > 2) || undefined}>
-          {list.map((t) => (
-            <li key={t.id}><Flip className="h-full" back={(turn) => <QrBack url={shareUrl(t.id)} name={t.name} wall={t.picture && fileUrl(t.picture)} turn={turn} />} front={(turn) => (
-            <div className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--edge)]">
-              <button type="button" data-turn="front" onClick={turn} aria-label={`Show the QR code for ${t.name}`} title="Turn over for its QR code" className="theme-pic">
-                {t.picture ? <img src={fileUrl(t.picture)} alt="" loading="lazy" className="size-full object-cover" /> : <Image size={20} aria-hidden className="text-ink-3" />}
-                <span aria-hidden className="theme-pic-qr"><QrCode size={15} /></span>
-              </button>
-              <div className="p-3">
-                <KindChip kind="theme" />
-                <h3 className="mt-1.5 truncate text-label font-semibold text-ink"><Link to={`/market/theme/${t.id}`} className="underline-offset-2 hover:underline">{t.name}</Link></h3>
-                <p className="truncate text-caption text-ink-3">
-                  By <Link to={`/profile?id=${t.owner}`} className="text-ink-2 underline-offset-2 hover:underline">{makerOf(t)}</Link>, {DAY.format(new Date(t.published_at))}
-                </p>
-                {me?.id === t.owner && unseen(me) && !t.hidden && <p className="mt-1 flex items-center gap-1 text-caption text-ink-2"><Lock size={12} aria-hidden /> Only you see this</p>}
-                {t.hidden && <p className="mt-1 text-caption text-ink-2 [overflow-wrap:anywhere]">QloudUI took this off the Marketplace: {t.hidden}</p>}
-                {(!!t.reviews || !!t.installs) && <p className="mt-1 text-caption text-ink-2">{[t.reviews && `${average(t)} out of 5 stars`, t.installs && many(t.installs, "install")].filter(Boolean).join(", ")}</p>}
-                {t.about && <p className="mt-1.5 line-clamp-2 text-body text-ink-2 [overflow-wrap:anywhere]">{t.about}</p>}
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button type="button" className="btn btn-secondary btn-sm" disabled={!!busy} onClick={() => act(t.id, install(t))} aria-label={`Install ${t.name}`}>
-                    {busy === t.id ? "Working…" : "Install"}
-                  </button>
-                  {mine && me?.id === t.owner && (
-                    <button type="button" className="btn btn-secondary btn-sm" disabled={!!busy} aria-label={`Take down ${t.name}`}
-                      onClick={() => { if (confirm(`Take ${t.name} off the Marketplace? People who installed it keep their copy.`)) void act(t.id, takeDown(t), true); }}>
-                      Take down
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-            )} /></li>
-          ))}
+          {list.map((t) => <ThingCard key={t.id} t={shared(t)} chip more={mine && me?.id === t.owner && <button type="button" className="btn btn-secondary btn-sm" aria-disabled={!!busy} aria-label={`Take down ${t.name}`} onClick={() => void down(t)}>{busy === t.id ? "Working…" : "Take down"}</button>} />)}
         </ul>
       )}
+      <MarketBar />
     </>
   );
 }
 
-const FIELD = "mt-1 block w-full rounded-md border border-control bg-bg px-2.5 text-body text-ink outline-none focus:border-accent";
-/** Publish the theme you're editing, as a new one or in the place of one you published. Anyone can then see and install it. `round` goes up when the list was loaded again. */
-function PublishBox({ onDone, round }: { onDone: () => void; round: number }) {
-  const me = useCommunity((s) => s.me), t = useDraft((s) => s.draft), id = me?.id;
-  const [about, setAbout] = useState(""), [category, setCategory] = useState<Category | "">(""), [note, setNote] = useState(""), [busy, setBusy] = useState(false), [said, setSaid] = useState({ text: "", n: 0 });
-  const [yours, setYours] = useState<Listed[]>([]), [over, setOver] = useState<Listed | undefined>();
-  useEffect(() => { let here = true; if (id) void listThemes(id).then((l) => { if (!here || !Array.isArray(l)) return; const all = l.filter((x) => x.release !== undefined); setYours(all); setOver((o) => all.find((x) => x.id === o?.id)); }); else { setYours([]); setOver(undefined); } return () => { here = false; }; }, [id, round]);
-  if (!me) return <p className="text-body text-ink-2">To publish your own themes, <Link to="/profile" className="text-accent underline">sign in on your Profile</Link>.</p>;
-  if (!me.name) return <p className="text-body text-ink-2">To publish, first <Link to="/profile" className="text-accent underline">pick a name on your Profile</Link>, so people know who made it.</p>;
-  const mineOnly = unseen(me);
-  const go = async () => {
-    setBusy(true); const text = await publish(t, about, { category, note, over }); setBusy(false); setSaid((x) => ({ text, n: x.n + 1 }));
-    if (/^(Published|Updated)/.test(text)) { setAbout(""); setCategory(""); setNote(""); setOver(undefined); onDone(); }
-  };
-  const replace = (to: string) => { // what's there now, so an update doesn't wipe it
-    const x = yours.find((y) => y.id === to);
-    setOver(x); setAbout(x?.about ?? ""); setCategory(x?.category ?? ""); setNote("");
-  };
-  return (
-    <section aria-labelledby="pub-h" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
-      <h2 id="pub-h" className="text-label font-semibold text-ink [overflow-wrap:anywhere]">Publish {t.metadata.name}</h2>
-      {mineOnly && <p className="mt-1 text-body text-ink">{me.open === false ? `Your profile is ${levelOf(me)}` : "You don't show your themes"}, so only you will see this theme. <Link to="/profile" className="text-accent underline">Change that in Edit profile</Link> to show it to everyone.</p>}
-      <p className="mt-1 text-caption text-ink-3">{mineOnly ? "Once you show it, anyone" : "Anyone"} can see and install it, under your name. Pinned apps are left out, and pictures go without hidden details such as where a photo was taken.</p>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        {yours.length > 0 && <label className="block text-caption text-ink-2">Publish it as
-          <select value={over?.id ?? ""} onChange={(e) => replace(e.target.value)} className={`${FIELD} h-10`}>
-            <option value="">A new theme</option>
-            {yours.map((x) => <option key={x.id} value={x.id}>An update to {x.name}</option>)}
-          </select>
-        </label>}
-        <label className="block text-caption text-ink-2">Kind of theme, if you like
-          <select value={category} onChange={(e) => setCategory(e.target.value as Category | "")} className={`${FIELD} h-10`}>
-            <option value="">Not chosen</option>
-            {Object.entries(CATEGORIES).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
-          </select>
-        </label>
-      </div>
-      {over && <p className="mt-3 text-body text-ink [overflow-wrap:anywhere]">{over.name}'s page and link stay, and open {over.name === t.metadata.name ? "this version" : t.metadata.name} from now on. Its reviews and numbers stay too. People who installed it keep the version they have. The files of the version before stay on QloudUI's server until your next update, so to remove a picture for good, take the theme down instead.</p>}
-      <label className="mt-3 block text-caption text-ink-2">
-        A line about it, if you like
-        <textarea value={about} onChange={(e) => setAbout(e.target.value)} maxLength={300} rows={2} className={`${FIELD} resize-y py-1.5`} />
-      </label>
-      {over && <label className="mt-3 block text-caption text-ink-2">
-        What's new in it, if you like
-        <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} rows={2} className={`${FIELD} resize-y py-1.5`} />
-      </label>}
-      <button type="button" className="btn btn-primary mt-3" disabled={busy} onClick={go}><Upload size={15} aria-hidden /> {busy ? (over ? "Updating…" : "Publishing…") : over ? "Update" : "Publish"}</button>
-      <p role="status" className={`text-body text-ink [overflow-wrap:anywhere] ${said.text ? "mt-3" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
-    </section>
-  );
-}
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-/** The theme a QR code or link points at (/market?theme=…), above the rest. `round` goes up when something was published or taken down. */
-function Pointed({ id, round, onChange }: { id: string; round: number; onChange: () => void }) {
-  const [t, setT] = useState<Listed | null | string | undefined>(undefined);
-  useEffect(() => { let here = true; void (UUID.test(id) ? themeOf(id) : Promise.resolve(null)).then((x) => { if (here) setT(x); }); return () => { here = false; }; }, [id, round]);
-  return (
-    <section aria-labelledby="at-h">
-      <h2 id="at-h" className="mb-3 text-body font-semibold text-ink-2">The theme you opened</h2>
-      <ThemeGrid list={t === undefined ? null : typeof t === "string" ? t : t ? [t] : []} onChange={onChange}
-        empty={<Empty icon={Store} title="That theme isn't here any more">Whoever made it may have taken it down or made their profile private. The newest themes are below.</Empty>} />
-    </section>
-  );
-}
-
-/** The sidebar's Plugins page: the Catalogue, opened on its Plugins shelf. */
+/** The sidebar's Plugins page: the Plugins shelf on its own, with the settings plugins use. */
 export function PluginsPage() {
   const m = byId("plugins")!;
-  return (
-    <>
-      <Header m={m} />
-      <div className="max-w-6xl space-y-6 px-8 py-6"><Catalogue first="plugin" /></div>
-    </>
-  );
+  return <><Header m={m} /><div className="@container max-w-6xl space-y-6 px-8 py-6 pb-24"><Catalogue only="plugin" /><ToolsPanel /></div></>;
 }
 
+const FIELD = "mt-1 block h-10 w-full rounded-md border border-control bg-bg px-2.5 text-body text-ink outline-none focus:border-accent";
 const NAMED = (o: Record<string, string>, none: string): [string, string][] => [["", none], ...Object.entries(o)];
-/** Sort and narrow down the community themes. The server does it, so it looks through all of them, not only the ones on the page. */
+/** Sort and narrow down what the community made. The server does it, so it looks through all of it, not only what's on the page. */
 function Filters({ by, set, me }: { by: Filter; set: (f: Filter) => void; me: boolean }) {
   const pick = (label: string, k: keyof Filter, options: [string, string][]) => (
     <label className="block min-w-0 text-caption text-ink-2">{label}
-      <select value={by[k]} onChange={(e) => set({ ...by, [k]: e.target.value })} className={`${FIELD} h-10 sm:w-auto`}>{options.map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select>
+      <select value={by[k]} onChange={(e) => set({ ...by, [k]: e.target.value })} className={`${FIELD} sm:w-auto`}>{options.map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select>
     </label>
   );
   return (
     <div className="mb-4 grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
       {pick("Sort by", "sort", Object.entries(SORTS).filter(([k]) => me || k !== "saved"))}
-      {pick("Kind", "category", NAMED(CATEGORIES, "Any kind"))}
+      {pick("Style", "category", NAMED(CATEGORIES, "Any style"))}
       {pick("Made for", "os", [["", "Any computer"], ["windows", "Windows"], ["mac", "Mac"]])}
       {pick("Changes the", "part", [["", "Any part"], ...FILTER_PARTS.map((p): [string, string] => [p, PART_NAME[p]])])}
       {(by.category || by.os || by.part) && <button type="button" className="btn btn-ghost btn-sm mb-1 justify-self-start" onClick={() => set({ ...ALL, sort: by.sort })}>Clear filters</button>}
@@ -171,48 +90,103 @@ function Filters({ by, set, me }: { by: Filter; set: (f: Filter) => void; me: bo
   );
 }
 
-export function MarketPage() {
-  const me = useCommunity((s) => !!s.me), [want, setWant] = useState(ALL), [can, setCan] = useState(false); // can: the server has the columns these ask for
-  const by = useMemo(() => (want.sort === "saved" && !me ? { ...want, sort: ALL.sort } : want), [want, me]), narrowed = !!(by.category || by.os || by.part);
-  const m = byId("market")!, [q] = useSearchParams(), at = q.get("theme")?.toLowerCase(), [word, setWord] = useState(""), [list, setList] = useState<Listed[] | string | null>(null), [round, setRound] = useState(0);
-  const [end, setEnd] = useState(false), [more, setMore] = useState({ busy: false, say: "" }), turn = useRef(0), told = useRef<HTMLParagraphElement>(null);
+/** What the community published, a page at a time. `on`: ask for it at all. */
+function usePages(by: Filter, on: boolean, none: ReactNode): Pages {
+  const [list, setList] = useState<Listed[] | string | null>(null), [end, setEnd] = useState(false), [more, setMore] = useState({ busy: false, say: "" }), turn = useRef(0), told = useRef<HTMLParagraphElement>(null);
   const load = useCallback(() => {
-    const mine = ++turn.current; setList(null); setEnd(false); setMore({ busy: false, say: "" }); setRound((n) => n + 1);
-    void listThemes(undefined, [], by).then((l) => { if (turn.current === mine) { setList(l); setEnd(l.length < PAGE); if (Array.isArray(l) && l.some((t) => t.release !== undefined)) setCan(true); } });
-  }, [by]);
-  const older = async () => {
+    const mine = ++turn.current; setList(null); setEnd(false); setMore({ busy: false, say: "" });
+    if (on) void listThemes(undefined, [], by).then((l) => { if (turn.current === mine) { setList(l); setEnd(l.length < PAGE); } });
+  }, [by, on]);
+  useEffect(load, [load]);
+  const things = useMemo(() => (Array.isArray(list) ? list.map(shared) : []), [list]);
+  const next = async () => {
     if (!Array.isArray(list) || more.busy) return;
     const mine = turn.current; setMore({ busy: true, say: "" });
     const l = await listThemes(undefined, list, by);
     if (turn.current !== mine) return; // the list was loaded again meanwhile
     if (typeof l === "string") return setMore({ busy: false, say: l });
-    setList([...list, ...l]); setEnd(l.length < PAGE); setMore({ busy: false, say: l.length < PAGE ? "That's all of them." : `${l.length} more themes.` });
+    setList([...list, ...l]); setEnd(l.length < PAGE); setMore({ busy: false, say: l.length < PAGE ? "That's all of them." : `${l.length} more.` });
     if (l.length < PAGE) told.current?.focus(); // the button goes: the keyboard stays here, not back at the top
   };
-  useEffect(() => { if (connected()) load(); }, [load]);
+  return {
+    things, end,
+    older: <div>{!end && <button type="button" className="btn btn-secondary mt-4" aria-disabled={more.busy} onClick={() => void next()}>{more.busy ? "Loading…" : by.sort === "newest" ? "Load older ones" : "Load more"}</button>}<p ref={told} tabIndex={-1} role="status" className={`text-body text-ink-2 outline-none ${more.say ? "mt-2" : "sr-only"}`}>{more.say}</p></div>,
+    instead: !connected() ? <NotConnected /> : list === null ? <Loading what="the community" /> : typeof list === "string" ? <LoadFailed retry={load}>{list}</LoadFailed> : none,
+  };
+}
+/** The community's things: the newest for every shelf, and what its own tab shows, sorted and narrowed down as you picked. */
+function useCommunityThings(): Community {
+  const me = useCommunity((s) => !!s.me), [want, setWant] = useState(ALL), by = useMemo(() => (want.sort === "saved" && !me ? { ...want, sort: ALL.sort } : want), [want, me]);
+  const all = JSON.stringify(by) === JSON.stringify(ALL), narrowed = !!(by.category || by.os || by.part);
+  const newest = usePages(ALL, connected(), <Empty icon={Upload} title="Nothing from the community yet" action={<Link to="/market/publish" className="btn btn-primary btn-sm">Publish something</Link>}>Made a theme, a dock or a plugin you like? Put it here with your name on it.</Empty>);
+  const picked = usePages(by, connected() && !all, narrowed ? <Empty icon={Search} title="Nothing matches these filters" action={<button type="button" className="btn btn-secondary btn-sm" onClick={() => setWant({ ...ALL, sort: by.sort })}>Clear filters</button>}>Pick another style or part, or look through all of it.</Empty>
+    : by.sort === "saved" ? <Empty icon={Bookmark} title="Nothing saved yet">Press Save on a thing's page to keep it here. Only you see this list.</Empty> : newest.instead);
+  const can = newest.things.some((t) => t.listed!.release !== undefined); // a server without those columns can't sort by them
+  return { ...newest, tab: all ? newest : picked, filters: can ? <Filters by={by} set={setWant} me={me} /> : null };
+}
+
+export function MarketPage() {
+  const [q, setParams] = useSearchParams(), at = q.get("theme")?.toLowerCase(), community = useCommunityThings();
+  const moved = (kind: string, words: string) => { // in the address, so Back from a thing's page lands on the same shelf
+    const to = new URLSearchParams({ ...(kind !== "all" && { kind }), ...(words && { q: words }) });
+    place.now = to.size ? `?${to}` : "";
+    if (`${to}` !== `${q}`) setParams(to, { replace: true });
+  };
+  const [round, setRound] = useState(0);
+  useEffect(() => { if (`${q}` !== place.now.slice(1)) setRound((n) => n + 1); }, [q]); // Discover pressed again, or Back: the address says which shelf
+  if (at) return <Navigate to={`/market/theme/${encodeURIComponent(at)}`} replace />; // the address older QR codes carry
+  return <MarketFrame><Catalogue key={round} community={community} start={{ kind: q.get("kind"), q: q.get("q") }} onMove={moved} /></MarketFrame>;
+}
+
+/** One downloaded thing: what it is, whether it's in use, and what you can do with it. */
+function Mine({ t }: { t: Thing }) {
+  const { on } = useHave(t), made = !!t.entry?.id.startsWith("made-");
   return (
-    <>
-      <Header m={m} />
-      <div className="max-w-6xl space-y-6 px-8 py-6">
-        <Catalogue onSearch={setWord} />
-        {!connected() ? <NotConnected /> : (
-          <>
-            {at && <Pointed key={at} id={at} round={round} onChange={load} />}
-            <PublishBox onDone={load} round={round} />
-            <section aria-labelledby="market-h">
-              <h2 id="market-h" className="mb-3 text-body font-semibold text-ink-2">Community themes</h2>
-              {can && <Filters by={by} set={setWant} me={me} />}
-              <ThemeGrid list={word.trim() && Array.isArray(list) ? list.filter((t) => themeMatches(t, word)) : list} onChange={load}
-                empty={word.trim() ? <Empty icon={Store} title={end ? "No community theme matches" : "None of the newest themes match"}>{end ? "Try another word." : "Try another word, or look through older themes."}</Empty> 
-                  : narrowed ? <Empty icon={Store} title="No theme matches these filters" action={<button type="button" className="btn btn-secondary btn-sm" onClick={() => setWant({ ...ALL, sort: by.sort })}>Clear filters</button>}>Themes published before filters came don't say yet what they change.</Empty>
-                  : by.sort === "saved" ? <Empty icon={Store} title="Nothing saved yet">Press Save on a theme's page to keep it here. Only you see this list.</Empty>
-                  : <Empty icon={Store} title="No themes yet">Themes people publish show up here, newest first.</Empty>} />
-              {Array.isArray(list) && list.length > 0 && !end && <button type="button" className="btn btn-secondary mt-4" aria-disabled={more.busy} onClick={() => void older()}>{more.busy ? "Loading…" : by.sort === "newest" ? "Show older themes" : "Show more themes"}</button>}
-              <p ref={told} tabIndex={-1} role="status" className={`text-body text-ink-2 outline-none ${more.say ? "mt-2" : "sr-only"}`}>{more.say}</p>
-            </section>
-          </>
-        )}
+    <li data-mine={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 p-3">
+      <Link to={pageOf(t)} tabIndex={-1} aria-hidden className="block w-28 shrink-0 overflow-hidden rounded-lg border border-line"><Picture t={t} /></Link>
+      <div className="min-w-[9rem] flex-1">
+        <h3 className="truncate text-label font-semibold text-ink">{made ? t.name : <Link to={pageOf(t)} className="underline-offset-2 hover:underline">{t.name}</Link>}</h3>
+        <div className="mt-1 flex flex-wrap items-center gap-2"><KindChip kind={t.kind} /><MadeBy t={t} /></div>
       </div>
-    </>
+      <div className="flex items-center gap-2">
+        {made && t.kind !== "wallpaper" && <Link to={`/market/publish?item=${t.id}`} className="btn btn-ghost btn-sm" aria-label={`Publish ${t.name}`}>Publish</Link>}
+        <MainButton t={t} />
+        <button type="button" className="btn btn-ghost btn-sm btn-icon" aria-label={`${made ? "Delete" : "Remove"} ${t.name}`} title={made ? "Delete" : on ? "Remove from this computer. What it changed goes back." : "Remove from this computer"} onClick={() => { const said = remove(t); if (said) note(said); }}><Trash2 size={15} aria-hidden /></button>
+      </div>
+    </li>
+  );
+}
+const List = ({ id, title, list }: { id: string; title: string; list: Thing[] }) => list.length > 0 && (
+  <section aria-labelledby={id}>
+    <h3 id={id} className="mb-2 text-body font-semibold text-ink-2">{title} <span className="font-normal text-ink-3">{list.length}</span></h3>
+    <ul className="divide-y divide-line rounded-xl border border-line bg-surface shadow-[var(--edge)] [&_h3]:text-label">{list.map((t) => <Mine key={t.id} t={t} />)}</ul>
+  </section>
+);
+
+export function DownloadedPage() {
+  const items = useCatalogue((s) => s.items), on = useCatalogue((s) => s.on), themes = useLibrary((s) => s.items), packs = useWallPacks((s) => s.packs), [kind, setKind] = useState<Kind | "">(""), [q, setQ] = useState("");
+  const all = useMemo(() => downloads(items, themes).reverse(), [items, themes]), kinds = SHELVES.filter((s) => all.some((t) => t.kind === s.kind)), at = kinds.some((s) => s.kind === kind) ? kind : "";
+  const shown = all.filter((t) => (!at || t.kind === at) && found(t, q)), head = useRef<HTMLHeadingElement>(null), n = useRef(all.length);
+  const draft = useDraft((s) => s.draft.metadata.id), used = (t: Thing) => (t.saved ? t.saved.id === draft : t.kind === "wallpaper" ? !!packs[t.id] : isOn({ items, on }, t));
+  useEffect(() => { if (all.length < n.current) head.current?.focus(); n.current = all.length; }, [all.length]); // the row you removed is gone with its button
+  return (
+    <MarketFrame>
+      {!all.length ? <Empty icon={HardDriveDownload} title="Nothing downloaded yet" action={<Link to="/market" className="btn btn-primary btn-sm">Browse the Marketplace</Link>}>What you get from the Marketplace is saved on this computer and listed here, ready to use even without internet.</Empty> : (
+        <section aria-labelledby="have-h" className="space-y-5">
+          <div>
+            <h2 id="have-h" ref={head} tabIndex={-1} className="text-heading font-semibold text-ink outline-none">On this computer</h2>
+            <p className="mt-0.5 max-w-[70ch] text-body text-ink-2">{all.length} saved, {all.filter(used).length} in use. Keep as many as you like and switch whenever you want. They work without internet.{shown.some((t) => t.saved && used(t)) && " A full theme stays in use until you use another one."}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 empty:hidden">
+            {kinds.length > 1 && <div className="-m-1 min-w-0 overflow-x-auto p-1" style={{ scrollbarWidth: "thin" }}><div className="min-w-max"><Segmented name="Kind" value={at} options={[{ v: "" as Kind | "", label: `All ${all.length}` }, ...kinds.map((s) => ({ v: s.kind, label: `${s.tab} ${all.filter((t) => t.kind === s.kind).length}` }))]} onChange={setKind} /></div></div>}
+            {all.length > 8 && <label className="relative block"><span className="sr-only">Search what you downloaded</span><Search size={14} aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-3" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="h-8 w-48 rounded-full border border-control bg-bg pl-8 pr-3 text-body text-ink outline-none focus:border-accent" /></label>}
+          </div>
+          {shown.length ? <><List id="used-h" title="In use" list={shown.filter(used)} /><List id="rest-h" title="Ready to use" list={shown.filter((t) => !used(t))} /></> : <Empty icon={Search} title="Nothing matches">Try another word.</Empty>}
+        </section>
+      )}
+      <p className="text-body text-ink-2">Themes you made yourself are in <Link to="/themes" className="text-accent underline">Themes</Link>.</p>
+      <ToolsPanel />
+      <MarketBar />
+    </MarketFrame>
   );
 }

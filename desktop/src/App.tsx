@@ -308,7 +308,9 @@ function Shell() {
     last.current = pathname;
     if (!was || was === "/" || was === pathname) return; // opening the app (and its jump from / to the Dashboard) isn't a page change
     // a new page: focus its title, so a screen reader says where you are and Tab starts from the top, as after a page load
-    document.querySelector<HTMLElement>("main h1")?.focus();
+    const main = document.querySelector<HTMLElement>("main");
+    if (main) main.scrollTop = 0; // the page before may have been scrolled down
+    main?.querySelector<HTMLElement>("h1")?.focus();
   }, [pathname]);
   const built = useMemo(() => new Set(routes[0].children.map((c) => c.path).filter((p): p is string => !!p && p !== ":id" && p !== "*")), []);
   return (
@@ -424,6 +426,8 @@ export const routes = [
       { path: "ai", ...page(() => import("./ai").then((m) => m.AiPage)) },
       { path: "assets", ...page(() => import("./assets").then((m) => m.AssetsPage)) },
       { path: "market", ...page(() => import("./market").then((m) => m.MarketPage)) },
+      { path: "market/downloaded", ...page(() => import("./market").then((m) => m.DownloadedPage)) },
+      { path: "market/publish", ...page(() => import("./publish").then((m) => m.PublishPage)) },
       { path: "market/theme/:id", ...page(() => import("./market-detail").then((m) => m.ThemeDetail)) },
       { path: "plugins", ...page(() => import("./market").then((m) => m.PluginsPage)) },
       { path: "profile", ...page(() => import("./profile").then((m) => m.ProfilePage)) },

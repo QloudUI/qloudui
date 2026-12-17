@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import { TEMPLATES, type Theme } from "./schema/theme";
+import { BUILT_IN, MAX_BYTES } from "./open-bundle";
+import type { Theme } from "./schema/theme";
 
 /*
  * Your own pictures. Each one is stored once on this computer, keyed by its sha256, the same hash a theme file uses
@@ -12,13 +13,11 @@ export type Picture = { sha256: string; file: string; name: string; bytes: numbe
 type Stored = Picture & { blob: Blob };
 type Asset = Theme["assets"][number];
 
-export const MAX_BYTES = 25_000_000;
 const MAX_PICTURES = 100;
 const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as const;
 type Kind = keyof typeof EXT;
 
-/** The pictures that ship with the app: one per template. */
-export const BUILT_IN = TEMPLATES.map((t) => ({ name: t.metadata.name, asset: t.assets.find((a) => a.id === t.displays[0].wallpaper.asset)! }));
+export { BUILT_IN, MAX_BYTES };
 const builtIn = new Map(BUILT_IN.map((p) => [p.asset.sha256, p]));
 
 /* ---------- storage ---------- */

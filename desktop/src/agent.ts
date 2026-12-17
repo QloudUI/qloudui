@@ -67,7 +67,8 @@ export function themeNow() {
   const { baseId, draft: t } = useDraft.getState(), today = new Date().toLocaleDateString("sv"), dock = dockOf(t), clock = clockOf(t), { pinned: _, ...dockProps } = dock.props;
   const props = (type: "taskbar" | "launcher" | "tray" | "notifications" | "island" | "rail" | "dashboard") => partOf(t, type)?.props;
   const start = partOf(t, "start"), wall = t.assets.find((a) => a.id === t.displays[0].wallpaper.asset)?.sha256;
-  const widgets = t.components.flatMap((c) => (c.type === "widget" ? [{ ...c.props, at: c.frame.anchor }] : [])), added = Object.values(useCatalogue.getState().items).slice(-30).map(({ entry: e }) => ({ id: e.id, part: e.kind, name: e.name }));
+  const widgets = t.components.flatMap((c) => (c.type === "widget" ? [{ ...c.props, at: c.frame.anchor }] : [])), { items, on } = useCatalogue.getState(), used = new Set(Object.values(on).flat());
+  const added = Object.values(items).filter((x) => used.has(x.entry.id) || x.item.kind === "wallpaper").slice(-30).map(({ entry: e }) => ({ id: e.id, part: e.kind, name: e.name }));
   return {
     today, template: baseId, name: t.metadata.name, accent: t.designTokens.color.accent, colours: Object.fromEntries(Object.entries(t.designTokens.color).slice(0, 16)), font: Object.values(t.designTokens.typography)[0], corners: Object.values(t.designTokens.radius)[0],
     wallpaper: TEMPLATES.find((x) => x.assets.some((a) => a.sha256 === wall))?.metadata.name ?? "a picture of their own", wallpaper_fit: t.displays[0].wallpaper.fit,

@@ -16,30 +16,24 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); act(() => useTrial.getState().open && useTrial.getState().close()); cleanup(); });
 
 const names = () => screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+/** Docks are one of the Parts. */
+const docks = async () => { fireEvent.click(await screen.findByRole("tab", { name: /^Parts/ })); fireEvent.click(await screen.findByRole("radio", { name: /^Docks/ })); };
 /** The Catalogue, open on one tab. */
 async function open(tab = "Docks", src?: Source) {
   const r = render(<Catalogue src={src} />);
-  fireEvent.click(await screen.findByRole("tab", { name: new RegExp(`^${tab}`) }));
+  if (tab === "Docks") await docks(); else fireEvent.click(await screen.findByRole("tab", { name: new RegExp(`^${tab}`) }));
   return r;
 }
 
 describe("the Docks shelf", () => {
-  it("lists what you have though the Catalogue doesn't, so it can be taken off", async () => {
-    const e = (await fixtureSource.list()).find((x) => x.name === "Harbor")!, item = JSON.parse(new TextDecoder().decode(await fixtureSource.file(e)));
-    useCatalogue.setState({ items: { "dock-gone": { entry: { ...e, id: "dock-gone", name: "Gone", file: "dock/dock-gone/1.0.0/item.json", preview: null }, item } }, on: { dock: ["dock-gone"] } });
-    await open();
-    fireEvent.click(await screen.findByRole("button", { name: "Remove Gone" }));
-    expect(useCatalogue.getState().items).toEqual({});
-  });
-
-  it("lists the catalogue's docks, Popular first, and re-orders by New", async () => {
+  it("lists the catalogue's docks, Picks first, and re-orders by New", async () => {
     await open();
     await screen.findByText("Harbor");
     expect(names()[0]).toBe("Harbor");
     expect(names()).toHaveLength(12); // a page of twelve, the thirteenth behind Show more
     fireEvent.click(screen.getByRole("button", { name: /Show 1 more docks/ }));
     expect(names()).toHaveLength(13);
-    expect(names()[12]).toBe("Ribbon");
+    expect(names()[12]).toBe("Meadow Line");
     const list = (await fixtureSource.list()).map((e) => (e.name === "Ribbon" ? { ...e, added: "2026-12-20" } : e));
     cleanup(); await open("Docks", { ...fixtureSource, list: async () => list });
     await screen.findByText("Harbor");
@@ -50,19 +44,19 @@ describe("the Docks shelf", () => {
   it("searches by name, line and tags, and says when nothing matches", async () => {
     await open();
     await screen.findByText("Harbor");
-    fireEvent.change(screen.getByLabelText("Search the Catalogue"), { target: { value: "battery" } });
+    fireEvent.change(screen.getByLabelText("Search the Marketplace"), { target: { value: "battery" } });
     expect(names()).toEqual(["Pebble"]);
-    fireEvent.change(screen.getByLabelText("Search the Catalogue"), { target: { value: "zzz" } });
+    fireEvent.change(screen.getByLabelText("Search the Marketplace"), { target: { value: "zzz" } });
     expect(screen.getByText("No dock matches")).toBeTruthy();
   });
 
   it("is open from the Marketplace page, with no server set up, and the page loads only when it is opened", async () => {
     const { routes } = await import("./App");
     render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/market"] })} />);
-    await screen.findByRole("heading", { level: 2, name: "Catalogue" });
-    fireEvent.click(await screen.findByRole("tab", { name: /^Docks/ }));
+    await screen.findByRole("heading", { level: 2, name: "Picked by QloudUI" });
+    expect(screen.getByText(/isn't reachable from this copy/)).toBeTruthy(); // the community's row says so, the shelves still work
+    await docks();
     expect(await screen.findByText("Pebble")).toBeTruthy();
-    expect(screen.getByText(/isn't reachable from this copy/)).toBeTruthy(); // the themes part says so, the shelf still works
   });
 
   it("draws a thumbnail only once it scrolls into view", async () => {
@@ -94,12 +88,12 @@ describe("the Docks shelf", () => {
     await open("Docks", src);
     expect((await screen.findByRole("alert")).textContent).toContain("couldn't be loaded");
     fail = false; fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    fireEvent.click(await screen.findByRole("tab", { name: /^Docks/ }));
+    await docks();
     expect(await screen.findByText("Harbor")).toBeTruthy();
   });
 });
 
-describe("Try on, Install and Remove", () => {
+describe("Try on, Get, Use and Stop using", () => {
   it("Try on shows the dock over your current theme and saves nothing", async () => {
     await open();
     await screen.findByText("Harbor");
@@ -115,40 +109,60 @@ describe("Try on, Install and Remove", () => {
     expect(document.querySelector("[data-trying-dock]")).toBeNull();
   });
 
-  it("Install from the stage puts the dock on the desktop and closes the try-on", async () => {
+  it("Use on the stage puts the dock on the desktop and closes the try-on", async () => {
     await open();
     await screen.findByText("Harbor");
     fireEvent.click(screen.getByRole("button", { name: "Try on Pebble" }));
     const stage = await waitFor(() => { const x = document.querySelector<HTMLElement>("[data-trying-dock]"); if (!x) throw new Error("no stage"); return x; });
-    fireEvent.click(within(stage).getByRole("button", { name: /Install Pebble/ })); // the stage's own button, not the card's
+    fireEvent.click(within(stage).getByRole("button", { name: "Use Pebble" })); // the stage's own button, not the card's
     await waitFor(() => expect(activeDock(useCatalogue.getState())?.item.name).toBe("Pebble"));
     await waitFor(() => expect(document.querySelector("[data-trying-dock]")).toBeNull());
     expect(screen.getByRole("status").textContent).toContain("Pebble is your dock now");
   });
 
-  it("Install replaces only the dock; Remove puts the previous one back", async () => {
+  it("Get only downloads, and says how many you have; Use puts it on; Stop using brings the one before back", async () => {
     await open();
     await screen.findByText("Harbor");
-    const theme = JSON.stringify(useDraft.getState().draft);
-    fireEvent.click(screen.getByRole("button", { name: "Install Harbor" }));
-    await screen.findByRole("button", { name: "Remove Harbor" });
-    fireEvent.click(screen.getByRole("button", { name: "Install Glass Rail" }));
-    await screen.findByRole("button", { name: "Remove Glass Rail" });
+    const press = (name: string) => fireEvent.click(screen.getByRole("button", { name })), theme = JSON.stringify(useDraft.getState().draft);
+    press("Get Harbor"); await screen.findByRole("button", { name: "Use Harbor" });
+    expect(activeDock(useCatalogue.getState())).toBeNull(); // downloaded, and your desktop is as it was
+    expect(screen.getByRole("status").textContent).toContain("Harbor is downloaded You have 1 dock on this computer.");
+    press("Get Glass Rail"); await screen.findByRole("button", { name: "Use Glass Rail" });
+    expect(screen.getByRole("status").textContent).toContain("You have 2 docks on this computer.");
+    press("Use Harbor"); await screen.findByRole("button", { name: "Stop using Harbor" });
+    press("Use Glass Rail"); await screen.findByRole("button", { name: "Stop using Glass Rail" });
     expect(activeDock(useCatalogue.getState())?.item.name).toBe("Glass Rail");
+    expect(screen.getByRole("button", { name: "Use Harbor" })).toBeTruthy(); // still yours, one press away
     expect(JSON.stringify(useDraft.getState().draft)).toBe(theme);
-    fireEvent.click(screen.getByRole("button", { name: "Remove Glass Rail" }));
+    press("Stop using Glass Rail");
     expect(activeDock(useCatalogue.getState())?.item.name).toBe("Harbor");
-    expect(screen.getByRole("status").textContent).toContain("Your previous dock is back");
-    fireEvent.click(screen.getByRole("button", { name: "Remove Harbor" }));
+    press("Stop using Harbor");
     expect(activeDock(useCatalogue.getState())).toBeNull(); // the theme's own dock
-    expect(screen.getByRole("button", { name: "Install Harbor" })).toBeTruthy();
+    expect(Object.keys(useCatalogue.getState().items)).toHaveLength(2); // and both are still on this computer
+  });
+
+  it("the bar after a download shows the thing itself, with Use now", async () => {
+    await open("Widgets");
+    for (const name of ["Focus Timer", "Pulse"]) {
+      fireEvent.click(await screen.findByRole("button", { name: `Get ${name}` }));
+      const bar = await waitFor(() => { const x = document.querySelector<HTMLElement>("[data-market-bar]"); if (!x?.textContent?.includes(`${name} is downloaded`)) throw new Error("no bar"); return x; });
+      expect(bar.querySelector("[data-thumb]")).toBeTruthy();
+      fireEvent.click(within(bar).getByRole("button", { name: "Use now" }));
+      await screen.findByRole("button", { name: `Stop using ${name}` });
+    }
+    expect(useCatalogue.getState().on.widget).toHaveLength(2); // both at once
+  });
+
+  it("a card draws what a timer, a list and a photo frame hold, not an empty box", async () => {
+    await open("Widgets");
+    for (const [id, says] of [["widget-focus-timer", "25:00"], ["widget-to-do-card", "TO DO"], ["widget-photo-frame", "Your pictures"]] as const) await waitFor(() => expect(document.querySelector(`[data-thumb="${id}"]`)?.textContent).toContain(says));
   });
 
   it("a file that fails its checks says so and installs nothing", async () => {
     const src: Source = { ...fixtureSource, file: async (e) => { const b = await fixtureSource.file(e); return new Uint8Array(b.map((x, i) => (i === 5 ? x ^ 1 : x))); } };
     await open("Docks", src);
     await screen.findByText("Harbor");
-    fireEvent.click(screen.getByRole("button", { name: "Install Harbor" }));
+    fireEvent.click(screen.getByRole("button", { name: "Get Harbor" }));
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("doesn't match its fingerprint"));
     expect((useCatalogue.getState().on.dock ?? [])).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "Try on Harbor" }));

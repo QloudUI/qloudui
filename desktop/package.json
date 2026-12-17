@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "web": "tsc && vite build --base=/app/ --outDir ../dist/app --emptyOutDir",
     "tauri": "tauri",
+    "checker": "vite build -c supabase/checker.config.ts",
     "test": "vitest run"
   },
   "dependencies": {

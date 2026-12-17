@@ -15,7 +15,7 @@ function ask(what: string) {
     <form><label for="gate-mail">Or get a 6-digit code by email</label><div><input id="gate-mail" type="email" required autocomplete="email" maxlength="254" placeholder="you@example.com"><button class="btn">Send code</button></div></form>
     <p class="said" role="status"></p><p class="fine">Your email is only for signing in, and nobody else sees it.</p>`;
   const $ = <T extends HTMLElement>(s: string) => d.querySelector<T>(s)!, say = (s: string) => { $(".said").textContent = s; }, form = $<HTMLFormElement>("form"), input = $<HTMLInputElement>("input"), go = $<HTMLButtonElement>("form .btn");
-  $("p").textContent = `To ${what}, sign in or make an account. It's free, and what you download stays in your library, here and in QloudUI.`;
+  $("p").textContent = `To ${what}, sign in or make an account. It's free and needs no card. Your downloads come without the QloudUI name, and they stay in your library here and in QloudUI.`;
   let mail = "";
   form.onsubmit = async (e) => {
     e.preventDefault(); go.disabled = true; say("");

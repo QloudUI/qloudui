@@ -133,6 +133,18 @@ describe("the review sheet on the Themes page", () => {
     expect(screen.getAllByRole("status").map((x) => x.textContent).join(" ")).toMatch(/Saved Study OS|Study OS/);
   });
 
+  it("shows the credits its maker wrote, and a source is only a link to click", async () => {
+    const t = structuredClone(templateById("arena"));
+    t.assets[0].credit = { creator: "Ada Example", licence: "cc-by-4.0", source: "https://example.com/arena" };
+    t.metadata.remixOf = { id: "3f2b8c1e-9a47-4d05-8e6b-0c1d2e3f4a5b", name: "Night harbour" };
+    await open();
+    drop(fileOf(enc(JSON.stringify(settleVersion(t))) as Uint8Array<ArrayBuffer>, "arena.crackedui.json"));
+    await screen.findByRole("button", { name: "Keep" });
+    expect(screen.getByRole("region", { name: "Credits, as its maker wrote them" }).textContent).toMatch(/A remix of Night harbour.*By Ada Example, CC BY 4\.0/);
+    const link = screen.getByRole("link", { name: "https://example.com/arena" });
+    expect([link.getAttribute("href"), link.getAttribute("target"), link.getAttribute("rel")]).toEqual(["https://example.com/arena", "_blank", "noreferrer noopener"]);
+  });
+
   it("Escape is Don't keep, and focus goes back where it was", async () => {
     await open();
     const button = screen.getAllByRole("button", { name: /Import a theme file/ })[0];

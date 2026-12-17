@@ -11,7 +11,7 @@ const BLAME: Record<string, string> = {
   "unknown-key": "components.0.props", "unknown-top-key": "file", "colour-not-hex": "designTokens.color.accent",
   "style-colour-not-hex": "components.0.style.accent", "wallpaper-escapes-folder": "assets.0.file", "wallpaper-full-path": "assets.0.file",
   "wallpaper-not-image": "assets.0.file", "wallpaper-device-name": "assets.0.file", "asset-bad-hash": "assets.0.sha256",
-  "asset-ref-missing": "displays.0.wallpaper.asset", "asset-duplicate-id": "assets.1.id", "schema-version-8": "schemaVersion", "macos-needs-format-5": "schemaVersion", "macos-on-format-1": "schemaVersion",
+  "asset-ref-missing": "displays.0.wallpaper.asset", "asset-duplicate-id": "assets.1.id", "schema-version-9": "schemaVersion", "macos-needs-format-5": "schemaVersion", "macos-on-format-1": "schemaVersion",
   "newer-app": "compatibility.minimumAppVersion", "wrong-format": "format", "missing-displays": "displays", "two-displays": "displays",
   "display-ref-missing": "components.0.display", "icon-size-too-big": "components.0.props.iconSize", "radius-not-whole": "designTokens.radius.md",
   "pinned-not-exe": "components.0.props.pinned.0.path", "pinned-relative-path": "components.0.props.pinned.0.path",
@@ -41,6 +41,11 @@ const BLAME: Record<string, string> = {
   "countdown-not-on-calendar": "components.11.props.date", "countdown-year-zero-leap-day": "components.11.props.date", "weather-with-note-text": "components.6.props",
   "note-flips-text": "components.12.props.text", "v6-with-system": "schemaVersion", "system-empty": "system", "system-one-mode": "system.appearance.apps",
   "system-lock-is-a-cursor": "system.lockScreen", "system-accent-unknown-token": "system.accent",
+  // format 8
+  "v7-with-credit": "schemaVersion", "v7-with-remix": "schemaVersion", "credit-empty": "assets.0.credit", "credit-null": "assets.0.credit", "credit-as-a-list": "assets.0.credit", "credit-extra-key": "assets.0.credit",
+  "credit-creator-flips-text": "assets.0.credit.creator", "credit-creator-too-long": "assets.0.credit.creator", "credit-licence-unlisted": "assets.0.credit.licence",
+  "credit-source-not-https": "assets.0.credit.source", "credit-source-javascript": "assets.0.credit.source", "credit-source-with-login": "assets.0.credit.source", "credit-source-with-space": "assets.0.credit.source",
+  "credit-source-too-long": "assets.0.credit.source", "remix-id-not-a-uuid": "metadata.remixOf.id", "remix-without-a-name": "metadata.remixOf.name",
   // gaps a review found: nulls, lists where objects belong, limits and ranges, single-field slips
   "author-null": "metadata.author", "bytes-past-safe-integer": "assets.0.bytes", "cursor-unknown-role": "cursor", "dashboard-no-tabs": "components.8.props.tabs",
   "dock-props-as-a-list": "components.0.props", "island-shows-nothing": "components.10.props.shows", "launcher-too-narrow": "components.3.props.width", "layout-made-up": "layout.id",
@@ -79,7 +84,7 @@ describe("theme contract v1", () => {
   });
 
   it("explains a theme that is too new instead of listing unknown keys", () => {
-    const t = { ...structuredClone(TEMPLATES[0]), schemaVersion: 8, somethingNew: true };
+    const t = { ...structuredClone(TEMPLATES[0]), schemaVersion: 9, somethingNew: true };
     expect(checkTheme(t)).toEqual({ ok: false, problems: [expect.stringMatching(/made for a newer QloudUI/)] });
   });
 
@@ -158,6 +163,20 @@ describe("theme contract v1", () => {
     expect(checkTheme(withCursor)).toMatchObject({ ok: false, problems: [expect.stringMatching(/^system\.lockScreen: "arrow" is a cursor, not a picture/)] });
     expect(checkTheme({ ...v7, system: { accent: "{color.nope}" } })).toMatchObject({ ok: false, problems: [expect.stringMatching(/^system\.accent: there's no token called/)] });
     expect(checkTheme({ ...v7, system: { accent: "#ec2f8a", extra: 1 } }).ok).toBe(false);
+  });
+
+  it("reads credits and what a theme is a remix of as format 8, and settles back once they're gone", () => {
+    const t = structuredClone(TEMPLATES[0]), before = settleVersion(structuredClone(t)).schemaVersion;
+    expect(before).toBeLessThan(8);
+    t.assets[0].credit = { source: `https://example.com/${"a".repeat(280)}` }; // 300 characters, the most there can be
+    expect(settleVersion(t).schemaVersion).toBe(8);
+    expect(checkTheme(t)).toEqual({ ok: true, theme: expect.anything() });
+    expect(checkTheme({ ...t, schemaVersion: 7 })).toMatchObject({ ok: false, problems: [expect.stringMatching(/^schemaVersion: this theme uses credit or remixOf/)] });
+    delete t.assets[0].credit;
+    t.metadata.remixOf = { id: "3f2b8c1e-9a47-4d05-8e6b-0c1d2e3f4a5b", name: "Night harbour" };
+    expect(settleVersion(t).schemaVersion).toBe(8);
+    delete t.metadata.remixOf;
+    expect(settleVersion(t).schemaVersion).toBe(before);
   });
 
   it("follows token links, and leaves literals alone", () => {

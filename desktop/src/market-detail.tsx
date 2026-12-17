@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
-import { ArrowLeft, Flag, Image, Link2, Store } from "lucide-react";
+import { ArrowLeft, Bookmark, Flag, Image, Link2, Store } from "lucide-react";
 import { byId } from "./modules";
 import { Empty, Header, Loading, LoadFailed } from "./pages";
 import { Preview, Stage } from "./preview";
@@ -8,8 +8,11 @@ import { useDraft } from "./theme-state";
 import { fetchItem, looksOf, source } from "./catalogue";
 import { useCatalogue } from "./catalogue-store";
 import { changesOf } from "./changes";
-import { connected, fileUrl, install, REASONS, reportTheme, themeOf, useCommunity, type Listed, type Reason } from "./community";
-import { detailUrl } from "./share";
+import { connected, fileUrl, install, mineWith, REASONS, reportTheme, setSave, themeOf, useCommunity, versionsOf, type Listed, type Reason, type Version } from "./community";
+import { madeFor, useOs } from "./computer";
+import { CATEGORIES, many, partsOn, tooNew } from "./market-facts";
+import { Reviews } from "./reviews";
+import { shareUrl } from "./share";
 import { makerOf } from "./market";
 import { KindChip, putEntry, SHELVES } from "./shelf";
 import { Thumb, useSeenItem } from "./shelf-thumb";
@@ -37,7 +40,7 @@ function useFound(id: string, round: number) {
 }
 
 function ShareLink({ id }: { id: string }) {
-  const url = detailUrl(id), [said, setSaid] = useState({ text: "", n: 0 });
+  const url = shareUrl(id), [said, setSaid] = useState({ text: "", n: 0 });
   const copy = () => { void navigator.clipboard?.writeText(url).then(() => setSaid((x) => ({ text: "Link copied.", n: x.n + 1 })), () => setSaid((x) => ({ text: "Couldn't copy. Select the link and copy it.", n: x.n + 1 }))); };
   return (
     <div>
@@ -125,9 +128,44 @@ function Report({ t }: { t: Listed }) {
   );
 }
 
+const DAY = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long", year: "numeric" });
+/** What its maker's app read from the theme when it was published. A theme from before that says nothing here, so the page says only what installing does. */
+function Facts({ t }: { t: Listed }) {
+  const os = useOs(), parts = partsOn(t.parts ?? [], os), [was, setWas] = useState<Version[]>([]);
+  useEffect(() => { let here = true; if ((t.release ?? 1) > 1) void versionsOf(t.id).then((v) => { if (here) setWas(v); }); return () => { here = false; }; }, [t.id, t.release]);
+  const facts: [string, string][] = [
+    ["For", t.platforms?.length ? madeFor(t.platforms).replace("Made for ", "") : ""], ["Kind", t.category ? CATEGORIES[t.category] : ""],
+    [t.updated_at ? "Updated" : "Published", DAY.format(new Date(t.updated_at ?? t.published_at))],
+    ["Version", t.version ?? ""], ["Theme format", t.format ? String(t.format) : ""], ["Installed by", t.installs === undefined ? "" : t.installs ? many(t.installs, "account") : "No one yet"], ["Saved by", t.saves ? many(t.saves, "account") : ""],
+  ];
+  return (
+    <section aria-labelledby="changes-h" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] lg:col-span-2">
+      <h3 id="changes-h" className="text-label font-semibold text-ink">What it changes</h3>
+      {parts.length > 0 && <>
+        <p className="mt-1 text-body text-ink-2">{os === "mac" ? "On a Mac" : "On Windows"}, part by part:</p>
+        <ul className="mt-2 grid gap-x-6 text-body sm:grid-cols-2">{parts.map((p) => <li key={p.name} className="flex justify-between gap-4 border-b border-line py-1.5"><span className="text-ink">{p.name}</span><span className="text-right text-ink-3">{p.how}</span></li>)}</ul>
+      </>}
+      <dl className="mt-4 grid grid-cols-2 gap-3 text-body sm:grid-cols-4">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt className="text-caption text-ink-3">{k}</dt><dd className="text-ink">{v}</dd></div>)}</dl>
+      {t.note && <p className="mt-4 text-body text-ink-2 [overflow-wrap:anywhere]"><span className="font-semibold text-ink">New in this version:</span> {t.note}</p>}
+      {was.length > 0 && <details className="mt-3 text-body text-ink-2"><summary className="cursor-pointer text-ink">Earlier versions</summary>
+        <ul className="mt-2 space-y-1.5">{was.map((v) => <li key={v.release} className="[overflow-wrap:anywhere]">{DAY.format(new Date(v.made_at))}{v.version && `, version ${v.version}`}{v.note && `: ${v.note}`}</li>)}</ul></details>}
+      <p className="mt-4 text-body text-ink-2">Installing downloads the theme and checks it first, the same as any file from a stranger. Pinned apps never come along. You can undo it afterwards.</p>
+    </section>
+  );
+}
+
 /** A community theme: its picture, its maker and Install. There is no Try for these: the file is only opened when you install it. */
 function ThemeBody({ t, say }: { t: Listed; say: (t: string) => void }) {
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false), me = useCommunity((s) => s.me), ready = useCommunity((s) => s.ready), id = me?.id, own = id === t.owner, newer = tooNew(t.format);
+  const [mine, setMine] = useState<{ saved: boolean; installed: boolean } | null>(null);
+  const look = useCallback(() => (id && !own ? mineWith(t.id).then(setMine) : setMine(null)), [id, own, t.id]);
+  useEffect(() => { void look(); }, [look]);
+  const keep = async () => {
+    const on = !mine!.saved; setMine({ ...mine!, saved: on }); // at once, and back when the server says no
+    const no = await setSave(t.id, on);
+    if (no) setMine((x) => x && { ...x, saved: !on });
+    say(no || (on ? `Saved ${t.name}. Find it on the Marketplace under Saved by you.` : `${t.name} isn't saved any more.`));
+  };
   return (
     <>
       <div className="theme-pic overflow-hidden rounded-xl border border-line" style={{ cursor: "default" }}>{t.picture ? <img src={fileUrl(t.picture)} alt={`${t.name}, as its maker pictured it`} className="size-full object-cover" /> : <Image size={28} aria-hidden className="text-ink-3" />}</div>
@@ -138,14 +176,19 @@ function ThemeBody({ t, say }: { t: Listed; say: (t: string) => void }) {
         </div>
         {t.hidden && <p className="rounded-lg border border-line bg-surface p-3 text-body text-ink [overflow-wrap:anywhere]">QloudUI took this off the Marketplace, so only you see it: {t.hidden}</p>}
         {t.about && <p className="text-body text-ink-2 [overflow-wrap:anywhere]">{t.about}</p>}
-        <div className="flex flex-wrap gap-2"><button type="button" className="btn btn-primary" disabled={busy} onClick={async () => { setBusy(true); const text = await install(t); setBusy(false); say(text); }}>{busy ? "Working…" : "Install"}</button></div>
+        {newer && <p className="text-body text-ink">This theme was made with a newer QloudUI. Update QloudUI, then install it.</p>}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn btn-primary" disabled={busy || newer} onClick={async () => { setBusy(true); const text = await install(t); setBusy(false); say(text); void look(); }}>{busy ? "Working…" : "Install"}</button>
+          {mine && <button type="button" className="btn btn-secondary" aria-pressed={mine.saved} onClick={() => void keep()}><Bookmark size={15} aria-hidden fill={mine.saved ? "currentColor" : "none"} /> {mine.saved ? "Saved" : "Save"}</button>}
+          {ready && !me && t.release !== undefined && <Link to="/profile" className="btn btn-secondary"><Bookmark size={15} aria-hidden /> Sign in to save</Link>}
+        </div>
+        {mine && !mine.installed && <p className="text-caption text-ink-3">Your account remembers that you installed it, so you can review it. The maker sees only how many did.</p>}
+        {own && t.release !== undefined && <p className="text-body text-ink-2">To change it, edit the theme in Studio, then publish it <Link to="/market" className="text-accent underline">on the Marketplace</Link> as an update. The link stays the same.</p>}
         <ShareLink id={t.id} />
         <Report t={t} />
       </div>
-      <section aria-labelledby="changes-h" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] lg:col-span-2">
-        <h3 id="changes-h" className="text-label font-semibold text-ink">What it changes</h3>
-        <p className="mt-1 text-body text-ink-2">Installing downloads the theme and checks it first, the same as any file from a stranger. Pinned apps never come along. You can undo it afterwards.</p>
-      </section>
+      <Facts t={t} />
+      {t.release !== undefined && <Reviews t={t} installed={!!mine?.installed} />}
     </>
   );
 }

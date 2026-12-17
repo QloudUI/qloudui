@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main window only: core window basics (and the buttons of the top bar the app draws on Windows), the settings store, and the app's own commands (the system check, applying a theme to Windows, showing the dock, listing the Start menu's apps to pin, keeping the sign-in in the Windows keychain, linking Discord and opening people's links from the Profile, and how the parts behave: starting with Windows, stepping aside for full-screen apps, and updating the app itself). Plugin recipes run here: keep the PC awake, wait for Ctrl + Alt + 1 to 9, be told when a full-screen app starts or ends, set the volume or mute, and open the app a person put in one of three slots.",
+  "description": "The main window only: core window basics (and the buttons of the top bar the app draws on Windows), the settings store, and the app's own commands (the system check, applying a theme to Windows, showing the dock, listing the Start menu's apps to pin, keeping the sign-in in the Windows or Mac keychain, linking Discord and opening people's links from the Profile, and how the parts behave: starting with Windows or at login on a Mac, stepping aside for full-screen apps, and updating the app itself). Plugin recipes run here: keep the PC awake, wait for Ctrl + Alt + 1 to 9, be told when a full-screen app starts or ends, set the volume or mute, and open the app a person put in one of three slots.",
   "windows": [
     "main"
   ],
@@ -20,6 +20,8 @@
     "allow-forget-theme",
     "allow-apply-look",
     "allow-apply-lock",
+    "allow-other-screens",
+    "allow-apply-screen",
     "allow-has-old-look",
     "allow-restore-look",
     "allow-look-drift",

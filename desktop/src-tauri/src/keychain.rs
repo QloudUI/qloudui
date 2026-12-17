@@ -1,10 +1,17 @@
-//! The sign-in session in the Windows keychain (Credential Manager), as docs/data-security-plan.md (B) asks: not in a file or in
-//! the page's storage. One credential holds at most 2,560 bytes and a session can be bigger, so a session is kept in numbered
-//! pieces: `CrackedUI/<key>/0`, `/1`, … with `/n` holding how many. Only Supabase's own session keys are accepted.
+//! The sign-in session in the Windows keychain (Credential Manager) or a Mac's login keychain, as docs/data-security-plan.md (B)
+//! asks: not in a file or in the page's storage. One Windows credential holds at most 2,560 bytes and a session can be bigger, so
+//! there a session is kept in numbered pieces: `CrackedUI/<key>/0`, `/1`, … with `/n` holding how many. Only Supabase's own session
+//! keys are accepted.
+
+use std::sync::Mutex;
 
 const SERVICE: &str = "CrackedUI"; // keeps the old brand name: renaming it would lose every saved sign-in
-const CHUNK: usize = 2048; // under CRED_MAX_CREDENTIAL_BLOB_SIZE (2,560 bytes)
+/// A Mac keeps a session whole, in `/0` alone: it may ask the person about each item, and one question is enough.
+const WHOLE: bool = cfg!(target_os = "macos");
+const CHUNK: usize = if WHOLE { MAX } else { 2048 }; // under CRED_MAX_CREDENTIAL_BLOB_SIZE (2,560 bytes)
 const MAX: usize = 64 * 1024; // a session is a few kilobytes; anything far bigger isn't one
+/// One command at a time: on a Mac they run off the main thread, and a read halfway through a write would find nothing.
+static TURN: Mutex<()> = Mutex::new(());
 
 /// Supabase names its keys `sb-<project>-auth-token` (and `…-code-verifier`); nothing else gets in.
 fn key_ok(key: &str) -> bool {
@@ -66,7 +73,55 @@ mod store {
     }
 }
 
-#[cfg(not(windows))]
+/// The login keychain. QloudUI isn't signed by Apple, so to the keychain each new version is another app, and it asks the person
+/// before handing over what an older one saved. A no, or any other failure, reads as nothing saved: the app is then signed out.
+#[cfg(target_os = "macos")]
+mod store {
+    use super::SERVICE;
+    use security_framework::passwords::{delete_generic_password, generic_password, set_generic_password_options, PasswordOptions};
+    use std::collections::BTreeMap;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Mutex;
+
+    const NOT_FOUND: i32 = -25300; // errSecItemNotFound
+    /// What the keychain answered, until the app closes. The page reads the session over and over, and each read could ask again.
+    static KNOWN: Mutex<BTreeMap<String, Option<Vec<u8>>>> = Mutex::new(BTreeMap::new());
+    /// A write failed, so the page has the session in memory and looks there first (community.ts). It stays there until the app
+    /// closes: a later write that worked would leave that copy behind, out of date.
+    static REFUSED: AtomicBool = AtomicBool::new(false);
+
+    fn know(t: &str, v: Option<Vec<u8>>) {
+        if let Ok(mut k) = KNOWN.lock() { k.insert(t.into(), v); }
+    }
+    pub fn write(t: &str, data: &[u8]) -> bool {
+        if REFUSED.load(Ordering::SeqCst) { return false }
+        let mut o = PasswordOptions::new_generic_password(SERVICE, t);
+        o.set_label("QloudUI sign-in"); // the name in the keychain's question
+        let done = set_generic_password_options(data, o);
+        match &done {
+            Ok(()) => know(t, Some(data.to_vec())),
+            Err(e) => { eprintln!("keychain write: {e}"); REFUSED.store(true, Ordering::SeqCst); }
+        }
+        done.is_ok()
+    }
+    pub fn read(t: &str) -> Option<Vec<u8>> {
+        if let Some(v) = KNOWN.lock().ok()?.get(t) { return v.clone() }
+        let v = generic_password(PasswordOptions::new_generic_password(SERVICE, t));
+        if let Err(e) = &v { if e.code() != NOT_FOUND { eprintln!("keychain read: {e}"); } }
+        let v = v.ok();
+        know(t, v.clone());
+        v
+    }
+    pub fn delete(t: &str) {
+        if let Err(e) = delete_generic_password(SERVICE, t) { if e.code() != NOT_FOUND { eprintln!("keychain delete: {e}"); } }
+        know(t, None);
+    }
+    /// What closing the app does, so a test reads the keychain itself.
+    #[cfg(test)]
+    pub fn restart() { KNOWN.lock().unwrap().clear(); }
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 mod store {
     // no keychain here yet: the app keeps the session in memory instead (community.ts)
     pub fn write(_: &str, _: &[u8]) -> bool { false }
@@ -75,6 +130,7 @@ mod store {
 }
 
 fn count(key: &str) -> Option<usize> {
+    if WHOLE { return Some(1) }
     let n: usize = String::from_utf8(store::read(&target(key, "n"))?).ok()?.parse().ok()?;
     (n <= MAX / CHUNK + 1).then_some(n)
 }
@@ -87,33 +143,41 @@ fn forget(key: &str) {
     store::delete(&target(key, "n"));
 }
 
-#[tauri::command]
+// on a Mac these run off the main thread: the keychain's question holds its caller until it's answered, and the window must not freeze
+#[cfg_attr(target_os = "macos", tauri::command(async))]
+#[cfg_attr(not(target_os = "macos"), tauri::command)]
 pub fn session_get(key: String) -> Result<Option<String>, String> {
     if !key_ok(&key) { return Err("not a session key".into()); }
+    let _turn = TURN.lock();
     let Some(n) = count(&key) else { return Ok(None) };
     let mut parts = Vec::with_capacity(n);
     for i in 0..n {
         match store::read(&target(&key, &i.to_string())) {
             Some(p) => parts.push(p),
+            None if WHOLE => return Ok(None), // nothing there, or the person said no: what's there stays, and the next start asks again
             None => { forget(&key); return Ok(None); } // a piece went missing: start over rather than hand back half a session
         }
     }
     Ok(join(parts))
 }
 
-#[tauri::command]
+#[cfg_attr(target_os = "macos", tauri::command(async))]
+#[cfg_attr(not(target_os = "macos"), tauri::command)]
 pub fn session_set(key: String, value: String) -> Result<(), String> {
     if !key_ok(&key) || value.len() > MAX { return Err("not a session".into()); }
-    forget(&key);
+    let _turn = TURN.lock();
+    forget(&key); // on a Mac too: a new item belongs to this version of the app, so the keychain has nothing to ask
     let parts = split(&value);
-    let ok = parts.iter().enumerate().all(|(i, p)| store::write(&target(&key, &i.to_string()), p)) && store::write(&target(&key, "n"), parts.len().to_string().as_bytes());
+    let ok = parts.iter().enumerate().all(|(i, p)| store::write(&target(&key, &i.to_string()), p)) && (WHOLE || store::write(&target(&key, "n"), parts.len().to_string().as_bytes()));
     if !ok { forget(&key); return Err("the keychain refused it".into()); }
     Ok(())
 }
 
-#[tauri::command]
+#[cfg_attr(target_os = "macos", tauri::command(async))]
+#[cfg_attr(not(target_os = "macos"), tauri::command)]
 pub fn session_remove(key: String) -> Result<(), String> {
     if !key_ok(&key) { return Err("not a session key".into()); }
+    let _turn = TURN.lock();
     forget(&key);
     Ok(())
 }
@@ -135,21 +199,25 @@ mod tests {
     fn a_long_session_comes_back_whole_from_its_pieces() {
         let v = format!("{{\"token\":\"{}é\"}}", "x".repeat(5000)); // the é lands on a piece boundary
         let parts: Vec<Vec<u8>> = split(&v).into_iter().map(|p| p.to_vec()).collect();
-        assert!(parts.len() > 2 && parts.iter().all(|p| p.len() <= CHUNK));
+        assert!((WHOLE || parts.len() > 2) && parts.iter().all(|p| p.len() <= CHUNK));
         assert_eq!(join(parts).as_deref(), Some(v.as_str()));
     }
 
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     #[test]
     fn the_real_keychain_keeps_and_forgets_a_session() {
         let key = format!("sb-crackeduitest{}-auth-token", std::process::id());
         let v = "s".repeat(6000);
         session_set(key.clone(), v.clone()).unwrap();
+        #[cfg(target_os = "macos")]
+        store::restart();
         assert_eq!(session_get(key.clone()).unwrap(), Some(v));
         session_set(key.clone(), "short".into()).unwrap(); // a shorter session leaves no old pieces behind
         assert_eq!(session_get(key.clone()).unwrap().as_deref(), Some("short"));
         assert!(store::read(&target(&key, "1")).is_none());
         session_remove(key.clone()).unwrap();
+        #[cfg(target_os = "macos")]
+        store::restart();
         assert_eq!(session_get(key).unwrap(), None);
     }
 }

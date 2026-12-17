@@ -67,5 +67,18 @@ pub async fn install_update(app: AppHandle, found: State<'_, Found>, on: Channel
         icon(&app, true); // the page brings the theme's bar back (update.tsx)
         return Err(format!("install: {e}"));
     }
+    if let Some(f) = marker(&app) {
+        let _ = std::fs::write(f, b"");
+    }
     app.restart() // a Mac; on Windows the app has ended by now
+}
+
+/// A Mac starts the app again with its old arguments, also the one that means "no window", and can't be given UPDATED. So the old app
+/// leaves a file, and the new one takes it away.
+fn marker(app: &AppHandle) -> Option<std::path::PathBuf> {
+    use tauri::Manager;
+    app.path().app_local_data_dir().ok().map(|d| d.join("just-updated"))
+}
+pub fn just_updated(app: &AppHandle) -> bool {
+    marker(app).is_some_and(|f| std::fs::remove_file(f).is_ok())
 }

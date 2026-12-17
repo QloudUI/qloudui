@@ -49,6 +49,8 @@ describe("the wallpaper from an image model", () => {
     const change = (): Answer => ({ stop_reason: "tool_use", content: [use("paint_wallpaper", { name: "Night", prompt: "Make it night", change_current: true })] });
     expect((await send({ body: { painted: JPEG }, claude: change })).orders[0].form.get("input_image_0")).toBeInstanceOf(Blob);
     expect((await send({ body: { painted: JPEG } })).orders[0].form.get("input_image_0")).toBeNull();
+    const seen = (await send({ body: { painted: JPEG }, claude: change })).asked[0] as { messages: { content: unknown }[] };
+    expect(JSON.stringify(seen.messages[seen.messages.length - 1].content)).toContain(JPEG); // Claude sees what it is asked to change, so nobody can have any picture changed unseen
     expect((await send({ claude: change })).orders).toHaveLength(0); // no picture to change
     const no = await send({ body: { painted: JPEG }, claude: change, picture: async () => new Response("no", { status: 500 }) });
     expect(no.asked).toHaveLength(1); // a photo isn't swapped for a drawing

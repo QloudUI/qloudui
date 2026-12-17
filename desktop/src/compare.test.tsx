@@ -34,6 +34,14 @@ describe("what changed between two versions", () => {
     expect(silent.filter((p) => !/^(format|schemaVersion|metadata\.(id|version)|compatibility\..*|assets\.\d+\.(id|kind|bytes)|displays\.0\.(id|match)|components\.\d+\.(id|type|display|frame\.(width|height))|components\.[2-5]\.frame\..*)$/.test(p))).toEqual([]);
   });
 
+  it("says when a file's credit or the theme it was made from changes", () => {
+    const a = base(), b = base(), f = b.assets[0].file;
+    b.assets[0].credit = { creator: "Ada Example", licence: "cc0", source: "https://example.com/" };
+    b.metadata.remixOf = { id: "3f2b8c1e-9a47-4d05-8e6b-0c1d2e3f4a5b", name: "Night harbour" };
+    expect(changes(a, b)).toEqual(["Remix of set to Night harbour", `Credit for ${f} set to By Ada Example, CC0, https://example.com/`]);
+    expect(changes(b, a)).toContain(`Credit for ${f} By Ada Example, CC0, https://example.com/ taken out`);
+  });
+
   it("says it in plain words", () => {
     const a = base(), b = base();
     b.designTokens.color.accent = "#ff7a59";

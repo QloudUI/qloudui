@@ -8,6 +8,7 @@ import { assetOf, BUILT_IN, MAX_BYTES, setWallpaperTo, shippedSrcSet, shippedWal
 import type { Theme } from "./schema/theme";
 import { combo } from "./keys";
 import { WallLibrary } from "./wall-library-ui";
+import { CreditEditor } from "./credits";
 
 /*
  * Assets: your own pictures, and the ones that ship with the app. Add by choosing or dropping files, use one as the
@@ -116,6 +117,8 @@ export function AssetsPage() {
         </section>
 
         <WallLibrary />
+
+        <CreditEditor />
 
         <section aria-labelledby="built-in" className="space-y-3">
           <h2 id="built-in" className="text-title font-semibold text-ink">Comes with the app</h2>

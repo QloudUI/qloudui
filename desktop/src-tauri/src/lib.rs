@@ -11,6 +11,7 @@ mod launcher;
 mod mac_apps;
 #[cfg(target_os = "macos")]
 mod mac_widgets;
+mod live;
 pub mod helper;
 mod lock;
 mod media;
@@ -19,6 +20,7 @@ mod preview;
 mod taskbar;
 mod update;
 pub mod look;
+pub mod screens;
 
 use bridge::{DesktopBridge, WindowsBridge};
 use serde::Serialize;
@@ -120,7 +122,7 @@ pub fn run() {
         .manage(desk::Gauge(Mutex::new(None)))
         .manage(helper::Opened(Mutex::new(if updated { None } else { helper::theme_arg(std::env::args_os()) }))) // an update starts the app with its old arguments
         .manage(update::Found(Mutex::new(None)))
-        .invoke_handler(tauri::generate_handler![system_check, helper::opened_theme, helper::opened_theme_bytes, helper::find_design, helper::forget_theme, helper::apply_look, helper::apply_lock, helper::has_old_look, helper::restore_look, helper::look_drift, helper::look_fix, helper::look_accept, dock::work_area, dock::dock_room, dock::apple_widgets, dock::wallpaper_cover, dock::show_dock, dock::hide_dock, dock::dock_away, dock::dock_front, dock::show_part, dock::hide_part, dock::launch_pin, dock::pin_icon, dock::app_icon, taskbar::show_bar, taskbar::hide_bar, taskbar::press_shell, open_apps::open_apps, open_apps::open_app_icon, open_apps::focus_app, launcher::set_launcher, launcher::hide_launcher, launcher::find_apps, launcher::start_apps, launcher::taskbar_pins, desk_icons::desktop_state, desk_icons::show_desktop_icons, desk_tidy::tidy_desktop, desk_tidy::untidy_desktop, desk_tidy::desk_tidied, launcher::open_app, launcher::found_icon, launcher::set_start, launcher::search_web, keychain::session_get, keychain::session_set, keychain::session_remove, media::media_now, media::media_act, media::volume_now, media::volume_act, desk::pc_stats, desk::set_aside, desk::starts_with_windows, desk::start_with_windows, discord::discord_link, discord::discord_cancel, discord::open_link, events::keep_awake, events::set_recipe_keys, events::watch_fullscreen, media::volume_set, open_apps::close_app, launcher::open_slot, preview::show_preview, preview::hide_preview, preview::preview_now, update::find_update, update::install_update])
+        .invoke_handler(tauri::generate_handler![system_check, helper::opened_theme, helper::opened_theme_bytes, helper::find_design, helper::forget_theme, helper::apply_look, helper::apply_lock, helper::other_screens, helper::apply_screen, helper::has_old_look, helper::restore_look, helper::look_drift, helper::look_fix, helper::look_accept, dock::work_area, dock::dock_room, dock::apple_widgets, dock::wallpaper_cover, dock::show_dock, dock::hide_dock, dock::dock_away, dock::dock_front, dock::show_part, dock::hide_part, dock::launch_pin, dock::pin_icon, dock::app_icon, taskbar::show_bar, taskbar::hide_bar, taskbar::press_shell, open_apps::open_apps, open_apps::open_app_icon, open_apps::focus_app, launcher::set_launcher, launcher::hide_launcher, launcher::find_apps, launcher::start_apps, launcher::taskbar_pins, desk_icons::desktop_state, desk_icons::show_desktop_icons, desk_tidy::tidy_desktop, desk_tidy::untidy_desktop, desk_tidy::desk_tidied, live::desk_live, launcher::open_app, launcher::found_icon, launcher::set_start, launcher::search_web, keychain::session_get, keychain::session_set, keychain::session_remove, media::media_now, media::media_act, media::volume_now, media::volume_act, desk::pc_stats, desk::set_aside, desk::starts_with_windows, desk::start_with_windows, discord::discord_link, discord::discord_cancel, discord::open_link, events::keep_awake, events::set_recipe_keys, events::watch_fullscreen, media::volume_set, open_apps::close_app, launcher::open_slot, preview::show_preview, preview::hide_preview, preview::preview_now, update::find_update, update::install_update])
         .setup(move |app| {
             taskbar::recover(app.handle()); // after a crash, Windows' own taskbar is still set to hide
             // on Windows the app draws its own top bar (src/win-bar.tsx); the window is still hidden, so nothing flashes
@@ -130,7 +132,7 @@ pub fn run() {
             }
             let icon = tray(app); // without its icon the app still works: closing the window quits, as below
             // started by Windows: only the parts come up, and the window waits behind the icon. Without an icon there'd be no way to it.
-            if icon.is_err() || updated || !std::env::args().any(|a| a == desk::QUIET) {
+            if update::just_updated(app.handle()) || icon.is_err() || updated || !std::env::args().any(|a| a == desk::QUIET) {
                 open_main(app.handle());
             }
             desk::watch_full_screen(app.handle().clone());
@@ -170,6 +172,11 @@ pub fn run() {
             // Windows shutting down, or an installer closing the app, ends it without the window ever closing
             if matches!(e, tauri::RunEvent::Exit) {
                 taskbar::close(app);
+            }
+            // opened again from Finder or the Dock while it runs with its window away, as after opening at login
+            #[cfg(target_os = "macos")]
+            if matches!(e, tauri::RunEvent::Reopen { .. }) {
+                open_main(app);
             }
             // a Mac hands over a double-clicked theme file this way, at start and while the app runs; Windows passes it as an argument
             #[cfg(target_os = "macos")]

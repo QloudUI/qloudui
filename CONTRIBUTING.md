@@ -5,22 +5,23 @@ Pull requests are welcome. Nobody pushes to `main` directly, maintainers include
 ## Run it locally
 
 ```
-npm install
-npm start
+cd desktop
+npm ci
+npm run dev
 ```
 
-Open http://localhost:4433/app for the desktop and http://localhost:4433/ for the landing page. There is no build step for local work; edit the files and reload.
+Open http://localhost:1420/. [desktop/README.md](desktop/README.md) says how to run it as an app and how to run the tests. For the landing page, open `landing.html` through any local web server.
 
 ## Making a change
 
 1. Fork the repo and create a branch from `main`.
 2. Keep each pull request to one change, and say in the description what it fixes or adds.
-3. Check it in a browser before you open the pull request: the four layouts, at least one light and one dark template, and keyboard use (Tab, the arrow keys in the dock, `?` for the shortcut list).
+3. Check it in a browser before you open the pull request: a narrow and a wide window, light and dark, and keyboard use. Run the tests.
 4. Respect `prefers-reduced-motion` and `prefers-reduced-transparency` in anything that moves or blurs.
 
 ## Keys and secrets
 
-Never commit an API key, a `.env` file or any credential. The live AI mode reads its key from your shell or from `ant auth login`; nothing secret belongs in this repo.
+Never commit an API key, a `.env` file or any credential. Nothing secret belongs in this repo.
 
 ## License of contributions
 

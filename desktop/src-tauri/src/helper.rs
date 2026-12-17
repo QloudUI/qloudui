@@ -7,6 +7,7 @@
 
 use crate::lock;
 use crate::look::{self, Fit, Mode, Saved};
+use crate::screens::{self, Kept};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use tauri::ipc::{InvokeBody, Request, Response};
@@ -111,11 +112,19 @@ pub fn read_before(d: &Path) -> Option<Saved> {
     })
 }
 
+/// Written beside it first, then put in its place: a crash halfway must not cost the old look, as a damaged save is thrown away.
+fn write_before(d: &Path, s: &Saved) -> Result<(), String> {
+    let (new, json) = (d.join("before.new"), serde_json::to_vec_pretty(s).map_err(|e| e.to_string())?);
+    std::fs::File::create(&new)
+        .and_then(|mut f| std::io::Write::write_all(&mut f, &json).and_then(|_| f.sync_all()))
+        .and_then(|_| std::fs::rename(&new, d.join("before.json")))
+        .map_err(|e| e.to_string())
+}
+
 /// Saves the look as it is now, unless an earlier apply already saved one: undo goes back to before the first apply.
 pub fn keep_before(d: &Path, now: impl FnOnce() -> Result<Saved, String>) -> Result<(), String> {
     if read_before(d).is_none() {
-        let json = serde_json::to_vec_pretty(&now()?).map_err(|e| e.to_string())?;
-        std::fs::write(d.join("before.json"), json).map_err(|e| e.to_string())?;
+        write_before(d, &now()?)?;
     }
     Ok(())
 }
@@ -124,9 +133,54 @@ pub fn keep_before(d: &Path, now: impl FnOnce() -> Result<Saved, String>) -> Res
 pub fn complete_before(d: &Path, accent: impl FnOnce() -> Result<look::SavedAccent, String>) -> Result<(), String> {
     if let Some(mut s) = read_before(d).filter(|s| s.accent.is_none()) {
         s.accent = Some(accent()?);
-        std::fs::write(d.join("before.json"), serde_json::to_vec_pretty(&s).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        write_before(d, &s)?;
     }
     Ok(())
+}
+
+/// Screens whose old picture the last undo couldn't put back, because they weren't connected.
+const LEFT: &str = "screens-left.json";
+pub fn read_left(d: &Path) -> Vec<Kept> {
+    std::fs::read(d.join(LEFT)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+}
+pub fn keep_left(d: &Path, left: &[Kept]) -> Result<(), String> {
+    if left.is_empty() {
+        let _ = std::fs::remove_file(d.join(LEFT));
+        return Ok(());
+    }
+    std::fs::write(d.join(LEFT), serde_json::to_vec_pretty(left).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
+}
+
+/// Adds the screens plugged in since the old look was saved, and the ones the last undo left, to the save. A screen that shows a
+/// picture from the helper's own folder isn't showing its old one. A save from before screens were kept stays as it is: what its
+/// screens had is gone, and a wallpaper picked since isn't the old one.
+pub fn complete_screens(d: &Path, now: impl FnOnce() -> Result<Vec<Kept>, String>) -> Result<(), String> {
+    let left = read_left(d);
+    let Some(mut s) = read_before(d).filter(|s| !s.screens.is_empty() || !left.is_empty()) else { return Ok(()) };
+    let (was, own) = (s.screens.clone(), d.to_string_lossy().to_lowercase());
+    screens::complete(&mut s.screens, &now()?, &left, |p| p.to_lowercase().starts_with(&own));
+    if s.screens != was {
+        write_before(d, &s)?;
+    }
+    keep_left(d, &[])
+}
+fn screens_now() -> Result<Vec<Kept>, String> {
+    screens::now().map(|all| screens::kept(&all))
+}
+
+/// Puts a look back, then each screen's own picture. Both are tried even when one fails.
+fn put_back(s: &Saved) -> Result<screens::Back, String> {
+    match (look::restore(s), screens::put_back(&s.screens, &s.wallpaper)) {
+        (Ok(note), Ok(mut b)) => {
+            b.notes.splice(0..0, note);
+            Ok(b)
+        }
+        (a, b) => Err([a.err(), b.err()].into_iter().flatten().collect::<Vec<_>>().join(" and ")),
+    }
+}
+/// The notes as one text to show.
+fn said(notes: Vec<String>) -> Option<String> {
+    (!notes.is_empty()).then(|| notes.join(" "))
 }
 
 const LOCK_LOST: &str = "Windows didn't say which lock screen picture was set, so Put my old look back can't bring that one back.";
@@ -139,7 +193,7 @@ pub fn keep_lock_before(d: &Path, now: impl FnOnce() -> Result<Vec<u8>, String>)
         let f = d.join(format!("lock-before.{ext}"));
         std::fs::write(&f, &b).map_err(|_| "the old lock screen picture couldn't be saved")?;
         s.lock = Some(f.to_string_lossy().into_owned());
-        std::fs::write(d.join("before.json"), serde_json::to_vec_pretty(&s).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        write_before(d, &s)?;
     }
     Ok(None)
 }
@@ -220,6 +274,7 @@ pub async fn apply_look(app: tauri::AppHandle, request: Request<'_>) -> Result<(
     let d = dir(&app)?;
     keep_before(&d, look::current)?;
     complete_before(&d, look::current_accent)?;
+    complete_screens(&d, screens_now)?;
     // the last apply's record goes now: if this apply stops halfway, Look Guard must not offer to put the last theme back
     let _ = std::fs::remove_file(d.join(APPLIED));
     // the accent first: it turns off Windows picking the accent from the wallpaper before the wallpaper changes
@@ -230,11 +285,40 @@ pub async fn apply_look(app: tauri::AppHandle, request: Request<'_>) -> Result<(
     let file = d.join(format!("wallpaper-{}.{ext}", stamp()));
     std::fs::write(&file, bytes).map_err(|_| "the wallpaper couldn't be saved")?;
     look::set_wallpaper(&file, fit)?;
+    screens::spread(&file.to_string_lossy());
     clear_older(&d, "wallpaper-", &file);
+    clear_older(&d, "screen-", &file); // every screen shows the new wallpaper now; apply_screen comes after
     if let (Some(w), Some(a)) = (windows, apps) {
         look::set_modes(w, a)?;
     }
     keep_applied(&d, look::current().map(|s| look::only(s, windows.is_some() && apps.is_some(), accent.is_some())));
+    Ok(())
+}
+
+/// The connected screens beside the main one, for the Wallpaper page.
+#[tauri::command]
+pub async fn other_screens() -> Result<Vec<screens::Other>, String> {
+    Ok(screens::others(&screens::now()?))
+}
+
+/// A picture of the person's own for one of the other screens, sent as the raw body after apply_look. x-screen says which, as
+/// other_screens named it.
+#[tauri::command]
+pub async fn apply_screen(app: tauri::AppHandle, request: Request<'_>) -> Result<(), String> {
+    let InvokeBody::Raw(bytes) = request.body() else { return Err("the picture didn't arrive".into()) };
+    if bytes.len() > MAX_PICTURE {
+        return Err("the picture is too big".into());
+    }
+    let ext = picture_ext(bytes).ok_or("the picture isn't a JPEG or PNG picture")?;
+    let id = request.headers().get("x-screen").and_then(|v| v.to_str().ok()).unwrap_or("");
+    let i = screens::others(&screens::now()?).iter().position(|o| o.id == id).ok_or("that screen isn't connected any more")?;
+    let d = dir(&app)?;
+    keep_before(&d, look::current)?;
+    complete_screens(&d, screens_now)?;
+    let file = d.join(format!("screen-{i}-{}.{ext}", stamp()));
+    std::fs::write(&file, bytes).map_err(|_| "the picture couldn't be saved")?;
+    screens::set(id, &file)?;
+    accept(&d);
     Ok(())
 }
 
@@ -251,7 +335,9 @@ pub async fn look_drift(app: tauri::AppHandle) -> Result<Vec<&'static str>, Stri
 pub async fn look_fix(app: tauri::AppHandle) -> Result<Option<String>, String> {
     let d = dir(&app)?;
     let applied = read_applied(&d).ok_or("there's no applied look saved")?;
-    let note = look::restore(&applied)?;
+    let mut b = put_back(&applied)?;
+    b.notes.retain(|n| n != screens::AWAY); // what it says is for undo: here it would take the theme off again
+    let note = said(b.notes);
     keep_applied(&d, look::current().map(|s| look::only(s, applied.system_light.is_some(), applied.accent.is_some())));
     Ok(note)
 }
@@ -259,17 +345,20 @@ pub async fn look_fix(app: tauri::AppHandle) -> Result<Option<String>, String> {
 /// Keep the look as Windows has it now: it becomes what Look Guard compares with.
 #[tauri::command]
 pub async fn look_accept(app: tauri::AppHandle) -> Result<(), String> {
-    let d = dir(&app)?;
-    if let Some(applied) = read_applied(&d) {
-        keep_applied(&d, look::current().map(|s| look::only(s, applied.system_light.is_some(), applied.accent.is_some())));
-    }
+    accept(&dir(&app)?);
     Ok(())
+}
+fn accept(d: &Path) {
+    if let Some(applied) = read_applied(d) {
+        keep_applied(d, look::current().map(|s| look::only(s, applied.system_light.is_some(), applied.accent.is_some())));
+    }
 }
 
 /// Whether there's an old look to go back to.
 #[tauri::command]
 pub async fn has_old_look(app: tauri::AppHandle) -> Result<bool, String> {
-    Ok(read_before(&dir(&app)?).is_some())
+    let d = dir(&app)?;
+    Ok(read_before(&d).is_some() || !read_left(&d).is_empty())
 }
 
 /// Put back the look from before the first apply. The save is kept if a part of the look failed, so Put my old look back can
@@ -277,8 +366,17 @@ pub async fn has_old_look(app: tauri::AppHandle) -> Result<bool, String> {
 #[tauri::command]
 pub async fn restore_look(app: tauri::AppHandle) -> Result<Option<String>, String> {
     let d = dir(&app)?;
-    let s = read_before(&d).ok_or("there's no old look saved")?;
-    let mut notes: Vec<String> = look::restore(&s)?.into_iter().collect();
+    let Some(s) = read_before(&d) else {
+        let left = read_left(&d);
+        if left.is_empty() {
+            return Err("there's no old look saved".into());
+        }
+        let b = screens::put_back(&left, "")?; // the rest of the old look is back already
+        keep_left(&d, &b.left)?;
+        return Ok(said(b.notes));
+    };
+    let screens::Back { mut notes, left } = put_back(&s)?;
+    keep_left(&d, &left)?;
     if s.lock.is_some() {
         if let Err(e) = lock_file(&d, &s).ok_or_else(|| "its saved copy is missing".to_string()).and_then(|f| lock::set(&f)) {
             notes.push(format!("Your old lock screen picture didn't come back ({e}), so pick it again in Windows Settings."));
@@ -286,7 +384,7 @@ pub async fn restore_look(app: tauri::AppHandle) -> Result<Option<String>, Strin
     }
     take_before(&d);
     let _ = std::fs::remove_file(d.join(APPLIED)); // the old look is back, so there's nothing to guard
-    Ok((!notes.is_empty()).then(|| notes.join(" ")))
+    Ok(said(notes))
 }
 
 #[cfg(test)]
@@ -294,7 +392,7 @@ mod tests {
     use super::*;
 
     fn saved(w: &str) -> Saved {
-        Saved { wallpaper: w.into(), style: Some("10".into()), tile: Some("0".into()), system_light: Some(1), apps_light: Some(0), accent: None, lock: None }
+        Saved { wallpaper: w.into(), style: Some("10".into()), tile: Some("0".into()), system_light: Some(1), apps_light: Some(0), accent: None, lock: None, screens: vec![] }
     }
     fn temp(name: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("crackedui-test-{name}-{}", std::process::id()));
@@ -370,6 +468,28 @@ mod tests {
         complete_before(&d, || Ok(now.clone())).unwrap();
         assert_eq!(read_before(&d).unwrap().accent, Some(now.clone()));
         complete_before(&d, || panic!("a save that has the accent is left alone")).unwrap();
+    }
+
+    #[test]
+    fn screens_plugged_in_later_and_ones_left_by_an_undo_join_the_save() {
+        let d = temp("screens");
+        let k = |id: &str, p: &str| Kept { id: id.into(), picture: p.into(), on: true };
+        let ours = d.join("wallpaper-1.jpg").to_string_lossy().to_uppercase(); // Windows may hand a path back in other letters
+        complete_screens(&d, || panic!("nothing saved, nothing to add to")).unwrap();
+        keep_before(&d, || Ok(saved("a"))).unwrap();
+        complete_screens(&d, || panic!("a save from an older version is left alone")).unwrap();
+        take_before(&d);
+        keep_before(&d, || Ok(Saved { screens: vec![k("main", "a")], ..saved("a") })).unwrap();
+        keep_left(&d, &[k("away", "b")]).unwrap();
+        complete_screens(&d, || Ok(vec![k("main", &ours), k("new", "c"), k("spread", &ours)])).unwrap();
+        assert_eq!(read_before(&d).unwrap().screens, [k("main", "a"), k("away", "b"), k("new", "c")]);
+        assert!(read_left(&d).is_empty(), "they're in the save now");
+        assert!(complete_screens(&d, || Err("no answer".into())).is_err(), "so the apply stops before anything changes");
+        take_before(&d);
+        keep_before(&d, || Ok(saved("a"))).unwrap(); // Windows didn't list its one screen
+        keep_left(&d, &[k("away", "b")]).unwrap();
+        complete_screens(&d, || Ok(vec![])).unwrap();
+        assert_eq!(read_before(&d).unwrap().screens, [k("away", "b")], "still owed to the screen that's away");
     }
 
     #[test]

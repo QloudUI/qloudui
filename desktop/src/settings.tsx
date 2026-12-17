@@ -88,29 +88,32 @@ function ClickSounds() {
   );
 }
 
-/** How the parts you applied behave on the real screen. The app on Windows only: nothing else puts them there. */
+/** How the parts you applied behave on the real screen, in the app only. A Mac has the first switch; the other two work on Windows only. */
 function OnYourDesktop() {
+  const mac = hereOs() === "mac", name = mac ? "Open at login" : "Start with Windows";
   const { on, set } = useAside(), hide = useDockHide(), [starts, setStarts] = useState<boolean | null>(null), [failed, setFailed] = useState(false);
   useEffect(() => { invoke<boolean>("starts_with_windows").then(setStarts).catch(() => {}); }, []);
   const start = (v: boolean) => {
     setFailed(false);
-    invoke("start_with_windows", { on: v }).then(() => setStarts(v)).catch(() => setFailed(true)); // it moves only once Windows took it
+    invoke("start_with_windows", { on: v }).then(() => setStarts(v)).catch(() => setFailed(true)); // it moves only once the system took it
   };
   return (
     <div className="space-y-4 text-body">
       <div className="flex items-start justify-between gap-4">
-        <div><p className="text-ink">Start with Windows</p><p id="starts-d" className="mt-0.5 text-caption text-ink-3">Your taskbar, dock and widgets come back when you sign in. This window stays closed until you open QloudUI.</p></div>
-        <Switch label="Start with Windows" describedBy="starts-d" checked={!!starts} onChange={start} />
+        <div><p className="text-ink">{name}</p><p id="starts-d" className="mt-0.5 text-caption text-ink-3">{mac
+          ? "QloudUI starts in the menu bar when you log in, and this window stays closed until you open it. System Settings has its own switch for this under General, Login Items. If it's off there, QloudUI won't start."
+          : "Your taskbar, dock and widgets come back when you sign in. This window stays closed until you open QloudUI."}</p></div>
+        <Switch label={name} describedBy="starts-d" checked={!!starts} onChange={start} />
       </div>
-      {failed && <p role="alert" className="text-caption text-warn">Windows didn't save that. Try again, or look in Windows' Settings under Apps, Startup.</p>}
-      <div className="flex items-start justify-between gap-4">
+      {failed && <p role="alert" className="text-caption text-warn">{mac ? "Your Mac didn't save that. Move QloudUI to your Applications folder, then try again." : "Windows didn't save that. Try again, or look in Windows' Settings under Apps, Startup."}</p>}
+      {!mac && <><div className="flex items-start justify-between gap-4">
         <div><p className="text-ink">Step aside for full screen</p><p id="aside-d" className="mt-0.5 text-caption text-ink-3">They hide while a game, a film or a slide show fills the screen, and come back after.</p></div>
         <Switch label="Step aside for full screen" describedBy="aside-d" checked={on} onChange={set} />
       </div>
       <div className="flex items-start justify-between gap-4">
         <div><p className="text-ink">Dock: hide when an app overlaps it</p><p id="dockhide-d" className="mt-0.5 text-caption text-ink-3">The dock slides away while an app window is over it, and comes back when you point at the screen edge it sits on. Off keeps it always in view.</p></div>
         <Switch label="Dock: hide when an app overlaps it" describedBy="dockhide-d" checked={hide.on} onChange={hide.set} />
-      </div>
+      </div></>}
     </div>
   );
 }
@@ -119,7 +122,7 @@ function ForDevelopers() {
   const { on, set } = useDevTools();
   return (
     <div className="flex items-start justify-between gap-4 text-body">
-      <div><p className="text-ink">Show Developer tools in the sidebar</p><p id="devtools-d" className="mt-0.5 text-caption text-ink-3">Read-only views of the theme file, the asset index and the apply log, for when something needs looking into.</p></div>
+      <div><p className="text-ink">Show Developer tools in the sidebar</p><p id="devtools-d" className="mt-0.5 text-caption text-ink-3">See the theme file, its files and what applying it needs, or edit the file as text.</p></div>
       <Switch label="Show Developer tools in the sidebar" describedBy="devtools-d" checked={on} onChange={set} />
     </div>
   );
@@ -158,7 +161,7 @@ function YourData() {
 
   return (
     <div className="space-y-4 text-body">
-      <p className="text-ink">Your themes stay on this computer until you share one, by exporting its file or publishing it to the Marketplace. Signing in keeps a profile on our server, and the Profile page lists what's in it. Other things go online when you use them: the weather widget sends the city you type to Open-Meteo, adding a widget from a link downloads that file, the free wallpaper library loads its pictures from qloudui.com when you open the Marketplace, the Wallpaper page or Files, and Qloudy Premium sends what you write to it, with your last few messages, any picture you add and its file name, and your theme's template, accent, dock and clock, through QloudUI's server to Claude, made by Anthropic. When Claude orders a wallpaper, its description of the picture goes to an image model at Cloudflare. While you use a wallpaper made that way, or one Qloudy picked from the library, its description and a small copy of it go to our server with your message, and on to Cloudflare when you ask to change it. Our server keeps when you asked and whether a picture was painted, never what. Your Premium chats and what they built are kept on this computer only.</p>
+      <p className="text-ink">Your themes stay on this computer until you share one, by exporting its file or publishing it to the Marketplace. Signing in keeps a profile on our server, and the Profile page lists what's in it. Our server also keeps which Marketplace themes you save, install and review while you're signed in. Other things go online when you use them: the weather widget sends the city you type to Open-Meteo, adding a widget from a link downloads that file, the free wallpaper library loads its pictures from qloudui.com when you open the Marketplace, the Wallpaper page or Files, and Qloudy Premium sends what you write to it, with your last few messages, any picture you add and its file name, and your theme's template, accent, dock and clock, through QloudUI's server to Claude, made by Anthropic. When Claude orders a wallpaper, its description of the picture goes to an image model at Cloudflare. While you use a wallpaper made that way, or one Qloudy picked from the library, its description and a small copy of it go along with your message, and on to Cloudflare when you ask to change it. Our server keeps when you asked and whether a picture was painted, never what. Your Premium chats and what they built are kept on this computer only.</p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-ink-2">
         <dt>Saved themes</dt><dd className="text-ink">{items.length || "None yet"} <Link to="/themes" className="-my-1 ml-3 inline-block py-1 text-accent underline underline-offset-2">Open Themes</Link></dd>
         <dt>Working on</dt><dd className="text-ink">{draft.metadata.name}</dd>
@@ -256,7 +259,7 @@ export function SettingsPage() {
             <Card title="Appearance"><Appearance /></Card>
             <Card title="Effects"><Effects /></Card>
             <Card title="Click sounds"><ClickSounds /></Card>
-            {isTauri() && hereOs() === "windows" && <Card title="On your desktop"><OnYourDesktop /></Card>}
+            {isTauri() && <Card title="On your desktop"><OnYourDesktop /></Card>}
             <Card title="Your data"><YourData /></Card>
             <Card title="About QloudUI"><About /></Card>
             <Card title="For developers"><ForDevelopers /></Card>

@@ -57,6 +57,10 @@ Windows has no setting for a dock, widgets or an island, so a program of ours ha
 The island, the desktop clock and widgets, and the launcher (steps 3 and 4) are built the same way, with the same limits. For decision 3 they use the safer bottom-most window, so Win+D hides the clock and widgets; switching later changes only the window code.
 Moving to the helper later changes none of the theme format.
 
+**Screens and the live wallpaper (16 Dec 2026, Windows only).** Neither has run on a PC with two screens, and the live wallpaper hasn't run on a real desktop yet.
+- Each extra screen can have its own picture, through `IDesktopWallpaper`. The choice stays on the PC, not in the theme. The saved old look holds every screen's picture. One that isn't connected during undo is kept in `screens-left.json` until it can be put back.
+- The desk's own bottom-most window draws the live wallpaper, as decided; the undocumented WorkerW trick isn't used. That window covers the desktop icons, so it plays only while the person has them hidden. It rests on battery, under battery saver, and when windows or a full-screen app cover the screen. Win+D shows the still picture.
+
 **Startup timing, honestly.** Windows starts ordinary startup programs a few seconds after the desktop appears, on purpose. So layer 1 is there at once, but the dock and clock appear a few seconds later, unless a faster start method proves reliable in testing. [likely; measure it]
 
 Targets to measure on real laptops before promising them: under 40 MB of memory, no processor use while nothing moves or ticks, and no animation frame slower than one screen refresh. Dock magnification is worked out on each mouse move, so it is measured as well.

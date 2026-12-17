@@ -1,13 +1,15 @@
 import { createClient, type SupabaseClient, type User, type UserIdentity } from "@supabase/supabase-js";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { levelOf, useCommunity, type Level, type Me } from "./me";
-import { importBundle, packTheme, zipOf } from "./bundle";
+import { keepBundle, packTheme, zipOf } from "./bundle";
+import { ALL, factsOf, type Category, type Filter } from "./market-facts";
 import { pictureUrl } from "./pictures";
 import { cropped } from "./crop";
 import type { Answer } from "./agent";
 import type { Count, Numbers, Social } from "../supabase/functions/_shared/admin.ts";
 import type { Links } from "./profile-links";
-import type { Theme } from "./schema/theme";
+import { useLibrary } from "./library";
+import { settleVersion, type Theme } from "./schema/theme";
 
 /*
  * The Marketplace and Profile, on QloudUI's server (Supabase in Frankfurt; supabase/migrations holds its tables and rules).
@@ -182,17 +184,27 @@ export async function setName(name: string): Promise<string> {
   return "Saved.";
 }
 
-export type Listed = { id: string; name: string; about: string; file: string; picture: string | null; bytes: number; published_at: string; owner: string; profiles: { name: string; username?: string } | null; hidden?: string | null }; // hidden: why QloudUI took it off the Marketplace. Only its maker gets such a theme
+export type Listed = { id: string; name: string; about: string; file: string; picture: string | null; bytes: number; published_at: string; owner: string; profiles: { name: string; username?: string } | null; hidden?: string | null } // hidden: why QloudUI took it off the Marketplace. Only its maker gets such a theme
+  // what publishing read from the theme (market-facts.ts), and the server's own numbers; none of it comes from a server without marketplace.sql
+  & Partial<{ parts: string[]; platforms: string[]; category: Category | null; version: string | null; format: number | null; note: string; release: number; updated_at: string | null; saves: number; installs: number; reviews: number; stars: number }>;
+const OLD = /^(PGRST20[245]|42P01|42703)$/; // a server without the newest table, column or function
 const COLUMNS = "*,profiles(*)"; // * so a server without the newest columns still answers
 export const PAGE = 48;
-/** The newest themes, everyone's or one person's, PAGE at a time: `before` is the date of the last one you have. A string means it didn't work, and says why. */
-export async function listThemes(owner?: string, before?: string): Promise<Listed[] | string> {
+/** Themes, everyone's or one person's, PAGE at a time, newest first unless `by` says otherwise. `have` is the list so far, for the page after it. A string means it didn't work, and says why. */
+export async function listThemes(owner?: string, have: Pick<Listed, "published_at">[] = [], by: Filter = ALL): Promise<Listed[] | string> {
   try {
-    let q = client().from("themes").select(COLUMNS).order("published_at", { ascending: false }).limit(PAGE);
+    const counted = by.sort === "installs" || by.sort === "saves";
+    let q = client().from("themes").select(by.sort === "saved" ? `${COLUMNS},mine:saves!inner(created_at)` : COLUMNS); // the server gives you only your own saves
+    if (counted) q = q.order(by.sort, { ascending: false });
+    q = q.order("published_at", { ascending: false });
     if (owner) q = q.eq("owner", owner);
-    if (before) q = q.lt("published_at", before);
-    const { data, error } = await q;
-    return error ? "The themes couldn't be loaded." : (data as unknown as Listed[]);
+    if (by.category) q = q.eq("category", by.category);
+    if (by.os) q = q.contains("platforms", [by.os === "mac" ? "macos" : "windows"]);
+    if (by.part) q = q.contains("parts", [by.part]);
+    if (have.length && !counted) q = q.lt("published_at", have[have.length - 1].published_at);
+    const { data, error } = await (counted ? q.range(have.length, have.length + PAGE - 1) : q.limit(PAGE));
+    if (error) return by !== ALL && OLD.test(error.code) ? "Filters aren't switched on yet on QloudUI's server." : "The themes couldn't be loaded.";
+    return data as unknown as Listed[];
   } catch { return OFFLINE; }
 }
 /** One theme, for a link or QR code that points at it. null: it was taken down, or never there. */
@@ -309,7 +321,7 @@ const SHAPE = { avatar: [400, 400], cover: [1600, 500] } as const;
 /**
  * Change your photo or cover, or take it off (null). A new one is in place before the old file goes, so a failure never leaves you
  * with none. Taking one off deletes the file first, so "off" is only said when no one can open it any more.
- * shortcut: if the connection drops right after the upload, that file stays in your folder until you delete your account; sweep it if people reach 40 files.
+ * If the connection drops right after the upload, that file stays in your folder until you next publish (sweep).
  */
 export async function setPicture(kind: "avatar" | "cover", f: Blob | null): Promise<string> {
   const me = useCommunity.getState().me, what = kind === "avatar" ? "photo" : "cover";
@@ -324,7 +336,7 @@ export async function setPicture(kind: "avatar" | "cover", f: Blob | null): Prom
     const old = (was.data as Record<string, string | null> | null)?.[kind];
     if (pic && path) {
       const up = await bucket.upload(path, pic, { contentType: "image/jpeg", upsert: false });
-      if (up.error) return /row-level security/i.test(up.error.message) ? `Your ${what} couldn't be saved. If you have 40 files on QloudUI's server, that's the most: take down a theme first.` : unsaved(null, what);
+      if (up.error) return /row-level security/i.test(up.error.message) ? `Your ${what} couldn't be saved. If you have a lot of files on QloudUI's server, you may have reached the most: take down a theme first.` : unsaved(null, what);
     } else if (old && (await bucket.remove([old])).error) return `Your ${what} couldn't be taken off. Try again.`;
     const { data, error } = await client().from("profiles").update({ [kind]: path }).eq("id", me.id).select("id");
     if (error || !data.length) { if (path) await bucket.remove([path]).catch(() => {}); return unsaved(error, what); }
@@ -491,36 +503,81 @@ async function cover(t: Theme): Promise<Blob | null> {
   } catch { return null; }
 }
 
-/** Publish a theme to the Marketplace. Returns what to say. */
-export async function publish(theme: Theme, about: string): Promise<string> {
+/** Earlier versions of a theme whose files are still up. */
+async function earlierFiles(id: string): Promise<string[]> {
+  const { data, error } = await client().from("theme_versions").select("file,picture").eq("theme", id).not("file", "is", null);
+  if (error && !OLD.test(error.code)) throw error;
+  return (data ?? []).flatMap((v) => [v.file, v.picture]).filter((x): x is string => !!x);
+}
+
+/** Files in your folder that nothing points at: left by a connection that dropped in the middle. They'd fill it up, so they go before a new upload.
+ *  Only ones over an hour old, as another of your computers may be publishing right now. Unsure about anything: nothing is deleted. */
+async function sweep(me: string) {
+  try {
+    const bucket = client().storage.from("themes"), old = Date.now() - 3600_000;
+    const files = ((await bucket.list(me, { limit: 100 })).data ?? []).filter((f) => Date.parse(f.created_at ?? "") < old).map((f) => `${me}/${f.name}`);
+    if (!files.length) return;
+    const [themes, versions, own] = await Promise.all([client().from("themes").select("file,picture").eq("owner", me), client().from("theme_versions").select("file,picture,themes!inner(owner)").eq("themes.owner", me).not("file", "is", null), client().from("profiles").select("avatar,cover").eq("id", me).maybeSingle()]);
+    if (themes.error || own.error || !own.data || (versions.error && !OLD.test(versions.error.code))) return;
+    const used = new Set<string | null>([...themes.data, ...(versions.data ?? [])].flatMap((t) => [t.file, t.picture]).concat(own.data.avatar, own.data.cover)), lost = files.filter((f) => !used.has(f));
+    if (lost.length) await bucket.remove(lost);
+  } catch { /* the upload says it if the folder is full */ }
+}
+
+/** Publish a theme to the Marketplace, or put it in the place of one you published (`over`), which keeps its link. Returns what to say. */
+export async function publish(theme: Theme, about: string, { category, note = "", over }: { category?: Category | ""; note?: string; over?: Listed } = {}): Promise<string> {
   const me = useCommunity.getState().me;
   if (!me?.name) return "Pick a name on your Profile first, so people know who made it.";
-  const p = await packTheme(theme, true);
+  const from = origins()[theme.metadata.id];
+  const p = await packTheme(from && from.id !== over?.id ? settleVersion({ ...theme, metadata: { ...theme.metadata, remixOf: from } }) : theme, true);
   if (p.lost.length) return `${p.lost.join(", ")} ${p.lost.length === 1 ? "isn't" : "aren't"} on this computer, so the theme can't be published whole.`;
   if (p.bad.length) return `${p.bad.join(", ")} couldn't be made ready to publish: ${p.bad.length === 1 ? "it's" : "they're"} too big once hidden details are taken out, or won't open. Pick a smaller picture, then publish again.`;
   if (p.total > PUBLISH_MAX) return "With its files the theme is over 32 MB. Use smaller pictures, then publish again.";
+  const done = () => {
+    const left = p.mine ? ` Its pinned app${p.mine === 1 ? " was" : "s were"} left out, as with every published theme.` : "";
+    return `${over ? "Updated" : "Published"} ${p.t.metadata.name}.${left}${me.open === false ? ` Only you can see it while your profile is ${levelOf(me)}.` : me.showThemes === false ? " Only you can see it while you don't show your themes." : ""}`;
+  };
   const id = crypto.randomUUID(), file = `${me.id}/${id}.crackedui`, pic = await cover(p.t), picture = pic ? `${me.id}/${id}.jpg` : null;
   const bucket = client().storage.from("themes"), up: string[] = [];
+  await sweep(me.id);
   try {
     const a = await bucket.upload(file, new Blob([zipOf(p)], { type: "application/octet-stream" }), { contentType: "application/octet-stream", upsert: false });
     if (a.error) throw a.error;
     up.push(file);
     if (pic && picture) { const b = await bucket.upload(picture, pic, { contentType: "image/jpeg", upsert: false }); if (b.error) throw b.error; up.push(picture); }
-    const { error } = await client().from("themes").insert({ owner: me.id, name: p.t.metadata.name.slice(0, 60), about: about.trim().slice(0, 300), file, picture, bytes: p.total });
-    if (error) throw error;
+    const row = { name: p.t.metadata.name.slice(0, 60), about: about.trim().slice(0, 300), file, picture, bytes: p.total }, facts = { ...factsOf(p.t), category: category || null }, themes = client().from("themes");
+    if (over) {
+      const old = await earlierFiles(over.id);
+      const { data, error } = await themes.update({ ...row, ...facts, note: note.trim().slice(0, 300) }).eq("id", over.id).select("id");
+      if (error) throw error;
+      if (!data.length) throw new Error("gone");
+      if (old.length) await bucket.remove(old).catch(() => {}); // the version just replaced stays up, the one before it goes; if this fails, sweep takes it
+    } else {
+      let { error } = await themes.insert({ owner: me.id, ...row, ...facts });
+      if (error && OLD.test(error.code)) ({ error } = await client().from("themes").insert({ owner: me.id, ...row }));
+      if (error) throw error;
+    }
   } catch (e) {
-    if (up.length) await bucket.remove(up).catch(() => {}); // nothing half published
-    return /publish limit/.test(String((e as { message?: string })?.message)) ? "You've published 10 themes in the last hour. Try again later." : "The theme couldn't be published. Try again.";
+    // nothing half published. But a reply can get lost after the server said yes, so look first: a file a theme points at must stay
+    const there = up.length ? await client().from("themes").select("id").eq("file", file).then((r) => r, () => null) : null;
+    if (there?.data?.length) return done();
+    if (there && !there.error) await bucket.remove(up).catch(() => {}); // else it can't be known: sweep takes them later
+    const { message = "", code = "" } = e as { message?: string; code?: string };
+    if (/publish limit/.test(message)) return "You've published 10 themes in the last hour. Try again later.";
+    if (/version limit/.test(message)) return `${over?.name} has had 200 updates, the most a theme can have. Publish this as a new theme.`;
+    if (/update limit/.test(message)) return "You've updated your themes 10 times in the last hour. Try again later.";
+    if (!up.length && /row-level security/i.test(message)) return "The theme couldn't be published. If you have a lot of files on QloudUI's server, you may have reached the most: take down a theme first.";
+    if (over) return message === "gone" ? `${over.name} isn't on the Marketplace any more. Publish this as a new theme.` : OLD.test(code) ? "Updating a theme isn't switched on yet on QloudUI's server." : `${over.name} couldn't be updated. Try again.`;
+    return "The theme couldn't be published. Try again.";
   }
-  const left = p.mine ? ` Its pinned app${p.mine === 1 ? " was" : "s were"} left out, as with every published theme.` : "";
-  return `Published ${p.t.metadata.name}.${left}${me.open === false ? ` Only you can see it while your profile is ${levelOf(me)}.` : me.showThemes === false ? " Only you can see it while you don't show your themes." : ""}`;
+  return done();
 }
 
 /** Take a theme down: its files first, so it never stays downloadable after it's gone from the list. */
 export async function takeDown(t: Listed): Promise<string> {
   const failed = "It couldn't be taken down. Try again.";
   try {
-    const files = await client().storage.from("themes").remove([t.file, ...(t.picture ? [t.picture] : [])]);
+    const files = await client().storage.from("themes").remove([t.file, ...(t.picture ? [t.picture] : []), ...(await earlierFiles(t.id))]);
     if (files.error) return failed;
     const { error } = await client().from("themes").delete().eq("id", t.id);
     return error ? failed : `Took down ${t.name}.`;
@@ -542,6 +599,60 @@ export async function reportTheme(id: string, reason: Reason, note: string): Pro
     if (/^(42501|23503)$/.test(error.code)) return no("This theme isn't there any more.");
     return no(/report limit/.test(error.message) ? "You've sent 20 reports today. Try again tomorrow." : "The report couldn't be sent. Try again.");
   } catch { return no(OFFLINE); }
+}
+
+/* ---------- saves, installs and reviews ---------- */
+export const NOT_YET = "This isn't switched on yet on QloudUI's server.";
+/** What you did with a theme: saved it, installed it while signed in. null on a server without saves, or when it can't be read. */
+export async function mineWith(id: string): Promise<{ saved: boolean; installed: boolean } | null> {
+  try {
+    const of = (t: "saves" | "installs") => client().from(t).select("theme").eq("theme", id).maybeSingle();
+    const [s, i] = await Promise.all([of("saves"), of("installs")]);
+    return s.error || i.error ? null : { saved: !!s.data, installed: !!i.data };
+  } catch { return null; }
+}
+/** Save a theme for later, or take it off. "" when it worked, else what to say. */
+export async function setSave(id: string, on: boolean): Promise<string> {
+  try {
+    const { error } = on ? await client().from("saves").insert({ theme: id }) : await client().from("saves").delete().eq("theme", id);
+    return !error || error.code === "23505" ? "" : OLD.test(error.code) ? NOT_YET : error.code === "42501" ? "This theme isn't there any more." : "It couldn't be saved. Try again.";
+  } catch { return OFFLINE; }
+}
+
+export type Version = { release: number; version: string | null; note: string; made_at: string };
+/** The versions before this one, newest first. Empty when there are none, or they can't be read: the page then says nothing about them. */
+export async function versionsOf(id: string): Promise<Version[]> {
+  try { return ((await client().from("theme_versions").select("release,version,note,made_at").eq("theme", id).order("release", { ascending: false }).limit(20)).data ?? []) as Version[]; } catch { return []; }
+}
+
+export type Review = { id: string; stars: number; words: string; at: string; hidden: string | null; yours: boolean; by: { id: string; name: string; username: string } | null };
+/** The newest 50 reviews, as far as you may see them. null on a server without reviews; a string says what went wrong. */
+export async function reviewsOf(id: string): Promise<Review[] | null | string> {
+  try {
+    const { data, error } = await client().rpc("reviews_of", { which: id });
+    return error ? (OLD.test(error.code) ? null : "The reviews couldn't be loaded.") : Array.isArray(data) ? (data as Review[]) : null;
+  } catch { return OFFLINE; }
+}
+export const WORDS_MAX = 500;
+/** Write your review of a theme, or change it: one for each theme. "" when it worked, else what to say. */
+export async function saveReview(id: string, stars: number, words: string): Promise<string> {
+  try {
+    const row = { stars, words: words.trim().slice(0, WORDS_MAX) };
+    const was = await client().from("reviews").update(row).eq("theme", id).select("id");
+    const { error } = was.error || was.data.length ? was : await client().from("reviews").insert({ theme: id, ...row });
+    if (!error) return "";
+    return /review limit/.test(error.message) ? "You've written 20 reviews today. Try again tomorrow." : OLD.test(error.code) ? NOT_YET : error.code === "42501" ? "Install the theme first, then review it." : "Your review couldn't be saved. Try again.";
+  } catch { return OFFLINE; }
+}
+export async function removeReview(id: string): Promise<string> {
+  try { return (await client().from("reviews").delete().eq("theme", id)).error ? "Your review couldn't be removed. Try again." : ""; } catch { return OFFLINE; }
+}
+export async function reportReview(review: string): Promise<string> {
+  try {
+    const { data, error } = await client().rpc("report_review", { which: review });
+    if (error) return /report limit/.test(error.message) ? "You've sent 20 reports today. Try again tomorrow." : "The report couldn't be sent. Try again.";
+    return data ? "Reported. QloudUI will look at it. Whoever wrote it isn't told." : "That review isn't there any more.";
+  } catch { return OFFLINE; }
 }
 
 /** Delete the account and everything published with it, on the server. Your themes on this computer stay. */
@@ -569,12 +680,29 @@ export async function downloadMyData(): Promise<string> {
 }
 
 /** Install a published theme: it's a stranger's file, so it goes through every check, and its pins never come along. */
+/** Which published theme each theme in your library came from. Publishing your version of it names it, in the file (format 8, remixOf). */
+const FROM = "crackedui.market.from";
+const origins = (): Record<string, { id: string; name: string }> => { try { return JSON.parse(localStorage.getItem(FROM) ?? "{}") ?? {}; } catch { return {}; } };
+function cameFrom(kept: string, t: Listed) {
+  const name = useLibrary.getState().items.find((s) => s.id === kept)?.theme.metadata.name; // its name in the file, which the check has passed
+  if (name) try { localStorage.setItem(FROM, JSON.stringify({ ...origins(), [kept]: { id: t.id, name } })); } catch { /* full or blocked: only the mention is lost */ }
+}
+// one you removed is forgotten, or a theme of your own that later gets the same id would be called a remix
+useLibrary.subscribe((s, was) => {
+  if (s.items === was.items) return;
+  const all = Object.entries(origins()), kept = all.filter(([id]) => s.items.some((x) => x.id === id));
+  if (kept.length < all.length) try { localStorage.setItem(FROM, JSON.stringify(Object.fromEntries(kept))); } catch { /* as above */ }
+});
 export async function install(t: Listed): Promise<string> {
   try {
     const res = await fetch(fileUrl(t.file));
     if (!res.ok || Number(res.headers.get("content-length") ?? 0) > PUBLISH_MAX) return "The theme couldn't be downloaded. Try again.";
     const b = new Uint8Array(await res.arrayBuffer());
     if (b.length > PUBLISH_MAX) return "The theme couldn't be downloaded. Try again.";
-    return await importBundle(b, `${t.name}.crackedui`);
+    const r = await keepBundle(b, `${t.name}.crackedui`), me = useCommunity.getState().me;
+    if (r.ok && me?.id !== t.owner) cameFrom(r.id, t);
+    // once for each account, and only for the number on the theme's page: it worked whether or not the server counted it
+    if (r.ok && me?.name && me.id !== t.owner) await client().from("installs").insert({ theme: t.id }).then(() => {}, () => {});
+    return r.say;
   } catch { return OFFLINE; }
 }

@@ -50,6 +50,16 @@ export const useLive = create<{ on: boolean; set: (on: boolean) => void }>((set)
   set: (on) => { set({ on }); try { localStorage.setItem(KEY, on ? "on" : "off"); } catch { /* blocked storage: it still applies now */ } },
 }));
 
+/** The live wallpaper on the real desktop too (part-windows.tsx, DeskWindow). Off until you turn it on, and for this PC only. */
+const DESK_KEY = "qloudui.desk.live";
+export const readDeskLive = () => { try { return localStorage.getItem(DESK_KEY) === "on"; } catch { return false; } };
+export const useDeskLive = create<{ on: boolean; set: (on: boolean) => void }>((set) => ({
+  on: readDeskLive(),
+  set: (on) => { set({ on }); try { localStorage.setItem(DESK_KEY, on ? "on" : "off"); } catch { /* blocked storage: the desk's window can't hear of it, so it stays off */ } },
+}));
+// the desk's own window hears the Motion switch from the main one
+addEventListener("storage", (e) => { if (e.key === KEY) useLive.setState({ on: readOn() }); });
+
 // battery saver isn't exposed to web pages; a laptop on battery under 20% is the closest sign there is
 type Battery = { charging: boolean; level: number; addEventListener: (k: string, f: () => void) => void };
 let low = false;
@@ -111,8 +121,8 @@ const hueOf = (hex: string) => {
 };
 
 /** Drawn as the preview's first layer, under the clock, the dock and the shell. */
-/** scene and min: to show a picture that isn't the theme's yet, also smaller. */
-export function LiveWall({ t, url, scene, min = MIN_WIDTH }: { t: Theme; url: string | null; scene?: Scene | null; min?: number }) {
+/** scene and min: to show a picture that isn't the theme's yet, also smaller. paused: hidden and still, for now. */
+export function LiveWall({ t, url, scene, min = MIN_WIDTH, paused = false }: { t: Theme; url: string | null; scene?: Scene | null; min?: number; paused?: boolean }) {
   const kind = scene === undefined ? sceneOf(t) : scene, box = useRef<HTMLDivElement>(null), [big, setBig] = useState(false);
   useEffect(() => {
     const el = box.current;
@@ -138,7 +148,7 @@ export function LiveWall({ t, url, scene, min = MIN_WIDTH }: { t: Theme; url: st
   };
   return (
     <div ref={box} aria-hidden data-live={kind ?? undefined} className="pointer-events-none absolute inset-0" style={{ contain: "strict" }}>
-      {kind && big && url && <SceneCanvas key={`${base} ${tries}`} kind={kind} url={url} hue={hueOf(t.designTokens.color.accent ?? "")} moving={!why} onLost={again} retry={tries > 0} />}
+      {kind && big && url && <SceneCanvas key={`${base} ${tries}`} kind={kind} url={url} hue={hueOf(t.designTokens.color.accent ?? "")} moving={!why && !paused} onLost={again} retry={tries > 0} />}
     </div>
   );
 }

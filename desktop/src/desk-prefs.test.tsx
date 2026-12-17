@@ -13,7 +13,7 @@ vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, medi
 import { SettingsPage } from "./settings";
 import { useAside } from "./desk-prefs";
 
-afterEach(() => { cleanup(); localStorage.clear(); useAside.setState({ on: true }); Object.assign(pc, { starts: false, refuses: false, calls: [] }); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); localStorage.clear(); useAside.setState({ on: true }); Object.assign(pc, { starts: false, refuses: false, calls: [] }); });
 const page = () => render(<MemoryRouter><SettingsPage /></MemoryRouter>);
 const sw = (name: string) => screen.getByRole("switch", { name }) as HTMLInputElement;
 
@@ -30,6 +30,20 @@ describe("On your desktop, in Settings", () => {
     fireEvent.click(sw("Start with Windows"));
     await waitFor(() => expect(sw("Start with Windows").checked).toBe(false));
     expect(pc.starts).toBe(false);
+  });
+
+  it("on a Mac, offers opening at login and leaves out what works on Windows only", async () => {
+    vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    page();
+    expect(screen.queryByRole("switch", { name: /Start with Windows|full screen|overlaps/ })).toBeNull();
+    pc.refuses = true;
+    fireEvent.click(sw("Open at login"));
+    expect((await screen.findByRole("alert")).textContent).toContain("Your Mac didn't save that");
+    expect(sw("Open at login").checked).toBe(false);
+    pc.refuses = false;
+    fireEvent.click(sw("Open at login"));
+    await waitFor(() => expect(sw("Open at login").checked).toBe(true));
+    expect(pc.starts).toBe(true);
   });
 
   it("stepping aside is on until you turn it off, is kept, and the app hears it at once", () => {

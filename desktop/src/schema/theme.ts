@@ -6,17 +6,18 @@ import { MAX_WIDGETS, WIDGET_STYLE_GROUP, widgetComponent } from "./widgets";
 import { shown } from "./text";
 
 /*
- * The theme contract, schema version 7 (version 1: docs/architecture-decisions.md, Q2, approved 7 Dec 2026;
+ * The theme contract, schema version 8 (version 1: docs/architecture-decisions.md, Q2, approved 7 Dec 2026;
  * version 2: docs/format-v2-proposal.md, version 3: docs/format-v3-proposal.md and version 4: docs/format-v4-proposal.md,
  * all approved by Shimul 8 Dec 2026; version 5: docs/format-v5-proposal.md, approved 9 Dec 2026; version 6:
  * docs/format-v6-proposal.md, approved 9 Dec 2026; version 7:
- * docs/format-v7-proposal.md, built 10 Dec 2026).
+ * docs/format-v7-proposal.md, built 10 Dec 2026; version 8: docs/format-v8-proposal.md, built 16 Dec 2026).
  * An older file is a newer file that uses none of the newer parts, so every file still opens, and a theme says the
  * lowest version it needs.
  * Mirrored rule for rule in crates/theme. Both are tested against resources/default-themes and resources/theme-fixtures,
  * and src/schema/parity.test.ts checks they give the same verdict on every one of those files (run on GitHub, see CI).
- * A theme is data only: no field can hold code, CSS or shell commands. The one web address a theme can hold is a desktop
- * shortcut's https:// link, which an imported theme brings in switched off.
+ * A theme is data only: no field can hold code, CSS or shell commands. It can hold a web address in two places: a desktop
+ * shortcut's https:// link, which an imported theme brings in switched off, and the source in a file's credit, which the
+ * app never fetches and opens only when someone clicks it.
  * Order of checks: raw bytes (raw.ts) → header (is it a theme, and new enough for this app?) → strict shape → cross-references.
  */
 export { APP_VERSION };
@@ -229,13 +230,15 @@ const DesktopStyle = z.strictObject({
 });
 // file types Windows runs rather than opens: a "folder" ending in one of these could start a program
 const RUNS = /\.(appinstaller|application|appref-ms|appx|appxbundle|bat|chm|cmd|com|cpl|diagcab|dll|exe|gadget|hta|inf|iso|jar|jnlp|js|jse|library-ms|lnk|msc|msi|msix|msixbundle|msp|pif|ps1|psc1|psm1|reg|scf|scr|sct|search-ms|settingcontent-ms|theme|themepack|url|vbe|vbs|vhd|vhdx|ws|wsc|wsf|wsh|xll)$/i;
+/** An https:// web address with no login part, no spaces and nothing hidden. */
+const webAddress = (max: number) => z.string().max(max).regex(/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*(:\d{1,5})?(\/[^\s"<>\\^`{|}\u0000-\u001f]*)?$/i, "an https:// web address").refine(shown, "an address with no hidden characters");
 /** Where a desktop shortcut goes: an app, a folder, an https:// page, or a page of QloudUI itself. Nothing else. */
 export const ShortcutTarget = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("app"), value: winPin }),
   z.strictObject({ kind: z.literal("folder"), value: z.string().max(260).regex(/^[a-z]:\\([^<>"|?*:\u0000-\u001f]*[^<>"|?*:\u0000-\u001f .])?$/i, "a full path to a folder, like C:\\Users")
     .refine((p) => !RUNS.test(p.replace(/\\+$/, "")), "a folder, not a file Windows would run")
     .refine(plainPath, "a path with no device names (like nul or com1), no name ending in a space or dot, and no hidden characters") }),
-  z.strictObject({ kind: z.literal("link"), value: z.string().max(2000).regex(/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*(:\d{1,5})?(\/[^\s"<>\\^`{|}\u0000-\u001f]*)?$/i, "an https:// web address").refine(shown, "an address with no hidden characters") }),
+  z.strictObject({ kind: z.literal("link"), value: webAddress(2000) }),
   z.strictObject({ kind: z.literal("page"), value: id }),
 ]);
 /** Hotkeys a shortcut may take: a short list, so a theme can't grab a key Windows or another app relies on. */
@@ -255,28 +258,38 @@ export const Mode = z.enum(["light", "dark"]);
 const SystemLook = z.strictObject({ appearance: z.strictObject({ windows: Mode, apps: Mode }).optional(), accent: colorValue.optional(), lockScreen: id.optional() })
   .refine((s) => Object.values(s).some((v) => v !== undefined), "set at least one of appearance, accent or lockScreen, or leave system out");
 
+/** Format 8: the terms a file is shared under. "site-licence" is a picture site's own licence, "unknown" says nobody could find out. */
+export const LICENCES = ["own-work", "cc0", "public-domain", "cc-by-4.0", "cc-by-sa-4.0", "cc-by-nc-4.0", "site-licence", "permission", "unknown"] as const;
+/** Format 8: whose work a file is. The maker's own word, never checked by the app. The name sits beside a link, so it can't hold hidden characters. */
+export const Credit = z.strictObject({ creator: label.refine(shown, "a name with no hidden characters").optional(), licence: z.enum(LICENCES).optional(), source: webAddress(300).optional() })
+  .refine((c) => Object.values(c).some((v) => v !== undefined), "give at least one of creator, licence or source, or leave credit out");
+export type Credit = z.infer<typeof Credit>;
+
 const hash = z.string().regex(/^[0-9a-f]{64}$/, "64 lowercase hex characters");
 const Asset = z.discriminatedUnion("kind", [
-  z.strictObject({ id, kind: z.literal("image"), file: fileName, sha256: hash, bytes: whole(1, 50_000_000) }),
-  z.strictObject({ id, kind: z.literal("cursor"), file: named("cur|ani", "arrow.cur"), sha256: hash, bytes: whole(1, 1_000_000) }),
-  z.strictObject({ id, kind: z.literal("sound"), file: named("wav", "click.wav"), sha256: hash, bytes: whole(1, 2_000_000) }),
-  z.strictObject({ id, kind: z.literal("icon"), file: named("png|webp|ico", "folder.png"), sha256: hash, bytes: whole(1, 512_000) }),
+  z.strictObject({ id, kind: z.literal("image"), file: fileName, sha256: hash, bytes: whole(1, 50_000_000), credit: Credit.optional() }),
+  z.strictObject({ id, kind: z.literal("cursor"), file: named("cur|ani", "arrow.cur"), sha256: hash, bytes: whole(1, 1_000_000), credit: Credit.optional() }),
+  z.strictObject({ id, kind: z.literal("sound"), file: named("wav", "click.wav"), sha256: hash, bytes: whole(1, 2_000_000), credit: Credit.optional() }),
+  z.strictObject({ id, kind: z.literal("icon"), file: named("png|webp|ico", "folder.png"), sha256: hash, bytes: whole(1, 512_000), credit: Credit.optional() }),
 ]);
 const tokens = <T extends z.ZodType>(value: T) => z.record(z.string().max(32).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "token names are lowercase words joined by dashes"), value)
   .refine((r) => Object.keys(r).length <= 64, "at most 64 tokens in a group");
 
 const Shape = z.strictObject({
   format: z.literal("crackedui.theme"),
-  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7)]),
+  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8)]),
   metadata: z.strictObject({
     id,
     name: label,
     version: semver,
     author: label.optional(),
     description: z.string().max(280).regex(/^[^\u0000-\u001f]*$/, "no control characters").optional(),
+    // format 8: the published Marketplace theme this one was made from, under the name it had then
+    remixOf: z.strictObject({ id: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, "a published theme's id"), name: label }).optional(),
   }),
   compatibility: z.strictObject({
     minimumAppVersion: semver,
+    // read and kept, never compared: the part that applies themes ships inside the app and has no version of its own (docs/format-v8-proposal.md)
     minimumRuntimeVersion: semver,
     // "macos" (format 5): the theme was also made for a Mac. Listing it is optional; a theme that lists only "windows" reads as it always has
     platforms: z.array(z.enum(["windows", "macos"])).min(1).refine((p) => new Set(p).size === p.length, "each platform once"),
@@ -305,7 +318,7 @@ export type Asset = Theme["assets"][number];
 export const usesV2 = (t: Pick<Theme, "components" | "assets"> & Partial<Pick<Theme, "windows" | "cursor" | "sounds">>) =>
   t.components.some((c) => (V2_TYPES as readonly string[]).includes(c.type)) || t.assets.some((a) => a.kind !== "image") || !!(t.windows || t.cursor || t.sounds);
 /** Set schemaVersion to the lowest version the theme needs, so files stay readable by older builds whenever they can. */
-export function settleVersion(t: Theme) { t.schemaVersion = usesV7(t) ? 7 : usesV6(t) ? 6 : usesV5(t) ? 5 : usesV4(t) ? 4 : usesV3(t) ? 3 : usesV2(t) ? 2 : 1; return t; }
+export function settleVersion(t: Theme) { t.schemaVersion = usesV8(t) ? 8 : usesV7(t) ? 7 : usesV6(t) ? 6 : usesV5(t) ? 5 : usesV4(t) ? 4 : usesV3(t) ? 3 : usesV2(t) ? 2 : 1; return t; }
 /** True when a theme uses any version 3 part, so it must say schemaVersion 3. */
 export const usesV3 = (t: Pick<Theme, "assets" | "components"> & Partial<Pick<Theme, "desktop" | "shortcuts" | "designTokens">>) => !!(t.desktop || t.shortcuts) || t.assets.some((a) => a.kind === "icon")
   || t.components.some((c) => c.type === "widget" || (c.type === "tray" && c.props.toggles.some((k) => V3_TOGGLES.includes(k))) || (c.type === "taskbar" && c.props.look === "pills")
@@ -322,6 +335,8 @@ export const usesV6 = (t: Pick<Theme, "components"> & Partial<Pick<Theme, "layou
   || t.components.some((c) => (V6_TYPES as readonly string[]).includes(c.type) || (c.type === "clock" && c.props.face !== undefined) || (c.type === "dock" && c.props.magnify !== undefined));
 /** True when a theme sets Windows' own look (format 7), so it must say schemaVersion 7. */
 export const usesV7 = (t: Partial<Pick<Theme, "system">>) => !!t.system;
+/** True when a file carries a credit or the theme says what it's a remix of (format 8), so it must say schemaVersion 8. */
+export const usesV8 = (t: Pick<Theme, "assets" | "metadata">) => !!t.metadata.remixOf || t.assets.some((a) => a.credit);
 
 const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 
@@ -345,6 +360,7 @@ function crossCheck(t: Theme, ctx: z.RefinementCtx) {
   if (t.schemaVersion < 5 && usesV5(t)) say(["schemaVersion"], "this theme lists macos, a theme format 5 platform, so schemaVersion must be 5");
   if (t.schemaVersion < 6 && usesV6(t)) say(["schemaVersion"], "this theme uses theme format 6 parts, so schemaVersion must be 6");
   if (t.schemaVersion < 7 && usesV7(t)) say(["schemaVersion"], "this theme sets Windows' own look, a theme format 7 part, so schemaVersion must be 7");
+  if (t.schemaVersion < 8 && usesV8(t)) say(["schemaVersion"], "this theme uses credit or remixOf, theme format 8 parts, so schemaVersion must be 8");
   for (const type of [...V2_TYPES, ...V4_TYPES, ...V6_TYPES]) {
     const n = t.components.filter((c) => c.type === type).length;
     if (n > 1) say(["components"], `a theme has at most one ${type}`);
@@ -399,7 +415,7 @@ function crossCheck(t: Theme, ctx: z.RefinementCtx) {
   });
 }
 export const ThemeSchema = Shape.superRefine(crossCheck);
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 export const newer = (a: string, b: string) => {
   const [x, y] = [a, b].map((v) => v.split(".").map(Number));

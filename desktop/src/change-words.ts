@@ -19,6 +19,7 @@ const NAMED = new Map<string, string>();
 const look = (t: Theme) => JSON.stringify({ ...t, metadata: null, schemaVersion: 0 }); // the version is settled after the name is given
 const pair = (a: Theme, b: Theme) => look(a) + "|" + look(b);
 export const nameChange = (before: Theme, after: Theme, words: string) => {
+  if (look(before) === look(after)) return; // only its name or id changed, as a save does: a name kept here would then label every save
   NAMED.set(pair(before, after), words);
   if (NAMED.size > 100) NAMED.delete(NAMED.keys().next().value!); // as long as the undo history, no longer
 };

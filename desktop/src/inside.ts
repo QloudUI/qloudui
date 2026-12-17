@@ -18,7 +18,8 @@ const FILE_NAME = { image: ["picture", "pictures"], cursor: ["cursor", "cursors"
 export const READS: (keyof Theme)[] = ["assets", "displays", "components", "windows", "cursor", "sounds", "desktop", "shortcuts", "edge", "motion", "layout", "system"];
 export const SKIPS: (keyof Theme)[] = ["format", "schemaVersion", "metadata", "compatibility", "designTokens"];
 
-export function inside(t: Theme) {
+/** The parts a theme has, in PART_NAME's order. */
+export function insideParts(t: Theme): Part[] {
   const has = new Set<Part>(["wallpaper", ...t.components.map((c) => c.type)]);
   if (t.windows) has.add("windows");
   if (t.cursor && Object.values(t.cursor).some(Boolean)) has.add("cursor");
@@ -28,9 +29,12 @@ export function inside(t: Theme) {
   if (t.motion) has.add("motion");
   if (t.layout) has.add("layout");
   if (t.system) has.add("system");
-  const cuts = t.shortcuts ?? [];
-  if (cuts.length) has.add("shortcuts");
-  const all = Object.keys(PART_NAME) as Part[];
+  if (t.shortcuts?.length) has.add("shortcuts");
+  return (Object.keys(PART_NAME) as Part[]).filter((p) => has.has(p));
+}
+
+export function inside(t: Theme) {
+  const parts = insideParts(t), cuts = t.shortcuts ?? [];
   // only files the theme uses count: a valid theme may list one it never uses
   const used = new Set<string>([...t.displays.map((d) => d.wallpaper.asset), ...Object.values(t.cursor ?? {}), ...Object.values(t.sounds ?? {}), ...cuts.map((c) => c.icon), t.system?.lockScreen].filter((x): x is string => !!x));
   const unused = t.assets.filter((a) => !used.has(a.id)).length;
@@ -47,5 +51,5 @@ export function inside(t: Theme) {
   }
   // shortcuts that open something: programs and folders on this computer, or pages online
   const opens = cuts.filter((c) => c.target.kind === "app" || c.target.kind === "folder").length, links = cuts.filter((c) => c.target.kind === "link").length;
-  return { parts: all.filter((p) => has.has(p)).map((p) => PART_NAME[p]), leavesAlone: all.filter((p) => !has.has(p) && !EXTRAS.includes(p)).map((p) => PART_NAME[p]), files, unused, pins, webSearch, opens, links };
+  return { parts: parts.map((p) => PART_NAME[p]), leavesAlone: (Object.keys(PART_NAME) as Part[]).filter((p) => !parts.includes(p) && !EXTRAS.includes(p)).map((p) => PART_NAME[p]), files, unused, pins, webSearch, opens, links };
 }

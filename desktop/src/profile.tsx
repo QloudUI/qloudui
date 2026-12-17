@@ -10,6 +10,7 @@ import { badgesOf, EARLY } from "./badges";
 import { Badges, day, DiscordMark } from "./badge-path";
 import { Cloud } from "./cloud";
 import { linksOf, readLink, SITES, type Links, type SiteId } from "./profile-links";
+import { MyNumbers } from "./reviews";
 import { Flip, profileUrl, QrBack } from "./share";
 import {
   backFromDiscord, BIO_MAX, cancelDiscord, checkCode, community, connected, deleteAccount, downloadMyData, fileUrl, INVITE, levelOf, linkDiscord, LINKED, listThemes, myRewards, nearestUsername, profileOf, saveProfile, sendCode,
@@ -478,7 +479,7 @@ function Account() {
         <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => run(downloadMyData)}>Download my data</button>
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => void signOut().then(say)}>Sign out</button>
       </div>
-      <p className="mt-3 text-caption text-ink-3">QloudUI's server holds your email, your profile (name, username, photo, cover, bio and links), what you've published, who you follow and who follows you, your rewards, whether you have premium, when you sent Qloudy Premium a message, and, if you link it, your Discord and when you joined our server. Your themes, pictures, settings and Premium chats stay on this computer, also after you sign out.</p>
+      <p className="mt-3 text-caption text-ink-3">QloudUI's server holds your email, your profile (name, username, photo, cover, bio and links), what you've published, who you follow and who follows you, which Marketplace themes you saved, installed and reviewed, your rewards, whether you have premium, when you sent Qloudy Premium a message, and, if you link it, your Discord and when you joined our server. Your themes, pictures, settings and Premium chats stay on this computer, also after you sign out.</p>
       <details className="profile-danger mt-4">
         <summary className="cursor-pointer text-body font-medium text-ink-2">Delete my account</summary>
         <p className="mt-2 text-caption text-ink-3">Removes your account, your profile, your follows and followers, your rewards and every theme you published. People who installed your themes keep their copies. Your Premium chats are deleted from this computer. To confirm, type your email.</p>
@@ -528,6 +529,7 @@ function Mine() {
           <h2 id="mine-h" className="text-title font-semibold text-ink">Your showcase</h2>
           <p className="mb-4 mt-1 text-body text-ink-2">{me.open === false ? `The themes you publish. Only you see them while your profile is ${levelOf(me)}.` : me.showThemes === false ? "The themes you publish. You don't show them, so only you see them." : "The themes you publish, open to everyone."}</p>
           <ThemeGrid lead list={list} onChange={load} empty={<Empty icon={Palette} title="Nothing published yet" action={<Link to="/market" className="btn btn-secondary btn-sm">Go to the Marketplace</Link>}>Themes you publish show up here and on the Marketplace, and earn you First drop.</Empty>} />
+          {Array.isArray(list) && <div className="mt-8"><MyNumbers list={list} /></div>}
         </section>
         <div className="space-y-8">
           <DiscordCard rewards={rewards} state={there} check={check} />

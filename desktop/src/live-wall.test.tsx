@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { templateById, useDraft } from "./theme-state";
 import { TEMPLATES, type Theme } from "./schema/theme";
 import { Preview } from "./preview";
-import { MIN_WIDTH, RESTART_MS, RESTART_WINDOW_MS, RESTARTS, SCENE_START_MS, eveningAt, sceneOf, stillReason, useLive } from "./live-wall";
+import { LiveWall, MIN_WIDTH, RESTART_MS, RESTART_WINDOW_MS, RESTARTS, SCENE_START_MS, eveningAt, sceneOf, stillReason, useLive } from "./live-wall";
 import { spread } from "./preview-motion";
 import { AWAKE } from "./away";
 
@@ -125,6 +125,24 @@ describe("living wallpapers", () => {
     const { container } = big(templateById("arena"));
     expect(canvas(container).closest("[aria-hidden='true']")).not.toBeNull();
     expect(HTMLCanvasElement.prototype.getContext).toHaveBeenCalledWith("webgl", expect.anything());
+  });
+
+  it("paused, as on the real desktop behind your windows, it asks for no frames and leaves the picture showing", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
+    width = 900;
+    const wall = (paused: boolean) => <LiveWall t={templateById("arena")} url="/wall.jpg" paused={paused} />;
+    const { container, rerender } = render(wall(true));
+    nap(SCENE_START_MS); flush(0);
+    const c = canvas(container), g = gls.get(c)!, held = g.draws();
+    const run = () => { for (let i = 1; i < 6; i++) { nap(30); flush(i * 33); } };
+    run();
+    expect([c.style.opacity, g.draws(), frames.size]).toEqual(["0", held, 0]);
+    rerender(wall(false)); run();
+    expect(c.style.opacity).toBe("1");
+    expect(g.draws()).toBeGreaterThan(held + 2);
+    rerender(wall(true)); nap(30); flush(400);
+    const after = g.draws(); run();
+    expect([c.style.opacity, g.draws(), frames.size]).toEqual(["0", after, 0]);
   });
 
   it("waits for the switch to paint before making a WebGL context, and starts with the colour picked meanwhile", () => {

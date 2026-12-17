@@ -97,7 +97,7 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
     const paints = ask.paints === true, base = photos ? PHOTO_TOOLS : paints ? TOOLS : ask.builds === true ? OLD_TOOLS : OLD_TOOLS.filter((t) => "strict" in t), tools = shelved.length ? [...base, LIBRARY_TOOL] : base; // an app from before the builder can only run the first ones
     const messages: object[] = turns.map(({ role, content }, at) => {
       const shown = seen.filter((l) => l.at === at).flatMap((l) => (look && l.picture ? [{ type: "text", text: `<link>${l.url}</link> The picture it shows:` }, image(l.picture)] : at === now ? [{ type: "text", text: `<link>${l.url}</link> Its picture couldn't be opened.` }] : []));
-      return { role, content: at === now ? [...(pic ? [image(pic)] : []), ...shown, { type: "text", text: content }] : shown.length ? [...shown, { type: "text", text: content }] : content };
+      return { role, content: at === now ? [...(pic ? [image(pic)] : []), ...(photos && ask.painted ? [{ type: "text", text: "The picture in <painted>, as it is now:" }, image({ media_type: "image/jpeg", data: ask.painted })] : []), ...shown, { type: "text", text: content }] : shown.length ? [...shown, { type: "text", text: content }] : content };
     });
     const content: Answer["content"] = [], spent: (Spent | undefined)[] = [];
     for (let go = 0; ; go++) {
@@ -127,7 +127,7 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
     tried = a?.spent;
     return a?.stop_reason !== "refusal" && a?.stop_reason !== "max_tokens" && a?.content.some((b) => b.type === "tool_use" && b.name !== "say") ? a : null;
   };
-  /** The picture Claude ordered, one a message. It is started the moment the order is written, so it is painted while Claude builds the rest. */
+  /** The picture Claude ordered, one a message. A picture to change comes from the person's app, so it could be any picture: Claude sees it above and decides.  It is started the moment the order is written, so it is painted while Claude builds the rest. */
   let job: Promise<Picture | null> | undefined, fresh = true;
   const order = (b: { type: string; name?: unknown; input?: unknown }, done?: (p: Picture) => void) => {
     const i = b.input as { prompt?: unknown; change_current?: unknown; instead?: unknown } | undefined;

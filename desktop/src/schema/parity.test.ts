@@ -47,7 +47,7 @@ describe("TypeScript and Rust agree", () => {
   }, 120_000);
 });
 
-export const VARIANT_SOURCES = ["resources/theme-fixtures/valid/format-7-every-part.json", "resources/theme-fixtures/valid/with-pinned.json", "resources/default-themes/midnight-city.json"];
+export const VARIANT_SOURCES = ["resources/theme-fixtures/valid/format-8-every-part.json", "resources/theme-fixtures/valid/with-pinned.json", "resources/default-themes/midnight-city.json"];
 const WRONG: [string, unknown][] = [["null", null], ["a list", []], ["an object", {}], ["0.5", 0.5], ["-1", -1], ["100000", 100000], ["empty text", ""], ["text", "x"], ["true", true]];
 
 /** Every broken copy of a theme, each with a label that says what was changed where. */

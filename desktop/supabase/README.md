@@ -118,7 +118,7 @@ update themes set hidden = 'It uses a picture from another artist without permis
 ```
 
 - To put it back: `update themes set hidden = null where id = '…';`.
-- Hiding takes the theme out of the list and off its link. The file stays in the public `themes` bucket, and anyone who kept its web address can still open it. For something harmful or illegal, also delete the `file` and `picture` named in its row, under Storage.
+- Hiding takes the theme out of the list and off its link. The file stays in the public `themes` bucket, and anyone who kept its web address can still open it. For something harmful or illegal, also delete the `file` and `picture` named in its row, under Storage, and the ones of the version before it: `select file, picture from theme_versions where theme = '…' and file is not null;`.
 - A maker can publish a hidden theme again as a new one. If someone keeps doing that, act on the account under Authentication, then Users.
 - Reports go away with the theme, so copy what you need before deleting one.
 
@@ -177,13 +177,39 @@ How to read the numbers:
 
 To check it's closed: open `/app/#/admin` signed out, then with an account that isn't an admin. Both have to land on the Dashboard.
 
+## Marketplace: details, updates, saves, installs and reviews
+
+In the SQL editor, run `migrations/20261217000000_marketplace.sql` (after `20261216210000_visit_details.sql`), then deploy `export-data` again: it reads the new tables, so deploying it before the file breaks Download my data. Run the file before or after the website goes live; until then there are no filters, saves or reviews, and updating a theme says it isn't switched on yet. Themes published before that don't say what they change until their maker updates them.
+
+- The number of installs counts accounts. Someone who installs while signed out isn't counted, and nothing about them is kept. One person with several accounts can still add one for each.
+- An update keeps the theme's link, reviews and numbers. The version before it keeps its file, so a report about it can still be checked; older ones keep only their date, version and note. `reports.release` says which version a report was about.
+- After an update, look at the theme itself again: a report is about the file of that moment.
+
+Nobody gets a message when a review is reported. Look for them in the SQL editor:
+
+```sql
+select count(*) as reports, r.id, r.stars, r.words, t.name as theme, p.name as writer, r.hidden
+from review_reports x join reviews r on r.id = x.review join themes t on t.id = r.theme left join profiles p on p.id = r.account
+group by r.id, t.name, p.name order by reports desc;
+```
+
+To take a review off, write why. Its writer reads those words, can't delete it to write a fresh one, and it stops counting:
+
+```sql
+update reviews set hidden = 'It insults someone.' where id = '…';
+```
+
+### Share links
+
+`https://qloudui.com/t/<theme id>` is answered by `netlify/functions/theme.mts`, so a chat or a post shows the theme's name and picture. It asks this server as a signed-out visitor: a private or hidden theme gives nothing away. It needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in Netlify's environment variables to be open to functions as well as builds. Without them the links still open the theme, only without its name and picture.
+
 ## Where the sign-in is kept
 
 In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On the website, the tab's sessionStorage, which empties when the tab closes. Never localStorage.
 
 ## What the rules allow
 
-`community.test.ts` runs every rule below in a real Postgres (PGlite) with each `npm test`.
+`community.test.ts` and `marketplace.test.ts` run every rule below in a real Postgres (PGlite) with each `npm test`.
 
 - Anyone, signed in or not, can read public profiles, and their themes unless the owner switched those off. Switched off, they leave the Marketplace too.
 - Of a private or hidden profile, others get the photo, name, username, bio and join date, through `profile_of()` and nothing else. Its themes are listed for no one but their owner. The files sit in a public bucket under random names: someone who saw a theme, photo or cover while the profile was public, and kept its web address, can still open that file.
@@ -194,9 +220,13 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 - A username has one owner, and only signed-in people can ask whether one is free.
 - An account can make and rename only its own profile, and can publish or take down only its own themes.
 - Only its owner can change a profile's name, username, bio, photo, cover, links and who can see it. Links are names on ten known sites, plus one https website.
-- Files upload only into the account's own folder, with no folders inside it and 40 files at most, and only the owner can remove them. Taking a theme down removes its files before its listing.
+- Files upload only into the account's own folder, with no folders inside it and 80 files at most, and only the owner can remove them. Taking a theme down removes its files before its listing.
 - Each account can publish 10 themes an hour at most.
 - A signed-in account with a profile can report someone else's theme once, 20 a day at most, and can read only its own reports. The maker can't see them. Only the SQL editor and the secret key read them all.
+- Only its maker can update a theme, from their own folder, 10 times an hour at most. The numbers on it (installs, saves, reviews, stars, version count) are written by the server alone.
+- An account reads only its own saves and installs, not even the maker sees whose they are. Each counts once, never on your own theme.
+- A review needs an install counted for the same account. There's one for each person and theme, 20 a day at most, and only its writer can change or remove it. Others read reviews through `reviews_of()`, which names the writer only when their profile is public or private, never when it's hidden.
+- A review can be reported by any other account, once. No account can read who reported what.
 - No account can hide a theme or put a hidden one back. A hidden theme is listed for no one but its maker, with the reason.
 - Rewards from the Discord are readable only by their own account, and only the secret key can give one (`give_reward`).
 - Premium is readable only by its own account and, with the username, by admins on the admin page. No account can write it. Grant it from the dashboard or with the secret key on a server.
@@ -206,7 +236,8 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 
 ## Not built yet
 
-- A page for reading reports, and a message when one arrives. Reporting needs an account; people without one have no way to report yet.
+- Telling people who installed a theme that it has an update.
+- A page for reading reports, of themes and of reviews, and a message when one arrives. Reporting needs an account; people without one have no way to report yet.
 - The Discord bot that calls `give_reward()`, and the QloudUI Discord server itself.
 
 - The server doesn't check theme files yet. Installs still go through every check in the app, as with any file someone sends you.

@@ -74,6 +74,34 @@ describe("the part windows' pages", () => {
     expect((container.firstElementChild as HTMLElement).style.getPropertyValue("--u")).toBe("1px");
   });
 
+  it("the desk goes up for the live wallpaper alone, and moves it only while Rust says so", async () => {
+    const { showParts, DeskWindow } = await import("./part-windows");
+    const bare = structuredClone(templateById("midnight-city"));
+    bare.components = bare.components.filter((c) => c.type !== "clock" && c.type !== "widget");
+    await showParts(bare);
+    expect(tauri.calls.some(([c, a]) => c === "show_part" && a.part === "desk")).toBe(false); // off by default
+    expect(render(<DeskWindow />).container.querySelector("[data-live]")).toBeNull();
+    expect(tauri.calls.filter(([c]) => c === "desk_live").map(([, a]) => a)).toEqual([{ on: false }]);
+    cleanup(); tauri.calls = [];
+    localStorage.setItem("qloudui.desk.live", "on");
+    await showParts(bare);
+    const up = tauri.calls.find(([c, a]) => c === "show_part" && a.part === "desk")!;
+    expect(up[1]).not.toHaveProperty("inside"); // every click goes through to the desktop
+    const { container } = render(<DeskWindow />);
+    const wall = container.querySelector<HTMLElement>("[data-live]")!;
+    expect(wall.dataset.live).toBe("midnight");
+    expect(wall.parentElement!.style.width).toBe(`${window.screen.width}px`);
+    expect(tauri.calls.filter(([c]) => c === "desk_live").map(([, a]) => a)).toEqual([{ on: true }]);
+    cleanup(); // a live picture from the library is one of your own: this window reads it too
+    const { usePictures } = await import("./pictures"), { keepLive } = await import("./live-fx"), sha = "c".repeat(64), mine = structuredClone(bare);
+    mine.assets.find((a) => a.id === mine.displays[0].wallpaper.asset)!.sha256 = sha; keepLive(sha, "rain"); usePictures.setState({ urls: { [sha]: "blob:mine" } });
+    await showParts(mine);
+    expect(render(<DeskWindow />).container.querySelector<HTMLElement>("[data-live]")!.dataset.live).toBe("fx:rain");
+    const stays = withIsland(); stays.displays[0].wallpaper.fit = "contain"; // a picture that doesn't move
+    await showParts(stays);
+    expect(render(<DeskWindow />).container.querySelector("[data-live]")).toBeNull();
+  });
+
   it("the island window draws the island", async () => {
     const { showParts, IslandWindow } = await import("./part-windows");
     await showParts(withIsland());

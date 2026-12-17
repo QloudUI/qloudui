@@ -178,7 +178,7 @@ paint_wallpaper hands your words to an image model that makes real pictures: pho
 - No words, letters or logos in the picture. People, animals and machines come out well, as your own originals.
 - Never write the name of a film, game, brand, artist, real person or character, and no likeness of one. Describe the world instead: its streets, weather, light and materials.
 - Take set_colours and set_accent from the colours you ordered, so panels and picture are one thing.
-- When <painted> is there and they want that picture changed, set change_current. For a new idea order a new one.
+- When <painted> is there and they want that picture changed, set change_current. You see that picture first: when it shows a real person, or something you would not order yourself, leave it as it is and say so. For a new idea order a new one.
 - <drawing> is a wallpaper you drew as an SVG earlier. For a small change to it, such as a bigger moon or another sky, use retouch_wallpaper. When they want it better, real or more detailed, order a new picture of the same scene.
 - It is 1920 x 1080. When they ask for 4K, make it as detailed as you can, and say the size in say.
 `;

@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { getItem, installItem, isMade, removeItem, removedWords, source, stopItem, looksOf, type Source } from "./catalogue";
 import { isOn, useCatalogue, type Maker, type Stored } from "./catalogue-store";
-import { countInstall, fileUrl, install, type Listed } from "./community";
+import { countInstall, install, publishedFile, type Listed } from "./community";
 import { lookKey, mayTake } from "./owned";
 import { useLibrary, type Saved } from "./library";
 import { Entry, type Item } from "./schema/catalogue";
@@ -25,7 +25,7 @@ export const official = (e: Entry, src: Source = source): Thing => {
   ours.set(e, t);
   return t;
 };
-/** Something from the community. Its file sits at its own address, so it brings its own Source; its size and fingerprint are the server's. */
+/** Something from the community. Its file takes an account to download, so it brings its own Source; its size and fingerprint are the server's. */
 export function shared(t: Listed): Thing {
   const had = theirs.get(t);
   if (had) return had;
@@ -36,9 +36,9 @@ export function shared(t: Listed): Thing {
     entry = Entry.safeParse({ ...row, line: t.about.slice(0, 120) }).data ?? Entry.safeParse({ ...row, line: `Made by ${by.name}.` }).data ?? null;
   }
   const src: Source = { list: async () => [], previewUrl: () => null, file: async () => {
-    const r = await fetch(fileUrl(t.file));
-    if (!r.ok || Number(r.headers.get("content-length") ?? 0) > t.bytes) throw new Error("no file, or not the one on the list");
-    return new Uint8Array(await r.arrayBuffer());
+    const b = await publishedFile(t, t.bytes);
+    if (!b) throw new Error("no file, or not the one on the list");
+    return b;
   } };
   const thing: Thing = { id: t.id, kind, name: t.name, line: t.about, tags: [], by, entry, src, listed: t };
   theirs.set(t, thing);

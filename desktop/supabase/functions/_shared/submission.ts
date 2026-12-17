@@ -23,6 +23,7 @@ export type Admin = {
   };
   storage: { from(bucket: string): {
     download(path: string): Promise<{ data: Blob | null; error: unknown }>; remove(paths: string[]): Promise<{ error: unknown }>;
+    list(folder: string, o: { limit: number }): Promise<{ data: { name: string; updated_at?: string | null }[] | null; error: unknown }>;
     upload(path: string, body: Uint8Array, o: { contentType: string; upsert: boolean }): Promise<{ error: unknown }>;
   } };
 };
@@ -82,9 +83,21 @@ export async function submission(req: Request, admin: Admin, check: Check): Prom
     await waiting.remove(files); // a refused file isn't kept
     return reply({ state: "refused", problems });
   };
+  // files of theirs in the closed bucket that nothing points at, left when a check or a take down stopped halfway: their maker can't list them, so
+  // the app can't clear them as it does pictures. Only ones over an hour old, as another check may be publishing right now. Unsure: nothing goes
+  const sweep = async () => {
+    const shut = admin.storage.from("published"), old = Date.now() - 3600_000;
+    const there = ((await shut.list(me, { limit: 100 })).data ?? []).filter((f) => Date.parse(f.updated_at ?? "") < old).map((f) => `${me}/${f.name}`);
+    if (!there.length) return;
+    const used = await Promise.all([admin.from("themes").select("file, picture").eq("owner", me).not("file", "is", null), admin.from("theme_versions").select("file, picture, themes!inner(owner)").eq("themes.owner", me).not("file", "is", null)]);
+    if (used.some((x) => x.error || !x.data)) return;
+    const lost = there.filter((f) => !used.some((x) => x.data!.some((r) => r.file === f)));
+    if (lost.length) await shut.remove(lost);
+  };
   const published = async (name: string) => {
     await admin.from("submissions").update({ state: "published", name, checked_at: new Date().toISOString() }).eq("id", id);
     await waiting.remove(files);
+    await sweep().catch((e) => console.error("sweep failed", e)); // it's published all the same
     return reply({ state: "published", problems: [], name, theme: to ?? id });
   };
   // an earlier try got as far as the Marketplace, even if a newer update has replaced it since: nothing is written again
@@ -97,13 +110,15 @@ export async function submission(req: Request, admin: Admin, check: Check): Prom
   if (!v) return refuse(["The file couldn't be checked, so it wasn't published."]); // a file that breaks the check is never let through
   if (!v.ok) return refuse(v.problems);
 
-  const open = admin.storage.from("themes"), at = `${me}/${id}.${v.ext}`, cover = picture ? `${me}/${id}.cover.jpg` : null, mine = cover ? [at, cover] : [at];
-  const put = async (path: string, b: Uint8Array, contentType: string) => !(await open.upload(path, b, { contentType, upsert: true })).error;
+  // the file goes to the closed bucket, which takes an account to download from; its picture to the public one
+  const shelf = (path: string) => admin.storage.from(path.endsWith(".jpg") ? "themes" : "published"), at = `${me}/${id}.${v.ext}`, cover = picture ? `${me}/${id}.cover.jpg` : null, mine = cover ? [at, cover] : [at];
+  const put = async (path: string, b: Uint8Array, contentType: string) => !(await shelf(path).upload(path, b, { contentType, upsert: true })).error;
+  const off = async (paths: string[]) => { for (const p of paths) await shelf(p).remove([p]); }; // four at most
   const name = v.name.slice(0, 60);
   const failed = async () => { // nothing half published, and the next try needn't wait
     const now = await admin.from("themes").select("owner, name, file").eq("id", to ?? id).maybeSingle();
     if (now.data?.file === at) return published(name); // it did go in, only the answer got lost
-    if (!now.error) await open.remove(mine);
+    if (!now.error) await off(mine);
     await admin.from("submissions").update({ claimed_at: null }).eq("id", id);
     return reply({ error: "It passed the check, but couldn't be published. Try again." }, 500);
   };
@@ -116,13 +131,13 @@ export async function submission(req: Request, admin: Admin, check: Check): Prom
     const { data, error } = await admin.from("themes").update({ ...row, note: what.note.trim() }).eq("id", to!).select("id");
     if (error || !data?.length) {
       if (error && !/(?:update|version) limit/.test(error.message ?? "")) return failed();
-      await open.remove(mine);
+      await off(mine);
       if (/update limit/.test(error?.message ?? "")) return refuse(["You've updated things 10 times in the last hour. Submit it again later."]);
       if (/version limit/.test(error?.message ?? "")) return refuse(["It has had 200 updates, the most one thing can have. Submit this as a new one."]);
       return reply({ error: "The one you're updating isn't on the Marketplace any more. Submit this as a new one." }, 409);
     }
     const gone = (earlier?.data ?? []).flatMap((x) => [x.file, x.picture]).filter((x): x is string => !!x);
-    if (gone.length) await open.remove(gone); // the version just replaced stays up, the one before it goes
+    await off(gone); // the version just replaced stays up, the one before it goes
   }
   return published(name);
 }

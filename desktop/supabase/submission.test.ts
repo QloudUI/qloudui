@@ -6,7 +6,7 @@ const ME = "11111111-1111-4111-8111-111111111111", OTHER = "22222222-2222-4222-8
 const OLD = "44444444-4444-4444-8444-444444444444"; // one of mine, already on the Marketplace
 type Row = Record<string, unknown>;
 /** A stand-in for the secret-key client: tables and buckets in memory, and one signed-in person (token "good"). */
-function fake(over: { submission?: Row; theme?: Row; name?: string | null; published?: number; fail?: string; /** it fails, but only the answer does: the change went in */ lost?: boolean; /** themes by id */ themes?: Record<string, Row>; versions?: Row[] } = {}) {
+function fake(over: { submission?: Row; theme?: Row; name?: string | null; published?: number; fail?: string; /** it fails, but only the answer does: the change went in */ lost?: boolean; /** themes by id */ themes?: Record<string, Row>; versions?: Row[]; /** files that have been there for over an hour */ old?: string[] } = {}) {
   const themes = new Map<string, Row>(Object.entries({ ...(over.theme && { [ID]: over.theme }), ...over.themes }));
   const rows: Record<string, Row | null> = { submissions: over.submission ?? null, profiles: over.name === null ? null : { name: over.name ?? "Mara" } };
   const files = new Map<string, Uint8Array>([[`submissions/${ME}/${ID}.bin`, new Uint8Array([1])], [`submissions/${ME}/${ID}.jpg`, new Uint8Array([2])]]), bad = (what: string) => (over.fail === what ? { message: what } : null);
@@ -18,7 +18,7 @@ function fake(over: { submission?: Row; theme?: Row; name?: string | null; publi
       rows.submissions = { ...row, tries: tries + 1, claimed_at: "now" }; return { data: "go", error: null }; },
     auth: { getUser: async (jwt) => (jwt === "good" ? { data: { user: { id: ME } }, error: null } : { data: { user: null }, error: new Error("bad jwt") }) },
     from: (table) => ({
-      select: ((_: string, o?: object) => ({ eq: (_c: string, v: string) => (o ? Promise.resolve({ count: over.published ?? 0, error: null }) : { maybeSingle: async () => ({ data: (table === "themes" ? themes.get(v) : rows[table]) ?? null, error: null }), not: async () => ({ data: over.versions ?? [], error: null }) }) })) as never,
+      select: ((_: string, o?: object) => ({ eq: (_c: string, v: string) => (o ? Promise.resolve({ count: over.published ?? 0, error: null }) : { maybeSingle: async () => ({ data: (table === "themes" ? themes.get(v) : rows[table]) ?? null, error: null }), not: async () => ({ data: table === "themes" ? [...themes.values()].filter((t) => t.owner === v) : over.versions ?? [], error: bad(`used ${table}`) }) }) })) as never,
       insert: async (row) => { const error = bad(`insert ${table}`); if (!error || over.lost) { if (table === "themes") themes.set((row as Row).id as string, row as Row); else rows[table] = { state: "checking", ...row }; } return { error }; },
       update: (row) => ({ eq: (_c, v) => {
         const error = bad(`update ${table}`), hit = table === "themes" ? themes.has(v) : true;
@@ -28,6 +28,7 @@ function fake(over: { submission?: Row; theme?: Row; name?: string | null; publi
     }),
     storage: { from: (bucket) => ({
       download: async (path) => { const b = files.get(`${bucket}/${path}`); return b ? { data: new Blob([b as Uint8Array<ArrayBuffer>]), error: null } : { data: null, error: "missing" }; },
+      list: async (folder) => ({ data: [...files.keys()].filter((k) => k.startsWith(`${bucket}/${folder}/`)).map((k) => ({ name: k.split("/").pop()!, updated_at: new Date(over.old?.includes(k) ? "2026-01-01" : Date.now()).toISOString() })), error: null }),
       upload: async (path, body) => { const error = bad("upload"); if (!error) files.set(`${bucket}/${path}`, body); return { error }; },
       remove: async (paths) => { for (const p of paths) files.delete(`${bucket}/${p}`); return { error: null }; },
     }) },
@@ -44,9 +45,20 @@ const ask = async (f: ReturnType<typeof fake>, check: Check = fine, body: object
 it("publishes what passes: the file the check wrote, not the one that was sent, and nothing is left waiting", async () => {
   const f = fake(), r = await ask(f);
   expect(r).toEqual({ status: 200, body: { state: "published", problems: [], name: "Night", theme: ID } });
-  expect([...f.files]).toEqual([[`themes/${ME}/${ID}.crackedui`, new Uint8Array([9, 9])], [`themes/${ME}/${ID}.cover.jpg`, new Uint8Array([2])]]);
+  expect([...f.files]).toEqual([[`published/${ME}/${ID}.crackedui`, new Uint8Array([9, 9])], [`themes/${ME}/${ID}.cover.jpg`, new Uint8Array([2])]]);
   expect(f.themes.get(ID)).toEqual({ id: ID, owner: ME, kind: "theme", name: "Night", about: "Quiet.", file: `${ME}/${ID}.crackedui`, picture: `${ME}/${ID}.cover.jpg`, bytes: 2, sha256: "a".repeat(64), category: null, parts: ["dock"], platforms: ["windows"], version: "1.0.0", format: 8 }); // what it holds is read from the file, never taken from the request
   expect(f.rows.submissions).toMatchObject({ owner: ME, state: "published" });
+});
+
+it("clears old files of yours that nothing on the Marketplace points at, never a fresh one, one in use or anyone else's, and none when it can't be sure", async () => {
+  const [used, before, lost, fresh, theirs] = [`published/${ME}/used.crackedui`, `published/${ME}/before.crackedui`, `published/${ME}/lost.crackedui`, `published/${ME}/fresh.crackedui`, `published/${OTHER}/x.crackedui`], left = async (fail?: string) => {
+    const f = fake({ themes: { [OLD]: { owner: ME, file: `${ME}/used.crackedui` } }, versions: [{ file: `${ME}/before.crackedui`, picture: null }], old: [used, before, lost, theirs], fail });
+    for (const x of [used, before, lost, fresh, theirs]) f.files.set(x, new Uint8Array([7]));
+    expect((await ask(f)).body.state).toBe("published");
+    return [...f.files.keys()].filter((k) => [used, before, lost, fresh, theirs].includes(k));
+  };
+  expect(await left()).toEqual([used, before, fresh, theirs]);
+  for (const table of ["themes", "theme_versions"]) expect(await left(`used ${table}`)).toContain(lost);
 });
 
 it("refuses what doesn't: nothing is published, the reasons are kept and the file isn't", async () => {
@@ -112,12 +124,12 @@ describe("an update", () => {
   it("goes through the same check, keeps its link, and clears the version before last", async () => {
     let seen: object = {};
     const f = fake({ themes: { [OLD]: live }, versions: [{ file: `${ME}/a.crackedui`, picture: `${ME}/a.jpg` }], published: 20 }); // 20 already: an update adds none
-    for (const x of [`${ME}/a.crackedui`, `${ME}/a.jpg`, live.file]) f.files.set(`themes/${x}`, new Uint8Array([7]));
+    for (const x of [`published/${ME}/a.crackedui`, `themes/${ME}/a.jpg`, `published/${live.file}`]) f.files.set(x, new Uint8Array([7]));
     expect((await ask(f, async (s) => { seen = s; return fine(s); }, update)).body).toMatchObject({ state: "published", theme: OLD });
     expect(seen).toMatchObject({ note: " New dock. ", about: "Darker." });
     expect([...f.themes.keys()]).toEqual([OLD]);
     expect(f.themes.get(OLD)).toMatchObject({ owner: ME, name: "Night", about: "Darker.", note: "New dock.", category: "calm", file: `${ME}/${ID}.crackedui` });
-    expect([...f.files.keys()]).toEqual([`themes/${live.file}`, `themes/${ME}/${ID}.crackedui`, `themes/${ME}/${ID}.cover.jpg`]);
+    expect([...f.files.keys()]).toEqual([`published/${live.file}`, `published/${ME}/${ID}.crackedui`, `themes/${ME}/${ID}.cover.jpg`]);
   });
   it("that's refused leaves what's there alone", async () => {
     const f = fake({ themes: { [OLD]: live } });
@@ -137,16 +149,16 @@ describe("an update", () => {
   it("keeps its files when it went in and only the answer got lost, new or an update", async () => {
     const f = fake({ themes: { [OLD]: live }, fail: "update themes", lost: true }), g = fake({ fail: "insert themes", lost: true });
     expect([(await ask(f, fine, update)).body.state, (await ask(g)).body.state]).toEqual(["published", "published"]);
-    for (const x of [f, g]) expect(x.files.has(`themes/${ME}/${ID}.crackedui`)).toBe(true);
+    for (const x of [f, g]) expect(x.files.has(`published/${ME}/${ID}.crackedui`)).toBe(true);
   });
   it("sent again after it went through answers the same and touches no file in use", async () => {
     const f = fake({ submission: { owner: ME, state: "checking", kind: "theme", about: "", over: OLD }, themes: { [OLD]: { ...live, file: `${ME}/${ID}.crackedui` } }, fail: "upload" });
-    f.files.set(`themes/${ME}/${ID}.crackedui`, new Uint8Array([9]));
+    f.files.set(`published/${ME}/${ID}.crackedui`, new Uint8Array([9]));
     expect((await ask(f, refuses, update)).body).toMatchObject({ state: "published", theme: OLD });
-    expect([...f.files.keys()]).toEqual([`themes/${ME}/${ID}.crackedui`]);
+    expect([...f.files.keys()]).toEqual([`published/${ME}/${ID}.crackedui`]);
   });
   it("past the server's limits says so, and leaves nothing behind", async () => {
     const f = fake({ themes: { [OLD]: live }, fail: "update themes" }), r = await ask(f, fine, update);
-    expect(r.status).toBe(500); expect([...f.files.keys()].some((k) => k.startsWith("themes/"))).toBe(false);
+    expect(r.status).toBe(500); expect([...f.files.keys()].some((k) => /^(themes|published)\//.test(k))).toBe(false);
   });
 });

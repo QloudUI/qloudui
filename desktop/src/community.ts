@@ -494,6 +494,7 @@ export async function unlinkDiscord(): Promise<string> {
   void community(); // with Discord gone, the server forgets when you joined
   return "Discord is unlinked. Your rewards stay on your account.";
 }
+/** The address of a picture: a photo, a cover, or the preview of something published. */
 export const fileUrl = (path: string) => `${env().url}/storage/v1/object/public/themes/${path}`;
 /** Where the Catalogue lives (docs/catalogue-plan.md, section 2): the one place to change if its files move to another host (a CSP edit goes with it). */
 export const CATALOGUE_HOST = () => env().url;
@@ -600,8 +601,8 @@ export async function mySubmissions(): Promise<Submission[] | "off" | string> {
 export async function takeDown(t: Listed): Promise<string> {
   const failed = "It couldn't be taken down. Try again.";
   try {
-    const files = await client().storage.from("themes").remove([t.file, ...(t.picture ? [t.picture] : []), ...(await earlierFiles(t.id))]);
-    if (files.error) return failed;
+    const files = [t.file, ...(t.picture ? [t.picture] : []), ...(await earlierFiles(t.id))], pictures = files.filter((f) => f.endsWith(".jpg"));
+    if ((pictures.length && (await client().storage.from("themes").remove(pictures)).error) || (await client().storage.from("published").remove(files.filter((f) => !pictures.includes(f)))).error) return failed; // the file last: while it's listed it can be downloaded
     const { error } = await client().from("themes").delete().eq("id", t.id);
     return error ? failed : `Took down ${t.name}.`;
   } catch { return OFFLINE; }
@@ -772,14 +773,18 @@ export async function countInstall(t: Pick<Listed, "id" | "owner">) {
   const me = useCommunity.getState().me;
   if (me?.name && me.id !== t.owner) await client().from("installs").insert({ theme: t.id }).then(() => {}, () => {});
 }
+/** The file of something published, for who is signed in: its bucket is closed. Null when the server doesn't give it or it's over `most` bytes; throws when there's no answer. */
+export async function publishedFile(t: Pick<Listed, "file">, most: number): Promise<Bytes | null> {
+  const { data, error } = await client().storage.from("published").download(t.file);
+  if (error && error.status === undefined) throw error;
+  return data && data.size <= most ? new Uint8Array(await data.arrayBuffer()) : null;
+}
 /** Download a published theme into your themes. It's a stranger's file, so it goes through every check, and its pins never come along. */
 export async function install(t: Listed): Promise<{ ok: true; id: string; say: string } | { ok: false; say: string }> {
   const failed = { ok: false as const, say: "The theme couldn't be downloaded. Try again." };
   try {
-    const res = await fetch(fileUrl(t.file));
-    if (!res.ok || Number(res.headers.get("content-length") ?? 0) > PUBLISH_MAX) return failed;
-    const b = new Uint8Array(await res.arrayBuffer());
-    if (b.length > PUBLISH_MAX) return failed;
+    const b = await publishedFile(t, PUBLISH_MAX);
+    if (!b) return failed;
     if (t.sha256 && hex(await crypto.subtle.digest("SHA-256", b)) !== t.sha256) return { ok: false, say: `${t.name} isn't the file QloudUI checked, so it wasn't added.` };
     const r = await keepBundle(b, `${t.name}.crackedui`, { id: t.id, owner: t.owner, by: t.profiles?.username ? `@${t.profiles.username}` : t.profiles?.name ?? "someone" });
     if (r.ok) await countInstall(t);

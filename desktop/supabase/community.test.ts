@@ -9,6 +9,7 @@ import follows from "./migrations/20261213210000_follows.sql?raw";
 import members from "./migrations/20261213230000_discord_members.sql?raw";
 import sees from "./migrations/20261213235000_who_sees_what.sql?raw";
 import reports from "./migrations/20261216000000_reports.sql?raw";
+import moreLinks from "./migrations/20261219000000_more_links.sql?raw";
 
 // The parts of Supabase the migration leans on, cut down to what its rules read: who is signed in, and the storage tables.
 const SUPABASE = `
@@ -59,6 +60,7 @@ beforeAll(async () => {
   before = (await db.query("select name, open, listed from public.profiles order by name")).rows;
   await db.exec(`update public.profiles set open = true where id = '${B}'`);
   await db.exec(reports);
+  await db.exec(moreLinks);
 }, 60000);
 
 describe("the community tables, with Supabase's rules", () => {
@@ -148,9 +150,9 @@ describe("profile details", () => {
   });
 
   it("keeps links to names on known sites, and one https website", async () => {
-    const good = { instagram: "sam.desk", youtube: "sam_desk", website: "https://sam.dev/desks?x=1" };
+    const good = { instagram: "sam.desk", youtube: "sam_desk", website: "https://sam.dev/desks?x=1", facebook: "123456", threads: "sam", linkedin: "sam-desk", pinterest: "sam", bluesky: "sam.bsky.social" };
     expect(await set(B, "links", JSON.stringify(good))).toEqual([{ links: good }]);
-    for (const bad of [{ instagram: "evil.com/login" }, { instagram: "" }, { instagram: 7 }, { bank: "sam" }, { website: "http://sam.dev" }, { website: "javascript:alert(1)" }, { website: "https://sam.dev@evil.com" }, { website: "https://127.0.0.1/" }, { website: 'https://sam.dev/"><b>' }, ["sam"], "sam"])
+    for (const bad of [{ instagram: "evil.com/login" }, { instagram: "" }, { instagram: 7 }, { bank: "sam" }, { facebook: "profile.php?id=1" }, { website: "http://sam.dev" }, { website: "javascript:alert(1)" }, { website: "https://sam.dev@evil.com" }, { website: "https://127.0.0.1/" }, { website: 'https://sam.dev/"><b>' }, ["sam"], "sam"])
       await fails(set(B, "links", JSON.stringify(bad)));
   });
 });

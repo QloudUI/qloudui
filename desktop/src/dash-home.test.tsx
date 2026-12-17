@@ -63,9 +63,9 @@ it("what Qloudy made for another theme is named on a plain template, comes off i
   await screen.findAllByText("A ring.");
   await act(() => router.navigate("/dashboard"));
   await screen.findByRole("heading", { level: 2, name: "Focus Room" });
-  expect(screen.queryByText(/^On top of it/)).toBeNull(); // its own theme
+  expect(screen.queryByText(/made by Qloudy/)).toBeNull(); // its own theme
   act(() => useDraft.getState().pick("arena"));
-  expect(screen.getByText("On top of it: Focus ring that Qloudy made.")).toBeTruthy();
+  expect(screen.getByText("Focus ring, made by Qloudy, is still on.")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Take it off" }));
   expect(Object.keys(useCatalogue.getState().items)).toEqual([]);
   expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: "Arena" })); // the button is gone, the keyboard keeps its place

@@ -42,7 +42,7 @@ export function LeftOver({ t, onOff }: { t: Theme; onOff: (text: string) => void
   if (!n || !plain) return null;
   return (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg bg-surface-2 py-1.5 pr-1.5 pl-3 text-body text-ink-2">
-      <span className="min-w-0 flex-1 basis-48 [overflow-wrap:anywhere]">On top of it: {n > 2 ? `${names[0]} and ${n - 1} more things` : names.join(" and ")} that Qloudy made.</span>
+      <span className="min-w-0 flex-1 basis-48 [overflow-wrap:anywhere]">{n > 2 ? `${names[0]} and ${n - 1} more things` : names.join(" and ")}, made by Qloudy, {n === 1 ? "is" : "are"} still on.</span>
       <button type="button" onClick={() => { takeOffMade(); onOff(`Took off ${n === 1 ? names[0] : `${n} things`}.`); }} className="btn btn-secondary btn-sm">Take {n === 1 ? "it" : "them"} off</button>
     </p>
   );
@@ -70,7 +70,7 @@ export function YourThemes({ onOpen }: { onOpen: (text: string) => void }) {
       <ul className="grid grid-cols-2 gap-3 @2xl:grid-cols-4">
         {list.map((x) => (
           <li key={x.key} className="past-build">
-            <div aria-hidden className="pointer-events-none"><Preview t={x.theme} looks={x.looks} /></div>
+            <div aria-hidden inert className="pointer-events-none"><Preview t={x.theme} looks={x.looks} /></div>
             <button type="button" aria-label={`Open ${x.name}`} onClick={() => { x.open(); onOpen(`Now working on ${x.name}.`); }} className="past-cover mt-1.5 block w-full truncate px-1 pb-0.5 text-left text-body font-medium text-ink">{x.name}</button>
           </li>
         ))}

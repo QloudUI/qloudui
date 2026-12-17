@@ -171,7 +171,7 @@ function backFromGoogle() {
   sessionStorage.removeItem(AFTER);
   if (to && location.hash !== to) location.hash = to;
 }
-export async function signOut() { await client().auth.signOut(); return "Signed out."; }
+export async function signOut() { const { error } = await client().auth.signOut(); return error ? "You couldn't be signed out. Check your connection and try again." : "Signed out."; }
 
 /** Your name on the Marketplace. Made on first use, renamed after. */
 /** Change what the app knows of you, from what it knows now: something else may have been saved while the server was answering. */
@@ -689,6 +689,10 @@ export async function likeItem(item: string, keep: boolean): Promise<number | st
     const { data, error } = await client().rpc("like_item", { thing: item, keep });
     return !error ? (data as number) : OLD.test(error.code) ? NOT_YET : "Your like didn't get through. Try again.";
   } catch { return OFFLINE; }
+}
+/** What you liked, newest first (only your own likes can be read). null when they can't be read. */
+export async function myLikes(): Promise<string[] | null> {
+  try { const { data, error } = await client().from("likes").select("item").order("created_at", { ascending: false }).limit(1000); return error ? null : data.map((r: { item: string }) => r.item); } catch { return null; } // shortcut: the newest 1,000; pages when someone likes more
 }
 export async function iLike(item: string): Promise<boolean> {
   try { return !!(await client().from("likes").select("item").eq("item", item).maybeSingle()).data; } catch { return false; }

@@ -42,6 +42,7 @@ beforeAll(async () => {
   db = new PGlite();
   await db.exec(SUPABASE);
   await db.exec(sql["./migrations/20261220000000_library.sql"]);
+  await db.exec(sql["./migrations/20261223000000_download_operation.sql"]);
   await db.exec(`insert into auth.users values ('${ADA}'), ('${BO}'); insert into public.paid_items (item, cents) values ('wall:gold', 99);
     insert into storage.objects (bucket_id, name) values ('walls', 'paid/gold.webp'), ('walls', 'paid/secret.webp'), ('walls', 'free/fox.webp'), ('walls', 'free/gold.webp');`);
 }, 60000);
@@ -95,7 +96,8 @@ describe("the 4K files of the free ones", () => {
   it("open for an account that downloaded them, and for nobody else", async () => {
     expect(await run(own(ADA, "wall:fox"), files(ADA))).toEqual([{ name: "free/fox.webp" }]);
     expect(await run(own(ADA, "wall:fox"), files(BO))).toEqual([]); expect(await run(own(ADA, "wall:fox"), files(null))).toEqual([]); expect(await run(save(ADA, true, "wall:fox"), files(ADA))).toEqual([]);
-    for (const other of ["storage.object.sign", "storage.object.sign_many", "storage.object.list", ""]) expect(await run(own(ADA, "wall:fox"), files(ADA, other))).toEqual([]); // no link for anyone else
+    for (const other of ["storage.object.sign", "storage.object.sign_many", "storage.object.list", ""]) expect(await run(own(ADA, "wall:fox"), files(ADA, other))).toEqual([]); // no link for anyone
+    for (const named of ["object.get_authenticated_info", "object.get_authenticated"]) expect(await run(own(ADA, "wall:fox"), files(ADA, named))).toEqual([{ name: "free/fox.webp" }]); // how Supabase names a download since December 2026 else
   });
   it("a full library takes nothing new, but what's in it can still be taken", async () => {
     const full: Step = ["db", `insert into public.library (account, item, saved) select '${ADA}', 'wall:f' || n, true from generate_series(1, 2000) n`];

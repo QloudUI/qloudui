@@ -1,4 +1,4 @@
-import { checkCode, client, connected, iLike, likeItem, sendCode, signInWith, startCommunity, useCommunity, wallFile } from "../community";
+import { checkCode, client, connected, fileUrl, iLike, likeItem, myLikes, profileOf, sendCode, signInWith, signOut, startCommunity, useCommunity, wallFile } from "../community";
 import { keepItem, loadOwned, signedIn, useGate, useOwned, wallKey, WANTED } from "../owned";
 import { saveWall, type Shape, type Wall } from "../wall-library";
 
@@ -72,5 +72,40 @@ export function open(w: Wall, { say, save, like, count, large }: Page) {
       liked = on; count(n);
       return on ? "Liked. It counts for this week's ranking." : "Your like is off again.";
     },
+  };
+}
+
+/** Your profile in Qloudy Verse (verse/verse.js, the you/ page): who you are, and the pictures you downloaded, saved and liked. tell gets
+ * "loading" until the account is known, null when nobody is signed in. The rest of your profile is edited in QloudUI (/app/#/profile). */
+export type You = { name: string; username: string | null; joined: string; premium: boolean; avatar: string | null; cover: string | null; downloaded: string[]; saved: string[]; liked: string[]; library: "ready" | "failed" | "loading"; likes: "ready" | "failed" | "loading" };
+export function you(tell: (y: You | null | "loading") => void) {
+  useGate.subscribe((s, was) => { if (s.done && s.done !== was.done) { box?.remove(); ask(s.what); } });
+  let liked: string[] | null | undefined, look: { avatar: string | null; cover: string | null } = { avatar: null, cover: null }, who: string | null = null;
+  const walls = (keep: (k: { saved: boolean; got: unknown }) => boolean, kept = Object.values(useOwned.getState().kept)) =>
+    kept.filter((k) => k.item.startsWith("wall:") && keep(k)).sort((a, b) => (b.got_at ?? "").localeCompare(a.got_at ?? "")).map((k) => k.item.slice(5));
+  const send = () => {
+    const { ready, me } = useCommunity.getState(), state = useOwned.getState().state;
+    if (!ready) return tell("loading");
+    if (!me) return tell(null);
+    tell({ name: me.name ?? me.email.split("@")[0], username: me.username ?? null, joined: me.joined, premium: me.premium, avatar: look.avatar ?? me.avatar ?? null, cover: look.cover,
+      downloaded: walls((k) => !!k.got), saved: walls((k) => k.saved), liked: (liked ?? []).filter((i) => i.startsWith("wall:")).map((i) => i.slice(5)), likes: liked === undefined ? "loading" : liked === null ? "failed" : "ready",
+      library: state === "ready" || state === "off" ? "ready" : state === "failed" ? "failed" : "loading" });
+  };
+  const fresh = async () => {
+    const me = useCommunity.getState().me;
+    if (!me || me.id === who) return;
+    who = me.id; liked = undefined; look = { avatar: null, cover: null }; void loadOwned(); // nothing of the account before shows, even for a moment
+    const [l, p] = await Promise.all([myLikes(), profileOf(me.id).catch(() => null)]);
+    if (who !== me.id) return; // signed out or in as someone else meanwhile
+    liked = l; look = { avatar: p?.avatar ? fileUrl(p.avatar) : null, cover: p?.cover ? fileUrl(p.cover) : null };
+    send();
+  };
+  useCommunity.subscribe((s) => { if (s.me && !useGate.getState().done) sessionStorage.removeItem(WANTED); if (!s.me) { who = null; liked = undefined; look = { avatar: null, cover: null }; } void fresh(); send(); });
+  useOwned.subscribe(send);
+  if (!connected()) { tell(null); return { signIn: async () => NO_SERVER, signOut: async () => NO_SERVER }; }
+  startCommunity(); if (useCommunity.getState().me) sessionStorage.removeItem(WANTED); void fresh(); send();
+  return {
+    signIn: async () => ((await signedIn("see your profile")) ? "" : ""),
+    signOut: () => signOut().catch(() => "You couldn't be signed out. Check your connection and try again."),
   };
 }

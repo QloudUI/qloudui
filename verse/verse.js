@@ -195,6 +195,50 @@ if (w) {
   else if (Object.keys(sessionStorage).some((k) => /^sb-.+-auth-token$/.test(k))) load().catch(() => {});
 }
 
+/* ---------- your profile: who you are, and what you downloaded, saved and liked (desktop/src/verse/account.ts, you) ---------- */
+const yours = $('.you');
+if (yours) {
+  const list = $('.yours'), bar = $('.mine-bar'), face = $('.you-face'), sky = $('.you-sky'), name = $('#you-h'), at = $('.you-at'), facts = $('.you-facts'), act = $('.you-do');
+  const EMPTY = {
+    downloaded: 'Nothing downloaded yet. A picture you download shows up here and in QloudUI, so you can get it again anytime.',
+    saved: 'Nothing saved yet. Press Save on a picture to keep it here for later.',
+    liked: 'No likes yet. Every like counts for that week’s ranking.',
+  };
+  const tabs = picks('mine', (v) => { mine = v; keep('mine', v === 'downloaded' ? '' : v); melt(draw); });
+  const back = q.has('code') || q.has('error'), failed = q.has('error'); // back from Google's or Discord's page: the account reads the code first, then it leaves the address
+  let mine = 'downloaded', now = 'loading', acc = null;
+  const button = (text, quiet, then) => { const b = document.createElement('button'); b.type = 'button'; b.className = `btn${quiet ? ' quiet' : ''}`; b.textContent = text; b.onclick = then; return b; };
+  const picture = (box, url) => { if ($('img', box)?.getAttribute('src') === url) return; box.replaceChildren(); if (url) { const i = new Image(); i.alt = ''; i.src = url; i.onerror = () => i.remove(); box.append(i); } };
+  const draw = () => {
+    if (now === 'loading') { found.textContent = 'Loading your profile…'; return; }
+    yours.classList.toggle('in', !!now);
+    if (!now) {
+      name.textContent = 'Your profile'; at.textContent = 'Sign in to see the pictures you downloaded, saved and liked. It’s free.'; facts.textContent = '';
+      face.textContent = ''; picture(sky, null);
+      act.replaceChildren(button('Sign in or make an account', false, () => acc?.signIn()));
+      bar.hidden = list.hidden = true; found.textContent = failed ? 'The sign-in didn’t go through. Press the button again to retry, or use the email code.' : '';
+      return;
+    }
+    name.textContent = now.name; at.textContent = now.username ? `@${now.username}` : '';
+    picture(sky, now.cover); picture(face, now.avatar); if (!now.avatar) face.textContent = (now.name.trim()[0] ?? '?').toUpperCase();
+    const since = new Date(now.joined);
+    facts.textContent = [Number.isNaN(+since) ? '' : `Joined ${since.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}`, now.premium ? 'Qloudy Premium' : ''].filter(Boolean).join('. ');
+    const edit = Object.assign(document.createElement('a'), { className: 'btn quiet', href: '/app/#/profile', textContent: 'Edit in QloudUI' });
+    act.replaceChildren(edit, button('Sign out', true, async (e) => { const b = e.currentTarget; b.disabled = true; const said = await acc.signOut(); if (said !== 'Signed out.') { b.disabled = false; found.textContent = said; } }));
+    const of = (tab) => now[tab].map((id) => tiles.find((li) => li.dataset.id === id)).filter(Boolean); // a picture that left the site isn't counted
+    for (const b of tabs) { let n = $('small', b); if (!n) { n = document.createElement('small'); b.append(' ', n); } n.textContent = of(b.dataset.mine).length; }
+    bar.hidden = false;
+    const shown = of(mine), state = mine === 'liked' ? now.likes : now.library;
+    for (const li of tiles) li.hidden = true;
+    for (const li of shown) { li.hidden = false; $('ul', list).append(li); }
+    list.hidden = !shown.length;
+    found.textContent = state === 'failed' ? `Your ${mine === 'liked' ? 'likes' : 'library'} couldn’t be loaded. Check your connection and reload the page.`
+      : state === 'loading' ? 'Loading…' : shown.length ? '' : EMPTY[mine];
+  };
+  again(tabs, 'mine');
+  app('account').then((m) => { acc = m.you((y) => { now = y; if (back && y !== 'loading') for (const k of ['code', 'error', 'error_description', 'state']) keep(k, ''); draw(); }); }).catch(() => { found.textContent = 'Your profile didn’t load. Check your connection and reload the page.'; });
+}
+
 /* ---------- your screen: last, as the picture's page listens to it too ---------- */
 const screens = picks('screen', (v) => { melt(() => { page.dataset.for = v; tidy(); shape(); }); if (v !== 'profile') try { localStorage.setItem('verse.screen', v); } catch { /* it still counts here */ } });
 press(screens, screens.find((b) => b.dataset.screen === page.dataset.for));

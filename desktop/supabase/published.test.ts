@@ -27,7 +27,7 @@ let db: PGlite;
 async function as(who: string | null, doing: string, q = "select name from storage.objects where bucket_id = 'published' order by name", first = "") {
   await db.exec("begin");
   try {
-    await db.exec(`${first}; select set_config('request.jwt.claim.sub', '${who ?? ""}', true), set_config('storage.operation', 'storage.object.${doing}', true); set local role ${who ? "authenticated" : "anon"};`);
+    await db.exec(`${first}; select set_config('request.jwt.claim.sub', '${who ?? ""}', true), set_config('storage.operation', '${doing.startsWith("object.") ? doing : `storage.object.${doing}`}', true); set local role ${who ? "authenticated" : "anon"};`);
     return ((await db.exec(q)).at(-1)!.rows as { name: string }[]).map((x) => x.name);
   } finally { await db.exec("rollback"); }
 }
@@ -38,6 +38,7 @@ beforeAll(async () => {
   await db.exec(SUPABASE);
   for (const m of BEFORE) await db.exec(step(m));
   await db.exec(step("20261221000000_published_files"));
+  for (const m of ["20261223000000_download_operation", "20261223000100_published_download_operation"]) await db.exec(step(m));
   // release 1 was replaced by 2; file 3 belongs to nothing on the Marketplace
   await db.exec(`insert into auth.users (id, email) values ('${ADA}', 'a@x.com'), ('${BO}', 'b@x.com');
     insert into public.profiles (id, name, open) values ('${ADA}', 'Ada', true), ('${BO}', 'Bo', true);
@@ -52,6 +53,7 @@ describe("the files of what people publish", () => {
   });
   it("open for anyone signed in, as long as they're on the Marketplace, and for no visitor", async () => {
     expect(await as(BO, "get_authenticated")).toEqual([file(1), file(2)]); // the version just replaced too, for a page that was still open
+    expect(await as(BO, "object.get_authenticated_info")).toEqual([file(1), file(2)]); // how Supabase names a download since December 2026
     expect(await as(null, "get_authenticated")).toEqual([]);
   });
   it("stop opening when the theme is hidden, or its maker goes private, but not for the maker", async () => {

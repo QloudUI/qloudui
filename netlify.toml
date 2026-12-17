@@ -81,7 +81,7 @@
 [[headers]]
   for = "/verse/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: https://pvwsalwfgjkfrplmyhwi.supabase.co https://*.googleusercontent.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://pvwsalwfgjkfrplmyhwi.supabase.co; font-src 'self'; connect-src 'self' blob: https://pvwsalwfgjkfrplmyhwi.supabase.co https://*.googleusercontent.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
 # The landing page: no inline script. The one other origin is QloudUI's own server, which counts the visit (landing.js).
 [[headers]]

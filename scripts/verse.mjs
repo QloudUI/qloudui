@@ -143,13 +143,13 @@ ${body}
 export async function verse(dist = 'dist', server = { url: '', key: '' }) {
   const walls = JSON.parse(await readFile('library/index.json', 'utf8')).toReversed(), about = JSON.parse(await readFile('library/about.json', 'utf8')); // the newest first, as in the app
   const screens = screensOf(walls), kinds = kindsOf(walls), topics = topicsOf(walls), icon = `${AT}qloudui.svg`; // the app's own cloud (desktop/src/cloud.tsx)
-  for (const w of walls) { const no = wrongWith(w, about[w.id], [...screens, ...kinds, ...topics].map((r) => r.at).concat('look', 'trending', 'phone', 'profile', 'app')); if (no) throw new Error(`verse: ${w.id}: ${no}`); }
+  for (const w of walls) { const no = wrongWith(w, about[w.id], [...screens, ...kinds, ...topics].map((r) => r.at).concat('look', 'trending', 'phone', 'profile', 'app', 'you')); if (no) throw new Error(`verse: ${w.id}: ${no}`); }
   const link = (at, name, mark, now, n) => `<a href="${AT}${at}"${now === at ? ' aria-current="page"' : ''}>${mark}<span>${esc(name)}</span>${n === undefined ? '' : `<small>${n}</small>`}</a>`;
   const rail = (now) => `<nav aria-label="Discover">${link('', 'Everything', ICON.home, now)}${link('trending/', 'Trending', ICON.trending, now)}${link('look/', 'Search with a picture', ICON.lens, now)}</nav>
   <nav aria-labelledby="r-screen"><b id="r-screen">Your screen</b>${screens.map((s) => link(`${s.at}/`, s.name, ICON[s.v], now)).join('')}</nav>
   <nav aria-labelledby="r-kind"><b id="r-kind">What you get</b>${kinds.map((k) => link(`${k.at}/`, k.name, ICON[k.v], now, k.own.length)).join('')}</nav>
   <nav aria-labelledby="r-topic"><b id="r-topic">Categories</b>${topics.map((t) => link(`${t.at}/`, t.name, `<img src="${smallUrl(t.own[0])}" alt="" width="28" height="28" loading="lazy">`, now, t.own.length)).join('')}</nav>
-  <nav class="mine" aria-label="QloudUI"><a href="/app/#/profile"><span>Your library</span></a><a href="/"><span>Get the app</span></a></nav>`;
+  <nav class="mine" aria-label="You">${link('you/', 'Your profile', ICON.profile, now)}<a href="/"><span>Get the app</span></a></nav>`;
   const out = [], put = async (at, p) => { const path = `${AT}${at}`; await mkdir(`${dist}${path}`, { recursive: true }); await writeFile(`${dist}${path}index.html`, page({ path, icon, image: smallUrl(walls[0]), rail: rail(at), ...p })); out.push(`${SITE}${path}`); };
   const live = walls.filter(moves), head = (h, p, rest = '') => `<div class="top"><h1>${esc(h)}</h1><p>${esc(p)}</p>${rest}</div>`;
   const onScreen = (s, w) => `<a class="on ${s.v}" href="${AT}${s.at}/"><span class="device"><span class="frame" data-for="${s.v}" style="${cut(w)}">${/^(phone|profile)$/.test(s.v) ? `<img class="cut" src="${cutUrl(w, s.v)}" alt="">` : `<span class="whole"><img src="${smallUrl(w)}" alt="" width="640" height="360"></span>`}</span></span><b>${esc(s.name)}</b></a>`;
@@ -183,6 +183,18 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
 <div class="groups"><section>${wall(t.own)}</section></div>` });
   }
 
+  // your profile: filled in on this computer once you're signed in (verse.js, desktop/src/verse/account.ts you), so it isn't in the sitemap
+  await put('you/', { title: `Your profile | ${NAME}`, about: 'The pictures you downloaded, saved and liked on Qloudy Verse.',
+    body: `<div class="you"><section class="you-card" aria-labelledby="you-h">
+  <div class="you-sky"></div>
+  <div class="you-row"><span class="you-face" aria-hidden="true"></span><div class="you-who"><h1 id="you-h">Your profile</h1><p class="you-at"></p></div><div class="you-do"></div></div>
+  <p class="you-facts"></p>
+</section></div>
+<div class="bar mine-bar" hidden>${pick('Your pictures', 'mine', [{ v: 'downloaded', name: 'Downloaded' }, { v: 'saved', name: 'Saved' }, { v: 'liked', name: 'Liked' }], 'downloaded')}</div>
+<p class="found" role="status">Loading your profile…</p>
+<noscript><p class="found">Your profile needs JavaScript.</p></noscript>
+<div class="groups yours" hidden>${wall(walls)}</div>` });
+  out.pop();
   await put('trending/', { title: `Trending wallpapers this week | ${NAME}`, about: 'The wallpapers people like most this week and this month. A new ranking starts every Monday.', data: [crumbs([NAME, AT], ['Trending', `${AT}trending/`])],
     body: `${head('Trending', 'Every like is a vote. A new week starts on Monday, and the picture with the most likes wins it.')}
 <div class="bar">${pick('Which time', 'span', [{ v: 'week', name: 'This week' }, { v: 'month', name: 'This month' }, { v: 'last week', name: 'Last week' }, { v: 'all', name: 'All time' }], 'week')}${pick('Which kind', 'sort', [{ v: '', name: 'Everything' }, { v: 'live', name: 'Live, GIFs and videos' }, { v: 'still', name: 'Still pictures' }], '')}</div>

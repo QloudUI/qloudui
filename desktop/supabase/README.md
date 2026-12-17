@@ -47,6 +47,8 @@ Both are on the website and in the app. Turn each on under Authentication, then 
 
 In the SQL editor, run `migrations/20261213120000_profile_details.sql`, then deploy `export-data` again. Until then profiles work as before, and saving a bio, a link or a picture says it isn't switched on yet.
 
+For Facebook, Threads, LinkedIn, Pinterest and Bluesky links, run `migrations/20261219000000_more_links.sql` before the site that offers them goes live. Until then, saving one of those is turned down.
+
 Photos and covers are drawn again in the app before they upload, which drops hidden details such as where a photo was taken. They go into the account's own folder in the `themes` bucket.
 
 ## Usernames, private profiles and the badge switch (Profile page)

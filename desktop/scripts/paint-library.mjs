@@ -19,15 +19,21 @@ const ffmpeg = (...a) => execFileSync("ffmpeg", ["-v", "error", "-y", ...a], { m
 const fresh = () => readdirSync(NEW).filter((f) => /^[a-z0-9-]+\.(png|jpeg|webp)$/.test(f)).map((f) => ({ id: f.replace(/\.\w+$/, ""), file: `${NEW}/${f}` }));
 mkdirSync(`${DIR}/small`, { recursive: true }); mkdirSync(NEW, { recursive: true });
 
-/** Four times as large with the detail drawn in, for 4K: Cloudflare paints 1920 wide at most. Without ESRGAN the picture stays as it is. */
+const widthOf = (f) => +String(execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=width", "-of", "csv=p=0", f])).trim();
+
+/** Twice as large with the detail drawn in, for 4K: Cloudflare paints 1920 wide at most. Without ESRGAN the picture stays as it is. */
 function sharpen(file, { words, prompt }) {
   const exe = process.env.ESRGAN, png = `${file}.big.png`, from = `${file}.in.png`;
   if (!exe) return file;
   if (words.includes("pixel art")) ffmpeg("-i", file, "-vf", "scale=iw*4:ih*4:flags=neighbor", png); // its squares stay square
   else {
     ffmpeg("-i", file, from);
-    const photo = /^(?:\S+ ){0,3}(?:photograph|photoreal|render|space render)/i.test(prompt);
-    execFileSync(exe, ["-i", from, "-o", png, "-n", photo ? "realesrgan-x4plus" : "realesrgan-x4plus-anime", "-t", "128", "-j", "1:1:1"], { stdio: "ignore" }); // small pieces, one at a time: the screen stays smooth
+    const photo = /^(?:\S+ ){0,3}(?:photograph|photoreal|render|space render)/i.test(prompt), times = widthOf(file) < 1920 ? "3" : "2";
+    execFileSync(exe, ["-i", from, "-o", png, "-n", "realesr-animevideov3", "-s", times, "-t", "128", "-j", "1:1:1"], { stdio: "ignore" }); // small pieces, one at a time: the screen stays smooth
+    if (photo) { // half of the plain picture back in, or stone and skin look drawn
+      ffmpeg("-i", from, "-i", png, "-filter_complex", `[0]scale=iw*${times}:ih*${times}:flags=lanczos,format=gbrp[a];[1]format=gbrp[b];[a][b]blend=all_mode=average`, `${file}.mix.png`);
+      renameSync(`${file}.mix.png`, png);
+    }
     rmSync(from);
   }
   return png;
@@ -67,7 +73,7 @@ if (what === "keep") {
   const env = (k) => process.env[k];
   if (!canPaint(env)) { console.error("Put CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_TOKEN in desktop/.env.local first."); process.exit(1); }
   const have = new Set([...index, ...fresh()].map((x) => x.id));
-  for (const i of ideas.filter((x) => !have.has(x.id)).slice(0, Number(what) || 30)) {
+  for (const i of (ids.length ? ids.map((id) => ideas.find((x) => x.id === id)).filter(Boolean) : ideas).filter((x) => !have.has(x.id)).slice(0, Number(what) || 30)) {
     const p = await paint(i.prompt, undefined, env, fetch, new AbortController().signal);
     if (p) { writeFileSync(`${NEW}/${i.id}.${p.media_type.slice(6)}`, Buffer.from(p.data, "base64")); console.log(`painted ${i.id}`); }
     else if (!canPaint(env)) { console.log("Cloudflare said no: today's free amount is used up, or the key is wrong. Run this again after midnight UTC."); break; }

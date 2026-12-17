@@ -47,15 +47,52 @@ export async function takeWall(w: Wall): Promise<ReturnType<typeof assetOf> | st
   } catch { return `${w.name} couldn't be loaded. Check your connection and try again.`; }
 }
 
-/** The pictures with every word of a search in them. */
+/** The library's shelves, in the order people look for them (research/wallpapers.md), each with the words that mean all of it. */
+const SHELVES: Record<string, string[]> = {
+  Anime: ["anime", "manga"], Nature: ["nature", "landscape"], Cozy: ["cozy", "cosy"], Space: ["space"], Fantasy: ["fantasy"], Dark: ["dark"], City: ["city", "citie"], Minimal: ["minimal", "minimalist"],
+  "Games and retro": ["game", "gaming"], Cars: ["car"], Animals: ["animal"], "Sci-fi": ["sci-fi", "scifi"], Abstract: ["abstract"], "Neon and synthwave": ["neon", "synthwave"], Flowers: ["flower"],
+  "Seasons and holidays": ["season", "holiday"], Architecture: ["architecture"], "Art styles": ["art"], "Planes, trains and boats": ["travel"], "Food and drinks": ["food"], "Places and sport": ["sport"],
+};
+const ORDER = Object.keys(SHELVES), one = (x: string) => (x.length > 3 ? x.replace(/s$/, "") : x); // cars and car are the same word
+/** Words about the list, not the picture. "window" stays a word of the picture: rain on a window. */
+const NOISE = /^(wallpapers?|backgrounds?|pictures?|windows|pc|mac|macos|macbook|desktop|for|and|the|themes?)$/;
+
+/**
+ * The pictures for a search. A word that names a shelf (anime, cars) keeps to that shelf; "live", "normal" and "4k" say which sort; every
+ * other word has to be a word of the picture. Only whole words count, so cat never finds a cathedral, unless nothing fits: then you're still typing.
+ */
 export const findWalls = (walls: Wall[], q: string) => {
-  const want = q.toLowerCase().split(/\s+/).filter(Boolean);
-  return walls.filter((w) => { const all = `${w.name} ${w.group} ${w.words} ${w.about} ${w.live ? "live animated moving gif" : ""} ${w.wide >= 3840 ? "4k" : ""}`.toLowerCase(); return want.every((x) => all.includes(x)); });
+  let left = walls, named = false;
+  const words = q.toLowerCase().replace(/\bsci fi\b/, "sci-fi").split(/[\s,]+/).filter((x) => x && !NOISE.test(x)).filter((x) => {
+    if (/^(live|animated|moving|gif)$/.test(x)) left = left.filter((w) => w.live);
+    else if (/^(normal|still|static)$/.test(x)) left = left.filter((w) => !w.live);
+    else if (x === "4k") left = left.filter((w) => w.wide >= 3840);
+    else {
+      const shelf = named ? undefined : ORDER.find((s) => SHELVES[s].includes(one(x)) && walls.some((w) => w.group === s)); // the first one only: "dark forest city" is a dark picture
+      if (!shelf) return true;
+      named = true; left = left.filter((w) => w.group === shelf);
+    }
+    return false;
+  });
+  const said = left.map((w) => ({ w, has: `${w.name} ${w.group} ${w.words}`.toLowerCase().split(/[^\p{L}\p{N}-]+/u).map(one) }));
+  const whole = said.filter(({ has }) => words.every((x) => has.includes(one(x))));
+  const hits = (whole.length ? whole : said.filter(({ has }) => words.every((x) => has.some((h) => h.startsWith(one(x)))))).map(({ w }) => w);
+  return hits.length ? hits : walls.filter((w) => w.name.toLowerCase().includes(q.trim().toLowerCase())); // its own title, when a word in it also names a shelf
 };
-/** The library's shelves, in the order people look for them (research/wallpapers.md), and only the ones with pictures in them. */
-const ORDER = ["Anime", "Nature", "Cozy", "Space", "Fantasy", "Dark", "City", "Minimal", "Games and retro", "Cars", "Animals", "Places and sport"];
-export const inGroup = (w: Wall, group: string) => group === "All" || (group === "Live" ? !!w.live : w.group === group);
+/** The shelves with pictures in them, in order. */
 export const groupsOf = (walls: Wall[]) => {
-  const rank = (g: string) => (ORDER.includes(g) ? ORDER.indexOf(g) : ORDER.length), own = [...new Set(walls.map((w) => w.group))].sort((a, b) => rank(a) - rank(b));
-  return ["All", ...(walls.some((w) => w.live) ? ["Live"] : []), ...own];
+  const rank = (g: string) => (ORDER.includes(g) ? ORDER.indexOf(g) : ORDER.length);
+  return [...new Set(walls.map((w) => w.group))].sort((a, b) => rank(a) - rank(b));
 };
+/** Which computer a search names, if it does. */
+export const osIn = (q: string) => (/\b(mac|macos|macbook)\b/i.test(q) ? "mac" as const : /\bwindows\b/i.test(q) ? "windows" as const : null);
+
+/** A picture in the shape of a Mac's screen (16:10), as a JPEG any Mac can use: the middle of the wide one. */
+export async function forMac(w: Wall): Promise<Blob> {
+  const r = await fetch(fullOf(w), { signal: AbortSignal.timeout(60_000) });
+  if (!r.ok) throw new Error(String(r.status));
+  const img = await createImageBitmap(await r.blob()), wide = Math.round(img.height * 1.6), c = document.createElement("canvas");
+  c.width = wide; c.height = img.height;
+  c.getContext("2d")!.drawImage(img, (img.width - wide) / 2, 0, wide, img.height, 0, 0, wide, img.height); img.close();
+  return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("no picture"))), "image/jpeg", .93));
+}

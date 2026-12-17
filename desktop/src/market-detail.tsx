@@ -15,6 +15,7 @@ import { Reviews } from "./reviews";
 import { shareUrl } from "./share";
 import { makerOf } from "./market";
 import { KindChip, putEntry, SHELVES } from "./shelf";
+import { ByUs } from "./by-us";
 import { Thumb, useSeenItem } from "./shelf-thumb";
 import type { Entry, Item } from "./schema/catalogue";
 import type { Theme } from "./schema/theme";
@@ -68,7 +69,7 @@ function EntryBody({ e, say }: { e: Entry; say: (t: string) => void }) {
     <>
       <div className="[&_.theme-pic]:cursor-default [&_.theme-pic]:overflow-hidden [&_.theme-pic]:rounded-xl [&_.theme-pic]:border [&_.theme-pic]:border-line"><Thumb entry={e} state={state} /></div>
       <div className="space-y-4">
-        <div><KindChip kind={e.kind} /><h2 className="mt-1.5 font-display text-[26px] font-bold leading-tight text-ink [overflow-wrap:anywhere]">{e.name}</h2><p className="text-body text-ink-3">By QloudUI</p></div>
+        <div><KindChip kind={e.kind} /><h2 className="mt-1.5 font-display text-[26px] font-bold leading-tight text-ink [overflow-wrap:anywhere]">{e.name}</h2><p className="text-body text-ink-3"><ByUs /></p></div>
         <p className="text-body text-ink-2">{e.line}</p>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void put()}>{busy ? "Working…" : plugin ? "Turn on" : e.kind === "wallpaper" ? "Add" : "Install"}</button>

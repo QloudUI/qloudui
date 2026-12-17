@@ -36,8 +36,8 @@ float sky=smoothstep(a+.04,a-.04,uv.y)*smoothstep(.5,.25,lum);vec2 p=uv*vec2(IR.
 o.rgb+=vec3(.9,.95,1.)*step(.965,h)*(smoothstep(.09,0.,length(f))+exp(-length(f)*11.)*.25)*pow(.5+.5*sin(T*(.8+h*2.)+h*400.),2.)*sky;
 o.rgb+=vec3(1.,.98,.95)*meteor(uv,IR.x/IR.y,19.)*sky*.8;}` },
   mist: { a: .6, b: .25, says: "mist drifts", frag: `{
-float m=fbm(vec2(uv.x*2.6-T*.022,uv.y*5.+T*.006))*.6+fbm(vec2(uv.x*4.1+T*.015+4.,uv.y*8.))*.4;
-o=over(o,c*.55+lum*.2+.2,smoothstep(.42,.72,m)*smoothstep(max(b,.001),0.,abs(uv.y-a))*.55);}` },
+float m=fbm(vec2(uv.x*2.6-T*.06,uv.y*5.+T*.014))*.6+fbm(vec2(uv.x*4.1+T*.035+4.,uv.y*8.))*.4;
+o=over(o,mix(c*.5+lum*.2+.28,c*.84,smoothstep(.5,.8,lum)),smoothstep(.38,.66,m)*smoothstep(max(b,.001),0.,abs(uv.y-a))*.65);}` },
   aurora: { a: 1, b: 0, says: "the northern lights move", frag: `{
 float w=smoothstep(.03,.2,c.g-max(c.r,c.b)*.8);float n=fbm(vec2(uv.x*7.+T*.07,uv.y*1.4-T*.03)),n3=fbm(vec2(uv.x*3.-T*.045,uv.y*2.+3.));
 vec3 s=texture2D(I,uv+vec2((n-.5)*.05,(n3-.5)*.035)).rgb;o=over(o,s*(.55+.95*n),w);}` },

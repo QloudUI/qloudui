@@ -11,7 +11,8 @@ import { usePictures } from "./pictures";
 import { wallsIn } from "../supabase/functions/_shared/library.ts";
 import { wallOf } from "./preview";
 import { templateById, useDraft } from "./theme-state";
-import { findWalls, groupsOf, takeWall, useWalls } from "./wall-library";
+import { MemoryRouter } from "react-router";
+import { findWalls, groupsOf, osIn, takeWall, useWalls } from "./wall-library";
 import { WallLibrary } from "./wall-library-ui";
 
 /** The start of a lossy WebP of 1920 x 1080, told apart by its last bytes. */
@@ -50,17 +51,37 @@ describe("the free wallpaper library", () => {
   it("searches, filters, and says when nothing matches", async () => {
     render(<WallLibrary />);
     const box = await screen.findByRole("searchbox");
-    fireEvent.change(box, { target: { value: "cozy dusk" } });
+    fireEvent.change(box, { target: { value: "cozy desk" } });
     expect(screen.queryByRole("button", { name: /The train/ })).toBeNull(); expect(screen.getByRole("button", { name: /The desk/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /The desk/ })); await screen.findByText(/is your wallpaper now/);
     fireEvent.change(box, { target: { value: "spaceship" } }); expect(screen.getByRole("status").textContent).toContain("Nothing matches");
-    expect(groupsOf(list)).toEqual(["All", "Live", "Anime", "Cozy"]); expect(findWalls(list, "")).toHaveLength(2);
+    expect(groupsOf(list)).toEqual(["Anime", "Cozy"]); expect(findWalls(list, "")).toHaveLength(2);
   });
-  it("has a shelf for each kind, and Live for the ones that move", async () => {
+  it("each kind is its own shelf, with the live ones and the normal ones apart", async () => {
     render(<WallLibrary />);
-    fireEvent.click(await screen.findByRole("button", { name: /^Live \d/ }));
-    expect(screen.getByRole("button", { name: /The train/ })).toBeTruthy(); expect(screen.queryByRole("button", { name: /The desk/ })).toBeNull();
-    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "desk" } }); expect(screen.getByRole("status").textContent).toContain("No Live wallpaper matches “desk”. All has 1.");
+    expect((await screen.findAllByRole("heading", { level: 3 })).map((h) => h.textContent)).toEqual(["Anime", "Cozy"]);
+    fireEvent.click(screen.getByRole("button", { name: /^Anime \d/ }));
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Anime: live wallpapers 1"]);
+    expect(screen.queryByRole("button", { name: /The desk/ })).toBeNull();
+  });
+  it("a search for a kind finds only that kind, whole words first", () => {
+    const w = (name: string, group: string, words: string, live = "") => ({ ...list[0], id: name, name, group, words, live });
+    const all = [w("Fox", "Anime", "fox girl", "snow"), w("Shrine", "Anime", "pink"), w("Cafe", "Cozy", "anime rain", "rain"), w("Sleeper", "Animals", "cat sun"), w("Nave", "Dark", "cathedral stone"), w("Coupe", "Cars", "city night"), w("Pane", "City", "window rain")];
+    const names = (q: string) => findWalls(all, q).map((x) => x.name);
+    expect(names("anime")).toEqual(["Fox", "Shrine"]); expect(names("Anime wallpapers for Mac")).toEqual(["Fox", "Shrine"]);
+    expect(names("live anime")).toEqual(["Fox"]); expect(names("normal anime wallpaper")).toEqual(["Shrine"]); expect(names("anime fox")).toEqual(["Fox"]);
+    expect(names("cat")).toEqual(["Sleeper"]); expect(names("cats")).toEqual(["Sleeper"]); expect(names("cathed")).toEqual(["Nave"]);
+    expect(names("cars")).toEqual(["Coupe"]); expect(findWalls([w("Coupe in the dark", "Cars", "black")], "coupe in the dark")).toHaveLength(1); expect(findWalls([w("Ship", "Sci-fi", "steel")], "sci fi")).toHaveLength(1); expect(names("city")).toEqual(["Pane"]); expect(names("window")).toEqual(["Pane"]); expect(names("flowers")).toEqual([]);
+    expect([osIn("mac anime"), osIn("windows"), osIn("window")]).toEqual(["mac", "windows", null]);
+  });
+  it("the Marketplace has a Windows and a Mac side, and every picture names its creator", async () => {
+    render(<MemoryRouter><WallLibrary market="" /></MemoryRouter>);
+    await screen.findByRole("button", { name: /The train/ });
+    expect(screen.getAllByRole("link", { name: "QloudUI" }).every((a) => a.getAttribute("href")!.startsWith("/profile?id="))).toBe(true);
+    cleanup(); render(<MemoryRouter><WallLibrary market="anime for mac" /></MemoryRouter>); await screen.findByRole("button", { name: /The train/ });
+    expect((screen.getByRole("radio", { name: "Mac" }) as HTMLInputElement).checked).toBe(true); fireEvent.click(screen.getByRole("radio", { name: "Windows" })); expect((screen.getByRole("radio", { name: "Windows" }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: "Mac" })); fireEvent.click(screen.getByRole("button", { name: /The train/ }));
+    expect(screen.getByRole("button", { name: "Download for Mac", hidden: true })).toBeTruthy();
   });
   it("a live picture moves once it's your wallpaper, also after a restart; a still one stays still", async () => {
     render(<WallLibrary />);
@@ -69,7 +90,7 @@ describe("the free wallpaper library", () => {
     fireEvent.click(screen.getByRole("button", { name: /The desk/ })); await screen.findByText(/The desk is your wallpaper now/); expect(sceneOf(useDraft.getState().draft)).toBeNull();
   });
   it("in the Marketplace a picture opens large first, and Use puts it on", async () => {
-    render(<WallLibrary market="" />); const was = now();
+    render(<MemoryRouter><WallLibrary market="" /></MemoryRouter>); const was = now();
     fireEvent.click(await screen.findByRole("button", { name: /The train/ })); expect(now()).toBe(was);
     expect(screen.getByRole("heading", { name: "The train", hidden: true })).toBeTruthy(); expect(screen.getByText("Anime. Stars twinkle and the water ripples.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Use as wallpaper", hidden: true })); await waitFor(() => expect(now()).toBe(list[0].sha256)); expect(screen.getByRole("button", { name: "In use", hidden: true })).toBeTruthy();

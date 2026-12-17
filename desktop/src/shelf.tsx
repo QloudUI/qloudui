@@ -9,6 +9,7 @@ import { useEffects } from "./prefs";
 import { useCatalogue } from "./catalogue-store";
 import { useOs } from "./computer";
 import { findWalls, useWalls } from "./wall-library";
+import { ByUs } from "./by-us";
 import { WallLibrary } from "./wall-library-ui";
 import { Thumb, useSeenItem } from "./shelf-thumb";
 import { plainWords } from "./plugins";
@@ -66,7 +67,7 @@ function Card({ e, src, busy, on, mine, trying, onTry, onPut, onRemove }: { e: E
       <div className="flex flex-1 flex-col p-3">
         <KindChip kind={e.kind} />
         <h3 className="mt-1.5 truncate text-label font-semibold text-ink">{isMade(e) ? e.name : <NameLink id={e.id}>{e.name}</NameLink>}{on && <Check size={13} aria-label={plugin ? "On" : "On your desktop"} className="ml-1.5 inline text-accent" />}</h3>
-        {!isMade(e) && <p className="truncate text-caption text-ink-3">By QloudUI</p>}
+        {!isMade(e) && <p className="truncate text-caption text-ink-3"><ByUs /></p>}
         <p className="mt-0.5 line-clamp-2 text-body text-ink-2">{e.line}</p>
         {state.item && state.item !== "failed" && <ChangesNote item={state.item} />}
         {state.item && state.item !== "failed" && <FitNote item={state.item} />}
@@ -205,6 +206,11 @@ export function Catalogue({ src = source, first, onSearch }: { src?: Source; fir
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const count = (k: string) => (Array.isArray(list) ? list.filter((e) => e.kind === k && matches(e, q)).length + (k === "wallpaper" && walls ? findWalls(walls, q).length : 0) : null);
   const go = (n: number) => { setAt(n); tabs.current[n]?.focus(); };
+  useEffect(() => { // a search with nothing on this shelf opens the first one that has some: "anime" is found whichever tab you were on
+    if (!q.trim() || !Array.isArray(list) || (!walls && !useWalls.getState().failed) || count(SHELVES[at].kind)) return;
+    const n = SHELVES.findIndex((x) => count(x.kind));
+    if (n >= 0) setAt(n);
+  }, [q, list, walls]); // eslint-disable-line react-hooks/exhaustive-deps -- not when you pick a tab yourself
   useEffect(() => { // on a phone the picked tab can sit past the edge of the row; only the row moves, never the page
     const tab = tabs.current[at], row = tab?.parentElement;
     if (!tab || !row) return;
@@ -244,7 +250,7 @@ export function Catalogue({ src = source, first, onSearch }: { src?: Source; fir
       </div>
       <div role="tabpanel" id="shelf-panel" aria-labelledby={`tab-${s.kind}`} className="space-y-8">
         {s.kind === "wallpaper" && <WallLibrary market={q} />}
-        <Shelf key={s.kind} s={s} entries={Array.isArray(list) ? list.filter((e) => e.kind === s.kind) : list} q={q} by={by} src={src} reload={load} />
+        {!(s.kind === "wallpaper" && q && Array.isArray(list) && walls && findWalls(walls, q).length > 0 && !list.some((e) => e.kind === "wallpaper" && matches(e, q))) /* wallpapers found: no word about packs that don't match */ && <Shelf key={s.kind} s={s} entries={Array.isArray(list) ? list.filter((e) => e.kind === s.kind) : list} q={q} by={by} src={src} reload={load} />}
       </div>
     </section>
   );

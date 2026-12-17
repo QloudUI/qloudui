@@ -17,7 +17,10 @@ import {
   setName, setPicture, setPrivacy, signInWith, signOut, unlinkDiscord, useCommunity, USERNAME, type Community, type Level, type Listed, type Me, type Part, type Profile, type Reward,
 } from "./community";
 import { wipeChats } from "./chats";
+import { QLOUDUI } from "./by-us";
 import { NotConnected, ThemeGrid } from "./market";
+import { Catalogue } from "./shelf";
+import { useWalls } from "./wall-library";
 import { Face, FollowButton, FollowSaid, PeopleSky, Puff, Small, usePeople } from "./people";
 
 /*
@@ -529,6 +532,7 @@ function Mine() {
           <h2 id="mine-h" className="text-title font-semibold text-ink">Your showcase</h2>
           <p className="mb-4 mt-1 text-body text-ink-2">{me.open === false ? `The themes you publish. Only you see them while your profile is ${levelOf(me)}.` : me.showThemes === false ? "The themes you publish. You don't show them, so only you see them." : "The themes you publish, open to everyone."}</p>
           <ThemeGrid lead list={list} onChange={load} empty={<Empty icon={Palette} title="Nothing published yet" action={<Link to="/market" className="btn btn-secondary btn-sm">Go to the Marketplace</Link>}>Themes you publish show up here and on the Marketplace, and earn you First drop.</Empty>} />
+          {me.id === QLOUDUI && <Ours />}
           {Array.isArray(list) && <div className="mt-8"><MyNumbers list={list} /></div>}
         </section>
         <div className="space-y-8">
@@ -540,9 +544,12 @@ function Mine() {
   );
 }
 
+/** QloudUI's own profile shows everything QloudUI made: the Catalogue, open on its wallpapers. */
+const Ours = () => <div className="mt-6"><Catalogue first="wallpaper" /></div>;
+
 /** Someone else's profile, or your own the way they get it (`mine`). A private one is only its card, with the clouds in front of the rest. */
 function Someone({ id, mine }: { id: string; mine?: boolean }) {
-  const [p, setP] = useState<Profile | null | undefined | "error">(undefined), [list, load] = useThemesOf(id), sky = usePeople(id, mine), me = useCommunity((s) => s.me), ready = useCommunity((s) => s.ready);
+  const [p, setP] = useState<Profile | null | undefined | "error">(undefined), [list, load] = useThemesOf(id), sky = usePeople(id, mine), me = useCommunity((s) => s.me), ready = useCommunity((s) => s.ready), walls = useWalls((s) => s.walls?.length);
   const get = useCallback(() => { setP(undefined); profileOf(id, mine).then(setP, () => setP("error")); }, [id, mine]);
   useEffect(get, [get]);
   if (p === undefined || sky.people === undefined) return <Loading what="this profile" />;
@@ -557,7 +564,7 @@ function Someone({ id, mine }: { id: string; mine?: boolean }) {
   return (
     <div className="@container space-y-8">
       {mine && <p className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-surface px-4 py-3 text-body text-ink">This is what other people see. <Link to="/profile" className="btn btn-secondary btn-sm ml-auto">Back to your profile</Link></p>}
-      <Hero id={id} look={p} name={p.name} sky={BRAND} actions={follow} chips={p.discordName && <Chip tone="discord"><DiscordMark size={13} /> <span className="sr-only">Discord: </span>{p.discordName}</Chip>} facts={[["Joined", day(p.joined ?? p.since, LONG)], !!p.number && ["Profile number", p.number], shows && Array.isArray(list) && ["Themes", list.length], badges.length > 0 && ["Badges", badges.length]]}
+      <Hero id={id} look={p} name={p.name} sky={BRAND} actions={follow} chips={p.discordName && <Chip tone="discord"><DiscordMark size={13} /> <span className="sr-only">Discord: </span>{p.discordName}</Chip>} facts={[["Joined", day(p.joined ?? p.since, LONG)], !!p.number && ["Profile number", p.number], shows && Array.isArray(list) && (id !== QLOUDUI || list.length > 0) && ["Themes", list.length], id === QLOUDUI && !!walls && ["Wallpapers", walls], badges.length > 0 && ["Badges", badges.length]]}
         desk={newest?.picture ? { screen: <img src={fileUrl(newest.picture)} alt="" className="block aspect-video w-full object-cover" />, caption: `Newest theme: ${newest.name}` } : undefined}>
         <h2 id="who-h" className="profile-name">{p.name}</h2>
         {p.username && <p className="profile-user">@{p.username} {!p.open && <Chip><Lock size={13} aria-hidden /> Private</Chip>}</p>}
@@ -568,8 +575,9 @@ function Someone({ id, mine }: { id: string; mine?: boolean }) {
       {p.open ? (
         <section aria-labelledby="theirs-h">
           <h2 id="theirs-h" className="mb-4 text-title font-semibold text-ink [overflow-wrap:anywhere]">{p.name}'s showcase</h2>
-          {shows ? <ThemeGrid lead mine={!mine} list={list} onChange={load} empty={<Empty icon={Palette} title="Nothing published yet">{p.name} hasn't published a theme.</Empty>} />
+          {shows ? <ThemeGrid lead mine={!mine} list={list} onChange={load} empty={id === QLOUDUI ? null : <Empty icon={Palette} title="Nothing published yet">{p.name} hasn't published a theme.</Empty>} />
             : <Empty icon={Palette} title="Themes aren't shown">{p.name} doesn't show their themes.</Empty>}
+          {id === QLOUDUI && <Ours />}
         </section>
       ) : (
         <section aria-labelledby="closed-h" className="closed-sky">

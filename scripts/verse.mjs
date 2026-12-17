@@ -114,6 +114,8 @@ function page({ path, title, about, image, data = [], body, icon, home, rail, sc
 <meta name="twitter:card" content="summary_large_image">
 ${data.map((d) => `<script type="application/ld+json">${json({ '@context': 'https://schema.org', ...d })}</script>`).join('\n')}
 <link rel="icon" href="${icon}">
+<link rel="preload" href="${AT}fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="${AT}fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
 <script src="${AT}first.js"></script>
 <link rel="stylesheet" href="${AT}verse.css">
 <script type="module" src="${AT}verse.js"></script>
@@ -121,7 +123,7 @@ ${data.map((d) => `<script type="application/ld+json">${json({ '@context': 'http
 <body>
 <a class="skip" href="#main">Skip to the pictures</a>
 <header class="rail">
-  <a class="brand" href="${AT}"><img src="${icon}" alt="" width="30" height="30"><b>${NAME}</b></a>
+  <a class="brand" href="${AT}"><img src="${icon}" alt="" width="32" height="32"><b>${NAME}</b></a>
   <button type="button" class="browse" aria-expanded="false" aria-controls="ways">Browse</button>
   ${home ? '' : find(false)}
   <div id="ways">${rail}</div>
@@ -229,7 +231,7 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
 <script type="application/json" id="picture">${json({ ...w, sizes: sizesOf(w) })}</script>
 ${more.length ? `<div class="shelves"><section><h2>More ${esc(t.title[0].toLowerCase() + t.title.slice(1))}</h2><a class="all" href="${AT}${t.at}/">All ${t.own.length}</a>${wall(more, ' row')}</section></div>` : ''}` });
   }
-  for (const f of ['verse.css', 'first.js', 'eye.onnx', 'eye.json', 'licences.txt', 'qloudui.svg', 'profile']) await cp(`verse/${f}`, `${dist}${AT}${f}`, { recursive: true }); // eye: picture search (desktop/src/verse/look.ts)
+  for (const f of ['verse.css', 'first.js', 'eye.onnx', 'eye.json', 'licences.txt', 'qloudui.svg', 'fonts', 'profile']) await cp(`verse/${f}`, `${dist}${AT}${f}`, { recursive: true }); // eye: picture search (desktop/src/verse/look.ts)
   const NONE = "{ url: '', key: '' }", js = await readFile('verse/verse.js', 'utf8'); // the server's address and public key, as in landing.js
   if (!js.includes(NONE)) throw new Error("verse.js: the server's place is gone");
   await writeFile(`${dist}${AT}verse.js`, js.replace(NONE, () => JSON.stringify(server)));

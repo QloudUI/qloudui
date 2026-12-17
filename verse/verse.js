@@ -65,6 +65,18 @@ if (!calm) {
   tiles.forEach(over);
 }
 
+/* ---------- a row you scroll sideways: two buttons, for a mouse without a sideways wheel ---------- */
+for (const row of $$('.wall.row')) {
+  const section = row.closest('section'), name = $('h2', section)?.textContent ?? 'this row', box = document.createElement('div');
+  box.className = 'scroll';
+  box.innerHTML = `<button type="button" aria-label="Back in ${name}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" aria-label="More in ${name}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
+  const [back, on] = $$('button', box), ends = () => { if (!row.clientWidth) return; /* a search lays rows out flat; the arrows come back with the row */ back.disabled = row.scrollLeft < 4; on.disabled = row.scrollLeft + row.clientWidth > row.scrollWidth - 4; box.hidden = back.disabled && on.disabled; };
+  const go = (way) => row.scrollBy({ left: way * row.clientWidth * 0.85, behavior: calm ? 'auto' : 'smooth' });
+  back.addEventListener('click', () => go(-1)); on.addEventListener('click', () => go(1));
+  row.addEventListener('scroll', ends, { passive: true }); addEventListener('resize', ends); new MutationObserver(ends).observe(row, { childList: true }); // Trending this week fills in later
+  section.classList.add('rowed'); section.append(box); ends();
+}
+
 /* ---------- everything: a word, a colour, or both. Kept in the address, so Back and a shared link show the same ---------- */
 const strip = $('.strip'), found = $('.found');
 if (strip) {
@@ -140,10 +152,10 @@ const shape = () => {
   if (!w) return;
   const [wide, high] = w.sizes[page.dataset.for][way];
   $('.get small').textContent = `${wide} x ${high}, ${{ picture: 'JPEG', gif: 'GIF', video: 'MP4' }[way]}`;
-  cut($('.big'), w.id);
+  cut($('.frame.big'), w.id);
 };
 if (w) {
-  const said = $('.said'), say = (s) => { said.textContent = s; }, like = $('[data-do=like]'), big = $('.big'), play = $('.play');
+  const said = $('.said'), say = (s) => { said.textContent = s; }, like = $('[data-do=like]'), big = $('.frame.big'), play = $('.play');
   again(picks('as', (v) => { way = v; shape(); }), 'as'); shape();
 
   let moving = !calm, scene = null, live = null;

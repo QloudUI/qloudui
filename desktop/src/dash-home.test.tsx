@@ -63,16 +63,18 @@ it("what Qloudy made for another theme is named on a plain template, comes off i
   await screen.findAllByText("A ring.");
   await act(() => router.navigate("/dashboard"));
   await screen.findByRole("heading", { level: 2, name: "Focus Room" });
-  expect(screen.queryByText(/Qloudy made for another theme/)).toBeNull(); // its own theme
+  expect(screen.queryByText(/^On top of it/)).toBeNull(); // its own theme
   act(() => useDraft.getState().pick("arena"));
-  expect(screen.getByText("1 thing Qloudy made for another theme is still on.")).toBeTruthy();
+  expect(screen.getByText("On top of it: Focus ring that Qloudy made.")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Take it off" }));
   expect(Object.keys(useCatalogue.getState().items)).toEqual([]);
-  act(() => useDraft.getState().back());
+  expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: "Arena" })); // the button is gone, the keyboard keeps its place
+  fireEvent.click(within(screen.getByText("Took off Focus ring.").parentElement!).getByRole("button", { name: "Undo" }));
   expect(Object.keys(useCatalogue.getState().items)).toHaveLength(1);
   const mine = within(screen.getByRole("region", { name: "Carry on with one of yours" }));
   fireEvent.click(mine.getByRole("button", { name: "Open Focus Room" }));
   expect(useDraft.getState().draft.metadata.name).toBe("Focus Room");
+  expect(screen.queryByRole("region", { name: "Carry on with one of yours" })).toBeNull(); // the only one is open now: no empty box
 });
 
 it("an idea only Premium can build goes in the box, and nothing is sent until you send it", async () => {

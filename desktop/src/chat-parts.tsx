@@ -98,7 +98,7 @@ export function Working() {
   useEffect(() => { const t = setInterval(() => setS((n) => n + 1), 1000); return () => clearInterval(t); }, []);
   useEffect(() => () => useAgent.setState({ doing: null }), []); // the next message starts with a clean line
   const step = d && d.step !== "read" ? STEPS[d.step] ?? "Dressing the desktop" : "";
-  useEffect(() => { if (step) setSteps((all) => [...all.filter((x) => x !== step), step]); }, [step]); // back at a step it did before: that one is the current one again
+  useEffect(() => { if (step) { setS(0); setSteps((all) => [...all.filter((x) => x !== step && x !== STEPS.repaint), step]); } }, [step]); // back at a step it did before: that one is the current one again. A picture that had to be drawn again isn't a step done
   useEffect(() => { // the chat follows as it grows, and only the chat: the page stays where it is
     let box = end.current?.parentElement;
     while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;

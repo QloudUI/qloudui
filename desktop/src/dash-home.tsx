@@ -35,23 +35,23 @@ export function AskQloudy() {
   );
 }
 
-/** Widgets Qloudy made for one theme stay on when you move to another. Said only on a plain template, where they can't belong. */
-export function LeftOver({ t }: { t: Theme }) {
-  const items = useCatalogue((s) => s.items), n = Object.values(items).filter((s) => isMade(s.entry)).length;
+/** Widgets Qloudy made stay on when you move to another theme. Named on a plain template, where they're the only thing that isn't its own. */
+export function LeftOver({ t, onOff }: { t: Theme; onOff: (text: string) => void }) {
+  const items = useCatalogue((s) => s.items), names = Object.values(items).filter((s) => isMade(s.entry)).map((s) => s.entry.name), n = names.length;
   const plain = JSON.stringify(t) === JSON.stringify(templateById(t.metadata.id));
   if (!n || !plain) return null;
   return (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg bg-surface-2 py-1.5 pr-1.5 pl-3 text-body text-ink-2">
-      <span className="min-w-0 flex-1 basis-48">{n === 1 ? "1 thing" : `${n} things`} Qloudy made for another theme {n === 1 ? "is" : "are"} still on.</span>
-      <button type="button" onClick={takeOffMade} className="btn btn-secondary btn-sm">Take {n === 1 ? "it" : "them"} off</button>
+      <span className="min-w-0 flex-1 basis-48 [overflow-wrap:anywhere]">On top of it: {n > 2 ? `${names[0]} and ${n - 1} more things` : names.join(" and ")} that Qloudy made.</span>
+      <button type="button" onClick={() => { takeOffMade(); onOff(`Took off ${n === 1 ? names[0] : `${n} things`}.`); }} className="btn btn-secondary btn-sm">Take {n === 1 ? "it" : "them"} off</button>
     </p>
   );
 }
 
 type Mine = { key: string; name: string; theme: Theme; looks?: Looks; at: number; open: () => void };
 /** Your own themes, newest first: the ones you saved, and what Qloudy Premium built in your chats. Nothing until there is one besides the theme you're on. */
-export function YourThemes() {
-  const saved = useLibrary((s) => s.items), chats = useChats((s) => s.chats), now = useDraft((s) => s.draft), [said, setSaid] = useState("");
+export function YourThemes({ onOpen }: { onOpen: (text: string) => void }) {
+  const saved = useLibrary((s) => s.items), chats = useChats((s) => s.chats), now = useDraft((s) => s.draft);
   const mine: Mine[] = [
     ...buildsIn(chats).flatMap(({ chat, line }) => {
       const theme = themeOf(line.build);
@@ -60,7 +60,7 @@ export function YourThemes() {
     ...saved.map((s) => ({ key: s.id, name: s.theme.metadata.name, theme: s.theme, looks: AS_MADE, at: s.savedAt, open: () => useDraft.getState().open(s.baseId, s.theme) })),
   ];
   const here = JSON.stringify(now), list = mine.sort((a, b) => b.at - a.at).filter((x, i, all) => JSON.stringify(x.theme) !== here && all.findIndex((y) => y.name === x.name) === i).slice(0, 4);
-  if (!list.length && !said) return null;
+  if (!list.length) return null;
   return (
     <section aria-labelledby="mine-h" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
       <div className="mb-3 flex items-baseline justify-between gap-4">
@@ -71,11 +71,10 @@ export function YourThemes() {
         {list.map((x) => (
           <li key={x.key} className="past-build">
             <div aria-hidden className="pointer-events-none"><Preview t={x.theme} looks={x.looks} /></div>
-            <button type="button" aria-label={`Open ${x.name}`} onClick={() => { x.open(); setSaid(`Now working on ${x.name}.`); document.querySelector("main")?.scrollTo?.({ top: 0 }); }} className="past-cover mt-1.5 block w-full truncate px-1 pb-0.5 text-left text-body font-medium text-ink">{x.name}</button>
+            <button type="button" aria-label={`Open ${x.name}`} onClick={() => { x.open(); onOpen(`Now working on ${x.name}.`); }} className="past-cover mt-1.5 block w-full truncate px-1 pb-0.5 text-left text-body font-medium text-ink">{x.name}</button>
           </li>
         ))}
       </ul>
-      <p role="status" className="sr-only">{said}</p>
     </section>
   );
 }

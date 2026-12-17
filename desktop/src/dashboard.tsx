@@ -17,7 +17,7 @@ import { PART_NAME } from "./inside";
 import { loneTile } from "./lone-tile";
 import { ComputerPicker } from "./computer-picker";
 import { RecentChanges, TodaysDesktop } from "./dash-extras";
-import { SaveTheme } from "./save-theme";
+import { SaveTheme, useSavedState } from "./save-theme";
 import { AskQloudy, LeftOver, YourThemes } from "./dash-home";
 import { AS_MADE } from "./dock-look";
 import { useComputer, useOs } from "./computer";
@@ -127,7 +127,7 @@ function Templates({ setPeek }: { setPeek: (id: string | null) => void }) {
           </>}
         </p>
       </div>
-      <div role="radiogroup" aria-labelledby="tpl-h" onKeyDown={onKey} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setPeek(null); }} className="peer/tpl grid grid-cols-2 gap-3 @2xl:grid-cols-4">
+      <div role="radiogroup" aria-labelledby="tpl-h" aria-describedby="tpl-keys" onKeyDown={onKey} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setPeek(null); }} className="peer/tpl grid grid-cols-2 gap-3 @2xl:grid-cols-4">
         {TEMPLATES.map((t, i) => (
           // a last tile alone in its row sits centred, the same size as the rest, instead of stuck to the left (gap-3 is 0.75rem)
           <div key={t.metadata.id} data-tile={t.metadata.id} className={`group relative @container ${i === TEMPLATES.length - 1 ? lone : ""}`}>
@@ -204,7 +204,13 @@ export function Dashboard() {
   const inLibrary = useLibrary((l) => l.items.some((s) => s.id === draft.metadata.id));
   const base = templateById(baseId);
   const edited = JSON.stringify(draft) !== JSON.stringify(base);
-  const [peek, setPeek] = useState<string | null>(null), [said, setSaid] = useState({ text: "", n: 0 });
+  const { clean } = useSavedState(), title = useRef<HTMLHeadingElement>(null);
+  const [peek, setPeek] = useState<string | null>(null), [said, setSaid] = useState<{ text: string; n: number; undo?: Theme }>({ text: "", n: 0 });
+  // said next to the theme, with Undo while it's still the last thing done. The button that was pressed is gone by then, so focus moves to the theme's name
+  const tell = (text: string, undo?: boolean) => {
+    setSaid((s) => ({ text, n: s.n + 1, undo: undo ? useDraft.getState().draft : undefined }));
+    title.current?.focus({ preventScroll: true }); document.querySelector("main")?.scrollTo?.({ top: 0 });
+  };
   const looking = peek && peek !== baseId ? templateById(peek) : null, t = looking ?? draft; // a template being previewed, or your theme
   const answered = useComputer((c) => !!c.os), named = draft.metadata.name !== base.metadata.name;
 
@@ -221,9 +227,9 @@ export function Dashboard() {
           <div className="flex min-w-0 flex-col gap-4">
             <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
               <div className="min-w-0">
-                {looking && <p className="text-caption font-medium text-ink-3">Previewing</p>}
-                <h2 id="theme-h" className="font-display text-[26px] font-semibold leading-tight tracking-tight text-balance">{t.metadata.name}</h2>
-                <p className="mt-1 text-body text-ink-2">{looking ? `You're still on ${draft.metadata.name}.` : inLibrary ? `In your library, started from ${base.metadata.name}.` : named ? `Not saved yet. Started from ${base.metadata.name}.` : edited ? `Your copy of ${base.metadata.name}, with your changes.` : t.metadata.description || `The ${base.metadata.name} template, unchanged.`}</p>
+                <p className="text-caption font-medium text-ink-3">{looking ? "Previewing" : "Your theme"}</p>
+                <h2 id="theme-h" ref={title} tabIndex={-1} className="outline-none font-display text-[26px] font-semibold leading-tight tracking-tight text-balance">{t.metadata.name}</h2>
+                <p className="mt-1 text-body text-ink-2">{looking ? `You're still on ${draft.metadata.name}.` : clean ? `In your library, started from ${base.metadata.name}.` : inLibrary ? "In your library, with changes since you saved it." : named ? `Not saved yet. Started from ${base.metadata.name}.` : edited ? `Your copy of ${base.metadata.name}, with your changes.` : t.metadata.description || `The ${base.metadata.name} template, unchanged.`}</p>
               </div>
               {looking ? <p aria-hidden className="text-body text-ink-2">Enter tries it full size for 15 seconds. Space switches to it.</p>
                 : <div className="flex flex-wrap items-center gap-2">
@@ -232,15 +238,15 @@ export function Dashboard() {
                     <button onClick={() => useTrial.getState().view()} aria-describedby="apply-why" className="btn btn-secondary"><Maximize2 size={14} aria-hidden /> View full size</button>
                   </div>}
             </div>
-            <p role="status" className={said.text && !looking ? "-mt-1 text-body text-ink-2" : "sr-only"}><span key={said.n}>{said.text}</span></p>
-            {!looking && <><LeftOver t={draft} /><AskQloudy /></>}
+            <p role="status" className={said.text && !looking ? "-mt-1 text-body text-ink-2" : "sr-only"}><span key={said.n}>{said.text}</span>{said.undo && said.undo === draft && <button type="button" onClick={() => { useDraft.getState().back(); tell("Put back."); }} className="btn btn-ghost btn-sm ml-2"><Undo2 size={13} aria-hidden /> Undo</button>}</p>
+            {!looking && <><LeftOver t={draft} onOff={(text) => tell(text, true)} /><AskQloudy /></>}
             {answered && <ComputerPicker t={t} />}
           </div>
         </section>
 
         {/* the same words while previewing, so it's said once when a preview starts, not on every arrow */}
         <p role="status" className="sr-only">{looking ? "Previewing at the top of the page. Enter tries it full size for 15 seconds, Space switches to it, Escape stops." : ""}</p>
-        {!looking && <YourThemes />}
+        {!looking && <YourThemes onOpen={tell} />}
         <Templates setPeek={setPeek} />
         {!looking && <div className="grid gap-4 @4xl:grid-cols-2 @4xl:[&>:only-child]:col-span-2"><TodaysDesktop /><RecentChanges /></div>}
         {!looking && <LookCheck />}

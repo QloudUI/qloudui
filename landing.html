@@ -33,7 +33,7 @@
       <ul class="nav-links">
         <li><a href="#ways">Features</a></li>
         <li><a href="#templates">Templates</a></li>
-        <li><a href="/verse/">Wallpapers</a></li>
+        <li><a class="to-verse" href="/verse/">Qloudy Verse</a></li>
         <li><a href="#agent">AI agent</a></li>
         <li><a href="#faq">FAQ</a></li>
       </ul>
@@ -234,6 +234,24 @@
       </div>
       <p class="sr-live ev-say" aria-live="polite"></p>
       <p class="fine ev-note">Concept mockups. You can try every template in your browser first.</p>
+    </section>
+
+    <!-- QLOUDY VERSE: the wallpaper library at /verse/. scripts/build.mjs puts in the band and the two numbers -->
+    <section class="section verse-door" id="verse" aria-labelledby="verse-h">
+      <div class="ev-head">
+        <p class="ev-kicker">Qloudy Verse</p>
+        <h2 id="verse-h">Pick a wallpaper by its colour.</h2>
+        <p class="ev-lede">Each line below is one of our {{verse-all}} wallpapers, painted in its own colours. Pick one to see its name, then open it to see the picture. They're all in 4K, {{verse-live}} of them move, and they're free with an account.</p>
+      </div>
+      <!--verse-spectrum-->
+      <nav class="verse-ways" aria-label="Qloudy Verse">
+        <a class="btn btn-lg" href="/verse/">Open Qloudy Verse</a>
+        <a href="/verse/windows-wallpapers/">Windows</a>
+        <a href="/verse/mac-wallpapers/">Mac</a>
+        <a href="/verse/profile-pictures/">Profile pictures</a>
+        <a href="/verse/live-wallpapers/">Live</a>
+        <a href="/verse/look/">Search with a picture</a>
+      </nav>
     </section>
 
     <!-- DOWNLOAD -->

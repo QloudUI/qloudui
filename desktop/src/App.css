@@ -1022,3 +1022,19 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 .admin-pick:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -3px; }
 @media (hover: hover) and (pointer: fine) { .admin-table tbody tr:has(button):hover { background: var(--surface-2); } }
 @media (width < 640px) { .admin-table :is(th, td):first-child { padding-inline-start: 16px; } .admin-table :is(th, td):last-child { padding-inline-end: 16px; } }
+
+/* Qloudy Verse's way in, in the Marketplace (verse-door.tsx): the same band of colour strips as the landing page's (landing.css, .spectrum) */
+.verse-door { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 24px 32px; align-items: center; padding: 22px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); }
+.verse-door-words { display: grid; gap: 10px; justify-items: start; }
+.verse-door-words .btn { margin-top: 6px; }
+.verse-band { display: flex; gap: 1px; height: 200px; overflow: hidden; border-radius: 16px; }
+.verse-band a { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; background: var(--g); transition: flex-grow 700ms cubic-bezier(0.22, 1, 0.36, 1); }
+.verse-band a::before { content: ""; position: absolute; inset: 0; background: var(--pic, none) var(--x) center / cover no-repeat; opacity: 0; transition: opacity 450ms ease-out; }
+.verse-band a::after { content: ""; position: absolute; inset: 50% 0 0; background: linear-gradient(transparent, rgba(5, 12, 30, 0.62)); opacity: 0; transition: opacity 450ms ease-out; }
+.verse-band span { position: absolute; z-index: 1; left: 14px; bottom: 11px; color: #fff; font: 650 14px/1.2 var(--font-display); right: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0; translate: 0 5px; transition: opacity 300ms ease-out, translate 300ms ease-out; }
+.verse-band .open { flex-grow: 70; }
+.verse-band .open::before, .verse-band .open::after { opacity: 1; }
+.verse-band .open span { opacity: 1; translate: 0; transition-delay: 250ms; }
+@media (max-width: 760px) { .verse-door { grid-template-columns: 1fr; padding: 18px; } .verse-band { height: 170px; gap: 1px; } .verse-band .open { flex-grow: 90; } }
+@media (prefers-reduced-motion: reduce) { .verse-band a, .verse-band a::before, .verse-band a::after, .verse-band span { transition: none; } }
+@media (forced-colors: active) { .verse-band { forced-color-adjust: none; } }

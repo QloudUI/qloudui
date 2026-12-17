@@ -18,6 +18,10 @@ const IT = {
   // static page
   'Skip to content': 'Vai al contenuto', 'Main': 'Principale', 'QloudUI home': 'Home di QloudUI',
   'Features': 'Funzioni', 'Templates': 'Modelli', 'Wallpapers': 'Sfondi', 'AI agent': 'Agente IA', 'Open the app': "Apri l'app",
+  // Qloudy Verse (#verse); scripts/build.mjs puts the two numbers in, here and in the page
+  'Pick a wallpaper by its colour.': 'Scegli uno sfondo dal suo colore.',
+  "Each line below is one of our {{verse-all}} wallpapers, painted in its own colours. Pick one to see its name, then open it to see the picture. They're all in 4K, {{verse-live}} of them move, and they're free with an account.": "Ogni linea qui sotto è uno dei nostri {{verse-all}} sfondi, dipinta con i suoi colori. Scegline una per vederne il nome, poi aprila per vedere l'immagine. Sono tutti in 4K, {{verse-live}} si muovono, e sono gratis con un account.",
+  'Open Qloudy Verse': 'Apri Qloudy Verse', 'Profile pictures': 'Foto profilo', 'Search with a picture': 'Cerca con una foto',
   'Chat with the agent': "Chatta con l'agente", 'Agent chat': "Chat con l'agente", 'Close chat': 'Chiudi la chat',
   '<span data-brand></span> agent': "Agente di <span data-brand></span>", 'From the FAQ': 'Dalle FAQ', 'Message': 'Messaggio',
   'Ask about templates, the agent…': "Chiedi dei modelli, dell'agente…", 'Send': 'Invia',
@@ -1126,4 +1130,27 @@ applyTheme(STOCK); syncRadios(null); placeWindows();
       if (tuck) $('.dock-hint')?.classList.remove('is-on');
     });
   }, { passive: true });
+})();
+
+/* ---------- Qloudy Verse (#verse): a strip opens to its colours and name under the pointer, and on its own every few seconds while the band is in view ---------- */
+(() => {
+  const band = $('.spectrum');
+  if (!band) return;
+  const strips = [...band.children];
+  let open = null, timer = 0, near = false;
+  const show = (a) => {
+    if (a === open) return;
+    open?.classList.remove('open');
+    open = a;
+    a.classList.add('open');
+  };
+  band.addEventListener('pointerover', (e) => { const a = e.target.closest('a'); if (a && e.pointerType === 'mouse') { near = true; show(a); } });
+  band.addEventListener('pointerleave', () => { near = false; });
+  // a finger sliding across the band opens the strip under it: on a phone a strip is a pixel or two wide, too thin to tap
+  band.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') return; const a = document.elementFromPoint(e.clientX, e.clientY)?.closest('.spectrum a'); if (a) { near = true; show(a); } });
+  for (const t of ['pointerup', 'pointercancel']) band.addEventListener(t, (e) => { if (e.pointerType !== 'mouse') near = false; });
+  band.addEventListener('click', (e) => { const a = e.target.closest('a'); if (a && a !== open) { e.preventDefault(); show(a); } }); // on a touch screen the first tap opens a strip, the next one goes to it
+  const tick = () => { if (!near) show(strips[(strips.indexOf(open) + 5) % strips.length]); };
+  new IntersectionObserver(([e]) => { clearInterval(timer); if (e.isIntersecting && !RM()) timer = setInterval(tick, 2800); }, { threshold: 0.35 }).observe(band);
+  show(strips[Math.floor(strips.length / 3)]);
 })();

@@ -668,7 +668,7 @@ details p { margin: -6px 0 22px; color: var(--ink-2); max-width: 40em; }
 
 /* ---------- every screen: one template on each planned platform ---------- */
 .ev-head { text-align: center; max-width: 720px; margin: 0 auto; }
-.ev-kicker { display: inline-block; margin: 0 0 14px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--brand); background: color-mix(in oklab, var(--brand) 10%, transparent); }
+.ev-kicker { display: inline-block; margin: 0 0 14px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: #1d4ed8; background: color-mix(in oklab, var(--brand) 10%, transparent); } /* a step darker than --brand: 4.5:1 on its own tint */
 .ev-lede { margin: 18px auto 0; max-width: 34em; font-size: clamp(17px, 1.5vw, 19px); color: var(--ink-2); text-wrap: pretty; }
 .ev-picker { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 28px auto 0; }
 .ev-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink-2);
@@ -900,3 +900,26 @@ html[data-os="windows"] .pv-dock i { width: 2.8cqw; border-radius: 0.6cqw; }
 .hs-screen.asking .hs-ask { opacity: 1; transform: translate(-50%, -50%); }
 :is(.c2-text, .hs-ask-text).typing::after { content: ""; display: inline-block; width: 2px; height: 1.05em; margin-left: 2px; vertical-align: -0.15em; background: currentColor; animation: caret 900ms steps(1) infinite; }
 @keyframes caret { 50% { opacity: 0; } }
+
+/* ---------- Qloudy Verse (#verse): every wallpaper as one strip of its own colours (scripts/verse.mjs, spectrum). One opens to all its colours and its name ---------- */
+.to-verse::before { content: ""; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: conic-gradient(#e2554b, #f0a23c, #e8d35a, #5bbf74, #3aa6c9, #4b6ee8, #a05be0, #e2554b); }
+.spectrum { touch-action: pan-y; display: flex; gap: 2px; height: clamp(260px, 32vw, 420px); margin: 52px 0 0; padding: 0; border-radius: 28px; overflow: hidden; background: #fff; box-shadow: 0 30px 70px -40px rgba(11, 27, 58, 0.55), 0 0 0 1px rgba(11, 27, 58, 0.06); }
+.spectrum a { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; background: var(--g); text-decoration: none; transition: flex-grow 700ms cubic-bezier(0.22, 1, 0.36, 1); }
+.spectrum a::before { content: ""; position: absolute; inset: 0; background: var(--p); opacity: 0; transition: opacity 450ms ease-out; }
+.spectrum a::after { content: ""; position: absolute; inset: 55% 0 0; background: linear-gradient(transparent, rgba(5, 12, 30, 0.6)); opacity: 0; transition: opacity 450ms ease-out; }
+.spectrum span { position: absolute; z-index: 1; left: 20px; bottom: 16px; color: #fff; font: 750 16px/1.2 var(--display); letter-spacing: -0.01em; right: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0; translate: 0 6px; transition: opacity 300ms ease-out, translate 300ms ease-out; }
+.spectrum .open { flex-grow: 30; }
+.spectrum .open::before, .spectrum .open::after { opacity: 1; }
+.spectrum .open span { opacity: 1; translate: 0; transition-delay: 250ms; }
+.verse-ways { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin-top: 30px; }
+.verse-ways a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--card-2); color: var(--ink); font-size: 15px; font-weight: 600; text-decoration: none; transition: background-color 150ms ease-out; }
+.verse-ways a:not(.btn):hover { background: color-mix(in oklab, var(--brand) 12%, var(--card-2)); }
+.verse-ways .btn { margin-right: 6px; }
+@media (max-width: 700px) {
+  .spectrum { gap: 1px; height: 260px; margin-top: 36px; border-radius: 22px; }
+  .spectrum .open { flex-grow: 200; }
+  .spectrum span { left: 14px; right: 14px; bottom: 12px; font-size: 14.5px; white-space: normal; }
+  .verse-ways .btn { width: 100%; margin: 0 0 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .spectrum a, .spectrum a::before, .spectrum a::after, .spectrum span { transition: none; } }
+@media (forced-colors: active) { .spectrum { forced-color-adjust: none; } .verse-ways a:not(.btn) { border: 1px solid CanvasText; } }

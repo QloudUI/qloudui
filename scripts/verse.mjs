@@ -3,6 +3,7 @@
 // picture. Run by scripts/build.mjs. What you press is in verse/verse.js; accounts, moving pictures and picture search are the app's own
 // code (desktop/src/verse), so there is one account and one library.
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { hsl, paletteOf, spectrumOf, stripOf } from './spectrum.mjs';
 
 const SITE = 'https://qloudui.com', NAME = 'Qloudy Verse', AT = '/verse/';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -12,11 +13,6 @@ const many = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /* ---------- colours: the pictures' own, sorted into the names people look for ---------- */
 export const COLOURS = ['red', 'brown', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink', 'light', 'dark'];
-const hsl = (hex) => {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo, l = (hi + lo) / 2;
-  const h = !d ? 0 : hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return { h: h * 60, c: d, l }; // c: how colourful it looks, which near black and near white is little
-};
 export const nameOf = (hex) => {
   const { h, c, l } = hsl(hex);
   if (c < 0.16) return l < 0.28 ? 'dark' : l > 0.72 ? 'light' : null; // a plain grey is nobody's colour
@@ -24,6 +20,9 @@ export const nameOf = (hex) => {
 };
 /** Light and dark are about the whole picture, so only its main colour counts: nearly every picture has a dark corner. */
 export const coloursOf = (w) => [...new Set(w.colours.map(nameOf).filter((c, i) => c && (i === 0 || !/^(light|dark)$/.test(c))))];
+
+/** The band on the landing page (landing.html, #verse). Hidden from screen readers: the same pictures are a link away, and 85 links would be in the way. */
+export const spectrum = (walls) => `<div class="spectrum" aria-hidden="true">${spectrumOf(walls).map((w) => `<a href="${AT}${w.id}/" tabindex="-1" style="--g:${stripOf(w)};--p:${paletteOf(w)}"><span>${esc(w.name)}</span></a>`).join('')}</div>`;
 
 /* ---------- the three ways in: your screen, what you get, and what's on it ---------- */
 /** ratio: wide by high. gif: how high its GIF is (desktop/src/wall-library.ts, SHAPES; the test keeps the two the same). */

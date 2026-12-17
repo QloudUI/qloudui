@@ -13,8 +13,7 @@ import { maySee } from "./owned";
 import { found, haveIt, note, official, owned, use, type Thing } from "./things";
 import { findWalls, useWalls } from "./wall-library";
 import { WallLibrary } from "./wall-library-ui";
-import { outside } from "./credits";
-import { isTauri } from "@tauri-apps/api/core";
+import { VerseDoor } from "./verse-door";
 import type { Entry, Item } from "./schema/catalogue";
 import type { Theme } from "./schema/theme";
 
@@ -104,6 +103,7 @@ function Home({ things, painted, community, go, ...tr }: Try & { things: Thing[]
   return (
     <div className="space-y-9">
       {top.length > 0 && <Row id="picks-h" title="Picked by QloudUI"><ul className="thing-row" data-three>{top.map((t) => <ThingCard key={t.id} t={t} onTry={tr.tryOn} trying={tr.trying === t.id} />)}</ul></Row>}
+      {painted > 0 && <VerseDoor />}
       {TABS.slice(1).map(({ v, label }) => { // Parts shows the best of each part, up to a row
         const some = v === "part" ? PARTS.flatMap((s) => picksOf(things, s.kind).slice(0, 1)).slice(0, ROW) : picksOf(things, v as Entry["kind"]).slice(v === "theme" ? top.length : 0).slice(0, ROW);
         return some.length > 0 && <Row key={v} id={`row-${v}`} title={label} action={<SeeAll go={() => go(v)} n={things.filter((t) => tabOf(t.kind) === v).length + (v === "wallpaper" ? painted : 0)} what={label.toLowerCase()} />}><ul className="thing-row">{some.map((t) => <ThingCard key={t.id} t={t} chip={v === "part"} onTry={tr.tryOn} trying={tr.trying === t.id} />)}</ul></Row>;
@@ -194,7 +194,7 @@ export function Catalogue({ src = source, only, community, start, onMove }: { sr
         : word && tab!.things.length ? <><Empty icon={Search} title={tab!.end ? "Nothing from the community matches" : "None of these match"}>{tab!.end ? "Try another word." : "Try another word, or load more."}</Empty>{tab!.older}</> : tab!.instead}</>
     : got === null ? <Skeleton what={s ? s.tab.toLowerCase() : "the Marketplace"} />
     : typeof got === "string" ? <LoadFailed retry={load}>{got}</LoadFailed>
-    : at === "wallpaper" ? <div className="space-y-8"><p className="text-body text-ink-2">Search these with a picture of your own, like them and see what's trending in <a href={isTauri() ? "https://qloudui.com/verse/" : "/verse/"} onClick={outside} className="font-medium text-ink underline underline-offset-2">Qloudy Verse</a>.</p><WallLibrary market={word} />{(!painted || count("wallpaper") > painted) && <Shelf s={{ ...s!, tab: "Wallpaper packs" }} things={things} q={word} by={by} {...sayings} more={rest} />}</div>
+    : at === "wallpaper" ? <div className="space-y-8"><VerseDoor /><WallLibrary market={word} />{(!painted || count("wallpaper") > painted) && <Shelf s={{ ...s!, tab: "Wallpaper packs" }} things={things} q={word} by={by} {...sayings} more={rest} />}</div>
     : s ? <Shelf key={s.kind} s={s} things={things} q={word} by={by} plain={!!only} {...sayings} more={rest} />
     : at === "part" ? <Parts things={things} q={word} by={by} go={see} {...sayings} more={rest} />
     : word ? <>{hits.length ? <section aria-labelledby="hits-h" className="space-y-4"><h2 id="hits-h" className="text-title font-semibold text-ink">{hits.length === 1 ? "1 match" : `${hits.length} matches`}</h2><Grid key={`${word} ${by}`} list={inOrder(hits, by)} what="matches" chip {...sayings} /></section>

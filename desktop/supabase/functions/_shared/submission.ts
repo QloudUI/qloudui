@@ -97,13 +97,15 @@ export async function submission(req: Request, admin: Admin, check: Check): Prom
   if (!v) return refuse(["The file couldn't be checked, so it wasn't published."]); // a file that breaks the check is never let through
   if (!v.ok) return refuse(v.problems);
 
-  const open = admin.storage.from("themes"), at = `${me}/${id}.${v.ext}`, cover = picture ? `${me}/${id}.cover.jpg` : null, mine = cover ? [at, cover] : [at];
-  const put = async (path: string, b: Uint8Array, contentType: string) => !(await open.upload(path, b, { contentType, upsert: true })).error;
+  // the file goes to the closed bucket, which takes an account to download from; its picture to the public one
+  const shelf = (path: string) => admin.storage.from(path.endsWith(".jpg") ? "themes" : "published"), at = `${me}/${id}.${v.ext}`, cover = picture ? `${me}/${id}.cover.jpg` : null, mine = cover ? [at, cover] : [at];
+  const put = async (path: string, b: Uint8Array, contentType: string) => !(await shelf(path).upload(path, b, { contentType, upsert: true })).error;
+  const off = async (paths: string[]) => { for (const p of paths) await shelf(p).remove([p]); }; // four at most
   const name = v.name.slice(0, 60);
   const failed = async () => { // nothing half published, and the next try needn't wait
     const now = await admin.from("themes").select("owner, name, file").eq("id", to ?? id).maybeSingle();
     if (now.data?.file === at) return published(name); // it did go in, only the answer got lost
-    if (!now.error) await open.remove(mine);
+    if (!now.error) await off(mine);
     await admin.from("submissions").update({ claimed_at: null }).eq("id", id);
     return reply({ error: "It passed the check, but couldn't be published. Try again." }, 500);
   };
@@ -116,13 +118,13 @@ export async function submission(req: Request, admin: Admin, check: Check): Prom
     const { data, error } = await admin.from("themes").update({ ...row, note: what.note.trim() }).eq("id", to!).select("id");
     if (error || !data?.length) {
       if (error && !/(?:update|version) limit/.test(error.message ?? "")) return failed();
-      await open.remove(mine);
+      await off(mine);
       if (/update limit/.test(error?.message ?? "")) return refuse(["You've updated things 10 times in the last hour. Submit it again later."]);
       if (/version limit/.test(error?.message ?? "")) return refuse(["It has had 200 updates, the most one thing can have. Submit this as a new one."]);
       return reply({ error: "The one you're updating isn't on the Marketplace any more. Submit this as a new one." }, 409);
     }
     const gone = (earlier?.data ?? []).flatMap((x) => [x.file, x.picture]).filter((x): x is string => !!x);
-    if (gone.length) await open.remove(gone); // the version just replaced stays up, the one before it goes
+    await off(gone); // the version just replaced stays up, the one before it goes
   }
   return published(name);
 }

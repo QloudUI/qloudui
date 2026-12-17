@@ -41,8 +41,8 @@ export async function handle(req: Request, admin: Admin, job: "delete" | "export
     for (let i = 0; i < names.length; i += 1000) if ((await admin.storage.from(bucket).remove(names.slice(i, i + 1000))).error) return false;
     return true;
   };
-  const files = await all("themes"), waiting = await all("submissions"); // waiting: handed in, not checked yet
-  if (!files || !waiting) return reply({ error: "Couldn't read your files." }, 500);
+  const pictures = await all("themes"), shared = await all("published"), waiting = await all("submissions"); // shared: the files of what they published; waiting: handed in, not checked yet
+  if (!pictures || !shared || !waiting) return reply({ error: "Couldn't read your files." }, 500);
 
   if (job === "export") {
     const [profile, themes, premium, rewards, followers, following, discord, asks, reports, saves, installs, reviews, reviewReports, versions, submissions, library] = await Promise.all([
@@ -71,7 +71,7 @@ export async function handle(req: Request, admin: Admin, job: "delete" | "export
       account: { id: me.id, email: me.email ?? null, created_at: me.created_at ?? null, last_sign_in_at: me.last_sign_in_at ?? null, metadata: me.user_metadata ?? {},
         // a linked Discord account's name and ID are held too, so they're in here
         sign_in_methods: (me.identities ?? []).map((i) => ({ provider: i.provider, created_at: i.created_at ?? null, ...(i.provider === "email" ? {} : { details: i.identity_data ?? {} }) })) },
-      profile: profile.data, published_themes: themes.data, premium: premium.data, rewards: rewards.data, followers: followers.data, following: following.data, discord_server: discord.data, premium_messages: asks.data, reports_sent: reports.data, saved_themes: saves.data, installed_themes: installs.data, reviews_written: reviews.data, review_reports_sent: reviewReports.data, earlier_versions: versions.data, submissions: submissions.data, library: library.data, files, files_waiting_for_a_check: waiting,
+      profile: profile.data, published_themes: themes.data, premium: premium.data, rewards: rewards.data, followers: followers.data, following: following.data, discord_server: discord.data, premium_messages: asks.data, reports_sent: reports.data, saved_themes: saves.data, installed_themes: installs.data, reviews_written: reviews.data, review_reports_sent: reviewReports.data, earlier_versions: versions.data, submissions: submissions.data, library: library.data, files: [...pictures, ...shared], files_waiting_for_a_check: waiting,
     }, 200, { "content-disposition": 'attachment; filename="crackedui-my-data.json"' });
   }
 
@@ -79,11 +79,11 @@ export async function handle(req: Request, admin: Admin, job: "delete" | "export
   // the person can still sign in and try again
   const rows = await admin.from("themes").delete().eq("owner", me.id);
   if (rows.error) return reply({ error: "Couldn't take down your themes." }, 500);
-  if (!(await remove("themes", files) && await remove("submissions", waiting))) return reply({ error: "Couldn't remove your files." }, 500);
+  if (!(await remove("themes", pictures) && await remove("published", shared) && await remove("submissions", waiting))) return reply({ error: "Couldn't remove your files." }, 500);
   const del = await admin.auth.admin.deleteUser(me.id); // the profile, themes, submissions, follows and premium go with it (on delete cascade)
   if (del.error) return reply({ error: "Couldn't delete the account." }, 500);
-  for (const bucket of ["themes", "submissions"]) await remove(bucket, (await all(bucket)) ?? []); // what a check that was still running put there meanwhile. Nothing can be published for this account any more
-  return reply({ deleted: true, files: files.length });
+  for (const bucket of ["themes", "published", "submissions"]) await remove(bucket, (await all(bucket)) ?? []); // what a check that was still running put there meanwhile. Nothing can be published for this account any more
+  return reply({ deleted: true, files: pictures.length + shared.length });
 }
 
 /** The secret key: the new kind when the project has one, else the older service role key. */

@@ -486,22 +486,29 @@ describe("browsing and installing", () => {
     expect(await (await import("./community")).listThemes()).toMatch(/didn't answer|couldn't be loaded/);
   });
 
-  it("refuses a download bigger than the Marketplace allows, before reading it", async () => {
-    reply = (x) => (x.url.includes("/object/public/") ? new Response("x", { headers: { "content-length": String(40_000_000) } }) : undefined);
-    const c = await import("./community");
-    expect(await c.install({ id: "t1", name: "Big", about: "", file: `${ME}/x.crackedui`, picture: null, bytes: 1, published_at: "", owner: ME, profiles: null })).toEqual({ ok: false, say: "The theme couldn't be downloaded. Try again." });
+  it("downloads from the closed bucket as who is signed in, and says what went wrong when it can't", async () => {
+    const t = { id: "t1", name: "Big", about: "", file: `${ME}/x.crackedui`, picture: null, bytes: 1, published_at: "", owner: ME, profiles: null }, c = await signedIn();
+    let give = () => new Response(new Uint8Array(3)); reply = (x) => (x.url.includes(`/storage/v1/object/published/${t.file}`) ? give() : undefined);
+    expect([await c.publishedFile(t, 3), await c.publishedFile(t, 2)]).toEqual([new Uint8Array(3), null]); // never more than the list says
+    expect(calls.some((x) => x.url.includes("/object/public/"))).toBe(false);
+    give = () => json({ statusCode: "404", error: "not_found", message: "Object not found" }, 400); // what a closed bucket answers someone who may not
+    expect(await c.install(t)).toEqual({ ok: false, say: "The theme couldn't be downloaded. Try again." });
+    give = () => { throw new TypeError("offline"); };
+    expect((await c.install(t) as { say: string }).say).toMatch(/didn't answer/);
   });
 
   it("takes a theme down by removing its files first, and keeps the listing when that fails", async () => {
     const t = { id: "t1", name: "Night", about: "", file: `${ME}/x.crackedui`, picture: `${ME}/x.jpg`, bytes: 1, published_at: "", owner: ME, profiles: null };
-    reply = (x) => (x.method === "DELETE" && x.url.includes("/storage/v1/object/themes") ? json([{ name: t.file }, { name: t.picture }]) : undefined);
+    reply = (x) => (x.method === "DELETE" && x.url.includes("/storage/v1/object/") ? json([{}]) : undefined);
     const c = await signedIn();
     expect(await c.takeDown(t)).toBe("Took down Night.");
     const order = calls.filter((x) => x.method === "DELETE").map((x) => (x.url.includes("/storage/") ? "files" : "row"));
-    expect(order).toEqual(["files", "row"]);
-    calls = []; reply = (x) => (x.url.includes("/storage/v1/object/themes") ? json({ statusCode: "500", error: "x", message: "x" }, 500) : undefined);
-    expect(await c.takeDown(t)).toBe("It couldn't be taken down. Try again.");
-    expect(calls.some((x) => x.url.includes("/rest/v1/themes") && x.method === "DELETE")).toBe(false);
+    expect(order).toEqual(["files", "files", "row"]);
+    for (const bucket of ["published", "themes"]) {
+      calls = []; reply = (x) => (x.url.includes(`/storage/v1/object/${bucket}`) ? json({ statusCode: "500", error: "x", message: "x" }, 500) : undefined);
+      expect(await c.takeDown(t)).toBe("It couldn't be taken down. Try again.");
+      expect(calls.some((x) => x.url.includes("/rest/v1/themes") && x.method === "DELETE")).toBe(false);
+    }
   });
 
   it("takes down the earlier version's files too", async () => {
@@ -509,13 +516,13 @@ describe("browsing and installing", () => {
     reply = (x) => (x.url.includes("/rest/v1/theme_versions") ? json([{ file: `${ME}/a.crackedui`, picture: `${ME}/a.jpg` }]) : x.method === "DELETE" ? json([{}]) : undefined);
     const c = await signedIn();
     expect(await c.takeDown(t)).toBe("Took down Night.");
-    expect(calls.find((x) => x.method === "DELETE" && x.url.includes("/storage/"))!.body).toEqual({ prefixes: [t.file, `${ME}/a.crackedui`, `${ME}/a.jpg`] });
+    expect(calls.filter((x) => x.method === "DELETE" && x.url.includes("/storage/")).map((x) => [x.url.split("/").pop(), x.body])).toEqual([["published", { prefixes: [t.file, `${ME}/a.crackedui`] }], ["themes", { prefixes: [`${ME}/a.jpg`] }]]);
   });
 
   it("names the theme yours was made from in the file you send, and never your own", async () => {
     const b = await import("./bundle"), t = structuredClone(templateById("study-os")); t.metadata.name = "Night Harbour"; t.metadata.id = "night-harbour";
     const zip = b.zipOf(await b.packTheme(t)), id = "99999999-9999-4999-8999-999999999999";
-    reply = (x) => (x.url.includes("/object/public/") ? new Response(zip) : x.url.endsWith("/check-submission") ? json({ state: "published", problems: [] }) : undefined);
+    reply = (x) => (x.url.includes("/object/published/") ? new Response(zip) : x.url.endsWith("/check-submission") ? json({ state: "published", problems: [] }) : undefined);
     const c = await signedIn(), { useLibrary } = await import("./library"), sent = async (owner: string) => {
       await signedIn(); useLibrary.getState().replaceAll([]);
       await c.install({ id, name: "Night", about: "", file: "x/a.crackedui", picture: null, bytes: 1, published_at: "", owner, profiles: null });
@@ -530,7 +537,7 @@ describe("browsing and installing", () => {
 
   it("won't add a file that isn't the one QloudUI checked", async () => {
     const { packTheme, zipOf } = await import("./bundle"), { hex } = await import("./open-bundle"), zip = zipOf(await packTheme(structuredClone(templateById("study-os"))));
-    reply = (x) => (x.url.includes("/object/public/") ? new Response(zip) : undefined);
+    reply = (x) => (x.url.includes("/object/published/") ? new Response(zip) : undefined);
     const c = await signedIn(), listed = { id: "99999999-9999-4999-8999-999999999999", name: "Night", about: "", file: "x/a.crackedui", picture: null, bytes: 1, published_at: "", owner: "someone", profiles: null };
     expect(await c.install({ ...listed, sha256: "0".repeat(64) })).toEqual({ ok: false, say: "Night isn't the file QloudUI checked, so it wasn't added." });
     expect((await c.install({ ...listed, sha256: hex(await crypto.subtle.digest("SHA-256", zip)) })).ok).toBe(true);
@@ -540,7 +547,7 @@ describe("browsing and installing", () => {
     const { packTheme, zipOf } = await import("./bundle"), zip = zipOf(await packTheme(structuredClone(templateById("study-os"))));
     const t = { id: "t1", name: "Night", about: "", file: "x/a.crackedui", picture: null, bytes: 1, published_at: "", owner: "someone", profiles: null };
     const counted = () => calls.filter((x) => x.url.includes("/rest/v1/installs")).map((x) => x.body);
-    reply = (x) => (x.url.includes("/object/public/") ? new Response(zip) : x.url.includes("/installs") ? json({ code: "42P01", message: "x" }, 404) : undefined);
+    reply = (x) => (x.url.includes("/object/published/") ? new Response(zip) : x.url.includes("/installs") ? json({ code: "42P01", message: "x" }, 404) : undefined);
     let c = await import("./community");
     expect((await c.install(t)).say).toMatch(/Study OS/);
     expect(counted()).toEqual([]);
@@ -549,7 +556,7 @@ describe("browsing and installing", () => {
     expect(counted()).toEqual([{ theme: "t1" }]);
     calls = []; await c.install({ ...t, owner: ME });
     expect(counted()).toEqual([]);
-    reply = (x) => (x.url.includes("/object/public/") ? new Response("not a theme") : undefined);
+    reply = (x) => (x.url.includes("/object/published/") ? new Response("not a theme") : undefined);
     calls = []; await c.install(t);
     expect(counted()).toEqual([]);
   });

@@ -22,8 +22,8 @@ function fake(log: Log, fail: Partial<Record<"remove" | "delete" | "list", true>
     },
     from: (table) => ({ select: (cols) => { log.push(`columns ${table}: ${cols}`); return query(table) as never; }, delete: () => ({ eq: async (c: string, v: string) => { log.push(`take down ${table} where ${c}=${v}`); return { error: null }; } }) }),
     storage: { from: (bucket) => ({
-      list: async (folder, { limit, offset }) => { if (bucket === "submissions") return { data: waiting.slice(offset, offset + limit).map((name) => ({ name })), error: null }; log.push(`list ${folder}`); return fail.list ? { data: null, error: new Error("x") } : { data: [{ name: "a.crackedui" }, { name: "a.jpg" }], error: null }; },
-      remove: async (paths) => { log.push(`${bucket === "submissions" ? "remove waiting" : "remove"} ${paths.join(" ")}`); return { data: null, error: fail.remove ? new Error("x") : null }; },
+      list: async (folder, { limit, offset }) => { if (bucket === "submissions") return { data: waiting.slice(offset, offset + limit).map((name) => ({ name })), error: null }; log.push(`list ${bucket} ${folder}`); return fail.list ? { data: null, error: new Error("x") } : { data: [{ name: bucket === "published" ? "a.crackedui" : "a.jpg" }], error: null }; },
+      remove: async (paths) => { log.push(`remove ${bucket === "submissions" ? "waiting" : bucket} ${paths.join(" ")}`); return { data: null, error: fail.remove ? new Error("x") : null }; },
     }) },
   };
 }
@@ -41,7 +41,8 @@ describe("Delete my account", () => {
     const log: Log = [], res = await handle(post("good"), fake(log), "delete");
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ deleted: true, files: 2 });
-    expect(log).toEqual([`list ${ME}`, `take down themes where owner=${ME}`, `remove ${ME}/a.crackedui ${ME}/a.jpg`, `delete account ${ME}`, `list ${ME}`, `remove ${ME}/a.crackedui ${ME}/a.jpg`]); // twice: a check that was running may have put a file there meanwhile
+    const both = { list: [`list themes ${ME}`, `list published ${ME}`], gone: [`remove themes ${ME}/a.jpg`, `remove published ${ME}/a.crackedui`] };
+    expect(log).toEqual([...both.list, `take down themes where owner=${ME}`, ...both.gone, `delete account ${ME}`, both.list[0], both.gone[0], both.list[1], both.gone[1]]); // twice: a check that was running may have put a file there meanwhile
   });
 
   it("also removes what's still waiting for its check", async () => {
@@ -89,7 +90,7 @@ describe("Download my data", () => {
     expect(body.profile).toEqual({ name: "Sam", created_at: "2026-12-10" });
     expect(log).toContain("columns profiles: name, username, open, listed, show_themes, show_followers, show_following, show_discord, show_badges, created_at, bio, avatar, cover, links"); // everything a person put on their profile
     expect(body.library).toEqual([{ item: "wall:fox", got: "free" }]);
-    expect(body.files).toEqual([`${ME}/a.crackedui`, `${ME}/a.jpg`]);
+    expect(body.files).toEqual([`${ME}/a.jpg`, `${ME}/a.crackedui`]);
     expect(log.filter((l) => l.startsWith("read"))).toEqual([`read profiles where id=${ME}`, `read themes where owner=${ME}`, `read premium where id=${ME}`, `read rewards where account=${ME}`, `read follows where followed=${ME}`, `read follows where follower=${ME}`, `read discord_members where account=${ME}`, `read qloudy_asks where account=${ME}`, `read reports where reporter=${ME}`, `read saves where account=${ME}`, `read installs where account=${ME}`, `read reviews where account=${ME}`, `read review_reports where reporter=${ME}`, `read theme_versions where themes.owner=${ME}`, `read submissions where owner=${ME}`, `read library where account=${ME}`]);
     expect(log.some((l) => l.startsWith("remove") || l.startsWith("delete"))).toBe(false); // looking changes nothing
   });

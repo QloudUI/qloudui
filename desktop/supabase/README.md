@@ -120,7 +120,7 @@ update themes set hidden = 'It uses a picture from another artist without permis
 ```
 
 - To put it back: `update themes set hidden = null where id = '…';`.
-- Hiding takes the theme out of the list and off its link. The file stays in the public `themes` bucket, and anyone who kept its web address can still open it. For something harmful or illegal, also delete the `file` and `picture` named in its row, under Storage, and the ones of the version before it: `select file, picture from theme_versions where theme = '…' and file is not null;`.
+- Hiding takes the theme out of the list and off its link, and nobody but its maker can download it any more. Its preview picture stays in the public `themes` bucket, and anyone who kept its web address can still open it. For something harmful or illegal, also delete the `file` (bucket `published`) and the `picture` (bucket `themes`) named in its row, under Storage, and the ones of the version before it: `select file, picture from theme_versions where theme = '…' and file is not null;`.
 - A maker can publish a hidden theme again as a new one. If someone keeps doing that, act on the account under Authentication, then Users.
 - Reports go away with the theme, so copy what you need before deleting one.
 
@@ -206,17 +206,27 @@ update reviews set hidden = 'It insults someone.' where id = '…';
 Until this is set up, anyone signed in can put a file on the Marketplace, and nothing on the server looks at it. After it, the app hands a file in, the server checks it, and only the server publishes it. Do these in order:
 
 1. In the SQL editor, run `migrations/20261217120000_submissions.sql` (after `20261217000000_marketplace.sql`). It makes the closed `submissions` bucket and table, and takes away every account's right to add or change a listing. From then on publishing stops for everyone until step 2 and an app that hands things in. Browsing, downloading, saving and reviewing go on as before.
-2. Wait two hours. An upload link made before step 1 works that long, and could still put a picture where a checked one goes. Then build the check and deploy it: `npm run checker`, then `supabase functions deploy check-submission --no-verify-jwt`.
+2. Wait two hours. An upload link made before step 1 works that long, and could still put a picture where a checked one goes. Run Published files below first, as the check writes there. Then build the check and deploy it: `npm run checker`, then `supabase functions deploy check-submission --no-verify-jwt`.
 3. Deploy `export-data` and `delete-account` again. They read and clear what's waiting for a check, so deploying them before step 1 breaks them.
 4. Release the app and the website. Copies from before this can't publish any more; they say it didn't work.
 
-What happens to a file: it goes to the closed bucket, where only its sender can read it. `check-submission` opens it with the app's own reader, looks at every file inside, reads the words and writes the file again from what it checked. That new file is the one that's published. The picture on its card gets a name ending in `.cover.jpg`, which no account may upload, so it can't be swapped later. What's refused is deleted, and its maker reads why on the Publish page. One check at a time runs on a submission, and after three that didn't finish it's refused. The rules are in `src/submission-check.ts`; after changing them, do step 2 again, or the server keeps checking by the old ones.
+What happens to a file: it goes to the closed bucket, where only its sender can read it. `check-submission` opens it with the app's own reader, looks at every file inside, reads the words and writes the file again from what it checked. That new file is the one that's published, in the closed `published` bucket. The picture on its card gets a name ending in `.cover.jpg`, which no account may upload, so it can't be swapped later. What's refused is deleted, and its maker reads why on the Publish page. One check at a time runs on a submission, and after three that didn't finish it's refused. The rules are in `src/submission-check.ts`; after changing them, do step 2 again, or the server keeps checking by the old ones.
 
 The check is not an antivirus and can't judge what a picture shows. Its word rules catch the common ways to advertise, not every one: a phone number without its country code gets through, for example. Keep an eye on how full Storage is: upload links made in advance get past the limits on how many files an account may have waiting. Themes and plugins hold only settings, never code, and reports cover the rest. To see what was refused lately:
 
 ```sql
 select s.created_at, p.username, s.kind, s.name, s.state, s.problems from submissions s left join profiles p on p.id = s.owner order by s.created_at desc limit 50;
 ```
+
+## Published files: downloading takes an account
+
+The files of what people publish sit in the closed `published` bucket. Their preview pictures, with QloudUI's name on them, stay in the public `themes` bucket, which takes nothing but pictures from then on. Do this after step 1 of Submissions and before `check-submission`, `export-data` and `delete-account` are deployed:
+
+1. In the SQL editor, run `migrations/20261221000000_published_files.sql`. It stops without changing anything when something is published already, because that file would stay behind in the public bucket.
+2. Deploy `check-submission`, `export-data` and `delete-account`. All three use the new bucket, so deploying them before step 1 breaks them. An older `check-submission` can't publish after step 1: the public bucket refuses its files.
+3. Release the app and the website. Copies from before this can't download what people publish; they say it didn't work.
+
+The bucket gives a file only to someone signed in, only as a real download, and only while they can see the thing on the Marketplace. Nobody can list the files or make a link to one that works without an account, not even its maker. Who downloaded something can still pass the file on.
 
 ## Library: what people saved and own
 
@@ -239,7 +249,7 @@ insert into paid_items (item, cents) values ('wall:<id>', 99);
 
 A file in `paid` opens only for who took it with Premium or bought it, also when its price is missing. Premium members get paid ones free, up to 30 in 30 days, and keep what they took when Premium ends. Nobody can buy one yet: that needs payments, and then a server function that writes `got = 'bought'`.
 
-Nothing can stop a screenshot. So a visitor only gets small pictures, someone signed in gets a 1280 px one, and the 4K file comes with the download. The pictures makers put on what they publish are in the public `themes` bucket: their page shows visitors a small one, but the file itself is open to who has its address. Paid themes have no closed file yet, only wallpapers do.
+Nothing can stop a screenshot. So a visitor only gets small pictures, someone signed in gets a 1280 px one, and the 4K file comes with the download. The pictures makers put on what they publish are in the public `themes` bucket, 640 px wide at most and with QloudUI's name on them. There are no paid themes yet: any account can download a published file.
 
 ### Share links
 
@@ -254,7 +264,7 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 `community.test.ts` and `marketplace.test.ts` run every rule below in a real Postgres (PGlite) with each `npm test`.
 
 - Anyone, signed in or not, can read public profiles, and their themes unless the owner switched those off. Switched off, they leave the Marketplace too.
-- Of a private or hidden profile, others get the photo, name, username, bio and join date, through `profile_of()` and nothing else. Its themes are listed for no one but their owner. The files sit in a public bucket under random names: someone who saw a theme, photo or cover while the profile was public, and kept its web address, can still open that file.
+- Of a private or hidden profile, others get the photo, name, username, bio and join date, through `profile_of()` and nothing else. Its themes are listed for no one but their owner. Nobody else can download them either. The pictures sit in a public bucket under random names: someone who saw a preview, photo or cover while the profile was public, and kept its web address, can still open that picture.
 - Badges reach others only when their owner shows them. That includes that Discord is linked or Premium is on, never which Discord account, and the days of the first and fifth theme unless the themes are switched off.
 - Which Discord account is linked reaches others only when its owner shows the name, on a public profile. The Discord ID and email never do.
 - Others see a follow only when both people show it: someone who doesn't show who they follow isn't in anyone's followers either. A hidden person is named only to the people they follow and to those who follow them. A closed profile's own followers and following are for its owner only.
@@ -263,6 +273,7 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 - An account can make and rename only its own profile, and can take down only its own themes. It can't add or change a listing: only `check-submission`, with the secret key, can, after the check.
 - An account can't give its profile a name that passes for QloudUI's. Only its owner can change a profile's name, username, bio, photo, cover, links and who can see it. Links are names on ten known sites, plus one https website.
 - In the public bucket an account can add only `.jpg` pictures, in its own folder, ten besides the ones its listings use, and never in the place of one that's published. Only the owner can remove files there. Taking a theme down removes its files before its listing.
+- What's published can be downloaded by anyone signed in who can see it, never without an account. Only `check-submission` writes those files, and only their maker can remove them. `published.test.ts` checks this.
 - Each account can hand in 10 things an hour, refused ones included, and have 20 on the Marketplace. Waiting files sit in a closed bucket: four at a time, 20 MB each, readable by their sender alone.
 - An account reads only its own submissions and can't write them, so nobody can say their own passed.
 - A signed-in account with a profile can report someone else's theme once, 20 a day at most, and can read only its own reports. The maker can't see them. Only the SQL editor and the secret key read them all.

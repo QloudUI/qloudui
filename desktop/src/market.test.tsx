@@ -675,12 +675,28 @@ describe("usernames and who can see you, on a server that has them", () => {
 
   it("QloudUI's own profile shows everything QloudUI made, open on its wallpapers; nobody else's does", async () => {
     rpc = { profile_of: () => card({ name: "QloudUI", username: "qloudui", open: true }) };
-    vi.stubGlobal("fetch", srv(async () => json([])));
+    vi.stubGlobal("fetch", srv(async (u) => json(String(u).includes("/rest/v1/profiles") ? [row] : [])));
+    await session();
     await at("/profile?id=a93c3e37-bf06-412a-ba90-d86da94a398f", "Profile");
     expect(await screen.findByRole("heading", { name: "QloudUI's showcase" })).toBeTruthy();
     expect((await screen.findByRole("tab", { name: /^Wallpapers/ })).getAttribute("aria-selected")).toBe("true"); expect(screen.queryByText("Nothing published yet")).toBeNull();
     cleanup(); rpc = { profile_of: () => card({ open: true }) };
     await at(`/profile?id=22222222-2222-4222-8222-222222222222`, "Profile"); await screen.findByRole("heading", { name: "Ada's showcase" }); expect(screen.queryByRole("tab", { name: /^Wallpapers/ })).toBeNull();
+  });
+  it("a profile's link shows the person to anyone, and what they published only once you're signed in", async () => {
+    const things = [{ id: "33333333-3333-4333-8333-333333333333", name: "Night", about: "", file: `${them}/x.crackedui`, picture: `${them}/a.jpg`, bytes: 10, published_at: "2026-12-10T10:00:00Z", owner: them, profiles: { name: "Ada" } }];
+    rpc = { profile_of: () => card({ open: true, themes: true }) };
+    vi.stubGlobal("fetch", srv(async (u) => json(String(u).includes("/rest/v1/profiles") ? [row] : String(u).includes("/rest/v1/themes") ? things : [])));
+    await ready(null);
+    await at(`/profile?id=${them}`, "Profile");
+    const box = (await screen.findByRole("heading", { name: "Sign in to see what Ada published" })).closest("section")!;
+    expect(screen.getByRole("heading", { name: "Ada" })).toBeTruthy(); expect(screen.getByText("Fog.")).toBeTruthy();
+    expect(box.querySelector("a")!.getAttribute("href")).toBe(`/profile?next=${them}`); // and back here after
+    expect(document.body.innerHTML).not.toContain("Night"); expect(document.body.innerHTML).not.toContain("a.jpg"); // nor on the card's little screen
+    cleanup(); await ready({ premium: false, name: "Sam" });
+    await at(`/profile?next=${them}`, "Profile");
+    expect(await screen.findByRole("heading", { name: "Ada's showcase" })).toBeTruthy(); expect(await screen.findByRole("heading", { name: "Night" })).toBeTruthy();
+    expect(screen.queryByText(/^Sign in to see/)).toBeNull();
   });
   it("lets you see your own the way others do, asking the server for exactly that", async () => {
     const asked: unknown[] = [];

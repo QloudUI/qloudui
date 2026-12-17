@@ -563,16 +563,23 @@ function Someone({ id, mine }: { id: string; mine?: boolean }) {
     : ready && <Link to={`/profile?next=${id}`} className="btn btn-primary btn-sm">Sign in to follow</Link>);
   return (
     <div className="@container space-y-8">
-      {mine && <p className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-surface px-4 py-3 text-body text-ink">This is what other people see. <Link to="/profile" className="btn btn-secondary btn-sm ml-auto">Back to your profile</Link></p>}
+      {mine && <p className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-surface px-4 py-3 text-body text-ink">This is what other people see.{shows && " Without an account, they're asked to sign in before they see what you published."} <Link to="/profile" className="btn btn-secondary btn-sm ml-auto">Back to your profile</Link></p>}
       <Hero id={id} look={p} name={p.name} sky={BRAND} actions={follow} chips={p.discordName && <Chip tone="discord"><DiscordMark size={13} /> <span className="sr-only">Discord: </span>{p.discordName}</Chip>} facts={[["Joined", day(p.joined ?? p.since, LONG)], !!p.number && ["Profile number", p.number], shows && Array.isArray(list) && (id !== QLOUDUI || list.length > 0) && ["Themes", list.length], id === QLOUDUI && !!walls && ["Wallpapers", walls], badges.length > 0 && ["Badges", badges.length]]}
-        desk={newest?.picture ? { screen: <img src={fileUrl(newest.picture)} alt="" className="block aspect-video w-full object-cover" />, caption: `Newest theme: ${newest.name}` } : undefined}>
+        desk={me && newest?.picture ? { screen: <img src={fileUrl(newest.picture)} alt="" className="block aspect-video w-full object-cover" />, caption: `Newest theme: ${newest.name}` } : undefined}>
         <h2 id="who-h" className="profile-name">{p.name}</h2>
         {p.username && <p className="profile-user">@{p.username} {!p.open && <Chip><Lock size={13} aria-hidden /> Private</Chip>}</p>}
         <FollowSaid said={sky.said} />
       </Hero>
       <PeopleSky state={sky} name={p.name} />
       {badges.length > 0 && <Badges list={badges} own={false} engraved={p.username ? `@${p.username}` : p.name} />}
-      {p.open ? (
+      {p.open && !me && (shows || id === QLOUDUI) ? (!ready ? <Loading what="this profile" /> : ( // a link shows the person to anyone; what they published takes an account. Not a secret: the Marketplace shows it too
+        <section aria-labelledby="closed-h" className="closed-sky">
+          <Gate />
+          <h2 id="closed-h" className="text-title font-semibold text-ink [overflow-wrap:anywhere]">Sign in to see what {p.name} published</h2>
+          <p className="mb-4 mt-1 text-body text-ink-2">You need a free account to see it here.</p>
+          <Link to={`/profile?next=${id}`} className="btn btn-primary">Sign in</Link>
+        </section>
+      )) : p.open ? (
         <section aria-labelledby="theirs-h">
           <h2 id="theirs-h" className="mb-4 text-title font-semibold text-ink [overflow-wrap:anywhere]">{p.name}'s showcase</h2>
           {shows ? <ThemeGrid lead mine={!mine} list={list} onChange={load} empty={id === QLOUDUI ? null : <Empty icon={Palette} title="Nothing published yet">{p.name} hasn't published a theme.</Empty>} />

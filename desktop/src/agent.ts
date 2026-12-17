@@ -36,7 +36,7 @@ const KEY_SHAPE = /^sk-ant-[\w-]{20,300}$/;
 const MAX_PER_MINUTE = 8; // the key's owner pays for every message: a runaway loop of clicks can't burn through it
 const MAX_TURNS = 12; // the conversation Claude sees: the last few messages, enough for "now make it darker"
 
-/** What Claude is doing now, for the chat to show while it works: a tool's name (or read, look, repaint), its idea, and the picture once it's painted. */
+/** What Claude is doing now, for the chat to show while it works: a tool's name (or read, look, repaint, picture), its idea, and the picture once it's painted. */
 export type Doing = { step: string; idea?: string; feels?: string; colours?: string[]; picture?: string };
 const doing = (d: Partial<Doing>) => useAgent.setState((s) => ({ doing: { step: "read", ...s.doing, ...d } }));
 const heard = (e: { doing?: string; design?: unknown }) => {
@@ -157,7 +157,7 @@ const blockOf = (f: Attachment): Block => f.kind === "image" ? { type: "image", 
   : { type: "document", title: f.name, source: f.kind === "pdf" ? { type: "base64", media_type: "application/pdf", data: f.data } : { type: "text", media_type: "text/plain", data: f.data } };
 
 /** The wallpaper's own drawing goes along, so a change to it is a retouch and not a new picture. Not with a message so long that the server would turn both away. */
-const withDrawing = (text: string, svg: string) => (svg && text.length + svg.length < 115_000 ? `<drawing>${svg}</drawing>\n${text}` : text);
+const withDrawing = (text: string, svg: string, made = "") => (svg && text.length + svg.length < 115_000 ? `<drawing>${svg}</drawing>\n${text}` : made && text.length + made.length < 115_000 ? `<made_picture>${made}</made_picture>\n${text}` : text);
 
 /**
  * Reads one message. Returns the change to make, ready to run: the caller takes its undo snapshot, runs it and squashes
@@ -206,7 +206,7 @@ export function think(raw: string, files: Attachment[] = [], live: () => boolean
     const r = await ask(`<look>${jpeg ? "The wallpaper you just drew, painted." : "Your drawing couldn't be painted: it isn't valid SVG, or it has too much in it. Draw it again with draw_wallpaper, simpler."}</look>\n<asked>${q.slice(0, 2000)}</asked>\n<built>${built}</built>\n<drawing>${svg}</drawing>`, jpeg ?? "").catch(() => "");
     if (typeof r === "string" || r.msg.stop_reason === "refusal") return { calls };
     const more = callsOf(r.msg), again = more.find((c) => c.name === "draw_wallpaper")?.input.svg ?? kit.retouch(svg, more.flatMap((c) => (c.name === "retouch_wallpaper" && Array.isArray(c.input.changes) ? c.input.changes : [])));
-    const better = typeof again === "string" && (await kit.sketch(again)) !== null, fixes = more.filter((c) => !["draw_wallpaper", "retouch_wallpaper", "design", "apply_template", "say"].includes(c.name)), said = more.find((c) => c.name === "say");
+    const better = typeof again === "string" && (await kit.sketch(again)) !== null, fixes = more.filter((c) => !["draw_wallpaper", "retouch_wallpaper", "make_picture", "design", "apply_template", "say"].includes(c.name)), said = more.find((c) => c.name === "say");
     return { calls: [...calls.flatMap((c) => (c === mine && better ? [{ ...c, input: { ...c.input, svg: again } }] : c.name === "say" && said ? [] : [c])), ...fixes, ...(said ? [said] : [])], spent: r.spent };
   };
   /** Turns Claude's answer into the change to make, the same whichever key paid for it. */
@@ -222,7 +222,15 @@ export function think(raw: string, files: Attachment[] = [], live: () => boolean
     // only a picture Claude picks joins your pictures, and only while the reply is still wanted
     const picked = [...new Set(calls.flatMap((c) => (c.name === "use_picture_as_wallpaper" && Number.isInteger(c.input.picture) && pics[(c.input.picture as number) - 1] ? [c.input.picture as number] : [])))];
     const kept = picked.length && live() && !forgot() ? await keep(picked.map((n) => pics[n - 1])) : { assets: [], trouble: "" };
+    const photo = calls.find((c) => c.name === "make_picture");
+    calls = calls.filter((c) => c.name !== "make_picture" || c === photo); // one for each reply: each costs the person one of theirs
+    if (photo) doing({ step: "picture" });
     const kit = (await builder)!, ready = await kit.prepare(calls, () => live() && !forgot());
+    spent = add([spent, ...[...ready.values()].map((m) => m.spent)]);
+    if (photo && !ready.get(photo)?.wall) { // Claude wrote its last word before there was a picture, so it says one is there
+      const why = ready.get(photo)?.failed ?? "The picture didn't come out this time.", rest = calls.filter((c) => c !== photo && c.name !== "say"), built = rest.some((c) => c.name !== "design");
+      calls = [...rest, { name: "say", input: { ...calls.find((c) => c.name === "say")?.input, message: `${why} ${built ? "The rest is in place, without the new wallpaper." : "Your desktop is as it was."}` } }];
+    }
     const wanted = { assets: pics.map((_, i) => kept.assets[picked.indexOf(i + 1)]), trouble: kept.trouble };
     return () => {
       if (forgot()) return { say: "You forgot the key while I was thinking, so I left the theme as it was.", changed: false, via: "claude" };
@@ -238,7 +246,7 @@ export function think(raw: string, files: Attachment[] = [], live: () => boolean
     const kit = await builder, quick = !files.length && isQuick(q);
     if (!kit || !live()) return stale; // or stopped already: nothing to ask
     const ask = async (body: Parameters<typeof askQloudy>[0]): Promise<Heard | string> => { const r = await askQloudy(body, heard, live); return typeof r === "string" ? r : { msg: r, spent: spentOf(r.spent) }; };
-    const r = await ask({ text: quick ? text : withDrawing(text, kit.drawingNow()), history, ...(quick && { quick }), ...(pics[0] && { picture: { media_type: pics[0].mime, data: pics[0].data } }) });
+    const r = await ask({ text: quick ? text : withDrawing(text, kit.drawingNow(), kit.madeFromNow()), history, ...(quick && { quick }), ...(pics[0] && { picture: { media_type: pics[0].mime, data: pics[0].data } }) });
     return typeof r === "string" ? () => ({ say: r, changed: false, via: "claude" }) : land(r, (text, data) => ask({ text, history: [], ...(data && { picture: { media_type: "image/jpeg", data } }) }));
   })();
   return (async () => {

@@ -16,7 +16,7 @@ export const useStanding = () => useCommunity((s) => standingOf(s.me));
 // the Subscribe step gets a button that opens its checkout, and the server's webhook writes the premium row the app reads.
 export const PAYMENTS_READY = false;
 // The Premium chat builds through the server (agent.ts, agent-build.ts, supabase/functions/qloudy): themes, drawn wallpapers, cursors,
-// shortcut icons, widgets and automations. shortcut: pictures are drawn, not photographed; photos take an image service with its own key.
+// shortcut icons, widgets and automations. Photographs and paintings come from an image model (supabase/functions/picture).
 export const MAKING_READY = true;
 
 const NOUN = String.raw`(?:images?|pictures?|photos?|wallpapers?|backgrounds?|icons?|art|artwork|illustrations?|logos?|themes?|cursors?)\b`;

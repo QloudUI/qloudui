@@ -18,7 +18,7 @@ const SIDE = "qloudy-side";
 export const lastSide = () => { try { return localStorage.getItem(SIDE); } catch { return null; } };
 export const keepSide = (s: ChatSide) => { try { localStorage.setItem(SIDE, s); } catch { /* blocked: the free side next time */ } };
 /** Under the box on the Premium side, where the free chat says nothing leaves the computer. */
-export const PREMIUM_NOTE = "Goes to Claude through QloudUI's server, which keeps no copy.";
+export const PREMIUM_NOTE = "Goes to Claude, and descriptions of new pictures to OpenAI, through QloudUI's server, which keeps no copy.";
 const PremiumMark = () => <PremiumCloud className="-my-1 size-5 shrink-0" />;
 
 export const ChatSky = ({ side }: { side: ChatSide }) => <span aria-hidden data-side={side} className="chat-sky" />;
@@ -88,7 +88,7 @@ export function UsedSoFar({ lines }: { lines: { spent?: Spent }[] }) {
 }
 
 /** What Claude is doing, in plain words, by the tool it is writing. */
-const STEPS: Record<string, string> = { read: "Reading your message", web_search: "Looking it up", web_fetch: "Reading a page", design: "Finding the idea", draw_wallpaper: "Painting the wallpaper", retouch_wallpaper: "Retouching the wallpaper", set_colours: "Mixing the colours", set_accent: "Mixing the colours", set_widgets: "Making the widgets", make_look: "Making the widgets", make_cursors: "Drawing the pointers", make_automation: "Setting up the automation", say: "Finishing up", look: "Checking the picture with fresh eyes", repaint: "That picture didn't come out, drawing it again" };
+const STEPS: Record<string, string> = { read: "Reading your message", web_search: "Looking it up", web_fetch: "Reading a page", design: "Finding the idea", draw_wallpaper: "Painting the wallpaper", retouch_wallpaper: "Retouching the wallpaper", make_picture: "Planning the picture", picture: "Making the picture, about a minute", set_colours: "Mixing the colours", set_accent: "Mixing the colours", set_widgets: "Making the widgets", make_look: "Making the widgets", make_cursors: "Drawing the pointers", make_automation: "Setting up the automation", say: "Finishing up", look: "Checking the picture with fresh eyes", repaint: "That picture didn't come out, drawing it again" };
 /** A theme's main colours, the widest first. */
 export const ColourBar = ({ colours }: { colours: string[] }) => <span aria-hidden className="flex h-3 w-full max-w-[220px] overflow-hidden rounded-full ring-1 ring-line">{colours.map((c, i) => <i key={i} style={{ background: c, flexGrow: i ? 1 : 2 }} />)}</span>;
 

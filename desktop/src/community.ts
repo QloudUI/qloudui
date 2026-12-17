@@ -428,7 +428,7 @@ export async function adminNumbers(typed?: Count & { name: Social }): Promise<Nu
 export async function askQloudy(body: { text: string; history: { role: string; content: string }[]; picture?: { media_type: string; data: string }; quick?: boolean }, on: (e: { doing?: string; design?: unknown }) => void = () => {}, live: () => boolean = () => true): Promise<Answer | string> {
   const stop = new AbortController(), from = Date.now(), watch = setInterval(() => { if (!live() || Date.now() - from > 130_000) stop.abort(); }, 400); // longer than the server waits for Claude
   try {
-    const { data, error } = await client().functions.invoke("qloudy", { body: { ...body, builds: true, paints: true, stream: true }, signal: stop.signal });
+    const { data, error } = await client().functions.invoke("qloudy", { body: { ...body, builds: true, paints: true, photos: true, stream: true }, signal: stop.signal });
     if (data instanceof Response && data.body) {
       const reader = data.body.getReader(), text = new TextDecoder();
       let rest = "";
@@ -449,6 +449,15 @@ export async function askQloudy(body: { text: string; history: { role: string; c
     const said = await (error?.context as Response | undefined)?.json?.().catch(() => null);
     return typeof said?.error === "string" ? said.error.slice(0, 200) : CUT_OFF;
   } catch { return OFFLINE; } finally { clearInterval(watch); }
+}
+/** A wallpaper from QloudUI's picture maker (functions/picture), as a JPEG file, or a sentence saying why there isn't one. */
+export async function askPicture(body: { prompt: string; big?: boolean }, name: string): Promise<{ file: File; left: number; spent?: unknown } | string> {
+  try {
+    const { data, error } = await client().functions.invoke("picture", { body, timeout: 140_000 }); // longer than the server waits for OpenAI
+    if (typeof data?.jpeg === "string") return { file: new File([Uint8Array.from(atob(data.jpeg), (c) => c.charCodeAt(0))], `${name}.jpg`, { type: "image/jpeg" }), left: Number(data.left) || 0, spent: data.spent };
+    const said = await (error?.context as Response | undefined)?.json?.().catch(() => null);
+    return typeof said?.error === "string" ? said.error.slice(0, 200) : CUT_OFF;
+  } catch { return OFFLINE; }
 }
 /** The website, back from Discord's page: how it went, once. "" when that's not where you came from. */
 export async function backFromDiscord(): Promise<string> {

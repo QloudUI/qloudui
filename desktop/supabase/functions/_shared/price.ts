@@ -27,6 +27,12 @@ export function costOf({ model, usage: u }: { model?: string; usage?: Usage }): 
   }
   return sum;
 }
+/** OpenAI's counts for one picture. Dollars for a million tokens: $5 for the words read, $30 for the picture (its price list, December 2026). */
+export type PictureUsage = { input_tokens?: number; output_tokens?: number };
+export function pictureCost(u?: PictureUsage): Spent | undefined {
+  const read = u?.input_tokens, wrote = u?.output_tokens;
+  return typeof read === "number" && typeof wrote === "number" ? { read, wrote, searches: 0, usd: (read * 5 + wrote * 30) / 1e6 } : undefined;
+}
 export function add(list: (Spent | undefined)[]): Spent | undefined {
   const all = list.filter((s) => !!s);
   return all.length ? all.reduce((a, b) => ({ read: a.read + b.read, wrote: a.wrote + b.wrote, searches: a.searches + b.searches, usd: a.usd + b.usd })) : undefined;

@@ -1,7 +1,7 @@
 import { CORS } from "./account.ts";
 import { linksIn, MAX_LINKS, pictureAt, type Picture } from "./links.ts";
 import { add, costOf, type Spent, type Usage } from "./price.ts";
-import { MEMORY, OLD_SYSTEM, OLD_TOOLS, SYSTEM, TOOLS } from "./qloudy-prompt.ts";
+import { MEMORY, OLD_SYSTEM, OLD_TOOLS, PHOTO_SYSTEM, PHOTO_TOOLS, SYSTEM, TOOLS } from "./qloudy-prompt.ts";
 
 /*
  * Qloudy Premium's chat: the app sends a message, this asks Claude with our key and sends back its tool calls, which the app checks
@@ -15,7 +15,7 @@ export type Desk = {
   rpc(name: "ask_qloudy", args: { who: string }): PromiseLike<{ data: unknown; error: unknown }>;
 };
 type Turn = { role: "user" | "assistant"; content: string };
-type Ask = { text: string; history: Turn[]; picture?: { media_type: string; data: string }; builds?: boolean; paints?: boolean; stream?: boolean; quick?: boolean };
+type Ask = { text: string; history: Turn[]; picture?: { media_type: string; data: string }; builds?: boolean; paints?: boolean; photos?: boolean; stream?: boolean; quick?: boolean };
 /** Called as Claude writes: a block begins, a block is whole. */
 export type Watch = (when: "start" | "end", block: { type: string; name?: string; input?: unknown }) => void;
 type Claude = (key: string, params: object, signal: AbortSignal, watch?: Watch) => Promise<Answer>;
@@ -75,7 +75,7 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
   const seen = await Promise.all(links.map(async (l) => ({ ...l, picture: await pictureAt(l.url, get, AbortSignal.timeout(8000)) })));
   /** One answer from Claude. look: with the links' pictures. web: with the tools to look things up. */
   const answer = async (look: boolean, web: boolean, watch?: Watch, quick = false): Promise<Answer> => {
-    const paints = ask.paints === true, tools = paints ? TOOLS : ask.builds === true ? OLD_TOOLS : OLD_TOOLS.filter((t) => "strict" in t); // an app from before the builder can only run the first ones
+    const paints = ask.paints === true, photos = paints && ask.photos === true && !!env("OPENAI_API_KEY"), tools = photos ? PHOTO_TOOLS : paints ? TOOLS : ask.builds === true ? OLD_TOOLS : OLD_TOOLS.filter((t) => "strict" in t); // an app from before the builder can only run the first ones
     const messages: object[] = turns.map(({ role, content }, at) => {
       const shown = seen.filter((l) => l.at === at).flatMap((l) => (look && l.picture ? [{ type: "text", text: `<link>${l.url}</link> The picture it shows:` }, image(l.picture)] : at === now ? [{ type: "text", text: `<link>${l.url}</link> Its picture couldn't be opened.` }] : []));
       return { role, content: at === now ? [...(pic ? [image(pic)] : []), ...shown, { type: "text", text: content }] : shown.length ? [...shown, { type: "text", text: content }] : content };
@@ -84,7 +84,7 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
     for (let go = 0; ; go++) {
       const a = await claude(key, {
         model: quick ? "claude-haiku-5-5" : "claude-sonnet-5-5", max_tokens: quick ? 2000 : 16_000, output_config: { effort: "low" },
-        system: [{ type: "text", text: paints ? SYSTEM : OLD_SYSTEM, cache_control: { type: "ephemeral", ttl: "1h" } }], tools: web ? [...tools, ...WEB] : tools, // the instructions are the same for everyone, so one person's message keeps them cheap for the next, for an hour
+        system: [{ type: "text", text: photos ? PHOTO_SYSTEM : paints ? SYSTEM : OLD_SYSTEM, cache_control: { type: "ephemeral", ttl: "1h" } }], tools: web ? [...tools, ...WEB] : tools, // the instructions are the same for everyone, so one person's message keeps them cheap for the next, for an hour
         tool_choice: { type: "auto" }, messages: [...messages],
         ...(!quick && { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
       }, signal, watch);

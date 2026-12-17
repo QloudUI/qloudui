@@ -59,7 +59,7 @@ export function YourThemes({ onOpen }: { onOpen: (text: string) => void }) {
     }),
     ...saved.map((s) => ({ key: s.id, name: s.theme.metadata.name, theme: s.theme, looks: AS_MADE, at: s.savedAt, open: () => useDraft.getState().open(s.baseId, s.theme) })),
   ];
-  const here = JSON.stringify(now), list = mine.sort((a, b) => b.at - a.at).filter((x, i, all) => JSON.stringify(x.theme) !== here && all.findIndex((y) => y.name === x.name) === i).slice(0, 4);
+  const here = JSON.stringify(now), list = mine.sort((a, b) => b.at - a.at).filter((x) => JSON.stringify(x.theme) !== here).filter((x, i, all) => all.findIndex((y) => y.name === x.name) === i).slice(0, 4);
   if (!list.length) return null;
   return (
     <section aria-labelledby="mine-h" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">

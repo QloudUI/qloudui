@@ -50,7 +50,7 @@ async function body(r: Response, max: number): Promise<Uint8Array | null> {
   return all;
 }
 /** What kind of picture the bytes are. The site's own word for it is not asked. */
-function kind(b: Uint8Array): string | null {
+export function kind(b: Uint8Array): string | null {
   const at = (i: number, s: string) => [...s].every((c, n) => b[i + n] === c.charCodeAt(0));
   return b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? "image/jpeg" : at(1, "PNG") && b[0] === 0x89 ? "image/png" : at(0, "RIFF") && at(8, "WEBP") ? "image/webp" : at(0, "GIF8") ? "image/gif" : null;
 }

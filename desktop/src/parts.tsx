@@ -14,6 +14,7 @@ import { useMemo, useRef, type ReactNode } from "react";
 import { Monitor } from "lucide-react";
 import { useOs } from "./computer";
 import { ScheduleSection } from "./wall-schedule-ui";
+import { WallLibrary } from "./wall-library-ui";
 
 /*
  * Pages for one part of the theme (Dock, Wallpaper, Widgets): a large preview and only that part's settings.
@@ -80,7 +81,7 @@ export const DockPage = () => (
 );
 
 // the time-of-day settings live on this page only; the Studio's wallpaper settings stay as they were
-const WallpaperSettings = (p: { t: Theme; edit: Edit }) => <><INSPECTORS.wallpaper {...p} /><ScheduleSection /></>;
+const WallpaperSettings = (p: { t: Theme; edit: Edit }) => <><INSPECTORS.wallpaper {...p} /><div className="mt-4 border-t border-line pt-4"><WallLibrary inCard /></div><ScheduleSection /></>;
 export const WallpaperPage = () => (
   <PartPage id="wallpaper" Inspector={WallpaperSettings} title="Wallpaper" about="The picture behind your desktop and how it fills the screen."
     notes={[`One picture for your main screen. A different picture per monitor ${LATER}.`]} />

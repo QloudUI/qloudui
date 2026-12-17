@@ -500,6 +500,8 @@ describe("asking Qloudy Premium", () => {
   it("says the server's reason, a line that broke off, or an older server's plain answer", async () => {
     const { askQloudy } = await import("./community"), from = async (r: Response) => { reply = (c) => (c.url.includes("/functions/v1/qloudy") ? r : undefined); return askQloudy(body); };
     expect(await from(flow(line({ error: "Claude couldn't answer just now." }), 9))).toBe("Claude couldn't answer just now.");
+    const order = (input: object) => ({ stop_reason: "tool_use", content: [{ type: "tool_use", id: "p", name: "paint_wallpaper", input }] }), picture = { media_type: "image/jpeg", data: "aGk=" };
+    for (const size of [7, 4096]) expect(await from(flow(line({ picture }) + line({ answer: order({ name: "Bay" }) }), size))).toEqual(order({ name: "Bay", picture })); // sent once, and back in its place
     expect(await from(flow(line({ doing: "read" }), 9))).toMatch(/didn't answer/);
     expect(await from(json(ANSWER))).toEqual(ANSWER);
     expect(await from(json({ error: "That's 8 messages in a minute." }, 429))).toBe("That's 8 messages in a minute.");

@@ -2,7 +2,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { matchNow, useMatchWall } from "./match-wall";
 import { MODULES } from "./modules";
 import { premiumAnswer, wantsMaking } from "./premium";
-import { CLOCK, clockOf, dockOf, moveDock, setDock, type DockAt } from "./preview";
+import { CLOCK, clockOf, dockOf, moveDock, placeClock, setDock, type DockAt } from "./preview";
 import { TEMPLATES, UiFont } from "./schema/theme";
 import { partOf } from "./shell-draw";
 import { templateById, useDraft, type Also } from "./theme-state";
@@ -131,7 +131,7 @@ export function answer(raw: string): Reply {
       if (v || side || mid) {
         const cur = clockOf(store().draft)!.frame.anchor;
         const at = (mid ? "center" : `${v ?? (cur.startsWith("bottom") ? "bottom" : "top")}-${side ?? (cur.endsWith("right") ? "right" : "left")}`) as keyof typeof CLOCK;
-        edit((d) => { clockOf(d)!.frame = { ...CLOCK[at].frame }; });
+        edit((d) => placeClock(d, at));
         said.push(`The clock is ${CLOCK[at].label.toLowerCase()} now.`);
       }
       continue;

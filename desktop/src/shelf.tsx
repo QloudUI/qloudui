@@ -8,6 +8,8 @@ import { fetchItem, installItem, listItems, looksOf, matches, isMade, plainSort,
 import { useEffects } from "./prefs";
 import { useCatalogue } from "./catalogue-store";
 import { useOs } from "./computer";
+import { findWalls, useWalls } from "./wall-library";
+import { WallLibrary } from "./wall-library-ui";
 import { Thumb, useSeenItem } from "./shelf-thumb";
 import { plainWords } from "./plugins";
 import { changesOf } from "./changes";
@@ -135,7 +137,7 @@ export function Shelf({ s, entries, q, by, src, reload }: { s: ShelfKind; entrie
   return (
     <section aria-labelledby={`${s.kind}-h`} className="space-y-4">
       <div>
-        <h2 id={`${s.kind}-h`} className="text-title font-semibold text-ink">{s.tab}</h2>
+        <h2 id={`${s.kind}-h`} className="text-title font-semibold text-ink">{s.kind === "wallpaper" ? "Wallpaper packs" : s.tab}</h2>
         <p className="mt-0.5 text-body text-ink-2">{s.about}</p>
       </div>
       {s.kind === "plugin" && <div className="-m-1 overflow-x-auto p-1" style={{ scrollbarWidth: "thin" }}><div className="min-w-max"><Segmented name="Kind of plugin" value={group} options={GROUPS} onChange={setGroup} /></div></div>}
@@ -198,8 +200,10 @@ export function Catalogue({ src = source, first, onSearch }: { src?: Source; fir
   const load = () => { setList(null); void Promise.all(SHELVES.map((s) => listItems(src, s.kind))).then((r) => setList(r.find((x): x is string => typeof x === "string") ?? r.flat() as Entry[])); };
   useEffect(load, [src]); // eslint-disable-line react-hooks/exhaustive-deps -- load only reads src
   useEffect(() => onSearch?.(q), [q, onSearch]);
+  const walls = useWalls((x) => x.walls), loadWalls = useWalls((x) => x.load);
+  useEffect(() => { void loadWalls(); }, [loadWalls]);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-  const count = (k: string) => (Array.isArray(list) ? list.filter((e) => e.kind === k && matches(e, q)).length : null);
+  const count = (k: string) => (Array.isArray(list) ? list.filter((e) => e.kind === k && matches(e, q)).length + (k === "wallpaper" && walls ? findWalls(walls, q).length : 0) : null);
   const go = (n: number) => { setAt(n); tabs.current[n]?.focus(); };
   useEffect(() => { // on a phone the picked tab can sit past the edge of the row; only the row moves, never the page
     const tab = tabs.current[at], row = tab?.parentElement;
@@ -238,7 +242,8 @@ export function Catalogue({ src = source, first, onSearch }: { src?: Source; fir
           </button>
         ))}
       </div>
-      <div role="tabpanel" id="shelf-panel" aria-labelledby={`tab-${s.kind}`}>
+      <div role="tabpanel" id="shelf-panel" aria-labelledby={`tab-${s.kind}`} className="space-y-8">
+        {s.kind === "wallpaper" && <WallLibrary market={q} />}
         <Shelf key={s.kind} s={s} entries={Array.isArray(list) ? list.filter((e) => e.kind === s.kind) : list} q={q} by={by} src={src} reload={load} />
       </div>
     </section>

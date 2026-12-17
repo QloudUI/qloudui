@@ -12,7 +12,7 @@ import { EdgeShellCard } from "./edge-shell-card";
 import { MotionCard } from "./motion-card";
 import { Slider } from "./scrub";
 import { Swatches } from "./swatches";
-import { CLOCK, type ClockAt, type DockAt, Pictures, Preview, Row, Segmented, Stage, Switch, WallpaperPicker, clockOf, dockAt, dockOf, moveDock, setDock } from "./preview";
+import { CLOCK, type ClockAt, type DockAt, Pictures, Preview, Row, Segmented, Stage, Switch, WallpaperPicker, clockOf, dockAt, dockOf, moveDock, placeClock, setDock } from "./preview";
 
 
 /* ---------- the page ---------- */
@@ -88,7 +88,7 @@ export function QuickCustomize() {
           <Card title="Clock">
             <Row label="Show the clock"><Switch label="Show the clock" checked={!!clock} onChange={setClock} /></Row>
             <Row label="Position">
-              <select aria-label="Clock position" value={clock && clock.frame.anchor in CLOCK ? clock.frame.anchor : "top-left"} disabled={!clock} onChange={(e) => edit((d) => { clockOf(d)!.frame = { ...CLOCK[e.target.value as ClockAt].frame }; })}
+              <select aria-label="Clock position" value={clock && clock.frame.anchor in CLOCK ? clock.frame.anchor : "top-left"} disabled={!clock} onChange={(e) => edit((d) => placeClock(d, e.target.value as ClockAt))}
                 className="rounded-md border border-control bg-bg px-2 py-1 text-body text-ink disabled:opacity-50">
                 {(Object.keys(CLOCK) as ClockAt[]).map((v) => <option key={v} value={v}>{CLOCK[v].label}</option>)}
               </select>

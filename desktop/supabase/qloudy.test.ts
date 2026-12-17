@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import community from "./migrations/20261210000000_community.sql?raw";
 import migration from "./migrations/20261214200000_qloudy.sql?raw";
+import pictures from "./migrations/20261218000000_qloudy_pictures.sql?raw";
 import { MEMORY } from "./functions/_shared/qloudy-prompt";
 import { qloudy, type Answer, type Desk } from "./functions/_shared/qloudy";
 
@@ -77,7 +78,7 @@ describe("Qloudy Premium's chat on the server", () => {
       const r = await send(bad);
       expect([bad, r.status, r.spent, r.asked]).toEqual([bad, 400, [], []]);
     }
-    const big = await send({ ...good, picture: { media_type: "image/jpeg", data: "a".repeat(4_000_000) } });
+    const big = await send({ ...good, picture: { media_type: "image/jpeg", data: "a".repeat(4_100_000) } });
     expect([big.status, big.spent]).toEqual([413, []]);
   });
 
@@ -194,7 +195,7 @@ describe("the message limits, in a real Postgres", () => {
       grant usage on schema public, auth, storage to anon, authenticated, service_role;
       alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
       alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;`);
-    await db.exec(community); await db.exec(migration);
+    await db.exec(community); await db.exec(migration); await db.exec(pictures);
     await db.exec(`insert into auth.users values ('${ME}'), ('${B}'), ('${C}');
       insert into public.premium values ('${ME}', now() + interval '30 days'), ('${B}', now() - interval '1 second');`);
   }, 60000);
@@ -212,6 +213,19 @@ describe("the message limits, in a real Postgres", () => {
     expect([await ask(ME), await ask(ME), await count(ME)]).toEqual(["ok", "month", 200]);
     await db.exec(`update public.qloudy_asks set asked_at = now() - interval '32 days' where asked_at < now() - interval '1 day'`);
     expect([await ask(ME), await count(ME)]).toEqual(["ok", 10]);
+  });
+
+  it("has five pictures painted in a day, one a message, and only with Premium", async () => {
+    const paint = async (who: string) => (await db.query<{ r: boolean }>("select public.paint_qloudy($1) r", [who])).rows[0].r;
+    await db.exec(`delete from public.qloudy_asks; insert into public.qloudy_asks (account, asked_at) select '${ME}', now() - interval '2 minutes' from generate_series(1, 6)`);
+    const got = []; for (let i = 0; i < 6; i++) got.push(await paint(ME));
+    expect(got).toEqual([true, true, true, true, true, false]);
+    await db.query("select public.paint_qloudy($1, true)", [ME]); expect([await paint(ME), await paint(ME)]).toEqual([true, false]); // one that never came is given back
+    expect([await paint(B), await paint(C)]).toEqual([false, false]);
+    await db.exec(`update public.qloudy_asks set asked_at = now() - interval '25 hours' where painted`);
+    expect(await paint(ME)).toBe(true);
+    expect(await paint(ME)).toBe(false); // every message has had its picture
+    for (const who of ["anon", "authenticated"]) { await db.exec(`begin; set local role ${who}`); await expect(db.exec(`select public.paint_qloudy('${ME}')`)).rejects.toThrow(/permission denied/); await db.exec("rollback"); }
   });
 
   it("the app can't call it, read the rows or add to them; deleting the account removes them", async () => {

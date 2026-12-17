@@ -7,6 +7,7 @@ import { useLibrary } from "./library";
 import { assetOf, BUILT_IN, MAX_BYTES, setWallpaperTo, shippedSrcSet, shippedWall, usePictures, type Picture } from "./pictures";
 import type { Theme } from "./schema/theme";
 import { combo } from "./keys";
+import { WallLibrary } from "./wall-library-ui";
 
 /*
  * Assets: your own pictures, and the ones that ship with the app. Add by choosing or dropping files, use one as the
@@ -113,6 +114,8 @@ export function AssetsPage() {
             ? <p className="text-caption text-ink-3">Pictures stay on this computer. Exporting a theme from Themes carries its picture along, so whoever you send it to sees it too.</p>
             : <p className="text-caption text-warn">This computer won't let the app store pictures, so the ones you add last until you close the app.</p>}
         </section>
+
+        <WallLibrary />
 
         <section aria-labelledby="built-in" className="space-y-3">
           <h2 id="built-in" className="text-title font-semibold text-ink">Comes with the app</h2>

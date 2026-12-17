@@ -1,6 +1,6 @@
 import { lazy, Suspense, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router";
-import { Check, CircleAlert, CircleCheck, Maximize2, SlidersHorizontal, Timer, Undo2, Brush } from "lucide-react";
+import { Check, ChevronDown, CircleAlert, CircleCheck, Maximize2, SlidersHorizontal, Timer, Undo2 } from "lucide-react";
 import { useTrial } from "./trial";
 import { isFirstVisit } from "./first-visit";
 import { byId } from "./modules";
@@ -17,7 +17,10 @@ import { PART_NAME } from "./inside";
 import { loneTile } from "./lone-tile";
 import { ComputerPicker } from "./computer-picker";
 import { RecentChanges, TodaysDesktop } from "./dash-extras";
-import { useOs } from "./computer";
+import { SaveTheme, useSavedState } from "./save-theme";
+import { AskQloudy, LeftOver, YourThemes } from "./dash-home";
+import { AS_MADE } from "./dock-look";
+import { useComputer, useOs } from "./computer";
 const Battery = lazy(() => import("./battery-line")); // it reads the living wallpaper code, which loads after the first paint
 
 const FONT_NAME: Record<UiFont, string> = { system: "Segoe UI", rounded: "Rounded", serif: "Serif", mono: "Cascadia Code", tech: "Bahnschrift", display: "Display", handwritten: "Handwritten", condensed: "Condensed", modern: "Modern", geometric: "Geometric" };
@@ -124,17 +127,17 @@ function Templates({ setPeek }: { setPeek: (id: string | null) => void }) {
           </>}
         </p>
       </div>
-      <div role="radiogroup" aria-labelledby="tpl-h" onKeyDown={onKey} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setPeek(null); }} className="grid grid-cols-2 gap-3 @3xl:grid-cols-3">
+      <div role="radiogroup" aria-labelledby="tpl-h" aria-describedby="tpl-keys" onKeyDown={onKey} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setPeek(null); }} className="peer/tpl grid grid-cols-2 gap-3 @2xl:grid-cols-4">
         {TEMPLATES.map((t, i) => (
           // a last tile alone in its row sits centred, the same size as the rest, instead of stuck to the left (gap-3 is 0.75rem)
           <div key={t.metadata.id} data-tile={t.metadata.id} className={`group relative @container ${i === TEMPLATES.length - 1 ? lone : ""}`}>
           <label className="cursor-pointer">
             <input type="radio" name="dash-template" value={t.metadata.id} aria-labelledby={`tpl-${t.metadata.id}`} aria-describedby={t.metadata.description ? `tpl-${t.metadata.id}-about` : undefined} checked={current === t.metadata.id} onChange={(e) => choose(t.metadata.id, e.currentTarget)} className="peer sr-only" />
             <div aria-hidden className="rounded-[12px] border-2 border-transparent p-0.5 transition-colors group-hover:border-control peer-checked:border-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
-              {drawn ? <Preview t={t} /> : <div data-preview-later className="aspect-video w-full rounded-[10px] border border-line bg-surface-2" />}
+              {drawn ? <Preview t={t} looks={AS_MADE} /> : <div data-preview-later className="aspect-video w-full rounded-[10px] border border-line bg-surface-2" />}
             </div>
             <span id={`tpl-${t.metadata.id}`} className="mt-1.5 block px-0.5 text-body hyphens-auto [overflow-wrap:break-word] text-ink-2 peer-checked:font-medium peer-checked:text-ink">{t.metadata.name}</span>
-            {t.metadata.description && <span id={`tpl-${t.metadata.id}-about`} className="block px-0.5 text-caption leading-snug text-ink-3 line-clamp-2">{t.metadata.description}</span>}
+            {t.metadata.description && <span id={`tpl-${t.metadata.id}-about`} className="block px-0.5 text-caption leading-snug text-ink-3 line-clamp-2 @max-[200px]:sr-only">{t.metadata.description}</span>}
           </label>
           {t.metadata.id !== current && ( // try it for 15 seconds, or just take it
             <div className="absolute right-2 top-2 flex gap-1.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
@@ -151,7 +154,8 @@ function Templates({ setPeek }: { setPeek: (id: string | null) => void }) {
           </div>
         ))}
       </div>
-      <p id="tpl-keys" className="mt-3 text-caption text-ink-3">With the keyboard: arrow keys preview a template at the top of the page, Enter tries it for 15 seconds, Space switches to it.</p>
+      {/* for the keyboard only, so it shows once the keyboard is in the list */}
+      <p id="tpl-keys" className="mt-3 hidden text-caption text-ink-3 peer-has-[:focus-visible]/tpl:block">With the keyboard: arrow keys preview a template at the top of the page, Enter tries it for 15 seconds, Space switches to it.</p>
     </section>
   );
 }
@@ -164,6 +168,7 @@ function ThisComputer() {
   }, []);
   // a quiet line at the foot of the page: it only needs attention when the check fails
   const cell = "inline-flex gap-1.5", term = "text-ink-3";
+  if (asked && info === null) return null; // a web page can't check a computer, so there's nothing to say
   return (
     <section aria-labelledby="pc-h" className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-line pt-4 text-caption">
       <h2 id="pc-h" className="text-body font-semibold text-ink-2">This computer</h2>
@@ -172,9 +177,7 @@ function ThisComputer() {
           <p className="text-ink-3">Checking…</p>
         ) : info === "error" ? (
           <p className="flex items-center gap-2 rounded-md border border-warn/50 bg-warn/12 px-3 py-2 text-body text-ink"><CircleAlert size={15} aria-hidden className="shrink-0 text-warn" /> The system check didn't work. Restart the app. If it keeps happening, copy diagnostics from Settings.</p>
-        ) : info === null ? (
-          <p className="text-ink-3">The system check only works in the desktop app, not in a web browser.</p>
-        ) : (
+        ) : info && (
           <dl className="flex flex-wrap items-center gap-x-4 gap-y-1 text-ink-2">
             <div className={cell}><dt className={term}>System</dt><dd>{info.os} ({info.arch})</dd></div>
             <div className={cell}><dt className={term}>WebView2</dt><dd>{info.webview}</dd></div>
@@ -201,64 +204,66 @@ export function Dashboard() {
   const inLibrary = useLibrary((l) => l.items.some((s) => s.id === draft.metadata.id));
   const base = templateById(baseId);
   const edited = JSON.stringify(draft) !== JSON.stringify(base);
-  const [peek, setPeek] = useState<string | null>(null);
+  const { clean } = useSavedState(), title = useRef<HTMLHeadingElement>(null);
+  const [peek, setPeek] = useState<string | null>(null), [said, setSaid] = useState<{ text: string; n: number; undo?: Theme }>({ text: "", n: 0 });
+  // said next to the theme, with Undo while it's still the last thing done. The button that was pressed is gone by then, so focus moves to the theme's name
+  const tell = (text: string, undo?: boolean) => {
+    setSaid((s) => ({ text, n: s.n + 1, undo: undo ? useDraft.getState().draft : undefined }));
+    title.current?.focus({ preventScroll: true }); document.querySelector("main")?.scrollTo?.({ top: 0 });
+  };
   const looking = peek && peek !== baseId ? templateById(peek) : null, t = looking ?? draft; // a template being previewed, or your theme
-  const page = useRef<HTMLDivElement>(null), [wide, setWide] = useState(false);
-  useLayoutEffect(() => { // the same test as the @4xl two-column layout: the content box (padding left out) at 56rem or wider
-    const el = page.current;
-    if (!el) return;
-    const measure = () => { const cs = getComputedStyle(el), rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      setWide(el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) >= 56 * rem); };
-    measure(); // before the first paint, so a wide page never shows the folded version first
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const inside = <WhatsInside t={t} id="dash-inside" />;
+  const answered = useComputer((c) => !!c.os), named = draft.metadata.name !== base.metadata.name;
 
   return (
     <>
-      <Header m={m}><p className="mt-0.5 text-ink-2">{m.about}</p></Header>
-      <div ref={page} className="@container space-y-4 px-8 pt-6">
+      <Header m={m} />
+      <div className="@container space-y-4 px-8">
         {/* the computer first (Shimul, 9 Dec 2026): the quiz's previews are then drawn for the right system from the start */}
-        <ComputerPicker t={t} />
+        {!answered && <ComputerPicker t={t} />}
         {Welcome && <Welcome />}
-        {/* wide: the preview and What's inside on the left, the details on the right, so neither column leaves a hole */}
-        <section aria-labelledby="theme-h" className="grid gap-6 rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] @4xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] @4xl:grid-rows-[auto_1fr]">
-          <div key={looking ? `peek-${peek}` : baseId} className="swap-in self-start"><Preview t={t} /></div>
+        {/* your desktop, and the one line that changes it. Wide: side by side */}
+        <section aria-labelledby="theme-h" className="grid items-center gap-x-7 gap-y-5 rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] @4xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+          <div key={looking ? `peek-${peek}` : baseId} className="swap-in"><Preview t={t} looks={looking ? AS_MADE : undefined} /></div>
           <div className="flex min-w-0 flex-col gap-4">
-            <div>
-              <p className="text-caption font-semibold uppercase tracking-wider text-ink-3">{looking ? "Previewing" : "Your theme"}</p>
-              <h2 id="theme-h" className="mt-1 font-display text-[26px] font-semibold leading-tight tracking-tight">{t.metadata.name}</h2>
-              <p className="mt-1 text-body text-ink-2">{looking ? `A preview. You're still on ${draft.metadata.name}.` : inLibrary ? `From your library, started from ${base.metadata.name}.` : edited ? `Your copy of ${base.metadata.name}, with your changes.` : `The ${base.metadata.name} template, unchanged.`}</p>
-              {t.metadata.description && <p className="mt-2 max-w-prose text-body text-ink-3">{t.metadata.description}</p>}
+            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+              <div className="min-w-0">
+                <p className="text-caption font-medium text-ink-3">{looking ? "Previewing" : "Your theme"}</p>
+                <h2 id="theme-h" ref={title} tabIndex={-1} className="outline-none font-display text-[26px] font-semibold leading-tight tracking-tight text-balance">{t.metadata.name}</h2>
+                <p className="mt-1 text-body text-ink-2">{looking ? `You're still on ${draft.metadata.name}.` : clean ? `In your library, started from ${base.metadata.name}.` : inLibrary ? "In your library, with changes since you saved it." : named ? `Not saved yet. Started from ${base.metadata.name}.` : edited ? `Your copy of ${base.metadata.name}, with your changes.` : t.metadata.description || `The ${base.metadata.name} template, unchanged.`}</p>
+              </div>
+              {looking ? <p aria-hidden className="text-body text-ink-2">Enter tries it full size for 15 seconds. Space switches to it.</p>
+                : <div className="flex flex-wrap items-center gap-2">
+                    <Link to="/studio?mode=simple" className="btn btn-primary"><SlidersHorizontal size={14} aria-hidden /> Quick edit</Link>
+                    {edited && <SaveTheme onSaid={(text) => setSaid((s) => ({ text, n: s.n + 1 }))} />}
+                    <button onClick={() => useTrial.getState().view()} aria-describedby="apply-why" className="btn btn-secondary"><Maximize2 size={14} aria-hidden /> View full size</button>
+                  </div>}
             </div>
-            {looking ? <p aria-hidden className="text-body text-ink-2">Enter tries it full size for 15 seconds. Space switches to it.</p> : <>
-            <div className="flex flex-wrap items-center gap-2">
-              <Link to="/studio?mode=simple" className="btn btn-primary"><SlidersHorizontal size={14} aria-hidden /> Quick edit</Link>
-              <Link to="/studio" className="btn btn-secondary"><Brush size={14} aria-hidden /> Open in Studio</Link>
-              <button onClick={() => useTrial.getState().view()} aria-describedby="apply-why" className="btn btn-secondary"><Maximize2 size={14} aria-hidden /> View full size</button>
-            </div>
-            </>}
+            <p role="status" className={said.text && !looking ? "-mt-1 text-body text-ink-2" : "sr-only"}><span key={said.n}>{said.text}</span>{said.undo && said.undo === draft && <button type="button" onClick={() => { useDraft.getState().back(); tell("Put back."); }} className="btn btn-ghost btn-sm ml-2"><Undo2 size={13} aria-hidden /> Undo</button>}</p>
+            {!looking && <><LeftOver t={draft} onOff={(text) => tell(text, true)} /><AskQloudy /></>}
+            {answered && <ComputerPicker t={t} />}
           </div>
         </section>
 
         {/* the same words while previewing, so it's said once when a preview starts, not on every arrow */}
         <p role="status" className="sr-only">{looking ? "Previewing at the top of the page. Enter tries it full size for 15 seconds, Space switches to it, Escape stops." : ""}</p>
-        {!looking && <div className="grid gap-4 @4xl:grid-cols-2 @4xl:[&>:only-child]:col-span-2"><TodaysDesktop /><RecentChanges /></div>}
+        {!looking && <YourThemes onOpen={tell} />}
         <Templates setPeek={setPeek} />
-
-        <section aria-labelledby="details-h" className="grid gap-6 rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] @4xl:grid-cols-2">
-          <div className="min-w-0">
-            <h2 id="details-h" className="mb-3 text-body font-semibold text-ink-2">How {t.metadata.name} looks</h2>
-            <Inside t={t} />
-          </div>
-          <div className="min-w-0 border-t border-line pt-4 @4xl:border-t-0 @4xl:border-l @4xl:pl-6 @4xl:pt-0">{wide ? inside : (
-            <details><summary className="cursor-pointer text-body text-ink-2 hover:text-ink">What's inside, and what it can't do</summary><div className="mt-3">{inside}</div></details>
-          )}</div>
-        </section>
+        {!looking && <div className="grid gap-4 @4xl:grid-cols-2 @4xl:[&>:only-child]:col-span-2"><TodaysDesktop /><RecentChanges /></div>}
         {!looking && <LookCheck />}
+
+        {/* the theme file, line by line: for whoever asks, so it stays folded */}
+        <section aria-labelledby="details-h" className="rounded-xl border border-line bg-surface shadow-[var(--edge)]">
+          <details className="group">
+            <summary className="flex cursor-pointer list-none items-center gap-3 rounded-xl p-5 [&::-webkit-details-marker]:hidden">
+              <span className="min-w-0 flex-1"><h2 id="details-h" className="text-body font-semibold text-ink">What's in {t.metadata.name}</h2><span className="mt-0.5 block text-body text-ink-2">Its colours, font and parts, what it changes and what it can't do.</span></span>
+              <ChevronDown size={18} aria-hidden className="shrink-0 text-ink-3 transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="grid gap-6 px-5 pb-5 @4xl:grid-cols-2">
+              <div className="min-w-0"><Inside t={t} /></div>
+              <div className="min-w-0 border-t border-line pt-4 @4xl:border-t-0 @4xl:border-l @4xl:pl-6 @4xl:pt-0"><WhatsInside t={t} id="dash-inside" /></div>
+            </div>
+          </details>
+        </section>
 
         <ThisComputer />
       </div>

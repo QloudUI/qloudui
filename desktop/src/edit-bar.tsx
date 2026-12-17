@@ -30,7 +30,7 @@ export function EditBar() {
     p.animate(reduced() ? [{ opacity: 0 }, { opacity: 1 }] : [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: reduced() ? 200 : 260, easing: EASE_OUT });
   }, [ok]);
   const undo = () => { if (past.length) back(); }, redo = () => { if (future.length) forward(); }; // the change note says what was undone
-  const name = t.metadata.id !== baseId ? t.metadata.name : edited ? `Your copy of ${templateById(baseId).metadata.name}` : `The ${templateById(baseId).metadata.name} template, unchanged`;
+  const name = t.metadata.id !== baseId || t.metadata.name !== templateById(baseId).metadata.name ? t.metadata.name : edited ? `Your copy of ${templateById(baseId).metadata.name}` : `The ${templateById(baseId).metadata.name} template, unchanged`;
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
       <button onClick={undo} aria-disabled={!past.length} aria-label="Undo" title={`Undo (${combo("Ctrl", "Z")})`} className="btn btn-ghost btn-icon"><Undo2 size={16} aria-hidden /></button>

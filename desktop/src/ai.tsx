@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useLocation, useNavigate } from "react-router";
 import { byId } from "./modules";
 import { Header } from "./pages";
 import { oneStep, useDraft } from "./theme-state";
 import { Preview, Stage } from "./preview";
 import { EditBar } from "./edit-bar";
+import { quietly } from "./change-toast";
 import { answer, type Reply } from "./answer";
 import { Lock, PanelLeft, SquarePen, Undo2 } from "lucide-react";
 import { Cloud } from "./cloud";
@@ -16,7 +18,7 @@ import type { Attachment } from "./attach";
 import { forgetKey, MODELS, modelName, saveKey, think, useAgent, type ModelId } from "./agent";
 import { PremiumSheet, ReplyActions } from "./cloudy-premium";
 import { useStanding } from "./premium";
-import { ChatSides, ChatSky, CloudSays, Ideas, keepSide, lastSide, PREMIUM_NOTE, snapNow, Starters, takeBack, UndoReply, Used, UsedSoFar, Working, type ChatSide, type Snap } from "./chat-parts";
+import { Briefs, ChatSides, ChatSky, CloudSays, Ideas, keepSide, lastSide, PREMIUM_NOTE, snapNow, Starters, takeBack, UndoReply, Used, UsedSoFar, Working, type ChatSide, type Snap } from "./chat-parts";
 import type { Theme } from "./schema/theme";
 
 /*
@@ -98,7 +100,7 @@ export function AiPage() {
   const side = picked ?? (member && lastSide() === "premium" ? "premium" : "chat"), setSide = (s: ChatSide) => { pickSide(s); keepSide(s); };
   const asks = side === "premium" && member, sheet = side === "premium" && !member; // with Premium, its side is this chat answered by Claude; without, the way to get it
   const [free, setFree] = useState<Shown[]>([]), [busy, setBusy] = useState(false), [past, setPast] = useState(false), [back, setBack] = useState("");
-  const [note, setNote] = useState<{ text: string; n: number; undo?: () => void }>({ text: "", n: 0 });
+  const [note, setNote] = useState<{ text: string; n: number; undo?: () => void }>({ text: "", n: 0 }), [fill, setFill] = useState<{ text: string }>();
   const log: Shown[] = asks ? chat?.lines ?? [] : free;
   const input = useRef<HTMLTextAreaElement>(null), list = useRef<HTMLOListElement>(null), pane = useRef<HTMLDivElement>(null), opener = useRef<HTMLButtonElement>(null), alive = useRef(0), fromReply = useRef(false), target = useRef(""), waitingOn = useRef(false), undoBtn = useRef<HTMLButtonElement>(null), deleted = useRef<Chat[]>([]);
   const around = useRef(new Map<string, { before: Snap; after: Theme }>()); // the theme around each reply, so its Undo shows only while that is still the theme
@@ -128,10 +130,13 @@ export function AiPage() {
     const finish = (apply: () => Reply) => {
       if (trip !== alive.current) return;
       const before = snapNow(), built = watchBuild(), fold = oneStep();
-      let r: Reply;
-      try { r = apply(); } catch { r = { say: "Something went wrong. Try again in a moment.", changed: false }; }
-      fold(r.also); // a message that did three things is one undo step, with the widgets and automations it made
-      const id = kept ? answered(into, { text: r.say, go: r.go, next: r.next, spent: r.spent, ...(r.changed && { build: built(before.draft) }) }) : `free-${nextId++}`;
+      const idea = kept ? useAgent.getState().doing?.idea : undefined;
+      let r!: Reply;
+      quietly(() => {
+        try { r = apply(); } catch { r = { say: "Something went wrong. Try again in a moment.", changed: false }; }
+        fold(r.also); // a message that did three things is one undo step, with the widgets and automations it made
+      });
+      const id = kept ? answered(into, { text: r.say, go: r.go, next: r.next, spent: r.spent, ...(r.changed && { build: { ...built(before.draft), idea } }) }) : `free-${nextId++}`;
       if (r.changed) around.current.set(id, { before, after: useDraft.getState().draft });
       if (!kept) setFree((l) => [...l, { id, who: "cloud" as const, text: r.say, at: Date.now(), spent: r.spent, go: r.go, premium: r.premium, next: r.next }].slice(-30));
       setBusy(false);
@@ -141,6 +146,13 @@ export function AiPage() {
     else { waitingOn.current = asks; setBusy(true); void next.then(finish, () => finish(() => ({ say: "Something went wrong. Try again in a moment.", changed: false }))); }
     return true;
   };
+  // asked on the Dashboard: it's the first message here. Taken out of the address's state first, so a reload doesn't ask again
+  const asked0 = (useLocation().state as { ask?: unknown } | null)?.ask, go = useNavigate();
+  useEffect(() => {
+    if (typeof asked0 !== "string") return;
+    const t = setTimeout(() => { void go("/ai", { replace: true, state: null }); if (asks) newChat(); send(asked0.slice(0, 600)); input.current?.focus(); }); // once the page has settled, so a redraw as it opens can't send it twice or drop it
+    return () => clearTimeout(t);
+  }, [asked0]); // eslint-disable-line react-hooks/exhaustive-deps -- once for each ask
   const say = (phrase: string) => send(phrase, [], true); // a ready-made phrase is one the built-in helper knows, so on the Premium side it doesn't spend one of the month's messages
   /** Stops waiting: an answer that still comes changes nothing. */
   const stop = () => { if (busy) { alive.current++; setBusy(false); } };
@@ -201,7 +213,7 @@ export function AiPage() {
                       {/* where the cloud lands when you come to this page: it lives here while you're on it */}
                       <span data-cloud-seat className="chat-hello size-36"><Cloud className="size-full drop-shadow-[0_8px_14px_rgba(30,70,160,.28)]" /></span>
                       <h3 className="chat-title -mt-4">{asks ? "What should we build?" : "How should your desktop feel?"}</h3>
-                      <p className="mt-1.5 mb-4 max-w-[44ch] text-center text-label text-balance text-ink-2">{asks ? "Describe a mood, a place or a picture you like. I'll change your desktop to match." : "Say it in a few words, or start from one of these."}</p>
+                      <p className="mt-1.5 mb-4 max-w-[44ch] text-center text-label text-balance text-ink-2">{asks ? "Describe a place, a mood or a picture you like. I'll paint the wallpaper and design the widgets to match." : "Say it in a few words, or start from one of these."}</p>
                     </div>
                   )}
                   <ol ref={list} aria-label="Chat with the cloud" className="flex flex-col gap-5 py-2 text-label leading-[22px] empty:hidden">
@@ -213,7 +225,7 @@ export function AiPage() {
                             <Used spent={l.spent} />
                             <ReplyActions go={l.go} premium={l.premium} onPremium={() => { fromReply.current = true; setSide("premium"); }} />
                             {l.build && asks
-                              ? <BuildCard build={l.build} on={!l.undone && isNow(l.build)} onOpen={() => openBuild(l.build!)} onSave={() => tell(saveBuild(l.build!, chat!.title))}><UndoReply inline can={around.current.get(l.id)?.after === t} undone={l.undone} onUndo={() => undo(l)} /></BuildCard>
+                              ? <BuildCard build={l.build} newest={l === last && !l.undone} on={!l.undone && isNow(l.build)} onOpen={() => openBuild(l.build!)} onSave={() => tell(saveBuild(l.build!, chat!.title))}><UndoReply inline can={around.current.get(l.id)?.after === t} undone={l.undone} onUndo={() => undo(l)} /></BuildCard>
                               : <UndoReply can={around.current.get(l.id)?.after === t} undone={l.undone} onUndo={() => undo(l)} />}
                           </CloudSays>
                         </li>)}
@@ -228,7 +240,7 @@ export function AiPage() {
                 {asks && trouble && <p role="alert" className="chat-note text-warn!">{trouble}</p>}
                 {moved && <p className="chat-note"><span className="min-w-0 flex-1">Your desktop has changed since this chat.</span><button onClick={() => openBuild(latest!.line.build)} className="btn btn-secondary btn-sm">Open this chat's build</button></p>}
                 <p role="status" className={note.text ? "chat-note" : "sr-only"}><span key={note.n} className="min-w-0 flex-1 [overflow-wrap:anywhere]">{note.text}</span>{note.undo && <button ref={undoBtn} onClick={note.undo} className="btn btn-secondary btn-sm"><Undo2 size={13} aria-hidden /> Undo</button>}</p>
-                <ChatInput away={sheet} helper={!asks && !key} onPremium={member ? () => setSide("premium") : undefined} onSend={send} onStop={stop} busy={busy} inputRef={input} label="Describe your desktop" placeholder={key || asks ? "Calm study setup, or add a picture you like" : "Arena, dock on the left, pink"} />
+                <ChatInput away={sheet} helper={!asks && !key} onPremium={member ? () => setSide("premium") : undefined} onSend={send} onStop={stop} busy={busy} inputRef={input} fill={fill} label="Describe your desktop" placeholder={asks ? "A place, a mood, a film, or add a picture" : key ? "Calm study setup, or add a picture you like" : "Arena, dock on the left, pink"} />
                 <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-caption text-ink-3">{asks ? <span>{PREMIUM_NOTE}<UsedSoFar lines={log} /></span> : key ? `Testing on your Claude key (${modelName(model)}).` : <><Lock size={12} aria-hidden className="shrink-0" /> Runs on this computer. Nothing you type leaves it.</>}</p>
               </div>
               {!sheet && !log.length && (
@@ -237,8 +249,8 @@ export function AiPage() {
                     ? <section aria-label="Your latest builds"><h3 className="mb-2 text-body font-semibold text-ink-2">Carry on with one of these</h3><ul className="grid grid-cols-3 gap-3">{recent.map(({ chat: c, line }) => (
                         <li key={c.id} className="past-build"><div aria-hidden><Preview t={themeOf(line.build)!} /></div><button onClick={() => goTo(c.id)} title={c.title} className="past-cover mt-1.5 block w-full truncate px-1 text-left text-caption font-medium text-ink">{c.title}</button></li>
                       ))}</ul></section>
-                    : <Starters onSay={say} />}
-                  <Ideas turn={0} onSay={say} className="chat-first mt-3 justify-center" />
+                    : asks ? <Briefs onPick={(text) => setFill({ text })} /> : <Starters onSay={say} />}
+                  {!asks && <Ideas turn={0} onSay={say} className="chat-first mt-3 justify-center" />}
                 </div>
               )}
             </div>

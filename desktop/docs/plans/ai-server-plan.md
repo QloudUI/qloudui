@@ -1,6 +1,6 @@
 # The AI server behind Qloudy Premium
 
-A plan for Shimul and Manuel, 14 December 2026. Nothing here is built, deployed or paid for yet.
+A plan for Shimul and Manuel, 14 December 2026. Wallpapers from the image model were built on 17 December, simpler than planned here: Claude in the chat writes the description and `functions/picture` asks OpenAI (`supabase/README.md`, Pictures). Not deployed or paid for yet, and the trial in step 0 hasn't run.
 
 **Done means:** a Premium member types "a misty forest wallpaper", and within about a minute the picture is on their desktop and in their pictures. **Must not break:** the free app, the website, sign-in, or what we promise about privacy.
 

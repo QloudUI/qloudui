@@ -10,7 +10,7 @@ let picked = false; // just chosen from the big card: focus goes to the switch t
 
 /**
  * The Dashboard's first question: which computer this is for. Until it's answered, two large choices, each showing your theme
- * drawn as that system draws a desktop. Once answered, a quiet line with a switch, so changing it later is one click.
+ * drawn as that system draws a desktop. Once answered, a quiet line under your theme with a switch, so changing it later is one click.
  */
 export function ComputerPicker({ t }: { t: Theme }) {
   const os = useComputer((s) => s.os), set = useComputer((s) => s.set), here = hereOs();
@@ -20,9 +20,9 @@ export function ComputerPicker({ t }: { t: Theme }) {
 
   if (os) {
     return (
-      <section ref={bar} aria-labelledby="pc-on-h" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-surface px-4 py-2.5 shadow-[var(--edge)]">
-        <p className="min-w-0 flex-1 basis-60 text-body text-ink-2">
-          <span id="pc-on-h" className="font-semibold text-ink">Drawn as on {os === "mac" ? "a Mac" : "Windows"}.</span> {OS_INFO[os].keeps}
+      <section ref={bar} aria-labelledby="pc-on-h" className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p className="min-w-0 flex-1 basis-60 text-caption text-ink-3">
+          <span id="pc-on-h" className="font-medium text-ink-2">Drawn as on {os === "mac" ? "a Mac" : "Windows"}.</span> {OS_INFO[os].keeps}
         </p>
         <Segmented<Os> name="Your computer" value={os} options={ORDER.map((o) => ({ v: o, label: OS_INFO[o].name, icon: ICON[o] }))} onChange={set} />
       </section>

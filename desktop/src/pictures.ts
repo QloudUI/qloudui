@@ -13,7 +13,7 @@ type Stored = Picture & { blob: Blob };
 type Asset = Theme["assets"][number];
 
 export const MAX_BYTES = 25_000_000;
-const MAX_PICTURES = 100;
+export const MAX_PICTURES = 100;
 const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as const;
 type Kind = keyof typeof EXT;
 

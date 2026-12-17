@@ -9,11 +9,13 @@ import { fresh as freshWidget } from "./widgets";
 import { widgetSize } from "./widgets-draw";
 import { apply as putShortcut, freshDesk } from "./desktop";
 import { useFiles, type Kept } from "./files";
-import { assetOf, setLockTo, setWallpaperTo, usePictures } from "./pictures";
+import { assetOf, MAX_PICTURES, setLockTo, setWallpaperTo, usePictures } from "./pictures";
 import { applyQloudUISet, BLUE, type Finish } from "./crackedui-cursors";
 import { cleanName } from "./library";
 import { cleanSvg } from "./drawn-svg";
-import { bare, drawingOf, keepDrawing, retouch } from "./drawings";
+import { bare, drawingOf, keepDrawing, keepMadeFrom, madeFrom, retouch } from "./drawings";
+import { askPicture } from "./community";
+import { spentOf, type Spent } from "../supabase/functions/_shared/price.ts";
 import { rasterize } from "./wallpapers";
 import { ratio } from "./dock-fit";
 import { byId } from "./modules";
@@ -34,7 +36,7 @@ type Input = Record<string, unknown>;
 type Desk = NonNullable<Theme["desktop"]>;
 export type Call = { name: string; input: Input };
 /** What had to be made before the theme can change: a painted wallpaper, the cursor files, a shortcut's icon. */
-type Made = { wall?: Asset; cursors?: (d: Theme) => void; icons?: (Kept | undefined)[]; failed?: string };
+type Made = { wall?: Asset; cursors?: (d: Theme) => void; icons?: (Kept | undefined)[]; failed?: string; spent?: Spent; left?: number };
 export type Ready = Map<Call, Made>;
 /** ok: it did it. say: something the person should know. */
 export type Built = { ok: boolean; say?: string };
@@ -266,6 +268,12 @@ const PARTS: Record<string, (d: Theme, i: Input, got: Made, q: string) => boolea
     setWallpaperTo(d, got.wall);
     if (yes(i.lock_screen)) setLockTo(d, wallOf(d));
   },
+  make_picture(d, i, got) {
+    if (!got.wall) return false;
+    setWallpaperTo(d, got.wall);
+    if (yes(i.lock_screen)) setLockTo(d, wallOf(d));
+    if (got.left !== undefined && got.left <= 5) return got.left ? `You have ${got.left} ${got.left > 1 ? "pictures" : "picture"} left for now.` : "That was your last picture for now. They come back as the days pass."; // only when it's getting close
+  },
   retouch_wallpaper(d, _i, got) { if (!got.wall) return false; setWallpaperTo(d, got.wall); if (d.system?.lockScreen) setLockTo(d, wallOf(d)); },
   make_cursors(d, _i, got) { if (!got.cursors) return false; got.cursors(d); },
 };
@@ -345,6 +353,8 @@ const drawn = async (svg: unknown, w: number, h: number, name: string) => {
 export { bare, retouch };
 /** The drawing that is the wallpaper now, when Qloudy drew it. */
 export const drawingNow = () => drawingOf(wallOf(useDraft.getState().draft)?.sha256);
+/** What the wallpaper was made from, when the image model made it. */
+export const madeFromNow = () => madeFrom(wallOf(useDraft.getState().draft)?.sha256);
 /** A drawing painted small, for Claude to look at: a JPEG as base64, null when it can't be painted, "" when this window can't hand it over. */
 export async function sketch(svg: unknown): Promise<string | null> {
   const png = await wallpaper(svg);
@@ -367,6 +377,19 @@ export async function prepare(calls: Call[], wanted: () => boolean): Promise<Rea
       const f = await drawn(svg, 1920, 1080, words(i.name, 40) ?? "Qloudy wallpaper");
       const r = f && (await usePictures.getState().add([f])), sha = r && (r.added[0] ?? r.already[0]), mine = usePictures.getState().items.find((p) => p.sha256 === sha);
       if (mine) { got.wall = assetOf(mine); keepDrawing(mine.sha256, now = bare(svg as string)); } else got.failed = r ? r.lines[0] : undefined;
+    } else if (c.name === "make_picture") {
+      const prompt = words(i.prompt, 3000), name = words(i.name, 35) ?? "Qloudy wallpaper"; // 40 with " (AI)", the most a picture's name holds
+      if (!prompt) continue;
+      if (usePictures.getState().items.length >= MAX_PICTURES) got.failed = `Your pictures are full, so I didn't make one. Delete one of the ${MAX_PICTURES} on the Wallpaper page first.`; // before it's paid for
+      else {
+        const r = await askPicture({ prompt, big: Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1) > 2560 }, `${name} (AI)`);
+        if (typeof r === "string") got.failed = r;
+        else { // kept even when nobody waits any more: it's made, and it counted
+          const kept = await usePictures.getState().add([r.file]), sha = kept.added[0] ?? kept.already[0], mine = usePictures.getState().items.find((p) => p.sha256 === sha);
+          got.spent = spentOf(r.spent); got.left = r.left;
+          if (mine) { got.wall = assetOf(mine); keepMadeFrom(mine.sha256, prompt); } else got.failed = kept.lines[0];
+        }
+      }
     } else if (c.name === "make_cursors") {
       const finish = one(i.finish, ["frost", "ink", "tint"]) as Finish | undefined, accents = calls.flatMap((x) => (x.name === "set_accent" ? hex(x.input.color) ?? [] : [])), to = calls.find((x) => x.name === "apply_template" && TEMPLATES.some((t) => t.metadata.id === x.input.template));
       const then = to ? templateById(to.input.template as string) : useDraft.getState().draft, tint = hex(i.colour) ?? accents[accents.length - 1] ?? hex(then.designTokens.color.accent) ?? BLUE; // the accent this same reply leaves the theme with

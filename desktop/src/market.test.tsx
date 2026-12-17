@@ -738,7 +738,7 @@ describe("Qloudy Premium and the account", () => {
     send("arena");
     expect(asked).toEqual([]);
     fireEvent.click(screen.getByRole("radio", { name: "Premium" }));
-    expect(screen.getByText("Goes to Claude through QloudUI's server, which keeps no copy.")).toBeTruthy();
+    expect(screen.getByText("Goes to Claude, and descriptions of new pictures to OpenAI, through QloudUI's server, which keeps no copy.")).toBeTruthy();
     expect(screen.queryByText(/Nothing you type leaves it/)).toBeNull();
     send("something calm");
     expect((await screen.findAllByText("Dock on the left, calm and quiet.")).length).toBeGreaterThan(0);

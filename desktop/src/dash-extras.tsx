@@ -26,19 +26,21 @@ export function TodaysDesktop() {
     <section aria-labelledby="today-h" className={card}>
       <h2 id="today-h" className="text-body font-semibold text-ink-2">Today's desktop</h2>
       <div className="mt-3 flex gap-4">
-        <span className="relative h-20 w-32 shrink-0 overflow-hidden rounded-lg border border-line bg-surface-2">
+        <span className="relative h-24 w-40 shrink-0 overflow-hidden rounded-lg border border-line bg-surface-2">
           {u && <img src={u} alt="" className="size-full object-cover" />}
           <span aria-hidden className="absolute right-1.5 top-1 text-title font-semibold drop-shadow" style={{ fontFamily: FONT[font], color: t.designTokens.color.text }}>{new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</span>
         </span>
-        <p className="min-w-0 text-body text-ink-2">
+        <div className="min-w-0">
+        <p className="text-body text-ink-2">
           {wall.metadata.name}'s wallpaper and colours, {FONT_NAME[font]} type, {templateById(p.dock).metadata.name}'s dock and {templateById(p.clock).metadata.name}'s clock. A new mix every day.
         </p>
-      </div>
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" className="btn btn-primary btn-sm" onClick={() => useTrial.getState().start(t.metadata.name, () => useDraft.getState().open(p.wallpaper, t))}>
           <Timer size={14} aria-hidden /> Try it for 15 seconds
         </button>
         <Link to="/studio?mode=mix" state={{ picks: p }} className="btn btn-secondary btn-sm"><Shuffle size={14} aria-hidden /> Change it in Studio</Link>
+      </div>
+        </div>
       </div>
     </section>
   );

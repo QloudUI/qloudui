@@ -12,8 +12,7 @@ import { Segmented, wallOf } from "./preview";
 import { useDraft } from "./theme-state";
 import { ThingCard } from "./thing-card";
 import { note, official, shared, type Thing } from "./things";
-import { isMac } from "./keys";
-import { saveWall, smallOf, takeWall, useWalls, type Wall } from "./wall-library";
+import { saveWall, shapeHere, smallOf, takeWall, useWalls, type Wall } from "./wall-library";
 
 /*
  * Your library, on your profile: what you own (downloaded from the Marketplace, yours for good), what you saved for later, and what you
@@ -29,7 +28,7 @@ function WallCard({ w, saved }: { w: Wall; saved: boolean }) {
     if (typeof got === "string") return note(got);
     useDraft.getState().edit((d) => setWallpaperTo(d, got)); note(`${w.name} is your wallpaper now.`);
   };
-  const save = async () => { setBusy("save"); const said = await saveWall(w, isMac()); setBusy(""); note(said); };
+  const save = async () => { setBusy("save"); const said = await saveWall(w, shapeHere()); setBusy(""); note(said); };
   return (
     <li data-wall={w.id} className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--edge)]">
       <div className="relative"><img src={smallOf(w)} alt="" loading="lazy" className="aspect-video w-full object-cover" style={{ backgroundColor: w.colours[0] }} /><OfferTag o={offer} className="absolute right-2 top-2" /></div>

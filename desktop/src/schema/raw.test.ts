@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-// @ts-expect-error no @types/node in this project; vitest runs in Node, so fs is there
+// @ts-ignore no @types/node in this project; vitest runs in Node, so fs is there
 import { readdirSync, readFileSync } from "node:fs";
 import { findDuplicateKey, parseThemeBytes } from "./raw";
 

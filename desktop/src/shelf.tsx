@@ -13,6 +13,8 @@ import { maySee } from "./owned";
 import { found, haveIt, note, official, owned, use, type Thing } from "./things";
 import { findWalls, useWalls } from "./wall-library";
 import { WallLibrary } from "./wall-library-ui";
+import { outside } from "./credits";
+import { isTauri } from "@tauri-apps/api/core";
 import type { Entry, Item } from "./schema/catalogue";
 import type { Theme } from "./schema/theme";
 
@@ -192,7 +194,7 @@ export function Catalogue({ src = source, only, community, start, onMove }: { sr
         : word && tab!.things.length ? <><Empty icon={Search} title={tab!.end ? "Nothing from the community matches" : "None of these match"}>{tab!.end ? "Try another word." : "Try another word, or load more."}</Empty>{tab!.older}</> : tab!.instead}</>
     : got === null ? <Skeleton what={s ? s.tab.toLowerCase() : "the Marketplace"} />
     : typeof got === "string" ? <LoadFailed retry={load}>{got}</LoadFailed>
-    : at === "wallpaper" ? <div className="space-y-8"><WallLibrary market={word} />{(!painted || count("wallpaper") > painted) && <Shelf s={{ ...s!, tab: "Wallpaper packs" }} things={things} q={word} by={by} {...sayings} more={rest} />}</div>
+    : at === "wallpaper" ? <div className="space-y-8"><p className="text-body text-ink-2">Search these with a picture of your own, like them and see what's trending in <a href={isTauri() ? "https://qloudui.com/verse/" : "/verse/"} onClick={outside} className="font-medium text-ink underline underline-offset-2">Qloudy Verse</a>.</p><WallLibrary market={word} />{(!painted || count("wallpaper") > painted) && <Shelf s={{ ...s!, tab: "Wallpaper packs" }} things={things} q={word} by={by} {...sayings} more={rest} />}</div>
     : s ? <Shelf key={s.kind} s={s} things={things} q={word} by={by} plain={!!only} {...sayings} more={rest} />
     : at === "part" ? <Parts things={things} q={word} by={by} go={see} {...sayings} more={rest} />
     : word ? <>{hits.length ? <section aria-labelledby="hits-h" className="space-y-4"><h2 id="hits-h" className="text-title font-semibold text-ink">{hits.length === 1 ? "1 match" : `${hits.length} matches`}</h2><Grid key={`${word} ${by}`} list={inOrder(hits, by)} what="matches" chip {...sayings} /></section>

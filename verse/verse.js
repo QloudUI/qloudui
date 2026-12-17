@@ -1,0 +1,188 @@
+// Qloudy Verse (scripts/verse.mjs): searching, colours, screens and kinds, the ranking, and the buttons on a picture's page. Accounts,
+// moving pictures and picture search are the app's own code (desktop/src/verse) and load only when they're needed.
+const SERVER = { url: '', key: '' }; // filled in by the build
+const $ = (s, at = document) => at.querySelector(s), $$ = (s, at = document) => [...at.querySelectorAll(s)];
+const page = document.documentElement, q = new URLSearchParams(location.search), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const app = (name) => import(`/verse/app/${name}.js`);
+/** Asks the server something anyone may ask. Throws when there's no answer. */
+const ask = async (fn, args) => {
+  if (!SERVER.url) throw new Error('no server');
+  const r = await fetch(`${SERVER.url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SERVER.key, 'content-type': 'application/json' }, body: JSON.stringify(args) });
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json();
+};
+/** A change on the page that people asked for, melted in where the browser can. */
+const melt = (change) => { if (document.startViewTransition && !calm) document.startViewTransition(change); else change(); };
+const press = (buttons, on) => { for (const b of buttons) b.setAttribute('aria-pressed', String(b === on)); };
+/** One choice out of a row of buttons. */
+const picks = (name, then) => { const all = $$(`button[data-${name}]`); for (const b of all) b.addEventListener('click', () => { press(all, b); then(b.dataset[name]); }); return all; };
+const keep = (name, v) => { const to = new URLSearchParams(location.search); if (v) to.set(name, v); else to.delete(name); history.replaceState(null, '', to.size ? `?${to}` : location.pathname); };
+/** What the address already chose: a shared link, or Back. */
+const again = (buttons, name) => buttons.find((b) => b.dataset[name] && b.dataset[name] === q.get(name))?.click();
+
+const browse = $('.browse'); // on a phone everything in the rail is behind this button
+browse.addEventListener('click', () => browse.setAttribute('aria-expanded', String(browse.getAttribute('aria-expanded') !== 'true')));
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && browse.getAttribute('aria-expanded') === 'true') { browse.setAttribute('aria-expanded', 'false'); browse.focus(); } });
+
+/* ---------- tiles: which screen they're cut for, what they open as, and moving under the pointer ---------- */
+const tiles = $$('.wall li');
+/** A phone and a profile picture get previews of their own: a narrow cut out of the small wide one is blurry, with half of our name on it. */
+const cut = (frame, id) => {
+  const v = page.dataset.for;
+  $('.cut', frame)?.remove();
+  if (v !== 'phone' && v !== 'profile') return;
+  const i = new Image(); i.className = 'cut'; i.alt = ''; i.loading = 'lazy'; i.src = `/verse/${v}/${id}.webp`; $('.whole', frame).after(i);
+};
+let as = $('.groups')?.dataset.as ?? '';
+const tidy = () => {
+  for (const li of tiles) {
+    const to = new URLSearchParams({ ...(page.hasAttribute('data-fixed') && { for: page.dataset.for }), ...(/^(gif|video)$/.test(as) && { as }) });
+    $('a', li).search = to.size ? `?${to}` : ''; cut($('.frame', li), li.dataset.id);
+  }
+};
+tidy();
+
+let over = () => {};
+if (!calm) {
+  let on = null; // one at a time: a browser keeps only a few moving pictures alive
+  const rest = () => { clearTimeout(on?.wait); on?.scene?.stop(); on?.canvas?.remove(); on = null; };
+  const start = (li) => {
+    if (on?.li === li) return;
+    rest();
+    const me = (on = { li });
+    me.wait = setTimeout(async () => {
+      const m = await app('live').catch(() => null);
+      if (!m || on !== me) return;
+      me.canvas = document.createElement('canvas'); $('.frame', li).append(me.canvas);
+      me.scene = m.play(me.canvas, li.dataset.live, $('.whole img', li).src, true);
+    }, 140); // passing over it doesn't count
+  };
+  over = (li) => {
+    if (!li.dataset.live) return;
+    li.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') start(li); }); li.addEventListener('pointerleave', rest);
+    li.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) start(li); }); li.addEventListener('focusout', rest);
+  };
+  tiles.forEach(over);
+}
+
+/* ---------- everything: a word, a colour, or both. Kept in the address, so Back and a shared link show the same ---------- */
+const strip = $('.strip'), found = $('.found');
+if (strip) {
+  const shelves = $('.shelves'), own = $$('section:not([data-again]) li', shelves), input = $('.find input'), blocks = $$('button', strip);
+  let colour = blocks.some((b) => b.dataset.colour === q.get('colour')) ? q.get('colour') : '';
+  input.value = q.get('q') ?? '';
+  const show = () => {
+    const said = input.value.trim(), words = said.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w && !/^(wallpapers?|pictures?|the|a|for|windows|mac|phone)$/.test(w));
+    let n = 0;
+    for (const li of own) { const on = words.every((w) => ` ${li.dataset.words}`.includes(` ${w}`)) && (!colour || li.dataset.colours.split(' ').includes(colour)); li.hidden = !on; n += on; }
+    for (const b of blocks) b.setAttribute('aria-pressed', String(b.dataset.colour === colour));
+    const what = [colour && `with ${colour} in them`, said && `for “${said}”`].filter(Boolean).join(' ');
+    document.body.classList.toggle('finding', !!what);
+    found.textContent = !what ? '' : n ? `${n} picture${n === 1 ? '' : 's'} ${what}.` : `No pictures ${what}. Try one word, like sea or night${colour ? ', or press the colour again' : ''}.`;
+    const to = new URLSearchParams({ ...(said && { q: said }), ...(colour && { colour }) });
+    history.replaceState(null, '', to.size ? `?${to}` : location.pathname);
+  };
+  input.addEventListener('input', show);
+  $('.find').addEventListener('submit', (e) => { e.preventDefault(); input.blur(); });
+  for (const b of blocks) b.addEventListener('click', () => { colour = colour === b.dataset.colour ? '' : b.dataset.colour; melt(show); });
+  show();
+  ask('top_items', { span: 'week' }).then((top) => {
+    const best = top.map((t) => own.find((li) => `wall:${li.dataset.id}` === t.item)).filter(Boolean).slice(0, 12);
+    if (best.length < 4) return; // a ranking of two says nothing
+    const again = best.map((li) => { const one = li.cloneNode(true); one.hidden = false; $('canvas', one)?.remove(); over(one); return one; });
+    tiles.push(...again); $('.now ul').append(...again); $('.now').hidden = false;
+  }).catch(() => {}); // the rest of the page doesn't need it
+}
+
+/* ---------- a screen, a kind or a category, narrowed ---------- */
+again(picks('in', (v) => melt(() => { for (const s of $$('.groups section')) s.hidden = !!v && s.dataset.group !== v; keep('in', v); })), 'in');
+again(picks('kind', (v) => melt(() => { as = v; for (const li of tiles) li.hidden = !!v && !li.dataset.live; tidy(); keep('kind', v); })), 'kind');
+
+/* ---------- the ranking ---------- */
+const ranking = $('.ranking');
+if (ranking) {
+  ranking.hidden = true; found.textContent = 'Counting the likes…';
+  const list = $('ul', ranking), spans = { week: 'this week', month: 'this month', all: 'yet' };
+  let span = 'week', sort = '', turn = 0;
+  const show = async () => {
+    const mine = ++turn;
+    let top;
+    try { top = await ask('top_items', { span }); } catch (e) {
+      if (mine !== turn) return;
+      ranking.hidden = true; found.textContent = /^(404|no server)$/.test(e.message) ? 'The ranking isn’t switched on yet.' : 'The ranking couldn’t be loaded. Check your connection and try again.';
+      return;
+    }
+    if (mine !== turn) return;
+    const rows = top.map((t) => ({ li: tiles.find((li) => `wall:${li.dataset.id}` === t.item), likes: t.likes })).filter(({ li }) => li && (!sort || !!li.dataset.live === (sort === 'live')));
+    melt(() => {
+      ranking.hidden = !rows.length; ranking.classList.add('in');
+      found.textContent = rows.length ? '' : span === 'last week' ? 'Nobody liked a picture like that last week.' : `No likes ${spans[span]}. The first one puts a picture at the top.`;
+      for (const li of tiles) li.hidden = true;
+      rows.forEach(({ li, likes }, i) => {
+        $('.rank', li)?.remove(); li.hidden = false;
+        const r = document.createElement('span'); r.className = 'rank'; r.textContent = `${i + 1}. ${likes} like${likes === 1 ? '' : 's'}`;
+        $('a', li).append(r); list.append(li);
+      });
+    });
+  };
+  picks('span', (v) => { span = v; void show(); }); picks('sort', (v) => { sort = v; void show(); });
+  void show();
+}
+
+/* ---------- searching with a picture ---------- */
+if ($('.look')) app('look').then((m) => m.start()).catch(() => { $('.hint').hidden = false; $('.hint').textContent = 'Picture search didn’t load. Check your connection and reload the page.'; });
+
+/* ---------- one picture ---------- */
+const data = $('#picture'), w = data && JSON.parse(data.textContent);
+let way = 'picture';
+/** The preview and the size on the button follow the screen and the kind. */
+const shape = () => {
+  if (!w) return;
+  const [wide, high] = w.sizes[page.dataset.for][way];
+  $('.get small').textContent = `${wide} x ${high}, ${{ picture: 'JPEG', gif: 'GIF', video: 'MP4' }[way]}`;
+  cut($('.big'), w.id);
+};
+if (w) {
+  const said = $('.said'), say = (s) => { said.textContent = s; }, like = $('[data-do=like]'), big = $('.big'), play = $('.play');
+  again(picks('as', (v) => { way = v; shape(); }), 'as'); shape();
+
+  let moving = !calm, scene = null, live = null;
+  /** The moving layer. Again on a fresh canvas when the large picture comes, as it draws with the picture it's given. */
+  const move = (url) => w.live && (live ??= app('live')).then((m) => {
+    scene?.stop(); $('canvas', big)?.remove();
+    const canvas = document.createElement('canvas'); canvas.setAttribute('aria-hidden', 'true'); play.before(canvas);
+    scene = m.play(canvas, w.live, url, moving);
+    if (!scene) { canvas.remove(); play.hidden = true; return; }
+    play.hidden = false; play.textContent = moving ? 'Pause' : 'Play';
+  }).catch(() => {}); // it stays a still picture
+  void move(`/library/small/${w.id}.webp`);
+  play?.addEventListener('click', () => { moving = !moving; scene?.setMoving(moving); play.textContent = moving ? 'Pause' : 'Play'; });
+
+  const count = (n) => { $('span', like).textContent = n ? `Like, ${n}` : 'Like'; };
+  ask('item_likes', { thing: `wall:${w.id}` }).then(count).catch(() => {});
+  let account = null;
+  const load = () => (account ??= app('account').then((m) => m.open(w, {
+    say, save: $('[data-do=save]'), like, count,
+    large: (url) => { $('.whole img').src = url; big.classList.add('large'); void move(url); },
+  })).catch((e) => { account = null; throw e; }));
+  const run = (button, word, job) => button.addEventListener('click', async () => {
+    const was = [...button.childNodes];
+    button.disabled = true; button.style.minWidth = `${button.offsetWidth}px`; button.replaceChildren(word); say('');
+    let a = null;
+    try { a = await load(); say(await job(a, (s) => button.replaceChildren(s))); } catch { say('That didn’t load. Check your connection and try again.'); }
+    button.disabled = false; button.style.minWidth = ''; button.replaceChildren(...was); a?.show();
+    if (document.activeElement === document.body) button.focus(); // a switched-off button lets go of the keyboard
+  });
+  run($('[data-do=download]'), 'Preparing…', (a, tell) => a.download(page.dataset.for, way, (part) => tell(`Making your video, ${Math.round(part * 100)}%`)));
+  run($('[data-do=save]'), 'Saving…', (a) => a.save());
+  run(like, 'One moment…', (a) => a.like());
+  $('[data-do=share]').addEventListener('click', () => navigator.clipboard.writeText($('link[rel=canonical]').href).then(() => say('Link copied.'), () => say('The link couldn’t be copied. It’s in the address bar.')));
+  if (q.has('error') || q.has('error_description')) { say('The sign-in didn’t go through. Press the button again to retry.'); history.replaceState(null, '', location.pathname); }
+  // signed in, or just back from Google's or Discord's page: the large preview, and whether it's saved or liked
+  else if (q.has('code')) load().then((a) => a.back()).then(() => history.replaceState(null, '', location.pathname)).catch(() => say('That didn’t load. Check your connection and reload the page.'));
+  else if (Object.keys(sessionStorage).some((k) => /^sb-.+-auth-token$/.test(k))) load().catch(() => {});
+}
+
+/* ---------- your screen: last, as the picture's page listens to it too ---------- */
+const screens = picks('screen', (v) => { melt(() => { page.dataset.for = v; tidy(); shape(); }); if (v !== 'profile') try { localStorage.setItem('verse.screen', v); } catch { /* it still counts here */ } });
+press(screens, screens.find((b) => b.dataset.screen === page.dataset.for));

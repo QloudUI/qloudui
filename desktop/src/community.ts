@@ -45,7 +45,7 @@ export const keychain = {
 };
 
 let sb: SupabaseClient | null = null;
-function client() {
+export function client() {
   if (sb) return sb;
   const { url, key } = env();
   // on the website, Google sign-in comes back with ?code= in the address (PKCE): the client trades it for a session and cleans the address
@@ -681,6 +681,16 @@ export async function saveItem(item: string, keep: boolean): Promise<string> {
     const { error } = await client().rpc("save_item", { thing: item, keep });
     return !error ? "" : OLD.test(error.code) ? NOT_YET : /library full/.test(error.message) ? "Your library is full: it holds 2,000 things." : "It couldn't be saved. Try again.";
   } catch { return OFFLINE; }
+}
+/** Like a picture or take it back (supabase/migrations/20261222000000_likes.sql): its likes now, or what to say. */
+export async function likeItem(item: string, keep: boolean): Promise<number | string> {
+  try {
+    const { data, error } = await client().rpc("like_item", { thing: item, keep });
+    return !error ? (data as number) : OLD.test(error.code) ? NOT_YET : "Your like didn't get through. Try again.";
+  } catch { return OFFLINE; }
+}
+export async function iLike(item: string): Promise<boolean> {
+  try { return !!(await client().from("likes").select("item").eq("item", item).maybeSingle()).data; } catch { return false; }
 }
 /** A wallpaper from the closed bucket: free or paid is the 4K file, which opens only for who owns it. mid is the large preview, for any account. */
 export async function wallFile(id: string, of: "free" | "paid" | "mid"): Promise<Blob | null> {

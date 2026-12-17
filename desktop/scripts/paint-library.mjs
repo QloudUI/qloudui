@@ -16,7 +16,7 @@ import { canPaint, paint } from "../supabase/functions/_shared/painter.ts";
 
 const DIR = process.env.LIBRARY_DIR ?? fileURLToPath(new URL("../../library", import.meta.url)), NEW = `${DIR}-new`;
 const MARK = fileURLToPath(new URL("../src/library-mark.png", import.meta.url)), FULL = `${DIR}-full`, PAID = !!process.env.PAID;
-const ideas = JSON.parse(readFileSync(`${PAID ? FULL : DIR}/ideas.json`, "utf8")).map(([id, name, words, prompt, group, live]) => ({ id, name, words, prompt, group, live }));
+const ideas = JSON.parse(readFileSync(`${PAID ? FULL : DIR}/ideas.json`, "utf8")).map(([id, name, words, prompt, group, live, focus]) => ({ id, name, words, prompt, group, live, focus })); // focus, last: where the subject is, 0 left to 1 right, set by eye
 const index = existsSync(`${DIR}/index.json`) ? JSON.parse(readFileSync(`${DIR}/index.json`, "utf8")) : [];
 const ffmpeg = (...a) => execFileSync("ffmpeg", ["-v", "error", "-y", ...a], { maxBuffer: 1e8 });
 const fresh = () => readdirSync(NEW).filter((f) => /^[a-z0-9-]+\.(png|jpeg|webp)$/.test(f)).map((f) => ({ id: f.replace(/\.\w+$/, ""), file: `${NEW}/${f}` }));
@@ -65,7 +65,7 @@ if (what === "keep") {
     ffmpeg("-i", file, "-i", MARK, "-filter_complex", `[0]${crop},scale=640:360:flags=lanczos[a];[a][1]overlay`, "-quality", "78", `${DIR}/small/${id}.webp`); // the only one a visitor sees, so it has our name on it
     ffmpeg("-i", big, "-vf", `${crop},scale=1280:720:flags=lanczos`, "-quality", "74", `${FULL}/mid/${id}.webp`); // what it looks like opened large, for who is signed in
     const at = index.findIndex((x) => x.id === id);
-    index.splice(at < 0 ? index.length : at, 1, { id, name: idea.name, words: idea.words, about: PAID ? idea.name : idea.prompt.slice(0, 220).replace(/\s\S*$/, ""), colours: coloursOf(file), sha256: createHash("sha256").update(readFileSync(`${NEW}/${id}.done.webp`)).digest("hex"), group: idea.group, live: idea.live, wide, ...(PAID && { paid: true }) });
+    index.splice(at < 0 ? index.length : at, 1, { id, name: idea.name, words: idea.words, about: PAID ? idea.name : idea.prompt.slice(0, 220).replace(/\s\S*$/, ""), colours: coloursOf(file), sha256: createHash("sha256").update(readFileSync(`${NEW}/${id}.done.webp`)).digest("hex"), group: idea.group, live: idea.live, wide, focus: idea.focus ?? index[at]?.focus ?? .5, ...(PAID && { paid: true }) });
     writeFileSync(`${DIR}-new/index.json`, `[\n${index.map((x) => JSON.stringify(x)).join(",\n")}\n]\n`); // after each one, whole before it takes the old one's place, and only then is the original gone
     renameSync(`${NEW}/${id}.done.webp`, `${FULL}/${PAID ? "paid" : "free"}/${id}.webp`);
     renameSync(`${DIR}-new/index.json`, `${DIR}/index.json`);

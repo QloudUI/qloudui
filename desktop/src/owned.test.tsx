@@ -15,7 +15,7 @@ import { SignInGate } from "./signin-gate";
 import { takeWall, useWalls, type Wall } from "./wall-library";
 import { WallLibrary } from "./wall-library-ui";
 
-const wall = (id: string, x: Partial<Wall> = {}): Wall => ({ id, name: `The ${id}`, words: "calm", about: "x", colours: ["#102030"], sha256: "a".repeat(64), group: "Nature", live: "", wide: 3840, ...x });
+const wall = (id: string, x: Partial<Wall> = {}): Wall => ({ id, name: `The ${id}`, words: "calm", about: "x", colours: ["#102030"], sha256: "a".repeat(64), group: "Nature", live: "", wide: 3840, focus: .5, ...x });
 const FOX = wall("fox"), GOLD = wall("gold", { paid: true, words: "shapes 3d", sha256: "b".repeat(64) });
 const sam = (premium = false, id = "sam") => act(() => useCommunity.setState({ ready: true, me: { id, name: "Sam", email: "", premium } as never }));
 let fetched: string[] = [];
@@ -30,13 +30,18 @@ const open = async (name: RegExp) => { render(<MemoryRouter><WallLibrary market=
 
 describe("looking and downloading", () => {
   it("a visitor who presses a picture is asked to sign in first, and nothing large is fetched", async () => {
-    await open(/The fox/); await waitFor(() => expect(useGate.getState().what).toBe("see The fox large")); expect(document.querySelector("dialog")).toBeNull(); expect(s.asked).toEqual([]); expect(s.got).toEqual([]);
+    await open(/^The fox/); await waitFor(() => expect(useGate.getState().what).toBe("see The fox large")); expect(document.querySelector("dialog")).toBeNull(); expect(s.asked).toEqual([]); expect(s.got).toEqual([]);
     act(() => useGate.getState().done!(false)); await act(async () => {}); expect(document.querySelector("dialog")).toBeNull(); expect(fetched.join()).not.toMatch(/mid|\/(fox|gold)\.webp$/);
   });
   it("it opens by itself after signing in, with the large preview from the closed bucket and never the 4K file", async () => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:large", revokeObjectURL: () => {} })); s.file = new Blob(["a picture"]);
-    await open(/The gold/); await waitFor(() => expect(useGate.getState().done).toBeTruthy()); sam(); act(() => useGate.getState().done!(true));
+    await open(/^The gold/); await waitFor(() => expect(useGate.getState().done).toBeTruthy()); sam(); act(() => useGate.getState().done!(true));
     await waitFor(() => expect([...document.querySelectorAll("dialog img")].map((i) => i.getAttribute("src"))).toContain("blob:large")); expect(s.got).toEqual(["mid/gold"]); expect(fetched).toEqual([]);
+  });
+  it("Download on a card asks a visitor first too, and fetches from the closed bucket after", async () => {
+    await open(/^Download: The fox/); await waitFor(() => expect(useGate.getState().what).toBe("download The fox")); expect(s.got).toEqual([]);
+    sam(); act(() => useGate.getState().done!(true)); await waitFor(() => expect(s.got).toEqual(["free/fox"])); expect(s.asked).toEqual(["wall:fox"]);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Download: The gold" }).disabled).toBe(true); // it has a price
   });
   it("what was pressed goes on once someone signs in, and closing the question stops it", async () => {
     render(<SignInGate />); const a = mayTake("Fox", "wall:fox"); await waitFor(() => expect(useGate.getState().done).toBeTruthy()); sam(); expect(await a).toBe(""); expect(s.asked).toEqual(["wall:fox"]);
@@ -63,13 +68,13 @@ describe("what it costs you", () => {
     s.rows = [{ item: "wall:gold", saved: false, got: "premium", got_at: "2026-12-17" }]; await act(loadOwned); sam(false); await act(loadOwned); expect(await screen.findByRole("button", { name: "The gold, 4K, Owned" })).toBeTruthy();
   });
   it("without Premium a paid one can be saved for later, not used or downloaded", async () => {
-    sam(); await open(/The gold/); await screen.findByRole("button", { name: "Use as wallpaper", hidden: true }); const b = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name, hidden: true });
-    expect([b("Use as wallpaper").disabled, b("Download to my computer").disabled, b("Save to library").disabled]).toEqual([true, true, false]);
+    sam(); await open(/^The gold/); const d = within(await screen.findByRole("dialog", { hidden: true })), b = (name: string) => d.getByRole<HTMLButtonElement>("button", { name, hidden: true });
+    expect([b("Use now: The gold").disabled, b("Download: The gold").disabled, b("Save to library").disabled]).toEqual([true, true, false]);
     fireEvent.click(b("Save to library")); expect(await screen.findAllByText("The gold is in your library, under Saved.")).toBeTruthy(); expect(s.saves).toEqual([["wall:gold", true]]);
   });
   it("has All, 4K, 3D and Paid, each with how many", async () => {
     render(<MemoryRouter><WallLibrary market="" /></MemoryRouter>); const sorts = (await screen.findAllByRole("radio")).map((r) => r.closest("label")?.textContent ?? ""); expect(sorts).toEqual(expect.arrayContaining(["All 2", "4K 2", "3D 1", "Paid 1"])); expect(sorts.join()).not.toContain("Live");
-    fireEvent.click(screen.getByRole("radio", { name: "3D 1" })); expect(screen.queryByRole("button", { name: /The fox/ })).toBeNull(); expect(screen.getByRole("button", { name: /The gold/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "3D 1" })); expect(screen.queryByRole("button", { name: /^The fox/ })).toBeNull(); expect(screen.getByRole("button", { name: /^The gold/ })).toBeTruthy();
   });
 });
 

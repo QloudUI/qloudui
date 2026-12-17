@@ -216,7 +216,7 @@ const unseen = () => document.hidden || isAway();
 
 /** Starts the scene on this canvas. Held still, the canvas fades out and the picture under it shows. While you use another app it
  *  stops on its last frame: drawing it all day behind other windows made the whole PC slower. */
-function mount(cv: HTMLCanvasElement, kind: Scene, url: string, hue: number, moving: boolean, lost: () => void) {
+export function mount(cv: HTMLCanvasElement, kind: Scene, url: string, hue: number, moving: boolean, lost: () => void) {
   const def: { tex?: boolean; evening?: string; res?: number; over?: true; frag: string } = isFx(kind) ? fxScene(kind) : SCENES[kind];
   const gl = cv.getContext("webgl", { antialias: false, alpha: !!def.over, depth: false, powerPreference: "low-power" });
   if (!gl) return null;

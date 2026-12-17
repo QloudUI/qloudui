@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "web": "tsc && vite build --base=/app/ --outDir ../dist/app --emptyOutDir",
+    "web": "tsc && vite build --base=/app/ --outDir ../dist/app --emptyOutDir && npm run verse",
+    "verse": "vite build -c verse.config.ts",
     "tauri": "tauri",
     "checker": "vite build -c supabase/checker.config.ts",
     "test": "vitest run"
@@ -24,6 +25,7 @@
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-store": "^2.5.1",
     "lucide-react": "^1.88.0",
+    "onnxruntime-web": "1.31.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-router": "^8.5.3",

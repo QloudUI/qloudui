@@ -28,17 +28,17 @@ async function open(tab = "Docks", src?: Source) {
 
 describe("the wallpaper library on the shelves", () => {
   it("is counted with the packs, and found by the search in All", async () => {
-    const wall = (id: string, name: string, words: string) => ({ id, name, words, about: name, colours: ["#102030"], sha256: id, group: "Anime", live: "", wide: 3840 });
+    const wall = (id: string, name: string, words: string) => ({ id, name, words, about: name, colours: ["#102030"], sha256: id, group: "Anime", live: "", wide: 3840, focus: .5 });
     useWalls.setState({ walls: [wall("train", "Night train", "zeppelin"), wall("hill", "Green hill", "grass")], failed: false });
     render(<Catalogue />);
     const tab = await screen.findByRole("tab", { name: /^Wallpapers/ }), n = () => Number(/\d+$/.exec(tab.textContent!)?.[0]);
     const packs = (await fixtureSource.list()).filter((e) => e.kind === "wallpaper").length;
     await waitFor(() => expect(n()).toBe(packs + 2));
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zeppelin" } });
-    expect(await screen.findByRole("button", { name: /Night train/ })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /^Night train/ })).toBeTruthy();
     expect(screen.queryByText("Nothing matches")).toBeNull(); expect(n()).toBe(1);
     fireEvent.click(tab); // packs that don't match say nothing while a picture does
-    expect(screen.getByRole("button", { name: /Night train/ })).toBeTruthy(); expect(screen.queryByText("Wallpaper packs")).toBeNull();
+    expect(screen.getByRole("button", { name: /^Night train/ })).toBeTruthy(); expect(screen.queryByText("Wallpaper packs")).toBeNull();
     useWalls.setState({ walls: null, failed: false });
   });
 });

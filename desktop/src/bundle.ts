@@ -21,7 +21,7 @@ export const readBundle = (b: Bytes): Promise<Read> => openBundle(b, readSetup);
 export const download = (blob: Blob, name: string) => {
   const url = URL.createObjectURL(blob), a = Object.assign(document.createElement("a"), { href: url, download: name });
   document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 };
 const urlOf = (a: Asset) => (a.kind === "image" ? usePictures.getState().urls[a.sha256] : useFiles.getState().urls[a.sha256]);
 type Store = { getState(): { ready: boolean }; subscribe(f: (s: { ready: boolean }) => void): () => void };

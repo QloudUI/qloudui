@@ -17,7 +17,7 @@ const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const IT = {
   // static page
   'Skip to content': 'Vai al contenuto', 'Main': 'Principale', 'QloudUI home': 'Home di QloudUI',
-  'Features': 'Funzioni', 'Templates': 'Modelli', 'AI agent': 'Agente IA', 'Open the app': "Apri l'app",
+  'Features': 'Funzioni', 'Templates': 'Modelli', 'Wallpapers': 'Sfondi', 'AI agent': 'Agente IA', 'Open the app': "Apri l'app",
   'Chat with the agent': "Chatta con l'agente", 'Agent chat': "Chat con l'agente", 'Close chat': 'Chiudi la chat',
   '<span data-brand></span> agent': "Agente di <span data-brand></span>", 'From the FAQ': 'Dalle FAQ', 'Message': 'Messaggio',
   'Ask about templates, the agent…': "Chiedi dei modelli, dell'agente…", 'Send': 'Invia',

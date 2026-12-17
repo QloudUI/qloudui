@@ -14,6 +14,11 @@
   force = true
 
 [[redirects]]
+  from = "/verse"
+  to = "/verse/"
+  status = 301
+
+[[redirects]]
   from = "/app"
   to = "/app/"
   status = 301
@@ -70,6 +75,13 @@
   for = "/library/*"
   [headers.values]
     Access-Control-Allow-Origin = "*"
+
+# Qloudy Verse (scripts/verse.mjs). No inline script. It talks to QloudUI's own server, and to Google only to copy the photo of a new Google account.
+# Large previews and a picture someone searches with are blobs. wasm-unsafe-eval: the picture search is WebAssembly, run in the browser.
+[[headers]]
+  for = "/verse/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: https://pvwsalwfgjkfrplmyhwi.supabase.co https://*.googleusercontent.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
 # The landing page: no inline script. The one other origin is QloudUI's own server, which counts the visit (landing.js).
 [[headers]]

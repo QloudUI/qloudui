@@ -1,6 +1,7 @@
 // Netlify build: copy only the public landing files into dist/, so server.mjs, docs and node_modules stay off the site.
 // The older browser prototype (index.html, app.js, device.html ...) is not shipped: nothing live links to it (see docs/transformation/stage-1-audit.md, item 7).
 import { cp, rm, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { verse } from './verse.mjs';
 
 const FILES = ['landing.html', 'landing.css', 'landing.js', 'templates.js', 'robots.txt', 'sitemap.xml'];
 const SKIP_ASSETS = /^(tpl-|shot-|crackedui-icon)/; // only the prototype used these
@@ -22,4 +23,8 @@ let n = 0;
 for (const f of await readdir('assets')) if (/^[a-z0-9-]+\.(png|svg|jpg|webp)$/.test(f) && !SKIP_ASSETS.test(f)) { await cp(`assets/${f}`, `dist/assets/${f}`); n++; }
 // the wallpaper list and its small pictures (desktop/src/wall-library.ts), and nothing else: the large ones take an account
 await cp('library', 'dist/library', { recursive: true, filter: (f) => /^library([\\/](index\.json|small([\\/].*)?))?$/.test(f) });
+// Qloudy Verse, qloudui.com/verse: the same library as plain pages that search engines can read, and their addresses in the sitemap
+const pages = await verse('dist', { url, key }), map = await readFile('sitemap.xml', 'utf8');
+await writeFile('dist/sitemap.xml', map.replace('</urlset>', () => `${pages.map((p) => `  <url><loc>${p}</loc></url>\n`).join('')}</urlset>`));
+console.log(`${pages.length} Qloudy Verse pages`);
 console.log(`dist/ ready: ${FILES.length} files + ${n} assets`);

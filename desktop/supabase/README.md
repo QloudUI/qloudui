@@ -241,6 +241,14 @@ A file in `paid` opens only for who took it with Premium or bought it, also when
 
 Nothing can stop a screenshot. So a visitor only gets small pictures, someone signed in gets a 1280 px one, and the 4K file comes with the download. The pictures makers put on what they publish are in the public `themes` bucket: their page shows visitors a small one, but the file itself is open to who has its address. Paid themes have no closed file yet, only wallpapers do.
 
+### Likes on Qloudy Verse
+
+One like per account and picture, counted for the week and the month. Nobody sees who liked what. Until this is done, liking says it didn't work and the ranking says it isn't switched on. Do these in order, after Library:
+
+1. In the SQL editor, run `migrations/20261222000000_likes.sql`.
+2. Deploy `export-data` again. It reads `likes`, so deploying it before step 1 breaks Download my data.
+3. In Authentication, URL configuration, add `https://qloudui.com/verse/**` as an address to come back to. Without it Google and Discord end up in the app and not on the picture. The email code works either way.
+
 ### Share links
 
 `https://qloudui.com/t/<theme id>` is answered by `netlify/functions/theme.mts`, so a chat or a post shows the theme's name and picture. It asks this server as a signed-out visitor: a private or hidden theme gives nothing away. It needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in Netlify's environment variables to be open to functions as well as builds. Without them the links still open the theme, only without its name and picture.

@@ -81,7 +81,7 @@ const SHELVES: Record<string, string[]> = {
 };
 const ORDER = Object.keys(SHELVES), one = (x: string) => (x.length > 3 ? x.replace(/s$/, "") : x); // cars and car are the same word
 /** Words about the list, not the picture. "window" stays a word of the picture: rain on a window. */
-const NOISE = /^(wallpapers?|backgrounds?|pictures?|windows|pc|mac|macos|macbook|desktop|for|and|the|themes?)$/;
+const NOISE = /^(wallpapers?|backgrounds?|pictures?|images?|photos?|windows|pc|mac|macos|macbook|desktop|phones?|iphone|android|mobile|profile|avatars?|pfps?|for|my|and|the|themes?)$/;
 
 /**
  * The pictures for a search. A word that names a shelf (anime, cars) keeps to that shelf; "live", "normal" and "4k" say which sort; every
@@ -90,7 +90,7 @@ const NOISE = /^(wallpapers?|backgrounds?|pictures?|windows|pc|mac|macos|macbook
 export const findWalls = (walls: Wall[], q: string) => {
   let left = walls, named = false;
   const words = q.toLowerCase().replace(/\bsci fi\b/, "sci-fi").split(/[\s,]+/).filter((x) => x && !NOISE.test(x)).filter((x) => {
-    if (/^(live|animated|moving|gif)$/.test(x)) left = left.filter((w) => w.live);
+    if (/^(live|animated|moving|gifs?)$/.test(x)) left = left.filter((w) => w.live);
     else if (/^(normal|still|static)$/.test(x)) left = left.filter((w) => !w.live);
     else if (x === "4k") left = left.filter((w) => w.wide >= 3840);
     else {
@@ -110,25 +110,59 @@ export const groupsOf = (walls: Wall[]) => {
   const rank = (g: string) => (ORDER.includes(g) ? ORDER.indexOf(g) : ORDER.length);
   return [...new Set(walls.map((w) => w.group))].sort((a, b) => rank(a) - rank(b));
 };
-/** Which computer a search names, if it does. */
-export const osIn = (q: string) => (/\b(mac|macos|macbook)\b/i.test(q) ? "mac" as const : /\bwindows\b/i.test(q) ? "windows" as const : null);
+/** The sorts of wallpaper, each with its own section. Videos later: one more line here, and how to save one (saveWall). */
+export const SORTS = [
+  { v: "image", label: "Images", is: (w: Wall) => !w.live },
+  { v: "gif", label: "GIFs", is: (w: Wall) => !!w.live },
+] as const;
+export type Sort = (typeof SORTS)[number]["v"];
 
-/**
- * Saves a picture as a file in your downloads, as a JPEG any computer can use: the whole of it, or for a Mac the middle in its screen's
- * shape (16:10). Returns what to say.
- */
-export async function saveWall(w: Wall, mac: boolean): Promise<string> {
+/** What a picture is for. ratio: wide by high. gif: how high its GIF is, in pixels. */
+export const SHAPES = [
+  { v: "windows", label: "Windows", ratio: 16 / 9, gif: 720 },
+  { v: "mac", label: "Mac", ratio: 16 / 10, gif: 720 },
+  { v: "phone", label: "Phone", ratio: 9 / 19.5, gif: 960 },
+  { v: "profile", label: "Profile", ratio: 1, gif: 480 },
+] as const;
+export type Shape = (typeof SHAPES)[number]["v"];
+export const shapeOf = (v: Shape) => SHAPES.find((s) => s.v === v)!;
+/** How large a GIF is in this shape, in pixels. */
+export const gifSize = (v: Shape): [number, number] => { const { ratio, gif } = shapeOf(v); return [Math.round(gif * ratio), gif]; };
+/** The shape a search names, if it does. */
+export const shapeIn = (q: string): Shape | null => (/\b(phones?|iphone|android|mobile)\b/i.test(q) ? "phone" : /\b(profile|avatars?|pfps?)\b/i.test(q) ? "profile" : /\b(mac|macos|macbook)\b/i.test(q) ? "mac" : /\bwindows\b/i.test(q) ? "windows" : null);
+/** The shape to start with: what you're on now. */
+export const shapeHere = (): Shape => (/iphone|android.*mobile/i.test(navigator.userAgent) ? "phone" : isMac() ? "mac" : "windows");
+
+/** Where a crop of this shape sits so the subject is in the middle of it, as far as the picture's edges allow: 0 at the left, 1 at the right. */
+export function acrossFor(w: Wall, shape: Shape) {
+  const part = shapeOf(shape).ratio / (16 / 9);
+  return part >= 1 ? .5 : Math.min(1, Math.max(0, (w.focus - part / 2) / (1 - part)));
+}
+
+/** A picture in that shape as a JPEG, which every computer, phone and app can open. */
+async function jpegFor(whole: Blob, shape: Shape, across: number): Promise<Blob> {
+  const img = await createImageBitmap(whole), wide = Math.min(img.width, Math.round(img.height * shapeOf(shape).ratio)), c = document.createElement("canvas");
+  c.width = wide; c.height = img.height;
+  c.getContext("2d")!.drawImage(img, -Math.round((img.width - wide) * across), 0); img.close();
+  return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("no picture"))), "image/jpeg", .95));
+}
+
+let making: Promise<unknown> = Promise.resolve();
+/** Saves one on the device you're on, and says where it went. A live one is saved as a GIF, with `video` as a 4K video; `still` saves its full-size picture instead. */
+export async function saveWall(w: Wall, shape: Shape, across = acrossFor(w, shape), still = false, /** a 4K video instead of a GIF, and how far it is while it's made, 0 to 1 */ video?: (part: number) => void): Promise<string> {
   const here = await usePictures.getState().blobOf(w.sha256), no = here ? "" : await mayTake(w.name, wallKey(w.id), w.paid); // on this computer already: it never asks again
   if (no) return no;
   if (isTauri() && isMac()) { // a Mac app's window can't save a file by itself: your browser can
     return invoke("open_link", { url: "https://qloudui.com/app/#/profile" }).then(() => `Your library is open in your browser. Sign in there, and download ${w.name} from it.`, () => "Your browser couldn't be opened. Download it on qloudui.com, from your library.");
   }
+  const gif = !!w.live && !still;
+  let whole: Blob;
+  try { whole = here ?? await wholeOf(w); } catch { return connected() ? `${w.name} couldn't be downloaded. Check your connection and try again.` : notLoaded(w); }
+  const made = making.then(async () => (gif && video ? (await import("./wall-video")).videoFor(whole, w.live, shape, across, video) : gif ? (await import("./wall-gif")).gifFor(whole, w.live, shape, across) : jpegFor(whole, shape, across))); // one after the other: a GIF takes a lot of memory while it's made
+  making = made.catch(() => {});
   try {
-    const img = await createImageBitmap(here ?? await wholeOf(w)), wide = mac ? Math.round(img.height * 1.6) : img.width, c = document.createElement("canvas");
-    c.width = wide; c.height = img.height;
-    c.getContext("2d")!.drawImage(img, (img.width - wide) / 2, 0, wide, img.height, 0, 0, wide, img.height); img.close();
-    const b = await new Promise<Blob>((ok, bad) => c.toBlob((x) => (x ? ok(x) : bad(new Error("no picture"))), "image/jpeg", .95));
-    download(b, `${w.id}${mac ? "-mac" : ""}.jpg`);
-    return `${w.name} is in your downloads${useOwned.getState().kept[wallKey(w.id)]?.got ? ", and in your library" : ""}.`;
-  } catch { return connected() ? `${w.name} couldn't be downloaded. Check your connection and try again.` : notLoaded(w); }
+    download(await made, `${w.id}${shape === "windows" ? "" : `-${shape}`}.${gif ? (video ? "mp4" : "gif") : "jpg"}`);
+  } catch { return gif && video ? `This browser can't make a 4K video. Get the GIF, or try the newest Chrome or Edge on a computer.` : gif ? `This browser couldn't make the GIF of ${w.name}. Open it to download the still picture.` : `This browser couldn't prepare ${w.name}. Try again, or use another browser.`; }
+  const apple = /iphone|ipad/i.test(navigator.userAgent) || (isMac() && navigator.maxTouchPoints > 1); // an iPad says it's a Mac
+  return `${w.name} is in your downloads${useOwned.getState().kept[wallKey(w.id)]?.got ? ", and in your library" : ""}.${apple ? " To put it in Photos, open it in the Files app, tap Share, then Save Image." : ""}`;
 }

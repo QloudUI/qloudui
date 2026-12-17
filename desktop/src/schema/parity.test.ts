@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-// @ts-expect-error no @types/node in this project; vitest runs in Node, so fs is there
+// @ts-ignore no @types/node in this project; vitest runs in Node, so fs is there
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-// @ts-expect-error same as above
+// @ts-ignore same as above
 import { execFileSync } from "node:child_process";
 import { checkThemeBytes } from "./theme";
 
@@ -20,7 +20,7 @@ describe("TypeScript and Rust agree", () => {
   // CI sets THEME_CHECK_REQUIRED, so a missing tool fails there instead of skipping without a word
   it.runIf(env.THEME_CHECK_REQUIRED)("has the Rust tool to compare with", () => expect(exe, "theme-check not built").toBeTruthy());
   it.skipIf(!exe)("gives the same verdict on every shared file", () => {
-    const out: string = execFileSync(exe, files, { encoding: "utf8" });
+    const out: string = execFileSync(exe!, files, { encoding: "utf8" });
     const rust = Object.fromEntries(out.trim().split(/\r?\n/).map((l) => { const [verdict, path] = l.split("\t"); return [path, verdict]; }));
     for (const f of files) {
       const ts = checkThemeBytes(new Uint8Array(readFileSync(f))).ok ? "accept" : "reject";
@@ -36,7 +36,7 @@ describe("TypeScript and Rust agree", () => {
       const theme = JSON.parse(readFileSync(f, "utf8"));
       for (const [label, v] of variants(theme)) { lines.push(JSON.stringify(v)); what.push(`${f} ${label}`); }
     }
-    const out: string[] = execFileSync(exe, ["-"], { input: lines.join("\n") + "\n", encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).trim().split(/\r?\n/);
+    const out: string[] = execFileSync(exe!, ["-"], { input: lines.join("\n") + "\n", encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).trim().split(/\r?\n/);
     expect(out.length).toBe(lines.length);
     const differ = lines.flatMap((l, i) => {
       const ts = checkThemeBytes(new TextEncoder().encode(l)).ok ? "accept" : "reject";

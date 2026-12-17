@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type KeyboardEvent } from "react";
 import { createHashRouter, Link, Navigate, NavLink, Outlet, RouterProvider, useLocation, useNavigation } from "react-router";
 import { ChevronRight, Menu, PanelLeftClose, PanelLeftOpen, Search, TriangleAlert, UserRound, X } from "lucide-react";
-import { useCommunity } from "./me";
+import { useCommunity, useGate } from "./me";
 import { ADMIN, byId, forOs, MODULES, SECTIONS } from "./modules";
 import { usePast } from "./past";
 import { useOs } from "./computer";
@@ -284,7 +284,7 @@ function useUndoKeys() {
 }
 
 function Shell() {
-  const getApp = useGetApp((s) => s.open);
+  const getApp = useGetApp((s) => s.open), gate = useGate((s) => !!s.done);
   const os = useOs(); // a Mac names some pages its own way (modules.ts, forOs)
   const said = useUndoKeys();
   useEffect(() => followWallpaper(), []); // "Match the wallpaper": a new wallpaper brings its accent, from any page
@@ -326,6 +326,7 @@ function Shell() {
       <Suspense fallback={null}><TrialLayer /></Suspense>
       <ShortcutsDialog />
       {getApp && <Suspense fallback={null}><GetAppDialog /></Suspense>}
+      {gate && <Suspense fallback={null}><SignInGate /></Suspense>}
       {busy && <div aria-hidden className="page-loading fixed inset-x-0 top-0 z-40 h-0.5 bg-accent" />}
       <main aria-busy={busy} className="relative min-w-0 flex-1 overflow-y-auto">
         <NotSaving />
@@ -385,6 +386,7 @@ function PageError() {
 }
 const TrialLayer = lazy(() => import("./trial").then((m) => ({ default: m.TrialLayer })));
 const GetAppDialog = lazy(() => import("./get-app-dialog").then((m) => ({ default: m.GetAppDialog })));
+const SignInGate = lazy(() => import("./signin-gate").then((m) => ({ default: m.SignInGate })));
 const Assistant = lazy(() => import("./assistant").then((m) => ({ default: m.Assistant })));
 const AdminPage = lazy(() => import("./admin").then((m) => ({ default: m.AdminPage })));
 const ADMIN_TAB = "admin-tab"; // an admin was here in this tab: a reload waits for the sign-in instead of leaving

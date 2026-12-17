@@ -134,10 +134,11 @@ export function PublishPage() {
               <li>It goes to a closed place on QloudUI's server. Nobody else can open it there.</li>
               <li>The server checks every file for hidden programs, scripts and anything that isn't a setting, and reads the words for links, prices and adverts. It can't judge what a picture shows, so anyone can report something that breaks the rules.</li>
               <li>If it passes, it goes on the Marketplace with your name and profile. If not, you're told what to change.</li>
+              <li>A theme's preview picture gets QloudUI's name across it. What people download doesn't.</li>
             </ol>
           </section>
         </div>
-        {!ready ? <Loading what="your account" /> : !me ? <p className="text-label text-ink">To publish something, <Link to="/profile?next=publish" className="text-accent underline">sign in on your Profile</Link>. Looking and downloading need no account.</p>
+        {!ready ? <Loading what="your account" /> : !me ? <p className="text-label text-ink">To publish something, <Link to="/profile?next=publish" className="text-accent underline">sign in on your Profile</Link>. Looking around needs no account.</p>
           : !me.name ? <p className="text-label text-ink">To publish, first <Link to="/profile" className="text-accent underline">pick a name on your Profile</Link>, so people know who made it.</p>
           : sent === "off" ? <p role="status" className="text-label text-ink">Publishing isn't switched on yet on QloudUI's server. What you make stays saved on this computer.</p>
           : list === null || sent === null ? <Loading what="your things" /> // an update starts from what's on the Marketplace now

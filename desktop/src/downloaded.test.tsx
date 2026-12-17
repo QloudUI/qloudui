@@ -87,6 +87,7 @@ describe("something from the community", () => {
     vi.stubEnv("VITE_SUPABASE_URL", "https://abcdefghijklmnopqrst.supabase.co"); vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
     const e = (await fixtureSource.list()).find((x) => x.name === "Harbor")!, bytes = await fixtureSource.file(e);
     vi.stubGlobal("fetch", vi.fn(async () => new Response(bytes as BodyInit)));
+    act(() => useCommunity.setState({ ready: true, me: { id: ME, name: "Sam" } as never }));
     const { get } = await import("./things"), good = shared(row({ bytes: bytes.length, sha256: e.sha256 }));
     expect((await get(good)).ok).toBe(true);
     expect(useCatalogue.getState().items[ID].by).toEqual({ id: THEM, name: "@mara" });

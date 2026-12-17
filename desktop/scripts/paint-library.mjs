@@ -2,6 +2,8 @@
  * Paints the wallpaper library (../library), which every user picks from for free: src/wall-library.ts reads it from qloudui.com/library.
  *   node --env-file=.env.local scripts/paint-library.mjs        paints the next 30 ideas, about a free day at Cloudflare, into library-new
  *   node scripts/paint-library.mjs keep fox-moon sky-train      puts the good ones in the library ("keep all" takes every one)
+ * The 4K files and the large previews go to library-full, which git ignores: the repo is public, and those take an account. Upload them as supabase/README.md, Library, says.
+ * PAID=1 before both keeps them as paid. Their prompts may not be in ideas.json, which is public, so those ideas come from library-full/ideas.json.
  * For 4K, put ESRGAN=<path to realesrgan-ncnn-vulkan.exe> before the second one (github.com/xinntao/Real-ESRGAN, release v0.2.5.0).
  * Look at library-new/board.html in between. Delete a picture there to have it painted again. Needs ffmpeg, and for painting the same
  * CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_TOKEN as the server.
@@ -13,11 +15,12 @@ import { fileURLToPath } from "node:url";
 import { canPaint, paint } from "../supabase/functions/_shared/painter.ts";
 
 const DIR = process.env.LIBRARY_DIR ?? fileURLToPath(new URL("../../library", import.meta.url)), NEW = `${DIR}-new`;
-const ideas = JSON.parse(readFileSync(`${DIR}/ideas.json`, "utf8")).map(([id, name, words, prompt, group, live]) => ({ id, name, words, prompt, group, live }));
+const MARK = fileURLToPath(new URL("../src/library-mark.png", import.meta.url)), FULL = `${DIR}-full`, PAID = !!process.env.PAID;
+const ideas = JSON.parse(readFileSync(`${PAID ? FULL : DIR}/ideas.json`, "utf8")).map(([id, name, words, prompt, group, live]) => ({ id, name, words, prompt, group, live }));
 const index = existsSync(`${DIR}/index.json`) ? JSON.parse(readFileSync(`${DIR}/index.json`, "utf8")) : [];
 const ffmpeg = (...a) => execFileSync("ffmpeg", ["-v", "error", "-y", ...a], { maxBuffer: 1e8 });
 const fresh = () => readdirSync(NEW).filter((f) => /^[a-z0-9-]+\.(png|jpeg|webp)$/.test(f)).map((f) => ({ id: f.replace(/\.\w+$/, ""), file: `${NEW}/${f}` }));
-mkdirSync(`${DIR}/small`, { recursive: true }); mkdirSync(NEW, { recursive: true });
+mkdirSync(`${DIR}/small`, { recursive: true }); mkdirSync(`${FULL}/mid`, { recursive: true }); mkdirSync(NEW, { recursive: true }); mkdirSync(`${FULL}/free`, { recursive: true }); mkdirSync(`${FULL}/paid`, { recursive: true });
 
 const widthOf = (f) => +String(execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=width", "-of", "csv=p=0", f])).trim();
 
@@ -59,11 +62,12 @@ if (what === "keep") {
     const big = sharpen(file, idea), [w, h] = String(execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=width,height", "-of", "csv=p=0", big])).split(",").map(Number), wide = Math.min(w, (h * 16) / 9) >= 3840 ? 3840 : 1920; // only a picture that has the detail is called 4K
     const crop = `scale=${wide}:${(wide * 9) / 16}:force_original_aspect_ratio=increase:flags=lanczos,crop=${wide}:${(wide * 9) / 16}`;
     ffmpeg("-i", big, "-vf", crop, "-quality", "84", `${NEW}/${id}.done.webp`);
-    ffmpeg("-i", file, "-vf", `${crop},scale=640:360:flags=lanczos`, "-quality", "78", `${DIR}/small/${id}.webp`);
+    ffmpeg("-i", file, "-i", MARK, "-filter_complex", `[0]${crop},scale=640:360:flags=lanczos[a];[a][1]overlay`, "-quality", "78", `${DIR}/small/${id}.webp`); // the only one a visitor sees, so it has our name on it
+    ffmpeg("-i", big, "-vf", `${crop},scale=1280:720:flags=lanczos`, "-quality", "74", `${FULL}/mid/${id}.webp`); // what it looks like opened large, for who is signed in
     const at = index.findIndex((x) => x.id === id);
-    index.splice(at < 0 ? index.length : at, 1, { id, name: idea.name, words: idea.words, about: idea.prompt.slice(0, 220).replace(/\s\S*$/, ""), colours: coloursOf(file), sha256: createHash("sha256").update(readFileSync(`${NEW}/${id}.done.webp`)).digest("hex"), group: idea.group, live: idea.live, wide });
+    index.splice(at < 0 ? index.length : at, 1, { id, name: idea.name, words: idea.words, about: PAID ? idea.name : idea.prompt.slice(0, 220).replace(/\s\S*$/, ""), colours: coloursOf(file), sha256: createHash("sha256").update(readFileSync(`${NEW}/${id}.done.webp`)).digest("hex"), group: idea.group, live: idea.live, wide, ...(PAID && { paid: true }) });
     writeFileSync(`${DIR}-new/index.json`, `[\n${index.map((x) => JSON.stringify(x)).join(",\n")}\n]\n`); // after each one, whole before it takes the old one's place, and only then is the original gone
-    renameSync(`${NEW}/${id}.done.webp`, `${DIR}/${id}.webp`);
+    renameSync(`${NEW}/${id}.done.webp`, `${FULL}/${PAID ? "paid" : "free"}/${id}.webp`);
     renameSync(`${DIR}-new/index.json`, `${DIR}/index.json`);
     rmSync(file); if (big !== file) rmSync(big);
     console.log(`kept ${id}`);

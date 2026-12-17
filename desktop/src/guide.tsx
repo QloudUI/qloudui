@@ -251,8 +251,8 @@ function AskTheCloud() {
 }
 
 const TIERS: { id: Standing; title: string; text: string }[] = [
-  { id: "guest", title: "No account", text: "Everything in the app: templates, the Studio, every part page, the chat, and saving and sharing theme files. Your themes stay on this computer." },
-  { id: "free", title: "Free account", text: "Publish your themes to the Marketplace and join the community under a name you pick. You sign in on your Profile with a code sent to your email." },
+  { id: "guest", title: "No account", text: "Looking around the Marketplace, and everything you make yourself: templates, the Studio, every part page, the chat, and saving and sharing theme files. Your themes stay on this computer." },
+  { id: "free", title: "Free account", text: "Download from the Marketplace and keep it in your library, publish your own things, and join the community under a name you pick. You sign in on your Profile with Google, Discord or a code sent to your email." },
   { id: "premium", title: "Qloudy Premium", text: "AI that makes new wallpapers, icons and whole themes for you. It needs a free account first, then a subscription, and it isn't open yet." },
 ];
 
@@ -260,7 +260,7 @@ function Accounts() {
   const standing = useStanding(), online = connected();
   return (
     <Card title="What needs an account">
-      <p className="mb-3 max-w-[68ch] text-body text-ink-2">{online ? "Browsing the Marketplace never needs one." : "Accounts, the Marketplace and Profile open when the QloudUI server is switched on. Everything else works without an account."}</p>
+      <p className="mb-3 max-w-[68ch] text-body text-ink-2">{online ? "Looking around the Marketplace never needs one. Downloading from it takes a free one." : "Accounts, the Marketplace and Profile open when the QloudUI server is switched on. Everything else works without an account."}</p>
       <ul className="grid gap-3 @2xl:grid-cols-3">
         {TIERS.map((t) => {
           const here = online && t.id === standing;

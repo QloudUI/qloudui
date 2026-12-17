@@ -56,7 +56,7 @@ async function library(env: (k: string) => string | undefined, get: (url: string
   try {
     const r = await get(`${env("LIBRARY_URL") ?? LIBRARY}/index.json`, { signal: AbortSignal.timeout(3000) });
     if (!r.ok) throw r.status;
-    walls = wallsIn(await r.json());
+    walls = wallsIn(await r.json()).filter((w) => !w.paid); // taking a paid one is the member's own choice: it counts
   } catch (e) { console.error("library", typeof e === "number" ? e : "no answer"); } // the last list that came is still good
   read_at = Date.now();
   return walls;

@@ -367,6 +367,19 @@ describe("publishing", () => {
     expect(read.ok && read.theme.components.flatMap((x) => (x.type === "dock" ? x.props.pinned : []))).toEqual([]);
   });
 
+  it("puts QloudUI's name over the middle of everyone's preview, and sends no picture at all when it can't", async () => {
+    check({ state: "published", problems: [] });
+    const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 1, 0, 2, 0, 1, 1, 0x11, 0, 0xff, 0xda, 0, 8, 1, 1, 0, 0, 63, 0, 1, 2, 0xff, 0xd9]), c = await signedIn();
+    for (const there of [true, false]) {
+      const drawn: unknown[][] = []; calls = []; let opened = 0;
+      vi.stubGlobal("createImageBitmap", async () => { if (opened++ && !there) throw new Error("gone"); return { width: 512, height: 512 }; });
+      vi.stubGlobal("OffscreenCanvas", class { constructor(public width: number, public height: number) {} getContext() { return { drawImage: (...a: unknown[]) => drawn.push(a.slice(1)) }; } convertToBlob = async () => new Blob([jpg], { type: "image/jpeg" }); });
+      expect((await c.submit(theme(), "")).state).toBe("published");
+      if (there) expect(drawn).toEqual([[0, 0, 512, 512], [0, 112, 512, 288]]); // the picture, then the name as wide as it, in its middle
+      expect(calls.filter((x) => x.method === "POST" && x.url.endsWith(".jpg")).length).toBe(there ? 1 : 0);
+    }
+  });
+
   it("waits while the server is still checking, and never says it wasn't published when it can't know", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout"] });
     try {

@@ -7,6 +7,7 @@ import { hex, type Bytes } from "./open-bundle";
 import { ALL, type Category, type Filter } from "./market-facts";
 import { pictureUrl } from "./pictures";
 import { cropped } from "./crop";
+import mark from "./library-mark.png?no-inline"; // its own file: the app may not fetch a picture that's written into the code
 import type { Answer } from "./agent";
 import type { Count, Numbers, Social } from "../supabase/functions/_shared/admin.ts";
 import type { Links } from "./profile-links";
@@ -499,13 +500,15 @@ export const CATALOGUE_HOST = () => env().url;
 export const CATALOGUE_KEY = () => env().key;
 export const catalogueUrl = (path: string) => `${CATALOGUE_HOST()}/storage/v1/object/public/catalogue/${path}`;
 
-/** A small JPEG of the wallpaper for the Marketplace card, drawn again so it carries nothing else. */
+/** A small JPEG of the wallpaper for the Marketplace card, drawn again so it carries nothing else, with QloudUI's name over it: anyone can open this file. What people download stays clean. */
 async function cover(t: Theme): Promise<Blob | null> {
   const url = pictureUrl(t.assets.find((a) => a.id === t.displays[0].wallpaper.asset), undefined, true);
   if (!url) return null;
   try {
-    const img = await createImageBitmap(await (await fetch(url)).blob()), w = Math.min(640, img.width), c = new OffscreenCanvas(w, Math.round((img.height * w) / img.width));
-    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+    const open = async (u: string) => createImageBitmap(await (await fetch(u)).blob());
+    const img = await open(url), name = await open(mark), w = Math.min(640, img.width), c = new OffscreenCanvas(w, Math.round((img.height * w) / img.width)), g = c.getContext("2d")!, tall = (w * 9) / 16;
+    g.drawImage(img, 0, 0, c.width, c.height);
+    g.drawImage(name, 0, (c.height - tall) / 2, w, tall);
     const bare = plain(new Uint8Array(await (await c.convertToBlob({ type: "image/jpeg", quality: 0.85 })).arrayBuffer())); // some systems write notes into it
     return bare && new Blob([bare], { type: "image/jpeg" });
   } catch { return null; }
@@ -636,6 +639,59 @@ export async function setSave(id: string, on: boolean): Promise<string> {
   try {
     const { error } = on ? await client().from("saves").insert({ theme: id }) : await client().from("saves").delete().eq("theme", id);
     return !error || error.code === "23505" ? "" : OLD.test(error.code) ? NOT_YET : error.code === "42501" ? "This theme isn't there any more." : "It couldn't be saved. Try again.";
+  } catch { return OFFLINE; }
+}
+
+/* ---------- your library: what you saved and own of QloudUI's own things (owned.ts; migrations/20261220000000_library.sql) ---------- */
+export type Got = "free" | "premium" | "bought";
+/** What costs money, in euro cents. Null when it can't be read; nothing does on a server without the list. */
+export async function pricesNow(): Promise<Record<string, number> | null> {
+  try {
+    const { data, error } = await client().from("paid_items").select("item, cents");
+    return error ? (OLD.test(error.code) ? {} : null) : Object.fromEntries((data as { item: string; cents: number }[]).map((x) => [x.item, x.cents]));
+  } catch { return null; }
+}
+export type Kept = { item: string; saved: boolean; got: Got | null; got_at: string | null };
+/** "off": a server without libraries. Null when it can't be read. */
+export async function myLibrary(): Promise<Kept[] | "off" | null> {
+  try {
+    const all: Kept[] = [];
+    for (;;) { // the server hands over 1,000 rows at most
+      const { data, error } = await client().from("library").select("item, saved, got, got_at").order("created_at", { ascending: false }).order("item").range(all.length, all.length + 999);
+      if (error) return OLD.test(error.code) ? "off" : null;
+      all.push(...(data as Kept[]));
+      if (data.length < 1000) return all;
+    }
+  } catch { return null; }
+}
+/** Asks for a thing before downloading it. The server decides; `how` is how it's yours now. */
+export async function ownItem(item: string): Promise<{ how: Got } | { off: true } | { no: "price" | "limit" | "other"; say: string }> {
+  try {
+    const { data, error } = await client().rpc("own_item", { thing: item });
+    if (!error) return { how: data as Got };
+    if (OLD.test(error.code)) return { off: true };
+    if (/not paid/.test(error.message)) return { no: "price", say: "This one is paid. It's free with Qloudy Premium." };
+    if (/premium limit/.test(error.message)) return { no: "limit", say: "You took 30 paid ones in the last 30 days, the most Premium gives. What you own still works." };
+    return { no: "other", say: /library full/.test(error.message) ? "Your library is full: it holds 2,000 things." : "It couldn't be added to your library. Try again." };
+  } catch { return { no: "other", say: OFFLINE }; }
+}
+/** "" when it worked, else what to say. */
+export async function saveItem(item: string, keep: boolean): Promise<string> {
+  try {
+    const { error } = await client().rpc("save_item", { thing: item, keep });
+    return !error ? "" : OLD.test(error.code) ? NOT_YET : /library full/.test(error.message) ? "Your library is full: it holds 2,000 things." : "It couldn't be saved. Try again.";
+  } catch { return OFFLINE; }
+}
+/** A wallpaper from the closed bucket: free or paid is the 4K file, which opens only for who owns it. mid is the large preview, for any account. */
+export async function wallFile(id: string, of: "free" | "paid" | "mid"): Promise<Blob | null> {
+  try { return (await client().storage.from("walls").download(`${of}/${id}.webp`)).data; } catch { return null; }
+}
+/** What other people published that you saved, or downloaded while signed in. A string says why it didn't work. */
+export async function communityOf(what: "saves" | "installs"): Promise<Listed[] | string> {
+  try {
+    const { data, error } = await client().from(what).select(`created_at, theme:themes(${COLUMNS})`).order("created_at", { ascending: false }).limit(200); // shortcut: the newest 200; load more when someone has that many
+    if (error) return OLD.test(error.code) ? [] : "The list couldn't be loaded.";
+    return (data as unknown as { theme: Listed | null }[]).flatMap((x) => (x.theme ? [x.theme] : []));
   } catch { return OFFLINE; }
 }
 

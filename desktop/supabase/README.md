@@ -94,10 +94,10 @@ The app sends a Premium member's message to the `qloudy` function, which asks Cl
 - After a build with a new wallpaper, the app sends the painted picture back once, so Claude can fix what looks wrong before it lands. That counts as a second message of the 200.
 - **Painted wallpapers** (`_shared/painter.ts`): Claude writes what the picture shows and FLUX.2 [klein] on Cloudflare Workers AI paints it at 1920 x 1088. Switch it on with two secrets, `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_TOKEN`. To get them: in a Cloudflare account open Workers AI, then Use REST API, make a token named `qloudui-wallpapers`, and copy the account ID on the same page. The free plan covers 10,000 neurons a day, about 30 to 45 pictures for all members together, until midnight UTC; after that a picture costs about a third of a cent on the paid plan. Without the secrets, or when Cloudflare says no, Claude draws the wallpaper as an SVG like before, and after a 401, 403 or 429 the next ten minutes go straight to drawing. An app that doesn't send `photos` always gets the drawing.
 - Each member gets 5 painted pictures in 24 hours, in `paint_qloudy()`. Run `migrations/20261218000000_qloudy_pictures.sql` first, then deploy `qloudy` and `export-data`: without it nothing is painted, and Download my data stops working.
-- **The wallpaper library** (`_shared/library.ts`, the `library` folder): pictures painted ahead of time, free for everyone, with no account. Claude gets their list and uses one that fits before it orders a new picture; when nothing can be painted, the app uses the nearest one. They are static files on the website, qloudui.com/library (`scripts/build.mjs` copies the `library` folder there).
+- **The wallpaper library** (`_shared/library.ts`, the `library` folder): pictures painted ahead of time, free for everyone; downloading one takes a free account. Claude gets their list and uses one that fits before it orders a new picture; when nothing can be painted, the app uses the nearest one. Their list and small pictures are static files on the website, qloudui.com/library (`scripts/build.mjs` copies the `library` folder there). The large previews and the 4K files are in a closed bucket; see Library below.
   1. Put `CLOUDFLARE_ACCOUNT_ID=` and `CLOUDFLARE_AI_TOKEN=` in `desktop/.env.local` (git ignores it) and run `node --env-file=.env.local scripts/paint-library.mjs` in `desktop`. It paints about a free day's worth into `library-new`.
   2. Open `library-new/board.html`, delete the pictures that aren't good enough, then run `ESRGAN=<path to realesrgan-ncnn-vulkan.exe> node scripts/paint-library.mjs keep all`. Without ESRGAN (free, [Real-ESRGAN v0.2.5.0](https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0)) the pictures stay 1920 wide instead of 4K.
-  3. Push to main: the website's build publishes them. When many people use the library, move it to a Cloudflare Pages project (no traffic limit): make the project first, then change the address in `_shared/library.ts`, `src-tauri/tauri.conf.json` and `netlify.toml`.
+  3. Upload the new files in `library-full/free` and `library-full/mid` to the same folders of the closed `walls` bucket. Then push to main: the website's build publishes the list and the small pictures. The other way round, new ones are shown that nobody can download. When many people use the library, move it to a Cloudflare Pages project (no traffic limit): make the project first, then change the address in `_shared/library.ts`, `src-tauri/tauri.conf.json` and `netlify.toml`.
   4. More ideas go in `library/ideas.json`: id, name, search words, what the picture shows, its shelf, and what moves in it (`rain`, `stars:.2 water:.6`; the list is in `src/live-fx.ts`). Set what moves after you have seen the picture: the numbers are places in it, 0 at the top left and 1 at the bottom right. Never use an id again for another picture.
 - The app asks with `stream: true` and gets what Claude is doing as it happens; without it the answer is one JSON, as before. Closing the chat stops Claude.
 
@@ -218,6 +218,29 @@ The check is not an antivirus and can't judge what a picture shows. Its word rul
 select s.created_at, p.username, s.kind, s.name, s.state, s.problems from submissions s left join profiles p on p.id = s.owner order by s.created_at desc limit 50;
 ```
 
+## Library: what people saved and own
+
+Anyone can look at the Marketplace. Downloading takes a free account, and what someone downloads is theirs for good. Do these in order, after Submissions:
+
+1. In the SQL editor, run `migrations/20261220000000_library.sql`. It makes the tables `paid_items` (prices) and `library` (who saved and owns what), the functions the app calls, and the closed `walls` bucket. Nothing costs money until you add a price.
+2. Upload the 4K files: in the dashboard, Storage, `walls`, drop in the `free` and `mid` folders from `library-full`. The names have to come out as `free/<id>.webp` (4K) and `mid/<id>.webp` (1280 px, what opens when you press a picture).
+3. Deploy `export-data` again. It reads `library`, so deploying it before step 1 breaks it.
+4. Release the app and the website together. The website then has only the list and the small pictures (640 px), which is all a visitor sees. Releasing before step 2 means nobody can download a wallpaper or see one large.
+
+`library-full` holds the 4K files and the large previews on the computer that painted them. Git ignores it, because the repo is public. The first 85 are also in the repo's older commits, so someone who digs can still find those.
+
+**Adding wallpapers.** Run `scripts/paint-library.mjs` as it says at the top. Upload the new files from `library-full/free` and `library-full/mid` to the bucket before the website with the new list goes out.
+
+**Adding a paid one.** Its prompt may not go in the repo either: keep its idea in `library-full/ideas.json`, and run the script with `PAID=1` both times. Then, in this order, set the price in cents, upload `library-full/paid/<id>.webp` to the bucket's `paid` folder and its `mid` picture to `mid`, and put the new list on the website:
+
+```sql
+insert into paid_items (item, cents) values ('wall:<id>', 99);
+```
+
+A file in `paid` opens only for who took it with Premium or bought it, also when its price is missing. Premium members get paid ones free, up to 30 in 30 days, and keep what they took when Premium ends. Nobody can buy one yet: that needs payments, and then a server function that writes `got = 'bought'`.
+
+Nothing can stop a screenshot. So a visitor only gets small pictures, someone signed in gets a 1280 px one, and the 4K file comes with the download. The pictures makers put on what they publish are in the public `themes` bucket: their page shows visitors a small one, but the file itself is open to who has its address. Paid themes have no closed file yet, only wallpapers do.
+
 ### Share links
 
 `https://qloudui.com/t/<theme id>` is answered by `netlify/functions/theme.mts`, so a chat or a post shows the theme's name and picture. It asks this server as a signed-out visitor: a private or hidden theme gives nothing away. It needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in Netlify's environment variables to be open to functions as well as builds. Without them the links still open the theme, only without its name and picture.
@@ -261,6 +284,6 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 - The Discord bot that calls `give_reward()`, and the QloudUI Discord server itself.
 
 - Handing in a wallpaper pack. Themes, docks, taskbars, widgets, islands, Start panels, launchers and plugins can be.
-- Paying for premium.
+- Paying for premium, and buying a single paid wallpaper.
 - Blocking someone. You can take a follower off, and they can follow you again, whoever can see you. There is also no limit yet on how many people one account can follow.
 - Someone with many accounts could still fill the free plan's 1 GB of storage. Supabase limits how many sign-in emails go out, but watch storage use on the dashboard.

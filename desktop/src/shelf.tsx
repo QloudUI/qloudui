@@ -9,7 +9,8 @@ import { useLibrary } from "./library";
 import { useOs } from "./computer";
 import { MarketBar } from "./market-bar";
 import { ThingCard } from "./thing-card";
-import { found, note, official, owned, use, type Thing } from "./things";
+import { maySee } from "./owned";
+import { found, haveIt, note, official, owned, use, type Thing } from "./things";
 import { findWalls, useWalls } from "./wall-library";
 import { WallLibrary } from "./wall-library-ui";
 import type { Entry, Item } from "./schema/catalogue";
@@ -71,6 +72,7 @@ function Trying({ t, item, worn, done }: { t: Thing; item: Item; worn: Theme; do
 export function useTryOn() {
   const draft = useDraft((x) => x.draft), [on, setOn] = useState<{ t: Thing; item: Item; worn: Theme } | null>(null);
   const tryOn = async (t: Thing) => {
+    if (!haveIt(t) && !(await maySee(`try on ${t.name}`))) return;
     const v = await fetchItem(t.src, t.entry!);
     if (!v.ok) return note(v.say);
     setOn({ t, item: v.item, worn: (await import("./catalogue-try")).wornWith(draft, v.item) });

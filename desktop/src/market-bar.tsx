@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { EASE_OUT } from "./motion";
+import { useWanted } from "./owned";
 import { Picture, To } from "./thing-card";
 import { note, use, useHave, useNote, type Thing } from "./things";
 
@@ -25,6 +26,7 @@ export function MarketBar() {
   const soon = () => { clearTimeout(timer.current); if (!held.current) timer.current = setTimeout(() => setShown(false), useNote.getState().thing ? 9000 : 7000); };
   useEffect(() => { if (n === first.current) return; first.current = -1; setShown(true); soon(); }, [n]); // a note from the page before stays there
   useEffect(() => () => clearTimeout(timer.current), []);
+  useWanted((what) => note("You're signed in", `Now you can ${what}. Press it again.`));
   const hold = (on: boolean) => { held.current = on; if (on) clearTimeout(timer.current); else soon(); };
   const close = () => { held.current = false; clearTimeout(timer.current); setShown(false); };
   const up = shown && !!title;

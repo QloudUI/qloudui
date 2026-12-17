@@ -18,13 +18,15 @@ const open = async (to: string) => { const { routes } = await import("./App"); r
 
 describe("theme detail page", () => {
   it("shows a community theme with its maker, Get, and a share link", async () => {
-    await open(`/market/theme/${ID}`);
+    await signIn(null); await open(`/market/theme/${ID}`);
     expect((await screen.findByRole("heading", { level: 2, name: "Night Harbour" })).textContent).toBe("Night Harbour");
     const maker = screen.getByRole("heading", { name: "Made by" }).closest("section")!;
     expect(maker.textContent).toContain("@mara");
     expect(maker.querySelector("a")!.getAttribute("href")).toBe(`/profile?id=${OWNER}`);
     expect((screen.getByLabelText("Share it") as HTMLInputElement).value).toBe(`https://qloudui.com/t/${ID}`);
-    fireEvent.click(screen.getByRole("button", { name: "Get Night Harbour" }));
+    fireEvent.click(screen.getByRole("button", { name: "Get Night Harbour" })); // looking is for everyone; downloading asks for a free account first
+    expect(await screen.findByText(/^Anyone can look around\. To download Night Harbour, sign in/, undefined, { timeout: 8000 })).toBeTruthy(); expect(installed).not.toHaveBeenCalled();
+    await signIn({ id: "33333333-3333-4333-8333-333333333333", name: "Sam" }); // and then goes on by itself
     expect(await screen.findByText("Night Harbour is downloaded")).toBeTruthy();
     expect(installed).toHaveBeenCalledWith(listed);
   });

@@ -16,6 +16,7 @@ import { Reviews } from "./reviews";
 import { shareUrl } from "./share";
 import { Row, useTryOn } from "./shelf";
 import { KindChip, MadeBy, MainButton, Picture, ThingCard } from "./thing-card";
+import { maySee, signedIn, useVisitor } from "./owned";
 import { note, noun, official, shared, useHave, weightOf, type Thing } from "./things";
 import type { Item } from "./schema/catalogue";
 
@@ -173,6 +174,7 @@ function More({ t, ...tr }: { t: Thing; tryOn: (t: Thing) => void; trying?: stri
   return <Row id="more-h" title={t.by ? `More by ${t.by.name}` : `More ${noun(t.kind)}s`}><ul className="thing-row">{list.map((x) => <ThingCard key={x.id} t={x} chip={!!t.by} onTry={tr.tryOn} trying={tr.trying === x.id} />)}</ul></Row>;
 }
 
+const SAVED = (name: string) => `${name} is in your library, under Saved.`;
 /** Saving something for later, and whether your account downloaded it, which a review needs. `have`: it's on this computer. */
 function useKept(l: Listed | null, have: boolean) {
   const id = useCommunity((s) => s.me?.id), what = l && id && id !== l.owner ? l.id : null, [mine, setMine] = useState<{ saved: boolean; installed: boolean } | null>(null);
@@ -182,18 +184,28 @@ function useKept(l: Listed | null, have: boolean) {
     const on = !mine!.saved; setMine({ ...mine!, saved: on }); // at once, and back when the server says no
     const no = await setSave(l!.id, on);
     if (no) setMine((x) => x && { ...x, saved: !on });
-    note(no || (on ? `Saved ${l!.name}. Find it under Community, sorted by Saved by you.` : `${l!.name} isn't saved any more.`));
+    note(no || (on ? SAVED(l!.name) : `${l!.name} isn't saved any more.`));
   };
-  return { mine, keep };
+  /** Someone without an account: ask first, then save it. */
+  const keepNew = async () => {
+    if (!(await signedIn(`save ${l!.name}`)) || useCommunity.getState().me?.id === l!.owner) return;
+    const no = await setSave(l!.id, true);
+    note(no || SAVED(l!.name)); void mineWith(l!.id).then(setMine);
+  };
+  return { mine, keep, keepNew };
 }
 
 function Body({ t }: { t: Thing }) {
   const tr = useTryOn(), { mine, on } = useHave(t), tries = t.entry && t.kind !== "plugin" && t.kind !== "wallpaper", l = t.listed;
-  const me = useCommunity((s) => s.me), ready = useCommunity((s) => s.ready), kept = useKept(l, mine), own = !!l && me?.id === l.owner, social = l?.release !== undefined; // a server without saves and reviews says nothing about them
+  const me = useCommunity((s) => s.me), ready = useCommunity((s) => s.ready), kept = useKept(l, mine), own = !!l && me?.id === l.owner, visitor = useVisitor(), social = l?.release !== undefined; // a server without saves and reviews says nothing about them
   return (
     <>
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 @3xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
-        <div className="detail-pic overflow-hidden rounded-xl border border-line"><Picture t={t} alt={`${t.name}, as its maker pictured it`} /></div>
+        <div className="detail-pic overflow-hidden rounded-xl border border-line">{visitor && !mine ? ( // as small as on its card
+          <div className="flex min-h-[12rem] flex-col items-center justify-center gap-3 bg-surface-2 p-4 @xl:aspect-video">
+            <div className="w-full max-w-[18rem] overflow-hidden rounded-lg border border-line"><Picture t={t} alt={`${t.name}, as its maker pictured it`} /></div>
+            {ready && <button type="button" className="btn btn-secondary btn-sm" onClick={() => void maySee(`see ${t.name} large`)}>Sign in to see it large</button>}
+          </div>) : <Picture t={t} alt={`${t.name}, as its maker pictured it`} />}</div>
         <div className="space-y-4">
           <div>
             <KindChip kind={t.kind} />
@@ -206,9 +218,9 @@ function Body({ t }: { t: Thing }) {
             <MainButton t={t} size="" />
             {tries && <button type="button" data-try={t.id} className="btn btn-secondary" onClick={() => void tr.tryOn(t)}><Eye size={15} aria-hidden /> Try on</button>}
             {kept.mine && <button type="button" className="btn btn-secondary" aria-pressed={kept.mine.saved} onClick={() => void kept.keep()}><Bookmark size={15} aria-hidden fill={kept.mine.saved ? "currentColor" : "none"} /> {kept.mine.saved ? "Saved" : "Save"}</button>}
-            {ready && !me && social && <Link to="/profile" className="btn btn-ghost"><Bookmark size={15} aria-hidden /> Sign in to save</Link>}
+            {ready && !me && social && <button type="button" className="btn btn-ghost" onClick={() => void kept.keepNew()}><Bookmark size={15} aria-hidden /> Save</button>}
           </div>
-          <p className="text-caption text-ink-3">{on ? "It's in use now." : mine ? "It's saved on this computer and works without internet." : "Free. It's saved on this computer, and nothing changes until you use it."}{kept.mine && !kept.mine.installed && !mine && " Your account remembers that you downloaded it, so you can review it. The maker sees only how many did."}</p>
+          <p className="text-caption text-ink-3">{on ? "It's in use now." : mine ? "It's saved on this computer and works without internet." : `Free${connected() ? " with an account" : ""}. It's saved on this computer, and nothing changes until you use it.`}{kept.mine && !kept.mine.installed && !mine && " Your account remembers that you downloaded it, so you can review it. The maker sees only how many did."}</p>
           {!mine && tooNew(l?.format) && <p className="text-body text-ink">It was made with a newer QloudUI. Update QloudUI, then get it.</p>}
           {own && social && <p className="text-body text-ink-2">To change it, <Link to={`/market/publish?over=${l.id}`} className="text-accent underline">publish an update</Link>. Its link, reviews and numbers stay.</p>}
           {l && <Maker t={l} />}

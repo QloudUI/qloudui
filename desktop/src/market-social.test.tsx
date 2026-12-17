@@ -62,7 +62,7 @@ describe("saving a theme", () => {
     await as(BO); await page();
     fireEvent.click(await screen.findByRole("button", { name: "Save" }));
     expect((await screen.findByRole("button", { name: "Saved" })).getAttribute("aria-pressed")).toBe("true");
-    expect(await screen.findAllByText(/^Saved Night\. Find it under Community/)).toHaveLength(2); // on screen, and said to a screen reader
+    expect(await screen.findAllByText(/^Night is in your library, under Saved/)).toHaveLength(2); // on screen, and said to a screen reader
     s.no = "It couldn't be saved. Try again.";
     fireEvent.click(screen.getByRole("button", { name: "Saved" }));
     expect(await screen.findAllByText(s.no)).toHaveLength(2);
@@ -70,11 +70,12 @@ describe("saving a theme", () => {
     expect(did).toEqual([["save", true], ["save", false]]);
   });
 
-  it("leads to signing in when you're signed out, and isn't there on your own theme", async () => {
+  it("asks to sign in when you're signed out, then saves it by itself, and isn't there on your own theme", async () => {
     await as(null); await page();
-    expect(screen.getByRole("link", { name: "Sign in to save" }).getAttribute("href")).toBe("/profile");
+    fireEvent.click(screen.getByRole("button", { name: "Save" })); expect(await screen.findByText(/^Anyone can look around\. To save Night, sign in/, undefined, { timeout: 8000 })).toBeTruthy(); expect(did).toEqual([]);
+    await as(BO); await waitFor(() => expect(did).toEqual([["save", true]]));
     cleanup(); await as(ADA); await page();
-    expect(screen.queryByText(/^Save$|to save/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Saved?$/ })).toBeNull();
     expect(screen.getByRole("link", { name: "publish an update" }).getAttribute("href")).toBe(`/market/publish?over=${ID}`);
   });
 });

@@ -5,7 +5,7 @@ import type { Theme } from "./schema/theme";
 /** The Motion switch in the wallpaper's settings. Kept apart from live-wall.tsx so the preview doesn't import its own settings. */
 export function MotionRow({ t }: { t: Theme }) {
   const kind = sceneOf(t), on = useLive((s) => s.on), set = useLive((s) => s.set), why = useStillReason();
-  if (!kind) return <p className="border-t border-line py-3 text-caption text-ink-3">This picture stays still. The templates' own pictures move, and so do the ones marked Live in the free library, when Fit is Fill.</p>;
+  if (!kind) return <p className="border-t border-line py-3 text-caption text-ink-3">This picture stays still. The templates' own pictures move, and so do the ones marked Live in the wallpaper library, when Fit is Fill.</p>;
   // the hint says what moves, or why it's held still; the switch points at it so a screen reader reads it too
   return <Row label="Motion" hint={on && why ? why : sceneWords(kind)} hintId="motion-why"><Switch label="Wallpaper motion" checked={on} onChange={set} describedBy="motion-why" /></Row>;
 }

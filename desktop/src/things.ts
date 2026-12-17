@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { getItem, installItem, isMade, removeItem, removedWords, source, stopItem, looksOf, type Source } from "./catalogue";
 import { isOn, useCatalogue, type Maker, type Stored } from "./catalogue-store";
 import { countInstall, fileUrl, install, type Listed } from "./community";
+import { lookKey, mayTake } from "./owned";
 import { useLibrary, type Saved } from "./library";
 import { Entry, type Item } from "./schema/catalogue";
 import { useDraft } from "./theme-state";
@@ -73,8 +74,11 @@ type Note = { title: string; text: string; thing: Thing | null; n: number };
 export const useNote = create<Note>(() => ({ title: "", text: "", thing: null, n: 0 }));
 export const note = (title: string, text = "", thing: Thing | null = null) => useNote.setState((s) => ({ title, text, thing, n: s.n + 1 }));
 
+export const haveIt = (t: Thing) => (t.entry ? !!useCatalogue.getState().items[t.id] : !!savedOf(useLibrary.getState().items, t.id)); // on this computer: it never asks again
 export async function get(t: Thing): Promise<Done> {
   let done: Done;
+  const no = haveIt(t) ? "" : await mayTake(t.name, t.listed ? null : lookKey(t.id)); // looking is for everyone, downloading takes a free account
+  if (no) return { ok: false, say: no };
   if (t.entry) { done = await getItem(t.entry, t.src, t.by ?? undefined); if (done.ok && t.listed) void countInstall(t.listed); }
   else if (!t.listed || t.kind !== "theme") done = { ok: false, say: "This version of QloudUI can't open it. Update QloudUI, then try again." };
   else if (savedOf(useLibrary.getState().items, t.id)) done = { ok: true, say: "" };
@@ -90,7 +94,9 @@ export async function use(t: Thing): Promise<Done> {
     useDraft.getState().open(s.baseId, s.theme);
     return { ok: true, say: `Now working on ${s.theme.metadata.name}. Undo brings back what you had.` };
   }
-  const had = !!useCatalogue.getState().items[t.id], text = await installItem(t.entry, t.src), item = useCatalogue.getState().items[t.id]?.item, ok = t.kind === "wallpaper" ? !!useWallPacks.getState().packs[t.id] : isOn(useCatalogue.getState(), t);
+  const had = haveIt(t), no = had ? "" : await mayTake(t.name, t.listed ? null : lookKey(t.id), false, "use");
+  if (no) return { ok: false, say: no };
+  const text = await installItem(t.entry, t.src), item = useCatalogue.getState().items[t.id]?.item, ok = t.kind === "wallpaper" ? !!useWallPacks.getState().packs[t.id] : isOn(useCatalogue.getState(), t);
   if (!item || !ok) return { ok: false, say: text };
   if (t.listed && !had) void countInstall(t.listed);
   if (t.by) useCatalogue.setState((s) => ({ items: { ...s.items, [t.id]: { ...s.items[t.id], by: t.by! } } }));

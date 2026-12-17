@@ -413,8 +413,8 @@ describe("usernames and who can see you, on a server that has them", () => {
     expect(sent).toEqual([{ open: false, listed: true }, { open: false, listed: false }, { open: true }, { show_themes: false }, { show_followers: false }]);
     expect(screen.queryByRole("switch", { name: "Show my Discord name" })).toBeNull(); // no Discord linked, nothing to show
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    expect(screen.getByText("The themes you publish. You don't show them, so only you see them.")).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit profile" }));
+    fireEvent.click(screen.getByRole("radio", { name: /^Uploaded/ })); expect(screen.getByText("The themes you publish. You don't show them, so only you see them.")).toBeTruthy();
   });
 
   it("keeps what you typed while you look at Privacy, and says so instead of closing", async () => {

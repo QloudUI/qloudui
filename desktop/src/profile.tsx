@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Form
 import { Link, Navigate, useSearchParams } from "react-router";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { Camera, Crown, EyeOff, Globe, ImagePlus, Lock, Palette, PenLine, QrCode as QrIcon, Trash2, UserRound, X } from "lucide-react";
+import { MyLibrary } from "./my-library";
 import { byId } from "./modules";
 import { Empty, Header, Loading, LoadFailed } from "./pages";
 import { Preview, Segmented, Switch } from "./preview";
@@ -125,7 +126,7 @@ const Chip = ({ children, tone }: { children: ReactNode; tone?: "gold" | "discor
 );
 
 /** Sign in with Google, Discord or a code sent by email: no password to keep. */
-function SignIn() {
+export function SignIn() {
   const note = useCommunity((s) => s.note);
   const [email, setEmail] = useState(""), [sent, setSent] = useState(false), [code, setCode] = useState(""), [busy, setBusy] = useState(false), [said, say] = useSay();
   const ask = async (e: FormEvent) => { e.preventDefault(); setBusy(true); const r = await sendCode(email); setBusy(false); say(r.say); if (r.ok) setSent(true); };
@@ -482,7 +483,7 @@ function Account() {
         <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => run(downloadMyData)}>Download my data</button>
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => void signOut().then(say)}>Sign out</button>
       </div>
-      <p className="mt-3 text-caption text-ink-3">QloudUI's server holds your email, your profile (name, username, photo, cover, bio and links), what you've published, the words of what you handed in for the check and what came of it, who you follow and who follows you, what you saved, downloaded and reviewed on the Marketplace, your rewards, whether you have premium, when you sent Qloudy Premium a message, and, if you link it, your Discord and when you joined our server. Your themes, pictures, settings and Premium chats stay on this computer, also after you sign out.</p>
+      <p className="mt-3 text-caption text-ink-3">QloudUI's server holds your email, your profile (name, username, photo, cover, bio and links), what you've published, the words of what you handed in for the check and what came of it, who you follow and who follows you, what you saved, downloaded, own and reviewed on the Marketplace, your rewards, whether you have premium, when you sent Qloudy Premium a message, and, if you link it, your Discord and when you joined our server. Your themes, pictures, settings and Premium chats stay on this computer, also after you sign out.</p>
       <details className="profile-danger mt-4">
         <summary className="cursor-pointer text-body font-medium text-ink-2">Delete my account</summary>
         <p className="mt-2 text-caption text-ink-3">Removes your account, your profile, your follows and followers, your rewards and everything you published. People who downloaded it keep their copies. Your Premium chats are deleted from this computer. To confirm, type your email.</p>
@@ -528,13 +529,14 @@ function Mine() {
       {lost ? <LoadFailed retry={() => { void getProfile(); load(); }}>Your badges couldn't be loaded. Check your connection.</LoadFailed>
         : known && <Badges list={badges} own engraved={me.username ? `@${me.username}` : me.name ?? ""} />}
       <div className="grid gap-8 @4xl:grid-cols-[minmax(0,1fr)_320px]">
-        <section aria-labelledby="mine-h" className="min-w-0">
-          <h2 id="mine-h" className="text-title font-semibold text-ink">Your showcase</h2>
-          <p className="mb-4 mt-1 text-body text-ink-2">{me.open === false ? `The themes you publish. Only you see them while your profile is ${levelOf(me)}.` : me.showThemes === false ? "The themes you publish. You don't show them, so only you see them." : "The themes you publish, open to everyone."}</p>
+        <div className="min-w-0">
+          <MyLibrary n={Array.isArray(list) ? list.length : null} uploaded={<>
+          <p className="mb-4 text-body text-ink-2">{me.open === false ? `The themes you publish. Only you see them while your profile is ${levelOf(me)}.` : me.showThemes === false ? "The themes you publish. You don't show them, so only you see them." : "The themes you publish, open to everyone."}</p>
           <ThemeGrid lead list={list} onChange={load} empty={<Empty icon={Palette} title="Nothing published yet" action={<Link to="/market/publish" className="btn btn-secondary btn-sm">Publish something</Link>}>What you publish shows up here and on the Marketplace, and earns you First drop.</Empty>} />
+          </>} />
           {me.id === QLOUDUI && <Ours />}
           {Array.isArray(list) && <div className="mt-8"><MyNumbers list={list} /></div>}
-        </section>
+        </div>
         <div className="space-y-8">
           <DiscordCard rewards={rewards} state={there} check={check} />
           <Account />

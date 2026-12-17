@@ -81,7 +81,7 @@ describe("the free wallpaper library", () => {
     cleanup(); render(<MemoryRouter><WallLibrary market="anime for mac" /></MemoryRouter>); await screen.findByRole("button", { name: /The train/ });
     expect((screen.getByRole("radio", { name: "Mac" }) as HTMLInputElement).checked).toBe(true); fireEvent.click(screen.getByRole("radio", { name: "Windows" })); expect((screen.getByRole("radio", { name: "Windows" }) as HTMLInputElement).checked).toBe(true);
     fireEvent.click(screen.getByRole("radio", { name: "Mac" })); fireEvent.click(screen.getByRole("button", { name: /The train/ }));
-    expect(screen.getByRole("button", { name: "Download for Mac", hidden: true })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Download for Mac", hidden: true })).toBeTruthy();
   });
   it("a live picture moves once it's your wallpaper, also after a restart; a still one stays still", async () => {
     render(<WallLibrary />);
@@ -92,7 +92,7 @@ describe("the free wallpaper library", () => {
   it("in the Marketplace a picture opens large first, and Use puts it on", async () => {
     render(<MemoryRouter><WallLibrary market="" /></MemoryRouter>); const was = now();
     fireEvent.click(await screen.findByRole("button", { name: /The train/ })); expect(now()).toBe(was);
-    expect(screen.getByRole("heading", { name: "The train", hidden: true })).toBeTruthy(); expect(screen.getByText("Anime. Stars twinkle and the water ripples.")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "The train", hidden: true })).toBeTruthy(); expect(screen.getByText("Anime. Stars twinkle and the water ripples.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Use as wallpaper", hidden: true })); await waitFor(() => expect(now()).toBe(list[0].sha256)); expect(screen.getByRole("button", { name: "In use", hidden: true })).toBeTruthy();
   });
   it("only words it knows become a scene", () => {
@@ -123,7 +123,7 @@ describe("the free wallpaper library", () => {
     down = false; fireEvent.click(await screen.findByRole("button", { name: /The desk/ })); await screen.findByText(/The desk is your wallpaper now/);
   });
   it("turns away a file that isn't the one in the list, and shows nothing while the library is empty", async () => {
-    expect(await takeWall({ ...list[0], sha256: "b".repeat(64) })).toContain("couldn't be loaded"); expect(usePictures.getState().items).toHaveLength(0);
+    expect(await takeWall({ ...list[0], sha256: "b".repeat(64) })).toContain("comes from QloudUI's server"); expect(usePictures.getState().items).toHaveLength(0);
     useWalls.setState({ walls: [] }); expect(render(<WallLibrary />).container.textContent).toBe("");
   });
 });

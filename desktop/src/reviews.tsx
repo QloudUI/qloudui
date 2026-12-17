@@ -96,7 +96,7 @@ export function MyNumbers({ list }: { list: Listed[] }) {
   return (
     <section aria-labelledby="numbers-h" className="min-w-0">
       <h2 id="numbers-h" className="text-title font-semibold text-ink">How what you published is doing</h2>
-      <p className="mt-1 text-body text-ink-2">Each account counts once. People who download without signing in aren't counted, so there may be more of them.</p>
+      <p className="mt-1 text-body text-ink-2">Each account counts once.</p>
       <div className="mt-3 overflow-x-auto" tabIndex={0} role="group" aria-labelledby="numbers-h">
         <table className="w-full min-w-[30rem] text-body text-ink">
           <thead><tr className="border-b border-line text-left text-caption text-ink-3"><th scope="col" className="py-2 font-medium">Name</th>{["Downloads", "Saves", "Rating", "Updates"].map((h) => <th key={h} scope="col" className={`${num} font-medium`}>{h}</th>)}</tr></thead>

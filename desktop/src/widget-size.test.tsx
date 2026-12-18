@@ -35,3 +35,21 @@ it("keeps a theme valid at the smallest and biggest size", () => {
     const r = checkTheme(t); expect(r.ok ? "" : JSON.stringify(r).slice(0, 400)).toBe("");
   }
 });
+
+it("the detailed battery lights one cell per tenth of charge, and always one while there is any", async () => {
+  const t = templateById("midnight-city"), nav = navigator as { getBattery?: unknown };
+  const lit = async (level: number) => {
+    nav.getBattery = async () => Object.assign(new EventTarget(), { level: level / 100, charging: false });
+    const w: WidgetComponent = { ...note(1), id: "b", style: { ...note(1).style, accent: "#123456" }, props: { kind: "battery", look: "detailed" } };
+    const meter = await render(<WidgetView t={t} w={w} now={new Date()} />).findByRole("meter");
+    const on = [...meter.children].filter((c) => (c as HTMLElement).style.background === "rgb(18, 52, 86)").length;
+    cleanup();
+    return [meter.getAttribute("aria-valuenow"), meter.getAttribute("aria-valuemax"), on];
+  };
+  try {
+    expect(await lit(0)).toEqual(["0", "100", 0]);
+    expect(await lit(3)).toEqual(["3", "100", 1]);
+    expect(await lit(43)).toEqual(["43", "100", 4]);
+    expect(await lit(100)).toEqual(["100", "100", 10]);
+  } finally { delete nav.getBattery; }
+});

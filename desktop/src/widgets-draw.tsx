@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { isTauri } from "@tauri-apps/api/core";
-import { BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Moon, Music2, Pause, Play, SkipBack, SkipForward, StickyNote, Sun } from "lucide-react";
+import { BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Hourglass, Moon, Music2, Pause, Play, SkipBack, SkipForward, StickyNote, Sun, Zap, type LucideIcon } from "lucide-react";
 import { FONT, place, px } from "./frame";
 import { resolve, type Theme, type UiFont } from "./schema/theme";
 import type { WidgetProps } from "./schema/widgets";
@@ -16,6 +16,14 @@ export type WidgetPart = { id: string; frame: Parameters<typeof place>[0]; style
 
 const SKY: Record<Sky, typeof Sun> = { clear: Sun, partly: CloudSun, cloudy: Cloud, fog: CloudFog, drizzle: CloudDrizzle, rain: CloudRain, snow: CloudSnow, storm: CloudLightning };
 const i = (n: number, color?: string): CSSProperties => ({ width: px(n), height: px(n), flex: "none", color });
+/** The detailed looks' top line: an icon and a short label in the accent colour, and a quiet note at the other end. */
+const Head = ({ icon: I, accent, label, end }: { icon: LucideIcon; accent: string; label: string; end?: string }) => (
+  <span className="flex items-center justify-between" style={{ gap: px(8), fontSize: px(12), fontWeight: 600, flex: "none" }}>
+    <span className="flex min-w-0 items-center" style={{ gap: px(6), color: accent }}><I aria-hidden style={i(14)} /><span className="truncate">{label}</span></span>
+    {end && <span style={{ opacity: 0.6, fontWeight: 500, whiteSpace: "nowrap" }}>{end}</span>}
+  </span>
+);
+const NUM: CSSProperties = { fontVariantNumeric: "tabular-nums", letterSpacing: "-0.02em" };
 const dayName = (iso: string, long = false) => new Date(`${iso}T12:00:00`).toLocaleDateString([], { weekday: long ? "long" : "short" });
 
 export function useBattery(ask = true) { // the island reads it too; ask = false skips it (a taskbar with no battery readout)
@@ -103,15 +111,16 @@ export function Calendar({ p, accent, now, bg }: { p: Extract<WidgetProps, { kin
   const first = new Date(now.getFullYear(), now.getMonth(), 1), days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const shift = (first.getDay() - (p.weekStart === "monday" ? 1 : 0) + 7) % 7;
   const heads = Array.from({ length: 7 }, (_, k) => new Date(2024, 0, (p.weekStart === "monday" ? 1 : 7) + k).toLocaleDateString([], { weekday: "narrow" })); // 1 Jan 2024 was a Monday
+  // the month fills the widget: its rows share the height, days gone by are quieter, today is a filled dot (in a panel of natural height the rows keep their least height)
   return (
-    <div className="flex h-full flex-col" style={{ gap: px(6) }}>
-      <span style={{ fontSize: px(14), fontWeight: 600 }}>{month} {now.getFullYear()}</span>
-      <div className="grid grid-cols-7 text-center" style={{ gap: px(2), fontSize: px(10) }}>
-        {heads.map((h, k) => <span key={`h${k}`} style={{ opacity: 0.6 }}>{h}</span>)}
+    <div className="flex h-full flex-col" style={{ gap: px(8) }}>
+      <span className="flex items-baseline justify-between" style={{ fontSize: px(15), fontWeight: 600 }}><span style={{ color: accent }}>{month}</span><span style={{ fontSize: px(13), opacity: 0.55, ...NUM }}>{now.getFullYear()}</span></span>
+      <div className="grid grid-cols-7 text-center" style={{ columnGap: px(2), fontSize: px(10), fontWeight: 600, opacity: 0.5 }}>{heads.map((h, k) => <span key={k}>{h}</span>)}</div>
+      <div className="grid flex-1 grid-cols-7 text-center" style={{ gridAutoRows: `minmax(${px(18)}, 1fr)`, columnGap: px(2), fontSize: px(11), ...NUM }}>
         {Array.from({ length: shift }, (_, k) => <span key={`s${k}`} />)}
-        {Array.from({ length: days }, (_, k) => (
-          <span key={k} data-today={k + 1 === now.getDate() || undefined} className="grid place-items-center" style={{ height: px(16), borderRadius: 99, ...(k + 1 === now.getDate() && { background: accent, color: bg, fontWeight: 600 }) }}>{k + 1}</span>
-        ))}
+        {Array.from({ length: days }, (_, k) => k + 1 === now.getDate()
+          ? <span key={k} data-today className="grid place-items-center"><span className="grid place-items-center" style={{ width: px(22), height: px(22), borderRadius: 99, background: accent, color: bg, fontWeight: 700 }}>{k + 1}</span></span>
+          : <span key={k} className="grid place-items-center" style={{ opacity: k + 1 < now.getDate() ? 0.4 : 1 }}>{k + 1}</span>)}
       </div>
     </div>
   );
@@ -132,11 +141,14 @@ function Countdown({ p, accent, now }: { p: Extract<WidgetProps, { kind: "countd
       <span style={{ fontSize: px(14) }}>{n > 0 ? `${n === 1 ? "day" : "days"} until ${p.label}` : p.label}</span>
     </div>
   );
+  const weekday = new Date(`${p.date}T12:00:00`).toLocaleDateString([], { weekday: "long" });
   return (
     <div className="flex h-full flex-col justify-between">
-      <span style={{ fontSize: px(14), fontWeight: 600 }}>{p.label}</span>
-      <span style={{ fontSize: px(36), fontWeight: 600, color: accent, lineHeight: 1 }}>{what}</span>
-      <span style={{ fontSize: px(12), opacity: 0.75 }}>{when}</span>
+      <Head icon={Hourglass} accent={accent} label={p.label} />
+      {n > 0
+        ? <span className="flex items-baseline" style={{ gap: px(8) }}><span style={{ fontSize: px(60), fontWeight: 700, lineHeight: 0.9, ...NUM }}>{n}</span><span style={{ fontSize: px(15), opacity: 0.7 }}>{n === 1 ? "day to go" : "days to go"}</span></span>
+        : <span style={{ fontSize: px(36), fontWeight: 700, lineHeight: 1, color: accent }}>{what}</span>}
+      <span style={{ fontSize: px(12), opacity: 0.65, paddingTop: px(8), borderTop: "1px solid color-mix(in srgb, currentColor 15%, transparent)" }}>{weekday}, {when}</span>
     </div>
   );
 }
@@ -144,10 +156,12 @@ function Countdown({ p, accent, now }: { p: Extract<WidgetProps, { kind: "countd
 function Note({ p, accent }: { p: Extract<WidgetProps, { kind: "note" }>; accent: string }) {
   const text = p.text || "Write your note in the widget's settings";
   if (p.look === "bold") return <p className="flex h-full items-center" style={{ fontSize: px(22), fontWeight: 600, lineHeight: 1.25, margin: 0, overflow: "hidden" }}>{text}</p>;
+  if (p.look === "small") return <p style={{ fontSize: px(13), lineHeight: 1.4, margin: 0, height: "100%", overflow: "hidden", whiteSpace: "pre-wrap", opacity: p.text ? 1 : 0.7 }}>{text}</p>;
+  // detailed: the words at reading size under a label, fading out at the foot if they run long instead of being cut mid-line
   return (
-    <div className="flex h-full flex-col" style={{ gap: px(6) }}>
-      {p.look === "detailed" && <span className="flex items-center" style={{ gap: px(6), fontSize: px(12), color: accent, fontWeight: 600 }}><StickyNote aria-hidden style={i(14)} />Note</span>}
-      <p style={{ fontSize: px(p.look === "small" ? 13 : 14), lineHeight: 1.4, margin: 0, overflow: "hidden", whiteSpace: "pre-wrap", opacity: p.text ? 1 : 0.7 }}>{text}</p>
+    <div className="flex h-full flex-col" style={{ gap: px(10) }}>
+      <Head icon={StickyNote} accent={accent} label="Note" />
+      <p className="flex-1" style={{ fontSize: px(17), fontWeight: 500, lineHeight: 1.35, margin: 0, overflow: "hidden", whiteSpace: "pre-wrap", opacity: p.text ? 1 : 0.7, maskImage: "linear-gradient(to bottom, #000 75%, transparent)" }}>{text}</p>
     </div>
   );
 }
@@ -157,31 +171,51 @@ function Battery({ p, accent }: { p: Extract<WidgetProps, { kind: "battery" }>; 
   if (!b) return <div className="flex h-full items-center" style={{ gap: px(10), fontSize: px(13), opacity: 0.8 }}><BatteryMedium aria-hidden style={i(26)} />This computer doesn't share its battery level here</div>;
   const Icon = b.charging ? BatteryCharging : b.level > 70 ? BatteryFull : b.level > 25 ? BatteryMedium : BatteryLow;
   if (p.look === "small") return <div className="flex h-full items-center" style={{ gap: px(10) }}><Icon aria-hidden style={i(30, accent)} /><span style={{ fontSize: px(24), fontWeight: 600 }}>{b.level}%</span></div>;
-  if (p.look === "bold") return <div className="flex h-full flex-col justify-center"><span style={{ fontSize: px(60), fontWeight: 700, lineHeight: 0.9 }}>{b.level}%</span><span style={{ fontSize: px(13), opacity: 0.8 }}>{b.charging ? "Charging" : "On battery"}</span></div>;
+  if (p.look === "bold") return <div className="flex h-full flex-col justify-center" style={{ gap: px(6) }}><span style={{ fontSize: px(60), fontWeight: 700, lineHeight: 0.9, ...NUM }}>{b.level}%</span><span style={{ fontSize: px(13), opacity: 0.8 }}>{b.charging ? "Charging" : "On battery"}</span></div>;
+  // detailed: the level big, then ten cells that fill from the left, one for every tenth of charge
   return (
-    <div className="flex h-full flex-col justify-center" style={{ gap: px(8) }}>
-      <span className="flex items-center justify-between" style={{ fontSize: px(13) }}><span>{b.charging ? "Charging" : "On battery"}</span><span style={{ fontWeight: 600 }}>{b.level}%</span></span>
-      <span style={{ height: px(10), borderRadius: 99, background: "color-mix(in srgb, currentColor 15%, transparent)", overflow: "hidden" }}><span style={{ display: "block", height: "100%", width: `${b.level}%`, background: accent, borderRadius: 99 }} /></span>
+    <div className="flex h-full flex-col justify-between">
+      <Head icon={Icon} accent={accent} label="Battery" end={b.charging ? "Charging" : "On battery"} />
+      <span className="flex items-center" style={{ gap: px(8) }}><span style={{ fontSize: px(52), fontWeight: 700, lineHeight: 0.9, ...NUM }}>{b.level}<span style={{ fontSize: px(24), fontWeight: 500, opacity: 0.6 }}>%</span></span>{b.charging && <Zap aria-hidden style={i(22, accent)} fill="currentColor" />}</span>
+      <span role="meter" aria-label="Battery level" aria-valuenow={b.level} aria-valuemin={0} aria-valuemax={100} className="grid grid-cols-10" style={{ gap: px(4), height: px(24) }}>
+        {Array.from({ length: 10 }, (_, k) => <span key={k} style={{ borderRadius: px(5), background: k < Math.max(b.level > 0 ? 1 : 0, Math.round(b.level / 10)) ? accent : "color-mix(in srgb, currentColor 12%, transparent)" }} />)}
+      </span>
     </div>
   );
 }
 
-function Media({ p, accent }: { p: Extract<WidgetProps, { kind: "media" }>; accent: string }) {
+function Media({ p, accent, bg }: { p: Extract<WidgetProps, { kind: "media" }>; accent: string; bg: string }) {
   // on the desktop: what Windows says is playing, and buttons that work (the desk takes the pointer over this widget only);
   // in the preview: "Nothing playing" and buttons drawn faint, as nothing can be pressed there
   const song = useNowPlaying(), live = isLive();
-  const btn = (a: MediaAction, I: typeof Pause, size: number, label: string) => live
-    ? <button type="button" aria-label={label} onClick={() => press(a)} className="grid place-items-center" style={{ background: "none", border: 0, padding: px(4), color: "inherit", cursor: "pointer" }}><I aria-hidden style={i(size)} /></button>
-    : <I aria-hidden style={i(size)} />;
+  // round: the play button of the bigger looks, a filled disc in the accent colour, the way music widgets mark the one button that matters
+  const btn = (a: MediaAction, I: typeof Pause, size: number, label: string, round?: number) => {
+    const look: CSSProperties = round ? { width: px(round), height: px(round), borderRadius: 99, background: accent, color: bg } : {};
+    const icon = <I aria-hidden style={i(size)} fill={round ? "currentColor" : "none"} />;
+    return live
+      ? <button type="button" aria-label={label} onClick={() => press(a)} className="grid place-items-center" style={{ background: "none", border: 0, padding: round ? 0 : px(4), color: "inherit", cursor: "pointer", flex: "none", ...look }}>{icon}</button>
+      : <span className="grid place-items-center" style={{ flex: "none", ...look }}>{icon}</span>;
+  };
   const controls = <span className="flex items-center" style={{ gap: px(live ? 4 : 12), opacity: live ? 0.9 : 0.55 }}>
     {btn("previous", SkipBack, 14, "Previous")}{btn("toggle", song?.playing ? Pause : Play, 18, song?.playing ? "Pause" : "Play")}{btn("next", SkipForward, 14, "Next")}</span>;
   const title = song?.title ?? "Nothing playing";
   const sub = song ? (song.artist || (song.playing ? "Playing" : "Paused")) : live || isTauri() ? "Play music in any app and it shows here" : "Music shows here once the desktop app can read it";
   if (p.look === "small") return <div className="flex h-full items-center justify-between" style={{ gap: px(10) }}><span className="flex min-w-0 items-center" style={{ gap: px(8), fontSize: px(13) }}><Music2 aria-hidden style={i(18, accent)} /><span className="truncate">{title}</span></span>{controls}</div>;
+  const art = (n: number) => <span className="grid place-items-center" style={{ width: px(n), height: px(n), borderRadius: px(12), background: `linear-gradient(135deg, ${accent}, color-mix(in srgb, ${accent} 25%, ${bg}))`, color: bg, flex: "none" }}><Music2 aria-hidden style={i(n * 0.4)} /></span>;
+  const bigControls = <span className="flex items-center" style={{ gap: px(10), opacity: live || song ? 1 : 0.55 }}>
+    {btn("previous", SkipBack, 16, "Previous")}{btn("toggle", song?.playing ? Pause : Play, 18, song?.playing ? "Pause" : "Play", 40)}{btn("next", SkipForward, 16, "Next")}</span>;
+  const state = song ? (song.playing ? "Now playing" : "Paused") : "Music";
+  if (p.look === "bold") return (
+    <div className="flex h-full flex-col justify-between">
+      <span className="flex items-start justify-between">{art(60)}{bigControls}</span>
+      <span className="flex min-w-0 flex-col" style={{ gap: px(2) }}><span className="truncate" style={{ fontSize: px(22), fontWeight: 700, lineHeight: 1.15 }}>{title}</span><span className="truncate" style={{ fontSize: px(13), opacity: 0.7 }}>{sub}</span></span>
+    </div>
+  );
   return (
-    <div className={`flex h-full ${p.look === "bold" ? "flex-col justify-between" : "items-center"}`} style={{ gap: px(12) }}>
-      <span className="grid place-items-center" style={{ width: px(p.look === "bold" ? 64 : 52), height: px(p.look === "bold" ? 64 : 52), borderRadius: px(10), background: `linear-gradient(135deg, ${accent}, color-mix(in srgb, ${accent} 30%, transparent))`, flex: "none" }}><Music2 aria-hidden style={i(22)} /></span>
-      <span className="flex min-w-0 flex-1 flex-col" style={{ gap: px(6) }}><span className="truncate" style={{ fontSize: px(14), fontWeight: 600 }}>{title}</span><span className="truncate" style={{ fontSize: px(11), opacity: 0.7 }}>{sub}</span>{controls}</span>
+    <div className="flex h-full flex-col justify-between">
+      <Head icon={Music2} accent={accent} label={state} />
+      <span className="flex min-w-0 items-center" style={{ gap: px(12) }}>{art(56)}<span className="flex min-w-0 flex-col" style={{ gap: px(3) }}><span className="truncate" style={{ fontSize: px(16), fontWeight: 600 }}>{title}</span><span className="truncate" style={{ fontSize: px(12), opacity: 0.7 }}>{sub}</span></span></span>
+      <span className="flex justify-center">{bigControls}</span>
     </div>
   );
 }
@@ -214,7 +248,7 @@ export function WidgetView({ t, w, now, selected, sample }: { t: Theme; w: Widge
         : p.kind === "countdown" ? <Countdown p={p} accent={accent} now={now} />
         : p.kind === "note" ? <Note p={p} accent={accent} />
         : p.kind === "battery" ? <Battery p={p} accent={accent} />
-        : <Media p={p} accent={accent} />}
+        : <Media p={p} accent={accent} bg={bg} />}
     </div>
     </div>
   );

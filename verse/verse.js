@@ -196,6 +196,43 @@ if (w) {
   else if (Object.keys(sessionStorage).some((k) => /^sb-.+-auth-token$/.test(k))) load().catch(() => {});
 }
 
+/* ---------- wallpapers people post (desktop/src/verse/account.ts, posts): a tile each, their own page, and the page to post one ---------- */
+const postTile = (p) => {
+  const li = document.createElement('li'), a = document.createElement('a');
+  li.dataset.id = p.id; a.href = `/verse/w/?id=${p.id}`;
+  a.innerHTML = '<span class="frame"><span class="whole"><img alt="" width="640" height="360" loading="lazy" decoding="async"></span></span><span class="name"></span>';
+  $('img', a).src = p.preview; $('.name', a).textContent = p.name; li.append(a);
+  return li;
+};
+const community = $('.community');
+if (community) app('account').then((m) => m.posts()).then((r) => { if (typeof r !== 'string' && r.length) { $('ul', community).append(...r.slice(0, 12).map(postTile)); community.hidden = false; } }).catch(() => {});
+const posting = $('form.post');
+if (posting) {
+  const said = $('.said', posting), problems = $('.problems', posting), go = $('button.get', posting);
+  app('account').then((m) => m.poster({ form: posting, look: $('.post-look img'),
+    say: (t, list = []) => { said.textContent = t; problems.replaceChildren(...list.map((x) => { const li = document.createElement('li'); li.textContent = x; return li; })); problems.hidden = !list.length; },
+    busy: (on) => { go.disabled = on; go.textContent = on ? 'Checking…' : 'Post wallpaper'; } }))
+    .catch(() => { said.textContent = 'Posting didn’t load. Check your connection and reload the page.'; });
+}
+const one = $('.one.posted');
+if (one) {
+  const id = /^[0-9a-f-]{36}$/i.test(q.get('id') ?? '') ? q.get('id') : null, found = $('.found'), said = $('.said', one), say = (t) => { said.textContent = t; };
+  app('account').then(async (m) => {
+    const p = id ? await m.post(id) : null;
+    if (!p || typeof p === 'string') { found.textContent = p ? 'The wallpaper couldn’t be loaded. Check your connection and reload the page.' : 'This wallpaper isn’t here. It may have been taken down, or the link is wrong.'; return; }
+    document.title = `${p.name} | Qloudy Verse`;
+    $('.frame img', one).src = p.preview; $('.frame img', one).alt = `${p.name}, a wallpaper`;
+    $('h1', one).textContent = p.name; $('.about', one).textContent = p.about; $('.about', one).hidden = !p.about;
+    const by = $('.by', one); by.href = `/verse/you/?id=${p.owner}`; $('b', by).textContent = p.by || 'Someone';
+    if (p.face) { $('img', by).src = p.face; $('img', by).hidden = false; }
+    const pre = $('a.preview', one); pre.href = p.preview; pre.download = `${p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'wallpaper'}-preview.jpg`;
+    $('[data-do=original]', one).onclick = async (e) => { const b = e.currentTarget; b.disabled = true; say(await m.original(p)); b.disabled = false; };
+    $('[data-do=report]', one).onclick = () => m.report(p, say);
+    $('[data-do=share]', one).onclick = () => navigator.clipboard.writeText(location.href).then(() => say('Link copied.'), () => say('The link couldn’t be copied. It’s in the address bar.'));
+    one.hidden = false; found.textContent = '';
+  }).catch(() => { found.textContent = 'The wallpaper didn’t load. Check your connection and reload the page.'; });
+}
+
 /* ---------- profiles: the same card as in the app (desktop/src/profile.tsx), yours with what you downloaded, saved and liked, and anyone's with what they posted ---------- */
 const yours = $('.you');
 if (yours) {
@@ -289,7 +326,13 @@ if (yours) {
     list.hidden = !shown.length;
     found.textContent = state === 'failed' ? empty : state === 'loading' ? 'Loading…' : shown.length ? '' : empty;
   };
-  const postedBy = (id) => (id === QLOUDUI ? tiles.map((li) => li.dataset.id) : []); // shortcut: only QloudUI posts so far; read the poster from library/index.json when people can post
+  const ours = tiles.map((li) => li.dataset.id), theirs = {}; // the library is QloudUI's; what anyone posts comes from the server, once per profile
+  const postsOf = (id) => {
+    if (theirs[id] || !mod) return;
+    theirs[id] = [];
+    void mod.posts(id).then((r) => { if (typeof r === 'string') return; for (const p of r) { const li = postTile(p); li.hidden = true; tiles.push(li); $('ul', list).append(li); } theirs[id] = r.map((p) => p.id); draw(); });
+  };
+  const postedBy = (id) => { postsOf(id); return [...(theirs[id] ?? []), ...(id === QLOUDUI ? ours : [])]; };
   const draw = () => {
     const own = now && now !== 'loading' && (!wanted || now.id === wanted);
     if (wanted && !own) { // someone's profile

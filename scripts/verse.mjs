@@ -71,6 +71,7 @@ const ICON = {
   lens: svg('<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.500"/>'),
   heart: svg('<path d="M12 20s-7.500-4.600-7.500-10.200A4.300 4.300 0 0 1 12 7.200a4.300 4.300 0 0 1 7.500 2.600C19.500 15.400 12 20 12 20z"/>'),
   home: svg('<rect x="4" y="5" width="7" height="6" rx="1.500"/><rect x="13" y="5" width="7" height="6" rx="1.500"/><rect x="4" y="13" width="7" height="6" rx="1.500"/><rect x="13" y="13" width="7" height="6" rx="1.500"/>'),
+  post: svg('<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>'),
   trending: svg('<path d="M4 17l5-6 4 3 7-8M15 6h5v5"/>'),
   windows: svg('<rect x="3" y="4" width="18" height="12" rx="1.500"/><path d="M12 16v4M8 20h8"/>'),
   mac: svg('<path d="M5 16V6.500A1.500 1.500 0 0 1 6.500 5h11A1.500 1.500 0 0 1 19 6.500V16M2.500 18.500h19L19 16H5z"/>'),
@@ -146,13 +147,13 @@ const QLOUDUI = 'a93c3e37-bf06-412a-ba90-d86da94a398f';
 export async function verse(dist = 'dist', server = { url: '', key: '' }) {
   const walls = JSON.parse(await readFile('library/index.json', 'utf8')).toReversed(), about = JSON.parse(await readFile('library/about.json', 'utf8')); // the newest first, as in the app
   const screens = screensOf(walls), kinds = kindsOf(walls), topics = topicsOf(walls), icon = `${AT}qloudui.svg`; // the app's own cloud (desktop/src/cloud.tsx)
-  for (const w of walls) { const no = wrongWith(w, about[w.id], [...screens, ...kinds, ...topics].map((r) => r.at).concat('look', 'trending', 'phone', 'profile', 'app', 'you')); if (no) throw new Error(`verse: ${w.id}: ${no}`); }
+  for (const w of walls) { const no = wrongWith(w, about[w.id], [...screens, ...kinds, ...topics].map((r) => r.at).concat('look', 'trending', 'phone', 'profile', 'app', 'you', 'post', 'w')); if (no) throw new Error(`verse: ${w.id}: ${no}`); }
   const link = (at, name, mark, now, n) => `<a href="${AT}${at}"${now === at ? ' aria-current="page"' : ''}>${mark}<span>${esc(name)}</span>${n === undefined ? '' : `<small>${n}</small>`}</a>`;
   const rail = (now) => `<nav aria-label="Discover">${link('', 'Everything', ICON.home, now)}${link('trending/', 'Trending', ICON.trending, now)}${link('look/', 'Search with a picture', ICON.lens, now)}</nav>
   <nav aria-labelledby="r-screen"><b id="r-screen">Your screen</b>${screens.map((s) => link(`${s.at}/`, s.name, ICON[s.v], now)).join('')}</nav>
   <nav aria-labelledby="r-kind"><b id="r-kind">What you get</b>${kinds.map((k) => link(`${k.at}/`, k.name, ICON[k.v], now, k.own.length)).join('')}</nav>
   <nav aria-labelledby="r-topic"><b id="r-topic">Categories</b>${topics.map((t) => link(`${t.at}/`, t.name, `<img src="${smallUrl(t.own[0])}" alt="" width="28" height="28" loading="lazy">`, now, t.own.length)).join('')}</nav>
-  <nav class="mine" aria-label="You">${link('you/', 'Your profile', ICON.profile, now)}<a href="/"><span>Get the app</span></a></nav>`;
+  <nav class="mine" aria-label="You">${link('you/', 'Your profile', ICON.profile, now)}${link('post/', 'Post a wallpaper', ICON.post, now)}<a href="/"><span>Get the app</span></a></nav>`;
   const out = [], put = async (at, p) => { const path = `${AT}${at}`; await mkdir(`${dist}${path}`, { recursive: true }); await writeFile(`${dist}${path}index.html`, page({ path, icon, image: smallUrl(walls[0]), rail: rail(at), ...p })); out.push(`${SITE}${path}`); };
   const live = walls.filter(moves), head = (h, p, rest = '') => `<div class="top"><h1>${esc(h)}</h1><p>${esc(p)}</p>${rest}</div>`;
   const onScreen = (s, w) => `<a class="on ${s.v}" href="${AT}${s.at}/"><span class="device"><span class="frame" data-for="${s.v}" style="${cut(w)}">${/^(phone|profile)$/.test(s.v) ? `<img class="cut" src="${cutUrl(w, s.v)}" alt="">` : `<span class="whole"><img src="${smallUrl(w)}" alt="" width="640" height="360"></span>`}</span></span><b>${esc(s.name)}</b></a>`;
@@ -165,6 +166,7 @@ ${strip(walls)}
 <p class="found" role="status"></p>
 <section class="screens" aria-label="Start with your screen">${screens.map((s) => onScreen(s, shown[SCREENS.indexOf(SCREENS.find((x) => x.v === s.v))])).join('')}</section>
 <div class="shelves">
+<section class="community" hidden><h2>From the community</h2><a class="all" href="${AT}post/">Post yours</a><ul class="wall row"></ul></section>
 <section class="now" data-again hidden><h2>Trending this week</h2><a class="all" href="${AT}trending/">The whole ranking</a><ul class="wall row"></ul></section>
 <section data-again><h2>They move</h2><a class="all" href="${AT}live-wallpapers/">All ${live.length}</a>${wall(topics.flatMap((t) => t.own.filter(moves).slice(0, 1)), ' row')}</section>
 ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}${t.at}/">All ${t.own.length}</a>${wall(t.own, ' row')}</section>`).join('\n')}
@@ -201,6 +203,39 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
 <p class="found" role="status">Loading your profile…</p>
 <noscript><p class="found">Your profile needs JavaScript.</p></noscript>
 <div class="groups yours" hidden>${wall(walls)}</div>` });
+  out.pop();
+  // posting a wallpaper, and one that someone posted: both filled in on this computer (desktop/src/verse/account.ts), so neither is in the sitemap
+  const TICK = '<svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const TOPICS = [['nature', 'Nature'], ['calm', 'Calm'], ['minimal', 'Minimal'], ['colourful', 'Colourful'], ['retro', 'Retro'], ['gaming', 'Gaming'], ['work', 'Work'], ['other', 'Something else']]; // the Marketplace's (supabase/functions/_shared/submission.ts, CATEGORIES)
+  await put('post/', { title: `Post a wallpaper | ${NAME}`, about: 'Share a wallpaper of your own on Qloudy Verse and in the QloudUI Marketplace.',
+    body: `<div class="top"><h1>Post a wallpaper</h1><p>It goes on Qloudy Verse and in the QloudUI Marketplace under your name. Everyone sees a preview with the QloudUI mark; signed-in members download your original.</p></div>
+<form class="post" novalidate>
+  <label class="drop"><input type="file" name="picture" accept="image/jpeg,image/png,image/webp" required aria-describedby="post-rules">${ICON.lens}<b>Choose a picture</b><span>JPEG, PNG or WebP, at least 1920 x 1080, up to 20 MB</span></label>
+  <figure class="post-look" hidden><img alt="Your wallpaper as visitors see it"><figcaption>As visitors see it. Signed-in members get the original, without the mark.</figcaption></figure>
+  <label for="post-name">Name</label><input id="post-name" name="name" required maxlength="60" autocomplete="off">
+  <label for="post-about">About it <small>optional</small></label><textarea id="post-about" name="about" maxlength="300" rows="3"></textarea>
+  <label for="post-topic">Category</label><select id="post-topic" name="topic">${TOPICS.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select>
+  <ul id="post-rules" class="free" aria-label="Before you post"><li>${TICK}Your own work, or one you have the rights to share</li><li>${TICK}No links, prices or adverts in its name or text</li><li>${TICK}Nothing sexual, hateful or meant to trick people</li></ul>
+  <button class="btn get">Post wallpaper</button>
+  <p class="said" role="status"></p><ul class="problems" hidden></ul>
+  <p class="more-ways">Your name and picture come from your profile. <a href="/app/#/profile">Edit it in QloudUI</a></p>
+</form>` });
+  out.pop();
+  await put('w/', { title: `A wallpaper | ${NAME}`, about: 'A wallpaper posted on Qloudy Verse.',
+    body: `<article class="one posted" hidden>
+  <div class="show"><div class="frame big"><div class="whole"><img alt="" width="640" height="360"></div><span class="tag" aria-hidden="true">Watermarked preview</span></div></div>
+  <div class="facts">
+    <h1></h1>
+    <a class="by"><img alt="" width="28" height="28" hidden><span>Posted by <b></b></span></a>
+    <p class="about"></p>
+    <button type="button" class="btn get" data-do="original">Download original</button>
+    <ul class="free" aria-label="The original"><li>${TICK}Clean file, without the QloudUI mark</li><li>${TICK}The picture as it was posted, at full resolution</li><li>${TICK}Included with a free QloudUI account</li></ul>
+    <a class="btn quiet preview" download>Download preview <small>JPEG, watermarked, no account needed</small></a>
+    <div class="do"><button type="button" class="btn quiet" data-do="share">Copy link</button><button type="button" class="btn quiet" data-do="report">Report</button></div>
+    <p class="said" role="status"></p>
+  </div>
+</article>
+<p class="found" role="status">Loading the wallpaper…</p>` });
   out.pop();
   await put('trending/', { title: `Trending wallpapers this week | ${NAME}`, about: 'The wallpapers people like most this week and this month. A new ranking starts every Monday.', data: [crumbs([NAME, AT], ['Trending', `${AT}trending/`])],
     body: `${head('Trending', 'Every like is a vote. A new week starts on Monday, and the picture with the most likes wins it.')}

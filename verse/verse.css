@@ -376,3 +376,25 @@ footer a { display: inline-block; padding: 8px 18px 8px 0; }
 /* ---------- two ways to download: the original with an account, the marked Full HD preview without ---------- */
 .facts .preview { width: 100%; min-height: 50px; margin-top: 12px; flex-wrap: wrap; gap: 2px 8px; font-size: 15px; }
 .facts .preview small { color: var(--ink-2); font-size: 13px; font-weight: 500; }
+
+/* ---------- posting a wallpaper (post/), and one that someone posted (w/) ---------- */
+.post { display: grid; gap: 8px; max-width: calc(640px + 2 * var(--side)); margin: 8px 0 48px; padding: 0 var(--side); }
+.post .drop { margin-top: 0; min-height: 180px; }
+.post label:not(.drop) { margin-top: 10px; font-weight: 650; }
+.post label small { color: var(--ink-2); font-weight: 500; }
+.post input:not([type=file]), .post textarea, .post select { width: 100%; padding: 12px 14px; border: 1px solid var(--line, #d6deea); border-radius: 12px; background: #fff; color: inherit; font: inherit; }
+.post textarea { resize: vertical; }
+.post :is(input, textarea, select):focus-visible { outline: 3px solid var(--brand); outline-offset: 1px; }
+.post-look { margin: 0; }
+.post-look img { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: 0 18px 44px -26px rgba(12, 24, 48, 0.45); }
+.post-look figcaption { margin-top: 8px; color: var(--ink-2); font-size: 14px; }
+.post .free { margin: 14px 0 6px; }
+.post .btn.get { width: 100%; min-height: 52px; }
+.post .btn.get:disabled { opacity: 0.7; cursor: progress; }
+.problems { margin: 0; padding: 12px 16px 12px 34px; border-radius: 12px; background: #fff3f2; color: #8a1c12; }
+.problems li + li { margin-top: 6px; }
+.gate fieldset { display: grid; gap: 10px; margin: 6px 0 16px; padding: 0; border: 0; }
+.gate legend { margin-bottom: 8px; font-weight: 650; }
+.gate fieldset label { display: flex; gap: 10px; align-items: center; cursor: pointer; }
+.one.posted .by img[hidden] + span { margin-left: 0; }
+.gate fieldset input { flex: none; width: 18px; height: 18px; margin: 0; padding: 0; accent-color: var(--brand); }

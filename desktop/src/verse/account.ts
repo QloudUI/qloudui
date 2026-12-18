@@ -1,5 +1,6 @@
-import { checkCode, client, connected, fileUrl, iLike, likeItem, myLikes, profileOf, sendCode, signInWith, signOut, startCommunity, useCommunity, wallFile, listThemes, myRewards, community, type Profile } from "../community";
-import { keepItem, loadOwned, signedIn, useGate, useOwned, wallKey, WANTED } from "../owned";
+import { checkCode, client, connected, countInstall, fileUrl, publishedFile, reportTheme, submit, themeOf, wallFiles, REASONS, type Listed, type Reason, iLike, likeItem, myLikes, profileOf, sendCode, signInWith, signOut, startCommunity, useCommunity, wallFile, listThemes, myRewards, community, type Profile } from "../community";
+import { CANCELLED, keepItem, loadOwned, signedIn, useGate, useOwned, wallKey, WANTED } from "../owned";
+import { ALL, type Category } from "../market-facts";
 import { encode } from "uqr";
 import { badgesOf, EARLY } from "../badges";
 import { levelOf } from "../me";
@@ -39,8 +40,11 @@ function ask(what: string) {
 
 type Page = { say: (s: string) => void; save: HTMLButtonElement; like: HTMLButtonElement; /** how many likes it has now */ count: (n: number) => void; /** the large preview came */ large: (url: string) => void };
 const NO_SERVER = "That needs QloudUI's server, and this copy isn't set up with it.";
+let gated = false;
+/** Sign-in questions on this page come up as the dialog above. */
+const gate = () => { if (!gated) { gated = true; useGate.subscribe((s, was) => { if (s.done && s.done !== was.done) { box?.remove(); ask(s.what); } }); } };
 export function open(w: Wall, { say, save, like, count, large }: Page) {
-  useGate.subscribe((s, was) => { if (s.done && s.done !== was.done) { box?.remove(); ask(s.what); } });
+  gate();
   const key = wallKey(w.id);
   let shown = false, liked = false;
   const show = () => {
@@ -148,5 +152,84 @@ export function you(tell: (y: You | null | "loading") => void) {
   return {
     signIn: async () => ((await signedIn("see your profile")) ? "" : ""),
     signOut: () => signOut().catch(() => "You couldn't be signed out. Check your connection and try again."),
+  };
+}
+
+/* ---------- wallpapers people post: the Marketplace's rows of kind "wallpaper", published by check-submission ---------- */
+export type Post = { id: string; name: string; about: string; owner: string; by: string; face: string | null; preview: string; file: string };
+const postOf = (t: Listed): Post => ({ id: t.id, name: t.name, about: t.about, owner: t.owner, by: t.profiles?.name ?? "", face: t.profiles?.avatar ? fileUrl(t.profiles.avatar) : null, preview: fileUrl(t.picture!), file: t.file });
+/** The newest ones, everyone's or one person's. A string says what went wrong. */
+export async function posts(owner?: string): Promise<Post[] | string> {
+  startCommunity();
+  const r = await listThemes(owner, [], { ...ALL, part: "wallpaper" });
+  return typeof r === "string" ? r : r.filter((t) => t.kind === "wallpaper" && t.picture).map(postOf);
+}
+/** One of them, for its page. null: taken down, or never there. */
+export async function post(id: string): Promise<Post | null | string> {
+  startCommunity();
+  const r = await themeOf(id);
+  return typeof r === "string" ? r : r?.kind === "wallpaper" && r.picture ? postOf(r) : null;
+}
+const slugOf = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "wallpaper";
+/** Its original, for who is signed in: the closed bucket gives it only to an account. */
+export async function original(p: Post): Promise<string> {
+  gate();
+  if (!connected()) return NO_SERVER;
+  if (!(await signedIn(`download ${p.name}`))) return CANCELLED;
+  try {
+    const b = await publishedFile(p, 25_000_000);
+    if (!b) return "The original couldn't be downloaded. Try again.";
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([b])); a.download = `${slugOf(p.name)}${p.file.slice(p.file.lastIndexOf("."))}`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+    void countInstall(p);
+    return `Downloaded ${p.name}.`;
+  } catch { return "Check your connection, then try again."; }
+}
+/** Tell QloudUI about one. Its poster never learns who did. */
+export function report(p: Post, said: (s: string) => void) {
+  gate();
+  const d = document.createElement("dialog");
+  d.className = "gate"; d.setAttribute("aria-labelledby", "report-h");
+  d.innerHTML = `<div class="gate-top"><h2 id="report-h">Report this wallpaper</h2><button type="button" class="x" aria-label="Close">×</button></div><form><fieldset><legend>What's wrong with it?</legend></fieldset><button class="btn wide">Send report</button></form><p class="fine">QloudUI looks at every report. The poster isn't told who sent it.</p>`;
+  const set = d.querySelector("fieldset")!;
+  for (const [v, text] of Object.entries(REASONS)) { const l = document.createElement("label"), i = document.createElement("input"); Object.assign(i, { type: "radio", name: "why", value: v, required: true }); l.append(i, " ", text); set.append(l); }
+  d.querySelector<HTMLButtonElement>(".x")!.onclick = () => d.close();
+  d.onclose = () => d.remove();
+  d.querySelector("form")!.onsubmit = async (e) => {
+    e.preventDefault();
+    const why = new FormData(e.target as HTMLFormElement).get("why") as Reason;
+    d.close();
+    if (!(await signedIn(`report ${p.name}`))) return said("Reporting takes a free account.");
+    said((await reportTheme(p.id, why, "")).say);
+  };
+  document.body.append(d); d.showModal();
+}
+/** The Post a wallpaper page: the picture goes through the same check as everything on the Marketplace. */
+export function poster(f: { form: HTMLFormElement; look: HTMLImageElement; say: (s: string, problems?: string[]) => void; busy: (on: boolean) => void }) {
+  gate(); startCommunity();
+  const input = f.form.elements.namedItem("picture") as HTMLInputElement;
+  let chosen: Blob | null = null;
+  const pick = async (b: Blob | undefined) => {
+    chosen = null; f.look.parentElement!.hidden = true;
+    if (!b) return;
+    f.say("Getting it ready…");
+    const made = await wallFiles(b);
+    if (typeof made === "string") return f.say(made);
+    chosen = b; f.look.src = URL.createObjectURL(made.preview); f.look.parentElement!.hidden = false; f.say("");
+    const name = f.form.elements.namedItem("name") as HTMLInputElement;
+    if (!name.value && b instanceof File) name.value = b.name.replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " ").slice(0, 60);
+  };
+  input.onchange = () => void pick(input.files?.[0]);
+  f.form.onsubmit = async (e) => {
+    e.preventDefault();
+    if (!chosen) return f.say("Choose a picture first.");
+    if (!connected()) return f.say(NO_SERVER);
+    if (!(await signedIn("post a wallpaper"))) return f.say("Posting takes a free QloudUI account.");
+    const d = new FormData(f.form);
+    f.busy(true); f.say("Checking it. This can take up to a minute.");
+    const r = await submit({ upload: chosen, name: String(d.get("name") ?? "") }, String(d.get("about") ?? ""), { category: String(d.get("topic") ?? "") as Category });
+    f.busy(false); f.say(r.say, r.problems);
+    if (r.state === "published") { f.form.reset(); chosen = null; f.look.parentElement!.hidden = true; }
   };
 }

@@ -63,7 +63,7 @@ if (what === "keep") {
     const crop = `scale=${wide}:${(wide * 9) / 16}:force_original_aspect_ratio=increase:flags=lanczos,crop=${wide}:${(wide * 9) / 16}`;
     ffmpeg("-i", big, "-vf", crop, "-quality", "84", `${NEW}/${id}.done.webp`);
     ffmpeg("-i", file, "-i", MARK, "-filter_complex", `[0]${crop},scale=640:360:flags=lanczos[a];[a][1]overlay`, "-quality", "78", `${DIR}/small/${id}.webp`); // the only one a visitor sees, so it has our name on it
-    ffmpeg("-i", file, "-i", MARK, "-filter_complex", `[0]${crop},scale=1920:1080:flags=lanczos[a];[1]scale=1920:1080:flags=lanczos[m];[a][m]overlay`, "-q:v", "4", `${DIR}/preview/${id}.jpg`); // Qloudy Verse's "Download preview": Full HD, with our name, no account
+    if (!PAID) ffmpeg("-i", file, "-i", MARK, "-filter_complex", `[0]${crop},scale=1920:1080:flags=lanczos[a];[1]scale=1920:1080:flags=lanczos[m];[a][m]overlay`, "-q:v", "4", `${DIR}/preview/${id}.jpg`); // Qloudy Verse's "Download preview": Full HD, with our name, no account; never for a paid one (crackedui-paid-wallpapers)
     ffmpeg("-i", big, "-vf", `${crop},scale=1280:720:flags=lanczos`, "-quality", "74", `${FULL}/mid/${id}.webp`); // what it looks like opened large, for who is signed in
     const at = index.findIndex((x) => x.id === id);
     index.splice(at < 0 ? index.length : at, 1, { id, name: idea.name, words: idea.words, about: PAID ? idea.name : idea.prompt.slice(0, 220).replace(/\s\S*$/, ""), colours: coloursOf(file), sha256: createHash("sha256").update(readFileSync(`${NEW}/${id}.done.webp`)).digest("hex"), group: idea.group, live: idea.live, wide, focus: idea.focus ?? index[at]?.focus ?? .5, ...(PAID && { paid: true }) });

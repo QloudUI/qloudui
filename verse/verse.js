@@ -211,6 +211,11 @@ const postTile = (p) => {
 };
 const community = $('.community');
 if (community) app('account').then((m) => m.posts()).then((r) => { if (typeof r !== 'string' && r.length) { $('ul', community).append(...r.slice(0, 12).map(postTile)); community.hidden = false; } }).catch(() => {});
+const latest = $('.latest ul');
+if (latest) app('account').then((m) => m.posts()).then((r) => { // people's posts, each before the first picture from an earlier day
+  if (typeof r === 'string') return;
+  for (const p of r) { const li = postTile(p), day = (p.on ?? '').slice(0, 10), after = [...latest.children].find((x) => (x.dataset.added ?? '') < day); li.dataset.added = day; latest.insertBefore(li, day ? after ?? null : null); } // r is newest first
+}).catch(() => {});
 const posting = $('form.post');
 if (posting) {
   const said = $('.said', posting), problems = $('.problems', posting), go = $('button.get', posting);

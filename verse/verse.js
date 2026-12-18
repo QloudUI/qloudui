@@ -290,10 +290,10 @@ if (yours) {
     saved: 'Nothing saved yet. Press Save on a picture to keep it here for later.',
     liked: 'No likes yet. Every like counts for that week’s ranking.',
   };
-  const tabs = picks('mine', (v) => { mine = v; keep('mine', v === 'downloaded' ? '' : v); melt(draw); });
+  const tabs = picks('mine', (v) => { mine = v; picked = true; keep('mine', v === 'downloaded' ? '' : v); melt(draw); });
   const back = q.has('code') || q.has('error'), failed = q.has('error'); // back from Google's or Discord's page: the account reads the code first, then it leaves the address
   const wanted = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(q.get('id') ?? '') ? q.get('id').toLowerCase() : null; // someone's profile: ?id=
-  let mine = 'downloaded', now = 'loading', them = wanted ? 'loading' : null, acc = null;
+  let mine = 'downloaded', picked = false, now = 'loading', them = wanted ? 'loading' : null, acc = null;
   const button = (text, quiet, then) => { const b = document.createElement('button'); b.type = 'button'; b.className = `btn${quiet ? ' quiet' : ''}`; b.textContent = text; b.onclick = then; return b; };
   const go = (text, href, quiet = true) => Object.assign(document.createElement('a'), { className: `btn${quiet ? ' quiet' : ''}`, href, textContent: text });
   const picture = (box, url, letter = '') => { if (url && $('img', box)?.getAttribute('src') === url) return; box.replaceChildren(letter); if (url) { const i = new Image(); i.alt = ''; i.src = url; i.onerror = () => box.replaceChildren(letter); box.replaceChildren(i); } };
@@ -369,11 +369,11 @@ if (yours) {
     list.hidden = !shown.length;
     found.textContent = state === 'failed' ? empty : state === 'loading' ? 'Loading…' : shown.length ? '' : empty;
   };
-  const ours = tiles.filter((li) => !li.hasAttribute('data-premium')).map((li) => li.dataset.id), paid = tiles.filter((li) => li.hasAttribute('data-premium')).map((li) => li.dataset.id), theirs = {}, theirsPaid = {}; // the library is QloudUI's; what anyone posts comes from the server, once per profile
+  const ours = tiles.filter((li) => !li.hasAttribute('data-premium')).map((li) => li.dataset.id), paid = tiles.filter((li) => li.hasAttribute('data-premium')).map((li) => li.dataset.id), theirs = {}, theirsPaid = {}, loaded = new Set(); // the library is QloudUI's; what anyone posts comes from the server, once per profile
   const postsOf = (id) => {
     if (theirs[id] || !mod) return;
     theirs[id] = [];
-    void mod.posts(id).then((r) => { if (typeof r === 'string') return; for (const p of r) { const li = postTile(p); li.hidden = true; tiles.push(li); $('ul', list).append(li); deletable(li, p); } theirs[id] = r.filter((p) => !p.paid).map((p) => p.id); theirsPaid[id] = r.filter((p) => p.paid).map((p) => p.id); draw(); });
+    void mod.posts(id).then((r) => { if (typeof r === 'string') { loaded.add(id); draw(); return; } for (const p of r) { const li = postTile(p); li.hidden = true; tiles.push(li); $('ul', list).append(li); deletable(li, p); } theirs[id] = r.filter((p) => !p.paid).map((p) => p.id); theirsPaid[id] = r.filter((p) => p.paid).map((p) => p.id); loaded.add(id); draw(); });
   };
   /** Your own post gets Delete under it, the same as on its page. */
   const deletable = (li, p) => void mod.mine(p).then((yes) => {
@@ -397,6 +397,7 @@ if (yours) {
         buttons('none', () => [go('See all pictures', '/verse/')]); bar.hidden = list.hidden = true; found.textContent = ''; return;
       }
       document.title = `${them.name} | Qloudy Verse`;
+      for (const b of tabs) { const t = { free: 'Free', premium: 'Premium' }[b.dataset.mine]; if (t) $('span', b).textContent = t; }
       card(them, false); buttons(`them ${them.id}`, () => [go('Open in QloudUI', `/app/#/profile?id=${them.id}`), button('QR code', true, () => code(shownCard))]);
       if (!them.open) { bar.hidden = list.hidden = true; found.textContent = `${them.name} keeps this profile private.`; return; }
       const posted = { free: postedBy(them.id), premium: premiumBy(them.id) }; // their pictures: only the Free and Premium tabs
@@ -418,10 +419,13 @@ if (yours) {
     const lists = { ...now, free: postedBy(now.id), premium: premiumBy(now.id) };
     const of = (tab) => lists[tab].filter((id) => tiles.some((li) => li.dataset.id === id)); // a picture that left the site isn't counted
     for (const b of tabs) { b.hidden = /^(free|premium)$/.test(b.dataset.mine) && !lists[b.dataset.mine].length; let n = $('small', b); if (!n) { n = document.createElement('small'); b.append(' ', n); } n.textContent = of(b.dataset.mine).length; }
-    if (/^(free|premium)$/.test(mine) && !lists[mine].length) { mine = 'downloaded'; keep('mine', ''); }
+    const ready = loaded.has(now.id); // your posts come from the server: until they have, an empty tab isn't empty
+    for (const b of tabs) { const t = { free: 'Your posts', premium: 'Premium posts' }[b.dataset.mine]; if (t) $('span', b).textContent = t; } // on your own profile, what you posted
+    if (ready && !picked && mine === 'downloaded' && lists.free.length) mine = 'free'; // your posts first, where Delete is, unless you picked a tab
+    if (ready && /^(free|premium)$/.test(mine) && !lists[mine].length) { mine = 'downloaded'; keep('mine', ''); }
     press(tabs, tabs.find((b) => b.dataset.mine === mine));
     bar.hidden = false;
-    const state = mine === 'liked' ? now.likes : /^(free|premium)$/.test(mine) ? 'ready' : now.library;
+    const state = mine === 'liked' ? now.likes : /^(free|premium)$/.test(mine) ? (ready ? 'ready' : 'loading') : now.library;
     show(of(mine), state === 'failed' ? `Your ${mine === 'liked' ? 'likes' : 'library'} couldn’t be loaded. Check your connection and reload the page.` : EMPTY[mine], state);
   };
   again(tabs, 'mine');

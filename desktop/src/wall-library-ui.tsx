@@ -34,7 +34,7 @@ const FOR: Record<Shape, string> = {
 };
 const is4K = (w: Wall) => w.wide >= 3840;
 /** The sections, then what people also look for across all of them. */
-const FILTERS: readonly { v: string; label: string; is: (w: Wall) => boolean }[] = [...SORTS, { v: "4k", label: "4K", is: is4K }, { v: "3d", label: "3D", is: (w) => /\b3d\b/i.test(w.words) }, { v: "paid", label: "Paid", is: (w) => !!w.paid }];
+const FILTERS: readonly { v: string; label: string; is: (w: Wall) => boolean }[] = [...SORTS, { v: "4k", label: "4K", is: is4K }, { v: "3d", label: "3D", is: (w) => /\b3d\b/i.test(w.words) }, { v: "paid", label: "Premium", is: (w) => !!w.paid }];
 
 /**
  * The wallpaper library: anyone can look, downloading takes a free account. It's in the Wallpaper page's settings (inCard), on Files, and as the Marketplace's Wallpapers shelf (market: the

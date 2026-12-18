@@ -72,8 +72,8 @@ describe("what it costs you", () => {
     expect([b("Use now: The gold").disabled, b("Download: The gold").disabled, b("Save to library").disabled]).toEqual([true, true, false]);
     fireEvent.click(b("Save to library")); expect(await screen.findAllByText("The gold is in your library, under Saved.")).toBeTruthy(); expect(s.saves).toEqual([["wall:gold", true]]);
   });
-  it("has All, 4K, 3D and Paid, each with how many", async () => {
-    render(<MemoryRouter><WallLibrary market="" /></MemoryRouter>); const sorts = (await screen.findAllByRole("radio")).map((r) => r.closest("label")?.textContent ?? ""); expect(sorts).toEqual(expect.arrayContaining(["All 2", "4K 2", "3D 1", "Paid 1"])); expect(sorts.join()).not.toContain("Live");
+  it("has All, 4K, 3D and Premium, each with how many", async () => {
+    render(<MemoryRouter><WallLibrary market="" /></MemoryRouter>); const sorts = (await screen.findAllByRole("radio")).map((r) => r.closest("label")?.textContent ?? ""); expect(sorts).toEqual(expect.arrayContaining(["All 2", "4K 2", "3D 1", "Premium 1"])); expect(sorts.join()).not.toContain("Live");
     fireEvent.click(screen.getByRole("radio", { name: "3D 1" })); expect(screen.queryByRole("button", { name: /^The fox/ })).toBeNull(); expect(screen.getByRole("button", { name: /^The gold/ })).toBeTruthy();
   });
 });

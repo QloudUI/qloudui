@@ -6,6 +6,7 @@ const page = document.documentElement, q = new URLSearchParams(location.search),
 const app = (name) => import(`/verse/app/${name}.js`);
 const signed = () => Object.keys(sessionStorage).some((k) => /^sb-.+-auth-token$/.test(k));
 if (signed() || new URLSearchParams(location.search).has('code')) app('account').then((m) => m.clean()).catch(() => {}); // members see every picture without the mark
+document.addEventListener('click', (e) => { if (e.target.closest?.('.tag.join')) app('account').then((m) => m.join()).catch(() => {}); });
 /** Asks the server something anyone may ask. Throws when there's no answer. */
 const ask = async (fn, args) => {
   if (!SERVER.url) throw new Error('no server');

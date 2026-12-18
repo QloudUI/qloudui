@@ -350,7 +350,8 @@ footer a { display: inline-block; padding: 8px 18px 8px 0; }
 /* ---------- free, and without the name: the preview says it's a preview, and what you download is spelled out ---------- */
 .promise { display: flex; align-items: baseline; gap: 10px; margin: 12px 0 18px !important; max-width: 60ch; }
 .promise b { flex: none; padding: 3px 10px; border-radius: 999px; background: #e3f6ea; color: #136c3a; font: 800 14px/1.3 var(--display); }
-.frame .tag { position: absolute; left: 12px; top: 12px; padding: 5px 11px; border-radius: 999px; background: rgba(12, 24, 48, 0.72); color: #fff; font-size: 13px; font-weight: 650; pointer-events: none; }
+.frame .tag { position: absolute; left: 12px; top: 12px; padding: 5px 11px; border: 0; border-radius: 999px; background: rgba(12, 24, 48, 0.72); color: #fff; font: 650 13px/1.4 inherit; cursor: pointer; }
+.frame .tag:hover { background: rgba(12, 24, 48, 0.88); } .frame .tag span { font-weight: 500; }
 .large .tag { display: none; }
 [data-for="profile"] .frame .tag { left: 50%; top: 9%; transform: translateX(-50%); } /* round: only the word fits at the top */
 [data-for="profile"] .frame .tag span { display: none; }

@@ -224,7 +224,7 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
   out.pop();
   await put('w/', { title: `A wallpaper | ${NAME}`, about: 'A wallpaper posted on Qloudy Verse.',
     body: `<article class="one posted" hidden>
-  <div class="show"><div class="frame big"><div class="whole"><img alt="" width="640" height="360"></div><span class="tag" aria-hidden="true">Watermarked preview</span></div></div>
+  <div class="show"><div class="frame big"><div class="whole"><img alt="" width="640" height="360"></div><button type="button" class="tag join">Watermarked preview<span>. Sign in to see it without the mark</span></button></div></div>
   <div class="facts">
     <h1></h1>
     <a class="by"><img alt="" width="28" height="28" hidden><span>Posted by <b></b></span></a>
@@ -264,7 +264,7 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
     await put(`${w.id}/`, { title: `${w.name}: free 4K wallpaper | ${NAME}`, about: text, image: smallUrl(w), rail: rail(`${t.at}/`).replace('aria-current="page"', 'aria-current="true"'),
       data: [{ '@type': 'ImageObject', name: w.name, description: text, contentUrl: `${SITE}${smallUrl(w)}`, creator: { '@type': 'Organization', name: 'QloudUI', url: SITE }, creditText: 'QloudUI', digitalSourceType: 'https://schema.org/TrainedAlgorithmicMediaDigitalSource', representativeOfPage: true }, crumbs([NAME, AT], [t.title, `${AT}${t.at}/`], [w.name, path])],
       body: `<article class="one">
-  <div class="show"><div class="frame big" style="${cut(w)}"><div class="whole"><img src="${smallUrl(w)}" alt="${esc(w.name)}, a wallpaper" width="640" height="360" fetchpriority="high"></div><span class="tag" aria-hidden="true">Watermarked preview</span>${w.live ? '<button type="button" class="play" hidden>Pause</button>' : ''}</div></div>
+  <div class="show"><div class="frame big" style="${cut(w)}"><div class="whole"><img src="${smallUrl(w)}" alt="${esc(w.name)}, a wallpaper" width="640" height="360" fetchpriority="high"></div><button type="button" class="tag join">Watermarked preview<span>. Sign in to see it without the mark</span></button>${w.live ? '<button type="button" class="play" hidden>Pause</button>' : ''}</div></div>
   <div class="facts">
     <h1>${esc(w.name)}</h1>
     <a class="by" href="${AT}you/?id=${QLOUDUI}"><img src="${icon}" alt="" width="28" height="28"><span>Posted by <b>QloudUI</b></span></a>

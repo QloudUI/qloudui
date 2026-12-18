@@ -186,6 +186,8 @@ export async function original(p: Post): Promise<string> {
     return `Downloaded ${p.name}.`;
   } catch { return "Check your connection, then try again."; }
 }
+/** The sign-in question on its own, from the label on a marked preview. */
+export async function join() { gate(); return signedIn("see every picture without the mark"); }
 /** Is this one yours? Then its page offers to delete it. */
 export async function mine(p: Post) { await ready(); return useCommunity.getState().me?.id === p.owner; }
 /** Delete one of yours, after asking: it leaves Qloudy Verse and the Marketplace for everyone. True when it's gone. */

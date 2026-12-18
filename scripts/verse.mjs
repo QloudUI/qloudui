@@ -218,7 +218,7 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
   <div class="edit-top"><a class="back" href="/verse/you/">${ICON.back}Your profile</a><h1>Edit profile</h1><p>One profile for Qloudy Verse and the QloudUI app. What you change here shows in both.</p></div>
   <p class="found" role="status">Loading your profile…</p>
   <div class="edit-out" hidden><p>Sign in to edit your profile. It’s free.</p><button type="button" class="btn">Sign in or make an account</button></div>
-  <form class="edit-form you in" novalidate hidden>
+  <form class="edit-form" novalidate hidden>
     <section class="you-card edit-card" aria-label="Photo and cover">
       <div class="you-sky"><label class="pic-btn cover-btn"><input type="file" accept="image/jpeg,image/png,image/webp" data-pic="cover">${ICON.camera}<span>Change cover</span></label><button type="button" class="pic-btn cover-off" data-off="cover" hidden>Remove cover</button></div>
       <div class="you-clouds" aria-hidden="true"><i></i><i></i><i></i></div>

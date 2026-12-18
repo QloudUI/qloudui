@@ -612,6 +612,7 @@ const spring = (response, damping) => ({ k: (2 * Math.PI / response) ** 2, c: 4 
   list.addEventListener('click', (e) => { if (e.target.closest('a')) set(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && list.classList.contains('open')) { set(false); btn.focus(); } });
   document.addEventListener('click', (e) => { if (!e.target.closest('.nav')) set(false); });
+  matchMedia('(min-width: 961px)').addEventListener('change', (e) => { if (e.matches) set(false); }); // wider: the links are back in the bar
 })();
 
 /* ---------- nav: liquid glass lens that springs between links ---------- */

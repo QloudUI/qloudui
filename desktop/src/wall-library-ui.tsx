@@ -64,7 +64,8 @@ export function WallLibrary({ inCard, market }: { inCard?: boolean; market?: str
   const save = async (w: Wall, across?: number, still?: boolean) => {
     if (saving.includes(w.id)) return;
     setSaving((s) => [...s, w.id]);
-    if (!connected() || useCommunity.getState().me) tell(w.live && !still ? `Making the GIF of ${w.name}. It takes a few seconds.` : `Preparing ${w.name}.`); // a visitor is asked to sign in first: nothing is being prepared yet
+    const here = !!(await usePictures.getState().blobOf(w.sha256)); // as saveWall: a picture already on this computer is never asked about
+    if (here || !connected() || useCommunity.getState().me) tell(w.live && !still ? `Making the GIF of ${w.name}. It takes a few seconds.` : `Preparing ${w.name}.`); // a visitor is asked to sign in first: nothing is being prepared yet
     const text = await saveWall(w, shape, across, still);
     setSaving((s) => s.filter((x) => x !== w.id));
     if (last.current >= 0) tell(text);

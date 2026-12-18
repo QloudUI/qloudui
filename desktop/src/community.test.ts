@@ -520,7 +520,7 @@ describe("browsing and installing", () => {
   });
 
   it("takes a wallpaper down with its marked preview from the public bucket, and its original and clean previews from the closed one", async () => {
-    const t = { id: "t1", kind: "wallpaper", name: "Harbour", about: "", file: `${ME}/b.png`, picture: `${ME}/b.cover.jpg`, bytes: 1, published_at: "", owner: ME, profiles: null };
+    const t = { id: "t1", kind: "wallpaper" as const, name: "Harbour", about: "", file: `${ME}/b.png`, picture: `${ME}/b.cover.jpg`, bytes: 1, published_at: "", owner: ME, profiles: null };
     reply = (x) => (x.url.includes("/rest/v1/theme_versions") ? json([{ file: `${ME}/a.jpg`, picture: `${ME}/a.cover.jpg` }]) : x.method === "DELETE" ? json([{}]) : undefined);
     const c = await signedIn();
     expect(await c.takeDown(t)).toBe("Took down Harbour.");

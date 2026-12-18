@@ -2,7 +2,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { forget, qloudy, type Answer, type Desk, type Watch } from "./functions/_shared/qloudy";
 import { PICTURE_USD, wake } from "./functions/_shared/painter";
-import { PHOTO_SYSTEM, PHOTO_TOOLS, SYSTEM } from "./functions/_shared/qloudy-prompt";
+import { PHOTO_SYSTEM, PHOTO_TOOLS, SHELF_SYSTEM, SHELF_TOOLS, SYSTEM } from "./functions/_shared/qloudy-prompt";
+import { FINISH, finish } from "./functions/_shared/quality";
 
 const JPEG = btoa("\xff\xd8\xff\xe0 a made-up picture");
 const use = (name: string, input: object) => ({ type: "tool_use", id: name, name, input });
@@ -36,7 +37,7 @@ describe("the wallpaper from an image model", () => {
     expect(said.spent!.usd).toBeCloseTo(PICTURE_USD + 10 / 1e6);
     expect(asked).toHaveLength(1); expect(orders).toHaveLength(1);
     expect(orders[0].url).toBe("https://api.cloudflare.com/client/v4/accounts/acc/ai/run/@cf/black-forest-labs/flux-2-klein-4b");
-    expect(Object.fromEntries(orders[0].form)).toEqual({ prompt: "A bay at dusk", width: "1920", height: "1088" }); // the words of the picture and nothing about who asked
+    expect(Object.fromEntries(orders[0].form)).toEqual({ prompt: `A bay at dusk. ${FINISH}`, width: "1920", height: "1088" }); // the words of the picture with the house finish, and nothing about who asked
     expect(JSON.stringify(said)).not.toContain("made-up-token");
   });
   it("shows the picture as soon as it's there, and sends the answer after it", async () => {
@@ -56,16 +57,25 @@ describe("the wallpaper from an image model", () => {
     expect(no.asked).toHaveLength(1); // a photo isn't swapped for a drawing
     expect((await send({ body: { painted: "not base64!" } })).res.status).toBe(400);
   });
-  it("draws the wallpaper itself when no picture comes, and after a used-up day doesn't ask again for a while", async () => {
+  it("builds again around a library picture when no picture comes, never a drawing, and after a used-up day doesn't ask again for a while", async () => {
+    const walls = [{ id: "sky-train", name: "Train", words: "sky", about: "A train", colours: ["#6fb6e8"], sha256: "a".repeat(64), group: "Anime" }];
+    const pick: Answer = { stop_reason: "tool_use", content: [use("use_library_picture", { id: "sky-train" }), use("say", { message: "Picked." })] };
     for (const picture of [async () => new Response("no", { status: 500 }), async () => Response.json({ result: { image: btoa("<html>") } }), async () => { throw new Error("down"); }]) {
-      const { res, asked } = await send({ picture }), said = await res.json() as Answer;
-      expect(names(said)).toEqual(["draw_wallpaper", "say"]);
-      expect(asked.map((a) => a.system[0].text === PHOTO_SYSTEM)).toEqual([true, false]);
+      const { res, asked } = await send({ picture, walls, claude: (n) => (n > 1 ? pick : ORDER) }), said = await res.json() as Answer;
+      expect(names(said)).toEqual(["use_library_picture", "say"]);
+      expect(asked.map((a) => a.system[0].text)).toEqual([PHOTO_SYSTEM, SHELF_SYSTEM]);
+      expect(asked[1].tools.map((t) => t.name)).not.toContain("draw_wallpaper");
       expect(said.spent!.usd).toBeCloseTo(20 / 1e6); // both answers, no picture
+      forget();
     }
     await send({ picture: async () => new Response("limit", { status: 429 }) });
     const next = await send({ claude: () => DRAWN });
-    expect(next.orders).toHaveLength(0); expect(next.asked[0].system[0].text).toBe(SYSTEM);
+    expect(next.orders).toHaveLength(0); expect(next.asked[0].system[0].text).toBe(SHELF_SYSTEM);
+    expect(names(await next.res.json() as Answer)).toEqual(["say"]); // the drawing it wasn't offered is dropped
+  });
+  it("keeps the second answer when it keeps their wallpaper, since the first was built round a picture that never came", async () => {
+    const kept: Answer = { stop_reason: "tool_use", content: [use("set_accent", { color: "#ff5fa2" }), use("say", { message: "Kept yours." })] };
+    expect(names(await (await send({ picture: async () => new Response("no", { status: 500 }), claude: (n) => (n > 1 ? kept : ORDER) })).res.json() as Answer)).toEqual(["set_accent", "say"]);
   });
   it("keeps the rest of the theme when the second try fails too", async () => {
     const { res } = await send({ picture: async () => new Response("no", { status: 500 }), claude: (n) => { if (n > 1) throw new Error("down"); return ORDER; } });
@@ -83,8 +93,12 @@ describe("the wallpaper from an image model", () => {
     while (!gone) await read.read();
     await read.cancel(); expect(gone.aborted).toBe(true);
   });
-  it("draws as before without the secrets, and for an app that can't take a picture", async () => {
-    for (const o of [{ secrets: false }, { body: { photos: undefined } }]) expect((await send({ ...o, claude: () => DRAWN })).asked[0].tools.map((t) => t.name)).toContain("draw_wallpaper");
+  it("never has a new app's wallpaper drawn without the secrets; an app that can't take a picture draws as before", async () => {
+    const none = await send({ secrets: false, claude: () => DRAWN }), tools = none.asked[0].tools.map((t) => t.name);
+    expect(tools).not.toContain("draw_wallpaper"); expect(tools).not.toContain("retouch_wallpaper"); expect(none.asked[0].system[0].text).toBe(SHELF_SYSTEM);
+    expect(names(await none.res.json() as Answer)).toEqual(["say"]);
+    const old = await send({ body: { photos: undefined }, claude: () => DRAWN });
+    expect(old.asked[0].tools.map((t) => t.name)).toContain("draw_wallpaper"); expect(names(await old.res.json() as Answer)).toEqual(["draw_wallpaper", "say"]);
   });
 });
 
@@ -96,7 +110,7 @@ describe("the wallpaper library", () => {
     for (const secrets of [true, false]) {
       const { asked } = await send({ walls, secrets }), list = asked[0].system[1];
       expect(list.text).toContain("sky-train | Train across the plain | Anime | A small train on flooded rails | #6fb6e8 | live: mist water"); expect(list.text).not.toContain("bad"); expect(list.cache_control).toBeTruthy();
-      expect(asked[0].tools.map((t) => t.name)).toContain("use_library_picture"); expect(list.text.includes("draw_wallpaper")).toBe(!secrets);
+      expect(asked[0].tools.map((t) => t.name)).toContain("use_library_picture"); expect(list.text).not.toContain("draw_wallpaper"); expect(list.text.includes("can't be painted right now")).toBe(!secrets);
       forget();
     }
   });
@@ -111,7 +125,7 @@ describe("the wallpaper library", () => {
       const { res, asked } = await send({ ...o, walls, claude: () => near("sky-train") }), said = await res.json() as Answer;
       expect(asked).toHaveLength(1); expect(said.content[0].input).toEqual({ name: "Bay", prompt: "A bay at dusk", instead: "sky-train" }); forget();
     }
-    expect((await send({ may: false, walls, claude: (n) => (n > 1 ? DRAWN : near("made-up")) })).asked).toHaveLength(2); // not in the list: Claude draws one
+    expect((await send({ may: false, walls, claude: (n) => (n > 1 ? DRAWN : near("made-up")) })).asked).toHaveLength(2); // not in the list: Claude picks again from the library
   });
   it("keeps the second answer when that one picks from the library", async () => {
     const pick: Answer = { stop_reason: "tool_use", content: [use("use_library_picture", { id: "sky-train" }), use("say", { message: "Picked." })] };
@@ -129,4 +143,12 @@ it("Claude is told about one way to make a picture at a time", () => {
   const tools = PHOTO_TOOLS.map((t) => t.name);
   expect(tools).toContain("paint_wallpaper"); expect(tools).not.toContain("draw_wallpaper"); expect(tools).toContain("retouch_wallpaper"); // for a wallpaper drawn earlier
   expect(PHOTO_SYSTEM).not.toMatch(/draw_wallpaper|<paint |paint box|photo-real/); expect(SYSTEM).not.toMatch(/paint_wallpaper|change_current/);
+  expect(SHELF_TOOLS.map((t) => t.name).filter((n) => /wallpaper/.test(n))).toEqual(["use_picture_as_wallpaper", "set_wallpaper"]); expect(SHELF_SYSTEM).not.toMatch(/draw_wallpaper|paint_wallpaper|retouch_wallpaper|<paint |paint box/);
+});
+
+it("gives every new picture order the house finish and keeps owned names away from the image model", () => {
+  expect(finish("Spider-Man swinging over a Gotham street at night, Studio Ghibli colours.")).toBe(`an original hero swinging over a street at night, colours. ${FINISH}`);
+  expect(finish("a Hulk smash in a castle in Hogwarts at dusk, Barbie-pink sky")).toBe(`an original hero smash in a castle at dusk, Barbie-pink sky. ${FINISH}`);
+  expect(finish("A halo of venom-green light over one piece of Thor's hammer")).toBe(`A halo of venom-green light over one piece of Thor's hammer. ${FINISH}`); // everyday words stay
+  expect(finish("Make it night, Batman", true)).toBe("Make it night, an original hero"); // a change gets no finish
 });

@@ -3,7 +3,8 @@ import { LIBRARY, wallsIn, type Wall } from "./library.ts";
 import { linksIn, MAX_LINKS, pictureAt, type Picture } from "./links.ts";
 import { canPaint, MAX_SMALL, paint, PICTURE_USD } from "./painter.ts";
 import { add, costOf, limitsOf, type Spent, type Usage } from "./price.ts";
-import { MEMORY, OLD_SYSTEM, OLD_TOOLS, LIBRARY_TOOL, PHOTO_SYSTEM, PHOTO_TOOLS, shelf, SYSTEM, TOOLS } from "./qloudy-prompt.ts";
+import { MEMORY, OLD_SYSTEM, OLD_TOOLS, LIBRARY_TOOL, PHOTO_SYSTEM, PHOTO_TOOLS, shelf, SHELF_SYSTEM, SHELF_TOOLS, SYSTEM, TOOLS } from "./qloudy-prompt.ts";
+import { finish } from "./quality.ts";
 
 /*
  * Qloudy Premium's chat: the app sends a message, this asks Claude with our key and sends back its tool calls, which the app checks
@@ -107,7 +108,8 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
   const shelved = ask.photos === true && !ask.text.startsWith("<look>") ? await library(env, get) : [];
   /** One answer from Claude. look: with the links' pictures. web: with the tools to look things up. */
   const answer = async (look: boolean, web: boolean, watch?: Watch, quick = false): Promise<Answer> => {
-    const paints = ask.paints === true, base = photos ? PHOTO_TOOLS : paints ? TOOLS : ask.builds === true ? OLD_TOOLS : OLD_TOOLS.filter((t) => "strict" in t), tools = shelved.length ? [...base, LIBRARY_TOOL] : base; // an app from before the builder can only run the first ones
+    const only = ask.photos === true && !photos && !ask.text.startsWith("<look>"); // an app that takes pictures, while none can be painted: the library or nothing, never one drawn as code (quality.ts)
+    const paints = ask.paints === true, base = photos ? PHOTO_TOOLS : only ? SHELF_TOOLS : paints ? TOOLS : ask.builds === true ? OLD_TOOLS : OLD_TOOLS.filter((t) => "strict" in t), tools = shelved.length ? [...base, LIBRARY_TOOL] : base; // an app from before the builder can only run the first ones
     const messages: object[] = turns.map(({ role, content }, at) => {
       const shown = seen.filter((l) => l.at === at).flatMap((l) => (look && l.picture ? [{ type: "text", text: `<link>${l.url}</link> The picture it shows:` }, image(l.picture)] : at === now ? [{ type: "text", text: `<link>${l.url}</link> Its picture couldn't be opened.` }] : []));
       return { role, content: at === now ? [...(pic ? [image(pic)] : []), ...(photos && ask.painted ? [{ type: "text", text: "The picture in <painted>, as it is now:" }, image({ media_type: "image/jpeg", data: ask.painted })] : []), ...shown, { type: "text", text: content }] : shown.length ? [...shown, { type: "text", text: content }] : content };
@@ -117,7 +119,7 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
       const model = quick ? "claude-haiku-5-5" : "claude-sonnet-5-5";
       const a = await claude(key, {
         model: quick ? "claude-haiku-5-5" : "claude-sonnet-5-5", max_tokens: quick ? 2000 : 12_000, output_config: { effort: "low" },
-        system: [{ type: "text", text: photos ? PHOTO_SYSTEM : paints ? SYSTEM : OLD_SYSTEM, cache_control: { type: "ephemeral", ttl: "1h" } }, ...(shelved.length ? [{ type: "text", text: shelf(shelved, photos), cache_control: { type: "ephemeral", ttl: "1h" } }] : [])], tools: web ? [...tools, ...WEB] : tools, // the instructions are the same for everyone, so one person's message keeps them cheap for the next, for an hour
+        system: [{ type: "text", text: photos ? PHOTO_SYSTEM : only ? SHELF_SYSTEM : paints ? SYSTEM : OLD_SYSTEM, cache_control: { type: "ephemeral", ttl: "1h" } }, ...(shelved.length ? [{ type: "text", text: shelf(shelved, photos, only), cache_control: { type: "ephemeral", ttl: "1h" } }] : [])], tools: web ? [...tools, ...WEB] : tools, // the instructions are the same for everyone, so one person's message keeps them cheap for the next, for an hour
         tool_choice: { type: "auto" }, messages: [...messages],
         ...(!quick && beta && { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
       }, signal, watch).catch((e: { partial?: Answer }) => { // what a stream had used when it broke off is still billed
@@ -129,7 +131,7 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
       });
       blind = false;
       content.push(...a.content); spent.push(costOf(a)); ledger.push({ spent: costOf(a), model });
-      if (a.stop_reason !== "pause_turn" || go === 1) return { stop_reason: a.stop_reason, content, spent: add(spent) }; // paused: it was still looking things up, so it goes on from there
+      if (a.stop_reason !== "pause_turn" || go === 1) return { stop_reason: a.stop_reason, content: content.filter((b) => b.type !== "tool_use" || tools.some((t) => t.name === b.name)), spent: add(spent) }; // a call to a tool it wasn't given, such as a drawing while drawing is off, is dropped, whatever model wrote it // paused: it was still looking things up, so it goes on from there
       messages.push({ role: "assistant", content: a.content });
     }
   };
@@ -156,7 +158,7 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
     const change = i?.change_current === true;
     if (job || !photos || b.name !== "paint_wallpaper" || !words(i?.prompt, 4000) || (change && !ask.painted)) return; // "make it night" without the picture would be any night
     fresh = !change && !shelved.some((w) => w.id === i.instead); // the app takes that one from the library when no picture comes
-    const prompt = i.prompt;
+    const prompt = finish(i.prompt, change);
     job = Promise.resolve(admin.rpc("paint_qloudy", { who: data.user!.id })).then(async (may) => {
       if (may.data !== true) return null;
       const p = await paint(prompt, change ? ask.painted : undefined, env, get, signal);
@@ -181,10 +183,10 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
     for (const b of a.content) if (b.type === "tool_use") order(b, shown);
     const picture = await job;
     if (picture) ledger.push({ spent: { read: 0, wrote: 0, searches: 0, usd: PICTURE_USD }, model: "picture" });
-    if (job && !picture && fresh && Date.now() - began < TIME / 2) { // no picture today: Claude builds it again with a wallpaper it draws, while there is time. A change to a picture can't be drawn
+    if (job && !picture && fresh && Date.now() - began < TIME / 2) { // no picture today: Claude builds it again around a library picture, while there is time (an old app without the library draws one). A change to a picture stays as it is
       photos = false;
       const b = await answer(true, true, watch).catch(() => null);
-      if (b) a = { ...(b.content.some((c) => c.name === "draw_wallpaper" || c.name === "use_library_picture") ? b : a), spent: add([a.spent, b.spent]) }; // a refusal or half an answer doesn't replace the theme that is there
+      if (b) a = { ...(b.stop_reason !== "refusal" && b.stop_reason !== "max_tokens" && b.content.some((c) => c.name === "say" || c.name === "use_library_picture") ? b : a), spent: add([a.spent, b.spent]) }; // a whole second answer, with a library picture or keeping theirs, beats the first one built round a picture that never came; a refusal or half an answer doesn't
     }
     if (picture) { // it goes back inside the first order, or just before the answer when that is streamed; a second one in the same answer is dropped
       const first = a.content.find((b) => b.name === "paint_wallpaper");

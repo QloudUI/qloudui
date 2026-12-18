@@ -1,0 +1,98 @@
+{
+  "format": "crackedui.theme",
+  "schemaVersion": 6,
+  "metadata": {
+    "id": "night-orbit",
+    "name": "Night Orbit",
+    "description": "The night side of Earth seen from orbit, the Mediterranean coast traced in amber city lights.",
+    "version": "1.0.0",
+    "author": "QloudUI"
+  },
+  "compatibility": {
+    "minimumAppVersion": "0.1.0",
+    "minimumRuntimeVersion": "0.1.0",
+    "platforms": [
+      "windows"
+    ]
+  },
+  "designTokens": {
+    "color": {
+      "accent": "#ffb85c",
+      "background": "#03050b",
+      "surface": "#0b1020",
+      "text": "#eef2ff"
+    },
+    "typography": {
+      "ui": "tech"
+    },
+    "radius": {
+      "md": 14
+    }
+  },
+  "assets": [
+    {
+      "id": "wall",
+      "kind": "image",
+      "file": "night-orbit.jpg",
+      "sha256": "d8c77260b6a32352ee36b79d2995efdf0e39dd5db721bcf2f31f7eaefca681ad",
+      "bytes": 169799
+    }
+  ],
+  "displays": [
+    {
+      "id": "main",
+      "match": "primary",
+      "wallpaper": {
+        "asset": "wall",
+        "fit": "cover"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "dock",
+      "type": "dock",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -12,
+        "width": "auto",
+        "height": 72
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "iconSize": 48,
+        "autoHide": false,
+        "pinned": [],
+        "magnify": 150
+      }
+    },
+    {
+      "id": "clock",
+      "type": "clock",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -32,
+        "y": 32,
+        "width": 240,
+        "height": 96
+      },
+      "style": {
+        "color": "{color.text}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hour12": false,
+        "showDate": true
+      }
+    }
+  ]
+}

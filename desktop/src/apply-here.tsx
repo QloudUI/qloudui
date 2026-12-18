@@ -32,6 +32,7 @@ import { barHeight, LiveBarCtx, partOf, themeAccent, themeMode } from "./shell-d
 import { usePast } from "./past";
 import { ScreenCtx, type Screen } from "./frame";
 import { Preview } from "./preview";
+import { reach } from "./reach";
 
 /*
  * Apply to this PC (docs/plans/native-apply.md, "How the website hands a theme to the app").
@@ -627,6 +628,7 @@ export function ApplyHerePage() {
                 {partOf(t, "taskbar") && row(<PanelBottom size={16} aria-hidden className="text-ink-2" />, "Taskbar", !app ? "Needs the QloudUI app" : barWords(partOf(t, "taskbar")!))}
                 {partOf(t, "start") && !isMac() && row(<LayoutGrid size={16} aria-hidden className="text-ink-2" />, "Start panel", !app ? "Needs the QloudUI app" : startOf(t) ? "Opens from the taskbar's Start button, with your apps. The Windows key still opens Windows' own" : "Stays away: the theme has no taskbar with a Start button to open it")}
               </ul>
+              {(() => { const r = reach(t, onMac || mac ? "mac" : "windows"); return (r.say || r.notes.length > 0) && <div data-reach className="mt-3 text-body text-ink-2 [overflow-wrap:anywhere]">{r.say && <p>{r.say}</p>}{r.notes.map((n) => <p key={n} className="mt-1 text-ink">{n}</p>)}</div>; })()}
               <p className="mt-2 text-caption text-ink-3">{app ? `These stay on screen when you close this window. QloudUI keeps running ${onMac ? "in the menu bar" : "next to the clock, or behind the ^ arrow there"}. To take them away, right-click its icon and choose Quit.` : "The button below gives you the QloudUI app for Windows or Mac, with this design in it."}</p>
               <button type="button" data-apply-main aria-haspopup={app ? undefined : "dialog"} className="btn btn-primary mt-5 w-full justify-center" disabled={busy} onClick={app ? apply : offerApp}>
                 <MonitorUp size={16} aria-hidden /> {busy && app ? "Applying…" : onMac ? "Apply to my Mac" : "Apply to my PC"}

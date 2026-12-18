@@ -35,7 +35,8 @@ export function plainProblems(problems: string[]): string {
   if (needs) return `It needs QloudUI ${needs[1]} or newer. Update QloudUI to open it.`;
   const parts = [...new Set(problems.map((p) => PART[p.split(/[.:]/)[0]] ?? PART.file))];
   const where = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0];
-  return `It has settings this app can't read, in ${where}, so it can't be opened. ${SAFE}`;
+  const field = /^([^:\s]+): /.exec(first)?.[1]; // the exact setting, so someone can find it in the file
+  return `It has settings this app can't read, in ${where}${field && field !== "file" ? `, starting with ${field}` : ""}, so it can't be opened. ${SAFE}`;
 }
 
 /** A name past 40 characters, cut at 40 without splitting a character or leaving a space at the end. */

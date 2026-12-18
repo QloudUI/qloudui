@@ -467,10 +467,14 @@ const ABOUT: Record<Mode, string> = {
   mix: "Take the wallpaper from one template, the colours from another and the dock from a third. Colours can follow the wallpaper, so the mix still fits together.",
 };
 
+const MODE_KEY = "studio-mode";
+const savedMode = (): Mode => { try { const v = localStorage.getItem(MODE_KEY); return v === "simple" || v === "mix" ? v : "full"; } catch { return "full"; } };
+
 export function Studio() {
-  const m = byId("studio")!, [q, setQ] = useSearchParams();
-  const mode: Mode = q.get("mode") === "simple" ? "simple" : q.get("mode") === "mix" ? "mix" : "full"; // Full has no mode in the address, so /studio?part=dock still opens Full
-  const pick = (v: Mode) => setQ(v === "full" ? {} : { mode: v });
+  const m = byId("studio")!, [q, setQ] = useSearchParams(), asked = q.get("mode");
+  // an address that names a mode or a part wins; a plain /studio opens in the mode used last
+  const mode: Mode = asked === "simple" || asked === "mix" || asked === "full" ? asked : q.get("part") ? "full" : savedMode();
+  const pick = (v: Mode) => { try { localStorage.setItem(MODE_KEY, v); } catch { /* blocked: forgotten at close */ } setQ({ mode: v }); };
   return (
     <>
       <Header m={m}>

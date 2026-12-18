@@ -1,13 +1,14 @@
 import { TEMPLATES, type Asset, type Theme } from "./schema/theme";
 import { checkImported } from "./import-words";
 import { MAX_THEME_BYTES } from "./schema/raw";
+import { IMAGE_MAX_BYTES } from "./limits";
 
 /*
  * Reading and writing a `.crackedui` file (bundle.ts says what one is). Apart from the stores, because QloudUI's server opens what
  * people submit with this same code (schema/submission.ts): what the server lets through is exactly what the app would open.
  */
 /** A picture, at most this big, and a cursor, sound or icon. */
-export const MAX_BYTES = 25_000_000;
+export const MAX_BYTES = IMAGE_MAX_BYTES;
 export const MAX = { cursor: 1_000_000, sound: 2_000_000, icon: 512_000 };
 export const MAX_SETUP = 5_000_000; // what a browser keeps for one site
 export const SETUP = "setup.json";

@@ -10,7 +10,8 @@ import type { Loudness } from "./system-media";
 import { stage } from "./part-windows";
 import { barPlaceNow } from "./catalogue-store";
 import { useNow } from "./preview";
-import { checkTheme, type TaskbarComponent, type Theme } from "./schema/theme";
+import { readSaved } from "./unopened";
+import { type TaskbarComponent, type Theme } from "./schema/theme";
 
 /*
  * The theme's taskbar on the real screen (docs/plans/native-apply.md): a bar the app draws itself along the top or bottom of the
@@ -45,7 +46,7 @@ export async function hideBar() {
   await invoke("hide_bar");
 }
 export function savedBar(): Theme | null {
-  try { const r = checkTheme(JSON.parse(localStorage.getItem(KEY) ?? "null")); return r.ok ? r.theme : null; } catch { return null; }
+  return readSaved(KEY, "the taskbar on your screen");
 }
 export const restoreBar = () => { const t = savedBar(); return t ? showBar(t) : Promise.resolve(); };
 

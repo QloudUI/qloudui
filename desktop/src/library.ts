@@ -19,7 +19,7 @@ export type From = { id: string; by: string; owner: string; name?: string };
 export type Saved = { id: string; baseId: string; savedAt: number; theme: Theme; versions: Version[]; from?: From };
 type Result = { ok: true; id: string; say: string } | { ok: false; say: string };
 
-const KEY = "theme-library", MAX = LIBRARY_MAX, VERSIONS = 10;
+const KEY = "theme-library", BACKUP = "theme-library.before-check", MAX = LIBRARY_MAX, VERSIONS = 10;
 const isTemplate = (id: string) => TEMPLATES.some((t) => t.metadata.id === id);
 const valid = (t: unknown): t is Theme => checkTheme(t).ok;
 
@@ -27,9 +27,11 @@ const valid = (t: unknown): t is Theme => checkTheme(t).ok;
 // A saved theme that fails the check is set aside with its raw text (unopened.ts), never dropped; a user theme with a template's id gets a new id.
 export function loadLibrary(): Saved[] {
   const text = localStorage.getItem(KEY), from = "your theme library";
+  // the next save writes only what passed: first keep the whole library as it was, so nothing set aside can be lost
+  const keepWhole = () => { try { if (text && localStorage.getItem(BACKUP) !== text) localStorage.setItem(BACKUP, text); } catch { /* full: the set-aside copies remain */ } };
   try {
     const raw = JSON.parse(text ?? "[]");
-    if (!Array.isArray(raw)) { setAside(from, text); return []; }
+    if (!Array.isArray(raw)) { keepWhole(); setAside(from, text); return []; }
     const out: Saved[] = [], taken: string[] = [];
     for (const s of raw) {
       if (!s || typeof s.id !== "string" || s.id !== s.theme?.metadata?.id || !valid(s.theme) || !Number.isFinite(s.savedAt) || taken.includes(s.id) || out.length >= LIBRARY_MAX) { setAside(from, JSON.stringify(s)); continue; }
@@ -46,8 +48,9 @@ export function loadLibrary(): Saved[] {
       taken.push(id);
       out.push({ ...s, id, theme: ensureDock(theme).theme, baseId: isTemplate(s.baseId) ? s.baseId : "midnight-city", versions });
     }
+    if (out.length !== raw.length || out.some((s, i) => s.versions.length !== (Array.isArray(raw[i]?.versions) ? raw[i].versions.length : 0))) keepWhole();
     return out;
-  } catch { setAside(from, text); return []; }
+  } catch { keepWhole(); setAside(from, text); return []; }
 }
 
 /** A theme id nobody uses yet, made from its name: "Study Night" → "study-night", then "study-night-2". */

@@ -34,6 +34,16 @@ describe("a saved theme that fails the check is kept apart, not lost", () => {
     expect(useUnopened.getState().items).toHaveLength(0);
   });
 
+  it("loses none when many fail at once, and keeps the whole library as it was before the next save", () => {
+    const bad = Array.from({ length: 35 }, (_, i) => ({ ...saved(`old-${i}`, `Old ${i}`), theme: { ...saved(`old-${i}`, `Old ${i}`).theme, surprise: i } }));
+    const whole = JSON.stringify([saved("keep-me", "Keep me"), ...bad]);
+    localStorage.setItem("theme-library", whole);
+    useLibrary.setState({ items: loadLibrary() });
+    expect(useUnopened.getState().items).toHaveLength(35); // none pushed out
+    expect(L().save(templateById("midnight-city"), "midnight-city", "Another").ok).toBe(true);
+    expect(localStorage.getItem("theme-library.before-check")).toBe(whole); // the original text survives the save
+  });
+
   it("keeps a user theme whose id a template now uses, under a new id", () => {
     localStorage.setItem("theme-library", JSON.stringify([saved("arena", "My arena")]));
     const items = loadLibrary();

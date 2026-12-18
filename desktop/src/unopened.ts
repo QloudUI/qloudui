@@ -4,10 +4,11 @@ import { checkTheme, type Theme } from "./schema/theme";
 /*
  * Saved themes the app can't open any more (a rule changed, a half-written save): they are never thrown away. The raw text is kept here,
  * apart from the library, the draft and the on-screen copies, until the person exports it or removes it (unopened-note.tsx).
- * shortcut: lives in localStorage like the rest and holds at most 30; the 31st pushes out the oldest. Move to a file store with the library.
+ * shortcut: lives in localStorage like the rest, with no limit (dropping the oldest would lose them); when storage is full the library keeps
+ * its own whole copy (library.ts BACKUP). Move to a file store with the library.
  */
 export type Unopened = { id: string; from: string; at: number; raw: string; name: string };
-const KEY = "theme-unopened", MAX = 30;
+const KEY = "theme-unopened";
 
 const read = (): Unopened[] => {
   try { const v = JSON.parse(localStorage.getItem(KEY) ?? "[]"); return Array.isArray(v) ? v.filter((x) => x && typeof x.raw === "string" && typeof x.id === "string") : []; } catch { return []; }
@@ -23,7 +24,7 @@ export function setAside(from: string, raw: string | null) {
   if (!raw || raw === "null" || raw === "[]") return;
   const items = read(); // fresh: the overlay windows write here too
   if (items.some((x) => x.raw === raw)) return;
-  write([...items, { id: `${Date.now().toString(36)}-${items.length}`, from, at: Date.now(), raw, name: nameOf(raw) }].slice(-MAX));
+  write([...items, { id: `${Date.now().toString(36)}-${items.length}`, from, at: Date.now(), raw, name: nameOf(raw) }]);
 }
 export const removeAside = (id: string) => write(useUnopened.getState().items.filter((x) => x.id !== id));
 

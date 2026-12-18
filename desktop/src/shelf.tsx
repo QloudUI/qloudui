@@ -207,7 +207,7 @@ export function Catalogue({ src = source, only, community, start, onMove }: { sr
           <label className="relative block min-w-0 flex-1 basis-64">
             <span className="sr-only">{only ? `Search ${s!.tab.toLowerCase()}` : "Search the Marketplace"}</span>
             <Search size={16} aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-3" />
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={only ? `Search ${s!.tab.toLowerCase()}` : "Search themes, parts, plugins and makers"} className="h-10 w-full rounded-full border border-control bg-bg pl-10 pr-4 text-label text-ink outline-none focus:border-accent" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={only ? `Search ${s!.tab.toLowerCase()}` : "Search the Marketplace"} className="h-10 w-full rounded-full border border-control bg-bg pl-10 pr-4 text-label text-ink outline-none focus:border-accent" />
           </label>
           {(s || word || at === "part") && at !== "community" && <Segmented name="Order by" value={by} options={[{ v: "popular", label: "Picks" }, { v: "new", label: "New" }]} onChange={setBy} />}
         </div>

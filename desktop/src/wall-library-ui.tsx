@@ -63,7 +63,8 @@ export function WallLibrary({ inCard, market }: { inCard?: boolean; market?: str
   const tell = (text: string) => (market !== undefined && !opened.current ? note(text) : setSaid(text)); // from a card: in the bar at the bottom, as the top of the page may be far away
   const save = async (w: Wall, across?: number, still?: boolean) => {
     if (saving.includes(w.id)) return;
-    setSaving((s) => [...s, w.id]); tell(w.live && !still ? `Making the GIF of ${w.name}. It takes a few seconds.` : `Preparing ${w.name}.`);
+    setSaving((s) => [...s, w.id]);
+    if (!connected() || useCommunity.getState().me) tell(w.live && !still ? `Making the GIF of ${w.name}. It takes a few seconds.` : `Preparing ${w.name}.`); // a visitor is asked to sign in first: nothing is being prepared yet
     const text = await saveWall(w, shape, across, still);
     setSaving((s) => s.filter((x) => x !== w.id));
     if (last.current >= 0) tell(text);

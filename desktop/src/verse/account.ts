@@ -156,8 +156,8 @@ export function you(tell: (y: You | null | "loading") => void) {
 }
 
 /* ---------- wallpapers people post: the Marketplace's rows of kind "wallpaper", published by check-submission ---------- */
-export type Post = { id: string; name: string; about: string; owner: string; by: string; face: string | null; preview: string; file: string; /** its preview without the mark, in the closed bucket */ look: string; kind: "wallpaper"; picture: string };
-const postOf = (t: Listed): Post => ({ id: t.id, name: t.name, about: t.about, owner: t.owner, by: t.profiles?.name ?? "", face: t.profiles?.avatar ? fileUrl(t.profiles.avatar) : null, preview: fileUrl(t.picture!), file: t.file, look: lookOf(t.file), kind: "wallpaper", picture: t.picture! });
+export type Post = { id: string; name: string; about: string; owner: string; by: string; face: string | null; preview: string; file: string; /** its preview without the mark, in the closed bucket */ look: string; kind: "wallpaper"; picture: string; /** when it was posted */ on: string };
+const postOf = (t: Listed): Post => ({ id: t.id, name: t.name, about: t.about, owner: t.owner, by: t.profiles?.name ?? "", face: t.profiles?.avatar ? fileUrl(t.profiles.avatar) : null, preview: fileUrl(t.picture!), file: t.file, look: lookOf(t.file), kind: "wallpaper", picture: t.picture!, on: t.published_at });
 /** The newest ones, everyone's or one person's. A string says what went wrong. */
 export async function posts(owner?: string): Promise<Post[] | string> {
   startCommunity();

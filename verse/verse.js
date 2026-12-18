@@ -205,6 +205,8 @@ const postTile = (p) => {
   li.dataset.id = p.id; a.href = `/verse/w/?id=${p.id}`;
   a.innerHTML = '<span class="frame"><span class="whole"><img alt="" width="640" height="360" loading="lazy" decoding="async"></span></span><span class="name"></span>';
   $('img', a).src = p.preview; $('img', a).dataset.look = p.look; $('.name', a).textContent = p.name; li.append(a);
+  const d = new Date(p.on ?? '');
+  if (!Number.isNaN(+d)) { const t = document.createElement('time'); t.dateTime = p.on; t.textContent = `Posted ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`; a.append(t); }
   return li;
 };
 const community = $('.community');
@@ -253,7 +255,8 @@ if (yours) {
   let mod = null, shownCard = null;
   const list = $('.yours'), bar = $('.mine-bar'), face = $('.you-face'), sky = $('.you-sky'), name = $('#you-h'), at = $('.you-at'), bio = $('.you-bio'), links = $('.you-links'), facts = $('.you-facts'), act = $('.you-do');
   const EMPTY = {
-    posted: 'No pictures posted yet.',
+    free: 'No free pictures posted yet.',
+    premium: 'No premium pictures posted yet.',
     downloaded: 'Nothing downloaded yet. A picture you download shows up here and in QloudUI, so you can get it again anytime.',
     saved: 'Nothing saved yet. Press Save on a picture to keep it here for later.',
     liked: 'No likes yet. Every like counts for that week’s ranking.',
@@ -337,12 +340,23 @@ if (yours) {
     list.hidden = !shown.length;
     found.textContent = state === 'failed' ? empty : state === 'loading' ? 'Loading…' : shown.length ? '' : empty;
   };
-  const ours = tiles.map((li) => li.dataset.id), theirs = {}; // the library is QloudUI's; what anyone posts comes from the server, once per profile
+  const ours = tiles.filter((li) => !li.hasAttribute('data-premium')).map((li) => li.dataset.id), paid = tiles.filter((li) => li.hasAttribute('data-premium')).map((li) => li.dataset.id), theirs = {}; // the library is QloudUI's; what anyone posts comes from the server, once per profile
   const postsOf = (id) => {
     if (theirs[id] || !mod) return;
     theirs[id] = [];
-    void mod.posts(id).then((r) => { if (typeof r === 'string') return; for (const p of r) { const li = postTile(p); li.hidden = true; tiles.push(li); $('ul', list).append(li); } theirs[id] = r.map((p) => p.id); draw(); });
+    void mod.posts(id).then((r) => { if (typeof r === 'string') return; for (const p of r) { const li = postTile(p); li.hidden = true; tiles.push(li); $('ul', list).append(li); deletable(li, p); } theirs[id] = r.map((p) => p.id); draw(); });
   };
+  /** Your own post gets Delete under it, the same as on its page. */
+  const deletable = (li, p) => void mod.mine(p).then((yes) => {
+    if (!yes) return;
+    const b = button('Delete', true, async () => {
+      if (!(await mod.remove(p, (t) => { found.textContent = t; }))) return;
+      li.remove(); tiles.splice(tiles.indexOf(li), 1); theirs[p.owner] = (theirs[p.owner] ?? []).filter((x) => x !== p.id); draw();
+      found.textContent = `Deleted ${p.name}. It's off Qloudy Verse and the Marketplace.`;
+    });
+    b.classList.add('danger', 'del'); b.setAttribute('aria-label', `Delete ${p.name}`); li.append(b);
+  });
+  const premiumBy = (id) => (id === QLOUDUI ? paid : []);
   const postedBy = (id) => { postsOf(id); return [...(theirs[id] ?? []), ...(id === QLOUDUI ? ours : [])]; };
   const draw = () => {
     const own = now && now !== 'loading' && (!wanted || now.id === wanted);
@@ -356,10 +370,11 @@ if (yours) {
       document.title = `${them.name} | Qloudy Verse`;
       card(them, false); buttons(`them ${them.id}`, () => [go('Open in QloudUI', `/app/#/profile?id=${them.id}`), button('QR code', true, () => code(shownCard))]);
       if (!them.open) { bar.hidden = list.hidden = true; found.textContent = `${them.name} keeps this profile private.`; return; }
-      const posted = postedBy(them.id); // their pictures: only the Posted tab
-      for (const b of tabs) { b.hidden = b.dataset.mine !== 'posted'; let n = $('small', b); if (!n) { n = document.createElement('small'); b.append(' ', n); } n.textContent = posted.length; }
-      press(tabs, tabs.find((b) => b.dataset.mine === 'posted')); bar.hidden = false;
-      show(posted, `${them.name} hasn’t posted pictures yet.`); return;
+      const posted = { free: postedBy(them.id), premium: premiumBy(them.id) }; // their pictures: only the Free and Premium tabs
+      for (const b of tabs) { const l = posted[b.dataset.mine]; b.hidden = !l || (b.dataset.mine === 'premium' && !l.length); let n = $('small', b); if (!n) { n = document.createElement('small'); b.append(' ', n); } n.textContent = l?.length ?? ''; }
+      const at = mine === 'premium' && posted.premium.length ? 'premium' : 'free';
+      press(tabs, tabs.find((b) => b.dataset.mine === at)); bar.hidden = false;
+      show(posted[at], `${them.name} hasn’t posted pictures yet.`); return;
     }
     if (now === 'loading') { found.textContent = 'Loading your profile…'; return; }
     if (!now) {
@@ -371,13 +386,13 @@ if (yours) {
     }
     card(now, true);
     buttons(`me ${now.id}`, () => [go('Edit profile', '/app/#/profile'), button('QR code', true, () => code(shownCard)), button('Sign out', true, async (e) => { const b = e.currentTarget; b.disabled = true; const said = await acc.signOut(); if (said !== 'Signed out.') { b.disabled = false; found.textContent = said; } })]);
-    const lists = { ...now, posted: postedBy(now.id) };
+    const lists = { ...now, free: postedBy(now.id), premium: premiumBy(now.id) };
     const of = (tab) => lists[tab].filter((id) => tiles.some((li) => li.dataset.id === id)); // a picture that left the site isn't counted
-    for (const b of tabs) { b.hidden = b.dataset.mine === 'posted' && !lists.posted.length; let n = $('small', b); if (!n) { n = document.createElement('small'); b.append(' ', n); } n.textContent = of(b.dataset.mine).length; }
-    if (mine === 'posted' && !lists.posted.length) { mine = 'downloaded'; keep('mine', ''); }
+    for (const b of tabs) { b.hidden = /^(free|premium)$/.test(b.dataset.mine) && !lists[b.dataset.mine].length; let n = $('small', b); if (!n) { n = document.createElement('small'); b.append(' ', n); } n.textContent = of(b.dataset.mine).length; }
+    if (/^(free|premium)$/.test(mine) && !lists[mine].length) { mine = 'downloaded'; keep('mine', ''); }
     press(tabs, tabs.find((b) => b.dataset.mine === mine));
     bar.hidden = false;
-    const state = mine === 'liked' ? now.likes : mine === 'posted' ? 'ready' : now.library;
+    const state = mine === 'liked' ? now.likes : /^(free|premium)$/.test(mine) ? 'ready' : now.library;
     show(of(mine), state === 'failed' ? `Your ${mine === 'liked' ? 'likes' : 'library'} couldn’t be loaded. Check your connection and reload the page.` : EMPTY[mine], state);
   };
   again(tabs, 'mine');

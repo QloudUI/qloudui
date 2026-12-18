@@ -65,8 +65,11 @@ export function wrongWith(w, about, taken) {
 /* ---------- pieces ---------- */
 const smallUrl = (w) => `/library/small/${w.id}.webp`, cutUrl = (w, v) => `${AT}${v}/${w.id}.webp`;
 const cut = (w) => `background:${w.colours[0]};--m:${across(w, 'mac').toFixed(3)};--p:${across(w, 'phone').toFixed(3)};--s:${across(w, 'profile').toFixed(3)}`;
-const tile = (w, badge) => `<li data-id="${w.id}" data-group="${slug(w.group)}" data-words="${esc(`${w.name} ${w.words} ${w.group} ${SAY[w.group] ?? ''} ${w.live ? 'live moving gif video' : 'still'} 4k`.toLowerCase())}" data-colours="${coloursOf(w).join(' ')}"${w.live ? ` data-live="${esc(w.live)}"` : ''}><a href="${AT}${w.id}/"><span class="frame" style="${cut(w)}"><span class="whole"><img src="${smallUrl(w)}" alt="" width="640" height="360" loading="lazy" decoding="async"></span>${w.live ? `<span class="badge">${badge}</span>` : ''}</span><span class="name">${esc(w.name)}</span></a></li>`;
-const wall = (own, more = '', badge = 'Live') => `<ul class="wall${more}">${own.map((w) => tile(w, badge)).join('')}</ul>`;
+const day = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const CROWN = '<svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg>'; // lucide crown, as the app's Premium tag (desktop/src/offer-tag.tsx)
+/** `when`: with the day it was posted (the profile). A premium one has no page here, so it opens in the Marketplace. */
+const tile = (w, badge, when = false) => `<li data-id="${w.id}" data-group="${slug(w.group)}" data-words="${esc(`${w.name} ${w.words} ${w.group} ${SAY[w.group] ?? ''} ${w.live ? 'live moving gif video' : 'still'} 4k`.toLowerCase())}" data-colours="${coloursOf(w).join(' ')}"${w.live && !w.paid ? ` data-live="${esc(w.live)}"` : ''}${w.paid ? ' data-premium' : ''}><a href="${w.paid ? `/app/#/market?kind=wallpaper&q=${encodeURIComponent(w.name)}` : `${AT}${w.id}/`}"><span class="frame" style="${cut(w)}"><span class="whole"><img src="${smallUrl(w)}" alt="" width="640" height="360" loading="lazy" decoding="async"></span>${w.paid ? `<span class="badge gold">${CROWN}Premium</span>` : w.live ? `<span class="badge">${badge}</span>` : ''}</span><span class="name">${esc(w.name)}</span>${when && w.added ? `<time datetime="${w.added}">Posted ${day(w.added)}</time>` : ''}</a></li>`;
+const wall = (own, more = '', badge = 'Live', when = false) => `<ul class="wall${more}">${own.map((w) => tile(w, badge, when)).join('')}</ul>`;
 const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICON = {
   lens: svg('<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.500"/>'),
@@ -146,7 +149,7 @@ const QLOUDUI = 'a93c3e37-bf06-412a-ba90-d86da94a398f';
 
 /** Writes all pages into dist and returns their addresses, for the sitemap. */
 export async function verse(dist = 'dist', server = { url: '', key: '' }) {
-  const walls = JSON.parse(await readFile('library/index.json', 'utf8')).filter((w) => !w.paid).toReversed(), about = JSON.parse(await readFile('library/about.json', 'utf8')); // the newest first, as in the app
+  const index = JSON.parse(await readFile('library/index.json', 'utf8')).toReversed(), walls = index.filter((w) => !w.paid), premium = index.filter((w) => w.paid), about = JSON.parse(await readFile('library/about.json', 'utf8')); // the newest first, as in the app
   const screens = screensOf(walls), kinds = kindsOf(walls), topics = topicsOf(walls), icon = `${AT}qloudui.svg`; // the app's own cloud (desktop/src/cloud.tsx)
   for (const w of walls) { const no = wrongWith(w, about[w.id], [...screens, ...kinds, ...topics].map((r) => r.at).concat('look', 'trending', 'phone', 'profile', 'app', 'you', 'post', 'w')); if (no) throw new Error(`verse: ${w.id}: ${no}`); }
   const link = (at, name, mark, now, n) => `<a href="${AT}${at}"${now === at ? ' aria-current="page"' : ''}>${mark}<span>${esc(name)}</span>${n === undefined ? '' : `<small>${n}</small>`}</a>`;
@@ -200,10 +203,10 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
   <dl class="you-facts"></dl>
 </section>
 <section class="you-badges" aria-labelledby="badges-h" hidden><h2 id="badges-h">Badges <small></small></h2><ul></ul></section></div>
-<div class="bar mine-bar" hidden>${pick('Your pictures', 'mine', [{ v: 'posted', name: 'Posted' }, { v: 'downloaded', name: 'Downloaded' }, { v: 'saved', name: 'Saved' }, { v: 'liked', name: 'Liked' }], 'downloaded')}</div>
+<div class="bar mine-bar" hidden>${pick('Your pictures', 'mine', [{ v: 'free', name: 'Free' }, { v: 'premium', name: 'Premium' }, { v: 'downloaded', name: 'Downloaded' }, { v: 'saved', name: 'Saved' }, { v: 'liked', name: 'Liked' }], 'downloaded')}</div>
 <p class="found" role="status">Loading your profile…</p>
 <noscript><p class="found">Your profile needs JavaScript.</p></noscript>
-<div class="groups yours" hidden>${wall(walls)}</div>` });
+<div class="groups yours" hidden>${wall([...walls, ...premium], '', 'Live', true)}</div>` });
   out.pop();
   // posting a wallpaper, and one that someone posted: both filled in on this computer (desktop/src/verse/account.ts), so neither is in the sitemap
   const TICK = '<svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';

@@ -10,7 +10,7 @@ import { nearest, paletteOf, readEye, sameColours } from "./look";
 import type { Wall } from "../wall-library";
 
 type Page = { at: string; own: Wall[] };
-const walls = index as Wall[], pages: Page[] = [...screensOf(walls), ...kindsOf(walls), ...topicsOf(walls)], texts = about as Record<string, string>;
+const walls = (index as Wall[]).filter((w) => !w.paid), pages: Page[] = [...screensOf(walls), ...kindsOf(walls), ...topicsOf(walls)], texts = about as Record<string, string>;
 
 describe("the pages of Qloudy Verse", () => {
   it("no two share an address, and every picture has a category", () => {

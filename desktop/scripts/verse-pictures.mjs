@@ -17,7 +17,7 @@ const MARK = fileURLToPath(new URL("../src/library-mark.png", import.meta.url));
 const FULL = process.env.FULL ?? "../library-full", ff = (...a) => execFileSync("ffmpeg", ["-v", "error", "-y", ...a], { maxBuffer: 1e7 });
 const CUTS = { phone: ["ih*9/19.5", 360, 780], profile: ["ih", 360, 360] };
 for (const v in CUTS) mkdirSync(`../verse/${v}`, { recursive: true });
-for (const w of JSON.parse(readFileSync("../library/index.json", "utf8"))) {
+for (const w of JSON.parse(readFileSync("../library/index.json", "utf8")).filter((w) => !w.paid)) { // paid ones are not on Qloudy Verse
   const { id } = w, file = `${FULL}/mid/${id}.webp`;
   for (const [v, [part, wide, high]] of Object.entries(CUTS)) ff("-i", `${FULL}/free/${id}.webp`, "-i", MARK, "-filter_complex", `[0]crop=${part}:ih:(iw-${part})*${across(w, v)}:0,scale=${wide}:${high}:flags=lanczos[a];[1]crop=300:360:170:0[m];[a][m]overlay=(W-w)/2:(H-h)/2`, "-quality", "76", `../verse/${v}/${id}.webp`);
   if (process.argv.includes("cuts")) continue;

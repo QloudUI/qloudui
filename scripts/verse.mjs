@@ -146,7 +146,7 @@ const QLOUDUI = 'a93c3e37-bf06-412a-ba90-d86da94a398f';
 
 /** Writes all pages into dist and returns their addresses, for the sitemap. */
 export async function verse(dist = 'dist', server = { url: '', key: '' }) {
-  const walls = JSON.parse(await readFile('library/index.json', 'utf8')).toReversed(), about = JSON.parse(await readFile('library/about.json', 'utf8')); // the newest first, as in the app
+  const walls = JSON.parse(await readFile('library/index.json', 'utf8')).filter((w) => !w.paid).toReversed(), about = JSON.parse(await readFile('library/about.json', 'utf8')); // the newest first, as in the app
   const screens = screensOf(walls), kinds = kindsOf(walls), topics = topicsOf(walls), icon = `${AT}qloudui.svg`; // the app's own cloud (desktop/src/cloud.tsx)
   for (const w of walls) { const no = wrongWith(w, about[w.id], [...screens, ...kinds, ...topics].map((r) => r.at).concat('look', 'trending', 'phone', 'profile', 'app', 'you', 'post', 'w')); if (no) throw new Error(`verse: ${w.id}: ${no}`); }
   const link = (at, name, mark, now, n) => `<a href="${AT}${at}"${now === at ? ' aria-current="page"' : ''}>${mark}<span>${esc(name)}</span>${n === undefined ? '' : `<small>${n}</small>`}</a>`;

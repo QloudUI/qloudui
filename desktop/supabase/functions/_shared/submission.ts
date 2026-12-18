@@ -9,7 +9,9 @@
 import { CORS } from "./account.ts";
 
 export type Verdict = { ok: true; name: string; file: Uint8Array; ext: string; sha256: string; facts: object } | { ok: false; problems: string[] };
-export type Check = (s: { kind: string; about: string; note: string; maker: string; file: Uint8Array; picture: Uint8Array | null; name: string }) => Promise<Verdict>;
+export type Check = (s: { kind: string; about: string; note: string; maker: string; file: Uint8Array; picture: Uint8Array | null; look: Uint8Array | null; name: string }) => Promise<Verdict>;
+/** Where a wallpaper's preview without the mark is kept, next to its original in the closed bucket. */
+export const lookOf = (file: string) => file.replace(/\.[a-z]+$/, ".look.jpg");
 type Err = { message?: string; code?: string } | null;
 type Rows = { file: string | null; picture: string | null }[];
 type One = { eq(c: string, v: string): { maybeSingle(): Promise<{ data: Record<string, unknown> | null; error: Err }>; not(c: string, is: "is", v: null): PromiseLike<{ data: Rows | null; error: Err }> } };
@@ -75,7 +77,7 @@ export async function submission(req: Request, admin: Admin, check: Check): Prom
   if (claim.error) return reply({ error: "The check couldn't start." }, 500);
   if (claim.data === "wait") return reply({ state: "checking", problems: [], name: called }); // it's being checked right now, or just was
 
-  const waiting = admin.storage.from("submissions"), files = [`${me}/${id}.bin`, `${me}/${id}.jpg`];
+  const waiting = admin.storage.from("submissions"), files = [`${me}/${id}.bin`, `${me}/${id}.jpg`, `${me}/${id}.look.jpg`]; // the last, a wallpaper's preview without the mark
   const bytes = async (path: string) => { const r = await waiting.download(path); return r.error || !r.data ? null : new Uint8Array(await r.data.arrayBuffer()); };
   const refuse = async (problems: string[]) => {
     const { error } = await admin.from("submissions").update({ state: "refused", problems, checked_at: new Date().toISOString() }).eq("id", id);
@@ -91,7 +93,7 @@ export async function submission(req: Request, admin: Admin, check: Check): Prom
     if (!there.length) return;
     const used = await Promise.all([admin.from("themes").select("file, picture").eq("owner", me).not("file", "is", null), admin.from("theme_versions").select("file, picture, themes!inner(owner)").eq("themes.owner", me).not("file", "is", null)]);
     if (used.some((x) => x.error || !x.data)) return;
-    const lost = there.filter((f) => !used.some((x) => x.data!.some((r) => r.file === f)));
+    const lost = there.filter((f) => !used.some((x) => x.data!.some((r) => r.file === f || lookOf(String(r.file)) === f)));
     if (lost.length) await shut.remove(lost);
   };
   const published = async (name: string) => {
@@ -104,14 +106,14 @@ export async function submission(req: Request, admin: Admin, check: Check): Prom
   const live = [taken.data, was?.data, ...(earlier?.data ?? [])].find((x) => String(x?.file).startsWith(`${me}/${id}.`)) as { name?: unknown } | undefined;
   if (live) return published(String(live.name ?? was?.data?.name));
   if (claim.data !== "go") return refuse(["It couldn't be checked in three tries, so it wasn't published. Smaller pictures may help."]);
-  const file = await bytes(files[0]), picture = await bytes(files[1]);
+  const file = await bytes(files[0]), picture = await bytes(files[1]), look = what.kind === "wallpaper" ? await bytes(files[2]) : null;
   if (!file) return refuse(["The file didn't arrive. Submit it again."]);
-  const v = await check({ ...what, maker, file, picture, name: had.data ? String(had.data.name ?? "") : called }).catch((e) => { console.error("check failed", e); return null; });
+  const v = await check({ ...what, maker, file, picture, look, name: had.data ? String(had.data.name ?? "") : called }).catch((e) => { console.error("check failed", e); return null; });
   if (!v) return refuse(["The file couldn't be checked, so it wasn't published."]); // a file that breaks the check is never let through
   if (!v.ok) return refuse(v.problems);
 
   // the file goes to the closed bucket, which takes an account to download from; its picture to the public one
-  const at = `${me}/${id}.${v.ext}`, cover = picture ? `${me}/${id}.cover.jpg` : null, pics = new Set<string | null>([cover, ...(earlier?.data ?? []).map((x) => x.picture)]), shelf = (path: string) => admin.storage.from(pics.has(path) ? "themes" : "published"), mine = cover ? [at, cover] : [at];
+  const at = `${me}/${id}.${v.ext}`, cover = picture ? `${me}/${id}.cover.jpg` : null, pics = new Set<string | null>([cover, ...(earlier?.data ?? []).map((x) => x.picture)]), shelf = (path: string) => admin.storage.from(pics.has(path) ? "themes" : "published"), clean = look ? lookOf(at) : null, mine = [at, cover, clean].filter((x): x is string => !!x);
   const put = async (path: string, b: Uint8Array, contentType: string) => !(await shelf(path).upload(path, b, { contentType, upsert: true })).error;
   const off = async (paths: string[]) => { for (const p of paths) await shelf(p).remove([p]); }; // four at most
   const name = v.name.slice(0, 60);
@@ -122,7 +124,7 @@ export async function submission(req: Request, admin: Admin, check: Check): Prom
     await admin.from("submissions").update({ claimed_at: null }).eq("id", id);
     return reply({ error: "It passed the check, but couldn't be published. Try again." }, 500);
   };
-  if (!(await put(at, v.file, "application/octet-stream") && (!cover || await put(cover, picture!, "image/jpeg")))) return failed();
+  if (!(await put(at, v.file, "application/octet-stream") && (!cover || await put(cover, picture!, "image/jpeg")) && (!clean || await put(clean, look!, "application/octet-stream")))) return failed();
   const row = { name, about: what.about.trim(), file: at, picture: cover, bytes: v.file.length, sha256: v.sha256, category: sort, ...v.facts };
   if (!was) {
     const { error } = await admin.from("themes").insert({ id, owner: me, kind: what.kind, ...row });

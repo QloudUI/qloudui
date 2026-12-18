@@ -230,14 +230,14 @@ export async function themeOf(id: string): Promise<Listed | null | string> {
  * links, number and since come only to its owner. badges: what others may see of them, null when their owner doesn't show them.
  * themes: whether they show the themes they publish. discordName: only when they show it.
  */
-export type Profile = { name: string; username: string | null; joined: string | null; since: string; number: number | null; bio: string; avatar: string | null; cover: string | null; links: Links; open: boolean; badges: Shown | null; themes: boolean; discordName: string | null };
+export type Profile = { name: string; username: string | null; joined: string | null; since: string; number: number | null; bio: string; avatar: string | null; cover: string | null; links: Links; open: boolean; badges: Shown | null; themes: boolean; discordName: string | null; /** the colour of their profile's sky, from the theme they're making */ sky?: string | null };
 export type Shown = { early: boolean; first: string | null; fifth: string | null; premium: boolean; discord: string | null; rewards: Reward[] };
 /** null: no such profile. asVisitor: your own, the way others get it. */
 export async function profileOf(id: string, asVisitor = false): Promise<Profile | null> {
   const r = await client().rpc("profile_of", { who: id, as_visitor: asVisitor });
   if (!r.error) {
-    const d = r.data as (Row & { joined: string; number?: number; badges?: Shown; themes?: boolean; discord_name?: string | null }) | null;
-    return d && { name: d.name, username: d.username!, joined: d.joined, since: d.created_at ?? d.joined, number: d.number ?? null, bio: d.bio!, avatar: d.avatar ?? null, cover: d.cover ?? null, links: d.links ?? {}, open: d.open!, badges: d.badges ?? null, themes: d.themes ?? true, discordName: d.discord_name ?? null };
+    const d = r.data as (Row & { sky?: string | null; joined: string; number?: number; badges?: Shown; themes?: boolean; discord_name?: string | null }) | null;
+    return d && { name: d.name, username: d.username!, joined: d.joined, since: d.created_at ?? d.joined, number: d.number ?? null, bio: d.bio!, avatar: d.avatar ?? null, cover: d.cover ?? null, links: d.links ?? {}, open: d.open!, badges: d.badges ?? null, themes: d.themes ?? true, discordName: d.discord_name ?? null, sky: d.sky ?? null };
   }
   if (r.error.code !== "PGRST202") throw r.error; // PGRST202: the server doesn't have usernames yet, so read it the older way
   const { data, error } = await client().from("profiles").select("*").eq("id", id).maybeSingle();
@@ -333,6 +333,14 @@ const SHAPE = { avatar: [400, 400], cover: [1600, 500] } as const;
  * with none. Taking one off deletes the file first, so "off" is only said when no one can open it any more.
  * If the connection drops right after the upload, that file stays in your folder until you next publish (sweep).
  */
+let skySaved = "";
+/** The colour of your profile's sky, so Qloudy Verse and other people see the one you see (profile.tsx, skyOf). Quietly kept as it was when the server can't take it. */
+export async function setSky(hex: string): Promise<void> {
+  const me = useCommunity.getState().me, sky = hex.toLowerCase();
+  if (!me || !connected() || !/^#[0-9a-f]{6}$/.test(sky) || skySaved === `${me.id}${sky}`) return;
+  skySaved = `${me.id}${sky}`;
+  try { const { error } = await client().from("profiles").update({ sky }).eq("id", me.id); if (error) skySaved = ""; } catch { skySaved = ""; }
+}
 export async function setPicture(kind: "avatar" | "cover", f: Blob | null): Promise<string> {
   const me = useCommunity.getState().me, what = kind === "avatar" ? "photo" : "cover";
   if (!me) return "Sign in first.";
@@ -519,7 +527,7 @@ async function cover(t: Theme): Promise<Blob | null> {
 
 /** A wallpaper someone posts: the original as it is but for notes a camera or an editor wrote into it, and a preview for everyone,
  *  at most Full HD, with QloudUI's name across it like every picture shown without an account. A string says what's wrong. */
-export async function wallFiles(upload: Blob): Promise<{ file: Bytes; preview: Blob } | string> {
+export async function wallFiles(upload: Blob): Promise<{ file: Bytes; preview: Blob; look: Blob } | string> {
   if (upload.size > SUBMIT_MAX) return "The picture is over 20 MB. Save it smaller, then try again.";
   const bytes = plain(new Uint8Array(await upload.arrayBuffer())), kind = bytes && sniff(bytes), size = kind && headerSize(bytes, kind);
   if (!bytes || !size) return "That isn't a JPEG, PNG or WebP picture.";
@@ -528,16 +536,22 @@ export async function wallFiles(upload: Blob): Promise<{ file: Bytes; preview: B
     const open = async (b: Blob) => createImageBitmap(b), img = await open(new Blob([bytes])), name = await open(await (await fetch(mark)).blob());
     const k = Math.min(1, 1920 / Math.max(img.width, img.height)), c = new OffscreenCanvas(Math.round(img.width * k), Math.round(img.height * k)), g = c.getContext("2d")!;
     const w = Math.min(c.width, (c.height * 16) / 9) * 0.9, tall = (w * 9) / 16; // the name as wide as fits, standing or lying
+    const jpeg = async (from: OffscreenCanvas) => { // under the check's limit for a preview (MAX_COVER)
+      for (const quality of [0.85, 0.75, 0.6, 0.45]) { const out = plain(new Uint8Array(await (await from.convertToBlob({ type: "image/jpeg", quality })).arrayBuffer())); if (out && out.length <= 1_000_000) return new Blob([out], { type: "image/jpeg" }); }
+      return null;
+    };
+    const j = Math.min(1, 1280 / Math.max(img.width, img.height)), l = new OffscreenCanvas(Math.round(img.width * j), Math.round(img.height * j)); // as signed-in members see it in lists: without the mark
+    l.getContext("2d")!.drawImage(img, 0, 0, l.width, l.height);
     g.drawImage(img, 0, 0, c.width, c.height);
     g.drawImage(name, (c.width - w) / 2, (c.height - tall) / 2, w, tall);
-    for (const quality of [0.85, 0.75, 0.6, 0.45]) {
-      const out = plain(new Uint8Array(await (await c.convertToBlob({ type: "image/jpeg", quality })).arrayBuffer()));
-      if (out && out.length <= 1_000_000) return { file: bytes, preview: new Blob([out], { type: "image/jpeg" }) }; // the check's limit for a preview (MAX_COVER)
-    }
+    const [preview, look] = await Promise.all([jpeg(c), jpeg(l)]);
+    if (preview && look) return { file: bytes, preview, look };
     return "The preview came out too big. Try a simpler picture.";
   } catch { return "The picture couldn't be opened. Try another one."; }
 }
 
+/** Where a wallpaper's preview without the mark is kept, next to its original in the closed bucket (supabase/functions/_shared/submission.ts, lookOf). */
+export const lookOf = (file: string) => file.replace(/\.[a-z]+$/, ".look.jpg");
 /** Earlier versions of a theme whose files are still up. */
 async function earlierFiles(id: string): Promise<string[]> {
   const { data, error } = await client().from("theme_versions").select("file,picture").eq("theme", id).not("file", "is", null);
@@ -571,11 +585,11 @@ export async function submit(what: Theme | Exclude<Item, { kind: "theme" | "wall
   const me = useCommunity.getState().me, no = (say: string): Outcome => ({ state: "failed", say, problems: [] });
   if (!me?.name) return no("Pick a name on your Profile first, so people know who made it.");
   const tidy = (s: string) => s.trim().replace(/\s+/g, " ").slice(0, 300), line = tidy(about), news = over ? tidy(note) : "", left: string[] = [];
-  let kind: string, name: string, file: Bytes, pic: Blob | null = null;
+  let kind: string, name: string, file: Bytes, pic: Blob | null = null, look: Blob | null = null;
   if ("upload" in what) {
     const made = await wallFiles(what.upload);
     if (typeof made === "string") return no(made);
-    kind = "wallpaper"; name = what.name.trim().replace(/\s+/g, " ").slice(0, 60); file = made.file; pic = made.preview;
+    kind = "wallpaper"; name = what.name.trim().replace(/\s+/g, " ").slice(0, 60); file = made.file; pic = made.preview; look = made.look;
   } else if ("kind" in what) { kind = what.kind; name = what.name; file = new TextEncoder().encode(JSON.stringify(what)); }
   else {
     const from = useLibrary.getState().items.find((s) => s.id === what.metadata.id)?.from; // made from someone else's: the file names theirs (format 8, remixOf)
@@ -588,7 +602,7 @@ export async function submit(what: Theme | Exclude<Item, { kind: "theme" | "wall
     kind = "theme"; name = p.t.metadata.name; file = zipOf(p); pic = await cover(p.t);
   }
   const { checkSubmission } = await import("./submission-check");
-  const first = await checkSubmission({ kind, about: line, note: news, maker: me.name, file, name, picture: pic && new Uint8Array(await pic.arrayBuffer()) });
+  const first = await checkSubmission({ kind, about: line, note: news, maker: me.name, file, name, picture: pic && new Uint8Array(await pic.arrayBuffer()), look: look && new Uint8Array(await look.arrayBuffer()) });
   if (!first.ok) return { state: "refused", say: `${name} wasn't sent. Change this first:`, problems: first.problems };
 
   const id = crypto.randomUUID(), bucket = client().storage.from("submissions"), up: string[] = [];
@@ -597,7 +611,7 @@ export async function submit(what: Theme | Exclude<Item, { kind: "theme" | "wall
   try {
     const old = (await bucket.list(me.id)).data?.filter((f) => Date.now() - Date.parse(f.created_at ?? "") > 600_000) ?? []; // left by a submission that was cut off: they'd count against you
     if (old.length) await bucket.remove(old.map((f) => `${me.id}/${f.name}`));
-    for (const [path, body, contentType] of [[`${me.id}/${id}.bin`, new Blob([file], { type: "application/octet-stream" }), "application/octet-stream"], [`${me.id}/${id}.jpg`, pic, "image/jpeg"]] as const) {
+    for (const [path, body, contentType] of [[`${me.id}/${id}.bin`, new Blob([file], { type: "application/octet-stream" }), "application/octet-stream"], [`${me.id}/${id}.jpg`, pic, "image/jpeg"], [`${me.id}/${id}.look.jpg`, look, "image/jpeg"]] as const) {
       if (!body) continue;
       const { error } = await bucket.upload(path, body, { contentType, upsert: false });
       if (error) { if (up.length) await bucket.remove(up); return no(off(error)); }
@@ -628,7 +642,7 @@ export async function mySubmissions(): Promise<Submission[] | "off" | string> {
 export async function takeDown(t: Listed): Promise<string> {
   const failed = "It couldn't be taken down. Try again.";
   try {
-    const files = [t.file, ...(t.picture ? [t.picture] : []), ...(await earlierFiles(t.id))], pictures = files.filter((f) => f.endsWith(t.kind === "wallpaper" ? ".cover.jpg" : ".jpg")); // a wallpaper's original is a .jpg too, in the closed bucket
+    const files = [t.file, ...(t.picture ? [t.picture] : []), ...(t.kind === "wallpaper" ? [lookOf(t.file)] : []), ...(await earlierFiles(t.id))], pictures = files.filter((f) => f.endsWith(t.kind === "wallpaper" ? ".cover.jpg" : ".jpg")); // a wallpaper's original is a .jpg too, in the closed bucket
     if ((pictures.length && (await client().storage.from("themes").remove(pictures)).error) || (await client().storage.from("published").remove(files.filter((f) => !pictures.includes(f)))).error) return failed; // the file last: while it's listed it can be downloaded
     const { error } = await client().from("themes").delete().eq("id", t.id);
     return error ? failed : `Took down ${t.name}.`;

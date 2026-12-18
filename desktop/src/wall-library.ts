@@ -7,13 +7,26 @@ import { download } from "./bundle";
 import { keepDrawing, ORDERED } from "./drawings";
 import { keepLive } from "./live-fx";
 import { mayTake, useOwned, wallKey } from "./owned";
-import { connected, wallFile } from "./community";
+import { connected, useCommunity, wallFile } from "./community";
 import { assetOf, MAX_PICTURES, usePictures } from "./pictures";
 
 /* The wallpaper library (supabase/functions/_shared/library.ts): anyone can look, and downloading one takes a free account (owned.ts). A picture you use is kept with your own pictures, so it stays when you're offline. */
 export type { Wall };
 const at = () => (import.meta.env.VITE_LIBRARY_URL as string | undefined) || LIBRARY; // another address only to try it on this computer
 export const smallOf = (w: Wall) => `${at()}/small/${w.id}.webp`;
+const clean = new Map<string, Promise<string | null>>(); // shortcut: kept while the app runs, about 70 KB each; let old ones go if people start browsing hundreds
+/** A tile's picture: signed in, without our name on it (the 1280-wide copy); otherwise the small one with it. */
+export function useSmall(w: Wall) {
+  const me = useCommunity((s) => !!s.me), [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!me || !connected()) return setUrl(null);
+    let on = true, p = clean.get(w.id);
+    if (!p) { p = wallFile(w.id, "mid").then((b) => (b ? URL.createObjectURL(b) : null), () => null); clean.set(w.id, p); void p.then((u) => { if (!u) clean.delete(w.id); }); }
+    void p.then((u) => { if (on) setUrl(u); });
+    return () => { on = false; };
+  }, [w.id, me]);
+  return url ?? smallOf(w);
+}
 /** The picture to show large: 1280 wide, for who is signed in. The small one where that can't be had. Null while it loads. */
 export function useLarge(w: Wall) {
   const [url, setUrl] = useState<string | null>(null);

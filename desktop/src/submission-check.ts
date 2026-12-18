@@ -113,7 +113,7 @@ function previewProblem(b: Bytes, of: { width: number; height: number } | null):
 }
 
 /** Check a submission. `maker`: whose name goes into the theme as its author. Never throws for a bad file. */
-export async function checkSubmission(s: { kind: string; about: string; /** what's new, with an update */ note?: string; maker: string; file: Bytes; picture: Bytes | null; /** a wallpaper's, which has no name inside */ name?: string }): Promise<Verdict> {
+export async function checkSubmission(s: { kind: string; about: string; /** what's new, with an update */ note?: string; maker: string; file: Bytes; picture: Bytes | null; /** a wallpaper's, which has no name inside */ name?: string; /** a wallpaper's preview without the mark, for signed-in members */ look?: Bytes | null }): Promise<Verdict> {
   const no = (...problems: string[]): Verdict => ({ ok: false, problems: [...new Set(problems)].slice(0, 8) });
   if (!(KINDS as readonly string[]).includes(s.kind)) return no("This kind of thing can't be published yet.");
   if ([...s.about].length > MAX_ABOUT || !shown(s.about)) return no(`The line about it can be up to ${MAX_ABOUT} characters, with no hidden ones.`);
@@ -127,7 +127,8 @@ export async function checkSubmission(s: { kind: string; about: string; /** what
     const kind = sniff(s.file), size = kind && headerSize(s.file, kind), name = (s.name ?? "").trim(), pic = fileProblem("The picture", "image", s.file);
     const wrong = [pic, !pic && (!size || Math.min(size.width, size.height) < 1080 || Math.max(size.width, size.height) < 1920) ? "The picture is smaller than Full HD (1920 x 1080). A wallpaper needs at least that." : null,
       size && (size.width > MAX_SIDE || size.height > MAX_SIDE || size.width * size.height > MAX_PIXELS) ? "The picture is too big to open on most computers." : null,
-      name ? null : "Give it a name.", ...words(name, s.about, note, null), s.picture ? cover ?? previewProblem(s.picture, size) : "It needs its preview picture."].filter((x) => typeof x === "string");
+      name ? null : "Give it a name.", ...words(name, s.about, note, null), s.picture ? cover ?? previewProblem(s.picture, size) : "It needs its preview picture.",
+      s.look ? (s.look.length > MAX_COVER || realFile(s.look)?.is !== "jpg" ? "Its clean preview isn't a JPEG of 1 MB or less." : fileProblem("Its clean preview", "image", s.look) ?? previewProblem(s.look, size)) : null].filter((x) => typeof x === "string");
     if (wrong.length) return no(...wrong);
     return { ok: true, name, file: s.file, ext: realFile(s.file)!.is as "jpg" | "png" | "webp", sha256: await sha(s.file), facts: { parts: ["wallpaper"], platforms: ["windows", "macos"], version: null, format: null } };
   }

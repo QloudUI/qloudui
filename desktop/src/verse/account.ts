@@ -1,4 +1,4 @@
-import { checkCode, client, connected, countInstall, fileUrl, publishedFile, reportTheme, submit, themeOf, wallFiles, REASONS, type Listed, type Reason, iLike, likeItem, myLikes, profileOf, sendCode, signInWith, signOut, startCommunity, useCommunity, wallFile, listThemes, myRewards, community, type Profile } from "../community";
+import { checkCode, client, connected, countInstall, fileUrl, lookOf, publishedFile, reportTheme, submit, takeDown, themeOf, wallFiles, REASONS, type Listed, type Reason, iLike, likeItem, myLikes, profileOf, sendCode, signInWith, signOut, startCommunity, useCommunity, wallFile, listThemes, myRewards, community, type Profile } from "../community";
 import { CANCELLED, keepItem, loadOwned, signedIn, useGate, useOwned, wallKey, WANTED } from "../owned";
 import { ALL, type Category } from "../market-facts";
 import { encode } from "uqr";
@@ -20,7 +20,7 @@ function ask(what: string) {
     <form><label for="gate-mail">Or get a 6-digit code by email</label><div><input id="gate-mail" type="email" required autocomplete="email" maxlength="254" placeholder="you@example.com"><button class="btn">Send code</button></div></form>
     <p class="said" role="status"></p><p class="fine">Your email is only for signing in, and nobody else sees it.</p>`;
   const $ = <T extends HTMLElement>(s: string) => d.querySelector<T>(s)!, say = (s: string) => { $(".said").textContent = s; }, form = $<HTMLFormElement>("form"), input = $<HTMLInputElement>("input"), go = $<HTMLButtonElement>("form .btn");
-  $("p").textContent = `To ${what}, sign in or create your QloudUI account. Membership is free, with no payment details. Originals come at full resolution without the mark, and stay in your library on Qloudy Verse and in the QloudUI app.`;
+  $("p").textContent = `To ${what}, sign in or create your QloudUI account. Membership is free, with no payment details. Members see every picture without the mark, and originals download at full resolution and stay in your library on Qloudy Verse and in the QloudUI app.`;
   let mail = "";
   form.onsubmit = async (e) => {
     e.preventDefault(); go.disabled = true; say("");
@@ -42,7 +42,7 @@ type Page = { say: (s: string) => void; save: HTMLButtonElement; like: HTMLButto
 const NO_SERVER = "That needs QloudUI's server, and this copy isn't set up with it.";
 let gated = false;
 /** Sign-in questions on this page come up as the dialog above. */
-const gate = () => { if (!gated) { gated = true; useGate.subscribe((s, was) => { if (s.done && s.done !== was.done) { box?.remove(); ask(s.what); } }); } };
+const gate = () => { if (!gated) { gated = true; clean(); useGate.subscribe((s, was) => { if (s.done && s.done !== was.done) { box?.remove(); ask(s.what); } }); } };
 export function open(w: Wall, { say, save, like, count, large }: Page) {
   gate();
   const key = wallKey(w.id);
@@ -61,7 +61,7 @@ export function open(w: Wall, { say, save, like, count, large }: Page) {
     if (shown) return;
     shown = true;
     void iLike(key).then((on) => { liked = on; show(); });
-    void wallFile(w.id, "mid").then((b) => { if (b) large(URL.createObjectURL(b)); else shown = false; }); // without the name on it
+    void cleanOf(w.id, () => wallFile(w.id, "mid")).then((url) => { if (url) large(url); else shown = false; }); // without the name on it
   };
   useCommunity.subscribe(here); useOwned.subscribe(show);
   startCommunity(); here();
@@ -87,7 +87,7 @@ export function open(w: Wall, { say, save, like, count, large }: Page) {
  * "loading" until the account is known, null when nobody is signed in. The rest of your profile is edited in QloudUI (/app/#/profile). */
 /** A profile card, the same one the app shows (desktop/src/profile.tsx): read with profile_of, so a private profile gives only its card. */
 export type Card = { id: string; name: string; username: string | null; joined: string; number: number | null; bio: string; links: { name: string; text: string; href: string; mark?: string }[];
-  avatar: string | null; cover: string | null; open: boolean; level?: "Public" | "Private" | "Hidden"; premium?: boolean;
+  avatar: string | null; cover: string | null; /** their sky's colour, from the theme they're making (profile.tsx) */ sky?: string | null; open: boolean; level?: "Public" | "Private" | "Hidden"; premium?: boolean;
   /** earned badges, as the app works them out (desktop/src/badges.ts); empty when the profile doesn't show them */ badges: Medal[];
   /** their newest theme with a picture, as the app's desk shows it on someone's profile; only for an account, as there */ desk: { picture: string; name: string } | null };
 export type Medal = { id: string; title: string; about: string; tone: string; on: string | null };
@@ -106,7 +106,7 @@ export async function deskOf(id: string) {
 /** The QR code for a profile's page on Qloudy Verse, as rows of dots. H: the cloud in its middle covers some. */
 export const qr = (url: string) => encode(url, { ecc: "H", border: 0 }).data;
 const cardOf = (id: string, p: Profile): Card => ({ id, name: p.name, username: p.username, joined: p.joined ?? p.since, number: p.number, bio: p.bio, open: p.open, badges: shownOf(p), desk: null,
-  links: linksOf(p.links).map(({ name, text, href, mark }) => ({ name, text, href, mark })), avatar: p.avatar ? fileUrl(p.avatar) : null, cover: p.cover ? fileUrl(p.cover) : null });
+  links: linksOf(p.links).map(({ name, text, href, mark }) => ({ name, text, href, mark })), avatar: p.avatar ? fileUrl(p.avatar) : null, cover: p.cover ? fileUrl(p.cover) : null, sky: p.sky ?? null });
 /** Someone's profile as a visitor sees it, whoever is signed in, so a closed profile never shows more than its card. null: no such profile. */
 export async function someone(id: string): Promise<(Card & { themes: boolean }) | null | "error"> {
   if (!connected()) return "error";
@@ -156,8 +156,8 @@ export function you(tell: (y: You | null | "loading") => void) {
 }
 
 /* ---------- wallpapers people post: the Marketplace's rows of kind "wallpaper", published by check-submission ---------- */
-export type Post = { id: string; name: string; about: string; owner: string; by: string; face: string | null; preview: string; file: string };
-const postOf = (t: Listed): Post => ({ id: t.id, name: t.name, about: t.about, owner: t.owner, by: t.profiles?.name ?? "", face: t.profiles?.avatar ? fileUrl(t.profiles.avatar) : null, preview: fileUrl(t.picture!), file: t.file });
+export type Post = { id: string; name: string; about: string; owner: string; by: string; face: string | null; preview: string; file: string; /** its preview without the mark, in the closed bucket */ look: string; kind: "wallpaper"; picture: string };
+const postOf = (t: Listed): Post => ({ id: t.id, name: t.name, about: t.about, owner: t.owner, by: t.profiles?.name ?? "", face: t.profiles?.avatar ? fileUrl(t.profiles.avatar) : null, preview: fileUrl(t.picture!), file: t.file, look: lookOf(t.file), kind: "wallpaper", picture: t.picture! });
 /** The newest ones, everyone's or one person's. A string says what went wrong. */
 export async function posts(owner?: string): Promise<Post[] | string> {
   startCommunity();
@@ -185,6 +185,55 @@ export async function original(p: Post): Promise<string> {
     void countInstall(p);
     return `Downloaded ${p.name}.`;
   } catch { return "Check your connection, then try again."; }
+}
+/** Is this one yours? Then its page offers to delete it. */
+export async function mine(p: Post) { await ready(); return useCommunity.getState().me?.id === p.owner; }
+/** Delete one of yours, after asking: it leaves Qloudy Verse and the Marketplace for everyone. True when it's gone. */
+export function remove(p: Post, said: (s: string) => void): Promise<boolean> {
+  gate();
+  const d = document.createElement("dialog");
+  d.className = "gate"; d.setAttribute("aria-labelledby", "remove-h");
+  d.innerHTML = `<div class="gate-top"><h2 id="remove-h"></h2><button type="button" class="x" aria-label="Close">×</button></div><p>It comes off Qloudy Verse and the Marketplace for everyone, with its likes and downloads. This can't be undone.</p><div class="choose"><button type="button" class="btn quiet" data-no>Keep it</button><button type="button" class="btn danger" data-yes>Delete</button></div>`;
+  d.querySelector("h2")!.textContent = `Delete ${p.name}?`;
+  return new Promise((done) => {
+    d.querySelector<HTMLButtonElement>(".x")!.onclick = d.querySelector<HTMLButtonElement>("[data-no]")!.onclick = () => d.close();
+    d.onclose = () => { d.remove(); done(false); };
+    d.querySelector<HTMLButtonElement>("[data-yes]")!.onclick = async (e) => {
+      (e.currentTarget as HTMLButtonElement).disabled = true;
+      const r = await takeDown({ id: p.id, name: p.name, kind: "wallpaper", file: p.file, picture: p.picture } as Listed);
+      d.onclose = () => d.remove(); d.close(); said(r === `Took down ${p.name}.` ? `Deleted ${p.name}.` : r); done(r === `Took down ${p.name}.`);
+    };
+    document.body.append(d); d.showModal(); d.querySelector<HTMLButtonElement>("[data-no]")!.focus();
+  });
+}
+const got = new Map<string, Promise<string | null>>(); // shortcut: kept for the whole visit, about 70 KB each; let old ones go if people start browsing hundreds
+/** A picture without the mark, once per visit. null: it can't be had, and the next try asks again. */
+function cleanOf(key: string, load: () => Promise<Blob | null>) {
+  let p = got.get(key);
+  if (!p) { p = load().then((b) => (b ? URL.createObjectURL(b) : null), () => null); got.set(key, p); void p.then((u) => { if (!u) got.delete(key); }); }
+  return p;
+}
+let cleaning = false;
+/** Signed in, every picture shows without the mark: ours from the closed bucket's 1280-wide copies, posted ones from their clean preview. Each when it comes near the screen. */
+export function clean() {
+  if (cleaning) return;
+  cleaning = true; startCommunity();
+  const swap = async (img: HTMLImageElement) => {
+    const ours = /\/library\/small\/([a-z0-9-]+)\.webp$/.exec(img.getAttribute("src") ?? ""), look = img.dataset.look;
+    const url = ours ? await cleanOf(ours[1], () => wallFile(ours[1], "mid")) : look ? await cleanOf(look, async () => (await client().storage.from("published").download(look)).data) : null;
+    if (!url || !useCommunity.getState().me) return;
+    img.src = url; img.dataset.clean = ""; img.closest(".frame")?.querySelector(".tag")?.remove();
+  };
+  const near = new IntersectionObserver((seen) => { for (const e of seen) if (e.isIntersecting) { near.unobserve(e.target); void swap(e.target as HTMLImageElement); } }, { rootMargin: "600px" });
+  // the large picture on a picture's page is open()'s, which also sets its moving scene
+  const watch = (root: ParentNode) => root.querySelectorAll<HTMLImageElement>('img[src*="/library/small/"]:not(.frame.big img), img[data-look]').forEach((i) => { if (!("clean" in i.dataset)) near.observe(i); });
+  let on = false;
+  const start = () => {
+    if (on || !useCommunity.getState().me) return;
+    on = true; watch(document);
+    new MutationObserver((all) => { for (const m of all) for (const n of m.type === "attributes" ? [m.target] : m.addedNodes) if (n instanceof Element) watch(n.parentElement ?? n); }).observe(document.body, { childList: true, subtree: true, attributeFilter: ["data-look"] });
+  };
+  useCommunity.subscribe(start); start();
 }
 /** Tell QloudUI about one. Its poster never learns who did. */
 export function report(p: Post, said: (s: string) => void) {

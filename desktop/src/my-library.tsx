@@ -12,7 +12,8 @@ import { Segmented, wallOf } from "./preview";
 import { useDraft } from "./theme-state";
 import { ThingCard } from "./thing-card";
 import { note, official, shared, type Thing } from "./things";
-import { saveWall, shapeHere, smallOf, takeWall, useWalls, type Wall } from "./wall-library";
+import { saveWall, shapeHere, takeWall, useWalls, type Wall } from "./wall-library";
+import { Small } from "./wall-library-ui";
 
 /*
  * Your library, on your profile: what you own (downloaded from the Marketplace, yours for good), what you saved for later, and what you
@@ -31,7 +32,7 @@ function WallCard({ w, saved }: { w: Wall; saved: boolean }) {
   const save = async () => { setBusy("save"); const said = await saveWall(w, shapeHere()); setBusy(""); note(said); };
   return (
     <li data-wall={w.id} className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--edge)]">
-      <div className="relative"><img src={smallOf(w)} alt="" loading="lazy" className="aspect-video w-full object-cover" style={{ backgroundColor: w.colours[0] }} /><OfferTag o={offer} className="absolute right-2 top-2" /></div>
+      <div className="relative"><Small w={w} className="aspect-video w-full object-cover" style={{ backgroundColor: w.colours[0] }} /><OfferTag o={offer} className="absolute right-2 top-2" /></div>
       <div className="flex flex-1 flex-col gap-2 border-t border-line p-3">
         <div className="min-w-0"><h3 className="truncate text-label font-semibold text-ink">{w.name}</h3><p className="text-caption text-ink-3">{["Wallpaper", w.group, w.live && "Live", w.wide >= 3840 && "4K"].filter(Boolean).join(", ")}</p></div>
         <div className="mt-auto flex flex-wrap items-center gap-2">

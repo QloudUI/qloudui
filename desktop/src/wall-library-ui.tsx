@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { Bookmark, Check, Search, X } from "lucide-react";
 import { ByUs } from "./by-us";
 import { fxOf, fxWords } from "./live-fx";
@@ -12,7 +12,9 @@ import { setWallpaperTo, usePictures } from "./pictures";
 import { Segmented, wallOf } from "./preview";
 import { useDraft } from "./theme-state";
 import { note } from "./things";
-import { acrossFor, findWalls, gifSize, groupsOf, saveWall, SHAPES, shapeHere, shapeIn, shapeOf, smallOf, SORTS, takeWall, useLarge, useWalls, type Shape, type Wall } from "./wall-library";
+import { acrossFor, findWalls, gifSize, groupsOf, saveWall, SHAPES, shapeHere, shapeIn, shapeOf, smallOf, SORTS, takeWall, useLarge, useSmall, useWalls, type Shape, type Wall } from "./wall-library";
+/** A tile's picture: without our name on it for who is signed in (useSmall). */
+export const Small = ({ w, ...img }: { w: Wall } & Omit<ComponentProps<"img">, "src">) => <img src={useSmall(w)} alt="" loading="lazy" {...img} />;
 
 /** What each shape is for, and what to do with the file. */
 const FOR: Record<Shape, string> = {
@@ -76,7 +78,7 @@ export function WallLibrary({ inCard, market }: { inCard?: boolean; market?: str
         onClick={(e) => (market === undefined ? void use(w) : void look(w, e.currentTarget))} onPointerEnter={() => setOver(w.id)} onPointerLeave={() => setOver("")} onFocus={() => setOver(w.id)} onBlur={() => setOver("")}>
         <span className={`relative block overflow-hidden rounded-lg border-2 ${w.sha256 === now ? "border-accent" : "border-transparent group-hover:border-line"}`} style={{ backgroundColor: w.colours[0], aspectRatio: shapeOf(shape).ratio }}>
           <Cut shape={shape} across={acrossFor(w, shape)}>
-            <img src={smallOf(w)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
+            <Small w={w} className="absolute inset-0 size-full object-cover" />
             {over === w.id && w.live && !still && <LiveWall t={draft} url={smallOf(w)} scene={fxOf(w.live)} min={120} />}
           </Cut>
           {(busy === w.id || w.sha256 === now) && <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-caption font-medium text-white">{busy === w.id ? "Loading…" : <><Check size={12} aria-hidden /> In use</>}</span>}
@@ -150,7 +152,7 @@ function Large({ w, inUse, busy, said, use, close, shape, saving, save, say }: {
       className="m-auto overflow-auto rounded-2xl border border-line bg-bg p-0 text-ink backdrop:bg-black/70" style={{ width: narrow ? "min(440px, 94vw)" : `min(1100px, 94vw, ${Math.round(73 * ratio)}vh)` }}>
       <div className="relative mx-auto overflow-hidden" style={{ backgroundColor: w.colours[0], aspectRatio: ratio, width: narrow ? `min(100%, ${Math.round(62 * ratio)}vh)` : undefined }}>
         <Cut shape={shape} across={across}>
-          <img src={smallOf(w)} alt="" className="absolute inset-0 size-full object-cover" />
+          <Small w={w} loading="eager" className="absolute inset-0 size-full object-cover" />
           {big && <img src={big} alt="" onLoad={() => setSharp(true)} className="absolute inset-0 size-full object-cover" style={{ opacity: sharp ? 1 : 0, transition: "opacity 200ms ease-out" }} />}
           {big && sharp && fx && <LiveWall t={draft} url={big} scene={fx} min={240} />}
         </Cut>

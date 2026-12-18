@@ -51,13 +51,13 @@ it("publishes what passes: the file the check wrote, not the one that was sent, 
 });
 
 it("clears old files of yours that nothing on the Marketplace points at, never a fresh one, one in use or anyone else's, and none when it can't be sure", async () => {
-  const [used, before, lost, fresh, theirs] = [`published/${ME}/used.crackedui`, `published/${ME}/before.crackedui`, `published/${ME}/lost.crackedui`, `published/${ME}/fresh.crackedui`, `published/${OTHER}/x.crackedui`], left = async (fail?: string) => {
-    const f = fake({ themes: { [OLD]: { owner: ME, file: `${ME}/used.crackedui` } }, versions: [{ file: `${ME}/before.crackedui`, picture: null }], old: [used, before, lost, theirs], fail });
-    for (const x of [used, before, lost, fresh, theirs]) f.files.set(x, new Uint8Array([7]));
+  const [used, before, lost, fresh, theirs, look] = [`published/${ME}/used.crackedui`, `published/${ME}/before.crackedui`, `published/${ME}/lost.crackedui`, `published/${ME}/fresh.crackedui`, `published/${OTHER}/x.crackedui`, `published/${ME}/used.look.jpg`], left = async (fail?: string) => {
+    const f = fake({ themes: { [OLD]: { owner: ME, file: `${ME}/used.crackedui` } }, versions: [{ file: `${ME}/before.crackedui`, picture: null }], old: [used, before, lost, theirs, look], fail });
+    for (const x of [used, before, lost, fresh, theirs, look]) f.files.set(x, new Uint8Array([7]));
     expect((await ask(f)).body.state).toBe("published");
-    return [...f.files.keys()].filter((k) => [used, before, lost, fresh, theirs].includes(k));
+    return [...f.files.keys()].filter((k) => [used, before, lost, fresh, theirs, look].includes(k));
   };
-  expect(await left()).toEqual([used, before, fresh, theirs]);
+  expect(await left()).toEqual([used, before, fresh, theirs, look]); // a wallpaper's preview without the mark goes with its original
   for (const table of ["themes", "theme_versions"]) expect(await left(`used ${table}`)).toContain(lost);
 });
 
@@ -168,6 +168,10 @@ it("a wallpaper: its original, a .jpg too, goes to the closed bucket and only it
   const wall: Check = async (s) => { given = s.name; return { ok: true, name: s.name, file: new Uint8Array([7]), ext: "jpg", sha256: "b".repeat(64), facts: { parts: ["wallpaper"], platforms: ["windows", "macos"], version: null, format: null } }; };
   const f = fake(), r = await ask(f, wall, { id: ID, kind: "wallpaper", about: "Boats.", name: "Harbour at dusk" });
   expect(r.body).toMatchObject({ state: "published", name: "Harbour at dusk" });
+  const g = fake(); g.files.set(`submissions/${ME}/${ID}.look.jpg`, new Uint8Array([5])); let seen: Uint8Array | null = null; // with its preview without the mark: closed, next to the original
+  expect((await ask(g, async (x) => { seen = x.look; return wall(x); }, { id: ID, kind: "wallpaper", about: "", name: "Harbour at dusk" })).body.state).toBe("published");
+  expect(seen).toEqual(new Uint8Array([5]));
+  expect([...g.files.keys()]).toEqual([`published/${ME}/${ID}.jpg`, `themes/${ME}/${ID}.cover.jpg`, `published/${ME}/${ID}.look.jpg`]);
   expect(given).toBe("Harbour at dusk");
   expect([...f.files.keys()]).toEqual([`published/${ME}/${ID}.jpg`, `themes/${ME}/${ID}.cover.jpg`]);
   expect(f.themes.get(ID)).toMatchObject({ kind: "wallpaper", file: `${ME}/${ID}.jpg`, picture: `${ME}/${ID}.cover.jpg` });

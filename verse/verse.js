@@ -4,6 +4,8 @@ const SERVER = { url: '', key: '' }; // filled in by the build
 const $ = (s, at = document) => at.querySelector(s), $$ = (s, at = document) => [...at.querySelectorAll(s)];
 const page = document.documentElement, q = new URLSearchParams(location.search), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const app = (name) => import(`/verse/app/${name}.js`);
+const signed = () => Object.keys(sessionStorage).some((k) => /^sb-.+-auth-token$/.test(k));
+if (signed() || new URLSearchParams(location.search).has('code')) app('account').then((m) => m.clean()).catch(() => {}); // members see every picture without the mark
 /** Asks the server something anyone may ask. Throws when there's no answer. */
 const ask = async (fn, args) => {
   if (!SERVER.url) throw new Error('no server');
@@ -193,7 +195,7 @@ if (w) {
   if (q.has('error') || q.has('error_description')) { say('The sign-in didn’t go through. Press the button again to retry.'); history.replaceState(null, '', location.pathname); }
   // signed in, or just back from Google's or Discord's page: the large preview, and whether it's saved or liked
   else if (q.has('code')) load().then((a) => a.back()).then(() => history.replaceState(null, '', location.pathname)).catch(() => say('That didn’t load. Check your connection and reload the page.'));
-  else if (Object.keys(sessionStorage).some((k) => /^sb-.+-auth-token$/.test(k))) load().catch(() => {});
+  else if (signed()) load().catch(() => {});
 }
 
 /* ---------- wallpapers people post (desktop/src/verse/account.ts, posts): a tile each, their own page, and the page to post one ---------- */
@@ -201,7 +203,7 @@ const postTile = (p) => {
   const li = document.createElement('li'), a = document.createElement('a');
   li.dataset.id = p.id; a.href = `/verse/w/?id=${p.id}`;
   a.innerHTML = '<span class="frame"><span class="whole"><img alt="" width="640" height="360" loading="lazy" decoding="async"></span></span><span class="name"></span>';
-  $('img', a).src = p.preview; $('.name', a).textContent = p.name; li.append(a);
+  $('img', a).src = p.preview; $('img', a).dataset.look = p.look; $('.name', a).textContent = p.name; li.append(a);
   return li;
 };
 const community = $('.community');
@@ -221,7 +223,7 @@ if (one) {
     const p = id ? await m.post(id) : null;
     if (!p || typeof p === 'string') { found.textContent = p ? 'The wallpaper couldn’t be loaded. Check your connection and reload the page.' : 'This wallpaper isn’t here. It may have been taken down, or the link is wrong.'; return; }
     document.title = `${p.name} | Qloudy Verse`;
-    $('.frame img', one).src = p.preview; $('.frame img', one).alt = `${p.name}, a wallpaper`;
+    $('.frame img', one).src = p.preview; $('.frame img', one).alt = `${p.name}, a wallpaper`; $('.frame img', one).dataset.look = p.look;
     $('h1', one).textContent = p.name; $('.about', one).textContent = p.about; $('.about', one).hidden = !p.about;
     const by = $('.by', one); by.href = `/verse/you/?id=${p.owner}`; $('b', by).textContent = p.by || 'Someone';
     if (p.face) { $('img', by).src = p.face; $('img', by).hidden = false; }
@@ -233,6 +235,9 @@ if (one) {
     };
     $('[data-do=original]', one).onclick = async (e) => { const b = e.currentTarget; b.disabled = true; say(await m.original(p)); b.disabled = false; };
     $('[data-do=report]', one).onclick = () => m.report(p, say);
+    const del = $('[data-do=delete]', one);
+    void m.mine(p).then((yes) => { del.hidden = !yes; });
+    del.onclick = async () => { if (await m.remove(p, say)) { one.hidden = true; found.textContent = `Deleted ${p.name}. It's off Qloudy Verse and the Marketplace.`; found.focus?.(); } };
     $('[data-do=share]', one).onclick = () => navigator.clipboard.writeText(location.href).then(() => say('Link copied.'), () => say('The link couldn’t be copied. It’s in the address bar.'));
     one.hidden = false; found.textContent = '';
   }).catch(() => { found.textContent = 'The wallpaper didn’t load. Check your connection and reload the page.'; });
@@ -272,7 +277,7 @@ if (yours) {
   /** The card: cover, photo, names, bio, links and facts, as the app draws them. */
   const card = (c, own) => {
     yours.classList.add('in');
-    name.textContent = c.name; picture(sky, c.cover); picture(face, c.avatar, (c.name.trim()[0] ?? '?').toUpperCase());
+    name.textContent = c.name; picture(sky, c.cover); sky.style.setProperty('--tint', /^#[0-9a-f]{6}$/i.test(c.sky ?? '') ? c.sky : '#2d6bf3'); picture(face, c.avatar, (c.name.trim()[0] ?? '?').toUpperCase());
     bar.firstElementChild?.setAttribute('aria-label', own ? 'Your pictures' : `${c.name}’s pictures`);
     at.replaceChildren(c.username ? `@${c.username}` : '');
     if (own && c.level) { const chip = document.createElement('span'); chip.className = 'chip'; chip.textContent = c.level; chip.title = 'Who can see your profile. You change it in QloudUI.'; at.append(' ', chip); }
@@ -358,7 +363,7 @@ if (yours) {
     if (now === 'loading') { found.textContent = 'Loading your profile…'; return; }
     if (!now) {
       yours.classList.remove('in'); name.textContent = 'Your profile'; at.textContent = 'Sign in to see the pictures you downloaded, saved and liked. It’s free.';
-      bio.textContent = ''; links.replaceChildren(); facts.replaceChildren(); picture(face, null); picture(sky, null); desk.hidden = shelf.hidden = true;
+      bio.textContent = ''; links.replaceChildren(); facts.replaceChildren(); picture(face, null); picture(sky, null); sky.style.removeProperty('--tint'); desk.hidden = shelf.hidden = true;
       buttons('out', () => [button('Sign in or make an account', false, () => acc?.signIn())]);
       bar.hidden = list.hidden = true; found.textContent = failed ? 'The sign-in didn’t go through. Press the button again to retry, or use the email code.' : '';
       return;

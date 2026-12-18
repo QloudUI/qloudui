@@ -188,6 +188,9 @@ describe("a wallpaper", () => {
     expect(await said(sized(3840, 2160), { name: "QloudUI Night" })).toMatch(/sounds like it's from QloudUI/);
     expect(await said(sized(3840, 2160), { picture: sized(3840, 2160) })).toMatch(/bigger than Full HD/); // the whole picture again, without the mark
     expect(await said(sized(3840, 2160), { picture: sized(1080, 1920) })).toMatch(/same shape/); // another picture over it
+    expect((await wall(sized(3840, 2160), { look: sized(1280, 720) })).ok).toBe(true); // its preview without the mark, for members
+    expect(await said(sized(3840, 2160), { look: sized(720, 1280) })).toMatch(/same shape/);
+    expect(await said(sized(3840, 2160), { look: exe() })).toMatch(/clean preview isn't a JPEG/);
   });
   it("is refused when it isn't a plain picture", async () => {
     expect(await said(exe())).toMatch(/isn't really a picture/);

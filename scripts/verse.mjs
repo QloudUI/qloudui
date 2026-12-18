@@ -192,7 +192,7 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
   // your profile: filled in on this computer once you're signed in (verse.js, desktop/src/verse/account.ts you), so it isn't in the sitemap
   await put('you/', { title: `Your profile | ${NAME}`, about: 'The pictures you downloaded, saved and liked on Qloudy Verse.',
     body: `<div class="you"><section class="you-card" aria-labelledby="you-h">
-  <div class="you-sky"></div>
+  <div class="you-sky"></div><div class="you-clouds" aria-hidden="true"><i></i><i></i><i></i></div>
   <figure class="you-desk" hidden><div class="desk-screen"><img alt="" width="320" height="180"></div><figcaption></figcaption></figure>
   <div class="you-row"><span class="you-face" aria-hidden="true"></span><div class="you-who"><h1 id="you-h">Your profile</h1><p class="you-at"></p></div><div class="you-do"></div></div>
   <p class="you-bio"></p>
@@ -209,10 +209,10 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
   const TICK = '<svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const TOPICS = [['nature', 'Nature'], ['calm', 'Calm'], ['minimal', 'Minimal'], ['colourful', 'Colourful'], ['retro', 'Retro'], ['gaming', 'Gaming'], ['work', 'Work'], ['other', 'Something else']]; // the Marketplace's (supabase/functions/_shared/submission.ts, CATEGORIES)
   await put('post/', { title: `Post a wallpaper | ${NAME}`, about: 'Share a wallpaper of your own on Qloudy Verse and in the QloudUI Marketplace.',
-    body: `<div class="top"><h1>Post a wallpaper</h1><p>It goes on Qloudy Verse and in the QloudUI Marketplace under your name. Everyone sees a preview with the QloudUI mark; signed-in members download your original.</p></div>
+    body: `<div class="top"><h1>Post a wallpaper</h1><p>It goes on Qloudy Verse and in the QloudUI Marketplace under your name. Visitors see a preview with the QloudUI mark. Signed-in members see it without the mark and download your original. You can delete it any time from its page.</p></div>
 <form class="post" novalidate>
   <label class="drop"><input type="file" name="picture" accept="image/jpeg,image/png,image/webp" required aria-describedby="post-rules">${ICON.lens}<b>Choose a picture</b><span>JPEG, PNG or WebP, at least 1920 x 1080, up to 20 MB</span></label>
-  <figure class="post-look" hidden><img alt="Your wallpaper as visitors see it"><figcaption>As visitors see it. Signed-in members get the original, without the mark.</figcaption></figure>
+  <figure class="post-look" hidden><img alt="Your wallpaper as visitors see it"><figcaption>As visitors see it. Signed-in members see it without the mark.</figcaption></figure>
   <label for="post-name">Name</label><input id="post-name" name="name" required maxlength="60" autocomplete="off">
   <label for="post-about">About it <small>optional</small></label><textarea id="post-about" name="about" maxlength="300" rows="3"></textarea>
   <label for="post-topic">Category</label><select id="post-topic" name="topic">${TOPICS.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select>
@@ -232,7 +232,7 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
     <button type="button" class="btn get" data-do="original">Download original</button>
     <ul class="free" aria-label="The original"><li>${TICK}Clean file, without the QloudUI mark</li><li>${TICK}The picture as it was posted, at full resolution</li><li>${TICK}Included with a free QloudUI account</li></ul>
     <a class="btn quiet preview" download>Download preview <small>JPEG, watermarked, no account needed</small></a>
-    <div class="do"><button type="button" class="btn quiet" data-do="share">Copy link</button><button type="button" class="btn quiet" data-do="report">Report</button></div>
+    <div class="do"><button type="button" class="btn quiet" data-do="share">Copy link</button><button type="button" class="btn quiet" data-do="report">Report</button><button type="button" class="btn quiet danger" data-do="delete" hidden>Delete</button></div>
     <p class="said" role="status"></p>
   </div>
 </article>

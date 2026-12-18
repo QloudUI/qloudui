@@ -15,7 +15,7 @@ import { MyNumbers } from "./reviews";
 import { Flip, profileUrl, QrBack } from "./share";
 import {
   backFromDiscord, BIO_MAX, cancelDiscord, checkCode, community, connected, deleteAccount, downloadMyData, fileUrl, INVITE, levelOf, linkDiscord, LINKED, listThemes, myRewards, nearestUsername, profileOf, saveProfile, sendCode,
-  setName, setPicture, setPrivacy, signInWith, signOut, unlinkDiscord, useCommunity, USERNAME, type Community, type Level, type Listed, type Me, type Part, type Profile, type Reward,
+  setName, setPicture, setPrivacy, setSky, signInWith, signOut, unlinkDiscord, useCommunity, USERNAME, type Community, type Level, type Listed, type Me, type Part, type Profile, type Reward,
 } from "./community";
 import { wipeChats } from "./chats";
 import { QLOUDUI } from "./by-us";
@@ -312,10 +312,11 @@ function MyHero({ me, profile, reload, badges: chips, facts }: { me: Me; profile
   // read again first: it may have changed on another computer, and the form would put the old version back
   const edit = async (tab: "about" | "privacy") => { if (busy) return; typed.current = false; setBusy(true); say(""); const ok = await reload(); setBusy(false); if (ok) setEditing(tab); else say("Your profile couldn't be loaded. Check your connection and try again."); };
   const picture = (kind: "avatar" | "cover") => async (f: File | null) => { setBusy(true); say(f ? "Uploading…" : ""); say(await setPicture(kind, f)); setBusy(false); void reload(); };
-  const at = LEVELS.find((l) => l.v === levelOf(me))!;
+  const at = LEVELS.find((l) => l.v === levelOf(me))!, sky = skyOf(draft.designTokens.color.accent);
+  useEffect(() => { const t = setTimeout(() => void setSky(sky), 1500); return () => clearTimeout(t); }, [sky]); // kept on the server too, so Qloudy Verse and others see this sky; after a pause, as the accent moves while it's being picked
   const bare = known && !!profile && !look.bio && !linksOf(look.links).length;
   return (
-    <Hero id={me.name ? me.id : null} name={me.name ?? me.email} sky={skyOf(draft.designTokens.color.accent)} facts={facts} look={look}
+    <Hero id={me.name ? me.id : null} name={me.name ?? me.email} sky={sky} facts={facts} look={look}
       desk={{ screen: <div inert><Preview t={draft} /></div>, caption: `On your desk: ${draft.metadata.name}` }} chips={chips}
       actions={me.name && <button ref={pen} type="button" className="btn btn-secondary btn-sm" aria-disabled={busy || undefined} onClick={() => void edit("about")}><PenLine size={14} aria-hidden /> Edit profile</button>}
       edit={editing ? { cover: <PictureTools kind="cover" has={!!look.cover} busy={busy} run={picture("cover")} />, photo: <PictureTools kind="avatar" has={!!look.avatar} busy={busy} run={picture("avatar")} /> } : undefined}>
@@ -566,7 +567,7 @@ function Someone({ id, mine }: { id: string; mine?: boolean }) {
   return (
     <div className="@container space-y-8">
       {mine && <p className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-surface px-4 py-3 text-body text-ink">This is what other people see.{shows && " Without an account, they're asked to sign in before they see what you published."} <Link to="/profile" className="btn btn-secondary btn-sm ml-auto">Back to your profile</Link></p>}
-      <Hero id={id} look={p} name={p.name} sky={BRAND} actions={follow} chips={p.discordName && <Chip tone="discord"><DiscordMark size={13} /> <span className="sr-only">Discord: </span>{p.discordName}</Chip>} facts={[["Joined", day(p.joined ?? p.since, LONG)], !!p.number && ["Profile number", p.number], shows && Array.isArray(list) && (id !== QLOUDUI || list.length > 0) && ["Themes", list.length], id === QLOUDUI && !!walls && ["Wallpapers", walls], badges.length > 0 && ["Badges", badges.length]]}
+      <Hero id={id} look={p} name={p.name} sky={p.sky ?? BRAND} actions={follow} chips={p.discordName && <Chip tone="discord"><DiscordMark size={13} /> <span className="sr-only">Discord: </span>{p.discordName}</Chip>} facts={[["Joined", day(p.joined ?? p.since, LONG)], !!p.number && ["Profile number", p.number], shows && Array.isArray(list) && (id !== QLOUDUI || list.length > 0) && ["Themes", list.length], id === QLOUDUI && !!walls && ["Wallpapers", walls], badges.length > 0 && ["Badges", badges.length]]}
         desk={me && newest?.picture ? { screen: <img src={fileUrl(newest.picture)} alt="" className="block aspect-video w-full object-cover" />, caption: `Newest theme: ${newest.name}` } : undefined}>
         <h2 id="who-h" className="profile-name">{p.name}</h2>
         {p.username && <p className="profile-user">@{p.username} {!p.open && <Chip><Lock size={13} aria-hidden /> Private</Chip>}</p>}

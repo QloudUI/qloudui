@@ -36,7 +36,7 @@ describe("looking and downloading", () => {
   it("it opens by itself after signing in, with the large preview from the closed bucket and never the 4K file", async () => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:large", revokeObjectURL: () => {} })); s.file = new Blob(["a picture"]);
     await open(/^The gold/); await waitFor(() => expect(useGate.getState().done).toBeTruthy()); sam(); act(() => useGate.getState().done!(true));
-    await waitFor(() => expect([...document.querySelectorAll("dialog img")].map((i) => i.getAttribute("src"))).toContain("blob:large")); expect(s.got).toEqual(["mid/gold"]); expect(fetched).toEqual([]);
+    await waitFor(() => expect([...document.querySelectorAll("dialog img")].map((i) => i.getAttribute("src"))).toContain("blob:large")); expect([...s.got].sort()).toEqual(["mid/fox", "mid/gold"]); expect(fetched).toEqual([]); // the tiles show the 1280-wide copies too, each fetched once
   });
   it("Download on a card asks a visitor first too, and fetches from the closed bucket after", async () => {
     await open(/^Download: The fox/); await waitFor(() => expect(useGate.getState().what).toBe("download The fox")); expect(s.got).toEqual([]);

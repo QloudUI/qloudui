@@ -18,14 +18,19 @@ const clean = new Map<string, Promise<string | null>>(); // shortcut: kept while
 /** The clean picture if it's already here, for what draws over a tile (a moving one). */
 export const cleanNow = (w: Wall) => { const u = useCommunity.getState().me ? ready.get(w.id) : null; return u ?? smallOf(w); };
 const ready = new Map<string, string>();
+/** The 1280-wide copy without our name, fetched once a run for the tiles and the large view alike. One try: null stays null until the app starts again. */
+const cleanOf = (id: string) => {
+  let p = clean.get(id);
+  if (!p) { p = wallFile(id, "mid").then((b) => (b ? URL.createObjectURL(b) : null), () => null); clean.set(id, p); void p.then((u) => { if (u) ready.set(id, u); }); }
+  return p;
+};
 /** A tile's picture: signed in, without our name on it (the 1280-wide copy), once the tile is near the screen (`near`); otherwise the small one with it. One try a run. */
 export function useSmall(w: Wall, near: boolean) {
   const me = useCommunity((s) => !!s.me), [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     if (!me || !connected() || !near) return setUrl(null);
-    let on = true, p = clean.get(w.id);
-    if (!p) { p = wallFile(w.id, "mid").then((b) => (b ? URL.createObjectURL(b) : null), () => null); clean.set(w.id, p); void p.then((u) => { if (u) ready.set(w.id, u); }); }
-    void p.then((u) => { if (on) setUrl(u); });
+    let on = true;
+    void cleanOf(w.id).then((u) => { if (on) setUrl(u); });
     return () => { on = false; };
   }, [w.id, me, near]);
   return url ?? smallOf(w);
@@ -34,9 +39,9 @@ export function useSmall(w: Wall, near: boolean) {
 export function useLarge(w: Wall) {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
-    let on = true, made = "";
-    void (connected() ? wallFile(w.id, "mid") : Promise.resolve(null)).then((b) => { if (on) setUrl(b ? (made = URL.createObjectURL(b)) : smallOf(w)); });
-    return () => { on = false; if (made) URL.revokeObjectURL(made); };
+    let on = true;
+    void (connected() ? cleanOf(w.id) : Promise.resolve(null)).then((u) => { if (on) setUrl(u ?? smallOf(w)); });
+    return () => { on = false; };
   }, [w.id]);
   return url;
 }

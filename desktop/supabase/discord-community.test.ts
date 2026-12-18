@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
-import { community, type Keeper } from "./functions/_shared/community";
+import { community, WAIT, type Keeper } from "./functions/_shared/community";
 import { GUILD } from "./functions/_shared/discord";
 
 const ME = "11111111-1111-4111-8111-111111111111", ID = "80351110224678912";
@@ -14,7 +14,7 @@ async function run({ linked = true, answer, env = ENV, token }: { linked?: boole
     auth: { getUser: async (jwt) => (jwt === "good" ? { data: { user: { id: ME, identities: linked ? [{ provider: "email", id: ME }, { provider: "discord", id: ID }] : [{ provider: "email", id: ME }] } }, error: null } : { data: { user: null }, error: new Error("bad jwt") }) },
     from: (t) => ({ upsert: async (row) => { log.push(`keep ${t} ${JSON.stringify(row)}`); return { error: null }; }, delete: () => ({ eq: async (c, v) => { log.push(`forget ${t} ${c}=${v}`); return { error: null }; } }) }),
   };
-  const res = await community(post(token), admin, (k) => env[k], ask as unknown as typeof fetch);
+  const res = await community(post(token), admin, (k) => env[k], ask as unknown as typeof fetch, new Map());
   return { status: res.status, body: await res.json(), log, ask };
 }
 const says = (body: object, status = 200) => async () => new Response(JSON.stringify(body), { status });
@@ -61,4 +61,14 @@ describe("Who is in the QloudUI Discord", () => {
     expect([r.status, r.log]).toEqual([503, []]);
     expect(r.ask).not.toHaveBeenCalled();
   });
+});
+
+it("asks Discord once every few seconds per account at most (audit B-14)", async () => {
+  const ask = vi.fn(async () => new Response(JSON.stringify({ joined_at: "2026-12-13T09:00:00Z" })));
+  const admin: Keeper = { auth: { getUser: async () => ({ data: { user: { id: ME, identities: [{ provider: "discord", id: ID }] } }, error: null }) }, from: () => ({ upsert: async () => ({ error: null }), delete: () => ({ eq: async () => ({ error: null }) }) }) };
+  const asked = new Map<string, number>(), at = (ms: number) => community(post(), admin, (k) => ENV[k], ask as unknown as typeof fetch, asked, () => ms);
+  expect((await at(0)).status).toBe(200);
+  expect((await at(WAIT - 1)).status).toBe(429);
+  expect((await at(WAIT)).status).toBe(200);
+  expect(ask).toHaveBeenCalledTimes(2);
 });

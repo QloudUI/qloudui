@@ -121,6 +121,7 @@ update themes set hidden = 'It uses a picture from another artist without permis
 
 - To put it back: `update themes set hidden = null where id = '…';`.
 - Hiding takes the theme out of the list and off its link, and nobody but its maker can download it any more. Its preview picture stays in the public `themes` bucket, and anyone who kept its web address can still open it. For something harmful or illegal, also delete the `file` (bucket `published`) and the `picture` (bucket `themes`) named in its row, under Storage, and the ones of the version before it: `select file, picture from theme_versions where theme = '…' and file is not null;`.
+- Without the SQL editor (after `migrations/20261226000000_security_fixes.sql` and deploying `admin` again): an admin calls the `admin` function with `{ "takeDown": { "theme": "…", "why": "…" } }`, which hides it and deletes its preview pictures from the public bucket, this version's and the ones before. `{ "clearPicture": { "who": "<account id>", "part": "avatar" } }` (or `"cover"`) takes off a profile picture and deletes its file. The app has `adminTakeDown()` in `src/community.ts` for a button on the admin page. Deleted pictures don't come back: putting the theme back with `hidden = null` leaves it without a preview until its maker updates it.
 - A maker can publish a hidden theme again as a new one. If someone keeps doing that, act on the account under Authentication, then Users.
 - Reports go away with the theme, so copy what you need before deleting one.
 
@@ -211,6 +212,8 @@ Until this is set up, anyone signed in can put a file on the Marketplace, and no
 4. Release the app and the website. Copies from before this can't publish any more; they say it didn't work.
 
 What happens to a file: it goes to the closed bucket, where only its sender can read it. `check-submission` opens it with the app's own reader, looks at every file inside, reads the words and writes the file again from what it checked. That new file is the one that's published, in the closed `published` bucket. The picture on its card gets a name ending in `.cover.jpg`, which no account may upload, so it can't be swapped later. What's refused is deleted, and its maker reads why on the Publish page. One check at a time runs on a submission, and after three that didn't finish it's refused. The rules are in `src/submission-check.ts`; after changing them, do step 3 again, or the server keeps checking by the old ones.
+
+A wallpaper's two previews, the marked one anyone can open and the clean one for accounts, are drawn by `check-submission` itself from the checked original (`check-submission/draw.ts`, ImageMagick in WebAssembly), never taken from the poster's browser, so the public one is always the same picture with QloudUI's name on it. When a picture is too large for the function's memory or time, it is refused with a note that a smaller picture may help. Try one real 4K wallpaper with `supabase functions serve` before deploying it.
 
 The check is not an antivirus and can't judge what a picture shows. Its word rules catch the common ways to advertise, not every one: a phone number without its country code gets through, for example. Keep an eye on how full Storage is: upload links made in advance get past the limits on how many files an account may have waiting. Themes and plugins hold only settings, never code, and reports cover the rest. To see what was refused lately:
 
@@ -304,5 +307,5 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 
 - Handing in a wallpaper pack. Themes, docks, taskbars, widgets, islands, Start panels, launchers and plugins can be.
 - Paying for premium, and buying a single paid wallpaper.
-- Blocking someone. You can take a follower off, and they can follow you again, whoever can see you. There is also no limit yet on how many people one account can follow.
+- Blocking someone. You can take a follower off, and they can follow you again, whoever can see you. One account can follow 200 profiles a day (`20261226000000_security_fixes.sql`).
 - Someone with many accounts could still fill the free plan's 1 GB of storage. Supabase limits how many sign-in emails go out, but watch storage use on the dashboard.

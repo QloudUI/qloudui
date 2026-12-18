@@ -128,3 +128,44 @@ describe("the admin table and its database function", () => {
 
   it("every account on the list has a name the table takes", () => { for (const s of SOCIALS) expect(s).toMatch(/^[a-z]{1,20}$/); });
 });
+
+describe("taking something down (audit B-01)", () => {
+  const T = "33333333-3333-4333-8333-333333333333", ADA = "11111111-1111-4111-8111-111111111111", PIC = `${ADA}/${T}.cover.jpg`;
+  async function down(token: string, body: object, answer: { data: unknown; error: unknown } = { data: [PIC], error: null }, removeFails = false) {
+    const rpc = vi.fn(async (_: string, __: object) => answer), remove = vi.fn(async (_: string[]) => ({ error: removeFails ? new Error("x") : null })), from = vi.fn((_: string) => ({ remove }));
+    const people: Record<string, object> = { boss: { app_metadata: { role: "admin" } }, member: { app_metadata: {} } };
+    const db = { auth: { getUser: async (jwt: string) => (people[jwt] ? { data: { user: people[jwt] }, error: null } : { data: { user: null }, error: new Error("bad") }) }, rpc, storage: { from } } as unknown as Keeper;
+    const res = await admin(post(token, body), db, () => undefined, vi.fn() as unknown as typeof fetch);
+    return { status: res.status, body: await res.json(), rpc, remove, from };
+  }
+  it("hides the theme with its reason, then deletes its public pictures", async () => {
+    const r = await down("boss", { takeDown: { theme: T, why: " Copied. " } });
+    expect([r.status, r.body]).toEqual([200, { done: true, files: 1 }]);
+    expect(r.rpc).toHaveBeenCalledWith("take_down", { what: T, why: "Copied." });
+    expect(r.from).toHaveBeenCalledWith("themes"); expect(r.remove).toHaveBeenCalledWith([PIC]);
+  });
+  it("takes off a photo", async () => {
+    const r = await down("boss", { clearPicture: { who: ADA, part: "avatar" } }, { data: `${ADA}/x.jpg`, error: null });
+    expect(r.status).toBe(200); expect(r.rpc).toHaveBeenCalledWith("clear_picture", { who: ADA, part: "avatar" }); expect(r.remove).toHaveBeenCalledWith([`${ADA}/x.jpg`]);
+  });
+  it("is there for an admin alone", async () => {
+    for (const token of ["", "member", "made-up"]) {
+      const r = await down(token, { takeDown: { theme: T, why: "x" } });
+      expect([r.status, r.body]).toEqual([404, NOWHERE]); expect(r.rpc).not.toHaveBeenCalled(); expect(r.remove).not.toHaveBeenCalled();
+    }
+  });
+  it("refuses what it can't read, and deletes nothing outside someone's own folder", async () => {
+    for (const body of [{ takeDown: { theme: "nope", why: "x" } }, { takeDown: { theme: T, why: "  " } }, { takeDown: { theme: T, why: "x".repeat(301) } }, { clearPicture: { who: ADA, part: "bio" } }]) {
+      const r = await down("boss", body); expect(r.status).toBe(400); expect(r.rpc).not.toHaveBeenCalled();
+    }
+    const odd = await down("boss", { takeDown: { theme: T, why: "x" } }, { data: ["../../etc", "x", PIC], error: null });
+    expect(odd.remove).toHaveBeenCalledWith([PIC]);
+  });
+  it("says when the theme isn't there, the database failed, or the files stayed", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await down("boss", { takeDown: { theme: T, why: "x" } }, { data: null, error: null })).status).toBe(404);
+    expect((await down("boss", { takeDown: { theme: T, why: "x" } }, { data: null, error: { message: "down" } })).status).toBe(500);
+    const kept = await down("boss", { takeDown: { theme: T, why: "x" } }, undefined, true);
+    expect(kept.status).toBe(500); expect(kept.body.error).toMatch(/hidden, but/);
+  });
+});

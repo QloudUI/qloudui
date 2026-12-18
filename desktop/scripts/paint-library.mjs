@@ -16,7 +16,10 @@ import { canPaint, paint } from "../supabase/functions/_shared/painter.ts";
 
 const DIR = process.env.LIBRARY_DIR ?? fileURLToPath(new URL("../../library", import.meta.url)), NEW = `${DIR}-new`;
 const MARK = fileURLToPath(new URL("../src/library-mark.png", import.meta.url)), FULL = `${DIR}-full`, PAID = !!process.env.PAID;
-const ideas = JSON.parse(readFileSync(`${PAID ? FULL : DIR}/ideas.json`, "utf8")).map(([id, name, words, prompt, group, live, focus]) => ({ id, name, words, prompt, group, live, focus })); // focus, last: where the subject is, 0 left to 1 right, set by eye
+// a paid picture's prompt is never public: with PAID, an idea whose id is also in the public ideas.json is neither painted nor kept
+const open = new Set(PAID ? JSON.parse(readFileSync(`${DIR}/ideas.json`, "utf8")).map(([id]) => id) : []);
+const ideas = JSON.parse(readFileSync(`${PAID ? FULL : DIR}/ideas.json`, "utf8")).map(([id, name, words, prompt, group, live, focus]) => ({ id, name, words, prompt, group, live, focus })) // focus, last: where the subject is, 0 left to 1 right, set by eye
+  .filter((i) => !open.has(i.id) || console.log(`${i.id} left out: its prompt is in the public ideas.json, so it can't be paid`));
 const index = existsSync(`${DIR}/index.json`) ? JSON.parse(readFileSync(`${DIR}/index.json`, "utf8")) : [];
 const ffmpeg = (...a) => execFileSync("ffmpeg", ["-v", "error", "-y", ...a], { maxBuffer: 1e8 });
 const fresh = () => readdirSync(NEW).filter((f) => /^[a-z0-9-]+\.(png|jpeg|webp)$/.test(f)).map((f) => ({ id: f.replace(/\.\w+$/, ""), file: `${NEW}/${f}` }));

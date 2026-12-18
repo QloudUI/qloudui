@@ -10,7 +10,7 @@ import { headerSize, sniff } from "./picture-size";
 import { cropped } from "./crop";
 import mark from "./library-mark.png?no-inline"; // its own file: the app may not fetch a picture that's written into the code
 import type { Answer } from "./agent";
-import type { Count, Numbers, Social } from "../supabase/functions/_shared/admin.ts";
+import type { Count, Numbers, Social, Takedown } from "../supabase/functions/_shared/admin.ts";
 import type { Links } from "./profile-links";
 import { useLibrary } from "./library";
 import { settleVersion, type Theme } from "./schema/theme";
@@ -439,6 +439,14 @@ export async function adminNumbers(typed?: Count & { name: Social }): Promise<Nu
     if ((error as { context?: { status?: number } } | null)?.context?.status === 404) return "The server gave no numbers: the admin function isn't deployed yet, or this account isn't an admin any more.";
     if (error || !Array.isArray(data?.readings)) return typed ? "It couldn't be saved. Try again." : "The numbers couldn't be read. Try again in a minute.";
     return data as Numbers;
+  } catch { return OFFLINE; }
+}
+/** Admin only: take a theme off the Marketplace with a reason its maker reads, or take off someone's photo or cover; its public pictures are deleted (supabase/functions/admin). A sentence says how it went. */
+export async function adminTakeDown(what: Takedown): Promise<string> {
+  try {
+    const { data, error } = await client().functions.invoke("admin", { body: what, timeout: 20_000 });
+    const said = error ? ((await (error.context as Response | undefined)?.json?.().catch(() => null)) as { error?: unknown } | null)?.error : data?.error;
+    return error || data?.error ? (typeof said === "string" ? said.slice(0, 200) : "It couldn't be taken down. Try again.") : "Taken down.";
   } catch { return OFFLINE; }
 }
 /** One message to Qloudy Premium (supabase/functions/qloudy): Claude's answer, or a sentence saying what went wrong. */

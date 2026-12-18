@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { submission, type Admin, type Check } from "./functions/_shared/submission";
+import { submission, type Admin, type Check, type Draw } from "./functions/_shared/submission";
 
 const ME = "11111111-1111-4111-8111-111111111111", OTHER = "22222222-2222-4222-8222-222222222222", ID = "33333333-3333-4333-8333-333333333333";
 const OLD = "44444444-4444-4444-8444-444444444444"; // one of mine, already on the Marketplace
@@ -37,8 +37,11 @@ function fake(over: { submission?: Row; theme?: Row; name?: string | null; publi
 }
 const fine: Check = async () => ({ ok: true, name: "Night", file: new Uint8Array([9, 9]), ext: "crackedui", sha256: "a".repeat(64), facts: { parts: ["dock"], platforms: ["windows"], version: "1.0.0", format: 8 } });
 const refuses: Check = async () => ({ ok: false, problems: ["It pins apps."] });
-const ask = async (f: ReturnType<typeof fake>, check: Check = fine, body: object = { id: ID, kind: "theme", about: "Quiet." }, token = "good") => {
-  const r = await submission(new Request("https://x/", { method: "POST", headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(body) }), f.admin, check);
+/** The server's own previews of a wallpaper: here, bytes that say which they are. */
+let drawn: Uint8Array[] = [];
+const draws: Draw = async (original) => { drawn.push(original); return { preview: new Uint8Array([8, 1]), look: new Uint8Array([8, 2]) }; };
+const ask = async (f: ReturnType<typeof fake>, check: Check = fine, body: object = { id: ID, kind: "theme", about: "Quiet." }, token = "good", draw: Draw = draws) => {
+  const r = await submission(new Request("https://x/", { method: "POST", headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(body) }), f.admin, check, draw);
   return { status: r.status, body: await r.json() as Row };
 };
 
@@ -173,6 +176,31 @@ it("a wallpaper: its original, a .jpg too, goes to the closed bucket and only it
   expect(seen).toEqual(new Uint8Array([5]));
   expect([...g.files.keys()]).toEqual([`published/${ME}/${ID}.jpg`, `themes/${ME}/${ID}.cover.jpg`, `published/${ME}/${ID}.look.jpg`]);
   expect(given).toBe("Harbour at dusk");
-  expect([...f.files.keys()]).toEqual([`published/${ME}/${ID}.jpg`, `themes/${ME}/${ID}.cover.jpg`]);
+  expect([...f.files.keys()]).toEqual([`published/${ME}/${ID}.jpg`, `themes/${ME}/${ID}.cover.jpg`, `published/${ME}/${ID}.look.jpg`]);
   expect(f.themes.get(ID)).toMatchObject({ kind: "wallpaper", file: `${ME}/${ID}.jpg`, picture: `${ME}/${ID}.cover.jpg` });
+});
+
+describe("a wallpaper's previews are drawn on the server, from the original that passed the check (audit B-01)", () => {
+  const wall: Check = async (s) => ({ ok: true, name: s.name, file: new Uint8Array([7, 7]), ext: "jpg", sha256: "b".repeat(64), facts: { parts: ["wallpaper"], platforms: ["windows", "macos"], version: null, format: null } });
+  const body = { id: ID, kind: "wallpaper", about: "", name: "Harbour at dusk" };
+  it("the public one is never the picture the poster's browser sent", async () => {
+    drawn = [];
+    const f = fake(); f.files.set(`submissions/${ME}/${ID}.look.jpg`, new Uint8Array([5])); // a different picture, sent as both previews
+    expect((await ask(f, wall, body)).body.state).toBe("published");
+    expect(drawn).toEqual([new Uint8Array([7, 7])]); // drawn from the checked original
+    expect(f.files.get(`themes/${ME}/${ID}.cover.jpg`)).toEqual(new Uint8Array([8, 1]));
+    expect(f.files.get(`published/${ME}/${ID}.look.jpg`)).toEqual(new Uint8Array([8, 2]));
+  });
+  it("when it can't be drawn, nothing is published and nothing is kept", async () => {
+    for (const draw of [async () => null, async () => { throw new Error("out of memory"); }] as Draw[]) {
+      const f = fake(), r = await ask(f, wall, body, "good", draw);
+      expect(r.body).toMatchObject({ state: "refused", problems: [expect.stringMatching(/couldn't make its preview/)] });
+      expect([...f.files.keys()]).toEqual([]); expect(f.themes.size).toBe(0);
+    }
+  });
+  it("isn't asked for anything but a wallpaper", async () => {
+    drawn = [];
+    expect((await ask(fake())).body.state).toBe("published");
+    expect(drawn).toEqual([]);
+  });
 });

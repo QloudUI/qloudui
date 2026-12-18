@@ -3,12 +3,15 @@
  * file to the closed `submissions` bucket, then calls this. It runs on the server because nothing a person's own computer says about
  * a file can be trusted, and because only the secret key may add to the Marketplace. The request proves who it's from with their
  * sign-in token and can only name a file in that person's own folder. What's published is the file the check wrote again, never the
- * upload itself, but for a wallpaper: its picture is published as sent, once the check has found nothing in it but the picture. If it stops halfway the submission stays "checking", and the same request can be sent again: one request at a time
+ * upload itself, but for a wallpaper: its picture is published as sent, once the check has found nothing in it but the picture, and its
+ * two previews are drawn here from that picture (draw), never taken from the poster's browser, so the public one can't show something else. If it stops halfway the submission stays "checking", and the same request can be sent again: one request at a time
  * works on it and three at most do (claim_submission); any other hears "checking" and asks again later.
  */
 import { CORS } from "./account.ts";
 
 export type Verdict = { ok: true; name: string; file: Uint8Array; ext: string; sha256: string; facts: object } | { ok: false; problems: string[] };
+/** A wallpaper's previews, drawn on the server from its checked original: marked for everyone, clean for accounts. Null or a throw: it can't be published. */
+export type Draw = (original: Uint8Array) => Promise<{ preview: Uint8Array; look: Uint8Array } | null>;
 export type Check = (s: { kind: string; about: string; note: string; maker: string; file: Uint8Array; picture: Uint8Array | null; look: Uint8Array | null; name: string }) => Promise<Verdict>;
 /** Where a wallpaper's preview without the mark is kept, next to its original in the closed bucket. */
 export const lookOf = (file: string) => file.replace(/\.[a-z]+$/, ".look.jpg");
@@ -35,7 +38,7 @@ export const CATEGORIES = ["minimal", "colourful", "calm", "work", "gaming", "na
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "content-type": "application/json" } });
 
-export async function submission(req: Request, admin: Admin, check: Check): Promise<Response> {
+export async function submission(req: Request, admin: Admin, check: Check, draw: Draw): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method !== "POST") return reply({ error: "POST only" }, 405);
   const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
@@ -106,11 +109,17 @@ export async function submission(req: Request, admin: Admin, check: Check): Prom
   const live = [taken.data, was?.data, ...(earlier?.data ?? [])].find((x) => String(x?.file).startsWith(`${me}/${id}.`)) as { name?: unknown } | undefined;
   if (live) return published(String(live.name ?? was?.data?.name));
   if (claim.data !== "go") return refuse(["It couldn't be checked in three tries, so it wasn't published. Smaller pictures may help."]);
-  const file = await bytes(files[0]), picture = await bytes(files[1]), look = what.kind === "wallpaper" ? await bytes(files[2]) : null;
+  const file = await bytes(files[0]);
+  let picture: Uint8Array | null = await bytes(files[1]), look: Uint8Array | null = what.kind === "wallpaper" ? await bytes(files[2]) : null;
   if (!file) return refuse(["The file didn't arrive. Submit it again."]);
   const v = await check({ ...what, maker, file, picture, look, name: had.data ? String(had.data.name ?? "") : called }).catch((e) => { console.error("check failed", e); return null; });
   if (!v) return refuse(["The file couldn't be checked, so it wasn't published."]); // a file that breaks the check is never let through
   if (!v.ok) return refuse(v.problems);
+  if (what.kind === "wallpaper") { // the poster's previews were only checked for shape; what goes out is drawn from the original itself
+    const made = await draw(v.file).catch((e) => { console.error("drawing the previews failed", e); return null; });
+    if (!made) return refuse(["QloudUI's server couldn't make its preview, so it wasn't published. A smaller picture may help."]);
+    picture = made.preview; look = made.look;
+  }
 
   // the file goes to the closed bucket, which takes an account to download from; its picture to the public one
   const at = `${me}/${id}.${v.ext}`, cover = picture ? `${me}/${id}.cover.jpg` : null, pics = new Set<string | null>([cover, ...(earlier?.data ?? []).map((x) => x.picture)]), shelf = (path: string) => admin.storage.from(pics.has(path) ? "themes" : "published"), clean = look ? lookOf(at) : null, mine = [at, cover, clean].filter((x): x is string => !!x);

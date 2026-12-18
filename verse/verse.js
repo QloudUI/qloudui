@@ -218,6 +218,24 @@ if (latest) app('account').then((m) => m.posts()).then((r) => { // people's post
   if (typeof r === 'string') return;
   for (const p of r) { const li = postTile(p), day = (p.on ?? '').slice(0, 10), after = [...latest.children].find((x) => (x.dataset.added ?? '') < day); li.dataset.added = day; latest.insertBefore(li, day ? after ?? null : null); } // r is newest first
 }).catch(() => {});
+/* ---------- Premium: buying isn't open yet, so Payment required says so ---------- */
+const payNote = (name) => {
+  const box = document.createElement('dialog'); box.className = 'gate pay-note'; box.setAttribute('aria-labelledby', 'pay-h');
+  box.innerHTML = `<div class="gate-top"><h2 id="pay-h">Payments are coming soon</h2><button type="button" class="x" aria-label="Close">×</button></div>
+    <p></p><p>Until then you can look at it here, and copy its link to come back to it.</p><div class="choose"><button type="button" class="btn">OK</button></div>`;
+  $('p', box).textContent = `We’re still setting up payments for Premium wallpapers, so ${name || 'this one'} can’t be bought yet.`;
+  const shut = () => box.close();
+  $('.x', box).onclick = shut; $('.choose .btn', box).onclick = shut;
+  box.addEventListener('click', (e) => { if (e.target === box) shut(); });
+  box.addEventListener('close', () => box.remove());
+  document.body.append(box); box.showModal(); $('.choose .btn', box).focus();
+};
+const paid = $('.one.paid');
+if (paid) {
+  const said = $('.said', paid);
+  $('[data-do=pay]', paid).onclick = () => payNote($('h1', paid).textContent);
+  $('[data-do=share]', paid).onclick = () => navigator.clipboard.writeText(location.href).then(() => { said.textContent = 'Link copied.'; }, () => { said.textContent = 'The link couldn’t be copied. It’s in the address bar.'; });
+}
 const posting = $('form.post');
 if (posting) {
   const said = $('.said', posting), problems = $('.problems', posting), go = $('button.get', posting);
@@ -236,7 +254,7 @@ if (one) {
     document.title = `${p.name} | Qloudy Verse`;
     $('.frame img', one).src = p.preview; $('.frame img', one).alt = `${p.name}, a wallpaper`; $('.frame img', one).dataset.look = p.look;
     $('h1', one).textContent = p.name; $('.about', one).textContent = p.about; $('.about', one).hidden = !p.about;
-    if (p.paid) { $('.badge.gold', one).hidden = false; $('.who span', one).textContent = 'Included with Qloudy Premium'; }
+    if (p.paid) { $('.badge.gold', one).hidden = false; $('.who span', one).textContent = 'The original, once buying opens'; }
     const by = $('.by', one); by.href = `/verse/you/?id=${p.owner}`; $('b', by).textContent = p.by || 'Someone';
     if (p.face) { $('img', by).src = p.face; $('img', by).hidden = false; }
     const pre = $('a.preview', one); pre.href = p.preview;
@@ -245,7 +263,9 @@ if (one) {
       try { const a = document.createElement('a'); a.href = URL.createObjectURL(await (await fetch(p.preview)).blob()); a.download = `${p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'wallpaper'}-preview.jpg`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60_000); }
       catch { location.href = p.preview; }
     };
-    $('[data-do=original]', one).onclick = async (e) => { const b = e.currentTarget; b.disabled = true; say(await m.original(p)); b.disabled = false; };
+    const get = $('[data-do=original]', one);
+    get.onclick = async (e) => { const b = e.currentTarget; b.disabled = true; say(await m.original(p)); b.disabled = false; };
+    if (p.paid) void m.mine(p).then((yes) => { if (yes) return; get.innerHTML = `${CROWN}Payment required`; get.classList.add('pay'); get.onclick = () => payNote(p.name); }); // its poster still downloads it
     $('[data-do=report]', one).onclick = () => m.report(p, say);
     const del = $('[data-do=delete]', one);
     void m.mine(p).then((yes) => { del.hidden = !yes; });

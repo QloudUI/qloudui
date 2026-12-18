@@ -521,3 +521,12 @@ svg.mark { fill: currentColor; stroke: none; width: 18px; height: 18px; }
 .edit.in .edit-group:nth-of-type(2) { animation-delay: 60ms; } .edit.in .edit-group:nth-of-type(3) { animation-delay: 120ms; } .edit.in .edit-group:nth-of-type(4) { animation-delay: 180ms; }
 @keyframes rise { from { opacity: 0; translate: 0 14px; } }
 @media (prefers-reduced-motion: reduce) { .edit *, .edit.in .edit-card, .edit.in .edit-group { animation: none !important; } .save-bar, .toast { transition: opacity 120ms !important; } }
+
+/* Premium: its own page, and Payment required where the download is (verse/verse.js, payNote) */
+.btn.get.pay { background: linear-gradient(180deg, #1b2a4a, #0c1830); color: #fff; }
+.btn.get.pay:hover { background: linear-gradient(180deg, #24365c, #142242); }
+.btn.get.pay svg { width: 18px; height: 18px; color: #f2c14e; }
+.one.paid .free svg { color: #c99a1d; }
+.one.paid .badge.gold, .one.posted .badge.gold { font-size: 14px; }
+.pay-note h2 { font-size: 22px; }
+.pay-note .choose .btn { min-width: 96px; }

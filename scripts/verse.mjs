@@ -67,8 +67,8 @@ const smallUrl = (w) => `/library/small/${w.id}.webp`, cutUrl = (w, v) => `${AT}
 const cut = (w) => `background:${w.colours[0]};--m:${across(w, 'mac').toFixed(3)};--p:${across(w, 'phone').toFixed(3)};--s:${across(w, 'profile').toFixed(3)}`;
 const day = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const CROWN = '<svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg>'; // lucide crown, as the app's Premium tag (desktop/src/offer-tag.tsx)
-/** `when`: with the day it was posted (the profile). A premium one has no page here, so it opens in the Marketplace. */
-const tile = (w, badge, when = false) => `<li data-id="${w.id}" data-group="${slug(w.group)}" data-words="${esc(`${w.name} ${w.words} ${w.group} ${SAY[w.group] ?? ''} ${w.live ? 'live moving gif video' : 'still'} 4k`.toLowerCase())}" data-colours="${coloursOf(w).join(' ')}"${w.live && !w.paid ? ` data-live="${esc(w.live)}"` : ''}${w.paid ? ' data-premium' : ''}${w.added ? ` data-added="${w.added}"` : ''}><a href="${w.paid ? `/app/#/market?kind=wallpaper&q=${encodeURIComponent(w.name)}` : `${AT}${w.id}/`}"><span class="frame" style="${cut(w)}"><span class="whole"><img src="${smallUrl(w)}" alt="" width="640" height="360" loading="lazy" decoding="async"></span>${w.paid ? `<span class="badge gold">${CROWN}Premium</span>` : w.live ? `<span class="badge">${badge}</span>` : ''}</span><span class="name">${esc(w.name)}</span>${when && w.added ? `<time datetime="${w.added}">Posted ${day(w.added)}</time>` : ''}</a></li>`;
+/** `when`: with the day it was posted (the profile). A premium one opens its own page here too, where it says payment is needed. */
+const tile = (w, badge, when = false) => `<li data-id="${w.id}" data-group="${slug(w.group)}" data-words="${esc(`${w.name} ${w.words} ${w.group} ${SAY[w.group] ?? ''} ${w.live ? 'live moving gif video' : 'still'} 4k`.toLowerCase())}" data-colours="${coloursOf(w).join(' ')}"${w.live && !w.paid ? ` data-live="${esc(w.live)}"` : ''}${w.paid ? ' data-premium' : ''}${w.added ? ` data-added="${w.added}"` : ''}><a href="${AT}${w.id}/"><span class="frame" style="${cut(w)}"><span class="whole"><img src="${smallUrl(w)}" alt="" width="640" height="360" loading="lazy" decoding="async"></span>${w.paid ? `<span class="badge gold">${CROWN}Premium</span>` : w.live ? `<span class="badge">${badge}</span>` : ''}</span><span class="name">${esc(w.name)}</span>${when && w.added ? `<time datetime="${w.added}">Posted ${day(w.added)}</time>` : ''}</a></li>`;
 const wall = (own, more = '', badge = 'Live', when = false) => `<ul class="wall${more}">${own.map((w) => tile(w, badge, when)).join('')}</ul>`;
 const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICON = {
@@ -78,6 +78,7 @@ const ICON = {
   post: svg('<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>'),
   camera: svg('<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/>'),
   back: svg('<path d="M15 18l-6-6 6-6"/>'),
+  premium: svg('<path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/>'),
   trending: svg('<path d="M4 17l5-6 4 3 7-8M15 6h5v5"/>'),
   latest: svg('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.500 2"/>'),
   windows: svg('<rect x="3" y="4" width="18" height="12" rx="1.500"/><path d="M12 16v4M8 20h8"/>'),
@@ -154,9 +155,9 @@ const QLOUDUI = 'a93c3e37-bf06-412a-ba90-d86da94a398f';
 export async function verse(dist = 'dist', server = { url: '', key: '' }) {
   const index = JSON.parse(await readFile('library/index.json', 'utf8')).toReversed(), walls = index.filter((w) => !w.paid), premium = index.filter((w) => w.paid), about = JSON.parse(await readFile('library/about.json', 'utf8')); // the newest first, as in the app
   const screens = screensOf(walls), kinds = kindsOf(walls), topics = topicsOf(walls), icon = `${AT}qloudui.svg`; // the app's own cloud (desktop/src/cloud.tsx)
-  for (const w of walls) { const no = wrongWith(w, about[w.id], [...screens, ...kinds, ...topics].map((r) => r.at).concat('look', 'latest', 'trending', 'phone', 'profile', 'app', 'you', 'post', 'w')); if (no) throw new Error(`verse: ${w.id}: ${no}`); }
+  for (const w of walls) { const no = wrongWith(w, about[w.id], [...screens, ...kinds, ...topics].map((r) => r.at).concat('look', 'latest', 'premium', 'trending', 'phone', 'profile', 'app', 'you', 'post', 'w')); if (no) throw new Error(`verse: ${w.id}: ${no}`); }
   const link = (at, name, mark, now, n) => `<a href="${AT}${at}"${now === at ? ' aria-current="page"' : ''}>${mark}<span>${esc(name)}</span>${n === undefined ? '' : `<small>${n}</small>`}</a>`;
-  const rail = (now) => `<nav aria-label="Discover">${link('', 'Everything', ICON.home, now)}${link('latest/', 'Latest', ICON.latest, now)}${link('trending/', 'Trending', ICON.trending, now)}${link('look/', 'Search with a picture', ICON.lens, now)}</nav>
+  const rail = (now) => `<nav aria-label="Discover">${link('', 'Everything', ICON.home, now)}${link('latest/', 'Latest', ICON.latest, now)}${link('trending/', 'Trending', ICON.trending, now)}${premium.length ? link('premium/', 'Premium', ICON.premium, now, premium.length) : ''}${link('look/', 'Search with a picture', ICON.lens, now)}</nav>
   <nav aria-labelledby="r-screen"><b id="r-screen">Your screen</b>${screens.map((s) => link(`${s.at}/`, s.name, ICON[s.v], now)).join('')}</nav>
   <nav aria-labelledby="r-kind"><b id="r-kind">What you get</b>${kinds.map((k) => link(`${k.at}/`, k.name, ICON[k.v], now, k.own.length)).join('')}</nav>
   <nav aria-labelledby="r-topic"><b id="r-topic">Categories</b>${topics.map((t) => link(`${t.at}/`, t.name, `<img src="${smallUrl(t.own[0])}" alt="" width="28" height="28" loading="lazy">`, now, t.own.length)).join('')}</nav>
@@ -276,11 +277,15 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
 </article>
 <p class="found" role="status">Loading the wallpaper…</p>` });
   out.pop();
-  const fresh = walls.toSorted((a, b) => (b.added ?? '').localeCompare(a.added ?? '')); // newest day first; on the same day, the newest kept first, as in the app
+  const fresh = [...walls, ...premium].toSorted((a, b) => (b.added ?? '').localeCompare(a.added ?? '')); // newest day first; on the same day, the newest kept first, as in the app
   await put('latest/', { title: `Latest wallpapers | ${NAME}`, about: 'The newest wallpapers on Qloudy Verse first, from QloudUI and from the community, with the day each was posted.', data: [crumbs([NAME, AT], ['Latest', `${AT}latest/`])],
     body: `${head('Latest', 'The newest posts first, from QloudUI and from the community, with the day each one went up.')}
 <p class="found" role="status"></p>
 <div class="groups latest">${wall(fresh, '', 'Live', true)}</div>` });
+  if (premium.length) await put('premium/', { title: `Premium wallpapers | ${NAME}`, about: 'Premium 4K wallpapers by QloudUI on Qloudy Verse. Look at every one now; buying them opens soon.', data: [crumbs([NAME, AT], ['Premium', `${AT}premium/`])],
+    body: `${head('Premium', 'Wallpapers QloudUI made to sell, in 4K. You can look at every one now. Buying them isn’t open yet.')}
+<p class="found" role="status"></p>
+<div class="groups premium-all">${wall(premium.toSorted((a, b) => (b.added ?? '').localeCompare(a.added ?? '')), '', 'Live', true)}</div>` });
 
   await put('trending/', { title: `Trending wallpapers this week | ${NAME}`, about: 'The wallpapers people like most this week and this month. A new ranking starts every Monday.', data: [crumbs([NAME, AT], ['Trending', `${AT}trending/`])],
     body: `${head('Trending', 'Every like is a vote. A new week starts on Monday, and the picture with the most likes wins it.')}
@@ -331,6 +336,25 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
 </article>
 <script type="application/json" id="picture">${json({ ...w, sizes: sizesOf(w) })}</script>
 ${more.length ? `<div class="shelves"><section><h2>More ${esc(t.title[0].toLowerCase() + t.title.slice(1))}</h2><a class="all" href="${AT}${t.at}/">All ${t.own.length}</a>${wall(more, ' row')}</section></div>` : ''}` });
+  }
+  for (const w of premium) { // the 4K file is never on this site: the page shows the marked preview, and says payment is needed
+    const path = `${AT}${w.id}/`, text = about[w.id] ?? `${w.name}, a Premium wallpaper by QloudUI.`, more = premium.filter((x) => x !== w).slice(0, 8);
+    await put(`${w.id}/`, { title: `${w.name}: Premium 4K wallpaper | ${NAME}`, about: text, image: smallUrl(w), rail: rail('premium/').replace('aria-current="page"', 'aria-current="true"'),
+      data: [crumbs([NAME, AT], ['Premium', `${AT}premium/`], [w.name, path])],
+      body: `<article class="one paid">
+  <div class="show"><div class="frame big" style="${cut(w)}"><div class="whole"><img src="${smallUrl(w)}" alt="${esc(w.name)}, a wallpaper" width="640" height="360" fetchpriority="high"></div><span class="badge gold">${CROWN}Premium</span></div></div>
+  <div class="facts">
+    <h1>${esc(w.name)}</h1>
+    <a class="by" href="${AT}you/?id=${QLOUDUI}"><img src="${icon}" alt="" width="28" height="28"><span>Posted by <b>QloudUI</b></span></a>
+    <p>${esc(text)}</p>
+    <button type="button" class="btn get pay" data-do="pay">${CROWN}Payment required</button>
+    <ul class="free" aria-label="What you get when you buy it"><li>${CROWN.replace('width="13" height="13"', 'width="16" height="16"')}The original in 4K, without the QloudUI mark</li><li>${CROWN.replace('width="13" height="13"', 'width="16" height="16"')}For Windows, Mac, phones and profile pictures${w.live ? ', and it moves' : ''}</li></ul>
+    <div class="do"><button type="button" class="btn quiet" data-do="share">Copy link</button></div>
+    <p class="said" role="status"></p>
+    <div class="own" role="group" aria-label="Its colours">${w.colours.map((c) => `<span style="background:${c}"></span>`).join('')}</div>
+  </div>
+</article>
+${more.length ? `<div class="shelves"><section><h2>More Premium</h2><a class="all" href="${AT}premium/">All ${premium.length}</a>${wall(more, ' row')}</section></div>` : ''}` });
   }
   for (const f of ['verse.css', 'first.js', 'eye.onnx', 'eye.json', 'licences.txt', 'qloudui.svg', 'fonts', 'profile']) await cp(`verse/${f}`, `${dist}${AT}${f}`, { recursive: true }); // eye: picture search (desktop/src/verse/look.ts)
   const NONE = "{ url: '', key: '' }", js = await readFile('verse/verse.js', 'utf8'); // the server's address and public key, as in landing.js

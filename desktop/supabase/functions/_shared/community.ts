@@ -15,7 +15,12 @@ export type Keeper = {
 
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "content-type": "application/json" } });
 
-export async function community(req: Request, admin: Keeper, env: (k: string) => string | undefined, ask: typeof fetch = fetch): Promise<Response> {
+// when each account last made this ask Discord, so one account can't spend the bot's Discord rate limit
+// shortcut: kept per running copy of the function only; move it to a table if Discord's limit is still reached
+const ASKED = new Map<string, number>();
+export const WAIT = 10_000;
+
+export async function community(req: Request, admin: Keeper, env: (k: string) => string | undefined, ask: typeof fetch = fetch, asked = ASKED, now = Date.now): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method !== "POST") return reply({ error: "POST only" }, 405);
   const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
@@ -30,6 +35,10 @@ export async function community(req: Request, admin: Keeper, env: (k: string) =>
   const bot = env("DISCORD_BOT_TOKEN");
   if (!bot) return reply({ error: "The Discord bot isn't set up." }, 503);
 
+  const at = now();
+  if (at - (asked.get(me.id) ?? -Infinity) < WAIT) return reply({ error: "Asked a moment ago. Try again in a few seconds." }, 429);
+  if (asked.size > 10_000) asked.clear();
+  asked.set(me.id, at);
   const r = await ask(`https://discord.com/api/v10/guilds/${GUILD}/members/${encodeURIComponent(discord)}`, { headers: { authorization: `Bot ${bot}` }, signal: AbortSignal.timeout(5000) }).catch(() => null);
   const said = (await r?.json().catch(() => null)) as { joined_at?: string | null; code?: number } | null | undefined;
   if (r?.ok && said?.joined_at) {

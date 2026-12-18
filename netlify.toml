@@ -97,6 +97,15 @@
   [headers.values]
     Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://pvwsalwfgjkfrplmyhwi.supabase.co; font-src 'self'; connect-src 'self' blob: https://pvwsalwfgjkfrplmyhwi.supabase.co https://*.googleusercontent.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
+# The page for an address that isn't there (scripts/verse.mjs writes it): Verse's look, scripts and fonts from /verse/, so Verse's policy.
+# Under /app/ and /verse/ the policy of that path covers it; this block covers the page by its own name.
+# shortcut: an unknown address at the root (/nope) gets no policy, as only a "/*" block would match it and that one would be joined
+# to every other page's policy; add one if Netlify ever lets a block match 404 answers alone.
+[[headers]]
+  for = "/404.html"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://pvwsalwfgjkfrplmyhwi.supabase.co; font-src 'self'; connect-src 'self' blob: https://pvwsalwfgjkfrplmyhwi.supabase.co https://*.googleusercontent.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
 # The landing page: no inline script. The one other origin is QloudUI's own server, which counts the visit (landing.js).
 [[headers]]
   for = "/"

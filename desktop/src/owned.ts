@@ -9,7 +9,7 @@ import { connected, myLibrary, ownItem, pricesNow, saveItem, useCommunity, type 
  * (supabase/migrations/20261220000000_library.sql); this file only shows it and asks.
  */
 /** A thing's name on the server: a wallpaper from the library, or a look, widget or plugin QloudUI made. */
-export const wallKey = (id: string) => `wall:${id}`, lookKey = (id: string) => `look:${id}`;
+export const wallKey = (id: string) => `wall:${id}`, lookKey = (id: string) => `look:${id}`, postKey = (id: string) => `post:${id}`; // post: what someone posted, by its theme id
 
 /** Kept over a trip to Google's or Discord's page, so what you wanted can be said when you're back (market-bar.tsx). */
 export const WANTED = "qd-wanted";

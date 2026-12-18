@@ -413,6 +413,22 @@ footer a { display: inline-block; padding: 8px 18px 8px 0; }
 .post-look img { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: 0 18px 44px -26px rgba(12, 24, 48, 0.45); }
 .post-look figcaption { margin-top: 8px; color: var(--ink-2); font-size: 14px; }
 .post .free { margin: 14px 0 6px; }
+/* Free or Premium: only QloudUI's account sees it (desktop/src/verse/account.ts, poster) */
+.tier { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 0; padding: 0; border: 0; }
+.tier legend { margin-bottom: 8px; padding: 0; font-weight: 650; }
+.tier label { position: relative; display: grid; gap: 4px; align-content: start; margin: 0 !important; padding: 14px 16px; border: 1.5px solid var(--line); border-radius: 14px; background: #fff; font-weight: 400 !important; cursor: pointer; transition: border-color 160ms, background-color 160ms, box-shadow 160ms, transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.tier label:hover { border-color: #b9c7dd; }
+.tier label:active { transform: scale(0.985); }
+.tier input { position: absolute; opacity: 0; pointer-events: none; }
+.tier b { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.tier span { color: var(--ink-2); font-size: 14px; line-height: 1.45; }
+.tier label:has(:checked) { border-color: var(--brand); background: var(--sky); box-shadow: 0 0 0 3px rgba(30, 107, 255, 0.14); }
+.tier .gold svg { color: #c99a1d; }
+.tier .gold:has(:checked) { border-color: #d9a826; background: #fffaeb; box-shadow: 0 0 0 3px rgba(217, 168, 38, 0.18); }
+.tier label:has(:focus-visible) { outline: 3px solid var(--brand); outline-offset: 2px; }
+@media (max-width: 520px) { .tier { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .tier label { transition: none; } .tier label:active { transform: none; } }
+.one .badge.gold { font-size: 14px; }
 .post .btn.get { width: 100%; min-height: 52px; }
 .post .btn.get:disabled { opacity: 0.7; cursor: progress; }
 .problems { margin: 0; padding: 12px 16px 12px 34px; border-radius: 12px; background: #fff3f2; color: #8a1c12; }

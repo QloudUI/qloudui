@@ -220,6 +220,10 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
   <label for="post-name">Name</label><input id="post-name" name="name" required maxlength="60" autocomplete="off">
   <label for="post-about">About it <small>optional</small></label><textarea id="post-about" name="about" maxlength="300" rows="3"></textarea>
   <label for="post-topic">Category</label><select id="post-topic" name="topic">${TOPICS.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select>
+  <fieldset class="tier" hidden><legend>Who gets the original</legend>
+    <label><input type="radio" name="tier" value="free" checked><b>Free</b><span>Anyone with a free QloudUI account downloads it.</span></label>
+    <label class="gold"><input type="radio" name="tier" value="premium"><b>${CROWN}Premium</b><span>A paid wallpaper. Qloudy Premium members download it. It needs real 4K: 3840 pixels or more on its long side.</span></label>
+  </fieldset>
   <ul id="post-rules" class="free" aria-label="Before you post"><li>${TICK}Your own work, or one you have the rights to share</li><li>${TICK}No links, prices or adverts in its name or text</li><li>${TICK}Nothing sexual, hateful or meant to trick people</li></ul>
   <button class="btn get">Post wallpaper</button>
   <p class="said" role="status"></p><ul class="problems" hidden></ul>
@@ -228,13 +232,13 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
   out.pop();
   await put('w/', { title: `A wallpaper | ${NAME}`, about: 'A wallpaper posted on Qloudy Verse.',
     body: `<article class="one posted" hidden>
-  <div class="show"><div class="frame big"><div class="whole"><img alt="" width="640" height="360"></div><button type="button" class="tag join">Watermarked preview<span>. Sign in to see it without the mark</span></button></div></div>
+  <div class="show"><div class="frame big"><div class="whole"><img alt="" width="640" height="360"></div><span class="badge gold" hidden>${CROWN}Premium</span><button type="button" class="tag join">Watermarked preview<span>. Sign in to see it without the mark</span></button></div></div>
   <div class="facts">
     <h1></h1>
     <a class="by"><img alt="" width="28" height="28" hidden><span>Posted by <b></b></span></a>
     <p class="about"></p>
     <button type="button" class="btn get" data-do="original">Download original</button>
-    <ul class="free" aria-label="The original"><li>${TICK}Clean file, without the QloudUI mark</li><li>${TICK}The picture as it was posted, at full resolution</li><li>${TICK}Included with a free QloudUI account</li></ul>
+    <ul class="free" aria-label="The original"><li>${TICK}Clean file, without the QloudUI mark</li><li>${TICK}The picture as it was posted, at full resolution</li><li class="who">${TICK}<span>Included with a free QloudUI account</span></li></ul>
     <a class="btn quiet preview" download>Download preview <small>JPEG, watermarked, no account needed</small></a>
     <div class="do"><button type="button" class="btn quiet" data-do="share">Copy link</button><button type="button" class="btn quiet" data-do="report">Report</button><button type="button" class="btn quiet danger" data-do="delete" hidden>Delete</button></div>
     <p class="said" role="status"></p>

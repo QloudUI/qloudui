@@ -11,7 +11,11 @@ import { CORS } from "./account.ts";
 
 export type Verdict = { ok: true; name: string; file: Uint8Array; ext: string; sha256: string; facts: object } | { ok: false; problems: string[] };
 /** A wallpaper's previews, drawn on the server from its checked original: marked for everyone, clean for accounts. Null or a throw: it can't be published. */
-export type Draw = (original: Uint8Array) => Promise<{ preview: Uint8Array; look: Uint8Array } | null>;
+export type Draw = (original: Uint8Array) => Promise<{ preview: Uint8Array; look: Uint8Array; /** the original's size */ width: number; height: number } | null>;
+/** The one account that may post a wallpaper as Premium, for now: QloudUI's own (desktop/src/by-us.tsx). */
+export const PREMIUM_POSTER = "a93c3e37-bf06-412a-ba90-d86da94a398f";
+/** A Premium wallpaper is real 4K: at least this wide on its long side. */
+export const PREMIUM_SIDE = 3840;
 export type Check = (s: { kind: string; about: string; note: string; maker: string; file: Uint8Array; picture: Uint8Array | null; look: Uint8Array | null; name: string }) => Promise<Verdict>;
 /** Where a wallpaper's preview without the mark is kept, next to its original in the closed bucket. */
 export const lookOf = (file: string) => file.replace(/\.[a-z]+$/, ".look.jpg");
@@ -38,19 +42,19 @@ export const CATEGORIES = ["minimal", "colourful", "calm", "work", "gaming", "na
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "content-type": "application/json" } });
 
-export async function submission(req: Request, admin: Admin, check: Check, draw: Draw): Promise<Response> {
+export async function submission(req: Request, admin: Admin, check: Check, draw: Draw, poster = PREMIUM_POSTER): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method !== "POST") return reply({ error: "POST only" }, 405);
   const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
   if (!jwt) return reply({ error: "Sign in first." }, 401);
   const { data: who, error: out } = await admin.auth.getUser(jwt);
   if (out || !who?.user) return reply({ error: "Sign in again." }, 401);
-  const me = who.user.id, body = await req.json().catch(() => null) as { id?: unknown; kind?: unknown; about?: unknown; name?: unknown; over?: unknown; note?: unknown; category?: unknown } | null;
+  const me = who.user.id, body = await req.json().catch(() => null) as { id?: unknown; kind?: unknown; about?: unknown; name?: unknown; over?: unknown; note?: unknown; category?: unknown; premium?: unknown } | null;
   const id = body?.id, kind = body?.kind, about = body?.about ?? "", over = body?.over ?? null, note = body?.note ?? "", category = body?.category || null, called = typeof body?.name === "string" ? body.name.slice(0, 60) : ""; // called: only its maker sees this one, in their list; what's published is named by the file
   if (typeof id !== "string" || !UUID.test(id) || typeof kind !== "string" || !/^[a-z]{1,20}$/.test(kind) || typeof about !== "string" || about.length > 300
     || typeof note !== "string" || note.length > 300 || (over !== null && (typeof over !== "string" || !UUID.test(over) || over === id)) || (category !== null && !CATEGORIES.includes(category as string))) return reply({ error: "That submission can't be read." }, 400);
 
-  const had = await admin.from("submissions").select("owner, kind, about, note, category, over, state, problems, name").eq("id", id).maybeSingle();
+  const had = await admin.from("submissions").select("owner, kind, about, note, category, over, state, problems, name, premium").eq("id", id).maybeSingle();
   if (had.error) return reply({ error: "The check couldn't start." }, 500);
   if (had.data && had.data.owner !== me) return reply({ error: "That submission can't be read." }, 400);
   const taken = await admin.from("themes").select("owner, name, file").eq("id", id).maybeSingle();
@@ -73,7 +77,7 @@ export async function submission(req: Request, admin: Admin, check: Check, draw:
   if (shown?.error) return reply({ error: "The check couldn't start." }, 500);
   if (!taken.data && (shown?.count ?? 0) >= MAX_PUBLISHED) return reply({ error: `You have ${MAX_PUBLISHED} things on the Marketplace, the most one account can have. Take one down first.` }, 409);
   if (!had.data) {
-    const made = await admin.from("submissions").insert({ id, owner: me, kind, about, note, category, over, name: called });
+    const made = await admin.from("submissions").insert({ id, owner: me, kind, about, note, category, over, name: called, ...(body?.premium === true && { premium: true }) });
     if (made.error) return /submission limit/.test(made.error.message ?? "") ? reply({ error: "You've submitted 10 times in the last hour. Try again later." }, 429) : reply({ error: "The check couldn't start." }, 500);
   }
   const claim = await admin.rpc("claim_submission", { one: id });
@@ -99,17 +103,23 @@ export async function submission(req: Request, admin: Admin, check: Check, draw:
     const lost = there.filter((f) => !used.some((x) => x.data!.some((r) => r.file === f || lookOf(String(r.file)) === f)));
     if (lost.length) await shut.remove(lost);
   };
+  let said: { premium?: boolean; tell?: string } = {}; // what a Premium ask came to, once this request decided it
   const published = async (name: string) => {
+    if ((had.data ? had.data.premium : body?.premium) === true && !("premium" in said)) { // it went up on an earlier try: say what it is
+      const t = await admin.from("themes").select("paid").eq("id", to ?? id).maybeSingle();
+      said = { premium: (t.data as { paid?: unknown } | null)?.paid === true };
+    }
     await admin.from("submissions").update({ state: "published", name, checked_at: new Date().toISOString() }).eq("id", id);
     await waiting.remove(files);
     await sweep().catch((e) => console.error("sweep failed", e)); // it's published all the same
-    return reply({ state: "published", problems: [], name, theme: to ?? id });
+    return reply({ state: "published", problems: [], name, theme: to ?? id, ...said });
   };
   // an earlier try got as far as the Marketplace, even if a newer update has replaced it since: nothing is written again
   const live = [taken.data, was?.data, ...(earlier?.data ?? [])].find((x) => String(x?.file).startsWith(`${me}/${id}.`)) as { name?: unknown } | undefined;
   if (live) return published(String(live.name ?? was?.data?.name));
   if (claim.data !== "go") return refuse(["It couldn't be checked in three tries, so it wasn't published. Smaller pictures may help."]);
   const file = await bytes(files[0]);
+  let side = 0, tell = ""; // the original's long side, and what to say about Premium
   let picture: Uint8Array | null = await bytes(files[1]), look: Uint8Array | null = what.kind === "wallpaper" ? await bytes(files[2]) : null;
   if (!file) return refuse(["The file didn't arrive. Submit it again."]);
   const v = await check({ ...what, maker, file, picture, look, name: had.data ? String(had.data.name ?? "") : called }).catch((e) => { console.error("check failed", e); return null; });
@@ -118,8 +128,11 @@ export async function submission(req: Request, admin: Admin, check: Check, draw:
   if (what.kind === "wallpaper") { // the poster's previews were only checked for shape; what goes out is drawn from the original itself
     const made = await draw(v.file).catch((e) => { console.error("drawing the previews failed", e); return null; });
     if (!made) return refuse(["QloudUI's server couldn't make its preview, so it wasn't published. A smaller picture may help."]);
-    picture = made.preview; look = made.look;
+    picture = made.preview; look = made.look; side = Math.max(made.width, made.height);
   }
+  // Premium: only QloudUI's account, only a wallpaper, only real 4K. Asked for and not given, it goes up free and says why
+  const asked = (had.data ? had.data.premium : body?.premium) === true, paid = asked && me === poster && what.kind === "wallpaper" && side >= PREMIUM_SIDE;
+  if (asked) tell = paid ? "" : me !== poster ? "Only QloudUI can post Premium wallpapers for now, so this one is free." : what.kind !== "wallpaper" ? "Only a wallpaper can be Premium, so this is free." : `Premium needs real 4K, at least ${PREMIUM_SIDE} pixels on its long side, and this picture's is ${side}. It's posted free.`;
 
   // the file goes to the closed bucket, which takes an account to download from; its picture to the public one
   const at = `${me}/${id}.${v.ext}`, cover = picture ? `${me}/${id}.cover.jpg` : null, pics = new Set<string | null>([cover, ...(earlier?.data ?? []).map((x) => x.picture)]), shelf = (path: string) => admin.storage.from(pics.has(path) ? "themes" : "published"), clean = look ? lookOf(at) : null, mine = [at, cover, clean].filter((x): x is string => !!x);
@@ -136,10 +149,10 @@ export async function submission(req: Request, admin: Admin, check: Check, draw:
   if (!(await put(at, v.file, "application/octet-stream") && (!cover || await put(cover, picture!, "image/jpeg")) && (!clean || await put(clean, look!, "application/octet-stream")))) return failed();
   const row = { name, about: what.about.trim(), file: at, picture: cover, bytes: v.file.length, sha256: v.sha256, category: sort, ...v.facts };
   if (!was) {
-    const { error } = await admin.from("themes").insert({ id, owner: me, kind: what.kind, ...row });
+    const { error } = await admin.from("themes").insert({ id, owner: me, kind: what.kind, ...row, ...(asked && { paid }) }); // only a Premium ask writes the column
     if (error) return failed();
   } else {
-    const { data, error } = await admin.from("themes").update({ ...row, note: what.note.trim() }).eq("id", to!).select("id");
+    const { data, error } = await admin.from("themes").update({ ...row, note: what.note.trim(), ...(paid && { paid: true }) }).eq("id", to!).select("id"); // an update never makes a Premium post free: its earlier 4K file would open
     if (error || !data?.length) {
       if (error && !/(?:update|version) limit/.test(error.message ?? "")) return failed();
       await off(mine);
@@ -150,5 +163,6 @@ export async function submission(req: Request, admin: Admin, check: Check, draw:
     const gone = (earlier?.data ?? []).flatMap((x) => [x.file, x.picture, what.kind === "wallpaper" && x.file ? lookOf(x.file) : null]).filter((x): x is string => !!x);
     await off(gone); // the version just replaced stays up, the one before it goes
   }
+  if (asked) said = { premium: paid, ...(tell && { tell }) };
   return published(name);
 }

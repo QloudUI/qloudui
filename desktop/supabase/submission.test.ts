@@ -39,9 +39,9 @@ const fine: Check = async () => ({ ok: true, name: "Night", file: new Uint8Array
 const refuses: Check = async () => ({ ok: false, problems: ["It pins apps."] });
 /** The server's own previews of a wallpaper: here, bytes that say which they are. */
 let drawn: Uint8Array[] = [];
-const draws: Draw = async (original) => { drawn.push(original); return { preview: new Uint8Array([8, 1]), look: new Uint8Array([8, 2]) }; };
-const ask = async (f: ReturnType<typeof fake>, check: Check = fine, body: object = { id: ID, kind: "theme", about: "Quiet." }, token = "good", draw: Draw = draws) => {
-  const r = await submission(new Request("https://x/", { method: "POST", headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(body) }), f.admin, check, draw);
+const draws: Draw = async (original) => { drawn.push(original); return { preview: new Uint8Array([8, 1]), look: new Uint8Array([8, 2]), width: 3840, height: 2160 }; };
+const ask = async (f: ReturnType<typeof fake>, check: Check = fine, body: object = { id: ID, kind: "theme", about: "Quiet." }, token = "good", draw: Draw = draws, poster?: string) => {
+  const r = await submission(new Request("https://x/", { method: "POST", headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(body) }), f.admin, check, draw, poster);
   return { status: r.status, body: await r.json() as Row };
 };
 
@@ -202,5 +202,36 @@ describe("a wallpaper's previews are drawn on the server, from the original that
     drawn = [];
     expect((await ask(fake())).body.state).toBe("published");
     expect(drawn).toEqual([]);
+  });
+});
+
+describe("Premium, which only QloudUI's account may ask for", () => {
+  const wall: Check = async (s) => ({ ok: true, name: s.name, file: new Uint8Array([7, 7]), ext: "jpg", sha256: "b".repeat(64), facts: { parts: ["wallpaper"], platforms: ["windows", "macos"], version: null, format: null } });
+  const body = { id: ID, kind: "wallpaper", about: "", name: "Harbour at dusk", premium: true }, hd: Draw = async () => ({ preview: new Uint8Array([8, 1]), look: new Uint8Array([8, 2]), width: 1920, height: 1080 });
+  it("goes up Premium from that account, in 4K, and is remembered for a second try", async () => {
+    const f = fake(), r = await ask(f, wall, body, "good", draws, ME);
+    expect(r.body).toMatchObject({ state: "published", premium: true }); expect(r.body.tell).toBeUndefined();
+    expect(f.themes.get(ID)).toMatchObject({ paid: true }); expect(f.rows.submissions).toMatchObject({ premium: true });
+  });
+  it("from anyone else goes up free, and says why", async () => {
+    const f = fake(), r = await ask(f, wall, body, "good", draws, OTHER);
+    expect(r.body).toMatchObject({ state: "published", premium: false, tell: expect.stringMatching(/Only QloudUI/) }); expect(f.themes.get(ID)).toMatchObject({ paid: false });
+  });
+  it("under 4K goes up free, and says its size", async () => {
+    const f = fake(), r = await ask(f, wall, body, "good", hd, ME);
+    expect(r.body).toMatchObject({ premium: false, tell: expect.stringMatching(/3840.*1920/) }); expect(f.themes.get(ID)).toMatchObject({ paid: false });
+  });
+  it("an update under 4K never makes a Premium post free, so its earlier 4K file stays closed", async () => {
+    const f = fake({ themes: { [OLD]: { owner: ME, kind: "wallpaper", name: "Harbour", file: `${ME}/${OLD}.jpg`, paid: true } } }), r = await ask(f, wall, { ...body, over: OLD }, "good", hd, ME);
+    expect(r.body).toMatchObject({ state: "published", premium: false }); expect(f.themes.get(OLD)).toMatchObject({ paid: true });
+  });
+  it("sent again after it went up says it's Premium", async () => {
+    const f = fake(); await ask(f, wall, body, "good", draws, ME);
+    f.rows.submissions = { ...f.rows.submissions, state: "checking", claimed_at: null }; // the answer got lost
+    expect((await ask(f, wall, body, "good", draws, ME)).body).toMatchObject({ state: "published", premium: true });
+  });
+  it("not asked for, nothing about it is written or said", async () => {
+    const f = fake(), r = await ask(f, wall, { ...body, premium: undefined }, "good", draws, ME);
+    expect(r.body).not.toHaveProperty("premium"); expect(f.themes.get(ID)).not.toHaveProperty("paid"); expect(f.rows.submissions).not.toHaveProperty("premium");
   });
 });

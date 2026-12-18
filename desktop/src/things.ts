@@ -1,8 +1,8 @@
 import { create } from "zustand";
 import { getItem, installItem, isMade, removeItem, removedWords, source, stopItem, looksOf, type Source } from "./catalogue";
 import { isOn, useCatalogue, type Maker, type Stored } from "./catalogue-store";
-import { countInstall, install, publishedFile, type Listed } from "./community";
-import { lookKey, mayTake } from "./owned";
+import { countInstall, install, publishedFile, useCommunity, type Listed } from "./community";
+import { lookKey, mayTake, postKey } from "./owned";
 import { useLibrary, type Saved } from "./library";
 import { Entry, type Item } from "./schema/catalogue";
 import { useDraft } from "./theme-state";
@@ -36,6 +36,7 @@ export function shared(t: Listed): Thing {
     entry = Entry.safeParse({ ...row, line: t.about.slice(0, 120) }).data ?? Entry.safeParse({ ...row, line: `Made by ${by.name}.` }).data ?? null;
   }
   const src: Source = { list: async () => [], previewUrl: () => null, file: async () => {
+    if (t.paid && useCommunity.getState().me?.id !== t.owner) { const no = await mayTake(t.name, postKey(t.id), true); if (no) throw new Error(no); } // a Premium post: Premium takes it, or it waits for its price. Its poster always has it
     const b = await publishedFile(t, t.bytes);
     if (!b) throw new Error("no file, or not the one on the list");
     return b;

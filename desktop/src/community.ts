@@ -193,7 +193,7 @@ export async function setName(name: string): Promise<string> {
 }
 
 /** kind: left out by a server from before looks and plugins could be published: a theme. sha256: the file's fingerprint. hidden: why QloudUI took it off the Marketplace; only its maker gets such a theme. */
-export type Listed = { id: string; kind?: Entry["kind"]; sha256?: string | null; name: string; about: string; file: string; picture: string | null; bytes: number; published_at: string; owner: string; profiles: { name: string; username?: string; avatar?: string | null } | null; hidden?: string | null }
+export type Listed = { id: string; kind?: Entry["kind"]; sha256?: string | null; name: string; about: string; file: string; picture: string | null; bytes: number; published_at: string; owner: string; /** a Premium post: its original is paid (owned.ts, postKey) */ paid?: boolean; profiles: { name: string; username?: string; avatar?: string | null } | null; hidden?: string | null }
   // what the check read from the file (inside.ts, factsOf), and the server's own numbers; none of it comes from a server without marketplace.sql
   & Partial<{ parts: string[]; platforms: string[]; category: Category | null; version: string | null; format: number | null; note: string; release: number; updated_at: string | null; saves: number; installs: number; reviews: number; stars: number }>;
 const OLD = /^(PGRST20[245]|42P01|42703)$/; // a server without the newest table, column or function
@@ -582,14 +582,14 @@ async function sweep(me: string) {
 }
 
 /** What came of a submission. `problems`: what to change, in words its maker reads. */
-export type Outcome = { state: "published" | "refused" | "failed"; say: string; problems: string[] };
+export type Outcome = { state: "published" | "refused" | "failed"; say: string; problems: string[]; /** a Premium ask: whether it went up Premium */ premium?: boolean };
 type Submission = { id: string; kind: string; name: string; state: "checking" | "published" | "refused"; problems: string[]; created_at: string };
 /**
  * Hand something in. Nothing here puts it on the Marketplace: the file goes to a closed bucket, and QloudUI's server opens it, checks it
  * and publishes it, or says why not (supabase/functions/check-submission). The same check runs here first, so most problems are
  * heard before anything is sent. `over`: one of yours that this takes the place of, which keeps its link; `note`: what's new in it.
  */
-export async function submit(what: Theme | Exclude<Item, { kind: "theme" | "wallpaper" }> | { upload: Blob; name: string }, about: string, { category = "", note = "", over }: { category?: Category | ""; note?: string; over?: Listed } = {}): Promise<Outcome> {
+export async function submit(what: Theme | Exclude<Item, { kind: "theme" | "wallpaper" }> | { upload: Blob; name: string }, about: string, { category = "", note = "", over, premium = false }: { category?: Category | ""; note?: string; over?: Listed; /** asks for Premium: only QloudUI's account gets it, in 4K (check-submission) */ premium?: boolean } = {}): Promise<Outcome> {
   const me = useCommunity.getState().me, no = (say: string): Outcome => ({ state: "failed", say, problems: [] });
   if (!me?.name) return no("Pick a name on your Profile first, so people know who made it.");
   const tidy = (s: string) => s.trim().replace(/\s+/g, " ").slice(0, 300), line = tidy(about), news = over ? tidy(note) : "", left: string[] = [];
@@ -625,15 +625,16 @@ export async function submit(what: Theme | Exclude<Item, { kind: "theme" | "wall
       if (error) { if (up.length) await bucket.remove(up); return no(off(error)); }
       up.push(path);
     }
-    const ask = () => client().functions.invoke("check-submission", { body: { id, kind, about: line, name, category: category || null, over: over?.id ?? null, note: news } });
+    const ask = () => client().functions.invoke("check-submission", { body: { id, kind, about: line, name, category: category || null, over: over?.id ?? null, note: news, ...(premium && { premium: true }) } });
     let r = await ask();
     // no answer came, or an earlier request is still at it: the same question again gets the same answer, never a second copy
     for (let n = 0; n < 10 && (r.error ? !n && !(r.error instanceof FunctionsHttpError) : r.data?.state === "checking"); n++) { if (n) await new Promise((ok) => setTimeout(ok, 8000)); r = await ask(); }
     const said = r.error instanceof FunctionsHttpError ? ((await (r.error.context as Response).json().catch(() => null)) as { error?: unknown } | null)?.error : null;
     if (typeof said === "string") { await bucket.remove(up).catch(() => {}); return no(said); }
-    const got = (r.error ? {} : r.data) as { state?: string; problems?: string[] };
+    const got = (r.error ? {} : r.data) as { state?: string; problems?: string[]; premium?: boolean; tell?: string };
     if (got.state !== "published" && got.state !== "refused") return no(`The check is taking longer than usual, and ${name} may still go up. Look at your profile in a few minutes before you submit it again.`); // its files stay: it may be reading them
     if (got.state !== "published") return { state: "refused", say: `${name} wasn't published. Change this, then submit it again:`, problems: got.problems ?? [] };
+    if (premium) { const went = got.premium === true, tell = typeof got.tell === "string" ? ` ${got.tell.slice(0, 200)}` : ""; return { state: "published", problems: [], premium: went, say: went ? `${name} is on Qloudy Verse and the Marketplace as a Premium wallpaper.` : `${name} is on Qloudy Verse and the Marketplace.${tell}` }; }
   } catch { if (up.length) await bucket.remove(up).catch(() => {}); return no(OFFLINE); }
   const without = left.length ? ` Its ${left.join(" and ")} ${left.length > 1 || !/^1 /.test(left[0]) ? "were" : "was"} left out, as with everything published.` : "";
   return { state: "published", problems: [], say: `${name} passed the check and ${over ? `has taken the place of ${over.name === name ? "the version before" : over.name}` : kind === "wallpaper" ? "is on Qloudy Verse and the Marketplace" : "is on the Marketplace"}.${without}${me.open === false ? ` Only you can see it while your profile is ${levelOf(me)}.` : me.showThemes === false ? " Only you can see it while you don't show your themes." : ""}` };

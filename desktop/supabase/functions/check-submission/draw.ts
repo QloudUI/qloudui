@@ -29,11 +29,11 @@ const jpeg = (img: IMagickImage) => {
 export const draw: Draw = async (original) => {
   await start();
   return ImageMagick.read(original, (img) => {
-    const s = previewSizes(img.width, img.height);
+    const width = img.width, height = img.height, s = previewSizes(width, height);
     const look = img.clone((l) => { l.resize(s.look.width, s.look.height); return jpeg(l); });
     img.resize(s.preview.width, s.preview.height);
     ImageMagick.read(mark, (m) => { m.resize(s.mark.width, s.mark.height); img.compositeGravity(m, Gravity.Center, CompositeOperator.Over); });
     const preview = jpeg(img);
-    return preview && look ? { preview, look } : null;
+    return preview && look ? { preview, look, width, height } : null;
   });
 };

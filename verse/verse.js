@@ -200,10 +200,12 @@ if (w) {
 }
 
 /* ---------- wallpapers people post (desktop/src/verse/account.ts, posts): a tile each, their own page, and the page to post one ---------- */
+const CROWN = '<svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg>'; // as scripts/verse.mjs CROWN
 const postTile = (p) => {
   const li = document.createElement('li'), a = document.createElement('a');
   li.dataset.id = p.id; a.href = `/verse/w/?id=${p.id}`;
   a.innerHTML = '<span class="frame"><span class="whole"><img alt="" width="640" height="360" loading="lazy" decoding="async"></span></span><span class="name"></span>';
+  if (p.paid) { li.dataset.premium = ''; $('.frame', a).insertAdjacentHTML('beforeend', `<span class="badge gold">${CROWN}Premium</span>`); }
   $('img', a).src = p.preview; $('img', a).dataset.look = p.look; $('.name', a).textContent = p.name; li.append(a);
   const d = new Date(p.on ?? '');
   if (!Number.isNaN(+d)) { const t = document.createElement('time'); t.dateTime = p.on; t.textContent = `Posted ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`; a.append(t); }
@@ -221,7 +223,8 @@ if (posting) {
   const said = $('.said', posting), problems = $('.problems', posting), go = $('button.get', posting);
   app('account').then((m) => m.poster({ form: posting, look: $('.post-look img'),
     say: (t, list = []) => { said.textContent = t; problems.replaceChildren(...list.map((x) => { const li = document.createElement('li'); li.textContent = x; return li; })); problems.hidden = !list.length; },
-    busy: (on) => { go.disabled = on; go.textContent = on ? 'Checking…' : 'Post wallpaper'; } }))
+    busy: (on) => { go.disabled = on; go.textContent = on ? 'Checking…' : 'Post wallpaper'; },
+    premium: (may) => { const tier = $('.tier', posting); tier.hidden = !may; if (!may) $('input[value=free]', tier).checked = true; } }))
     .catch(() => { said.textContent = 'Posting didn’t load. Check your connection and reload the page.'; });
 }
 const one = $('.one.posted');
@@ -233,6 +236,7 @@ if (one) {
     document.title = `${p.name} | Qloudy Verse`;
     $('.frame img', one).src = p.preview; $('.frame img', one).alt = `${p.name}, a wallpaper`; $('.frame img', one).dataset.look = p.look;
     $('h1', one).textContent = p.name; $('.about', one).textContent = p.about; $('.about', one).hidden = !p.about;
+    if (p.paid) { $('.badge.gold', one).hidden = false; $('.who span', one).textContent = 'Included with Qloudy Premium'; }
     const by = $('.by', one); by.href = `/verse/you/?id=${p.owner}`; $('b', by).textContent = p.by || 'Someone';
     if (p.face) { $('img', by).src = p.face; $('img', by).hidden = false; }
     const pre = $('a.preview', one); pre.href = p.preview;
@@ -345,23 +349,23 @@ if (yours) {
     list.hidden = !shown.length;
     found.textContent = state === 'failed' ? empty : state === 'loading' ? 'Loading…' : shown.length ? '' : empty;
   };
-  const ours = tiles.filter((li) => !li.hasAttribute('data-premium')).map((li) => li.dataset.id), paid = tiles.filter((li) => li.hasAttribute('data-premium')).map((li) => li.dataset.id), theirs = {}; // the library is QloudUI's; what anyone posts comes from the server, once per profile
+  const ours = tiles.filter((li) => !li.hasAttribute('data-premium')).map((li) => li.dataset.id), paid = tiles.filter((li) => li.hasAttribute('data-premium')).map((li) => li.dataset.id), theirs = {}, theirsPaid = {}; // the library is QloudUI's; what anyone posts comes from the server, once per profile
   const postsOf = (id) => {
     if (theirs[id] || !mod) return;
     theirs[id] = [];
-    void mod.posts(id).then((r) => { if (typeof r === 'string') return; for (const p of r) { const li = postTile(p); li.hidden = true; tiles.push(li); $('ul', list).append(li); deletable(li, p); } theirs[id] = r.map((p) => p.id); draw(); });
+    void mod.posts(id).then((r) => { if (typeof r === 'string') return; for (const p of r) { const li = postTile(p); li.hidden = true; tiles.push(li); $('ul', list).append(li); deletable(li, p); } theirs[id] = r.filter((p) => !p.paid).map((p) => p.id); theirsPaid[id] = r.filter((p) => p.paid).map((p) => p.id); draw(); });
   };
   /** Your own post gets Delete under it, the same as on its page. */
   const deletable = (li, p) => void mod.mine(p).then((yes) => {
     if (!yes) return;
     const b = button('Delete', true, async () => {
       if (!(await mod.remove(p, (t) => { found.textContent = t; }))) return;
-      li.remove(); tiles.splice(tiles.indexOf(li), 1); theirs[p.owner] = (theirs[p.owner] ?? []).filter((x) => x !== p.id); draw();
+      li.remove(); tiles.splice(tiles.indexOf(li), 1); theirs[p.owner] = (theirs[p.owner] ?? []).filter((x) => x !== p.id); theirsPaid[p.owner] = (theirsPaid[p.owner] ?? []).filter((x) => x !== p.id); draw();
       found.textContent = `Deleted ${p.name}. It's off Qloudy Verse and the Marketplace.`;
     });
     b.classList.add('danger', 'del'); b.setAttribute('aria-label', `Delete ${p.name}`); li.append(b);
   });
-  const premiumBy = (id) => (id === QLOUDUI ? paid : []);
+  const premiumBy = (id) => { postsOf(id); return [...(theirsPaid[id] ?? []), ...(id === QLOUDUI ? paid : [])]; };
   const postedBy = (id) => { postsOf(id); return [...(theirs[id] ?? []), ...(id === QLOUDUI ? ours : [])]; };
   const draw = () => {
     const own = now && now !== 'loading' && (!wanted || now.id === wanted);

@@ -1,5 +1,6 @@
 import { checkCode, client, connected, countInstall, fileUrl, lookOf, publishedFile, reportTheme, submit, takeDown, themeOf, wallFiles, REASONS, type Listed, type Reason, iLike, likeItem, myLikes, profileOf, sendCode, signInWith, signOut, startCommunity, useCommunity, wallFile, listThemes, myRewards, community, type Profile } from "../community";
-import { CANCELLED, keepItem, loadOwned, signedIn, useGate, useOwned, wallKey, WANTED } from "../owned";
+import { CANCELLED, keepItem, loadOwned, mayTake, postKey, signedIn, useGate, useOwned, wallKey, WANTED } from "../owned";
+import { PREMIUM_POSTER } from "../../supabase/functions/_shared/submission";
 import { ALL, type Category } from "../market-facts";
 import { encode } from "uqr";
 import { badgesOf, EARLY } from "../badges";
@@ -156,8 +157,8 @@ export function you(tell: (y: You | null | "loading") => void) {
 }
 
 /* ---------- wallpapers people post: the Marketplace's rows of kind "wallpaper", published by check-submission ---------- */
-export type Post = { id: string; name: string; about: string; owner: string; by: string; face: string | null; preview: string; file: string; /** its preview without the mark, in the closed bucket */ look: string; kind: "wallpaper"; picture: string; /** when it was posted */ on: string };
-const postOf = (t: Listed): Post => ({ id: t.id, name: t.name, about: t.about, owner: t.owner, by: t.profiles?.name ?? "", face: t.profiles?.avatar ? fileUrl(t.profiles.avatar) : null, preview: fileUrl(t.picture!), file: t.file, look: lookOf(t.file), kind: "wallpaper", picture: t.picture!, on: t.published_at });
+export type Post = { id: string; name: string; about: string; owner: string; by: string; face: string | null; preview: string; file: string; /** its preview without the mark, in the closed bucket */ look: string; kind: "wallpaper"; picture: string; /** when it was posted */ on: string; /** Premium: its original is paid */ paid: boolean };
+const postOf = (t: Listed): Post => ({ id: t.id, name: t.name, about: t.about, owner: t.owner, by: t.profiles?.name ?? "", face: t.profiles?.avatar ? fileUrl(t.profiles.avatar) : null, preview: fileUrl(t.picture!), file: t.file, look: lookOf(t.file), kind: "wallpaper", picture: t.picture!, on: t.published_at, paid: !!t.paid });
 /** The newest ones, everyone's or one person's. A string says what went wrong. */
 export async function posts(owner?: string): Promise<Post[] | string> {
   startCommunity();
@@ -176,6 +177,7 @@ export async function original(p: Post): Promise<string> {
   gate();
   if (!connected()) return NO_SERVER;
   if (!(await signedIn(`download ${p.name}`))) return CANCELLED;
+  if (p.paid && useCommunity.getState().me?.id !== p.owner) { const no = await mayTake(p.name, postKey(p.id), true); if (no) return no; } // Premium takes it; without, it waits for its price. Its poster always has it
   try {
     const b = await publishedFile(p, 25_000_000);
     if (!b) return "The original couldn't be downloaded. Try again.";
@@ -260,8 +262,9 @@ export function report(p: Post, said: (s: string) => void) {
   document.body.append(d); d.showModal();
 }
 /** The Post a wallpaper page: the picture goes through the same check as everything on the Marketplace. */
-export function poster(f: { form: HTMLFormElement; look: HTMLImageElement; say: (s: string, problems?: string[]) => void; busy: (on: boolean) => void }) {
+export function poster(f: { form: HTMLFormElement; look: HTMLImageElement; say: (s: string, problems?: string[]) => void; busy: (on: boolean) => void; /** whether this account may ask for Premium: only QloudUI's, for now */ premium?: (may: boolean) => void }) {
   gate(); startCommunity();
+  if (f.premium) { const may = () => f.premium!(useCommunity.getState().me?.id === PREMIUM_POSTER); may(); useCommunity.subscribe(may); } // the server decides all the same
   const input = f.form.elements.namedItem("picture") as HTMLInputElement;
   let chosen: Blob | null = null;
   const pick = async (b: Blob | undefined) => {
@@ -282,7 +285,7 @@ export function poster(f: { form: HTMLFormElement; look: HTMLImageElement; say: 
     if (!(await signedIn("post a wallpaper"))) return f.say("Posting takes a free QloudUI account.");
     const d = new FormData(f.form);
     f.busy(true); f.say("Checking it. This can take up to a minute.");
-    const r = await submit({ upload: chosen, name: String(d.get("name") ?? "") }, String(d.get("about") ?? ""), { category: String(d.get("topic") ?? "") as Category });
+    const r = await submit({ upload: chosen, name: String(d.get("name") ?? "") }, String(d.get("about") ?? ""), { category: String(d.get("topic") ?? "") as Category, premium: d.get("tier") === "premium" && useCommunity.getState().me?.id === PREMIUM_POSTER });
     f.busy(false); f.say(r.say, r.problems);
     if (r.state === "published") { f.form.reset(); chosen = null; f.look.parentElement!.hidden = true; }
   };

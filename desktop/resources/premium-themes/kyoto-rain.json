@@ -1,0 +1,98 @@
+{
+  "format": "crackedui.theme",
+  "schemaVersion": 6,
+  "metadata": {
+    "id": "kyoto-rain",
+    "name": "Kyoto Rain",
+    "description": "A wet stone lane in old Kyoto at dusk, paper lanterns glowing on both sides.",
+    "version": "1.0.0",
+    "author": "QloudUI"
+  },
+  "compatibility": {
+    "minimumAppVersion": "0.1.0",
+    "minimumRuntimeVersion": "0.1.0",
+    "platforms": [
+      "windows"
+    ]
+  },
+  "designTokens": {
+    "color": {
+      "accent": "#ffb35a",
+      "background": "#0b1018",
+      "surface": "#141b26",
+      "text": "#f4efe6"
+    },
+    "typography": {
+      "ui": "serif"
+    },
+    "radius": {
+      "md": 14
+    }
+  },
+  "assets": [
+    {
+      "id": "wall",
+      "kind": "image",
+      "file": "kyoto-rain.jpg",
+      "sha256": "63e152053c8f09d76699d93a9db304ade96f7bf0cfec5bd09969dd8338ab9cd9",
+      "bytes": 191299
+    }
+  ],
+  "displays": [
+    {
+      "id": "main",
+      "match": "primary",
+      "wallpaper": {
+        "asset": "wall",
+        "fit": "cover"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "dock",
+      "type": "dock",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -12,
+        "width": "auto",
+        "height": 72
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "iconSize": 48,
+        "autoHide": false,
+        "pinned": []
+      }
+    },
+    {
+      "id": "clock",
+      "type": "clock",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -32,
+        "y": 32,
+        "width": 240,
+        "height": 96
+      },
+      "style": {
+        "color": "{color.text}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hour12": false,
+        "showDate": true,
+        "face": "analog"
+      }
+    }
+  ]
+}

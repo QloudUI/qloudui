@@ -1,0 +1,99 @@
+{
+  "format": "crackedui.theme",
+  "schemaVersion": 6,
+  "metadata": {
+    "id": "ice-cave",
+    "name": "Ice Cave",
+    "description": "Inside a blue glacier cave, daylight at the far end. Cold, clear and quiet.",
+    "version": "1.0.0",
+    "author": "QloudUI"
+  },
+  "compatibility": {
+    "minimumAppVersion": "0.1.0",
+    "minimumRuntimeVersion": "0.1.0",
+    "platforms": [
+      "windows"
+    ]
+  },
+  "designTokens": {
+    "color": {
+      "accent": "#8fdcff",
+      "background": "#04121c",
+      "surface": "#0a2030",
+      "text": "#eefaff"
+    },
+    "typography": {
+      "ui": "rounded"
+    },
+    "radius": {
+      "md": 14
+    }
+  },
+  "assets": [
+    {
+      "id": "wall",
+      "kind": "image",
+      "file": "ice-cave.jpg",
+      "sha256": "7d00fc36409b3fa1059854f741a31af8cf1cafd7e0c60228888471c6e58e731f",
+      "bytes": 170715
+    }
+  ],
+  "displays": [
+    {
+      "id": "main",
+      "match": "primary",
+      "wallpaper": {
+        "asset": "wall",
+        "fit": "cover"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "dock",
+      "type": "dock",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -12,
+        "width": "auto",
+        "height": 72
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "iconSize": 48,
+        "autoHide": false,
+        "pinned": [],
+        "magnify": 130
+      }
+    },
+    {
+      "id": "clock",
+      "type": "clock",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -32,
+        "y": 32,
+        "width": 240,
+        "height": 96
+      },
+      "style": {
+        "color": "{color.text}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hour12": false,
+        "showDate": true,
+        "face": "ring"
+      }
+    }
+  ]
+}

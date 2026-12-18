@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { BUILT_IN, MAX_BYTES } from "./open-bundle";
-import type { Theme } from "./schema/theme";
+import { PREMIUM_TEMPLATES, type Theme } from "./schema/theme";
 
 /*
  * Your own pictures. Each one is stored once on this computer, keyed by its sha256, the same hash a theme file uses
@@ -20,6 +20,9 @@ export { headerSize, sniff, MAX_PIXELS, MAX_SIDE };
 
 export { BUILT_IN, MAX_BYTES };
 const builtIn = new Map(BUILT_IN.map((p) => [p.asset.sha256, p]));
+// Qloudy Premium's 1280 px previews: drawn on their tiles, but never offered as a picture of yours.
+// ponytail: a hand-made theme file naming one still draws the preview (with the lost-picture warning); move them to the paid bucket if that matters.
+const premiumWalls = new Map(PREMIUM_TEMPLATES.map((t) => { const a = t.assets.find((x) => x.id === t.displays[0].wallpaper.asset)!; return [a.sha256, a.file]; }));
 
 /* ---------- storage ---------- */
 const mem = new Map<string, Stored>();
@@ -173,7 +176,7 @@ export const shippedSrcSet = (file: string) => `${shippedWall(file, true)} 480w,
 export function pictureUrl(a: Asset | undefined, urls = usePictures.getState().urls, small = false): string | null {
   if (!a) return null;
   if (builtIn.has(a.sha256)) return shippedWall(builtIn.get(a.sha256)!.asset.file, small);
-  return urls[a.sha256] ?? null;
+  return urls[a.sha256] ?? (premiumWalls.has(a.sha256) ? shippedWall(premiumWalls.get(a.sha256)!, small) : null);
 }
 /** The current wallpaper's address for a theme, kept up to date as pictures load. */
 export const useWallUrl = (t: Theme, small = false) => {

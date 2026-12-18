@@ -18,6 +18,7 @@ import { loneTile } from "./lone-tile";
 import { ComputerPicker } from "./computer-picker";
 import { RecentChanges, TodaysDesktop } from "./dash-extras";
 import { useOs } from "./computer";
+import { PremiumThemes } from "./premium-themes";
 const Battery = lazy(() => import("./battery-line")); // it reads the living wallpaper code, which loads after the first paint
 
 const FONT_NAME: Record<UiFont, string> = { system: "Segoe UI", rounded: "Rounded", serif: "Serif", mono: "Cascadia Code", tech: "Bahnschrift", display: "Display", handwritten: "Handwritten", condensed: "Condensed", modern: "Modern", geometric: "Geometric" };
@@ -248,6 +249,7 @@ export function Dashboard() {
         <p role="status" className="sr-only">{looking ? "Previewing at the top of the page. Enter tries it full size for 15 seconds, Space switches to it, Escape stops." : ""}</p>
         {!looking && <div className="grid gap-4 @4xl:grid-cols-2 @4xl:[&>:only-child]:col-span-2"><TodaysDesktop /><RecentChanges /></div>}
         <Templates setPeek={setPeek} />
+        <PremiumThemes />
 
         <section aria-labelledby="details-h" className="grid gap-6 rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] @4xl:grid-cols-2">
           <div className="min-w-0">

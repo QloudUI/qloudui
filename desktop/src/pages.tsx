@@ -1,6 +1,6 @@
 import { type ComponentType, type ReactNode } from "react";
-import { Link, Navigate, useLocation, useParams } from "react-router";
-import { MonitorUp, PenLine } from "lucide-react";
+import { Link, useLocation, useParams } from "react-router";
+import { MonitorUp, PenLine, Search } from "lucide-react";
 import { byId, forOs, REACH, reachHint, type Module } from "./modules";
 import { useOs } from "./computer";
 import { Cloud } from "./cloud";
@@ -87,9 +87,23 @@ export const LoadFailed = ({ children, retry }: { children: ReactNode; retry: ()
 );
 
 /* ---------- a module that is not built yet: say what it will do, show no fake controls ---------- */
+/** An address that isn't a page: say so, keep the address, and point at the two ways out. */
+export function NotFound() {
+  return (
+    <header className="px-8 pb-6 pt-[calc(36px-var(--bar)/2)]">
+      <h1 tabIndex={-1} className="font-display text-[34px] font-bold leading-[1.1] tracking-[-0.025em] focus:outline-none">This page isn't here</h1>
+      <p className="mt-2 max-w-[64ch] text-title leading-[1.5] text-ink-2">The address may be old or mistyped. Go back to the Dashboard, or search for the page you want.</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Link to="/dashboard" className="btn btn-primary btn-sm">Go to the Dashboard</Link>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => dispatchEvent(new Event("open-palette"))}><Search size={14} aria-hidden /> Find a page</button>
+      </div>
+    </header>
+  );
+}
+
 export function ModulePage() {
   const m = byId(useParams().id), os = useOs();
-  if (!m) return <Navigate to="/dashboard" replace />;
+  if (!m) return <NotFound />;
   return (
     <>
       <Header m={m}>

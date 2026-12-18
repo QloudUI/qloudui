@@ -5,7 +5,7 @@ import { useCommunity, useGate } from "./me";
 import { ADMIN, byId, forOs, MODULES, SECTIONS } from "./modules";
 import { usePast } from "./past";
 import { useOs } from "./computer";
-import { Header, ModulePage } from "./pages";
+import { Header, ModulePage, NotFound } from "./pages";
 import { useTrial } from "./trial-state";
 import { ShortcutsDialog } from "./shortcuts";
 import { PaletteGate } from "./palette-gate";
@@ -315,6 +315,7 @@ function Shell() {
   const built = useMemo(() => new Set(routes[0].children.map((c) => c.path).filter((p): p is string => !!p && p !== ":id" && p !== "*")), []);
   return (
     <div className="flex h-full pt-(--bar)">
+      <button type="button" className="skip-link" onClick={() => document.querySelector<HTMLElement>("main")?.focus()}>Skip to content</button>{/* a button, not #main: the hash is the router's */}
       <span role="status" className="sr-only"><span key={said.n}>{said.text}</span></span>
       <Backdrop />
       {phone
@@ -328,7 +329,7 @@ function Shell() {
       {getApp && <Suspense fallback={null}><GetAppDialog /></Suspense>}
       {gate && <Suspense fallback={null}><SignInGate /></Suspense>}
       {busy && <div aria-hidden className="page-loading fixed inset-x-0 top-0 z-40 h-0.5 bg-accent" />}
-      <main aria-busy={busy} className="relative min-w-0 flex-1 overflow-y-auto">
+      <main aria-busy={busy} tabIndex={-1} className="relative min-w-0 flex-1 overflow-y-auto focus:outline-none">
         <NotSaving />
         <LookGuard />
         <UpdateCard />
@@ -451,9 +452,10 @@ export const routes = [
       { path: "sounds", ...page(() => import("./cursor-sounds").then((m) => m.SoundsPage)) },
       { path: "desktop", ...page(() => import("./desktop").then((m) => m.DesktopPage)) },
       { path: "shortcuts", ...page(() => import("./desktop").then((m) => m.ShortcutsPage)) },
+      { path: "agent", element: <Navigate to="/ai" replace /> }, { path: "files", element: <Navigate to="/assets" replace /> }, // the names people guess
       { path: "admin", element: <AdminOnly />, ErrorBoundary: PageError },
       { path: ":id", element: <ModulePage />, ErrorBoundary: PageError }, // already in the startup file, with the header
-      { path: "*", element: <Navigate to="/dashboard" replace /> }, // an address with more parts, like /studio/extra
+      { path: "*", element: <NotFound /> }, // an address with more parts, like /studio/extra
     ],
   },
 ];

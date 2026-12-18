@@ -145,7 +145,7 @@ function Mine({ t }: { t: Thing }) {
     <li data-mine={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 p-3">
       <Link to={pageOf(t)} tabIndex={-1} aria-hidden className="block w-28 shrink-0 overflow-hidden rounded-lg border border-line"><Picture t={t} /></Link>
       <div className="min-w-[9rem] flex-1">
-        <h3 className="truncate text-label font-semibold text-ink">{made ? t.name : <Link to={pageOf(t)} className="underline-offset-2 hover:underline">{t.name}</Link>}</h3>
+        <h3 className="truncate text-label font-semibold text-ink">{made ? t.name : <Link to={pageOf(t)} className="block truncate leading-6 underline-offset-2 hover:underline">{t.name}</Link>}</h3>
         <div className="mt-1 flex flex-wrap items-center gap-2"><KindChip kind={t.kind} /><MadeBy t={t} /></div>
       </div>
       <div className="flex items-center gap-2">

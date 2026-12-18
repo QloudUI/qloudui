@@ -33,11 +33,13 @@ beforeEach(() => { asked.mockReset().mockResolvedValue(N); github.mockReset().mo
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); sessionStorage.clear(); useCommunity.setState({ me: null, ready: true }); });
 
 describe("who gets to the admin page", () => {
-  it("for everyone else its address does what a made-up one does, and asks the server nothing", async () => {
+  it("for everyone else its address goes to the Dashboard, a made-up one says it isn't here, and neither asks the server", async () => {
     for (const [me, ready] of [[null, true], [ME, true], [null, false]] as const) for (const at of ["/admin", "/no-such-page"]) { // the last: the sign-in isn't known yet
       const { router } = open(at, me, ready);
-      expect(await screen.findByRole("heading", { level: 1, name: "Dashboard" })).toBeTruthy();
-      expect(router.state.location.pathname).toBe("/dashboard");
+      if (at === "/admin") { // sent to the Dashboard, so nothing says the page exists
+        expect(await screen.findByRole("heading", { level: 1, name: "Dashboard" })).toBeTruthy();
+        expect(router.state.location.pathname).toBe("/dashboard");
+      } else expect(await screen.findByRole("heading", { level: 1, name: "This page isn't here" })).toBeTruthy(); // the same words a made-up address gets
       expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
       cleanup();
     }

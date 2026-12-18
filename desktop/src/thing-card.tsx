@@ -27,9 +27,9 @@ export const KindChip = ({ kind }: { kind: Kind }) => <span className="inline-bl
 /** Who made it: QloudUI's own cloud, or someone's face and name, linking to their profile. */
 export function MadeBy({ t }: { t: Thing }) {
   if (t.entry?.id.startsWith("made-")) return <span className="text-caption text-ink-3">Made by you with Qloudy</span>;
-  if (!t.by) return <To to={`/profile?id=${QLOUDUI}`} className="flex w-fit items-center gap-1.5 text-caption text-ink-2 underline-offset-2 hover:underline"><img src={`${import.meta.env.BASE_URL}favicon.png`} onError={(e) => { e.currentTarget.hidden = true; }} alt="" className="size-[18px] shrink-0" /> QloudUI</To>;
+  if (!t.by) return <To to={`/profile?id=${QLOUDUI}`} className="flex min-h-6 w-fit items-center gap-1.5 text-caption text-ink-2 underline-offset-2 hover:underline"><img src={`${import.meta.env.BASE_URL}favicon.png`} onError={(e) => { e.currentTarget.hidden = true; }} alt="" className="size-[18px] shrink-0" /> QloudUI</To>;
   const p = t.listed?.profiles;
-  return <To to={`/profile?id=${t.by.id}`} className="flex w-fit max-w-full items-center gap-1.5 text-caption text-ink-2 underline-offset-2 hover:underline"><Small size="face-xs" p={{ id: t.by.id, name: p?.name ?? t.by.name.replace(/^@/, ""), avatar: p?.avatar ? fileUrl(p.avatar) : null }} /> <span className="truncate">{t.by.name}</span></To>;
+  return <To to={`/profile?id=${t.by.id}`} className="flex min-h-6 w-fit max-w-full items-center gap-1.5 text-caption text-ink-2 underline-offset-2 hover:underline"><Small size="face-xs" p={{ id: t.by.id, name: p?.name ?? t.by.name.replace(/^@/, ""), avatar: p?.avatar ? fileUrl(p.avatar) : null }} /> <span className="truncate">{t.by.name}</span></To>;
 }
 
 /** A plugin's picture: what it does, in plain words. */
@@ -37,7 +37,7 @@ function PluginFace({ e, state }: { e: Entry; state: ReturnType<typeof useSeenIt
   const { ref, item } = state, p = item && item !== "failed" && item.kind === "plugin" ? item : null;
   return (
     <div ref={ref} data-plugin-face={e.id} className="theme-pic" style={{ cursor: "inherit", placeItems: "center start" }}>
-      <span className="flex items-start gap-3 p-4"><CirclePlay size={20} aria-hidden className="mt-0.5 shrink-0 text-accent" /><span className="line-clamp-5 text-body text-ink">{p ? plainWords(p) : item === "failed" ? "Couldn't load" : "Reading the recipe…"}</span></span>
+      <span className="flex items-start gap-3 p-4"><CirclePlay size={20} aria-hidden className="mt-0.5 shrink-0 text-accent" /><span className="text-body text-ink">{p ? plainWords(p) : item === "failed" ? "Couldn't load" : "Reading the recipe…"}</span></span>
     </div>
   );
 }
@@ -82,12 +82,12 @@ export function ThingCard({ t, onTry, trying, chip, more }: CardProps) {
       <div className="flex flex-1 flex-col gap-1.5 border-t border-line p-3">
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
-            <h3 className="truncate text-label font-semibold text-ink"><To to={pageOf(t)} className="underline-offset-2 hover:underline">{t.name}</To></h3>
+            <h3 className="truncate text-label font-semibold text-ink"><To to={pageOf(t)} className="block truncate leading-6 underline-offset-2 hover:underline">{t.name}</To></h3>
             <div className="mt-1 flex items-center gap-2"><MadeBy t={t} />{chip && <KindChip kind={t.kind} />}</div>
           </div>
           <MainButton t={t} short />
         </div>
-        {t.line && <p className="line-clamp-2 text-body text-ink-2 [overflow-wrap:anywhere]">{t.line}</p>}
+        {t.line && !(t.kind === "plugin" && t.entry) && <p className="line-clamp-2 text-body text-ink-2 [overflow-wrap:anywhere]">{t.line}</p>}{/* a plugin's picture already says it in plain words */}
         {!!(l?.reviews || l?.installs) && <p className="text-caption text-ink-3">{[l.reviews && `${average(l)} out of 5 stars`, l.installs && many(l.installs, "download")].filter(Boolean).join(", ")}</p>}
         {!mine && tooNew(l?.format) && <p className="text-caption text-ink-2">Made with a newer QloudUI. Update the app to use it.</p>}
         {l && me?.id === l.owner && unseen(me) && !l.hidden && <p className="flex items-center gap-1 text-caption text-ink-2"><Lock size={12} aria-hidden /> Only you see this</p>}

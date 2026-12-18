@@ -5,6 +5,8 @@
  */
 const PRICES: Record<string, [read: number, wrote: number, again: number]> = {
   "claude-sonnet-5-5": [2, 10, 0.1], "claude-sonnet-5": [2, 10, 0.2], "claude-opus-5-5": [4, 20, 0.2], "claude-opus-5": [5, 25, 0.5], "claude-opus-4-8": [5, 25, 0.5], "claude-haiku-5-5": [0.1, 0.5, 0.01],
+  // other companies' models (providers.ts), from their price lists of 19 Dec 2026
+  "gemini-4-hydrogen": [1.5, 7.5, 0.075], "gemini-3.5-flash-lite": [0.3, 2.5, 0.03], "gpt-6.2-sol": [2, 10, 0.1], "gpt-6-luna": [0.1, 0.5, 0.01],
 };
 const SEARCH = 0.01; // a web search; reading a page costs only its tokens
 

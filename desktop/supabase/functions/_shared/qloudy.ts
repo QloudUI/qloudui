@@ -6,6 +6,7 @@ import { add, costOf, limitsOf, type Spent, type Usage } from "./price.ts";
 import { MEMORY, OLD_SYSTEM, OLD_TOOLS, LIBRARY_TOOL, PHOTO_SYSTEM, PHOTO_TOOLS, shelf, SHELF_SYSTEM, SHELF_TOOLS, SYSTEM, TOOLS } from "./qloudy-prompt.ts";
 import { finish } from "./quality.ts";
 import { lookUp } from "./lookup.ts";
+import { keyOf } from "./providers.ts";
 
 /*
  * Qloudy Premium's chat: the app sends a message, this asks Claude with our key and sends back its tool calls, which the app checks
@@ -55,7 +56,7 @@ const REFUSED: Record<string, [string, number]> = {
   rest: ["Premium is resting for today. It's back tomorrow.", 503],
 };
 /** What to tell the app when Claude failed, from the status alone. */
-const TROUBLE = (status?: number) => status === 429 ? "Claude has too many requests right now. Try again in a minute." : status === 529 ? "Claude is busy right now. Try again in a moment." : status === 400 ? "Claude didn't accept that message. Try saying it another way." : status === undefined ? "I couldn't reach Claude. Check the connection and try again." : "Claude couldn't answer just now. Try again in a moment.";
+const TROUBLE = (status?: number) => status === 429 ? "Qloudy has too many requests right now. Try again in a minute." : status === 529 ? "Qloudy is busy right now. Try again in a moment." : status === 400 ? "Qloudy didn't accept that message. Try saying it another way." : status === undefined ? "I couldn't reach Qloudy. Check the connection and try again." : "Qloudy couldn't answer just now. Try again in a moment.";
 
 /** The wallpaper library, read once in ten minutes. Without it Qloudy works as if there were none. */
 let walls: Wall[] = [], read_at = -Infinity;
@@ -88,7 +89,7 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
   if (raw.length > MAX_BODY) return big();
   const ask = read(raw);
   if (!ask) return reply({ error: "That message couldn't be read. Update QloudUI and try again." }, 400);
-  const key = env("ANTHROPIC_API_KEY");
+  const key = keyOf(env); // the key of the company QLOUDY_PROVIDER names (providers.ts)
   if (!key) return reply({ error: "Qloudy Premium's AI isn't switched on yet." }, 503);
 
   const caps = limitsOf(env), fallback = env("QLOUDY_FALLBACK") !== "off";
@@ -135,7 +136,7 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
         throw e;
       });
       blind = false;
-      content.push(...a.content); spent.push(costOf(a)); ledger.push({ spent: costOf(a), model });
+      content.push(...a.content); spent.push(costOf(a)); ledger.push({ spent: costOf(a), model: a.model ?? model });
       if (a.stop_reason !== "pause_turn" || go === 1) return { stop_reason: a.stop_reason, content: content.filter((b) => b.type !== "tool_use" || tools.some((t) => t.name === b.name)), spent: add(spent) }; // a call to a tool it wasn't given, such as a drawing while drawing is off, is dropped, whatever model wrote it // paused: it was still looking things up, so it goes on from there
       messages.push({ role: "assistant", content: a.content });
     }
@@ -177,7 +178,7 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
     if (booked) return;
     booked = true;
     const used = add(ledger.map((l) => l.spent));
-    await Promise.resolve(admin.rpc("log_qloudy", { who: data.user!.id, ...(reservation !== undefined && { reservation }), model: ledger.some((l) => l.model.includes("sonnet")) ? "claude-sonnet-5-5" : "claude-haiku-5-5", tokens_in: Math.round(used?.read ?? 0), tokens_out: Math.round(used?.wrote ?? 0), usd: Math.max(used?.usd ?? 0, floor) })).catch(() => {}); // numbers only; a ledger that can't be written never blocks the answer
+    await Promise.resolve(admin.rpc("log_qloudy", { who: data.user!.id, ...(reservation !== undefined && { reservation }), model: ledger.find((l) => l.model !== "picture" && !/haiku|lite|luna/.test(l.model))?.model ?? ledger.find((l) => l.model !== "picture")?.model ?? "claude-haiku-5-5", tokens_in: Math.round(used?.read ?? 0), tokens_out: Math.round(used?.wrote ?? 0), usd: Math.max(used?.usd ?? 0, floor) })).catch(() => {}); // numbers only; a ledger that can't be written never blocks the answer
   };
   // a failure settles in failed(), after the picture that was ordered has come or not
   const whole = async (watch?: Watch, shown?: (p: Picture) => void) => { const r = await inner(watch, shown); await book(); return r; };

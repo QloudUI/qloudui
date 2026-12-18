@@ -166,12 +166,12 @@ describe("Qloudy Premium's chat on the server", () => {
   it("tells a waiting app what Claude is doing, then the answer or a plain error, and stops Claude when the app goes away", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const admin: Desk = { auth: { getUser: async () => ({ data: { user: { id: ME } }, error: null }) }, rpc: async () => ({ data: "ok", error: null }) };
-    const live = (claude: Parameters<typeof qloudy>[3]) => qloudy(new Request("https://x/functions/v1/qloudy", { method: "POST", headers: { authorization: "Bearer good" }, body: JSON.stringify({ ...good, stream: true }) }), admin, () => "sk-ant-made-up", claude);
+    const live = (claude: Parameters<typeof qloudy>[3]) => qloudy(new Request("https://x/functions/v1/qloudy", { method: "POST", headers: { authorization: "Bearer good" }, body: JSON.stringify({ ...good, stream: true }) }), admin, (k) => (k === "ANTHROPIC_API_KEY" ? "sk-ant-made-up" : undefined), claude);
     const said = async (r: Response) => (await r.text()).trim().split("\n\n").map((l) => JSON.parse(l.slice(6)));
     const r = await live(async (_k, _p, _s, watch) => { const b = { type: "tool_use", name: "design", input: { idea: "Dusk" } }; watch!("start", b); watch!("end", b); watch!("end", { type: "text" }); return ANSWER; });
     expect(r.headers.get("content-type")).toBe("text/event-stream");
     expect(await said(r)).toEqual([{ doing: "read" }, { doing: "design" }, { design: { idea: "Dusk" } }, { answer: { stop_reason: "tool_use", content: ANSWER.content.slice(1) } }]);
-    expect(await said(await live(async () => { throw new Error("sk-ant-made-up is over its limit"); }))).toEqual([{ doing: "read" }, { error: "I couldn't reach Claude. Check the connection and try again." }]);
+    expect(await said(await live(async () => { throw new Error("sk-ant-made-up is over its limit"); }))).toEqual([{ doing: "read" }, { error: "I couldn't reach Qloudy. Check the connection and try again." }]);
     let stopped = false;
     await (await live((_k, _p, signal) => new Promise((_, no) => signal.addEventListener("abort", () => { stopped = true; no(new Error("stopped")); })))).body!.cancel();
     expect(stopped).toBe(true);
@@ -181,7 +181,7 @@ describe("Qloudy Premium's chat on the server", () => {
   it("when Claude fails, neither the app nor the log gets the details", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const r = await send(good, { claude: async () => { throw Object.assign(new Error(`bad request: ${SECRET}`), { status: 529 }); } });
-    expect([r.status, r.said]).toEqual([502, { error: "Claude is busy right now. Try again in a moment." }]);
+    expect([r.status, r.said]).toEqual([502, { error: "Qloudy is busy right now. Try again in a moment." }]);
     expect(log.mock.calls).toEqual([["claude", 529]]);
     log.mockRestore();
   });
@@ -189,7 +189,7 @@ describe("Qloudy Premium's chat on the server", () => {
   it("says what kind of trouble it was, gives the message back when Claude is to blame, and not when the message was", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const fail = (status?: number) => send(good, { claude: async () => { throw Object.assign(new Error("x"), { status }); } });
-    for (const [status, words, back] of [[429, /too many requests/, true], [529, /busy/, true], [500, /couldn't answer/, true], [undefined, /couldn't reach Claude/, true], [400, /didn't accept/, false]] as const) {
+    for (const [status, words, back] of [[429, /too many requests/, true], [529, /busy/, true], [500, /couldn't answer/, true], [undefined, /couldn't reach Qloudy/, true], [400, /didn't accept/, false]] as const) {
       const r = await fail(status);
       expect([status, r.said.error, r.rpcs.some((c) => c.name === "ask_qloudy" && c.args.back)]).toEqual([status, expect.stringMatching(words), back]);
     }

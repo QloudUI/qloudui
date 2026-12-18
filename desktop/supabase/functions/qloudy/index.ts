@@ -2,6 +2,7 @@
 import Anthropic from "npm:@anthropic-ai/sdk@1.20.0";
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { secretKey } from "../_shared/account.ts";
+import { gemini, openai, providerOf } from "../_shared/providers.ts";
 import { qloudy, type Answer, type Desk, type Watch } from "../_shared/qloudy.ts";
 
 const env = (k: string) => Deno.env.get(k);
@@ -20,4 +21,5 @@ const claude = async (apiKey: string, params: object, signal: AbortSignal, watch
   live.on("contentBlock", (b) => watch("end", b as never));
   try { return await live.finalMessage() as unknown as Answer; } catch (e) { throw Object.assign(e as object, { partial: { usage: seen } }); }
 };
-Deno.serve((req) => qloudy(req, admin as unknown as Desk, env, claude));
+const ask = { anthropic: claude, gemini: gemini(fetch), openai: openai(fetch) }[providerOf(env) ?? "anthropic"]; // with an unknown name there is no key, so this is never called; QLOUDY_PROVIDER picks whose model answers
+Deno.serve((req) => qloudy(req, admin as unknown as Desk, env, ask));

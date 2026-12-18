@@ -91,7 +91,7 @@ export function start() {
       for (const li of tiles.values()) li.hidden = true;
       for (const li of best) { li.hidden = false; wall.append(li); }
     };
-    if (document.startViewTransition && !calm) document.startViewTransition(put); else put();
+    if (document.startViewTransition && !calm) document.startViewTransition(put).ready.catch(() => {}); else put();
     found.textContent = `${best.length} pictures, the closest first.`;
   };
 

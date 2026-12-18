@@ -15,7 +15,7 @@ const ask = async (fn, args) => {
   return r.json();
 };
 /** A change on the page that people asked for, melted in where the browser can. */
-const melt = (change) => { if (document.startViewTransition && !calm) document.startViewTransition(change); else change(); };
+const melt = (change) => { if (document.startViewTransition && !calm) document.startViewTransition(change).ready.catch(() => {}); else change(); }; // a second change mid-fade skips the first: fine, and not an error
 const press = (buttons, on) => { for (const b of buttons) b.setAttribute('aria-pressed', String(b === on)); };
 /** One choice out of a row of buttons. */
 const picks = (name, then) => { const all = $$(`button[data-${name}]`); for (const b of all) b.addEventListener('click', () => { press(all, b); then(b.dataset[name]); }); return all; };

@@ -64,7 +64,7 @@ export const useWalls = create<{ walls: Wall[] | null; failed: boolean; /** agai
     load: (again) => (get().walls && !again ? Promise.resolve(get().walls!) : (going ??= (async () => {
       set({ failed: false });
       try {
-        const r = await fetch(`${at()}/index.json`, { signal: AbortSignal.timeout(15_000) });
+        const r = await fetch(`${at()}/index.json`, { cache: "no-cache", signal: AbortSignal.timeout(15_000) }); // asks the server each time (a 304 when nothing changed), so a new wallpaper shows the same day, not a day later
         if (!r.ok) throw new Error(String(r.status));
         const walls = wallsIn(await r.json()).reverse(); // the newest first
         set({ walls });

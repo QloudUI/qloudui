@@ -205,16 +205,17 @@ describe("Qloudy Premium's chat on the server", () => {
     await new Promise((r) => setTimeout(r, 20));
     return rpcs;
   };
-  it("settles by the reservation's id, books a stream that broke off at what it had used, and keeps the reservation when a cut-off call has no count", async () => {
+  it("settles by the reservation's id, and charges a stream that broke off or was cut off at least the reservation, since its count can be short", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const cut = await streamed(async () => { throw Object.assign(new Error("x"), { partial: { usage: { input_tokens: 1000, output_tokens: 50 } } }); });
-    expect(cut.find((c) => c.name === "log_qloudy")!.args).toMatchObject({ reservation: 77, tokens_in: 1000, tokens_out: 50, usd: expect.closeTo(0.0025, 9) });
+    expect(cut.find((c) => c.name === "log_qloudy")!.args).toMatchObject({ reservation: 77, tokens_in: 1000, tokens_out: 50, usd: 0.5 }); // output tokens are counted last, so a broken stream's count is a floor at best
     expect(cut.some((c) => c.args.back)).toBe(false);
     const gone = await streamed((_k, _p, signal) => new Promise((_, no) => signal.addEventListener("abort", () => no(new Error("stopped")))), { cancel: true });
-    expect(gone.map((c) => c.name)).toEqual(["ask_qloudy"]); // nothing settled, nothing given back: it counts until it ages out
+    expect(gone.map((c) => c.name)).toEqual(["ask_qloudy", "log_qloudy"]); // stopping never makes a message cheaper, and it doesn't age out
+    expect(gone[1].args).toMatchObject({ reservation: 77, usd: 0.5 });
     const used = { model: "claude-sonnet-5-5", usage: { input_tokens: 1000, output_tokens: 100 } }, turns = [{ stop_reason: "pause_turn", content: [], ...used }];
-    const later = await streamed((_k, _p, signal) => turns.length ? Promise.resolve(turns.shift() as Answer) : new Promise((_, no) => signal.addEventListener("abort", () => no(new Error("stopped")))), { cancel: true });
-    expect(later.map((c) => c.name)).toEqual(["ask_qloudy"]); // a first round was counted, but the cut-off one wasn't: still not settled low
+    const later = await streamed((_k, _p, signal) => turns.length ? Promise.resolve(turns.shift() as Answer) : new Promise((_, no) => signal.aborted ? no(new Error("stopped")) : signal.addEventListener("abort", () => no(new Error("stopped")))), { cancel: true });
+    expect(later.find((c) => c.name === "log_qloudy")!.args).toMatchObject({ usd: 0.5 }); // a first round was counted, but the cut-off one wasn't: settled at the reservation, not lower
     log.mockRestore();
   });
   it("books a picture that was ordered when Claude then fails, and never gives the message back", async () => {

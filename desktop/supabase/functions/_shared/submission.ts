@@ -9,7 +9,7 @@
 import { CORS } from "./account.ts";
 
 export type Verdict = { ok: true; name: string; file: Uint8Array; ext: string; sha256: string; facts: object } | { ok: false; problems: string[] };
-export type Check = (s: { kind: string; about: string; note: string; maker: string; file: Uint8Array; picture: Uint8Array | null }) => Promise<Verdict>;
+export type Check = (s: { kind: string; about: string; note: string; maker: string; file: Uint8Array; picture: Uint8Array | null; name: string }) => Promise<Verdict>;
 type Err = { message?: string; code?: string } | null;
 type Rows = { file: string | null; picture: string | null }[];
 type One = { eq(c: string, v: string): { maybeSingle(): Promise<{ data: Record<string, unknown> | null; error: Err }>; not(c: string, is: "is", v: null): PromiseLike<{ data: Rows | null; error: Err }> } };
@@ -106,12 +106,12 @@ export async function submission(req: Request, admin: Admin, check: Check): Prom
   if (claim.data !== "go") return refuse(["It couldn't be checked in three tries, so it wasn't published. Smaller pictures may help."]);
   const file = await bytes(files[0]), picture = await bytes(files[1]);
   if (!file) return refuse(["The file didn't arrive. Submit it again."]);
-  const v = await check({ ...what, maker, file, picture }).catch((e) => { console.error("check failed", e); return null; });
+  const v = await check({ ...what, maker, file, picture, name: had.data ? String(had.data.name ?? "") : called }).catch((e) => { console.error("check failed", e); return null; });
   if (!v) return refuse(["The file couldn't be checked, so it wasn't published."]); // a file that breaks the check is never let through
   if (!v.ok) return refuse(v.problems);
 
   // the file goes to the closed bucket, which takes an account to download from; its picture to the public one
-  const shelf = (path: string) => admin.storage.from(path.endsWith(".jpg") ? "themes" : "published"), at = `${me}/${id}.${v.ext}`, cover = picture ? `${me}/${id}.cover.jpg` : null, mine = cover ? [at, cover] : [at];
+  const at = `${me}/${id}.${v.ext}`, cover = picture ? `${me}/${id}.cover.jpg` : null, pics = new Set<string | null>([cover, ...(earlier?.data ?? []).map((x) => x.picture)]), shelf = (path: string) => admin.storage.from(pics.has(path) ? "themes" : "published"), mine = cover ? [at, cover] : [at];
   const put = async (path: string, b: Uint8Array, contentType: string) => !(await shelf(path).upload(path, b, { contentType, upsert: true })).error;
   const off = async (paths: string[]) => { for (const p of paths) await shelf(p).remove([p]); }; // four at most
   const name = v.name.slice(0, 60);

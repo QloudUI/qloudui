@@ -3,6 +3,7 @@ import { factsOf } from "./inside";
 import { realFile } from "./real-file";
 import { checkItemBytes } from "./schema/catalogue";
 import { shown } from "./schema/text";
+import { headerSize, sniff, MAX_PIXELS, MAX_SIDE } from "./picture-size";
 import { checkTheme, TEMPLATES, type Theme } from "./schema/theme";
 
 /*
@@ -17,11 +18,11 @@ import { checkTheme, TEMPLATES, type Theme } from "./schema/theme";
  * What's published is then written again from the parts that were checked, so nothing that came along unseen goes out.
  * This isn't an antivirus, and a machine can't judge a picture. What keeps people safe is 1 to 3; reports cover the rest.
  */
-export const KINDS = ["theme", "dock", "taskbar", "widget", "island", "start", "launcher", "plugin"] as const;
+export const KINDS = ["theme", "dock", "taskbar", "widget", "island", "start", "launcher", "plugin", "wallpaper"] as const;
 export type SubmitKind = (typeof KINDS)[number];
 /** MAX_HELD: what a theme and its files may come to. */
 export const MAX_COVER = 1_000_000, MAX_ABOUT = 300, MAX_HELD = 21_000_000;
-export type Verdict = { ok: true; name: string; file: Bytes; ext: "crackedui" | "json"; sha256: string; /** what the Marketplace says about it, read from the file itself */ facts: { parts: string[]; platforms: string[]; version: string | null; format: number | null } } | { ok: false; problems: string[] };
+export type Verdict = { ok: true; name: string; file: Bytes; ext: "crackedui" | "json" | "jpg" | "png" | "webp"; sha256: string; /** what the Marketplace says about it, read from the file itself */ facts: { parts: string[]; platforms: string[]; version: string | null; format: number | null } } | { ok: false; problems: string[] };
 
 /* ---------- words ---------- */
 // "me", "it", "in" and "to" are words too ("calm.In the"), so any ending that isn't listed counts only with a path after it
@@ -104,7 +105,7 @@ const sha = async (b: Bytes) => hex(await crypto.subtle.digest("SHA-256", b));
 const enc = new TextEncoder();
 
 /** Check a submission. `maker`: whose name goes into the theme as its author. Never throws for a bad file. */
-export async function checkSubmission(s: { kind: string; about: string; /** what's new, with an update */ note?: string; maker: string; file: Bytes; picture: Bytes | null }): Promise<Verdict> {
+export async function checkSubmission(s: { kind: string; about: string; /** what's new, with an update */ note?: string; maker: string; file: Bytes; picture: Bytes | null; /** a wallpaper's, which has no name inside */ name?: string }): Promise<Verdict> {
   const no = (...problems: string[]): Verdict => ({ ok: false, problems: [...new Set(problems)].slice(0, 8) });
   if (!(KINDS as readonly string[]).includes(s.kind)) return no("This kind of thing can't be published yet.");
   if ([...s.about].length > MAX_ABOUT || !shown(s.about)) return no(`The line about it can be up to ${MAX_ABOUT} characters, with no hidden ones.`);
@@ -114,6 +115,14 @@ export async function checkSubmission(s: { kind: string; about: string; /** what
   if (who) return no(who);
   const cover = s.picture && (s.picture.length > MAX_COVER ? "Its preview picture is too big." : fileProblem("Its preview picture", "image", s.picture) ?? (realFile(s.picture)!.is === "jpg" ? null : "Its preview picture isn't a JPEG."));
 
+  if (s.kind === "wallpaper") { // one picture: the original, for accounts, and its preview with QloudUI's name across it, for everyone
+    const kind = sniff(s.file), size = kind && headerSize(s.file, kind), name = (s.name ?? "").trim(), pic = fileProblem("The picture", "image", s.file);
+    const wrong = [pic, !pic && (!size || Math.min(size.width, size.height) < 1080 || Math.max(size.width, size.height) < 1920) ? "The picture is smaller than Full HD (1920 x 1080). A wallpaper needs at least that." : null,
+      size && (size.width > MAX_SIDE || size.height > MAX_SIDE || size.width * size.height > MAX_PIXELS) ? "The picture is too big to open on most computers." : null,
+      name ? null : "Give it a name.", ...words(name, s.about, note, null), s.picture ? cover : "It needs its preview picture."].filter((x) => typeof x === "string");
+    if (wrong.length) return no(...wrong);
+    return { ok: true, name, file: s.file, ext: realFile(s.file)!.is as "jpg" | "png" | "webp", sha256: await sha(s.file), facts: { parts: ["wallpaper"], platforms: ["windows", "macos"], version: null, format: null } };
+  }
   if (s.kind !== "theme") { // a look, a widget or a plugin: one file of settings
     const c = checkItemBytes(s.file);
     if (!c.ok) return no("The file has settings QloudUI doesn't know, so it can't be published. Make it again with Qloudy or in the app.");

@@ -168,3 +168,28 @@ describe("ways around the word rules", () => {
     expect((await check(await pack(credit("cc-by-4.0")))).ok).toBe(true);
   });
 });
+
+describe("a wallpaper", () => {
+  /** A JPEG whose header says it is w by h. */
+  const sized = (w: number, h: number) => { const b = jpg(), at = b.indexOf(0xc0) + 3; b[at + 1] = h >> 8; b[at + 2] = h & 255; b[at + 3] = w >> 8; b[at + 4] = w & 255; return b; };
+  const wall = (file: Bytes, more: Partial<Parameters<typeof checkSubmission>[0]> = {}) => check(file, { kind: "wallpaper", name: "Harbour at dusk", ...more });
+  const said = async (...a: Parameters<typeof wall>) => { const r = await wall(...a); return r.ok ? "published" : r.problems.join(" "); };
+
+  it("goes through as the picture it is, with its own name, for Windows and Mac", async () => {
+    const r = await wall(sized(3840, 2160));
+    expect(r).toMatchObject({ ok: true, name: "Harbour at dusk", ext: "jpg", facts: { parts: ["wallpaper"], platforms: ["windows", "macos"] } });
+    expect((await wall(sized(1080, 1920))).ok).toBe(true); // a phone's, standing up
+  });
+  it("is refused under Full HD, without a name or preview, or with a link in its words", async () => {
+    expect(await said(sized(1280, 720))).toMatch(/smaller than Full HD/);
+    expect(await said(sized(3840, 2160), { name: " " })).toMatch(/Give it a name/);
+    expect(await said(sized(3840, 2160), { picture: null })).toMatch(/preview picture/);
+    expect(await said(sized(3840, 2160), { about: "More at my-shop.com/walls" })).toMatch(/web address/);
+    expect(await said(sized(3840, 2160), { name: "QloudUI Night" })).toMatch(/sounds like it's from QloudUI/);
+  });
+  it("is refused when it isn't a plain picture", async () => {
+    expect(await said(exe())).toMatch(/isn't really a picture/);
+    expect(await said(join(sized(3840, 2160), exe()))).toMatch(/hidden after its end/);
+    expect(await said(sized(20000, 20000))).toMatch(/too big/);
+  });
+});

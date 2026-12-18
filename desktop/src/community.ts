@@ -6,6 +6,7 @@ import { plain } from "./real-file";
 import { hex, type Bytes } from "./open-bundle";
 import { ALL, type Category, type Filter } from "./market-facts";
 import { pictureUrl } from "./pictures";
+import { headerSize, sniff } from "./picture-size";
 import { cropped } from "./crop";
 import mark from "./library-mark.png?no-inline"; // its own file: the app may not fetch a picture that's written into the code
 import type { Answer } from "./agent";
@@ -515,6 +516,27 @@ async function cover(t: Theme): Promise<Blob | null> {
   } catch { return null; }
 }
 
+/** A wallpaper someone posts: the original as it is but for notes a camera or an editor wrote into it, and a preview for everyone,
+ *  at most Full HD, with QloudUI's name across it like every picture shown without an account. A string says what's wrong. */
+export async function wallFiles(upload: Blob): Promise<{ file: Bytes; preview: Blob } | string> {
+  if (upload.size > SUBMIT_MAX) return "The picture is over 20 MB. Save it smaller, then try again.";
+  const bytes = plain(new Uint8Array(await upload.arrayBuffer())), kind = bytes && sniff(bytes), size = kind && headerSize(bytes, kind);
+  if (!bytes || !size) return "That isn't a JPEG, PNG or WebP picture.";
+  if (Math.min(size.width, size.height) < 1080 || Math.max(size.width, size.height) < 1920) return `The picture is ${size.width} x ${size.height}. A wallpaper needs at least Full HD, 1920 x 1080.`;
+  try {
+    const open = async (b: Blob) => createImageBitmap(b), img = await open(new Blob([bytes])), name = await open(await (await fetch(mark)).blob());
+    const k = Math.min(1, 1920 / Math.max(img.width, img.height)), c = new OffscreenCanvas(Math.round(img.width * k), Math.round(img.height * k)), g = c.getContext("2d")!;
+    const w = Math.min(c.width, (c.height * 16) / 9) * 0.9, tall = (w * 9) / 16; // the name as wide as fits, standing or lying
+    g.drawImage(img, 0, 0, c.width, c.height);
+    g.drawImage(name, (c.width - w) / 2, (c.height - tall) / 2, w, tall);
+    for (const quality of [0.85, 0.75, 0.6, 0.45]) {
+      const out = plain(new Uint8Array(await (await c.convertToBlob({ type: "image/jpeg", quality })).arrayBuffer()));
+      if (out && out.length <= 1_000_000) return { file: bytes, preview: new Blob([out], { type: "image/jpeg" }) }; // the check's limit for a preview (MAX_COVER)
+    }
+    return "The preview came out too big. Try a simpler picture.";
+  } catch { return "The picture couldn't be opened. Try another one."; }
+}
+
 /** Earlier versions of a theme whose files are still up. */
 async function earlierFiles(id: string): Promise<string[]> {
   const { data, error } = await client().from("theme_versions").select("file,picture").eq("theme", id).not("file", "is", null);
@@ -544,12 +566,16 @@ type Submission = { id: string; kind: string; name: string; state: "checking" | 
  * and publishes it, or says why not (supabase/functions/check-submission). The same check runs here first, so most problems are
  * heard before anything is sent. `over`: one of yours that this takes the place of, which keeps its link; `note`: what's new in it.
  */
-export async function submit(what: Theme | Exclude<Item, { kind: "theme" | "wallpaper" }>, about: string, { category = "", note = "", over }: { category?: Category | ""; note?: string; over?: Listed } = {}): Promise<Outcome> {
+export async function submit(what: Theme | Exclude<Item, { kind: "theme" | "wallpaper" }> | { upload: Blob; name: string }, about: string, { category = "", note = "", over }: { category?: Category | ""; note?: string; over?: Listed } = {}): Promise<Outcome> {
   const me = useCommunity.getState().me, no = (say: string): Outcome => ({ state: "failed", say, problems: [] });
   if (!me?.name) return no("Pick a name on your Profile first, so people know who made it.");
   const tidy = (s: string) => s.trim().replace(/\s+/g, " ").slice(0, 300), line = tidy(about), news = over ? tidy(note) : "", left: string[] = [];
   let kind: string, name: string, file: Bytes, pic: Blob | null = null;
-  if ("kind" in what) { kind = what.kind; name = what.name; file = new TextEncoder().encode(JSON.stringify(what)); }
+  if ("upload" in what) {
+    const made = await wallFiles(what.upload);
+    if (typeof made === "string") return no(made);
+    kind = "wallpaper"; name = what.name.trim().replace(/\s+/g, " ").slice(0, 60); file = made.file; pic = made.preview;
+  } else if ("kind" in what) { kind = what.kind; name = what.name; file = new TextEncoder().encode(JSON.stringify(what)); }
   else {
     const from = useLibrary.getState().items.find((s) => s.id === what.metadata.id)?.from; // made from someone else's: the file names theirs (format 8, remixOf)
     const p = await packTheme(from?.name && from.owner !== me.id ? settleVersion({ ...what, metadata: { ...what.metadata, remixOf: { id: from.id, name: from.name } } }) : what, true);
@@ -561,7 +587,7 @@ export async function submit(what: Theme | Exclude<Item, { kind: "theme" | "wall
     kind = "theme"; name = p.t.metadata.name; file = zipOf(p); pic = await cover(p.t);
   }
   const { checkSubmission } = await import("./submission-check");
-  const first = await checkSubmission({ kind, about: line, note: news, maker: me.name, file, picture: pic && new Uint8Array(await pic.arrayBuffer()) });
+  const first = await checkSubmission({ kind, about: line, note: news, maker: me.name, file, name, picture: pic && new Uint8Array(await pic.arrayBuffer()) });
   if (!first.ok) return { state: "refused", say: `${name} wasn't sent. Change this first:`, problems: first.problems };
 
   const id = crypto.randomUUID(), bucket = client().storage.from("submissions"), up: string[] = [];
@@ -587,7 +613,7 @@ export async function submit(what: Theme | Exclude<Item, { kind: "theme" | "wall
     if (got.state !== "published") return { state: "refused", say: `${name} wasn't published. Change this, then submit it again:`, problems: got.problems ?? [] };
   } catch { if (up.length) await bucket.remove(up).catch(() => {}); return no(OFFLINE); }
   const without = left.length ? ` Its ${left.join(" and ")} ${left.length > 1 || !/^1 /.test(left[0]) ? "were" : "was"} left out, as with everything published.` : "";
-  return { state: "published", problems: [], say: `${name} passed the check and ${over ? `has taken the place of ${over.name === name ? "the version before" : over.name}` : "is on the Marketplace"}.${without}${me.open === false ? ` Only you can see it while your profile is ${levelOf(me)}.` : me.showThemes === false ? " Only you can see it while you don't show your themes." : ""}` };
+  return { state: "published", problems: [], say: `${name} passed the check and ${over ? `has taken the place of ${over.name === name ? "the version before" : over.name}` : kind === "wallpaper" ? "is on Qloudy Verse and the Marketplace" : "is on the Marketplace"}.${without}${me.open === false ? ` Only you can see it while your profile is ${levelOf(me)}.` : me.showThemes === false ? " Only you can see it while you don't show your themes." : ""}` };
 }
 /** Your submissions that aren't on the Marketplace, newest first. "off": the server can't take any yet. A string says what went wrong. */
 export async function mySubmissions(): Promise<Submission[] | "off" | string> {
@@ -601,7 +627,7 @@ export async function mySubmissions(): Promise<Submission[] | "off" | string> {
 export async function takeDown(t: Listed): Promise<string> {
   const failed = "It couldn't be taken down. Try again.";
   try {
-    const files = [t.file, ...(t.picture ? [t.picture] : []), ...(await earlierFiles(t.id))], pictures = files.filter((f) => f.endsWith(".jpg"));
+    const files = [t.file, ...(t.picture ? [t.picture] : []), ...(await earlierFiles(t.id))], pictures = files.filter((f) => f.endsWith(t.kind === "wallpaper" ? ".cover.jpg" : ".jpg")); // a wallpaper's original is a .jpg too, in the closed bucket
     if ((pictures.length && (await client().storage.from("themes").remove(pictures)).error) || (await client().storage.from("published").remove(files.filter((f) => !pictures.includes(f)))).error) return failed; // the file last: while it's listed it can be downloaded
     const { error } = await client().from("themes").delete().eq("id", t.id);
     return error ? failed : `Took down ${t.name}.`;

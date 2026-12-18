@@ -7316,8 +7316,47 @@ function fd(e) {
 		problems: n.error.issues.map((e) => `${e.path.join(".") || "file"}: ${e.message}`)
 	};
 }
+// src/picture-size.ts
+function pd(e) {
+	let t = (t, n) => String.fromCharCode(...e.subarray(t, n));
+	return e[0] === 255 && e[1] === 216 && e[2] === 255 ? "image/jpeg" : t(0, 8) === "PNG\r\n\n" ? "image/png" : t(0, 4) === "RIFF" && t(8, 12) === "WEBP" ? "image/webp" : null;
+}
+function md(e, t) {
+	let n = (t) => e[t] ?? 0, r = (e) => n(e) << 8 | n(e + 1), i = (t, n) => String.fromCharCode(...e.subarray(t, n));
+	if (t === "image/png") return i(12, 16) === "IHDR" ? {
+		width: (r(16) << 16 | r(18)) >>> 0,
+		height: (r(20) << 16 | r(22)) >>> 0
+	} : null;
+	if (t === "image/webp") {
+		let e = i(12, 16);
+		return e === "VP8 " ? {
+			width: (n(26) | n(27) << 8) & 16383,
+			height: (n(28) | n(29) << 8) & 16383
+		} : e === "VP8L" ? {
+			width: 1 + ((n(22) & 63) << 8 | n(21)),
+			height: 1 + ((n(24) & 15) << 10 | n(23) << 2 | (n(22) & 192) >> 6)
+		} : e === "VP8X" ? {
+			width: 1 + (n(24) | n(25) << 8 | n(26) << 16),
+			height: 1 + (n(27) | n(28) << 8 | n(29) << 16)
+		} : null;
+	}
+	for (let t = 2; t + 9 < e.length;) {
+		if (n(t) !== 255) return null;
+		let e = n(t + 1);
+		if (e === 255) t++;
+		else if (e === 216 || e === 1 || e >= 208 && e <= 215) t += 2;
+		else {
+			if (e >= 192 && e <= 207 && e !== 196 && e !== 200 && e !== 204) return {
+				width: r(t + 7),
+				height: r(t + 5)
+			};
+			t += 2 + r(t + 2);
+		}
+	}
+	return null;
+}
 // src/submission-check.ts
-var pd = [
+var hd = [
 	"theme",
 	"dock",
 	"taskbar",
@@ -7325,15 +7364,16 @@ var pd = [
 	"island",
 	"start",
 	"launcher",
-	"plugin"
-], md = 1e6, hd = 300, gd = 21e6, _d = [
+	"plugin",
+	"wallpaper"
+], gd = 1e6, _d = 300, vd = 21e6, yd = [
 	[/[^\s@]{1,64}@[^\s@.]{1,63}\.[^\s@]{1,63}|(?:^|[\s(:])@[a-z0-9_.]{3,}/i, (e) => `“${e}” is a contact or an account name. Your own name is shown next to it already.`],
 	[/* @__PURE__ */ RegExp("\\b(?:https?|ftp):\\S*|\\bwww\\.\\S+|\\b[a-z0-9-]{2,}(?:\\.[a-z0-9-]{2,})*\\.(?:com|net|org|info|biz|io|gg|shop|store|xyz|site|online|app|dev|link|live|club|top|art|design|studio|tv|co|uk|de|fr|es|eu|ru|cn|bd|ly|ee|ai|cc|gl|page|website|tech|su|vip)\\b(?:/\\S*)?|\\b[a-z0-9-]+\\.[a-z]{2,}/\\S+", "i"), (e) => `“${e}” is a web address. Links aren't allowed.`],
 	[/\+\d[\d\s().-]{7,}\d|\b(?:insta(?:gram)?|snap(?:chat)?|tik ?tok|discord|twitter|e-?mail|phone)\s*[:=]\s*\S+|\b[a-z][\w.]+#\d{4}\b/i, (e) => `“${e}” is a way to reach someone. Your own name is shown next to it already.`],
 	[/\b(?:us\$|usd|eur|gbp|btc)\s?\d[\d.,]*|[$€£¥₹₿]\s?\d[\d.,]*|\b\d[\d.,]*\s?(?:[$€£¥₹₿]|(?:usd|eur|euros?|dollars?|gbp|btc)\b)/i, (e) => `“${e}” is a price. Everything on the Marketplace is free.`],
 	[/\b(?:for sale|buy (?:now|it|my|me|this|the)|shop now|order now|purchase|discount|coupon|promo(?: ?code)?|\d+ ?% off|paid version|full version|pro version|premium version|unlock(?:s)? (?:the )?(?:full|pro|premium)|subscription|affiliate)\b/i, (e) => `“${e}” sounds like something for sale. Everything on the Marketplace is free.`],
 	[/\b(?:donat(?:e|ions?)|patreon|ko-?fi|buymeacoffee|paypal|cash ?app|venmo|onlyfans|telegram|whatsapp|subscribe|sponsor(?:ed)?|giveaway|advert(?:isement)?|follow (?:me|us)|dm (?:me|us)|check out my|join (?:my|our)|visit (?:my|our))\b/i, (e) => `“${e}” sounds like an advert. Nothing on the Marketplace may promote something else.`]
-], vd = /<\s*script|<\?php|javascript:|\bpowershell\b|\bcmd(?:\.exe)?\s*\/c|\bwscript\b|\bcreateobject\s*\(|\binvoke-(?:expression|webrequest)\b|\brundll32\b|\bmshta\b|#!\s*\/(?:usr\/)?bin\/|eicar-standard-antivirus-test-file/i, yd = (e) => e.normalize("NFKD").replace(/[\p{Default_Ignorable_Code_Point}\p{M}\p{Cf}]|(?!\s)\p{Cc}/gu, "").replace(/\s+/g, " "), bd = {
+], bd = /<\s*script|<\?php|javascript:|\bpowershell\b|\bcmd(?:\.exe)?\s*\/c|\bwscript\b|\bcreateobject\s*\(|\binvoke-(?:expression|webrequest)\b|\brundll32\b|\bmshta\b|#!\s*\/(?:usr\/)?bin\/|eicar-standard-antivirus-test-file/i, xd = (e) => e.normalize("NFKD").replace(/[\p{Default_Ignorable_Code_Point}\p{M}\p{Cf}]|(?!\s)\p{Cc}/gu, "").replace(/\s+/g, " "), Sd = {
 	ԛ: "q",
 	ӏ: "l",
 	і: "i",
@@ -7349,36 +7389,36 @@ var pd = [
 	е: "e",
 	к: "k",
 	κ: "k"
-}, xd = (e) => {
-	let t = [...yd(e).toLowerCase()].map((e) => bd[e] ?? e).join("");
+}, Cd = (e) => {
+	let t = [...xd(e).toLowerCase()].map((e) => Sd[e] ?? e).join("");
 	return /\bofficial\b/.test(t) || /q[li1][o0]ud|cloudui|crackedui/.test(t.replace(/[^a-z0-9]/g, ""));
 };
-function Sd(e, t) {
+function wd(e, t) {
 	if (!W(e)) return `${t} has hidden characters in it. Type it again.`;
-	let n = yd(e);
-	if (vd.test(n)) return `${t} has text that looks like code (“${n.match(vd)[0].trim().slice(0, 40)}”). Take it out.`;
-	for (let [e, r] of _d) {
+	let n = xd(e);
+	if (bd.test(n)) return `${t} has text that looks like code (“${n.match(bd)[0].trim().slice(0, 40)}”). Take it out.`;
+	for (let [e, r] of yd) {
 		let i = n.match(e);
 		if (i) return `${t}: ${r(i[0].trim().slice(0, 40))}`;
 	}
 	return null;
 }
-var Cd = (e) => "licence" in e && e.licence !== "own-work", wd = (e, t = "") => typeof e == "string" ? [e] : e && typeof e == "object" ? Object.entries(e).flatMap(([n, r]) => t === "credit" && n === "source" && Cd(e) ? [] : wd(r, n)) : [];
-function Td(e, t, n, r) {
+var Td = (e) => "licence" in e && e.licence !== "own-work", Ed = (e, t = "") => typeof e == "string" ? [e] : e && typeof e == "object" ? Object.entries(e).flatMap(([n, r]) => t === "credit" && n === "source" && Td(e) ? [] : Ed(r, n)) : [];
+function Dd(e, t, n, r) {
 	let i = [
-		Sd(e, "Its name"),
-		xd(e) ? "Its name sounds like it's from QloudUI. Give it a name of its own." : null,
-		Sd(t, "The line about it"),
-		Sd(n, "What's new")
+		wd(e, "Its name"),
+		Cd(e) ? "Its name sounds like it's from QloudUI. Give it a name of its own." : null,
+		wd(t, "The line about it"),
+		wd(n, "What's new")
 	], a = /* @__PURE__ */ new Set([e]);
-	for (let e of wd(r)) if (!a.has(e)) {
+	for (let e of Ed(r)) if (!a.has(e)) {
 		a.add(e);
-		let t = Sd(e, "A text inside it");
+		let t = wd(e, "A text inside it");
 		t && i.push(t);
 	}
 	return i.filter((e) => e !== null);
 }
-var Ed = {
+var Od = {
 	image: [
 		"jpg",
 		"png",
@@ -7391,12 +7431,12 @@ var Ed = {
 		"webp",
 		"ico"
 	]
-}, Dd = {
+}, kd = {
 	image: "a picture",
 	cursor: "a cursor",
 	sound: "a sound",
 	icon: "an icon"
-}, Od = [
+}, Ad = [
 	"elf",
 	"elf",
 	"Ïúíþ\x07\0\0",
@@ -7406,7 +7446,7 @@ var Ed = {
 	"pk-\0",
 	"this program cannot be run",
 	"this program must be run"
-], kd = [
+], jd = [
 	"<script",
 	"<?php",
 	"javascript:",
@@ -7421,22 +7461,22 @@ var Ed = {
 	"#!/bin/",
 	"#!/usr/bin/",
 	"eicar-standard-antivirus-test-file"
-], Ad = [];
-for (let [e, t] of [["program", Od], ["script", kd]]) for (let n of t) {
+], Md = [];
+for (let [e, t] of [["program", Ad], ["script", jd]]) for (let n of t) {
 	let t = [...n].map((e) => e.charCodeAt(0)), r = t[0];
-	for (let n of /* @__PURE__ */ new Set([r, r >= 97 && r <= 122 ? r - 32 : r])) (Ad[n] ??= []).push({
+	for (let n of /* @__PURE__ */ new Set([r, r >= 97 && r <= 122 ? r - 32 : r])) (Md[n] ??= []).push({
 		bytes: t,
 		is: e
 	});
 }
-var jd = (e) => e >= 65 && e <= 90 ? e + 32 : e;
-function Md(e) {
+var Nd = (e) => e >= 65 && e <= 90 ? e + 32 : e;
+function Pd(e) {
 	let t = new DataView(e.buffer, e.byteOffset, e.byteLength);
 	for (let n = 0; n < e.length; n++) {
-		let r = e[n], i = Ad[r];
+		let r = e[n], i = Md[r];
 		if (i) for (let { bytes: t, is: r } of i) {
 			let i = 1;
-			for (; i < t.length && jd(e[n + i]) === t[i];) i++;
+			for (; i < t.length && Nd(e[n + i]) === t[i];) i++;
 			if (i === t.length) return r;
 		}
 		if (r === 77 && e[n + 1] === 90 && n + 64 <= e.length) {
@@ -7446,44 +7486,67 @@ function Md(e) {
 	}
 	return null;
 }
-function Nd(e, t, n) {
+function Fd(e, t, n) {
 	let r = ku(n);
-	if (!r || !Ed[t].includes(r.is)) return `${e} isn't really ${Dd[t]}.`;
+	if (!r || !Od[t].includes(r.is)) return `${e} isn't really ${kd[t]}.`;
 	if (r.end !== n.length) return `${e} has something hidden after its end. Save it again in any picture or sound editor.`;
-	if (r.extra.length) return `${e} carries something besides ${Dd[t]}. Submit it from the app, which takes that out.`;
-	let i = Md(n);
+	if (r.extra.length) return `${e} carries something besides ${kd[t]}. Submit it from the app, which takes that out.`;
+	let i = Pd(n);
 	return i && `${e} has a ${i} hidden inside.`;
 }
-function Pd(e) {
+function Id(e) {
 	let t = e.components.reduce((e, t) => e + (t.type === "dock" || t.type === "start" ? t.props.pinned.length : 0), 0), n = (e.shortcuts ?? []).filter((e) => e.target.kind !== "page").length;
 	return [t && "It pins apps. A shared theme can't start programs on someone's computer.", n && "It has shortcuts to an app, a folder or a web page. A shared theme can't open those on someone's computer."].filter((e) => typeof e == "string");
 }
-var Fd = async (e) => yu(await crypto.subtle.digest("SHA-256", e)), Id = new TextEncoder();
-async function Ld(e) {
+var Ld = async (e) => yu(await crypto.subtle.digest("SHA-256", e)), Rd = new TextEncoder();
+async function zd(e) {
 	let t = (...e) => ({
 		ok: !1,
 		problems: [...new Set(e)].slice(0, 8)
 	});
-	if (!pd.includes(e.kind)) return t("This kind of thing can't be published yet.");
+	if (!hd.includes(e.kind)) return t("This kind of thing can't be published yet.");
 	if ([...e.about].length > 300 || !W(e.about)) return t("The line about it can be up to 300 characters, with no hidden ones.");
 	let n = e.note ?? "";
 	if ([...n].length > 300 || !W(n)) return t("What's new can be up to 300 characters, with no hidden ones.");
-	let r = e.maker.trim(), i = Sd(r, "Your profile name") ?? (xd(r) ? "Your profile name sounds like it's from QloudUI. Change it on your Profile first." : null);
+	let r = e.maker.trim(), i = wd(r, "Your profile name") ?? (Cd(r) ? "Your profile name sounds like it's from QloudUI. Change it on your Profile first." : null);
 	if (i) return t(i);
-	let a = e.picture && (e.picture.length > 1e6 ? "Its preview picture is too big." : Nd("Its preview picture", "image", e.picture) ?? (ku(e.picture).is === "jpg" ? null : "Its preview picture isn't a JPEG."));
+	let a = e.picture && (e.picture.length > 1e6 ? "Its preview picture is too big." : Fd("Its preview picture", "image", e.picture) ?? (ku(e.picture).is === "jpg" ? null : "Its preview picture isn't a JPEG."));
+	if (e.kind === "wallpaper") {
+		let r = pd(e.file), i = r && md(e.file, r), o = (e.name ?? "").trim(), s = Fd("The picture", "image", e.file), c = [
+			s,
+			!s && (!i || Math.min(i.width, i.height) < 1080 || Math.max(i.width, i.height) < 1920) ? "The picture is smaller than Full HD (1920 x 1080). A wallpaper needs at least that." : null,
+			i && (i.width > 16384 || i.height > 16384 || i.width * i.height > 1e8) ? "The picture is too big to open on most computers." : null,
+			o ? null : "Give it a name.",
+			...Dd(o, e.about, n, null),
+			e.picture ? a : "It needs its preview picture."
+		].filter((e) => typeof e == "string");
+		return c.length ? t(...c) : {
+			ok: !0,
+			name: o,
+			file: e.file,
+			ext: ku(e.file).is,
+			sha256: await Ld(e.file),
+			facts: {
+				parts: ["wallpaper"],
+				platforms: ["windows", "macos"],
+				version: null,
+				format: null
+			}
+		};
+	}
 	if (e.kind !== "theme") {
 		let r = fd(e.file);
 		if (!r.ok) return t("The file has settings QloudUI doesn't know, so it can't be published. Make it again with Qloudy or in the app.");
 		if (r.item.kind !== e.kind) return t("The file isn't the kind you picked.");
-		let i = [...Td(r.item.name, e.about, n, r.item), a].filter((e) => typeof e == "string");
+		let i = [...Dd(r.item.name, e.about, n, r.item), a].filter((e) => typeof e == "string");
 		if (i.length) return t(...i);
-		let o = Id.encode(JSON.stringify(r.item));
+		let o = Rd.encode(JSON.stringify(r.item));
 		return {
 			ok: !0,
 			name: r.item.name,
 			file: o,
 			ext: "json",
-			sha256: await Fd(o),
+			sha256: await Ld(o),
 			facts: {
 				parts: r.item.kind === "plugin" ? [] : [r.item.kind],
 				platforms: ["windows"],
@@ -7492,14 +7555,14 @@ async function Ld(e) {
 			}
 		};
 	}
-	let o = await xu(e.file, void 0, gd);
+	let o = await xu(e.file, void 0, vd);
 	if (!o.ok) return t(`The theme ${o.say}.`);
-	let s = o.theme, c = new Set(o.files.map((e) => e.asset)), l = fu(s).filter((e) => !c.has(e)).map((e) => `It uses ${e.file}, which isn't in the file.`), u = Zl.some((e) => e.metadata.name.toLowerCase() === yd(s.metadata.name).trim().toLowerCase()) ? `${s.metadata.name} is the name of a theme QloudUI made. Save yours under a name of its own first.` : null, d = [...l, ...Pd(s)];
+	let s = o.theme, c = new Set(o.files.map((e) => e.asset)), l = fu(s).filter((e) => !c.has(e)).map((e) => `It uses ${e.file}, which isn't in the file.`), u = Zl.some((e) => e.metadata.name.toLowerCase() === xd(s.metadata.name).trim().toLowerCase()) ? `${s.metadata.name} is the name of a theme QloudUI made. Save yours under a name of its own first.` : null, d = [...l, ...Id(s)];
 	if (d.length) return t(...d);
 	let f = [
 		u,
-		...Td(s.metadata.name, e.about, n, s),
-		...o.files.map((e) => Nd(e.asset.file, e.asset.kind, e.bytes)),
+		...Dd(s.metadata.name, e.about, n, s),
+		...o.files.map((e) => Fd(e.asset.file, e.asset.kind, e.bytes)),
 		a
 	].filter((e) => typeof e == "string");
 	if (f.length) return t(...f);
@@ -7513,7 +7576,7 @@ async function Ld(e) {
 	if (!p.ok) return t("Your profile name can't go into the theme. Change it on your Profile first.");
 	let m = p.theme, h = gu([{
 		name: "theme.json",
-		data: Id.encode(JSON.stringify(m))
+		data: Rd.encode(JSON.stringify(m))
 	}, ...o.files.map((e) => ({
 		name: e.asset.file,
 		data: e.bytes
@@ -7523,8 +7586,8 @@ async function Ld(e) {
 		name: s.metadata.name,
 		file: h,
 		ext: "crackedui",
-		sha256: await Fd(h),
+		sha256: await Ld(h),
 		facts: wu(m)
 	};
 }
-export { pd as KINDS, hd as MAX_ABOUT, md as MAX_COVER, gd as MAX_HELD, Ld as checkSubmission, Sd as wordsProblem };
+export { hd as KINDS, _d as MAX_ABOUT, gd as MAX_COVER, vd as MAX_HELD, zd as checkSubmission, wd as wordsProblem };

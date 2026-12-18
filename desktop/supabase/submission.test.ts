@@ -162,3 +162,13 @@ describe("an update", () => {
     expect(r.status).toBe(500); expect([...f.files.keys()].some((k) => /^(themes|published)\//.test(k))).toBe(false);
   });
 });
+
+it("a wallpaper: its original, a .jpg too, goes to the closed bucket and only its marked preview to the public one; its name is the one given", async () => {
+  let given = "";
+  const wall: Check = async (s) => { given = s.name; return { ok: true, name: s.name, file: new Uint8Array([7]), ext: "jpg", sha256: "b".repeat(64), facts: { parts: ["wallpaper"], platforms: ["windows", "macos"], version: null, format: null } }; };
+  const f = fake(), r = await ask(f, wall, { id: ID, kind: "wallpaper", about: "Boats.", name: "Harbour at dusk" });
+  expect(r.body).toMatchObject({ state: "published", name: "Harbour at dusk" });
+  expect(given).toBe("Harbour at dusk");
+  expect([...f.files.keys()]).toEqual([`published/${ME}/${ID}.jpg`, `themes/${ME}/${ID}.cover.jpg`]);
+  expect(f.themes.get(ID)).toMatchObject({ kind: "wallpaper", file: `${ME}/${ID}.jpg`, picture: `${ME}/${ID}.cover.jpg` });
+});

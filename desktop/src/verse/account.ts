@@ -1,5 +1,7 @@
-import { checkCode, client, connected, fileUrl, iLike, likeItem, myLikes, profileOf, sendCode, signInWith, signOut, startCommunity, useCommunity, wallFile, type Profile } from "../community";
+import { checkCode, client, connected, fileUrl, iLike, likeItem, myLikes, profileOf, sendCode, signInWith, signOut, startCommunity, useCommunity, wallFile, listThemes, myRewards, community, type Profile } from "../community";
 import { keepItem, loadOwned, signedIn, useGate, useOwned, wallKey, WANTED } from "../owned";
+import { encode } from "uqr";
+import { badgesOf, EARLY } from "../badges";
 import { levelOf } from "../me";
 import { linksOf } from "../profile-links";
 import { saveWall, type Shape, type Wall } from "../wall-library";
@@ -81,13 +83,33 @@ export function open(w: Wall, { say, save, like, count, large }: Page) {
  * "loading" until the account is known, null when nobody is signed in. The rest of your profile is edited in QloudUI (/app/#/profile). */
 /** A profile card, the same one the app shows (desktop/src/profile.tsx): read with profile_of, so a private profile gives only its card. */
 export type Card = { id: string; name: string; username: string | null; joined: string; number: number | null; bio: string; links: { name: string; text: string; href: string; mark?: string }[];
-  avatar: string | null; cover: string | null; open: boolean; level?: "Public" | "Private" | "Hidden"; premium?: boolean };
-const cardOf = (id: string, p: Profile): Card => ({ id, name: p.name, username: p.username, joined: p.joined ?? p.since, number: p.number, bio: p.bio, open: p.open,
+  avatar: string | null; cover: string | null; open: boolean; level?: "Public" | "Private" | "Hidden"; premium?: boolean;
+  /** earned badges, as the app works them out (desktop/src/badges.ts); empty when the profile doesn't show them */ badges: Medal[];
+  /** their newest theme with a picture, as the app's desk shows it on someone's profile; only for an account, as there */ desk: { picture: string; name: string } | null };
+export type Medal = { id: string; title: string; about: string; tone: string; on: string | null };
+const medals = (list: ReturnType<typeof badgesOf>): Medal[] => list.filter((b) => b.earned).map(({ id, title, about, tone, on }) => ({ id, title, about, tone, on: on ?? null }));
+/** The badges a visitor sees: from the facts profile_of hands out, the way the app reads them (profile.tsx, Someone). */
+const shownOf = (p: Profile) => { const b = p.badges; return p.open && b ? medals(badgesOf({ joined: p.joined, profile: { ...p, number: b.early ? EARLY : null }, themes: (b.fifth ? [b.first, b.first, b.first, b.first, b.fifth] : [b.first]).flatMap((d) => (d ? [{ published_at: d }] : [])), discord: b.discord ? { since: b.discord } : null, premium: b.premium, rewards: b.rewards }, false)) : []; };
+const ready = () => new Promise<void>((ok) => { if (useCommunity.getState().ready) return ok(); const stop = useCommunity.subscribe((s) => { if (s.ready) { stop(); ok(); } }); });
+/** Their newest theme with a picture. Only with an account, as the Marketplace asks strangers to sign in first. */
+export async function deskOf(id: string) {
+  await ready();
+  if (!useCommunity.getState().me) return null;
+  const list = await listThemes(id).catch(() => "");
+  const t = Array.isArray(list) ? list.find((x) => x.picture) : undefined;
+  return t?.picture ? { picture: fileUrl(t.picture), name: t.name } : null;
+}
+/** The QR code for a profile's page on Qloudy Verse, as rows of dots. H: the cloud in its middle covers some. */
+export const qr = (url: string) => encode(url, { ecc: "H", border: 0 }).data;
+const cardOf = (id: string, p: Profile): Card => ({ id, name: p.name, username: p.username, joined: p.joined ?? p.since, number: p.number, bio: p.bio, open: p.open, badges: shownOf(p), desk: null,
   links: linksOf(p.links).map(({ name, text, href, mark }) => ({ name, text, href, mark })), avatar: p.avatar ? fileUrl(p.avatar) : null, cover: p.cover ? fileUrl(p.cover) : null });
 /** Someone's profile as a visitor sees it, whoever is signed in, so a closed profile never shows more than its card. null: no such profile. */
-export async function someone(id: string): Promise<Card | null | "error"> {
+export async function someone(id: string): Promise<(Card & { themes: boolean }) | null | "error"> {
   if (!connected()) return "error";
-  try { const p = await profileOf(id, true); return p && cardOf(id, p); } catch { return "error"; }
+  try {
+    const p = await profileOf(id, true);
+    return p && { ...cardOf(id, p), desk: null, themes: p.open && p.themes }; // the desk comes after (deskOf), so a slow sign-in never holds up the card
+  } catch { return "error"; }
 }
 export type You = Card & { downloaded: string[]; saved: string[]; liked: string[]; library: "ready" | "failed" | "loading"; likes: "ready" | "failed" | "loading"; /** your bio and links couldn't be read */ lost: boolean };
 export function you(tell: (y: You | null | "loading") => void) {
@@ -100,7 +122,7 @@ export function you(tell: (y: You | null | "loading") => void) {
     if (!ready) return tell("loading");
     if (!me) return tell(null);
     const name = me.name ?? me.email.split("@")[0], level = ({ public: "Public", private: "Private", hidden: "Hidden" } as const)[levelOf(me)];
-    tell({ ...(look ?? { id: me.id, name, username: null, joined: me.joined, number: null, bio: "", links: [], avatar: null, cover: null, open: me.open !== false }),
+    tell({ ...(look ?? { id: me.id, name, username: null, joined: me.joined, number: null, bio: "", links: [], avatar: null, cover: null, open: me.open !== false, badges: [], desk: null }),
       name, username: me.username ?? null, joined: me.joined, lost, avatar: look?.avatar ?? me.avatar ?? null, level, premium: me.premium,
       downloaded: walls((k) => !!k.got), saved: walls((k) => k.saved), liked: (liked ?? []).filter((i) => i.startsWith("wall:")).map((i) => i.slice(5)), likes: liked === undefined ? "loading" : liked === null ? "failed" : "ready",
       library: state === "ready" || state === "off" ? "ready" : state === "failed" ? "failed" : "loading" });
@@ -109,9 +131,14 @@ export function you(tell: (y: You | null | "loading") => void) {
     const me = useCommunity.getState().me;
     if (!me || me.id === who) return;
     who = me.id; liked = undefined; look = null; lost = false; void loadOwned(); // nothing of the account before shows, even for a moment
-    const [l, p] = await Promise.all([myLikes(), profileOf(me.id).catch(() => undefined)]);
+    const [l, p, themes, rewards, server] = await Promise.all([myLikes(), profileOf(me.id).catch(() => undefined), listThemes(me.id).catch(() => ""), myRewards(), me.discord ? community().catch(() => "") : ""]);
+    const inServer = typeof server === "object" && server.member ? { since: server.joined! } : null; // Linked up, checked the way the app checks it (profile.tsx, Mine)
     if (who !== me.id) return; // signed out or in as someone else meanwhile
-    liked = l; look = p ? cardOf(me.id, p) : null; lost = p === undefined;
+    liked = l; lost = p === undefined;
+    const mine = Array.isArray(themes) ? themes : [], newest = mine.find((t) => t.picture);
+    look = p ? { ...cardOf(me.id, p), desk: newest?.picture ? { picture: fileUrl(newest.picture), name: newest.name } : null,
+      // your own badges, worked out the way the app does (profile.tsx, Mine), whether or not you show them; being in the Discord server is checked in the app
+      badges: p.badges ? shownOf(p) : medals(badgesOf({ joined: me.joined, profile: p, themes: mine, discord: inServer, premium: me.premium, rewards: Array.isArray(rewards) ? rewards : [] }, false)) } : null;
     send();
   };
   useCommunity.subscribe((s) => { if (s.me && !useGate.getState().done) sessionStorage.removeItem(WANTED); if (!s.me) { who = null; liked = undefined; look = null; } void fresh(); send(); });

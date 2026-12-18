@@ -190,11 +190,13 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
   await put('you/', { title: `Your profile | ${NAME}`, about: 'The pictures you downloaded, saved and liked on Qloudy Verse.',
     body: `<div class="you"><section class="you-card" aria-labelledby="you-h">
   <div class="you-sky"></div>
+  <figure class="you-desk" hidden><div class="desk-screen"><img alt="" width="320" height="180"></div><figcaption></figcaption></figure>
   <div class="you-row"><span class="you-face" aria-hidden="true"></span><div class="you-who"><h1 id="you-h">Your profile</h1><p class="you-at"></p></div><div class="you-do"></div></div>
   <p class="you-bio"></p>
   <ul class="you-links" aria-label="Links"></ul>
   <dl class="you-facts"></dl>
-</section></div>
+</section>
+<section class="you-badges" aria-labelledby="badges-h" hidden><h2 id="badges-h">Badges <small></small></h2><ul></ul></section></div>
 <div class="bar mine-bar" hidden>${pick('Your pictures', 'mine', [{ v: 'posted', name: 'Posted' }, { v: 'downloaded', name: 'Downloaded' }, { v: 'saved', name: 'Saved' }, { v: 'liked', name: 'Liked' }], 'downloaded')}</div>
 <p class="found" role="status">Loading your profile…</p>
 <noscript><p class="found">Your profile needs JavaScript.</p></noscript>

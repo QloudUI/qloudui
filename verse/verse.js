@@ -199,6 +199,9 @@ if (w) {
 const yours = $('.you');
 if (yours) {
   const QLOUDUI = 'a93c3e37-bf06-412a-ba90-d86da94a398f'; // QloudUI's own profile (desktop/src/by-us.tsx): it posted every picture here so far
+  const MEDAL = {"first-light": "<path d=\"M12 3v6\"/><path d=\"M16 17a4 4 0 0 0-8 0\"/><path d=\"m19.07 9.93-1.41 1.41\"/><path d=\"M2 17h2\"/><path d=\"M20 17h2\"/><path d=\"M22 21H2\"/><path d=\"m4.93 9.93 1.41 1.41\"/><path d=\"m9 6 3-3 3 3\"/>", "name-tag": "<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>", "first-drop": "<path d=\"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7\"/>", "downpour": "<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/><path d=\"M16 14v6\"/><path d=\"M8 14v6\"/><path d=\"M12 16v6\"/>", "early-cloud": "<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9\"/>", "silver-lining": "<path d=\"M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z\"/><path d=\"M5 21h14\"/>", "gift": "<path d=\"M12 7v14\"/><path d=\"M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8\"/><path d=\"M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5\"/><rect x=\"3\" y=\"7\" width=\"18\" height=\"4\" rx=\"1\"/>", "linked-up": "<path d=\"M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.11 13.11 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z\" fill=\"currentColor\" stroke=\"none\"/>"}; // the app's badge icons (lucide, as in desktop/src/badge-path.tsx)
+  const desk = $('.you-desk'), shelf = $('.you-badges');
+  let mod = null, shownCard = null;
   const list = $('.yours'), bar = $('.mine-bar'), face = $('.you-face'), sky = $('.you-sky'), name = $('#you-h'), at = $('.you-at'), bio = $('.you-bio'), links = $('.you-links'), facts = $('.you-facts'), act = $('.you-do');
   const EMPTY = {
     posted: 'No pictures posted yet.',
@@ -237,9 +240,46 @@ if (yours) {
       Object.assign(a, { href: l.href, target: '_blank', rel: 'noopener noreferrer nofollow ugc', className: 'chip', title: l.href }); a.setAttribute('aria-label', `${l.name}: ${l.text}`);
       t.textContent = l.text; a.append(mark(l.mark), t); li.append(a); return li;
     }));
+    shownCard = c;
+    // the desk: their newest theme, as in the app; else the newest picture they posted, or for you the newest you downloaded
+    const tile = (id) => tiles.find((li) => li.dataset.id === id), newest = (ids, what) => { const li = ids.map(tile).find(Boolean); return li && { picture: $('img', li).src, name: `${what}: ${$('.name', li).textContent}` }; };
+    const on = c.desk ? { picture: c.desk.picture, name: `Newest theme: ${c.desk.name}` } : newest(postedBy(c.id), 'Newest picture') ?? (own ? newest(c.downloaded ?? [], 'Newest download') : null);
+    desk.hidden = !on || (!own && !c.open);
+    if (on) { const i = $('img', desk); i.onerror = () => { desk.hidden = true; }; i.src = on.picture; $('figcaption', desk).textContent = on.name; }
+    shelf.hidden = !c.badges?.length;
+    $('small', shelf).textContent = c.badges?.length ? `${c.badges.length} earned` : '';
+    $('ul', shelf).replaceChildren(...(c.badges ?? []).map((b) => {
+      const li = document.createElement('li'), m = document.createElement('span'), t = document.createElement('b'), d = document.createElement('span');
+      m.className = 'medal'; m.dataset.tone = b.tone; m.setAttribute('aria-hidden', 'true');
+      m.innerHTML = `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${MEDAL[b.id] ?? MEDAL.gift}</svg>`; // from MEDAL above, never from the server
+      t.textContent = b.title; d.textContent = b.about; li.append(m, t, d);
+      if (b.on && month(b.on)) { const w = document.createElement('time'); w.dateTime = b.on; w.textContent = month(b.on); li.append(w); }
+      return li;
+    }));
     facts.replaceChildren(...[['Joined', month(c.joined)], ['Profile number', c.number ? String(c.number) : '']].filter(([, v]) => v).map(([k, v]) => {
       const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; d.append(dt, dd); return d;
     }));
+  };
+  /** The profile's QR code: dots in the cloud's blue with the cloud in the middle, the link, and Copy link (the app's QR side, share.tsx). */
+  let box = null;
+  const code = (c) => {
+    if (!mod || !c) return;
+    const url = `https://qloudui.com/verse/you/?id=${c.id}`, rows = mod.qr(url), n = rows.length, mid = Math.ceil(n * 0.22) | 1, from = (n - mid) / 2;
+    const finder = (x, y) => (x < 7 && y < 7) || (x >= n - 7 && y < 7) || (x < 7 && y >= n - 7), hole = (x, y) => x >= from - 1 && x < from + mid + 1 && y >= from - 1 && y < from + mid + 1;
+    let dots = '';
+    rows.forEach((row, y) => row.forEach((on, x) => { if (on && !finder(x, y) && !hole(x, y)) dots += `<circle cx="${x + 0.5}" cy="${y + 0.5}" r="0.43"/>`; }));
+    const eye = (x, y) => `<rect x="${x + 0.5}" y="${y + 0.5}" width="6" height="6" rx="1.8" fill="none" stroke="currentColor" stroke-width="1"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" rx="0.9"/>`;
+    box?.remove(); box = document.createElement('dialog'); box.className = 'gate qr'; box.setAttribute('aria-labelledby', 'qr-h');
+    box.innerHTML = `<div class="gate-top"><h2 id="qr-h"></h2><button type="button" class="x" aria-label="Close">×</button></div>
+      <svg class="qr-code" viewBox="-1 -1 ${n + 2} ${n + 2}" role="img" aria-label="QR code"><g fill="currentColor">${dots}${eye(0, 0)}${eye(n - 7, 0)}${eye(0, n - 7)}</g><image href="/verse/qloudui.svg" x="${from}" y="${from}" width="${mid}" height="${mid}"/></svg>
+      <p class="qr-name"></p><p class="said" role="status">Scan it with a phone to open this profile.</p><button type="button" class="btn quiet wide">Copy link</button>`;
+    $('#qr-h', box).textContent = c.id === now?.id ? 'Your QR code' : `${c.name}’s QR code`;
+    $('svg', box).setAttribute('aria-label', `QR code that opens ${c.name}’s profile`);
+    $('.qr-name', box).textContent = c.username ? `${c.name}, @${c.username}` : c.name;
+    $('.x', box).onclick = () => box.close();
+    $('.wide', box).onclick = () => navigator.clipboard.writeText(url).then(() => { $('.said', box).textContent = 'Link copied.'; }, () => { $('.said', box).textContent = `The link couldn’t be copied. It’s ${url}`; });
+    box.addEventListener('click', (e) => { if (e.target === box) box.close(); });
+    document.body.append(box); box.showModal();
   };
   const show = (ids, empty, state = 'ready') => {
     const shown = ids.map((id) => tiles.find((li) => li.dataset.id === id)).filter(Boolean);
@@ -254,12 +294,12 @@ if (yours) {
     if (wanted && !own) { // someone's profile
       if (them === 'loading') { name.textContent = 'Profile'; found.textContent = 'Loading the profile…'; return; }
       if (them === null || them === 'error') {
-        yours.classList.remove('in'); name.textContent = them === null ? 'No one has this profile' : 'The profile couldn’t be loaded';
+        yours.classList.remove('in'); desk.hidden = shelf.hidden = true; name.textContent = them === null ? 'No one has this profile' : 'The profile couldn’t be loaded';
         at.textContent = them === null ? 'It may have been removed, or the link is wrong.' : 'Check your connection and reload the page.';
         buttons('none', () => [go('See all pictures', '/verse/')]); bar.hidden = list.hidden = true; found.textContent = ''; return;
       }
       document.title = `${them.name} | Qloudy Verse`;
-      card(them, false); buttons(`them ${them.id}`, () => [go('Open in QloudUI', `/app/#/profile?id=${them.id}`)]);
+      card(them, false); buttons(`them ${them.id}`, () => [go('Open in QloudUI', `/app/#/profile?id=${them.id}`), button('QR code', true, () => code(shownCard))]);
       if (!them.open) { bar.hidden = list.hidden = true; found.textContent = `${them.name} keeps this profile private.`; return; }
       const posted = postedBy(them.id); // their pictures: only the Posted tab
       for (const b of tabs) { b.hidden = b.dataset.mine !== 'posted'; let n = $('small', b); if (!n) { n = document.createElement('small'); b.append(' ', n); } n.textContent = posted.length; }
@@ -269,13 +309,13 @@ if (yours) {
     if (now === 'loading') { found.textContent = 'Loading your profile…'; return; }
     if (!now) {
       yours.classList.remove('in'); name.textContent = 'Your profile'; at.textContent = 'Sign in to see the pictures you downloaded, saved and liked. It’s free.';
-      bio.textContent = ''; links.replaceChildren(); facts.replaceChildren(); picture(face, null); picture(sky, null);
+      bio.textContent = ''; links.replaceChildren(); facts.replaceChildren(); picture(face, null); picture(sky, null); desk.hidden = shelf.hidden = true;
       buttons('out', () => [button('Sign in or make an account', false, () => acc?.signIn())]);
       bar.hidden = list.hidden = true; found.textContent = failed ? 'The sign-in didn’t go through. Press the button again to retry, or use the email code.' : '';
       return;
     }
     card(now, true);
-    buttons(`me ${now.id}`, () => [go('Edit profile', '/app/#/profile'), button('Sign out', true, async (e) => { const b = e.currentTarget; b.disabled = true; const said = await acc.signOut(); if (said !== 'Signed out.') { b.disabled = false; found.textContent = said; } })]);
+    buttons(`me ${now.id}`, () => [go('Edit profile', '/app/#/profile'), button('QR code', true, () => code(shownCard)), button('Sign out', true, async (e) => { const b = e.currentTarget; b.disabled = true; const said = await acc.signOut(); if (said !== 'Signed out.') { b.disabled = false; found.textContent = said; } })]);
     const lists = { ...now, posted: postedBy(now.id) };
     const of = (tab) => lists[tab].filter((id) => tiles.some((li) => li.dataset.id === id)); // a picture that left the site isn't counted
     for (const b of tabs) { b.hidden = b.dataset.mine === 'posted' && !lists.posted.length; let n = $('small', b); if (!n) { n = document.createElement('small'); b.append(' ', n); } n.textContent = of(b.dataset.mine).length; }
@@ -287,7 +327,8 @@ if (yours) {
   };
   again(tabs, 'mine');
   app('account').then((m) => {
-    if (wanted) void m.someone(wanted).then((c) => { them = c; draw(); });
+    mod = m;
+    if (wanted) void m.someone(wanted).then((c) => { them = c; draw(); if (c && typeof c === 'object' && c.themes) void m.deskOf(c.id).then((d) => { if (d && them === c) { them = { ...c, desk: d }; draw(); } }); });
     acc = m.you((y) => { now = y; if (back && y !== 'loading') for (const k of ['code', 'error', 'error_description', 'state']) keep(k, ''); draw(); });
   }).catch(() => { found.textContent = 'The profile didn’t load. Check your connection and reload the page.'; });
 }

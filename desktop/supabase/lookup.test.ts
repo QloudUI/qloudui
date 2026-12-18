@@ -70,6 +70,22 @@ describe("the reference in Premium's message", () => {
   });
 });
 
+describe("the library for a named thing", () => {
+  const wall = (id, about) => ({ id, name: id, words: "a picture", about, colours: ["#88aa44"], sha256: "a".repeat(64), group: "Anime" });
+  async function offered(walls) {
+    forget();
+    const asked = [];
+    const admin = { auth: { getUser: async () => ({ data: { user: { id: "me" } }, error: null }) }, rpc: async () => ({ data: "ok", error: null }) };
+    const get = async (url) => url.startsWith("https://en.wikipedia.org/w/api.php") ? Response.json({ query: { pages: [page("Pokémon", "Pokémon is a Japanese media franchise.")] } }) : url.endsWith("/index.json") ? Response.json(walls) : new Response(PNG);
+    await qloudy(new Request("https://x", { method: "POST", headers: { authorization: "Bearer good" }, body: JSON.stringify({ history: [], builds: true, paints: true, photos: true, text: "a pokemon theme" }) }), admin, (k) => ({ ANTHROPIC_API_KEY: "sk-ant-made-up" })[k], async (_, p) => { asked.push(p); return { stop_reason: "tool_use", content: [{ type: "tool_use", id: "s", name: "say", input: { message: "Done." } }] }; }, get);
+    return asked[0].tools.map((t) => t.name).includes("use_library_picture");
+  }
+  it("never offers a picture of something else, however near it looks, and keeps one that really shows it", async () => {
+    expect(await offered([wall("sunny-field", "An anime girl in a straw hat on a grassy hill by the sea.")])).toBe(false);
+    expect(await offered([wall("pocket-route", "A Pokemon trainer route at dawn.")])).toBe(true);
+  });
+});
+
 it("every model gets the same house direction, and the old app's short instructions stay as they were", () => {
   for (const s of [SYSTEM, PHOTO_SYSTEM, SHELF_SYSTEM]) { expect(s).toContain(HOUSE); expect(s).toContain("<reference>"); }
   expect(OLD_SYSTEM).not.toContain(HOUSE); expect(OLD_SYSTEM).not.toContain("<reference>");

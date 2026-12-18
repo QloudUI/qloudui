@@ -108,7 +108,8 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
   const seen = await Promise.all(links.map(async (l) => ({ ...l, picture: await pictureAt(l.url, get, AbortSignal.timeout(8000)) })));
   const ref = await looked;
   let photos = ask.photos === true && !ask.text.startsWith("<look>") && canPaint(env); // whether the wallpaper is ordered as a picture or drawn by Claude
-  const shelved = ask.photos === true && !ask.text.startsWith("<look>") ? await library(env, get) : [];
+  const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase(), named = ref && plain(ref.title.replace(/\s*\(.*?\)|:.*$/g, ""));
+  const shelved = ask.photos === true && !ask.text.startsWith("<look>") ? (await library(env, get)).filter((w) => !named || plain(`${w.name} ${w.words} ${w.about}`).includes(named)) : []; // a named thing gets only a picture of that thing: our own pictures never show Pokémon, so a sunny anime field can't stand in for it
   /** One answer from Claude. look: with the links' pictures. web: with the tools to look things up. */
   const answer = async (look: boolean, web: boolean, watch?: Watch, quick = false): Promise<Answer> => {
     const only = ask.photos === true && !photos && !ask.text.startsWith("<look>"); // an app that takes pictures, while none can be painted: the library or nothing, never one drawn as code (quality.ts)

@@ -190,7 +190,7 @@ const PICK = `
 How the wallpaper is chosen
 - New pictures are painted by an image model, and it is resting now. Every wallpaper comes from the wallpaper library with use_library_picture, or stays as it is. With no library list below, it stays as it is. Never fake a picture with shapes or code.
 - A theme stands on its idea, not on a new picture: take the colours from the library picture you pick and carry the idea in the font, corners, clock, widgets, cursors and name.
-- When they asked for a new, more detailed or exact picture, say in one short clause that new pictures are resting and one from the library stands in, or their own stays.
+- When they asked for a new, more detailed or exact picture, or for a theme of something named in a <reference>, say in one short clause that new pictures are resting and one from the library stands in, or their own stays.
 `;
 const PLAIN = `- Make it look designed: one clear idea, two or three colours, text that reads easily on the surface (4.5 to 1 or better), the accent used sparingly. No neon unless asked. Your own widgets stack down the right side of the screen, so keep the clock and ready-made widgets on the left when you add them.
 - Draw wallpapers with depth: a layered gradient sky or ground, soft blurred light, overlapping shapes from back to front, fine grain from a turbulence filter. Keep the corners and the bottom calm, so icons and the dock stay readable. No words in it unless asked. <paint> doesn't work here.

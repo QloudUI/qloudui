@@ -8,7 +8,16 @@ const host = process.env.TAURI_DEV_HOST;
 // https://vite.dev/config/
 export default defineConfig(() => ({
   plugins: [react(), tailwindcss()],
-  test: { environment: "jsdom", setupFiles: ["src/test-setup.ts"], testTimeout: 15000 },
+  test: {
+    environment: "jsdom",
+    setupFiles: ["src/test-setup.ts"],
+    // The full run builds a jsdom for each of ~190 files and the heavy pages (market, app, a11y, dashboard, shell parts, welcome) compile
+    // their lazy chunks on first open. With every core busy that took over 15 s and 11 tests timed out, passing alone. Twice the time
+    // costs nothing when tests are healthy. Workers are capped so the machine keeps a core for itself and the runs do not starve each other.
+    testTimeout: 40000,
+    hookTimeout: 40000,
+    maxWorkers: "50%",
+  },
   // the libraries every page needs get files of their own, so the app's own code stays small and each piece caches on its own
   build: {
     rolldownOptions: {

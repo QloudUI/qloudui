@@ -354,7 +354,7 @@ describe("usernames and who can see you, on a server that has them", () => {
   const signedIn = async (sent: unknown[] = [], no?: (body: Record<string, unknown>) => Response | undefined, kept: object = row) => {
     rpc = { profile_of: () => ({ ...row, joined: "2026-12-10T09:00:00Z", number: 3 }), free_username: (a) => (a.want === "ada" ? "ada2" : a.want), ...rpc };
     vi.stubGlobal("fetch", srv(async (u, i) => {
-      if (i?.method === "PATCH") { const b = JSON.parse(String(i.body)); const r = no?.(b); if (r) return r; sent.push(b); return json([{ id: ME }]); }
+      if (i?.method === "PATCH") { const b = JSON.parse(String(i.body)); const r = no?.(b); if (r) return r; if (!("sky" in b)) sent.push(b); return json([{ id: ME }]); } // the sky colour is saved on its own the first time a profile is drawn, and when that lands depends on how busy the machine is: it is not what these tests count
       return json(String(u).includes("/rest/v1/profiles") ? [kept] : []);
     }));
     await session();

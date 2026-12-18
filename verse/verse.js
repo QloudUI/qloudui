@@ -151,6 +151,7 @@ let way = 'picture';
 const shape = () => {
   if (!w) return;
   const [wide, high] = w.sizes[page.dataset.for][way];
+  $('.get').firstChild.nodeValue = `Download ${{ picture: 'original', gif: 'GIF', video: 'video' }[way]} `; // a GIF or video is made from the original, so only the picture is called that
   $('.get small').textContent = `${wide} x ${high}, ${{ picture: 'JPEG', gif: 'GIF', video: 'MP4' }[way]}`;
   cut($('.frame.big'), w.id);
 };

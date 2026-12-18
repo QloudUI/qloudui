@@ -14,12 +14,12 @@ let box: HTMLDialogElement | null = null;
 function ask(what: string) {
   const d = (box = document.createElement("dialog"));
   d.className = "gate"; d.setAttribute("aria-labelledby", "gate-h");
-  d.innerHTML = `<div class="gate-top"><h2 id="gate-h">A free account first</h2><button type="button" class="x" aria-label="Close">×</button></div>
+  d.innerHTML = `<div class="gate-top"><h2 id="gate-h">Sign in to continue</h2><button type="button" class="x" aria-label="Close">×</button></div>
     <p></p><button type="button" class="btn quiet wide" data-by="google">${GOOGLE} Continue with Google</button><button type="button" class="btn quiet wide" data-by="discord">Continue with Discord</button>
     <form><label for="gate-mail">Or get a 6-digit code by email</label><div><input id="gate-mail" type="email" required autocomplete="email" maxlength="254" placeholder="you@example.com"><button class="btn">Send code</button></div></form>
     <p class="said" role="status"></p><p class="fine">Your email is only for signing in, and nobody else sees it.</p>`;
   const $ = <T extends HTMLElement>(s: string) => d.querySelector<T>(s)!, say = (s: string) => { $(".said").textContent = s; }, form = $<HTMLFormElement>("form"), input = $<HTMLInputElement>("input"), go = $<HTMLButtonElement>("form .btn");
-  $("p").textContent = `To ${what}, sign in or make an account. It's free and needs no card. Your downloads come without the QloudUI name, and they stay in your library here and in QloudUI.`;
+  $("p").textContent = `To ${what}, sign in or create your QloudUI account. Membership is free, with no payment details. Originals come at full resolution without the mark, and stay in your library on Qloudy Verse and in the QloudUI app.`;
   let mail = "";
   form.onsubmit = async (e) => {
     e.preventDefault(); go.disabled = true; say("");

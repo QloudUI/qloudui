@@ -130,7 +130,7 @@ ${data.map((d) => `<script type="application/ld+json">${json({ '@context': 'http
 <main id="main" tabindex="-1">
 ${body}
 <footer>
-  <p>${NAME} is made by QloudUI, and its pictures are made with AI. Looking is open to everyone. Downloading, saving and liking take a free account. The name on the small pictures isn't on the ones you download.</p>
+  <p>${NAME} is made by QloudUI, and its pictures are made with AI. Looking is open to everyone. Originals, saves and likes come with a free QloudUI account. Previews carry the QloudUI mark, originals don't.</p>
   <p><a href="/">QloudUI</a><a href="/app/#/market?kind=wallpaper">Marketplace</a><a href="/resources">How to use</a></p>
 </footer>
 </main>
@@ -160,7 +160,7 @@ export async function verse(dist = 'dist', server = { url: '', key: '' }) {
 
   await put('', { home: true, title: `Free 4K, live and GIF wallpapers for Windows and Mac | ${NAME}`,
     about: `${many(walls.length, 'wallpaper')} in 4K, ${live.length} of them moving. Search by word, by colour or with a picture of your own, and download with a free account.`,
-    body: `<div class="top home"><h1>For the screens you look at all day</h1>${walls.every((w) => !w.paid) ? `<p class="promise"><b>Free</b> Every picture is free to download in 4K, without our name on it. All it takes is a free account.</p>` : ''}${find(true)}</div>
+    body: `<div class="top home"><h1>For the screens you look at all day</h1>${walls.every((w) => !w.paid) ? `<p class="promise"><b>Free membership</b> Every original picture downloads in 4K, with no mark on it.</p>` : ''}${find(true)}</div>
 ${strip(walls)}
 <p class="found" role="status"></p>
 <section class="screens" aria-label="Start with your screen">${screens.map((s) => onScreen(s, shown[SCREENS.indexOf(SCREENS.find((x) => x.v === s.v))])).join('')}</section>
@@ -228,15 +228,16 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
     await put(`${w.id}/`, { title: `${w.name}: free 4K wallpaper | ${NAME}`, about: text, image: smallUrl(w), rail: rail(`${t.at}/`).replace('aria-current="page"', 'aria-current="true"'),
       data: [{ '@type': 'ImageObject', name: w.name, description: text, contentUrl: `${SITE}${smallUrl(w)}`, creator: { '@type': 'Organization', name: 'QloudUI', url: SITE }, creditText: 'QloudUI', digitalSourceType: 'https://schema.org/TrainedAlgorithmicMediaDigitalSource', representativeOfPage: true }, crumbs([NAME, AT], [t.title, `${AT}${t.at}/`], [w.name, path])],
       body: `<article class="one">
-  <div class="show"><div class="frame big" style="${cut(w)}"><div class="whole"><img src="${smallUrl(w)}" alt="${esc(w.name)}, a wallpaper" width="640" height="360" fetchpriority="high"></div><span class="tag" aria-hidden="true">Preview<span>. The name isn’t on your download</span></span>${w.live ? '<button type="button" class="play" hidden>Pause</button>' : ''}</div></div>
+  <div class="show"><div class="frame big" style="${cut(w)}"><div class="whole"><img src="${smallUrl(w)}" alt="${esc(w.name)}, a wallpaper" width="640" height="360" fetchpriority="high"></div><span class="tag" aria-hidden="true">Watermarked preview</span>${w.live ? '<button type="button" class="play" hidden>Pause</button>' : ''}</div></div>
   <div class="facts">
     <h1>${esc(w.name)}</h1>
     <a class="by" href="${AT}you/?id=${QLOUDUI}"><img src="${icon}" alt="" width="28" height="28"><span>Posted by <b>QloudUI</b></span></a>
     <p>${esc(text)}</p>
     <h2>Your screen</h2>${pick('Your screen', 'screen', OFFERED, 'windows')}
     ${w.live ? `<h2>What you get</h2>${pick('What you get', 'as', [{ v: 'picture', name: '4K picture' }, { v: 'gif', name: 'GIF' }, { v: 'video', name: '4K video' }], 'picture')}` : ''}
-    <button type="button" class="btn get" data-do="download">${w.paid ? 'Download' : 'Download free'} <small></small></button>
-    ${w.paid ? '' : `<ul class="free" aria-label="What you download"><li><svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>No QloudUI name on your download</li><li><svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Full quality, up to 4K</li><li><svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>A free account is all it takes, no card</li></ul>`}
+    <button type="button" class="btn get" data-do="download">Download original <small></small></button>
+    ${w.paid ? '' : `<ul class="free" aria-label="The original"><li><svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Clean file, without the QloudUI mark</li><li><svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Full quality, up to 4K resolution</li><li><svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Included with a free QloudUI account</li></ul>`}
+    ${w.paid ? '' : `<a class="btn quiet preview" href="/library/preview/${w.id}.jpg" download="${w.id}-preview.jpg">Download preview <small>1920 x 1080 JPEG, watermarked, no account needed</small></a>`}
     <div class="do">
       <button type="button" class="btn quiet" data-do="like" aria-pressed="false">${ICON.heart}<span>Like</span></button>
       <button type="button" class="btn quiet" data-do="save" aria-pressed="false">Save</button>

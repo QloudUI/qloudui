@@ -372,3 +372,7 @@ footer a { display: inline-block; padding: 8px 18px 8px 0; }
 .qr .said { margin: 4px 0 14px; color: var(--ink-2); }
 @media (max-width: 700px) { .you-badges { padding: 18px 16px; } .you-badges ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (forced-colors: active) { .medal { forced-color-adjust: none; } .qr-code { color: CanvasText; } }
+
+/* ---------- two ways to download: the original with an account, the marked Full HD preview without ---------- */
+.facts .preview { width: 100%; min-height: 50px; margin-top: 12px; flex-wrap: wrap; gap: 2px 8px; font-size: 15px; }
+.facts .preview small { color: var(--ink-2); font-size: 13px; font-weight: 500; }

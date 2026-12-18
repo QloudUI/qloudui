@@ -6,7 +6,7 @@ import { clockOf, dockOf } from "./preview";
 vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });
 
 // a stand-in for Anthropic: no network, and every request it got is kept to look at
-const sdk = vi.hoisted(() => ({ create: (async () => undefined) as (p: unknown) => Promise<unknown>, calls: [] as unknown[], opts: [] as unknown[] }));
+const sdk = vi.hoisted(() => ({ create: (async () => undefined) as (p: unknown) => Promise<unknown>, calls: [] as unknown[], opts: [] as unknown[], signals: [] as (AbortSignal | undefined)[] }));
 vi.mock("@anthropic-ai/sdk", () => {
   class APIError extends Error { status?: number; constructor(status?: number) { super("api"); this.status = status; } }
   class AuthenticationError extends APIError {}
@@ -16,7 +16,7 @@ vi.mock("@anthropic-ai/sdk", () => {
   class Anthropic {
     static APIError = APIError; static AuthenticationError = AuthenticationError; static PermissionDeniedError = PermissionDeniedError;
     static RateLimitError = RateLimitError; static APIConnectionError = APIConnectionError;
-    beta = { messages: { create: (p: unknown) => { sdk.calls.push(p); return sdk.create(p); } } };
+    beta = { messages: { create: (p: unknown, o?: { signal?: AbortSignal }) => { sdk.calls.push(p); sdk.signals.push(o?.signal); return sdk.create(p); } } };
     constructor(o: unknown) { sdk.opts.push(o); }
   }
   return { default: Anthropic };
@@ -41,7 +41,7 @@ const say = (text: string) => {
 };
 
 beforeEach(() => {
-  localStorage.clear(); sdk.calls = []; sdk.opts = [];
+  localStorage.clear(); sdk.calls = []; sdk.opts = []; sdk.signals = [];
   useAgent.setState({ key: null, model: "claude-sonnet-5-5", history: [], hits: [] });
   useDraft.setState({ baseId: "midnight-city", draft: templateById("midnight-city"), undo: null, parkedClock: null, past: [], future: [] });
 });
@@ -120,6 +120,21 @@ describe("what goes to Anthropic, and replies that come back late", () => {
     expect((sonnet.tools as { strict?: boolean }[]).filter((t) => t.strict).length).toBeLessThanOrEqual(20); // the API takes no more
     expect(haiku).not.toHaveProperty("fallbacks");
     expect(haiku).not.toHaveProperty("betas");
+  });
+
+  it("goes on without the fallback beta when Anthropic says it is gone, and Stop cancels the request", async () => {
+    sdk.create = async (p) => { if ("betas" in (p as object)) throw Object.assign(new Error("Unknown beta: server-side-fallback-2026-07-01"), { status: 400 }); return reply([use("say", { message: "ok" })], "end_turn"); };
+    await ask("claude-sonnet-5-5");
+    expect(sdk.calls.map((c) => "betas" in (c as object))).toEqual([true, false]);
+    sdk.calls = []; sdk.signals = []; let waiting = true;
+    sdk.create = (async () => { await new Promise((r) => setTimeout(r, 1500)); return reply([use("say", { message: "late" })], "end_turn"); });
+    useAgent.setState({ key: KEY, model: "claude-sonnet-5-5" });
+    const { think } = await import("./agent");
+    const next = think("calm please", [], () => waiting);
+    await new Promise((r) => setTimeout(r, 100)); waiting = false;
+    await new Promise((r) => setTimeout(r, 600));
+    expect(sdk.signals[0]?.aborted).toBe(true);
+    await (typeof next === "function" ? next : next.catch(() => {}));
   });
 
   it("an answer that ran out of room drops only the call it was writing, and a long one still fits the next message", async () => {

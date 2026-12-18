@@ -36,3 +36,9 @@ export function spentOf(x: unknown): Spent | undefined {
   const s = x as Spent, ok = (n: unknown) => typeof n === "number" && Number.isFinite(n) && n >= 0;
   return s && ok(s.read) && ok(s.wrote) && ok(s.searches) && ok(s.usd) ? { read: s.read, wrote: s.wrote, searches: s.searches, usd: s.usd } : undefined;
 }
+
+/** The caps on Premium, from the function's env vars with these as the default when one is missing or isn't a positive number. day: dollars for all members in an Italian day. */
+export function limitsOf(env: (k: string) => string | undefined) {
+  const n = (k: string, fallback: number) => { const v = Number(env(k)); return Number.isFinite(v) && v > 0 ? v : fallback; };
+  return { day: n("QLOUDY_DAY_USD", 10), memberDay: Math.floor(n("QLOUDY_MEMBER_DAY", 60)), memberMonth: n("QLOUDY_MEMBER_USD", 15) };
+}

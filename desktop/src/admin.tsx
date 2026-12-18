@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type Keybo
 import { ArrowDownRight, ArrowUpRight, Bot, Check, Copy, ExternalLink, Globe, Link, RefreshCw, Search } from "lucide-react";
 import { ACCOUNTS, barsOf, CHANNELS, countIn, dayBy, daysIn, daysUntil, fullDay, fullMonth, hoursOf, IDS, italianDay, lastBy, longDay, monthBack, monthName, num, releasesOf, seriesOf, shortDay, signed, splitOf, standsOut, sumBy, sumOf, ticksFor, type Bar, type Numbers, type Part, type Release, type Series, type Social, type Span } from "./admin-data";
 import { source } from "./catalogue";
+import { AiCost, OpenReports } from "./admin-ai";
 import { adminNumbers } from "./community";
 import { Loading, LoadFailed } from "./pages";
 import { Segmented } from "./preview";
@@ -45,6 +46,7 @@ export function AdminPage() {
             <Website n={n} span={span} />
             <Accounts n={n} span={span} onSaved={setData} />
             <div className="grid items-start gap-6 lg:grid-cols-2"><div className="min-w-0 space-y-6"><Downloads n={n} /><Premium n={n} /></div><Market n={n} /></div>
+            <div className="grid items-start gap-6 lg:grid-cols-2"><AiCost n={n} /><OpenReports n={n} /></div>
           </>
           : typeof data === "string" ? <LoadFailed retry={() => { setData(null); void load(); }}>{data}</LoadFailed>
           : <div className={`${panel} grid h-[430px] place-items-center`}><Loading what="the numbers" /></div>}

@@ -126,5 +126,14 @@ describe("the admin table and its database function", () => {
     await expect(numbers([{ name: "x", people: -1, posts: 0, typed: true }])).rejects.toThrow();
   });
 
+  it("hands over what Premium cost and the open reports, and leaves them out when the ledger isn't there", async () => {
+    const mk = (fail: boolean) => ({ auth: { getUser: async () => ({ data: { user: { app_metadata: { role: "admin" } } }, error: null }) }, rpc: async (name: string) => (name === "admin_numbers" ? { data: { today: "2026-12-27", readings: [] }, error: null } : fail ? { data: null, error: new Error("no such function") } : { data: name === "admin_ai" ? { today: 1.5, month: 9, top: [] } : [{ theme: "t", name: "Sunset", reports: 2 }], error: null }) }) as unknown as Keeper;
+    const ok = await (await admin(post("boss"), mk(false), (k) => ({ QLOUDY_DAY_USD: "4" })[k], (async () => new Response("{}", { status: 503 })) as unknown as typeof fetch)).json();
+    expect([ok.ai, ok.reports]).toEqual([{ today: 1.5, month: 9, top: [], cap: { day: 4, memberDay: 60, memberMonth: 15 } }, [{ theme: "t", name: "Sunset", reports: 2 }]]);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const none = await (await admin(post("boss"), mk(true), () => undefined, (async () => new Response("{}", { status: 503 })) as unknown as typeof fetch)).json();
+    expect(none).not.toHaveProperty("ai"); expect(none).not.toHaveProperty("reports");
+  });
+
   it("every account on the list has a name the table takes", () => { for (const s of SOCIALS) expect(s).toMatch(/^[a-z]{1,20}$/); });
 });

@@ -2,7 +2,7 @@ import { CORS } from "./account.ts";
 import { LIBRARY, wallsIn, type Wall } from "./library.ts";
 import { linksIn, MAX_LINKS, pictureAt, type Picture } from "./links.ts";
 import { canPaint, MAX_SMALL, paint, PICTURE_USD } from "./painter.ts";
-import { add, costOf, type Spent, type Usage } from "./price.ts";
+import { add, costOf, limitsOf, type Spent, type Usage } from "./price.ts";
 import { MEMORY, OLD_SYSTEM, OLD_TOOLS, LIBRARY_TOOL, PHOTO_SYSTEM, PHOTO_TOOLS, shelf, SYSTEM, TOOLS } from "./qloudy-prompt.ts";
 
 /*
@@ -10,11 +10,13 @@ import { MEMORY, OLD_SYSTEM, OLD_TOOLS, LIBRARY_TOOL, PHOTO_SYSTEM, PHOTO_TOOLS,
  * and runs. The key is the ANTHROPIC_API_KEY secret and never leaves the server; taking the secret away switches the chat off.
  * The model, the instructions and the size of everything are set here, so a changed app can't use it as a free Claude.
  * Nothing typed is stored or logged: an error is logged by its status alone, because its text can repeat the message.
+ * What each answer cost goes to the ledger (qloudy_spend, numbers only). The caps are in ask_qloudy(), with the dollar ones from QLOUDY_DAY_USD,
+ * QLOUDY_MEMBER_DAY and QLOUDY_MEMBER_USD (price.ts limitsOf). A failed answer is given back; QLOUDY_FALLBACK=off drops the fallback beta.
  */
 export type Answer = { stop_reason: string | null; content: { type: string; [k: string]: unknown }[]; model?: string; usage?: Usage; spent?: Spent };
 export type Desk = {
   auth: { getUser(jwt: string): Promise<{ data: { user: { id: string } | null }; error: unknown }> };
-  rpc(name: "ask_qloudy" | "paint_qloudy", args: { who: string; back?: boolean }): PromiseLike<{ data: unknown; error: unknown }>;
+  rpc(name: "ask_qloudy" | "paint_qloudy" | "log_qloudy", args: { who: string; back?: boolean; day_usd?: number; member_day?: number; member_usd?: number; model?: string; tokens_in?: number; tokens_out?: number; usd?: number }): PromiseLike<{ data: unknown; error: unknown }>;
 };
 type Turn = { role: "user" | "assistant"; content: string };
 type Ask = { text: string; history: Turn[]; picture?: { media_type: string; data: string }; builds?: boolean; paints?: boolean; stream?: boolean; quick?: boolean; photos?: boolean; painted?: string };
@@ -46,7 +48,12 @@ const REFUSED: Record<string, [string, number]> = {
   none: ["Qloudy Premium isn't active on this account.", 402],
   minute: ["That's 8 messages in a minute, the most Premium takes. Wait a moment.", 429],
   month: ["You've used your 200 Premium messages for the last 31 days. They come back one by one as the days pass.", 429],
+  day: ["That's the most Premium messages for one day. They come back one by one over the next 24 hours.", 429],
+  budget: ["You've used this month's share of Premium. It comes back as the days pass.", 429],
+  rest: ["Premium is resting for today. It's back tomorrow.", 503],
 };
+/** What to tell the app when Claude failed, from the status alone. */
+const TROUBLE = (status?: number) => status === 429 ? "Claude has too many requests right now. Try again in a minute." : status === 529 ? "Claude is busy right now. Try again in a moment." : status === 400 ? "Claude didn't accept that message. Try saying it another way." : status === undefined ? "I couldn't reach Claude. Check the connection and try again." : "Claude couldn't answer just now. Try again in a moment.";
 
 /** The wallpaper library, read once in ten minutes. Without it Qloudy works as if there were none. */
 let walls: Wall[] = [], read_at = -Infinity;
@@ -82,11 +89,15 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
   const key = env("ANTHROPIC_API_KEY");
   if (!key) return reply({ error: "Qloudy Premium's AI isn't switched on yet." }, 503);
 
-  const may = await admin.rpc("ask_qloudy", { who: data.user.id }); // counted before the call, so a failed answer counts too
+  const caps = limitsOf(env), fallback = env("QLOUDY_FALLBACK") !== "off";
+  const may = await admin.rpc("ask_qloudy", { who: data.user.id, day_usd: caps.day, member_day: caps.memberDay, member_usd: caps.memberMonth }); // counted before the call; given back below when Claude fails
   if (may.error) return reply({ error: "Qloudy Premium couldn't check your account. Try again in a moment." }, 500);
   if (may.data !== "ok") { const [error, status] = REFUSED[String(may.data)] ?? REFUSED.none; return reply({ error }, status); }
 
   const gone = new AbortController(), signal = AbortSignal.any([AbortSignal.timeout(TIME), gone.signal]), pic = ask.picture, image = (p: Picture) => ({ type: "image", source: { type: "base64", media_type: p.media_type, data: p.data } });
+  const ledger: { spent?: Spent; model: string }[] = []; // every Claude call that answered, whatever happens next: what each used is what is booked
+  let booked = false;
+  let beta = fallback; // the server-side fallback beta; a 400 that names it drops it for the rest of this message
   const turns = [...ask.history, { role: "user" as const, content: ask.text }], now = turns.length - 1;
   const links = turns.flatMap((t, at) => (t.role === "user" ? linksIn(typed(t.content)).map((url) => ({ at, url })) : [])).reverse().filter((l, i, all) => all.findIndex((x) => x.url === l.url) === i).slice(0, MAX_LINKS).reverse(); // the latest ones, each in the message it came with, so "now darker" still has the pin from before
   const seen = await Promise.all(links.map(async (l) => ({ ...l, picture: await pictureAt(l.url, get, AbortSignal.timeout(8000)) })));
@@ -102,18 +113,19 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
     const content: Answer["content"] = [], spent: (Spent | undefined)[] = [];
     for (let go = 0; ; go++) {
       const a = await claude(key, {
-        model: quick ? "claude-haiku-5-5" : "claude-sonnet-5-5", max_tokens: quick ? 2000 : 16_000, output_config: { effort: "low" },
+        model: quick ? "claude-haiku-5-5" : "claude-sonnet-5-5", max_tokens: quick ? 2000 : 12_000, output_config: { effort: "low" },
         system: [{ type: "text", text: photos ? PHOTO_SYSTEM : paints ? SYSTEM : OLD_SYSTEM, cache_control: { type: "ephemeral", ttl: "1h" } }, ...(shelved.length ? [{ type: "text", text: shelf(shelved, photos), cache_control: { type: "ephemeral", ttl: "1h" } }] : [])], tools: web ? [...tools, ...WEB] : tools, // the instructions are the same for everyone, so one person's message keeps them cheap for the next, for an hour
         tool_choice: { type: "auto" }, messages: [...messages],
-        ...(!quick && { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
+        ...(!quick && beta && { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
       }, signal, watch);
-      content.push(...a.content); spent.push(costOf(a));
-      if (a.stop_reason !== "pause_turn" || go === 2) return { stop_reason: a.stop_reason, content, spent: add(spent) }; // paused: it was still looking things up, so it goes on from there
+      content.push(...a.content); spent.push(costOf(a)); ledger.push({ spent: costOf(a), model: quick ? "claude-haiku-5-5" : "claude-sonnet-5-5" });
+      if (a.stop_reason !== "pause_turn" || go === 1) return { stop_reason: a.stop_reason, content, spent: add(spent) }; // paused: it was still looking things up, so it goes on from there
       messages.push({ role: "assistant", content: a.content });
     }
   };
   /** A picture Claude can't read, or web search switched off in the Claude Console, comes back as a 400: go on without that, then without either. */
   const orWithout = (look: boolean, web: boolean, watch?: Watch) => (e: { status?: number; message?: string }): Promise<Answer> => {
+    if (e?.status === 400 && beta && /beta|fallback/i.test(e.message ?? "")) { beta = false; console.error("claude", 400, "trying without the fallback beta"); return answer(look, web, watch).catch(orWithout(look, web, watch)); }
     if (e?.status !== 400 || !(look || web)) throw e;
     const bad = look && seen.some((l) => l.picture) && /image/i.test(e.message ?? ""), next: [boolean, boolean] = bad ? [false, web] : web ? [look, false] : [false, false];
     console.error("claude", 400, bad ? "trying without the links' pictures" : "trying without the web");
@@ -143,12 +155,24 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
     }).catch(() => null);
     if (done) job.then((p) => p && done(p));
   };
+  /** Settles the message's reservation with what was really used: zero when nothing was billed. Once. */
+  const book = async (zero = false) => {
+    if (booked) return;
+    const used = add(ledger.map((l) => l.spent));
+    if (!used && !zero) return;
+    booked = true;
+    await Promise.resolve(admin.rpc("log_qloudy", { who: data.user!.id, model: ledger.some((l) => l.model.includes("sonnet")) ? "claude-sonnet-5-5" : "claude-haiku-5-5", tokens_in: Math.round(used?.read ?? 0), tokens_out: Math.round(used?.wrote ?? 0), usd: used?.usd ?? 0 })).catch(() => {}); // numbers only; a ledger that can't be written never blocks the answer
+  };
   const whole = async (watch?: Watch, shown?: (p: Picture) => void) => {
+    try { const r = await inner(watch, shown); await book(true); return r; } finally { await book(); }
+  };
+  const inner = async (watch?: Watch, shown?: (p: Picture) => void) => {
     const began = Date.now(), look: Watch | undefined = watch && ((when, b) => { watch(when, b); if (when === "end") order(b, shown); });
     const little = await small();
     let a = little ?? await answer(true, true, look).catch(orWithout(true, true, look));
     for (const b of a.content) if (b.type === "tool_use") order(b, shown);
     const picture = await job;
+    if (picture) ledger.push({ spent: { read: 0, wrote: 0, searches: 0, usd: PICTURE_USD }, model: "picture" });
     if (job && !picture && fresh && Date.now() - began < TIME / 2) { // no picture today: Claude builds it again with a wallpaper it draws, while there is time. A change to a picture can't be drawn
       photos = false;
       const b = await answer(true, true, watch).catch(() => null);
@@ -158,21 +182,29 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
       const first = a.content.find((b) => b.name === "paint_wallpaper");
       a = { ...a, spent: add([a.spent, { read: 0, wrote: 0, searches: 0, usd: PICTURE_USD }]), content: a.content.filter((b) => b.name !== "paint_wallpaper" || b === first).map((b) => (b === first ? { ...b, input: { ...(b.input as object), ...(!shown && { picture }) } } : b)) };
     }
+    const total = little ? a.spent : add([tried, a.spent]);
     const sees = (env("COST_VIEWERS") ?? "").split(",").some((id) => id.trim() === data.user!.id); // account ids; everyone else's app never gets the cost
-    return { stop_reason: a.stop_reason, content: a.content.filter((b) => b.type === "tool_use" || b.type === "text"), ...(sees && { spent: little ? a.spent : add([tried, a.spent]) }) };
+    return { stop_reason: a.stop_reason, content: a.content.filter((b) => b.type === "tool_use" || b.type === "text"), ...(sees && { spent: total }) };
   };
-  const failed = (e: unknown) => { console.error("claude", (e as { status?: number })?.status ?? "no answer"); return { error: "Claude couldn't answer just now. Try again in a moment." }; };
+  const failed = async (e: unknown) => {
+    const status = (e as { status?: number })?.status;
+    console.error("claude", status ?? "no answer");
+    const billed = ledger.length > 0 || booked; // tokens were used, so the message stays used
+    if (!billed && !job && !signal.aborted && (status === undefined || status === 429 || status >= 500)) { booked = true; await Promise.resolve(admin.rpc("ask_qloudy", { who: data.user!.id, back: true })).catch(() => {}); } // Claude's fault or nobody's, nothing billed: no message used, and the reservation goes. Not when a picture was already paid for
+    else await book(true); // the message counts, at what it cost: zero when nothing was billed
+    return { error: TROUBLE(status) };
+  };
   if (ask.stream === true) { // what Claude is doing, as it does it, then the answer. Closing the app's end stops Claude, so nobody pays for an answer nobody waits for
     const text = new TextEncoder();
     return new Response(new ReadableStream({
       async start(out) {
         const tell = (o: object) => { try { out.enqueue(text.encode(`data: ${JSON.stringify(o)}\n\n`)); } catch { /* the app has gone */ } };
         tell({ doing: "read" });
-        await whole((when, b) => { if (when === "start" && b.name) tell({ doing: b.name }); else if (b.type === "tool_use" && b.name === "design") tell({ design: b.input }); }, (picture) => tell({ picture })).then((answer) => tell({ answer }), (e) => tell(failed(e)));
+        await whole((when, b) => { if (when === "start" && b.name) tell({ doing: b.name }); else if (b.type === "tool_use" && b.name === "design") tell({ design: b.input }); }, (picture) => tell({ picture })).then((answer) => tell({ answer }), async (e) => tell(await failed(e)));
         try { out.close(); } catch { /* closed already */ }
       },
       cancel() { gone.abort(); },
     }), { headers: { ...CORS, "content-type": "text/event-stream", "cache-control": "no-store" } });
   }
-  return whole().then((a) => reply(a), (e) => reply(failed(e), 502));
+  return whole().then((a) => reply(a), async (e) => reply(await failed(e), 502));
 }

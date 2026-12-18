@@ -146,6 +146,8 @@ function trouble(e: unknown, A: typeof AnthropicClient): string {
   if (e instanceof A.AuthenticationError) return "Anthropic rejected that key. Check it, or press Forget key and paste it again.";
   if (e instanceof A.PermissionDeniedError) return "This key isn't allowed to use that model. Try another model.";
   if (e instanceof A.RateLimitError) return "Too many messages for this key right now. Wait a minute and try again.";
+  if ((e as { status?: number })?.status === 529) return "Claude is busy right now. Try again in a moment.";
+  if ((e as { status?: number })?.status === 400) return "Claude didn't accept that message. Try saying it another way.";
   if (e instanceof A.APIConnectionError) return "I couldn't reach Anthropic. Check the internet connection.";
   if (e instanceof A.APIError) return `Claude couldn't answer (error ${e.status ?? "unknown"}). Try again in a moment.`;
   return "Something went wrong asking Claude. Try again in a moment.";
@@ -263,20 +265,26 @@ export function think(raw: string, files: Attachment[] = [], live: () => boolean
     const kit = await builder;
     if (!kit || !live()) return stale; // or stopped already: nothing to ask
     let A: typeof AnthropicClient | undefined;
+    const stopper = new AbortController(), watch = setInterval(() => { if (!live()) stopper.abort(); }, 400);
     try {
       const { default: Anthropic } = await import("@anthropic-ai/sdk"); // loaded on the first Claude message, not with the app
       A = Anthropic;
       const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true, maxRetries: 1, timeout: 120_000 }); // a whole theme with a drawn wallpaper takes a while; a stalled connection frees the chat after two minutes // the person's own key, in their own app
-      const ask = async (messages: { role: string; content: unknown }[]): Promise<Heard> => { const msg = await client.beta.messages.create({
-        model, max_tokens: 16000, output_config: { effort: "low" }, system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }], tools: TOOLS, tool_choice: { type: "auto" },
-        messages: messages as never, // shortcut: the blocks are built and checked in attach.ts and blockOf; spelling out the SDK's union types adds nothing
-        ...(model !== "claude-haiku-5-5" && { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }),
-      }); return { msg: msg as Answer, spent: costOf(msg) }; };
+      let beta = model !== "claude-haiku-5-5"; // the server-side fallback beta: if Anthropic retires it, the 400 says so and the call goes again without it
+      const ask = async (messages: { role: string; content: unknown }[]): Promise<Heard> => {
+        const send = () => client.beta.messages.create({
+          model, max_tokens: 16000, output_config: { effort: "low" }, system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }], tools: TOOLS, tool_choice: { type: "auto" },
+          messages: messages as never, // shortcut: the blocks are built and checked in attach.ts and blockOf; spelling out the SDK's union types adds nothing
+          ...(beta && { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }),
+        }, { signal: stopper.signal }); // Stop cancels the request, so the person's key isn't billed for an answer nobody waits for
+        const msg = await send().catch((e: { status?: number; message?: string }) => { if (!beta || e?.status !== 400 || !/beta|fallback/i.test(e.message ?? "")) throw e; beta = false; return send(); });
+        return { msg: msg as Answer, spent: costOf(msg) };
+      };
       const full = withDrawing(text, kit.drawingNow());
       return await land(await ask([...history, { role: "user", content: files.length ? [...files.map(blockOf), { type: "text", text: full }] : full }]), (text, data) => ask([{ role: "user", content: [...(data ? [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data } }] : []), { type: "text", text }] }]));
     } catch (e) {
       const say = A ? trouble(e, A) : "I couldn't load the part that talks to Claude. Restart QloudUI and try again.";
       return () => ({ say, changed: false, via: "claude" });
-    }
+    } finally { clearInterval(watch); }
   })();
 }

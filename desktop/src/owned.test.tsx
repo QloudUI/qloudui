@@ -13,6 +13,7 @@ import { MyLibrary } from "./my-library";
 import { CANCELLED, keepItem, loadOwned, mayTake, offerOf, useGate, useOwned } from "./owned";
 import { SignInGate } from "./signin-gate";
 import { takeWall, useWalls, type Wall } from "./wall-library";
+import { useNote } from "./things";
 import { WallLibrary } from "./wall-library-ui";
 
 const wall = (id: string, x: Partial<Wall> = {}): Wall => ({ id, name: `The ${id}`, words: "calm", about: "x", colours: ["#102030"], sha256: "a".repeat(64), group: "Nature", live: "", wide: 3840, focus: .5, ...x });
@@ -41,7 +42,7 @@ describe("looking and downloading", () => {
   it("Download on a card asks a visitor first too, and fetches from the closed bucket after", async () => {
     await open(/^Download: The fox/); await waitFor(() => expect(useGate.getState().what).toBe("download The fox")); expect(s.got).toEqual([]);
     sam(); act(() => useGate.getState().done!(true)); await waitFor(() => expect(s.got).toEqual(["free/fox"])); expect(s.asked).toEqual(["wall:fox"]);
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Download: The gold" }).disabled).toBe(true); // it has a price
+    fireEvent.click(screen.getByRole("button", { name: "Payment required: The gold" })); expect(useNote.getState().title).toMatch(/so The gold can't be bought yet/); // in the bar at the bottom expect(s.got).toEqual(["free/fox"]); // it has a price, and buying isn't open
   });
   it("what was pressed goes on once someone signs in, and closing the question stops it", async () => {
     render(<SignInGate />); const a = mayTake("Fox", "wall:fox"); await waitFor(() => expect(useGate.getState().done).toBeTruthy()); sam(); expect(await a).toBe(""); expect(s.asked).toEqual(["wall:fox"]);
@@ -49,8 +50,8 @@ describe("looking and downloading", () => {
     useCommunity.setState({ me: null }); const b = mayTake("Fox", "wall:fox"); await waitFor(() => expect(useGate.getState().done).toBeTruthy()); fireEvent.click(screen.getByRole("button", { name: "Close", hidden: true })); expect(await b).toBe(CANCELLED);
   });
   it("a paid one the server refuses is never fetched", async () => {
-    sam(); s.own = { no: "price", say: "This one is paid." }; expect(await takeWall(GOLD)).toBe("This one is paid."); expect(fetched).toEqual([]);
-    s.own = { off: true }; expect(await takeWall(GOLD)).toContain("aren't switched on yet");
+    sam(true); expect(await takeWall(GOLD)).toMatch(/^Payments are coming soon/); expect(s.asked).toEqual([]); expect(fetched).toEqual([]); // not even Premium, until buying opens
+    useOwned.setState({ kept: { "wall:gold": { item: "wall:gold", saved: false, got: "premium", got_at: "" } } }); s.own = { no: "price", say: "This one is paid." }; expect(await takeWall(GOLD)).toBe("This one is paid."); // one taken before still asks the server
     s.own = { no: "other", say: "The server didn't answer." }; expect(await mayTake("Fox", "wall:fox")).toBe("The server didn't answer."); expect(await mayTake("Glass", "look:glass")).toBe(""); // those files are open
     s.own = { how: "free" }; s.file = new Blob(["not it"]); await takeWall(FOX); expect(s.got).toEqual(["free/fox"]); expect(fetched).toEqual([]); // from the closed bucket, not the website
   });
@@ -59,17 +60,18 @@ describe("looking and downloading", () => {
 describe("what it costs you", () => {
   const of = (got: string | null, premium: boolean, cents = 99, paid = true) => offerOf({ kept: got ? { k: { item: "k", saved: false, got, got_at: "" } as never } : {}, prices: cents ? { k: cents } : {} }, "k", premium, paid).is;
   it("a price, free with Premium while it lasts, and owned for good", () => {
-    expect([of(null, false), of(null, true), of("premium", true), of("premium", false), of("bought", false)]).toEqual(["paid", "member", "owned", "owned", "owned"]);
+    expect([of(null, false), of(null, true), of("premium", true), of("premium", false), of("bought", false)]).toEqual(["paid", "paid", "owned", "owned", "owned"]); // "member" only once PAYMENTS_READY
     expect([of(null, false, 0, false), of("free", false, 0, false), of("free", false), of(null, false, 0)]).toEqual(["free", "owned", "paid", "paid"]);
   });
-  it("shows it on the picture, with the old price crossed out for a member", async () => {
+  it("shows its price on the picture, to a member too while buying isn't open, and Owned once taken", async () => {
     render(<MemoryRouter><WallLibrary market="" /></MemoryRouter>); expect(await screen.findByRole("button", { name: "The gold, 4K, €0.99" })).toBeTruthy();
-    sam(true); const b = await screen.findByRole("button", { name: "The gold, 4K, €0.99, free with Premium" }); expect(b.querySelector("s")!.textContent).toBe("€0.99");
+    sam(true); expect(await screen.findByRole("button", { name: "The gold, 4K, €0.99" })).toBeTruthy();
     s.rows = [{ item: "wall:gold", saved: false, got: "premium", got_at: "2026-12-17" }]; await act(loadOwned); sam(false); await act(loadOwned); expect(await screen.findByRole("button", { name: "The gold, 4K, Owned" })).toBeTruthy();
   });
-  it("without Premium a paid one can be saved for later, not used or downloaded", async () => {
-    sam(); await open(/^The gold/); const d = within(await screen.findByRole("dialog", { hidden: true })), b = (name: string) => d.getByRole<HTMLButtonElement>("button", { name, hidden: true });
-    expect([b("Use now: The gold").disabled, b("Download: The gold").disabled, b("Save to library").disabled]).toEqual([true, true, false]);
+  it("a paid one says Payment required, can be saved for later, and can't be used or downloaded", async () => {
+    sam(true); await open(/^The gold/); const d = within(await screen.findByRole("dialog", { hidden: true })), b = (name: string) => d.getByRole<HTMLButtonElement>("button", { name, hidden: true });
+    expect(d.queryByRole("button", { name: /^(Use now|Download)/, hidden: true })).toBeNull();
+    fireEvent.click(b("Payment required: The gold")); expect(await d.findByText(/so The gold can't be bought yet/)).toBeTruthy(); expect(s.asked).toEqual([]);
     fireEvent.click(b("Save to library")); expect(await screen.findAllByText("The gold is in your library, under Saved.")).toBeTruthy(); expect(s.saves).toEqual([["wall:gold", true]]);
   });
   it("has All, 4K, 3D and Premium, each with how many", async () => {

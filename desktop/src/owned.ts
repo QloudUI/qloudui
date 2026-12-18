@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { create } from "zustand";
 import { useGate } from "./me";
 import { connected, myLibrary, ownItem, pricesNow, saveItem, useCommunity, type Kept } from "./community";
+import { PAY_SOON, PAYMENTS_READY } from "./premium";
 
 /*
  * Looking at the Marketplace needs no account. Downloading does, a free one: this asks for it, then asks the server whether the thing is
@@ -35,7 +36,7 @@ export function useOwnedHere() {
 export type Offer = { is: "free" | "owned" | "member" | "paid"; cents: number };
 export const offerOf = (s: Pick<Owned, "kept" | "prices">, key: string, premium: boolean, paid = false): Offer => {
   const cents = s.prices[key] ?? 0, got = s.kept[key]?.got;
-  return { cents, is: got && (got !== "free" || !(cents || paid)) ? "owned" : cents || paid ? (premium ? "member" : "paid") : "free" };
+  return { cents, is: got && (got !== "free" || !(cents || paid)) ? "owned" : cents || paid ? (premium && PAYMENTS_READY ? "member" : "paid") : "free" }; // until buying opens, Premium members wait too (Shimul, 18 Dec 2026)
 };
 /** `paid`: the thing says itself that it costs money, for when the prices couldn't be read. */
 export const useOffer = (key: string, paid?: boolean) => {
@@ -74,6 +75,7 @@ export async function mayTake(name: string, key: string | null, paid = false, ve
   if (!connected()) return paid ? "This one isn't reachable from this copy of QloudUI." : "";
   if (!(await signedIn(`${verb} ${name}`))) return CANCELLED;
   if (!key) return "";
+  if (paid && !PAYMENTS_READY && offerOf(useOwned.getState(), key, false, true).is !== "owned") return PAY_SOON(name); // one taken before stays yours
   const who = useCommunity.getState().me?.id, r = await ownItem(key);
   if ("no" in r) return r.no === "other" && key.startsWith("look:") ? "" : r.say; // those files are open, so they don't wait for the server's list
   if ("off" in r) return paid ? "Paid wallpapers aren't switched on yet on QloudUI's server." : "";

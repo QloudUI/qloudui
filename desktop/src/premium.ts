@@ -15,6 +15,8 @@ export const useStanding = () => useCommunity((s) => standingOf(s.me));
 // shortcut: no payment provider chosen yet (Shimul and Manuel decide; it's paid infrastructure). When one is: this turns true,
 // the Subscribe step gets a button that opens its checkout, and the server's webhook writes the premium row the app reads.
 export const PAYMENTS_READY = false;
+/** What Payment required says while buying isn't open: the same words as on Qloudy Verse (verse/verse.js, payNote). */
+export const PAY_SOON = (name: string) => `Payments are coming soon. We're still setting up payments for Premium wallpapers, so ${name} can't be bought yet.`;
 // The Premium chat builds through the server (agent.ts, agent-build.ts, supabase/functions/qloudy): themes, drawn wallpapers, cursors,
 // shortcut icons, widgets and automations. shortcut: pictures are drawn, not photographed; photos take an image service with its own key.
 export const MAKING_READY = true;

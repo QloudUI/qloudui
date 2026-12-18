@@ -901,11 +901,11 @@ html[data-os="windows"] .pv-dock i { width: 2.8cqw; border-radius: 0.6cqw; }
 :is(.c2-text, .hs-ask-text).typing::after { content: ""; display: inline-block; width: 2px; height: 1.05em; margin-left: 2px; vertical-align: -0.15em; background: currentColor; animation: caret 900ms steps(1) infinite; }
 @keyframes caret { 50% { opacity: 0; } }
 
-/* ---------- Qloudy Verse (#verse): every wallpaper as one strip of its own colours (scripts/verse.mjs, spectrum). One opens to all its colours and its name ---------- */
+/* ---------- Qloudy Verse (#verse): every wallpaper as one strip of its own colours (scripts/verse.mjs, spectrum). One opens to its picture, without our name, and its name; its colours show while the picture loads ---------- */
 .to-verse::before { content: ""; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: conic-gradient(#e2554b, #f0a23c, #e8d35a, #5bbf74, #3aa6c9, #4b6ee8, #a05be0, #e2554b); }
 .spectrum { touch-action: pan-y; display: flex; gap: 2px; height: clamp(260px, 32vw, 420px); margin: 52px 0 0; padding: 0; border-radius: 28px; overflow: hidden; background: #fff; box-shadow: 0 30px 70px -40px rgba(11, 27, 58, 0.55), 0 0 0 1px rgba(11, 27, 58, 0.06); }
 .spectrum a { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; background: var(--g); text-decoration: none; transition: flex-grow 700ms cubic-bezier(0.22, 1, 0.36, 1); }
-.spectrum a::before { content: ""; position: absolute; inset: 0; background: var(--p); opacity: 0; transition: opacity 450ms ease-out; }
+.spectrum a::before { content: ""; position: absolute; inset: 0; background: var(--pic, none) center / cover no-repeat, var(--p); opacity: 0; transition: opacity 450ms ease-out; }
 .spectrum a::after { content: ""; position: absolute; inset: 55% 0 0; background: linear-gradient(transparent, rgba(5, 12, 30, 0.6)); opacity: 0; transition: opacity 450ms ease-out; }
 .spectrum span { position: absolute; z-index: 1; left: 20px; bottom: 16px; color: #fff; font: 750 16px/1.2 var(--display); letter-spacing: -0.01em; right: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0; translate: 0 6px; transition: opacity 300ms ease-out, translate 300ms ease-out; }
 .spectrum .open { flex-grow: 30; }

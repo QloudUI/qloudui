@@ -20,7 +20,7 @@ const IT = {
   'Features': 'Funzioni', 'Templates': 'Modelli', 'Wallpapers': 'Sfondi', 'AI agent': 'Agente IA', 'Open the app': "Apri l'app",
   // Qloudy Verse (#verse); scripts/build.mjs puts the two numbers in, here and in the page
   'Pick a wallpaper by its colour.': 'Scegli uno sfondo dal suo colore.',
-  "Each line below is one of our {{verse-all}} wallpapers, painted in its own colours. Pick one to see its name, then open it to see the picture. They're all in 4K, {{verse-live}} of them move, and they're free with an account.": "Ogni linea qui sotto è uno dei nostri {{verse-all}} sfondi, dipinta con i suoi colori. Scegline una per vederne il nome, poi aprila per vedere l'immagine. Sono tutti in 4K, {{verse-live}} si muovono, e sono gratis con un account.",
+  "Each line below is one of our {{verse-all}} wallpapers, painted in its own colours. Pick one to see it, then open it in Qloudy Verse to download it. They're all in 4K, {{verse-live}} of them move, and they're free with an account.": "Ogni linea qui sotto è uno dei nostri {{verse-all}} sfondi, dipinta con i suoi colori. Scegline una per vederla, poi aprila in Qloudy Verse per scaricarla. Sono tutti in 4K, {{verse-live}} si muovono, e sono gratis con un account.",
   'Open Qloudy Verse': 'Apri Qloudy Verse', 'Profile pictures': 'Foto profilo', 'Search with a picture': 'Cerca con una foto',
   'Chat with the agent': "Chatta con l'agente", 'Agent chat': "Chat con l'agente", 'Close chat': 'Chiudi la chat',
   '<span data-brand></span> agent': "Agente di <span data-brand></span>", 'From the FAQ': 'Dalle FAQ', 'Message': 'Messaggio',
@@ -1132,7 +1132,7 @@ applyTheme(STOCK); syncRadios(null); placeWindows();
   }, { passive: true });
 })();
 
-/* ---------- Qloudy Verse (#verse): a strip opens to its colours and name under the pointer, and on its own every few seconds while the band is in view ---------- */
+/* ---------- Qloudy Verse (#verse): a strip opens to its picture and name under the pointer, and on its own every few seconds while the band is in view ---------- */
 (() => {
   const band = $('.spectrum');
   if (!band) return;
@@ -1142,10 +1142,12 @@ applyTheme(STOCK); syncRadios(null); placeWindows();
     if (a === open) return;
     open?.classList.remove('open');
     open = a;
+    if (a.dataset.pic) { a.style.setProperty('--pic', `url("${a.dataset.pic}")`); delete a.dataset.pic; } // loaded the first time it opens, then kept
     a.classList.add('open');
   };
   band.addEventListener('pointerover', (e) => { const a = e.target.closest('a'); if (a && e.pointerType === 'mouse') { near = true; show(a); } });
   band.addEventListener('pointerleave', () => { near = false; });
+  for (const t of ['contextmenu', 'dragstart']) band.addEventListener(t, (e) => e.preventDefault()); // no Save image here: the picture to keep is in Verse, a press away
   // a finger sliding across the band opens the strip under it: on a phone a strip is a pixel or two wide, too thin to tap
   band.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') return; const a = document.elementFromPoint(e.clientX, e.clientY)?.closest('.spectrum a'); if (a) { near = true; show(a); } });
   for (const t of ['pointerup', 'pointercancel']) band.addEventListener(t, (e) => { if (e.pointerType !== 'mouse') near = false; });

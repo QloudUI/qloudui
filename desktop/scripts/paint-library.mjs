@@ -20,7 +20,7 @@ const ideas = JSON.parse(readFileSync(`${PAID ? FULL : DIR}/ideas.json`, "utf8")
 const index = existsSync(`${DIR}/index.json`) ? JSON.parse(readFileSync(`${DIR}/index.json`, "utf8")) : [];
 const ffmpeg = (...a) => execFileSync("ffmpeg", ["-v", "error", "-y", ...a], { maxBuffer: 1e8 });
 const fresh = () => readdirSync(NEW).filter((f) => /^[a-z0-9-]+\.(png|jpeg|webp)$/.test(f)).map((f) => ({ id: f.replace(/\.\w+$/, ""), file: `${NEW}/${f}` }));
-mkdirSync(`${DIR}/small`, { recursive: true }); mkdirSync(`${DIR}/preview`, { recursive: true }); mkdirSync(`${FULL}/mid`, { recursive: true }); mkdirSync(NEW, { recursive: true }); mkdirSync(`${FULL}/free`, { recursive: true }); mkdirSync(`${FULL}/paid`, { recursive: true });
+mkdirSync(`${DIR}/small`, { recursive: true }); mkdirSync(`${DIR}/preview`, { recursive: true }); mkdirSync(`${DIR}/strip`, { recursive: true }); mkdirSync(`${FULL}/mid`, { recursive: true }); mkdirSync(NEW, { recursive: true }); mkdirSync(`${FULL}/free`, { recursive: true }); mkdirSync(`${FULL}/paid`, { recursive: true });
 
 const widthOf = (f) => +String(execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=width", "-of", "csv=p=0", f])).trim();
 
@@ -64,6 +64,7 @@ if (what === "keep") {
     ffmpeg("-i", big, "-vf", crop, "-quality", "84", `${NEW}/${id}.done.webp`);
     ffmpeg("-i", file, "-i", MARK, "-filter_complex", `[0]${crop},scale=640:360:flags=lanczos[a];[a][1]overlay`, "-quality", "78", `${DIR}/small/${id}.webp`); // the only one a visitor sees, so it has our name on it
     if (!PAID) ffmpeg("-i", file, "-i", MARK, "-filter_complex", `[0]${crop},scale=1920:1080:flags=lanczos[a];[1]scale=1920:1080:flags=lanczos[m];[a][m]overlay`, "-q:v", "4", `${DIR}/preview/${id}.jpg`); // Qloudy Verse's "Download preview": Full HD, with our name, no account; never for a paid one (crackedui-paid-wallpapers)
+    if (!PAID) ffmpeg("-i", `${NEW}/${id}.done.webp`, "-vf", `crop=ih*3/4:ih:${Math.round(Math.min(Math.max((idea.focus ?? index.find((x) => x.id === id)?.focus ?? .5) * wide - wide * 81 / 384, 0), wide * 37 / 64))}:0,scale=600:800:flags=lanczos`, "-quality", "76", `${DIR}/strip/${id}.webp`); // the landing band's: 3:4 around the subject, no name on it, too small and the wrong shape to be a wallpaper
     ffmpeg("-i", big, "-vf", `${crop},scale=1280:720:flags=lanczos`, "-quality", "74", `${FULL}/mid/${id}.webp`); // what it looks like opened large, for who is signed in
     const at = index.findIndex((x) => x.id === id);
     index.splice(at < 0 ? index.length : at, 1, { id, name: idea.name, words: idea.words, about: PAID ? idea.name : idea.prompt.slice(0, 220).replace(/\s\S*$/, ""), colours: coloursOf(file), sha256: createHash("sha256").update(readFileSync(`${NEW}/${id}.done.webp`)).digest("hex"), group: idea.group, live: idea.live, wide, focus: idea.focus ?? index[at]?.focus ?? .5, ...(PAID && { paid: true }) });

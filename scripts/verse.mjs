@@ -21,8 +21,9 @@ export const nameOf = (hex) => {
 /** Light and dark are about the whole picture, so only its main colour counts: nearly every picture has a dark corner. */
 export const coloursOf = (w) => [...new Set(w.colours.map(nameOf).filter((c, i) => c && (i === 0 || !/^(light|dark)$/.test(c))))];
 
-/** The band on the landing page (landing.html, #verse). Hidden from screen readers: the same pictures are a link away, and 85 links would be in the way. */
-export const spectrum = (walls) => `<div class="spectrum" aria-hidden="true">${spectrumOf(walls).map((w) => `<a href="${AT}${w.id}/" tabindex="-1" style="--g:${stripOf(w)};--p:${paletteOf(w)}"><span>${esc(w.name)}</span></a>`).join('')}</div>`;
+/** The band on the landing page (landing.html, #verse). Hidden from screen readers: the same pictures are a link away, and 85 links would be in the way.
+ *  data-pic: a small clean crop around the subject (library/strip), loaded only when its strip opens; the file to keep is a press away in Verse. */
+export const spectrum = (walls) => `<div class="spectrum" aria-hidden="true">${spectrumOf(walls).map((w) => `<a href="${AT}${w.id}/" tabindex="-1" data-pic="/library/strip/${w.id}.webp" style="--g:${stripOf(w)};--p:${paletteOf(w)}"><span>${esc(w.name)}</span></a>`).join('')}</div>`;
 
 /* ---------- the three ways in: your screen, what you get, and what's on it ---------- */
 /** ratio: wide by high. gif: how high its GIF is (desktop/src/wall-library.ts, SHAPES; the test keeps the two the same). */

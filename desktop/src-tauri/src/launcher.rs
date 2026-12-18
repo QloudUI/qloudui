@@ -255,34 +255,39 @@ fn walk(dir: &Path, depth: u8, found: &mut Vec<(String, PathBuf)>) {
 
 /// Opens the app in place `i` of the last find_apps list, and puts the window that asked away.
 #[tauri::command]
-pub fn open_app(window: WebviewWindow, apps: State<Apps>, i: usize) -> Result<(), String> {
+pub async fn open_app(window: WebviewWindow, apps: State<'_, Apps>, i: usize) -> Result<(), String> {
     let (_, at) = apps.0.lock().map_err(|e| e.to_string())?.get(i).cloned().ok_or("no app there")?;
-    if !at.starts_with(STORE) && !dock::is_app(&at) {
-        return Err(GONE.into());
-    }
-    dock::open(&at)?;
+    start(at).await?;
     hide_launcher(window)
+}
+
+/// Starts an app from the list, on a thread of its own: Windows may take its time, never the window's thread's.
+async fn start(at: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        if !at.starts_with(STORE) && !dock::is_app(&at) {
+            return Err(GONE.into());
+        }
+        dock::open(&at)
+    }).await.map_err(|e| e.to_string())?
 }
 
 /// Opens the app in place `i` of the last find_apps list for a recipe's app slot. The place comes from a name the person picked
 /// from their own list; a recipe itself holds only the slot number. Unlike open_app, no window is put away.
 #[tauri::command]
-pub fn open_slot(apps: State<Apps>, i: usize) -> Result<(), String> {
+pub async fn open_slot(apps: State<'_, Apps>, i: usize) -> Result<(), String> {
     let (_, at) = apps.0.lock().map_err(|e| e.to_string())?.get(i).cloned().ok_or("no app there")?;
-    if !at.starts_with(STORE) && !dock::is_app(&at) {
-        return Err(GONE.into());
-    }
-    dock::open(&at)
+    start(at).await
 }
 
 /// Searches the web for what was typed, in the default browser, on one fixed search page. Only when the theme turns it on.
 #[tauri::command]
-pub fn search_web(window: WebviewWindow, q: String) -> Result<(), String> {
+pub async fn search_web(window: WebviewWindow, q: String) -> Result<(), String> {
     let q = q.trim();
     if q.is_empty() || q.chars().count() > 200 {
         return Err("type up to 200 characters to search for".into());
     }
-    dock::open(&format!("https://www.bing.com/search?q={}", encode(q)))?;
+    let at = format!("https://www.bing.com/search?q={}", encode(q));
+    tauri::async_runtime::spawn_blocking(move || dock::open(&at)).await.map_err(|e| e.to_string())??;
     hide_launcher(window)
 }
 

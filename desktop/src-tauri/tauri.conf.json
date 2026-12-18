@@ -31,6 +31,7 @@
     "active": true,
     "targets": "all",
     "macOS": { "hardenedRuntime": false },
+    "windows": { "nsis": { "installerHooks": "./windows/hooks.nsh" } },
     "fileAssociations": [
       { "ext": ["crackedui"], "name": "QloudUI theme", "description": "A QloudUI theme", "role": "Viewer" }
     ],

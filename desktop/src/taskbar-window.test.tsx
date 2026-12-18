@@ -12,7 +12,7 @@ vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true, invoke: vi.fn(asyn
   calls.push([cmd, args]); return null;
 }) }));
 const ev = vi.hoisted(() => ({ over: null as null | ((e: { payload: boolean }) => void) }));
-vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async (_n: string, cb: (e: { payload: boolean }) => void) => { ev.over = cb; return () => {}; }) }));
+vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async (n: string, cb: (e: { payload: boolean }) => void) => { if (n === "preview-over") ev.over = cb; return () => {}; }) }));
 vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });
 
 import { settleVersion } from "./schema/theme";

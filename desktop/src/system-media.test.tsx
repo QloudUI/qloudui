@@ -7,6 +7,8 @@ vi.mock("@tauri-apps/api/core", () => ({
   isTauri: () => true,
   invoke: async (cmd: string, args?: unknown) => { calls.push({ cmd, args }); return cmd === "media_now" ? song : cmd === "volume_now" ? loud : cmd === "work_area" ? { w: 1920, h: 1032 } : null; },
 }));
+const told = vi.hoisted(() => ({} as Record<string, (e: { payload: unknown }) => void>));
+vi.mock("@tauri-apps/api/event", () => ({ listen: async (n: string, cb: (e: { payload: unknown }) => void) => { told[n] = cb; return () => {}; } }));
 vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });
 
 const { IslandView } = await import("./island-draw");
@@ -72,7 +74,7 @@ describe("music and volume on the desktop", () => {
 
     await act(async () => { vi.advanceTimersByTime(2100); });
     loud = { level: 75, muted: false };
-    await act(async () => { vi.advanceTimersByTime(700); });
+    await act(async () => { told["volume-changed"]?.({ payload: loud }); }); // Windows says so (src-tauri/src/media.rs, watch)
     await settle();
     expect(pill.dataset.state).toBe("volume");
     expect(pill.textContent).toContain("75");

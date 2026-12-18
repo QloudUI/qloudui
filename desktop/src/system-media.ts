@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { partAwake } from "./part-awake";
 
 /*
  * What's playing and how loud, from Windows (src-tauri/src/media.rs). Only the island and desk windows may ask
@@ -17,22 +19,26 @@ export const isLive = () => LIVE;
 
 const same = (a: Playing | null, b: Playing | null) => a === b || (!!a && !!b && a.title === b.title && a.artist === b.artist && a.playing === b.playing);
 
-/** Asks Windows every `ms`, and keeps the last answer. A failed ask keeps what was shown: one missed reading isn't news. */
-function usePoll<T>(cmd: string, ms: number, eq: (a: T | null, b: T | null) => boolean): T | null {
+/** Asks Windows every `ms` while the part is on the screen, and keeps the last answer. A failed ask keeps what was shown: one missed
+ *  reading isn't news. With `told`, Windows also says each change as it happens, and the asking only catches what that misses. */
+function usePoll<T>(cmd: string, ms: number, eq: (a: T | null, b: T | null) => boolean, told?: string): T | null {
   const [v, setV] = useState<T | null>(null);
   useEffect(() => {
     if (!LIVE) return;
-    let gone = false;
-    const tick = () => invoke<T | null>(cmd).then((x) => { if (!gone) setV((p) => (eq(p, x) ? p : x)); }, () => {});
+    let gone = false, off: (() => void) | undefined;
+    const got = (x: T | null) => { if (!gone) setV((p) => (eq(p, x) ? p : x)); };
+    const tick = () => { if (partAwake()) invoke<T | null>(cmd).then(got, () => {}); };
+    if (told) try { listen<T>(told, (e) => got(e.payload)).then((f) => { if (gone) f(); else off = f; }, () => {}); } catch { /* no events here */ }
     tick();
     const id = window.setInterval(tick, ms);
-    return () => { gone = true; clearInterval(id); };
+    return () => { gone = true; off?.(); clearInterval(id); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return v;
 }
 
 export const useNowPlaying = () => usePoll<Playing>("media_now", 1500, same);
-export const useLoudness = () => usePoll<Loudness>("volume_now", 600, (a, b) => a === b || (!!a && !!b && a.level === b.level && a.muted === b.muted));
+// Windows says each volume change (src-tauri/src/media.rs, watch); the slow ask catches a switch to other speakers
+export const useLoudness = () => usePoll<Loudness>("volume_now", 10_000, (a, b) => a === b || (!!a && !!b && a.level === b.level && a.muted === b.muted), "volume-changed");
 
 /** Presses a music button on the app Windows names as current. A refusal changes nothing on screen, so it's dropped. */
 export const press = (a: MediaAction) => { if (LIVE) invoke("media_act", { action: a }).catch(() => {}); };

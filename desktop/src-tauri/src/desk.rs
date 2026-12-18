@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Instant;
 use sysinfo::{Networks, System};
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 /// The readings from last time: the processor and the network are both measured between two looks.
 pub struct Gauge(pub Mutex<Looked>);
@@ -117,6 +117,10 @@ pub fn watch_full_screen(app: AppHandle) {
             crate::taskbar::keep_away();
             crate::dock::watch_front(&app);
             crate::live::watch(&app);
+            // the screens changed or Explorer started again: put the parts up again, once nothing is full screen (a game may change the resolution)
+            if !was && crate::taskbar::RELAY.swap(false, Ordering::SeqCst) {
+                let _ = app.emit_to("main", "screens-changed", ());
+            }
             let (aside, tell) = (STEP_ASIDE.load(Ordering::SeqCst), crate::events::TELL_FULL.load(Ordering::SeqCst));
             let raw = (aside || tell) && full_screen();
             if tell {
@@ -150,6 +154,7 @@ pub fn watch_full_screen(app: AppHandle) {
                 if !full && label == "desk" {
                     crate::dock::to_bottom(&w); // shown again, it would sit over your apps
                 }
+                let _ = app.emit_to(label, "part-awake", !full); // its page asks Windows nothing while it's away (src/part-awake.ts)
             }
         }
     });

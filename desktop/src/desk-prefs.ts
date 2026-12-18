@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import { partAwake } from "./part-awake";
 
 /*
  * How the theme's parts behave on this PC (src-tauri/src/desk.rs), apart from how they look: yours to switch in Settings, never set
@@ -31,14 +32,14 @@ export const useDockHide = create<{ on: boolean; set: (on: boolean) => void }>((
 }));
 
 export type PcStats = { cpu: number; memory: number; disk: number; down: number; up: number };
-/** How busy this PC is, asked every two seconds while the bar shows it. */
+/** How busy this PC is, asked every two seconds while the bar shows it and is on the screen (part-awake.ts). */
 /** `disk`: also read how full the system drive is (a Catalogue widget shows it); left out, the drives are not looked at. */
 export function usePcStats(on: boolean, disk = false): PcStats | null {
   const [v, setV] = useState<PcStats | null>(null);
   useEffect(() => {
     if (!on) { setV(null); return; }
     let live = true;
-    const ask = () => invoke<PcStats | null>("pc_stats", { disk }).then((s) => { if (live && s) setV(s); }).catch(() => { if (live) setV(null); }); // an old reading shown as a live one would be a lie
+    const ask = () => partAwake() && invoke<PcStats | null>("pc_stats", { disk }).then((s) => { if (live && s) setV(s); }).catch(() => { if (live) setV(null); }); // an old reading shown as a live one would be a lie
     ask();
     const timer = setInterval(ask, 2000);
     return () => { live = false; clearInterval(timer); };

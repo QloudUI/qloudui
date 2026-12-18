@@ -84,8 +84,12 @@ fn has(query: &str, key: &str) -> bool {
 
 /// Opens a link from someone's profile in the default browser, never in a window of the app.
 #[tauri::command]
-pub fn open_link(url: String) -> Result<(), String> {
-    if web(&url) { browse(&url) } else { Err("not a web address".into()) }
+pub async fn open_link(url: String) -> Result<(), String> {
+    // on a thread of its own: opening it may wait on Windows, never on the window's thread, and COM is started there as ShellExecute asks
+    tauri::async_runtime::spawn_blocking(move || link(&url)).await.map_err(|e| e.to_string())?
+}
+pub fn link(url: &str) -> Result<(), String> {
+    if web(url) { browse(url) } else { Err("not a web address".into()) }
 }
 
 /// Only Discord's own page, or the server's that sends you on to Google or Discord: the page can't use the wait to open anything else.

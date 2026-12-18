@@ -9,9 +9,10 @@ pub struct DeskState {
     shown: bool,
 }
 
-/// How many files and shortcuts are on the desktop (yours and every user's), and whether their icons show now.
+/// How many files and shortcuts are on the desktop (yours and every user's), and whether their icons show now. Async, as is
+/// show_desktop_icons: reading the folders and asking Explorer can take a while, never on the window's thread.
 #[tauri::command]
-pub fn desktop_state(app: AppHandle) -> Result<DeskState, String> {
+pub async fn desktop_state(app: AppHandle) -> Result<DeskState, String> {
     // before the folder is read: a Mac asks the person to allow that and the app stands still until they answer, all for icons it can't hide
     if !cfg!(windows) {
         return Err("hiding desktop icons works on Windows only".into());
@@ -37,7 +38,7 @@ fn hidden(i: &std::fs::DirEntry) -> bool { i.file_name().to_string_lossy().start
 
 /// Shows or hides the desktop's icons. Explorer remembers the choice itself, as when it's made by hand.
 #[tauri::command]
-pub fn show_desktop_icons(show: bool) -> Result<(), String> {
+pub async fn show_desktop_icons(show: bool) -> Result<(), String> {
     if shown()? != show {
         toggle()?;
     }
@@ -90,17 +91,20 @@ pub(crate) fn shown() -> Result<bool, String> {
     Ok(!icons.is_null() && unsafe { IsWindowVisible(icons) } != 0)
 }
 
-/// Explorer's own "Show desktop icons" command: it flips the icons and saves the setting.
+/// Explorer's own "Show desktop icons" command: it flips the icons and saves the setting. A hung Explorer gets 2 seconds, then an error.
 #[cfg(windows)]
 fn toggle() -> Result<(), String> {
-    use windows_sys::Win32::UI::WindowsAndMessaging::{SendMessageW, WM_COMMAND};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{SendMessageTimeoutW, SMTO_ABORTIFHUNG, WM_COMMAND};
     const SHOW_DESKTOP_ICONS: usize = 0x7402;
     let v = win::view();
     if v.is_null() {
         return Err("Windows' desktop wasn't found".into());
     }
-    // SAFETY: v is a window handle; the message carries no pointers
-    unsafe { SendMessageW(v, WM_COMMAND, SHOW_DESKTOP_ICONS, 0) };
+    // SAFETY: v is a window handle; the message carries no pointers, and the answer is written to a live local
+    let mut out = 0;
+    if unsafe { SendMessageTimeoutW(v, WM_COMMAND, SHOW_DESKTOP_ICONS, 0, SMTO_ABORTIFHUNG, 2000, &mut out) } == 0 {
+        return Err("Windows' desktop didn't answer".into());
+    }
     Ok(())
 }
 

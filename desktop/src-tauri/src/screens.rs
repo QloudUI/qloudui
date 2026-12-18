@@ -31,6 +31,28 @@ pub struct Kept {
     pub on: bool,
 }
 
+/// The wallpaper slideshow Windows was running: what it shows (one folder, or pictures in one) and how (shuffle or not, as Windows'
+/// own flags, and how many milliseconds each picture stays). Kept with the old look, so undo starts it again.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Slideshow {
+    pub items: Vec<String>,
+    pub options: i32,
+    pub tick: u32,
+}
+
+/// The slideshow running now, if one is. Anything Windows won't say counts as none: an apply is never stopped for it.
+pub fn slideshow() -> Option<Slideshow> {
+    win::slideshow().ok().flatten()
+}
+
+/// Starts a kept slideshow again, after the old wallpaper is back (setting a picture stops a slideshow). Its pictures must still be there.
+pub fn start_slideshow(s: &Slideshow) -> Result<(), String> {
+    if s.items.is_empty() || !s.items.iter().all(|p| Path::new(p).exists()) {
+        return Err("QloudUI couldn't find the slideshow's pictures".into());
+    }
+    win::start_slideshow(s.clone())
+}
+
 /// A connected screen beside the main one, for the Wallpaper page.
 #[derive(Debug, PartialEq, Eq, Serialize)]
 pub struct Other {
@@ -265,6 +287,49 @@ mod win {
         // SAFETY: both texts outlive the call
         ask(move |d| unsafe { d.SetWallpaper(&id, &picture) })
     }
+
+    /// IDesktopWallpaper's own slideshow calls (GetStatus, GetSlideshow, GetSlideshowOptions), documented by Microsoft.
+    pub fn slideshow() -> Result<Option<super::Slideshow>, String> {
+        use windows::Win32::UI::Shell::{DESKTOP_SLIDESHOW_OPTIONS, DSS_SLIDESHOW, SIGDN_FILESYSPATH};
+        ask(|d| {
+            // SAFETY: every text Windows hands over is freed once, in `text`; the options are written to live locals
+            unsafe {
+                if d.GetStatus()?.0 & DSS_SLIDESHOW.0 == 0 {
+                    return Ok(None);
+                }
+                // a slideshow of something that isn't a folder on disk (a library) is kept with no items: undo then says to turn it on again
+                let read = || -> windows::core::Result<Vec<String>> {
+                    let all = d.GetSlideshow()?;
+                    (0..all.GetCount()?).map(|i| Ok(text(all.GetItemAt(i)?.GetDisplayName(SIGDN_FILESYSPATH)?))).collect()
+                };
+                let items = read().unwrap_or_default();
+                let (mut options, mut tick) = (DESKTOP_SLIDESHOW_OPTIONS(0), 0);
+                d.GetSlideshowOptions(&mut options, &mut tick)?;
+                Ok(Some(super::Slideshow { items, options: options.0, tick }))
+            }
+        })
+    }
+
+    pub fn start_slideshow(s: super::Slideshow) -> Result<(), String> {
+        use windows::Win32::UI::Shell::{ILCreateFromPathW, ILFree, SHCreateShellItemArrayFromIDLists, DESKTOP_SLIDESHOW_OPTIONS};
+        ask(move |d| {
+            // SAFETY: each item list is made here from a path, used for the one call, and freed once after it
+            unsafe {
+                let lists: Vec<_> = s.items.iter().map(|p| ILCreateFromPathW(&HSTRING::from(p.as_str()))).collect();
+                let r = if lists.iter().any(|l| l.is_null()) {
+                    Err(windows::Win32::Foundation::E_INVALIDARG.into())
+                } else {
+                    let ptrs: Vec<_> = lists.iter().map(|l| *l as *const _).collect();
+                    SHCreateShellItemArrayFromIDLists(&ptrs).and_then(|all| d.SetSlideshow(&all))
+                };
+                for l in lists.into_iter().filter(|l| !l.is_null()) {
+                    ILFree(Some(l));
+                }
+                r?;
+                d.SetSlideshowOptions(DESKTOP_SLIDESHOW_OPTIONS(s.options), s.tick)
+            }
+        })
+    }
 }
 
 #[cfg(not(windows))]
@@ -272,6 +337,8 @@ mod win {
     pub fn count() -> i32 { 1 }
     pub fn list() -> Result<Vec<super::Screen>, String> { Err("only on Windows".into()) }
     pub fn set(_: &str, _: &str) -> Result<(), String> { Err("only on Windows".into()) }
+    pub fn slideshow() -> Result<Option<super::Slideshow>, String> { Ok(None) }
+    pub fn start_slideshow(_: super::Slideshow) -> Result<(), String> { Err("only on Windows".into()) }
 }
 
 #[cfg(test)]

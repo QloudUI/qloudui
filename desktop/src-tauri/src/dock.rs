@@ -277,7 +277,9 @@ pub(crate) fn to_bottom(w: &tauri::WebviewWindow) {
 }
 
 fn take(app: &AppHandle, hot: &State<Hot>, label: &str) -> Result<(), String> {
+    use tauri::Emitter;
     crate::desk::part_up(label, false);
+    let _ = app.emit_to(label, "part-awake", false); // hidden, not reloaded: its page stops asking Windows things (src/part-awake.ts)
     let mut spots = hot.0.lock().map_err(|e| e.to_string())?;
     spots.remove(label);
     if label == LABEL {
@@ -308,6 +310,15 @@ fn pointer(app: &AppHandle) -> Option<(f64, f64)> {
     app.cursor_position().ok().map(|p| (p.x, p.y))
 }
 
+/// Whether the part's window is on the screen, asked of Windows directly, as `pointer` is.
+#[cfg(windows)]
+fn shown(w: &tauri::WebviewWindow) -> bool {
+    // SAFETY: a plain question about this app's own window; one that's gone isn't visible
+    w.hwnd().is_ok_and(|h| unsafe { windows_sys::Win32::UI::WindowsAndMessaging::IsWindowVisible(h.0 as _) } != 0)
+}
+#[cfg(not(windows))]
+fn shown(_: &tauri::WebviewWindow) -> bool { true }
+
 /// What the dock's page hears when the pointer touches the edge strip while the dock is slid away.
 const TOUCHED: &str = "window.dispatchEvent(new CustomEvent('dock-edge'))";
 
@@ -319,6 +330,10 @@ fn watch(app: AppHandle, label: String, taking: bool) {
         loop {
             std::thread::sleep(std::time::Duration::from_millis(30));
             let Some(w) = app.get_webview_window(&label) else { return };
+            if !shown(&w) {
+                std::thread::sleep(std::time::Duration::from_millis(250)); // put away: nothing to take, so it looks less often
+                continue;
+            }
             let (spot, edge) = app.state::<Hot>().0.lock().ok().map(|h| (h.get(&label).copied(), h.get(EDGE).copied().filter(|_| label == LABEL))).unwrap_or_default();
             let state = if label == LABEL { AWAY.load(Ordering::SeqCst) } else { 0 };
             let hit = |r: Option<[f64; 4]>| r.is_some_and(|[x, y, wd, ht]| pointer(&app).is_some_and(|(px, py)| px >= x && px < x + wd && py >= y && py < y + ht));
@@ -467,16 +482,19 @@ pub(crate) fn is_app(path: &str) -> bool {
 }
 
 /// A click on the pinned app in place `i` of the dock: its window if it's open, or the app starts, as a double-click in Explorer would.
+/// Async, and the work on a thread of its own: Explorer and the app being started can take their time, never the window's thread's.
 #[tauri::command]
-pub fn launch_pin(app: AppHandle, pins: State<Pins>, i: usize) -> Result<(), String> {
+pub async fn launch_pin(app: AppHandle, pins: State<'_, Pins>, i: usize) -> Result<(), String> {
     let path = pins.0.lock().map_err(|e| e.to_string())?.get(i).cloned().ok_or("no app pinned there")?;
-    if !pin_ok(&path) || !is_app(&path) {
-        return Err(format!("{path} isn't on this computer"));
-    }
-    if crate::open_apps::show_pinned(&app, &path) {
-        return Ok(());
-    }
-    open(&path)
+    tauri::async_runtime::spawn_blocking(move || {
+        if !pin_ok(&path) || !is_app(&path) {
+            return Err(format!("{path} isn't on this computer"));
+        }
+        if crate::open_apps::show_pinned(&app, &path) {
+            return Ok(());
+        }
+        open(&path)
+    }).await.map_err(|e| e.to_string())?
 }
 
 #[cfg(windows)]
@@ -484,7 +502,9 @@ pub(crate) fn open(path: &str) -> Result<(), String> {
     use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
     let wide = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
     let (verb, file) = (wide("open"), wide(path));
-    // SAFETY: both strings end in a 0 and outlive the call; the other arguments may be null
+    // SAFETY: COM first, as ShellExecute asks (already started on this thread is fine); both strings end in a 0 and outlive the call,
+    // and the other arguments may be null
+    let _ = unsafe { windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_APARTMENTTHREADED) };
     let r = unsafe { ShellExecuteW(std::ptr::null_mut(), verb.as_ptr(), file.as_ptr(), std::ptr::null(), std::ptr::null(), SW_SHOWNORMAL) };
     // ShellExecute returns a number above 32 when it worked
     if r as isize > 32 { Ok(()) } else { Err(format!("Windows couldn't open {path}")) }

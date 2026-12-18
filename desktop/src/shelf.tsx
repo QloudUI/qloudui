@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { ArrowRight, Search } from "lucide-react";
 import { Empty, LoadFailed } from "./pages";
 import { Preview, Segmented, Stage } from "./preview";
@@ -148,8 +148,8 @@ function Shelf({ s, things, q, by, plain, more, ...tr }: Try & { s: ShelfKind; t
   useCatalogue((x) => x.items); useLibrary((x) => x.items); // the count below
   const list = useMemo(() => inOrder(things.filter((t) => t.kind === s.kind && found(t, q) && (!group || t.tags[0] === group)), by), [things, s.kind, q, by, group]), have = owned(s.kind);
   return (
-    <section aria-label={plain ? s.tab : undefined} aria-labelledby={plain ? undefined : `${s.kind}-h`} className="space-y-4">
-      {!plain && <div><h2 id={`${s.kind}-h`} className="text-heading font-semibold text-ink">{s.tab}</h2><p className="mt-0.5 max-w-[70ch] text-body text-ink-2">{s.about}{!have.startsWith("0 ") && ` You have ${have}.`}</p></div>}
+    <section aria-labelledby={`${s.kind}-h`} className="space-y-4">
+      {plain ? <h2 id={`${s.kind}-h`} className="sr-only">All {s.tab.toLowerCase()}</h2> : <div><h2 id={`${s.kind}-h`} className="text-heading font-semibold text-ink">{s.tab}</h2><p className="mt-0.5 max-w-[70ch] text-body text-ink-2">{s.about}{!have.startsWith("0 ") && ` You have ${have}.`}</p></div>}
       {s.kind === "plugin" && <div className="-m-1 overflow-x-auto p-1" style={{ scrollbarWidth: "thin" }}><div className="w-max"><Segmented name="Kind of plugin" value={group} options={GROUPS} onChange={setGroup} /></div></div>}
       {mac && MAC_DOCKS}
       {list.length ? <Grid key={`${q} ${by} ${group}`} list={list} what={s.tab.toLowerCase()} {...tr} />
@@ -160,8 +160,11 @@ function Shelf({ s, things, q, by, plain, more, ...tr }: Try & { s: ShelfKind; t
 }
 
 /** Search, the kinds as tabs, and what the picked one holds. `only`: one kind and no tabs (the Plugins page). */
+const watchOnline = (on: () => void) => { addEventListener("online", on); addEventListener("offline", on); return () => { removeEventListener("online", on); removeEventListener("offline", on); }; };
+const useOnline = () => useSyncExternalStore(watchOnline, () => navigator.onLine);
+
 export function Catalogue({ src = source, only, community, start, onMove }: { src?: Source; only?: Entry["kind"]; community?: Community; /** the kind and the words to open with */ start?: { kind: string | null; q: string | null }; onMove?: (kind: string, q: string) => void }) {
-  const [got, setGot] = useState<Entry[] | string | null>(null), [q, setQ] = useState(start?.q ?? ""), [by, setBy] = useState<Order>("popular"), tr = useTryOn();
+  const [got, setGot] = useState<Entry[] | string | null>(null), [q, setQ] = useState(start?.q ?? ""), [by, setBy] = useState<Order>("popular"), tr = useTryOn(), online = useOnline();
   const [at, setAt] = useState<Tab>(only ?? (start?.kind === "community" || start?.kind === "part" || SHELVES.some((s) => s.kind === start?.kind) ? start!.kind as Tab : "all"));
   useEffect(() => onMove?.(at, q), [at, q]); // eslint-disable-line react-hooks/exhaustive-deps -- says where you are, when that changes
   const load = () => { setGot(null); void Promise.all(SHELVES.map((s) => listItems(src, s.kind))).then((r) => setGot(r.find((x): x is string => typeof x === "string") ?? r.flat() as Entry[])); };
@@ -202,6 +205,7 @@ export function Catalogue({ src = source, only, community, start, onMove }: { sr
     : <Home things={things} painted={painted} community={community} go={see} {...sayings} />;
   return (
     <div className="space-y-6">
+      {!online && <p role="status" className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-body text-ink-2">You're offline. What's on this computer still works. Pictures and new things from the Marketplace come back when you're connected.</p>}
       <div ref={top} className="scroll-mt-4 space-y-4">
         <div className="flex flex-wrap items-center gap-3">
           <label className="relative block min-w-0 flex-1 basis-64">

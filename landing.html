@@ -30,13 +30,14 @@
   <header class="nav-wrap">
     <nav class="nav" aria-label="Main">
       <a class="brand" href="#top" aria-label="QloudUI home"><span class="cloud cloud-mark" data-cloud="tile"></span><span data-brand></span></a>
-      <ul class="nav-links">
+      <ul class="nav-links" id="nav-links">
         <li><a href="#ways">Features</a></li>
         <li><a href="#templates">Templates</a></li>
         <li><a class="to-verse" href="/verse/">Qloudy Verse</a></li>
         <li><a href="#agent">AI agent</a></li>
         <li><a href="#faq">FAQ</a></li>
       </ul>
+      <button class="nav-menu" type="button" aria-label="Menu" aria-controls="nav-links" aria-expanded="false"><span aria-hidden="true"></span></button>
       <a class="btn btn-sm" href="/app/">Open the app</a>
     </nav>
   </header>
@@ -46,7 +47,7 @@
     <span class="dock-bob"><span class="cloud cloud-dock" data-cloud="hero" data-eyes></span></span>
   </button>
   <section class="agent-panel" id="agent-panel" role="dialog" aria-label="Agent chat">
-    <div class="chat-head"><span class="cloud cloud-chat" data-cloud="tile"></span><b><span data-brand></span> agent</b><span class="badge">From the FAQ</span>
+    <div class="chat-head"><span class="cloud cloud-chat" data-cloud="tile"></span><b>Qloudy Agent</b><span class="badge">From the FAQ</span>
       <button class="ap-close" type="button" aria-label="Close chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <ol class="chat-log" id="ap-log" aria-live="polite"></ol>
     <div class="chips" id="ap-chips"></div>
@@ -133,7 +134,7 @@
               <p class="manual-title">Doing it by hand usually means</p>
               <ul>
                 <li>Hunting for a wallpaper that fits</li>
-                <li>Matching colors across every app</li>
+                <li>Matching colours across every app</li>
                 <li>Tuning blur and transparency</li>
                 <li>Dragging windows into place, again</li>
               </ul>
@@ -151,7 +152,7 @@
             <h3>Or tell the agent what you want</h3>
             <p>Describe the mood or the layout you are after. The agent turns your words into a full setup, and in the app you can undo any change.</p>
             <div class="chat" role="group" aria-label="AI agent chat demo">
-              <div class="chat-head"><span class="cloud cloud-chat" data-cloud="tile"></span><b><span data-brand></span> agent</b><span class="badge">Demo</span></div>
+              <div class="chat-head"><span class="cloud cloud-chat" data-cloud="tile"></span><b>Qloudy Agent</b><span class="badge">Demo</span></div>
               <ol class="chat-log" id="chat-log" aria-live="polite"></ol>
               <div class="chips" id="chips"></div>
               <form class="chat-form" id="chat-form">

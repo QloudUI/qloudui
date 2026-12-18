@@ -23,7 +23,7 @@ const IT = {
   "Each line below is one of our {{verse-all}} wallpapers, painted in its own colours. Pick one to see it, then open it in Qloudy Verse to download it. They're all in 4K, {{verse-live}} of them move, and they're free with an account.": "Ogni linea qui sotto è uno dei nostri {{verse-all}} sfondi, dipinta con i suoi colori. Scegline una per vederla, poi aprila in Qloudy Verse per scaricarla. Sono tutti in 4K, {{verse-live}} si muovono, e sono gratis con un account.",
   'Open Qloudy Verse': 'Apri Qloudy Verse', 'Profile pictures': 'Foto profilo', 'Search with a picture': 'Cerca con una foto',
   'Chat with the agent': "Chatta con l'agente", 'Agent chat': "Chat con l'agente", 'Close chat': 'Chiudi la chat',
-  '<span data-brand></span> agent': "Agente di <span data-brand></span>", 'From the FAQ': 'Dalle FAQ', 'Message': 'Messaggio',
+  'From the FAQ': 'Dalle FAQ', 'Message': 'Messaggio',
   'Ask about templates, the agent…': "Chiedi dei modelli, dell'agente…", 'Send': 'Invia',
   'Your dream desktop,': 'Il desktop dei tuoi sogni,', 'minus the hours of tweaking.': 'senza ore passate a configurare.',
   'Pick a free modern template, or describe what you want and the AI agent builds it for you.': "Scegli un modello moderno e gratuito, oppure descrivi cosa vuoi e l'agente IA lo costruisce per te.",
@@ -42,7 +42,7 @@ const IT = {
   'Start with the desktop you have': 'Parti dal desktop che hai',
   'Open <span data-brand></span> in your browser. A clean desktop loads, with windows that tile themselves.': 'Apri <span data-brand></span> nel browser. Si carica un desktop pulito, con finestre che si dispongono da sole.',
   'Doing it by hand usually means': 'Farlo a mano di solito vuol dire',
-  'Hunting for a wallpaper that fits': 'Cercare uno sfondo adatto', 'Matching colors across every app': 'Abbinare i colori in ogni app',
+  'Hunting for a wallpaper that fits': 'Cercare uno sfondo adatto', 'Matching colours across every app': 'Abbinare i colori in ogni app', 'Menu': 'Menu',
   'Tuning blur and transparency': 'Regolare sfocatura e trasparenza', 'Dragging windows into place, again': 'Trascinare di nuovo le finestre al loro posto',
   'The next two steps skip all of it.': 'I prossimi due passi saltano tutto questo.',
   'Pick a free template': 'Scegli un modello gratuito',
@@ -602,6 +602,17 @@ if (!CSS.supports('animation-timeline: view()')) {
 
 /* spring in Apple's terms: response (s) and damping ratio, as stiffness/damping for unit mass */
 const spring = (response, damping) => ({ k: (2 * Math.PI / response) ** 2, c: 4 * Math.PI * damping / response });
+
+/* ---------- nav on phones and tablets: the links fold into a menu under the button ---------- */
+(() => {
+  const btn = $('.nav-menu'), list = $('#nav-links');
+  if (!btn || !list) return;
+  const set = (on) => { btn.setAttribute('aria-expanded', String(on)); list.classList.toggle('open', on); };
+  btn.addEventListener('click', () => set(btn.getAttribute('aria-expanded') !== 'true'));
+  list.addEventListener('click', (e) => { if (e.target.closest('a')) set(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && list.classList.contains('open')) { set(false); btn.focus(); } });
+  document.addEventListener('click', (e) => { if (!e.target.closest('.nav')) set(false); });
+})();
 
 /* ---------- nav: liquid glass lens that springs between links ---------- */
 (() => {

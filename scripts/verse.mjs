@@ -94,7 +94,7 @@ const strip = (walls) => `<div class="strip" role="group" aria-label="Find a pic
 const pick = (label, name, options, now) => `<div class="pick" role="group" aria-label="${label}">${options.map((o) => `<button type="button" data-${name}="${o.v}" title="${esc(o.name)}" aria-pressed="${o.v === now}">${ICON[o.v] ?? ''}<span>${esc(o.name)}</span>${o.n === undefined ? '' : ` <small>${o.n}</small>`}</button>`).join('')}</div>`;
 const crumbs = (...steps) => ({ '@type': 'BreadcrumbList', itemListElement: steps.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `${SITE}${path}` })) });
 
-function page({ path, title, about, image, data = [], body, icon, home, rail, screen }) {
+function page({ path, title, about, image, data = [], body, icon, home, rail, screen, hide }) {
   const url = `${SITE}${path}`;
   return `<!doctype html>
 <html lang="en"${screen ? ` data-for="${screen}" data-fixed` : ''}>
@@ -103,7 +103,7 @@ function page({ path, title, about, image, data = [], body, icon, home, rail, sc
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(about)}">
-<link rel="canonical" href="${url}">
+${hide ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${url}">`}
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="website">
@@ -190,7 +190,7 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
   }
 
   // your profile: filled in on this computer once you're signed in (verse.js, desktop/src/verse/account.ts you), so it isn't in the sitemap
-  await put('you/', { title: `Your profile | ${NAME}`, about: 'The pictures you downloaded, saved and liked on Qloudy Verse.',
+  await put('you/', { hide: true, title: `Your profile | ${NAME}`, about: 'The pictures you downloaded, saved and liked on Qloudy Verse.',
     body: `<div class="you"><section class="you-card" aria-labelledby="you-h">
   <div class="you-sky"></div><div class="you-clouds" aria-hidden="true"><i></i><i></i><i></i></div>
   <figure class="you-desk" hidden><div class="desk-screen"><img alt="" width="320" height="180"></div><figcaption></figcaption></figure>
@@ -208,7 +208,7 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
   // posting a wallpaper, and one that someone posted: both filled in on this computer (desktop/src/verse/account.ts), so neither is in the sitemap
   const TICK = '<svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const TOPICS = [['nature', 'Nature'], ['calm', 'Calm'], ['minimal', 'Minimal'], ['colourful', 'Colourful'], ['retro', 'Retro'], ['gaming', 'Gaming'], ['work', 'Work'], ['other', 'Something else']]; // the Marketplace's (supabase/functions/_shared/submission.ts, CATEGORIES)
-  await put('post/', { title: `Post a wallpaper | ${NAME}`, about: 'Share a wallpaper of your own on Qloudy Verse and in the QloudUI Marketplace.',
+  await put('post/', { hide: true, title: `Post a wallpaper | ${NAME}`, about: 'Share a wallpaper of your own on Qloudy Verse and in the QloudUI Marketplace.',
     body: `<div class="top"><h1>Post a wallpaper</h1><p>It goes on Qloudy Verse and in the QloudUI Marketplace under your name. Visitors see a preview with the QloudUI mark. Signed-in members see it without the mark and download your original. You can delete it any time from its page.</p></div>
 <form class="post" novalidate>
   <label class="drop"><input type="file" name="picture" accept="image/jpeg,image/png,image/webp" required aria-describedby="post-rules">${ICON.lens}<b>Choose a picture</b><span>JPEG, PNG or WebP, at least 1920 x 1080, up to 20 MB</span></label>
@@ -261,7 +261,7 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
 
   for (const w of walls) {
     const path = `${AT}${w.id}/`, t = topics.find((x) => x.group === w.group), text = about[w.id], more = t.own.filter((x) => x !== w).slice(0, 8);
-    await put(`${w.id}/`, { title: `${w.name}: free 4K wallpaper | ${NAME}`, about: text, image: smallUrl(w), rail: rail(`${t.at}/`).replace('aria-current="page"', 'aria-current="true"'),
+    await put(`${w.id}/`, { title: `${w.name}: free 4K wallpaper | ${NAME}`, about: text, image: w.paid ? smallUrl(w) : `/library/preview/${w.id}.jpg`, rail: rail(`${t.at}/`).replace('aria-current="page"', 'aria-current="true"'),
       data: [{ '@type': 'ImageObject', name: w.name, description: text, contentUrl: `${SITE}${smallUrl(w)}`, creator: { '@type': 'Organization', name: 'QloudUI', url: SITE }, creditText: 'QloudUI', digitalSourceType: 'https://schema.org/TrainedAlgorithmicMediaDigitalSource', representativeOfPage: true }, crumbs([NAME, AT], [t.title, `${AT}${t.at}/`], [w.name, path])],
       body: `<article class="one">
   <div class="show"><div class="frame big" style="${cut(w)}"><div class="whole"><img src="${smallUrl(w)}" alt="${esc(w.name)}, a wallpaper" width="640" height="360" fetchpriority="high"></div><button type="button" class="tag join">Watermarked preview<span>. Sign in to see it without the mark</span></button>${w.live ? '<button type="button" class="play" hidden>Pause</button>' : ''}</div></div>
@@ -292,5 +292,8 @@ ${more.length ? `<div class="shelves"><section><h2>More ${esc(t.title[0].toLower
   const NONE = "{ url: '', key: '' }", js = await readFile('verse/verse.js', 'utf8'); // the server's address and public key, as in landing.js
   if (!js.includes(NONE)) throw new Error("verse.js: the server's place is gone");
   await writeFile(`${dist}${AT}verse.js`, js.replace(NONE, () => JSON.stringify(server)));
+  // any address that isn't a page, on the whole site (Netlify serves 404.html): Verse's look, and the ways back
+  await writeFile(`${dist}/404.html`, page({ path: '/404.html', hide: true, icon, image: smallUrl(walls[0]), rail: rail('-'), title: `Page not found | ${NAME}`, about: 'This page isn’t here.',
+    body: head('This page isn’t here', 'The link may be old, or the picture was taken down.', `<p><a class="btn" href="${AT}">See all ${walls.length} wallpapers</a> <a class="btn quiet" href="/">Go to QloudUI</a></p>`) }));
   return out;
 }

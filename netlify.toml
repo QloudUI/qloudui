@@ -75,6 +75,19 @@
   for = "/library/*"
   [headers.values]
     Access-Control-Allow-Origin = "*"
+    # a day in the browser: a picture keeps its name when it's painted again, so not forever
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+
+# Vite puts a hash in every file name here, so a changed file is a new name: keep them for a year
+[[headers]]
+  for = "/app/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/verse/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
 
 # Qloudy Verse (scripts/verse.mjs). No inline script. It talks to QloudUI's own server, and to Google only to copy the photo of a new Google account.
 # Large previews and a picture someone searches with are blobs. wasm-unsafe-eval: the picture search is WebAssembly, run in the browser.

@@ -25,7 +25,7 @@ const ours = (tools: Params["tools"]) => tools.filter((t) => t.input_schema); //
 
 /** The usage in Claude's shape. Every input token not read from the cache is counted as written to it, a quarter dearer:
  * shortcut: Gemini 4 (from 12 Jan 2027) and OpenAI bill cache writes but don't say how many, so the caps err on the safe side. */
-const usage = (all: number, cached: number, out: number) => ({ input_tokens: 0, cache_read_input_tokens: cached, cache_creation_input_tokens: Math.max(all - cached, 0), output_tokens: out });
+const usage = (all: number, cached: number, out: number) => ({ input_tokens: 0, cache_read_input_tokens: cached, cache_creation_input_tokens: Math.max(all - cached, 0), output_tokens: Math.max(out, 1) }); // they bill the input even with nothing written, which price.ts would skip at 0
 
 async function send(get: Get, url: string, headers: Record<string, string>, body: object, signal: AbortSignal) {
   const r = await get(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body), signal });
@@ -52,14 +52,12 @@ export const gemini = (get: Get) => async (key: string, params: object, signal: 
       content: blocks(m.content).flatMap((b): object[] => (b.type === "text" ? [{ type: "text", text: b.text }] : b.type === "image" && b.source ? [{ type: "image", data: b.source.data, mime_type: b.source.media_type }] : [])),
     })),
   }, signal);
-  if (r.status === "failed") throw Object.assign(new Error(r.errors?.[0]?.message ?? "failed"), { status: 500 });
+  const u = r.usage;
+  const counted = { usage: usage((u.total_input_tokens ?? 0) + (u.total_tool_use_tokens ?? 0), u.total_cached_tokens ?? 0, (u.total_output_tokens ?? 0) + (u.total_thought_tokens ?? 0)) };
+  if (r.status === "failed") throw Object.assign(new Error(r.errors?.[0]?.message ?? "failed"), { status: 500, partial: counted }); // what it used is still booked (qloudy.ts)
   const content: Answer["content"] = (r.steps ?? []).flatMap((s: { type: string; content?: Block[]; id?: string; name?: string; arguments?: object }) =>
     s.type === "model_output" ? (s.content ?? []).filter((c) => c.type === "text").map((c) => ({ type: "text", text: c.text })) : s.type === "function_call" ? [{ type: "tool_use", id: s.id, name: s.name, input: s.arguments ?? {} }] : []);
-  const u = r.usage ?? {};
-  return shown({
-    model, content, stop_reason: r.status === "incomplete" ? "max_tokens" : content.some((b) => b.type === "tool_use") ? "tool_use" : "end_turn",
-    usage: usage((u.total_input_tokens ?? 0) + (u.total_tool_use_tokens ?? 0), u.total_cached_tokens ?? 0, (u.total_output_tokens ?? 0) + (u.total_thought_tokens ?? 0)),
-  }, watch);
+  return shown({ model, content, stop_reason: r.status === "incomplete" ? "max_tokens" : content.some((b) => b.type === "tool_use") ? "tool_use" : "end_turn", ...counted }, watch);
 };
 
 export const openai = (get: Get) => async (key: string, params: object, signal: AbortSignal, watch?: Watch): Promise<Answer> => {
@@ -71,16 +69,13 @@ export const openai = (get: Get) => async (key: string, params: object, signal: 
       ? { role: "assistant", content: blocks(m.content).filter((b) => b.type === "text").map((b) => b.text).join("\n") }
       : { role: "user", content: blocks(m.content).flatMap((b): object[] => (b.type === "text" ? [{ type: "input_text", text: b.text }] : b.type === "image" && b.source ? [{ type: "input_image", image_url: `data:${b.source.media_type};base64,${b.source.data}` }] : [])) }),
   }, signal);
-  if (r.status === "failed") throw Object.assign(new Error(r.error?.message ?? "failed"), { status: 500 });
+  const u = r.usage, counted = { usage: usage(u.input_tokens ?? 0, u.input_tokens_details?.cached_tokens ?? 0, u.output_tokens ?? 0) };
+  if (r.status === "failed") throw Object.assign(new Error(r.error?.message ?? "failed"), { status: 500, partial: counted });
   let refused = r.incomplete_details?.reason === "content_filter";
   const content: Answer["content"] = (r.output ?? []).flatMap((o: { type: string; content?: Block[]; call_id?: string; name?: string; arguments?: string }) => {
     if (o.type === "message") return (o.content ?? []).flatMap((c) => (c.type === "refusal" ? ((refused = true), []) : c.type === "output_text" ? [{ type: "text", text: c.text }] : []));
     if (o.type !== "function_call") return [];
     try { return [{ type: "tool_use", id: o.call_id, name: o.name, input: JSON.parse(o.arguments ?? "{}") }]; } catch { return []; } // a call cut off half way is left out, as Claude's would be
   });
-  const u = r.usage ?? {};
-  return shown({
-    model, content, stop_reason: refused ? "refusal" : r.status === "incomplete" && r.incomplete_details?.reason === "max_output_tokens" ? "max_tokens" : content.some((b) => b.type === "tool_use") ? "tool_use" : "end_turn",
-    usage: usage(u.input_tokens ?? 0, u.input_tokens_details?.cached_tokens ?? 0, u.output_tokens ?? 0),
-  }, watch);
+  return shown({ model, content, stop_reason: refused ? "refusal" : r.status === "incomplete" && r.incomplete_details?.reason === "max_output_tokens" ? "max_tokens" : content.some((b) => b.type === "tool_use") ? "tool_use" : "end_turn", ...counted }, watch);
 };

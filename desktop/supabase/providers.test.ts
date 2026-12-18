@@ -62,6 +62,10 @@ describe("Gemini", () => {
     await expect(go(gemini, api({ error: { message: "Resource exhausted" } }, 429).get)).rejects.toMatchObject({ status: 429, message: "Resource exhausted" });
     await expect(go(gemini, api({ error: { message: "API key not valid. Please pass a valid API key." } }, 400).get)).rejects.toMatchObject({ status: 401 }); // not "that message", and no retries
     await expect(go(gemini, api({ ...ANSWER, usage: undefined }).get)).rejects.toMatchObject({ status: 502 }); // never free
+    const failed = await go(gemini, api({ ...ANSWER, status: "failed" }).get).catch((e) => e);
+    expect(failed.status).toBe(500); expect(costOf({ model: "gemini-4-hydrogen", usage: failed.partial.usage })!.usd).toBeGreaterThan(0); // a failure that used tokens is still booked
+    const silent = await go(gemini, api({ ...ANSWER, steps: [], usage: { total_input_tokens: 5_000, total_output_tokens: 0 } }).get);
+    expect(costOf(silent.a)!.usd).toBeGreaterThan(0); // nothing written, the input still billed
   });
 });
 

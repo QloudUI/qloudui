@@ -22,7 +22,7 @@ async function send(o: { body?: object; secrets?: boolean; picture?: () => Promi
     for (const b of a.content) { watch?.("start", b); watch?.("end", b); }
     return a;
   };
-  const get = async (url: string, init: RequestInit) => { if (url.endsWith("/index.json")) return o.walls ? Response.json(o.walls) : new Response("", { status: 404 }); orders.push({ url, auth: (init.headers as Record<string, string>).authorization, form: init.body as FormData }); if (o.hang) { o.hang(init.signal!); return new Promise<Response>((_, no) => { init.signal!.addEventListener("abort", () => no(new Error("stopped"))); }); } return o.picture ? o.picture() : Response.json({ result: { image: JPEG } }); };
+  const get = async (url: string, init: RequestInit) => { if (url.startsWith("https://en.wikipedia.org/")) return Response.json({ query: { pages: [] } }); if (url.endsWith("/index.json")) return o.walls ? Response.json(o.walls) : new Response("", { status: 404 }); orders.push({ url, auth: (init.headers as Record<string, string>).authorization, form: init.body as FormData }); if (o.hang) { o.hang(init.signal!); return new Promise<Response>((_, no) => { init.signal!.addEventListener("abort", () => no(new Error("stopped"))); }); } return o.picture ? o.picture() : Response.json({ result: { image: JPEG } }); };
   const res = await qloudy(new Request("https://x", { method: "POST", headers: { authorization: "Bearer good" }, body: JSON.stringify({ text: "a bay", history: [], builds: true, paints: true, photos: true, ...o.body }) }), admin, (k) => env[k], claude, get);
   return { res, asked, orders, spends };
 }

@@ -5,6 +5,7 @@ import { canPaint, MAX_SMALL, paint, PICTURE_USD } from "./painter.ts";
 import { add, costOf, limitsOf, type Spent, type Usage } from "./price.ts";
 import { MEMORY, OLD_SYSTEM, OLD_TOOLS, LIBRARY_TOOL, PHOTO_SYSTEM, PHOTO_TOOLS, shelf, SHELF_SYSTEM, SHELF_TOOLS, SYSTEM, TOOLS } from "./qloudy-prompt.ts";
 import { finish } from "./quality.ts";
+import { lookUp } from "./lookup.ts";
 
 /*
  * Qloudy Premium's chat: the app sends a message, this asks Claude with our key and sends back its tool calls, which the app checks
@@ -103,7 +104,9 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
   let beta = fallback; // the server-side fallback beta; a 400 that names it drops it for the rest of this message
   const turns = [...ask.history, { role: "user" as const, content: ask.text }], now = turns.length - 1;
   const links = turns.flatMap((t, at) => (t.role === "user" ? linksIn(typed(t.content)).map((url) => ({ at, url })) : [])).reverse().filter((l, i, all) => all.findIndex((x) => x.url === l.url) === i).slice(0, MAX_LINKS).reverse(); // the latest ones, each in the message it came with, so "now darker" still has the pin from before
+  const looked = ask.paints === true && ask.quick !== true && !ask.text.startsWith("<look>") ? lookUp(typed(ask.text).replace(/<(theme|attached)>[\s\S]*?<\/\1>/g, ""), get, AbortSignal.timeout(4000)) : Promise.resolve(null); // what the thing they named really is, found by us whatever model answers (lookup.ts)
   const seen = await Promise.all(links.map(async (l) => ({ ...l, picture: await pictureAt(l.url, get, AbortSignal.timeout(8000)) })));
+  const ref = await looked;
   let photos = ask.photos === true && !ask.text.startsWith("<look>") && canPaint(env); // whether the wallpaper is ordered as a picture or drawn by Claude
   const shelved = ask.photos === true && !ask.text.startsWith("<look>") ? await library(env, get) : [];
   /** One answer from Claude. look: with the links' pictures. web: with the tools to look things up. */
@@ -112,7 +115,8 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
     const paints = ask.paints === true, base = photos ? PHOTO_TOOLS : only ? SHELF_TOOLS : paints ? TOOLS : ask.builds === true ? OLD_TOOLS : OLD_TOOLS.filter((t) => "strict" in t), tools = shelved.length ? [...base, LIBRARY_TOOL] : base; // an app from before the builder can only run the first ones
     const messages: object[] = turns.map(({ role, content }, at) => {
       const shown = seen.filter((l) => l.at === at).flatMap((l) => (look && l.picture ? [{ type: "text", text: `<link>${l.url}</link> The picture it shows:` }, image(l.picture)] : at === now ? [{ type: "text", text: `<link>${l.url}</link> Its picture couldn't be opened.` }] : []));
-      return { role, content: at === now ? [...(pic ? [image(pic)] : []), ...(photos && ask.painted ? [{ type: "text", text: "The picture in <painted>, as it is now:" }, image({ media_type: "image/jpeg", data: ask.painted })] : []), ...shown, { type: "text", text: content }] : shown.length ? [...shown, { type: "text", text: content }] : content };
+      const found = at === now && ref ? [{ type: "text", text: `<reference>${ref.title}: ${ref.about}${ref.url ? ` (${ref.url})` : ""}</reference>${look && ref.picture ? " Its picture:" : ""}` }, ...(look && ref.picture ? [image(ref.picture)] : [])] : [];
+      return { role, content: at === now ? [...found, ...(pic ? [image(pic)] : []), ...(photos && ask.painted ? [{ type: "text", text: "The picture in <painted>, as it is now:" }, image({ media_type: "image/jpeg", data: ask.painted })] : []), ...shown, { type: "text", text: content }] : shown.length ? [...shown, { type: "text", text: content }] : content };
     });
     const content: Answer["content"] = [], spent: (Spent | undefined)[] = [];
     for (let go = 0; ; go++) {
@@ -139,7 +143,7 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
   const orWithout = (look: boolean, web: boolean, watch?: Watch) => (e: { status?: number; message?: string }): Promise<Answer> => {
     if (e?.status === 400 && beta && /beta|fallback/i.test(e.message ?? "")) { beta = false; console.error("claude", 400, "trying without the fallback beta"); return answer(look, web, watch).catch(orWithout(look, web, watch)); }
     if (e?.status !== 400 || !(look || web)) throw e;
-    const bad = look && seen.some((l) => l.picture) && /image/i.test(e.message ?? ""), next: [boolean, boolean] = bad ? [false, web] : web ? [look, false] : [false, false];
+    const bad = look && (seen.some((l) => l.picture) || !!ref?.picture) && /image/i.test(e.message ?? ""), next: [boolean, boolean] = bad ? [false, web] : web ? [look, false] : [false, false];
     console.error("claude", 400, bad ? "trying without the links' pictures" : "trying without the web");
     return answer(...next, watch).catch(orWithout(...next, watch));
   };

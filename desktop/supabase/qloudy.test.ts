@@ -196,6 +196,37 @@ describe("Qloudy Premium's chat on the server", () => {
     log.mockRestore();
   });
 
+  /** A streamed message with its own pretend database, for the failures that happen while Claude is writing. */
+  const streamed = async (claude: Parameters<typeof qloudy>[3], o: { body?: object; env?: Record<string, string>; get?: Parameters<typeof qloudy>[4]; cancel?: boolean } = {}) => {
+    const rpcs: { name: string; args: Record<string, unknown> }[] = [];
+    const admin: Desk = { auth: { getUser: async () => ({ data: { user: { id: ME } }, error: null }) }, rpc: async (name, a) => { rpcs.push({ name, args: a }); return { data: name === "ask_qloudy" ? (a.back ? "ok" : "ok:77") : name === "paint_qloudy" ? true : null, error: null }; } };
+    const res = await qloudy(new Request("https://x/functions/v1/qloudy", { method: "POST", headers: { authorization: "Bearer good" }, body: JSON.stringify({ ...good, stream: true, ...o.body }) }), admin, (k) => ({ ANTHROPIC_API_KEY: "sk-ant-made-up", ...o.env })[k], claude, o.get);
+    if (o.cancel) await res.body!.cancel(); else await res.text();
+    await new Promise((r) => setTimeout(r, 20));
+    return rpcs;
+  };
+  it("settles by the reservation's id, books a stream that broke off at what it had used, and keeps the reservation when a cut-off call has no count", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const cut = await streamed(async () => { throw Object.assign(new Error("x"), { partial: { usage: { input_tokens: 1000, output_tokens: 50 } } }); });
+    expect(cut.find((c) => c.name === "log_qloudy")!.args).toMatchObject({ reservation: 77, tokens_in: 1000, tokens_out: 50, usd: expect.closeTo(0.0025, 9) });
+    expect(cut.some((c) => c.args.back)).toBe(false);
+    const gone = await streamed((_k, _p, signal) => new Promise((_, no) => signal.addEventListener("abort", () => no(new Error("stopped")))), { cancel: true });
+    expect(gone.map((c) => c.name)).toEqual(["ask_qloudy"]); // nothing settled, nothing given back: it counts until it ages out
+    const used = { model: "claude-sonnet-5-5", usage: { input_tokens: 1000, output_tokens: 100 } }, turns = [{ stop_reason: "pause_turn", content: [], ...used }];
+    const later = await streamed((_k, _p, signal) => turns.length ? Promise.resolve(turns.shift() as Answer) : new Promise((_, no) => signal.addEventListener("abort", () => no(new Error("stopped")))), { cancel: true });
+    expect(later.map((c) => c.name)).toEqual(["ask_qloudy"]); // a first round was counted, but the cut-off one wasn't: still not settled low
+    log.mockRestore();
+  });
+  it("books a picture that was ordered when Claude then fails, and never gives the message back", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const order = { type: "tool_use", id: "p", name: "paint_wallpaper", input: { name: "Bay", prompt: "A bay at dusk" } };
+    const get = async (url: string) => (url.endsWith("/index.json") ? new Response("", { status: 404 }) : Response.json({ result: { image: btoa("\xff\xd8\xff\xe0 a made-up picture") } }));
+    const rpcs = await streamed(async (_k, _p, _s, watch) => { watch!("end", order); throw Object.assign(new Error("x"), { status: 529 }); }, { body: { builds: true, paints: true, photos: true }, env: { CLOUDFLARE_ACCOUNT_ID: "acc", CLOUDFLARE_AI_TOKEN: "t" }, get });
+    expect(rpcs.find((c) => c.name === "log_qloudy")!.args).toMatchObject({ reservation: 77, usd: expect.closeTo(0.0034, 6) });
+    expect(rpcs.some((c) => c.name === "ask_qloudy" && c.args.back)).toBe(false);
+    log.mockRestore();
+  });
+
   it("writes each answer's cost to the ledger, numbers only, and sends the caps with the question", async () => {
     const used: Answer = { ...ANSWER, model: "claude-sonnet-5-5", usage: { input_tokens: 1000, output_tokens: 100 } };
     const r = await send(good, { claude: async () => used, env: { QLOUDY_DAY_USD: "3", QLOUDY_MEMBER_USD: "nonsense" } });
@@ -232,7 +263,7 @@ describe("Qloudy Premium's chat on the server", () => {
 
 describe("the message limits, in a real Postgres", () => {
   let db: PGlite;
-  const ask = async (who: string) => (await db.query<{ r: string }>("select public.ask_qloudy($1) r", [who])).rows[0].r;
+  const ask = async (who: string) => (await db.query<{ r: string }>("select public.ask_qloudy($1) r", [who])).rows[0].r.replace(/:\d+$/, "");
   const count = async (who: string) => (await db.query<{ n: number }>("select count(*)::int n from public.qloudy_asks where account = $1", [who])).rows[0].n;
   beforeAll(async () => {
     db = new PGlite();
@@ -283,7 +314,7 @@ describe("the message limits, in a real Postgres", () => {
   });
 
   it("a message is given back when Claude fails, and the day, budget and global caps hold", async () => {
-    const ask2 = async (who: string, ...a: unknown[]) => (await db.query<{ r: string }>("select public.ask_qloudy($1, $2, $3, $4, $5) r", [who, a[0] ?? false, a[1] ?? 10, a[2] ?? 60, a[3] ?? 15])).rows[0].r;
+    const ask2 = async (who: string, ...a: unknown[]) => (await db.query<{ r: string }>("select public.ask_qloudy($1, $2, $3, $4, $5) r", [who, a[0] ?? false, a[1] ?? 10, a[2] ?? 60, a[3] ?? 15])).rows[0].r.replace(/:\d+$/, "");
     const log = (who: string, usd: number, ago = "0 minutes") => db.exec(`insert into public.qloudy_spend (account, model, tokens_in, tokens_out, usd, created_at) values ('${who}', 'm', 1, 1, ${usd}, now() - interval '${ago}')`);
     await db.exec(`delete from public.qloudy_asks; delete from public.qloudy_spend; insert into auth.users values ('${C}') on conflict do nothing; insert into public.premium values ('${C}', now() + interval '30 days') on conflict do nothing`);
     expect([await ask2(C), await count(C), await ask2(C, true), await count(C)]).toEqual(["ok", 1, "ok", 0]); // back: the last one doesn't count
@@ -303,7 +334,7 @@ describe("the message limits, in a real Postgres", () => {
   });
 
   it("asks sent at the same moment can't all pass a cap: each holds a reservation until it is settled", async () => {
-    const ask3 = (who: string, cap: number, ...rest: unknown[]) => db.query<{ r: string }>("select public.ask_qloudy($1, false, $2, 60, 15, $3) r", [who, cap, rest[0] ?? 0.5]).then((x) => x.rows[0].r);
+    const ask3 = (who: string, cap: number, ...rest: unknown[]) => db.query<{ r: string }>("select public.ask_qloudy($1, false, $2, 60, 15, $3) r", [who, cap, rest[0] ?? 0.5]).then((x) => x.rows[0].r.replace(/:\d+$/, ""));
     await db.exec("delete from public.qloudy_spend; delete from public.qloudy_asks");
     await db.exec(`insert into public.qloudy_spend (account, model, tokens_in, tokens_out, usd) values ('${C}', 'm', 1, 1, 10)`);
     const both = await Promise.all([ask3(C, 10.5), ask3(C, 10.5)]); // 10 spent, room for one reservation of 0.5
@@ -315,6 +346,30 @@ describe("the message limits, in a real Postgres", () => {
     expect(await ask3(C, 10.6)).toBe("ok"); // a reservation older than 10 minutes no longer counts
     await db.query("select public.ask_qloudy($1, true)", [C]); // back: the reservation goes with the message
     expect((await db.query<{ n: number }>("select count(*)::int n from public.qloudy_spend where account = $1 and reserved_at is not null", [C])).rows[0].n).toBe(0);
+    await db.exec("delete from public.qloudy_spend; delete from public.qloudy_asks");
+  });
+
+  it("the old call shape, with the user alone, behaves exactly as before the ledger: no day, budget or global cap, and nothing reserved", async () => {
+    await db.exec("delete from public.qloudy_spend; delete from public.qloudy_asks");
+    await db.exec(`insert into public.qloudy_spend (account, model, tokens_in, tokens_out, usd) values ('${C}', 'm', 1, 1, 500)`); // far over every dollar cap
+    await db.exec(`insert into public.qloudy_asks (account, asked_at) select '${C}', now() - interval '2 hours' from generate_series(1, 100)`); // and over the day cap
+    expect((await db.query<{ r: string }>("select public.ask_qloudy($1) r", [C])).rows[0].r).toBe("ok");
+    expect((await db.query<{ n: number }>("select count(*)::int n from public.qloudy_spend where reserved_at is not null")).rows[0].n).toBe(0);
+    await db.exec(`insert into public.qloudy_asks (account, asked_at) select '${C}', now() - interval '2 days' from generate_series(1, 99)`);
+    expect((await db.query<{ r: string }>("select public.ask_qloudy($1) r", [C])).rows[0].r).toBe("month"); // 200 in 31 days still holds
+    await db.exec("delete from public.qloudy_spend; delete from public.qloudy_asks");
+  });
+
+  it("settles the reservation it was given, so two settles for one member never take the same row", async () => {
+    await db.exec("delete from public.qloudy_spend; delete from public.qloudy_asks");
+    const held = async () => Number((await db.query<{ r: string }>("select public.ask_qloudy($1, false, 10, 60, 15) r", [C])).rows[0].r.slice(3));
+    const [x, y] = [await held(), await held()];
+    await Promise.all([db.query("select public.log_qloudy($1, 'm', 1, 1, 0.1, $2)", [C, y]), db.query("select public.log_qloudy($1, 'm', 2, 2, 0.2, $2)", [C, x])]);
+    const rows = (await db.query<{ id: number; usd: string; reserved_at: string | null }>("select id::int, usd::text, reserved_at from public.qloudy_spend order by id")).rows;
+    expect(rows.map((r) => [r.id, Number(r.usd), r.reserved_at])).toEqual([[x, 0.2, null], [y, 0.1, null]]); // each its own
+    const z = await held(); // back by id removes that message and its reservation only
+    await db.query("select public.ask_qloudy($1, true, 10, 60, 15, 0.5, $2)", [C, z]);
+    expect([(await db.query<{ n: number }>("select count(*)::int n from public.qloudy_spend")).rows[0].n, await count(C)]).toEqual([2, 2]);
     await db.exec("delete from public.qloudy_spend; delete from public.qloudy_asks");
   });
 

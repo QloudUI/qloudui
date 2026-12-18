@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { Camera, Crown, EyeOff, Globe, ImagePlus, Lock, Palette, PenLine, QrCode as QrIcon, Trash2, UserRound, X } from "lucide-react";
+import { ArrowUpRight, Camera, Crown, EyeOff, Globe, ImagePlus, Lock, Palette, PenLine, QrCode as QrIcon, Trash2, UserRound, X } from "lucide-react";
 import { MyLibrary } from "./my-library";
 import { byId } from "./modules";
 import { Empty, Header, Loading, LoadFailed } from "./pages";
@@ -319,7 +319,11 @@ function MyHero({ me, profile, reload, badges: chips, facts }: { me: Me; profile
   return (
     <Hero id={me.name ? me.id : null} name={me.name ?? me.email} sky={sky} facts={facts} look={look}
       desk={{ screen: <div inert><Preview t={draft} /></div>, caption: `On your desk: ${draft.metadata.name}` }} chips={chips}
-      actions={me.name && <button ref={pen} type="button" className="btn btn-secondary btn-sm" aria-disabled={busy || undefined} onClick={() => void edit("about")}><PenLine size={14} aria-hidden /> Edit profile</button>}
+      actions={me.name && <>
+        <button ref={pen} type="button" className="btn btn-secondary btn-sm" aria-disabled={busy || undefined} onClick={() => void edit("about")}><PenLine size={14} aria-hidden /> Edit profile</button>
+        {/* the same profile on Qloudy Verse, where people who never install the app see it */}
+        <a className="btn btn-ghost btn-sm" href={isTauri() ? "https://qloudui.com/verse/you/" : "/verse/you/"} onClick={outside}>On Qloudy Verse <ArrowUpRight size={14} aria-hidden /></a>
+      </>}
       edit={editing ? { cover: <PictureTools kind="cover" has={!!look.cover} busy={busy} run={picture("cover")} />, photo: <PictureTools kind="avatar" has={!!look.avatar} busy={busy} run={picture("avatar")} /> } : undefined}>
       {!me.name ? <FirstName onSaved={() => void reload()} />
         : editing ? <>

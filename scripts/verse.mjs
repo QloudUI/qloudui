@@ -76,6 +76,8 @@ const ICON = {
   heart: svg('<path d="M12 20s-7.500-4.600-7.500-10.200A4.300 4.300 0 0 1 12 7.200a4.300 4.300 0 0 1 7.500 2.600C19.500 15.400 12 20 12 20z"/>'),
   home: svg('<rect x="4" y="5" width="7" height="6" rx="1.500"/><rect x="13" y="5" width="7" height="6" rx="1.500"/><rect x="4" y="13" width="7" height="6" rx="1.500"/><rect x="13" y="13" width="7" height="6" rx="1.500"/>'),
   post: svg('<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>'),
+  camera: svg('<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/>'),
+  back: svg('<path d="M15 18l-6-6 6-6"/>'),
   trending: svg('<path d="M4 17l5-6 4 3 7-8M15 6h5v5"/>'),
   latest: svg('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.500 2"/>'),
   windows: svg('<rect x="3" y="4" width="18" height="12" rx="1.500"/><path d="M12 16v4M8 20h8"/>'),
@@ -209,6 +211,34 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
 <noscript><p class="found">Your profile needs JavaScript.</p></noscript>
 <div class="groups yours" hidden>${wall([...walls, ...premium], '', 'Live', true)}</div>` });
   out.pop();
+  // editing your profile, here: the profile the app shows too (desktop/src/verse/account.ts, editor), so no one is sent into the app for it
+  const LEVEL = [['public', 'Public', 'Anyone sees your card, your links and what you post.'], ['private', 'Private', 'People see your card only: photo, name, username and bio.'], ['hidden', 'Hidden', 'Only people with your link can open it.']];
+  await put('you/edit/', { hide: true, title: `Edit profile | ${NAME}`, about: 'Change your photo, cover, name, bio and links on Qloudy Verse.',
+    body: `<div class="edit">
+  <div class="edit-top"><a class="back" href="/verse/you/">${ICON.back}Your profile</a><h1>Edit profile</h1><p>One profile for Qloudy Verse and the QloudUI app. What you change here shows in both.</p></div>
+  <p class="found" role="status">Loading your profile…</p>
+  <div class="edit-out" hidden><p>Sign in to edit your profile. It’s free.</p><button type="button" class="btn">Sign in or make an account</button></div>
+  <form class="edit-form you in" novalidate hidden>
+    <section class="you-card edit-card" aria-label="Photo and cover">
+      <div class="you-sky"><label class="pic-btn cover-btn"><input type="file" accept="image/jpeg,image/png,image/webp" data-pic="cover">${ICON.camera}<span>Change cover</span></label><button type="button" class="pic-btn cover-off" data-off="cover" hidden>Remove cover</button></div>
+      <div class="you-clouds" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="you-row"><div class="face-wrap"><span class="you-face"></span><label class="pic-btn face-btn" title="Change photo"><input type="file" accept="image/jpeg,image/png,image/webp" data-pic="avatar">${ICON.camera}<span class="sr">Change photo</span></label></div>
+        <div class="you-who"><p class="h">Your name</p><p class="you-at"></p></div><button type="button" class="btn quiet face-off" data-off="avatar" hidden>Remove photo</button></div>
+      <p class="hint pics">A new photo or cover is saved as soon as you pick it. JPEG, PNG or WebP.</p>
+    </section>
+    <section class="edit-group" aria-labelledby="about-h"><h2 id="about-h">About you</h2>
+      <label for="ed-name">Name</label><input id="ed-name" maxlength="40" autocomplete="nickname" required>
+      <div class="user-row"><label for="ed-user">Username</label><div class="at-field"><span aria-hidden="true">@</span><input id="ed-user" maxlength="20" spellcheck="false" autocapitalize="none" autocomplete="off" aria-describedby="user-is"></div><p id="user-is" class="hint" role="status"></p></div>
+      <label for="ed-bio">Bio <small class="bio-count" aria-hidden="true"></small></label><textarea id="ed-bio" maxlength="160" rows="3" placeholder="What you make, or what your desk looks like"></textarea>
+    </section>
+    <section class="edit-group" aria-labelledby="links-h"><h2 id="links-h">Links</h2><p class="hint">Where else people can find you. Pick a site, then type your name there.</p><ul class="links-on"></ul><div class="links-add" role="group" aria-label="Add a link"></div></section>
+    <section class="edit-group" aria-labelledby="level-h"><h2 id="level-h">Who can see your profile</h2><p class="hint">Saved as soon as you choose.</p>
+      <fieldset class="tier level"><legend class="sr">Who can see your profile</legend>${LEVEL.map(([v, n, about]) => `<label><input type="radio" name="level" value="${v}"><b>${n}</b><span>${about}</span></label>`).join('')}</fieldset></section>
+    <div class="save-bar" role="region" aria-label="Unsaved changes"><span>Unsaved changes</span><button type="button" class="btn quiet" data-do="discard">Discard</button><button class="btn get">Save changes</button></div>
+  </form>
+  <p class="toast" role="status"></p>
+</div>` });
+  out.pop();
   // posting a wallpaper, and one that someone posted: both filled in on this computer (desktop/src/verse/account.ts), so neither is in the sitemap
   const TICK = '<svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const TOPICS = [['nature', 'Nature'], ['calm', 'Calm'], ['minimal', 'Minimal'], ['colourful', 'Colourful'], ['retro', 'Retro'], ['gaming', 'Gaming'], ['work', 'Work'], ['other', 'Something else']]; // the Marketplace's (supabase/functions/_shared/submission.ts, CATEGORIES)
@@ -227,7 +257,7 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
   <ul id="post-rules" class="free" aria-label="Before you post"><li>${TICK}Your own work, or one you have the rights to share</li><li>${TICK}No links, prices or adverts in its name or text</li><li>${TICK}Nothing sexual, hateful or meant to trick people</li></ul>
   <button class="btn get">Post wallpaper</button>
   <p class="said" role="status"></p><ul class="problems" hidden></ul>
-  <p class="more-ways">Your name and picture come from your profile. <a href="/app/#/profile">Edit it in QloudUI</a></p>
+  <p class="more-ways">Your name and picture come from your profile. <a href="/verse/you/edit/">Edit your profile</a></p>
 </form>` });
   out.pop();
   await put('w/', { title: `A wallpaper | ${NAME}`, about: 'A wallpaper posted on Qloudy Verse.',

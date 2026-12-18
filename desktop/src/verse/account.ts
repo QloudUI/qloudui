@@ -1,11 +1,11 @@
-import { checkCode, client, connected, countInstall, fileUrl, lookOf, publishedFile, reportTheme, submit, takeDown, themeOf, wallFiles, REASONS, type Listed, type Reason, iLike, likeItem, myLikes, profileOf, sendCode, signInWith, signOut, startCommunity, useCommunity, wallFile, listThemes, myRewards, community, type Profile } from "../community";
+import { checkCode, client, connected, countInstall, fileUrl, lookOf, publishedFile, reportTheme, submit, takeDown, themeOf, wallFiles, REASONS, type Listed, type Reason, iLike, likeItem, myLikes, profileOf, nearestUsername, saveProfile, setPicture, setPrivacy, BIO_MAX, USERNAME, sendCode, signInWith, signOut, startCommunity, useCommunity, wallFile, listThemes, myRewards, community, type Profile } from "../community";
 import { CANCELLED, keepItem, loadOwned, mayTake, postKey, signedIn, useGate, useOwned, wallKey, WANTED } from "../owned";
 import { PREMIUM_POSTER } from "../../supabase/functions/_shared/submission";
 import { ALL, type Category } from "../market-facts";
 import { encode } from "uqr";
 import { badgesOf, EARLY } from "../badges";
-import { levelOf } from "../me";
-import { linksOf } from "../profile-links";
+import { levelOf, type Level } from "../me";
+import { linksOf, readLink, SITES, type Links, type SiteId } from "../profile-links";
 import { saveWall, type Shape, type Wall } from "../wall-library";
 
 /* The account side of Qloudy Verse (scripts/verse.mjs, verse/verse.js), built by `npm run verse`. The same sign-in, library and closed bucket as the app's, without React. */
@@ -289,4 +289,130 @@ export function poster(f: { form: HTMLFormElement; look: HTMLImageElement; say: 
     f.busy(false); f.say(r.say, r.problems);
     if (r.state === "published") { f.form.reset(); chosen = null; f.look.parentElement!.hidden = true; }
   };
+}
+
+/* ---------- editing your profile on Qloudy Verse (the you/edit/ page): the profile the app edits (profile.tsx, Editor), saved by the same calls ---------- */
+const SITE_IDS: SiteId[] = ["website", ...SITES.map((x) => x.id)];
+const site = (id: SiteId) => (id === "website" ? { name: "Website", at: "", mark: "" } : SITES.find((x) => x.id === id)!);
+const markOf = (id: SiteId) => site(id).mark ? `<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="${site(id).mark}"/></svg>`
+  : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 2.5a14 14 0 0 0 0 19 14 14 0 0 0 0-19M2.5 12h19"/></svg>';
+export type Editor = { signIn: () => Promise<boolean>; discard: () => void };
+/** Fills the edit page in root and saves it. Photo, cover and who sees you save as soon as they're picked, as in the app; the rest with Save. */
+export function editor(f: { root: HTMLElement; state: (s: "loading" | "out" | "ready" | "error") => void; say: (s: string, ok: boolean) => void; dirty: (on: boolean) => void; busy: (on: boolean) => void; done: () => void }): Editor {
+  gate(); startCommunity();
+  const q = <T extends Element = HTMLElement>(sel: string) => f.root.querySelector(sel) as T;
+  const name = q<HTMLInputElement>("#ed-name"), user = q<HTMLInputElement>("#ed-user"), bio = q<HTMLTextAreaElement>("#ed-bio"), userIs = q("#user-is"), on = q(".links-on"), add = q(".links-add");
+  const face = q(".you-face"), sky = q(".you-sky"), levels = [...f.root.querySelectorAll<HTMLInputElement>("input[name=level]")];
+  let was: { name: string; user: string; bio: string; links: Links } | null = null, links: Links = {}, who: string | null = null, asked = 0;
+  const picture = (box: HTMLElement, url: string | null) => { box.querySelector(":scope > img")?.remove(); if (url) { const i = new Image(); i.alt = ""; i.decoding = "async"; i.src = url; box.prepend(i); } };
+  const changed = () => !!was && (name.value !== was.name || user.value !== was.user || bio.value !== was.bio || SITE_IDS.some((id) => (links[id] ?? "") !== (was!.links[id] ?? "")));
+  const show = () => {
+    q(".you-who .h").textContent = name.value.trim() || "Your name";
+    q(".you-at").textContent = user.value ? `@${user.value}` : "";
+    q(".bio-count").textContent = `${bio.value.length} of ${BIO_MAX}`;
+    f.dirty(changed());
+  };
+  const check = () => { // is the username free: ask once typing pauses, and only believe the answer to what's typed now
+    const u = user.value, n = ++asked;
+    userIs.className = "hint";
+    if (!was || u === was.user) { userIs.textContent = "Yours. No one else can use it while you have it."; return; }
+    if (!USERNAME.test(u)) { userIs.textContent = "Use 3 to 20 letters, digits or _."; userIs.classList.add("bad"); return; }
+    userIs.textContent = "Checking…";
+    setTimeout(async () => {
+      if (n !== asked) return;
+      const free = await nearestUsername(u).catch(() => null);
+      if (n !== asked) return;
+      if (free === null) userIs.textContent = "Couldn’t check if it’s free. You can still try to save it.";
+      else if (free === u) { userIs.textContent = `@${u} is free.`; userIs.classList.add("ok"); }
+      else {
+        userIs.textContent = `@${u} isn’t available. `; userIs.classList.add("bad");
+        const b = document.createElement("button"); b.type = "button"; b.className = "linkish"; b.textContent = `Use @${free}`;
+        b.onclick = () => { user.value = free; check(); show(); user.focus(); }; userIs.append(b);
+      }
+    }, 350);
+  };
+  const draw = (focus?: SiteId) => { // links open one at a time, so sixteen empty boxes never greet you
+    on.replaceChildren(...SITE_IDS.filter((id) => links[id] !== undefined).map((id) => {
+      const li = document.createElement("li"), { name: n, at } = site(id);
+      li.innerHTML = `<label class="link-field">${markOf(id)}<span class="sr">${n}</span>${at ? `<span class="at" aria-hidden="true">${at}</span>` : ""}<input type="text" maxlength="200" spellcheck="false" autocapitalize="none" autocomplete="off"></label><button type="button" class="btn quiet icon">×</button>`;
+      const input = li.querySelector("input")!, x = li.querySelector("button")!;
+      input.id = `link-${id}`; input.value = links[id]!; input.placeholder = id === "website" ? "https://example.com" : "yourname";
+      input.oninput = () => { links[id] = input.value; li.classList.remove("bad"); show(); };
+      x.setAttribute("aria-label", `Take off ${n}`); x.title = `Take off ${n}`;
+      x.onclick = () => { delete links[id]; draw(); show(); add.querySelector<HTMLElement>(`[data-site="${id}"]`)?.focus(); };
+      if (focus === id) requestAnimationFrame(() => input.focus());
+      return li;
+    }));
+    add.replaceChildren(...SITE_IDS.filter((id) => links[id] === undefined).map((id) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "btn quiet icon"; b.dataset.site = id; b.innerHTML = markOf(id); b.setAttribute("aria-label", `Add ${site(id).name}`); b.title = `Add ${site(id).name}`;
+      b.onclick = () => { links[id] = ""; draw(id); show(); };
+      return b;
+    }));
+  };
+  const fill = () => { if (!was) return; name.value = was.name; user.value = was.user; bio.value = was.bio; links = { ...was.links }; draw(); check(); show(); };
+  const load = async () => {
+    const { ready, me } = useCommunity.getState();
+    if (!ready) return f.state("loading");
+    if (!me) { who = null; was = null; return f.state("out"); }
+    if (who === me.id) return;
+    who = me.id; f.state("loading");
+    const p = await profileOf(me.id).catch(() => null);
+    if (who !== me.id) return; // signed out or in as someone else meanwhile
+    if (!p) { who = null; return f.state("error"); }
+    was = { name: me.name ?? p.name ?? "", user: me.username ?? "", bio: p.bio ?? "", links: { ...(p.links ?? {}) } };
+    q(".user-row").hidden = !me.username; // a username comes with the first name, in the app or here
+    for (const r of levels) r.checked = r.value === levelOf(me);
+    picture(face, p.avatar ? fileUrl(p.avatar) : null); picture(sky, p.cover ? fileUrl(p.cover) : null);
+    if (p.sky) sky.style.setProperty("--tint", p.sky);
+    q("[data-off=avatar]").hidden = !p.avatar; q("[data-off=cover]").hidden = !p.cover;
+    fill(); f.state("ready");
+  };
+  const pic = async (kind: "avatar" | "cover", file: File | null) => {
+    const box = kind === "avatar" ? face : sky, old = box.querySelector<HTMLImageElement>(":scope > img")?.src ?? null, local = file && URL.createObjectURL(file);
+    box.classList.add("busy"); if (local) picture(box, local); // shown at once, put back if the server says no
+    const said = await setPicture(kind, file), ok = /is (up|off)\./.test(said);
+    box.classList.remove("busy");
+    if (ok) { q(`[data-off=${kind}]`).hidden = !file; if (!file) picture(box, null); } else picture(box, old);
+    if (local) setTimeout(() => URL.revokeObjectURL(local), 60_000);
+    f.say(said, ok);
+  };
+  for (const input of f.root.querySelectorAll<HTMLInputElement>("input[data-pic]")) input.onchange = () => { const file = input.files?.[0] ?? null; input.value = ""; if (file) void pic(input.dataset.pic as "avatar" | "cover", file); };
+  for (const b of f.root.querySelectorAll<HTMLButtonElement>("[data-off]")) b.onclick = () => void pic(b.dataset.off as "avatar" | "cover", null);
+  for (const r of levels) r.onchange = async () => {
+    const me = useCommunity.getState().me; if (!me) return;
+    const before = levelOf(me), said = await setPrivacy(r.value as Level), now = useCommunity.getState().me, ok = !!now && levelOf(now) === r.value;
+    if (!ok) for (const x of levels) x.checked = x.value === before;
+    f.say(said, ok);
+  };
+  name.oninput = bio.oninput = show;
+  user.oninput = () => { user.value = user.value.toLowerCase().replace(/[^a-z0-9_]/g, ""); check(); show(); };
+  q<HTMLFormElement>("form").onsubmit = async (e) => {
+    e.preventDefault();
+    const me = useCommunity.getState().me;
+    if (!was || !me) return;
+    const same = user.value === was.user;
+    if (!name.value.trim()) { name.focus(); return f.say("Your name can’t be empty.", false); }
+    if (me.username && !same && !USERNAME.test(user.value)) { user.focus(); return f.say("A username is 3 to 20 letters, digits or _.", false); }
+    const keep = Object.fromEntries(Object.entries(was.links).filter(([id]) => !SITE_IDS.includes(id as SiteId))) as Links; // a site only a newer version knows stays
+    for (const id of SITE_IDS) {
+      const typed = links[id];
+      if (!typed?.trim()) continue;
+      const v = readLink(id, typed);
+      if (!v) {
+        const input = q<HTMLInputElement>(`#link-${id}`); input.closest("li")!.classList.add("bad"); input.focus();
+        return f.say(id === "website" ? "That isn’t a website address. It should look like https://example.com." : `That isn’t ${id === "instagram" ? "an" : "a"} ${site(id).name} name. Type it as it looks after ${site(id).at}`, false);
+      }
+      keep[id] = v;
+    }
+    const line = bio.value.trim().replace(/\s+/g, " ").slice(0, BIO_MAX), moved = SITE_IDS.some((id) => keep[id] !== was!.links[id]);
+    f.busy(true);
+    const r = await saveProfile(name.value, { ...(line !== was.bio && { bio: line }), ...(moved && { links: keep }) }, me.username && !same ? user.value : undefined);
+    f.busy(false);
+    if (r !== "Saved.") return f.say(r, false);
+    was = { name: name.value.trim(), user: user.value, bio: line, links: keep }; fill();
+    f.done();
+  };
+  useCommunity.subscribe(() => void load()); void load();
+  return { signIn: () => signedIn("edit your profile"), discard: fill };
 }

@@ -394,7 +394,7 @@ if (yours) {
       return;
     }
     card(now, true);
-    buttons(`me ${now.id}`, () => [go('Edit profile', '/app/#/profile'), button('QR code', true, () => code(shownCard)), button('Sign out', true, async (e) => { const b = e.currentTarget; b.disabled = true; const said = await acc.signOut(); if (said !== 'Signed out.') { b.disabled = false; found.textContent = said; } })]);
+    buttons(`me ${now.id}`, () => [go('Edit profile', '/verse/you/edit/'), button('QR code', true, () => code(shownCard)), button('Sign out', true, async (e) => { const b = e.currentTarget; b.disabled = true; const said = await acc.signOut(); if (said !== 'Signed out.') { b.disabled = false; found.textContent = said; } })]);
     const lists = { ...now, free: postedBy(now.id), premium: premiumBy(now.id) };
     const of = (tab) => lists[tab].filter((id) => tiles.some((li) => li.dataset.id === id)); // a picture that left the site isn't counted
     for (const b of tabs) { b.hidden = /^(free|premium)$/.test(b.dataset.mine) && !lists[b.dataset.mine].length; let n = $('small', b); if (!n) { n = document.createElement('small'); b.append(' ', n); } n.textContent = of(b.dataset.mine).length; }
@@ -410,6 +410,28 @@ if (yours) {
     if (wanted) void m.someone(wanted).then((c) => { them = c; draw(); if (c && typeof c === 'object' && c.themes) void m.deskOf(c.id).then((d) => { if (d && them === c) { them = { ...c, desk: d }; draw(); } }); });
     acc = m.you((y) => { now = y; if (back && y !== 'loading') for (const k of ['code', 'error', 'error_description', 'state']) keep(k, ''); draw(); });
   }).catch(() => { found.textContent = 'The profile didn’t load. Check your connection and reload the page.'; });
+}
+
+/* ---------- editing your profile: here, the same profile the app shows (desktop/src/verse/account.ts, editor) ---------- */
+const editing = $('.edit');
+if (editing) {
+  const found = $('.found', editing), form = $('.edit-form', editing), out = $('.edit-out', editing), bar = $('.save-bar', editing), save = $('button.get', bar), toast = $('.toast', editing);
+  let ed = null, gone = 0, dirty = false;
+  const say = (t, ok) => { clearTimeout(gone); toast.textContent = t; toast.classList.toggle('bad', !ok); toast.classList.toggle('on', !!t); if (t) gone = setTimeout(() => toast.classList.remove('on'), ok ? 3200 : 6500); };
+  addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); }); // nothing typed is lost to a stray click
+  app('account').then((m) => {
+    ed = m.editor({ root: editing,
+      state: (s) => {
+        form.hidden = s !== 'ready'; out.hidden = s !== 'out';
+        found.textContent = s === 'loading' ? 'Loading your profile…' : s === 'error' ? 'Your profile couldn’t be loaded. Check your connection and reload the page.' : '';
+        editing.classList.toggle('in', s === 'ready');
+      },
+      say, dirty: (on) => { dirty = on; bar.classList.toggle('on', on); },
+      busy: (on) => { save.disabled = on; save.textContent = on ? 'Saving…' : 'Save changes'; },
+      done: () => say('Profile saved. It shows on Qloudy Verse and in the app.', true) });
+    $('button', out).onclick = () => ed.signIn();
+    $('[data-do=discard]', bar).onclick = () => { ed.discard(); say('Changes discarded.', true); };
+  }).catch(() => { found.textContent = 'The page didn’t load. Check your connection and reload it.'; });
 }
 
 /* ---------- your screen: last, as the picture's page listens to it too ---------- */

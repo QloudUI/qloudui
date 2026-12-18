@@ -1,5 +1,6 @@
 import { CORS } from "./account.ts";
 import { GUILD } from "./discord.ts";
+import { limitsOf } from "./price.ts";
 
 /*
  * The admin page's numbers. The page is in the app's code, which anyone can read, so nothing depends on it staying unknown: this
@@ -15,12 +16,17 @@ export type Numbers = { today: string; accounts: number; joined: Record<string, 
   /** The website's visitors by day: all of them, who made an account, who signed in to one they had, who opened the app (null before that was counted). Missing until migrations/20261216180000_visits.sql has run. */
   site?: Record<string, [number, number, number, (number | null)?]>;
   /** The same visitors by month: the month, what it's about, its name, visitors, and for a source the accounts made. A row can come twice, to be added up. Missing until migrations/20261216210000_visit_details.sql has run. */
-  split?: [string, "source" | "device" | "country" | "hour", string, number, number][] };
+  split?: [string, "source" | "device" | "country" | "hour", string, number, number][];
+  /** What Qloudy Premium cost (an estimate from token counts) today and in 31 days, who cost most, and the caps. Missing until migrations/20261227000000_qloudy_ledger.sql has run. */
+  ai?: { today: number; messages_today: number; month: number; top: { name: string; usd: number; messages: number }[]; cap: { day: number; memberDay: number; memberMonth: number } };
+  /** Themes that were reported and are still on the Marketplace, most reports first. Missing until the same migration has run. */
+  reports?: { theme: string; name: string; reports: number; reasons: string[]; last: string; note: string | null }[] };
 
 type Res<T> = Promise<{ data: T; error: unknown }>;
 export type Keeper = {
   auth: { getUser(jwt: string): Res<{ user: { app_metadata?: { role?: unknown } } | null }> };
   rpc(name: "admin_numbers", args: { fresh: (Count & { name: Social; typed: boolean })[] }): PromiseLike<{ data: unknown; error: unknown }>;
+  rpc(name: "admin_ai" | "admin_reports"): PromiseLike<{ data: unknown; error: unknown }>;
 };
 type Env = (k: string) => string | undefined;
 
@@ -80,5 +86,8 @@ export async function admin(req: Request, db: Keeper, env: Env, ask: typeof fetc
   }
   const { data, error } = await db.rpc("admin_numbers", { fresh: Object.entries(found).map(([name, c]) => ({ name: name as Social, ...c, typed: !!typed })) });
   if (error || !data) { console.error("admin: the numbers couldn't be read:", (error as { message?: string } | null)?.message); return reply({ error: "The numbers couldn't be read." }, 500); }
-  return reply({ ...(data as object), live, silent: typed ? [] : live.filter((s) => !found[s]) });
+  // read only, and left out when the ledger migration hasn't run
+  const [ai, reports] = await Promise.all((["admin_ai", "admin_reports"] as const).map(async (name) => { const r = await Promise.resolve(db.rpc(name)).catch(() => null); return r && !r.error ? r.data : undefined; }));
+  const cap = limitsOf(env);
+  return reply({ ...(data as object), live, silent: typed ? [] : live.filter((s) => !found[s]), ...(ai ? { ai: { ...(ai as object), cap: { day: cap.day, memberDay: cap.memberDay, memberMonth: cap.memberMonth } } } : {}), ...(Array.isArray(reports) ? { reports } : {}) });
 }

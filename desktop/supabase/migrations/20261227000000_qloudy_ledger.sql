@@ -1,0 +1,95 @@
+/*
+ * NOT RUN YET. Run it once in the SQL editor of the live project, never with `supabase db push`, before deploying the qloudy and admin functions.
+ *
+ * What it adds for Qloudy Premium (supabase/functions/qloudy):
+ *  - qloudy_spend: one row per answer, with numbers only (model, tokens, estimated dollars), never what was said. A member can read
+ *    their own rows; only the server writes them.
+ *  - ask_qloudy() gets caps on top of 8 a minute and 200 in 31 days: a global dollar cap for the day ('rest'), a member's messages in
+ *    24 hours ('day'), a member's estimated dollars in 31 days ('budget'), and `back` to give a message back when Claude failed.
+ *    The old one-argument call still works: the new arguments have defaults, and the function sends its own from its env vars.
+ *  - log_qloudy(), admin_ai() and admin_reports(): the ledger write, and what the admin page shows (spend, open reports). Read only.
+ * Nothing is sent anywhere when a cap is reached: the cap and the total on the admin page are all there is (no email or alert service).
+ */
+create table public.qloudy_spend (
+  id bigint generated always as identity primary key,
+  account uuid not null references auth.users (id) on delete cascade,
+  model text not null,
+  tokens_in integer not null check (tokens_in >= 0),
+  tokens_out integer not null check (tokens_out >= 0),
+  usd numeric(10, 5) not null check (usd >= 0), -- an estimate from the token counts (_shared/price.ts), not Anthropic's invoice
+  created_at timestamptz not null default now()
+);
+create index qloudy_spend_by_account on public.qloudy_spend (account, created_at desc);
+create index qloudy_spend_by_time on public.qloudy_spend (created_at desc);
+
+alter table public.qloudy_spend enable row level security;
+revoke all on public.qloudy_spend from anon, authenticated;
+grant select on public.qloudy_spend to authenticated; -- a member reads their own rows, the policy below says which
+grant select, insert on public.qloudy_spend to service_role; -- insert: the function. select: Download my data
+create policy "see only your own spend" on public.qloudy_spend for select to authenticated using (account = (select auth.uid()));
+
+/** The server writes one row after each answer. Rows older than 400 days of that member go. */
+create function public.log_qloudy(who uuid, model text, tokens_in integer, tokens_out integer, usd numeric) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.qloudy_spend where account = who and created_at < now() - interval '400 days';
+  insert into public.qloudy_spend (account, model, tokens_in, tokens_out, usd) values (who, left(model, 60), greatest(tokens_in, 0), greatest(tokens_out, 0), least(greatest(usd, 0), 99999));
+end $$;
+revoke execute on function public.log_qloudy(uuid, text, integer, integer, numeric) from public, anon, authenticated;
+grant execute on function public.log_qloudy(uuid, text, integer, integer, numeric) to service_role;
+
+-- the one-argument version is replaced by this one: a call with only `who` still works, through the defaults
+drop function public.ask_qloudy(uuid);
+/**
+ * ok: go ahead, and it counts. none: no premium. minute, month: a limit is reached. day: too many messages in 24 hours.
+ * budget: this member's estimated cost in 31 days is reached. rest: all members together reached today's dollar cap (a day is an Italian day).
+ * back: Claude didn't answer, so the last message doesn't count.
+ */
+create function public.ask_qloudy(who uuid, back boolean default false, day_usd numeric default 10, member_day integer default 60, member_usd numeric default 15) returns text
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform 1 from public.premium where id = who and until > now() for update; -- locked, so two messages at once can't both take the last one
+  if not found then return 'none'; end if;
+  if back then
+    delete from public.qloudy_asks where id = (select id from public.qloudy_asks where account = who order by asked_at desc, id desc limit 1);
+    return 'ok';
+  end if;
+  delete from public.qloudy_asks where account = who and asked_at < now() - interval '31 days';
+  if (select count(*) from public.qloudy_asks where account = who and asked_at > now() - interval '1 minute') >= 8 then return 'minute'; end if;
+  if (select count(*) from public.qloudy_asks where account = who and asked_at > now() - interval '1 day') >= member_day then return 'day'; end if;
+  if (select count(*) from public.qloudy_asks where account = who) >= 200 then return 'month'; end if;
+  if (select coalesce(sum(usd), 0) from public.qloudy_spend where account = who and created_at > now() - interval '31 days') >= member_usd then return 'budget'; end if;
+  if (select coalesce(sum(usd), 0) from public.qloudy_spend where created_at >= (date_trunc('day', now() at time zone 'Europe/Rome')) at time zone 'Europe/Rome') >= day_usd then return 'rest'; end if;
+  insert into public.qloudy_asks (account) values (who);
+  return 'ok';
+end $$;
+revoke execute on function public.ask_qloudy(uuid, boolean, numeric, integer, numeric) from public, anon, authenticated;
+grant execute on function public.ask_qloudy(uuid, boolean, numeric, integer, numeric) to service_role;
+
+/** The admin page: what Premium cost today and in the last 31 days, and who cost most. Usernames only, never an email address. */
+create function public.admin_ai() returns jsonb
+language sql security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'today', (select coalesce(sum(usd), 0) from public.qloudy_spend where created_at >= (date_trunc('day', now() at time zone 'Europe/Rome')) at time zone 'Europe/Rome'),
+    'messages_today', (select count(*) from public.qloudy_spend where created_at >= (date_trunc('day', now() at time zone 'Europe/Rome')) at time zone 'Europe/Rome'),
+    'month', (select coalesce(sum(usd), 0) from public.qloudy_spend where created_at > now() - interval '31 days'),
+    'top', (select coalesce(jsonb_agg(t), '[]') from (
+      select coalesce(p.username, p.name, 'No profile yet') as name, sum(s.usd) as usd, count(*) as messages
+      from public.qloudy_spend s left join public.profiles p on p.id = s.account
+      where s.created_at > now() - interval '31 days' group by s.account, p.username, p.name order by sum(s.usd) desc limit 5) t)
+  );
+$$;
+revoke execute on function public.admin_ai() from public, anon, authenticated;
+grant execute on function public.admin_ai() to service_role;
+
+/** The admin page: themes that were reported and are still on the Marketplace, most reports first. Read only: taking one down is not done here. */
+create function public.admin_reports() returns jsonb
+language sql security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(r order by r.reports desc, r.last desc), '[]') from (
+    select t.id as theme, t.name, count(*) as reports, array_agg(distinct x.reason) as reasons, max(x.created_at) as last,
+      (array_agg(x.note order by x.created_at desc) filter (where x.note <> ''))[1] as note
+    from public.reports x join public.themes t on t.id = x.theme
+    where t.hidden is null group by t.id, t.name order by count(*) desc, max(x.created_at) desc limit 50) r;
+$$;
+revoke execute on function public.admin_reports() from public, anon, authenticated;
+grant execute on function public.admin_reports() to service_role;

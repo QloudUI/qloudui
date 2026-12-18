@@ -354,7 +354,7 @@ export function editor(f: { root: HTMLElement; state: (s: "loading" | "out" | "r
   const load = async () => {
     const { ready, me } = useCommunity.getState();
     if (!ready) return f.state("loading");
-    if (!me) { who = null; was = null; return f.state("out"); }
+    if (!me) { who = null; was = null; f.dirty(false); return f.state("out"); }
     if (who === me.id) return;
     who = me.id; f.state("loading");
     const p = await profileOf(me.id).catch(() => null);
@@ -364,7 +364,7 @@ export function editor(f: { root: HTMLElement; state: (s: "loading" | "out" | "r
     q(".user-row").hidden = !me.username; // a username comes with the first name, in the app or here
     for (const r of levels) r.checked = r.value === levelOf(me);
     picture(face, p.avatar ? fileUrl(p.avatar) : null); picture(sky, p.cover ? fileUrl(p.cover) : null);
-    if (p.sky) sky.style.setProperty("--tint", p.sky);
+    sky.style.removeProperty("--tint"); if (p.sky) sky.style.setProperty("--tint", p.sky); // not the last account's
     q("[data-off=avatar]").hidden = !p.avatar; q("[data-off=cover]").hidden = !p.cover;
     fill(); f.state("ready");
   };
@@ -405,6 +405,13 @@ export function editor(f: { root: HTMLElement; state: (s: "loading" | "out" | "r
       }
       keep[id] = v;
     }
+    f.busy(true);
+    const now = await profileOf(me.id).catch(() => null); // changed in the app or another tab since this opened: show that instead of saving over it
+    if (now && (now.bio !== was.bio || JSON.stringify(now.links ?? {}) !== JSON.stringify(was.links))) {
+      f.busy(false); was = { ...was, bio: now.bio ?? "", links: { ...(now.links ?? {}) } }; fill();
+      return f.say("Your profile changed somewhere else, so it was reloaded. Make your changes again and save.", false);
+    }
+    f.busy(false);
     const line = bio.value.trim().replace(/\s+/g, " ").slice(0, BIO_MAX), moved = SITE_IDS.some((id) => keep[id] !== was!.links[id]);
     f.busy(true);
     const r = await saveProfile(name.value, { ...(line !== was.bio && { bio: line }), ...(moved && { links: keep }) }, me.username && !same ? user.value : undefined);

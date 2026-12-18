@@ -15,6 +15,8 @@ import type { Theme } from "./schema/theme";
 import { combo } from "./keys";
 import { madeFor } from "./computer";
 import { nameChange } from "./change-words";
+import { UnopenedNote } from "./unopened-note";
+import { exportLibrary, importLibrary } from "./backup";
 
 /*
  * Themes: the library of themes you saved. Open one to work on it, keep earlier versions, share it as a file.
@@ -140,7 +142,7 @@ export function ThemesPage() {
   const { draft, baseId, item, clean } = useSavedState();
   const [msg, setMsg] = useState<{ lines: string[]; undo?: () => void; n: number }>({ lines: [], n: 0 });
   const [over, setOver] = useState(false);
-  const file = useRef<HTMLInputElement>(null), undoBtn = useRef<HTMLButtonElement>(null), heading = useRef<HTMLHeadingElement>(null);
+  const file = useRef<HTMLInputElement>(null), restore = useRef<HTMLInputElement>(null), undoBtn = useRef<HTMLButtonElement>(null), heading = useRef<HTMLHeadingElement>(null);
   const say: Say = (text, undo) => setMsg((p) => ({ lines: [text], undo, n: p.n + 1 }));
   useEffect(() => { if (msg.undo) undoBtn.current?.focus(); }, [msg]);
   // the first save or import swaps the empty panel for the library, taking the focused button with it: focus goes to the library's heading
@@ -169,6 +171,7 @@ export function ThemesPage() {
     <div {...drop} className={`min-h-full ${over ? "outline-2 -outline-offset-8 outline-dashed outline-accent-fill" : ""}`}>{/* a file dropped anywhere on the page, title included */}
       <Header m={m}><p className="mt-0.5 text-ink-2">{m.about}</p></Header>
       <div className="@container space-y-5 px-8 py-6">
+        <UnopenedNote />
         {items.length ? <>
         <section aria-label="The theme you're working on" className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-line bg-surface p-4 shadow-[var(--edge)]">
           <div className="w-full shrink-0 @sm:w-32"><Preview t={draft} /></div>
@@ -208,6 +211,12 @@ export function ThemesPage() {
           </div>
         </section>}
         <input ref={file} type="file" accept=".json,.crackedui,application/json" multiple hidden onChange={(e) => take(e.target.files)} aria-label="Theme file to import" />
+
+        <input ref={restore} type="file" accept=".json,application/json" hidden aria-label="Library backup to restore" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) say(importLibrary(new Uint8Array(await f.arrayBuffer()), f.name)); }} />
+        <p className="flex flex-wrap items-center gap-x-3 text-caption text-ink-3">Your whole library in one file:
+          <button type="button" className="text-accent underline underline-offset-2" onClick={() => say(exportLibrary())}>Back up all themes</button>
+          <button type="button" className="text-accent underline underline-offset-2" onClick={() => restore.current?.click()}>Restore a backup</button>
+        </p>
 
         <div role="status" aria-live="polite" className={`flex items-start gap-3 text-body text-ink-2 ${msg.lines.length ? "" : "sr-only"}`}>
           <div key={msg.n} className="space-y-1">{msg.lines.map((l, i) => <p key={i}>{l}</p>)}</div>

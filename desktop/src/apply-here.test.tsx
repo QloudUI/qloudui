@@ -140,6 +140,17 @@ describe("Apply to my PC, applying", () => {
     expect(await screen.findByText(/Your screen after Apply/)).toBeTruthy();
   });
 
+  it("says before applying which parts reach the screen and which are preview only, and what the theme claims wrongly", async () => {
+    const d = structuredClone(templateById("midnight-city")); // set aside in storage: the page reads its own copy of the draft store
+    d.motion = { panels: "glide", speed: "calm" }; d.schemaVersion = 7; d.compatibility.minimumRuntimeVersion = "99.0.0";
+    localStorage.setItem("draft-theme", JSON.stringify({ baseId: "midnight-city", draft: d }));
+    await at("/apply", "Apply to my PC");
+    const note = await waitFor(() => { const n = document.querySelector("[data-reach]"); if (!n) throw new Error("no note"); return n as HTMLElement; });
+    expect(note.textContent).toMatch(/Reaches your PC: .*Dock/);
+    expect(note.textContent).toMatch(/Preview only, not put on your PC: .*Motion/);
+    expect(note.textContent).toMatch(/asks for QloudUI 99\.0\.0 or newer/);
+  }, 90_000);
+
   it("in the app, a lock screen Windows refuses says what did change, and still offers the old look back", async () => {
     tauri.app = true; tauri.fail = { apply_lock: "Windows said no" };
     useDraft.getState().edit((d) => { d.system = { lockScreen: d.displays[0].wallpaper.asset }; });

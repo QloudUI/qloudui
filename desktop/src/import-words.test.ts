@@ -13,8 +13,8 @@ describe("a broken theme file, said in plain words", () => {
     const r = checkImported(enc(t));
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.say).toBe("It has settings this app can't read, in its name and details and the parts of its desktop, so it can't be opened. Nothing in it was run.");
-    expect(r.say).not.toMatch(/metadata|components\.\d|Too big|expected/);
+    expect(r.say).toBe("It has settings this app can't read, in its name and details and the parts of its desktop, starting with metadata.author, so it can't be opened. Nothing in it was run.");
+    expect(r.say).not.toMatch(/components\.\d|Too big|expected/); // the field is named, the checker's own sentence isn't
   });
 
   it.each([

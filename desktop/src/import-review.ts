@@ -6,6 +6,7 @@ import { ensureDock } from "./theme-state";
 import { type Asset, type Theme } from "./schema/theme";
 import { checkImported } from "./import-words";
 import { MAX_THEME_BYTES } from "./schema/raw";
+import { LIBRARY_MAX } from "./limits";
 
 /*
  * Look before you keep: a theme file someone sent you is opened and checked here, and shown, before anything is saved.
@@ -19,7 +20,6 @@ export type Review =
 
 const WORD = { image: "picture", cursor: "cursor", sound: "sound", icon: "icon" } as const;
 const ROLE = { image: "Picture", cursor: "Cursor", sound: "Sound", icon: "Icon" } as const;
-const LIBRARY_MAX = 50; // library.ts MAX
 
 /** What a file starts like, from its first bytes, in words ("JPEG picture"), or null when it doesn't start like the kind its theme says. */
 export function realKind(b: Uint8Array, kind: Asset["kind"]): { what: string; type: string } | null {

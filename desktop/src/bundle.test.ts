@@ -84,10 +84,11 @@ describe("reading a theme bundle", () => {
     expect(await refused(bundle(t, { ...files, [name]: swapped }))).toBe(`has ${name} inside, which was changed after the theme was made, so nothing was added`);
   });
 
-  it("refuses a file bigger than its kind allows, before unpacking it", async () => {
-    const big = png(26_000_000);
+  it("refuses a picture bigger than the 50 MB limit, before unpacking it", async () => {
+    const big = png(51_000_000);
     const { t, files } = await studyWithFiles(big);
-    expect(await refused(bundle(t, files))).toMatch(/at 26 MB\. Pictures can be up to 25 MB$/);
+    // a picture's size is capped at 50 MB in the format itself (one limit, limits.ts), so the theme check says no before the bundle's own cap would
+    expect(await refused(bundle(t, files))).toMatch(/^has a theme inside with a problem/);
   });
 
   it("refuses folders inside", async () => {
@@ -132,7 +133,8 @@ describe("reading a theme bundle", () => {
     (t.metadata as { id: string }).id = "Not An Id!";
     const say = await refused(bundle(t, files));
     expect(say).toMatch(/^has a theme inside with a problem\. It .*its name and details.*can't be opened\. Nothing in it was run$/); // the wording itself is import-words' to test
-    expect(say).not.toMatch(/metadata|Too big|Invalid/);
+    expect(say).toMatch(/starting with metadata\.id,/); // the exact field is named; the checker's own sentence is not
+    expect(say).not.toMatch(/Too big|Invalid/);
   });
 
   it("keeps a theme whose name is too long, shortened, and says so", async () => {

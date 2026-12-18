@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
-import { checkTheme, PinnedApp, type DockComponent, type Theme } from "./schema/theme";
+import { readSaved } from "./unopened";
+import { PinnedApp, type DockComponent, type Theme } from "./schema/theme";
 
 /*
  * Your own apps, in the app only: the ones pinned to Windows' taskbar and the ones on the dock you have on screen. Apply puts them
@@ -12,10 +13,10 @@ export type Pin = { name: string; path: string };
 export const DOCK_KEY = "crackedui.dock";
 const dockOf = (t: Theme) => t.components.find((c): c is DockComponent => c.type === "dock");
 
-/** The dock last put on the screen; a saved theme that no longer passes the rules is dropped. */
+/** The dock last put on the screen; a saved theme that no longer passes the rules is kept apart (unopened.ts). */
 export function savedDock(): Theme | null {
-  try { const r = checkTheme(JSON.parse(localStorage.getItem(DOCK_KEY) ?? "null")); return r.ok && dockOf(r.theme) ? r.theme : null; }
-  catch { return null; }
+  const t = readSaved(DOCK_KEY, "the dock on your screen");
+  return t && dockOf(t) ? t : null;
 }
 
 /** Apps you added to a dock yourself. They stay yours when you switch themes, until you untick them in Studio's dock settings.

@@ -5,7 +5,8 @@ import { ISLAND_MAX, IslandView } from "./island-draw";
 import { ClockFace } from "./clock-faces";
 import { clockOf, useNow } from "./preview";
 import { partOf, taskbarItems, WidgetsLayer } from "./shell-draw";
-import { checkTheme, resolve, type Anchor, type IslandComponent, type LauncherComponent, type StartComponent, type Theme, type UiFont, type WidgetComponent } from "./schema/theme";
+import { readSaved } from "./unopened";
+import { resolve, type Anchor, type IslandComponent, type LauncherComponent, type StartComponent, type Theme, type UiFont, type WidgetComponent } from "./schema/theme";
 import { goLive } from "./system-media";
 import type { Rect } from "./dock-fit";
 import { isMac } from "./keys";
@@ -128,7 +129,7 @@ export async function hideParts() {
 }
 /** The theme the part windows draw; one that no longer passes the rules draws nothing. */
 export function savedParts(): Theme | null {
-  try { const r = checkTheme(JSON.parse(localStorage.getItem(PARTS_KEY) ?? "null")); return r.ok ? r.theme : null; } catch { return null; }
+  return readSaved(PARTS_KEY, "the parts on your screen");
 }
 export function savedArea(): Area {
   try { const a = JSON.parse(localStorage.getItem(AREA_KEY) ?? "null"); if (a && a.w > 0 && a.h > 0) return { w: a.w, h: a.h }; } catch { /* the screen's own size below */ }

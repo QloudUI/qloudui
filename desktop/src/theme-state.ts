@@ -1,11 +1,12 @@
 import { create } from "zustand";
 import { offApps, retick } from "./my-apps";
+import { setAside } from "./unopened";
 import { checkTheme, resolve, settleVersion, TEMPLATES, type ClockComponent, type DockComponent, type Theme } from "./schema/theme";
 
 /*
  * The theme being worked on: the template it started from and the edited copy (the draft).
  * Shared by the Dashboard and Quick edit, and kept in localStorage so edits survive leaving the page or restarting.
- * Saved data goes through checkTheme like any imported file; anything that fails starts fresh from Midnight City.
+ * Saved data goes through checkTheme like any imported file; anything that fails starts fresh from Midnight City, and its text is kept apart (unopened.ts).
  */
 const KEY = "draft-theme";
 export const START = TEMPLATES.find((t) => t.metadata.id === "midnight-city") ?? TEMPLATES[0];
@@ -25,10 +26,12 @@ export function ensureDock(t: Theme): { theme: Theme; added: boolean } {
 
 export function loadDraft(): { baseId: string; draft: Theme } {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    const text = localStorage.getItem(KEY), saved = JSON.parse(text ?? "null");
     const draft = checkTheme(saved?.draft);
-    if (TEMPLATES.some((t) => t.metadata.id === saved?.baseId) && draft.ok) return { baseId: saved.baseId, draft: ensureDock(draft.theme).theme };
-  } catch { /* unreadable: start fresh */ }
+    // a draft that passes is kept even if the template it started from is gone
+    if (draft.ok) return { baseId: TEMPLATES.some((t) => t.metadata.id === saved?.baseId) ? saved.baseId : START.metadata.id, draft: ensureDock(draft.theme).theme };
+    setAside("the theme you were editing", text); // starts fresh, but the old text stays recoverable
+  } catch { setAside("the theme you were editing", localStorage.getItem(KEY)); }
   return { baseId: START.metadata.id, draft: START };
 }
 

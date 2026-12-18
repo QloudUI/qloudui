@@ -6383,8 +6383,8 @@ function eu(e) {
 	if (n(/^schemaVersion: made for a newer/)) return "It was made for a newer QloudUI. Update QloudUI to open it.";
 	let r = /^compatibility\.minimumAppVersion: needs QloudUI (\S+) or newer/.exec(t);
 	if (r) return `It needs QloudUI ${r[1]} or newer. Update QloudUI to open it.`;
-	let i = [...new Set(e.map((e) => $l[e.split(/[.:]/)[0]] ?? $l.file))];
-	return `It has settings this app can't read, in ${i.length > 1 ? `${i.slice(0, -1).join(", ")} and ${i[i.length - 1]}` : i[0]}, so it can't be opened. ${X}`;
+	let i = [...new Set(e.map((e) => $l[e.split(/[.:]/)[0]] ?? $l.file))], a = i.length > 1 ? `${i.slice(0, -1).join(", ")} and ${i[i.length - 1]}` : i[0], o = /^([^:\s]+): /.exec(t)?.[1];
+	return `It has settings this app can't read, in ${a}${o && o !== "file" ? `, starting with ${o}` : ""}, so it can't be opened. ${X}`;
 }
 function tu(e) {
 	let t = e.slice(0, Ql);
@@ -6417,7 +6417,7 @@ function nu(e) {
 	};
 }
 // src/open-bundle.ts
-var ru = 25e6, iu = {
+var ru = 5e7, iu = {
 	cursor: 1e6,
 	sound: 2e6,
 	icon: 512e3

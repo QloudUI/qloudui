@@ -3,7 +3,7 @@
  * file to the closed `submissions` bucket, then calls this. It runs on the server because nothing a person's own computer says about
  * a file can be trusted, and because only the secret key may add to the Marketplace. The request proves who it's from with their
  * sign-in token and can only name a file in that person's own folder. What's published is the file the check wrote again, never the
- * upload itself. If it stops halfway the submission stays "checking", and the same request can be sent again: one request at a time
+ * upload itself, but for a wallpaper: its picture is published as sent, once the check has found nothing in it but the picture. If it stops halfway the submission stays "checking", and the same request can be sent again: one request at a time
  * works on it and three at most do (claim_submission); any other hears "checking" and asks again later.
  */
 import { CORS } from "./account.ts";

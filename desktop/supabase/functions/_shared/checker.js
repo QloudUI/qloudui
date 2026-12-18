@@ -7499,7 +7499,11 @@ function Id(e) {
 	return [t && "It pins apps. A shared theme can't start programs on someone's computer.", n && "It has shortcuts to an app, a folder or a web page. A shared theme can't open those on someone's computer."].filter((e) => typeof e == "string");
 }
 var Ld = async (e) => yu(await crypto.subtle.digest("SHA-256", e)), Rd = new TextEncoder();
-async function zd(e) {
+function zd(e, t) {
+	let n = md(e, "image/jpeg");
+	return !n || !t ? "Its preview picture can't be read." : Math.max(n.width, n.height) > 1920 ? "Its preview picture is bigger than Full HD." : Math.abs(n.width / n.height - t.width / t.height) > .01 * (t.width / t.height) ? "Its preview picture isn't the same shape as the picture." : null;
+}
+async function Bd(e) {
 	let t = (...e) => ({
 		ok: !1,
 		problems: [...new Set(e)].slice(0, 8)
@@ -7518,7 +7522,7 @@ async function zd(e) {
 			i && (i.width > 16384 || i.height > 16384 || i.width * i.height > 1e8) ? "The picture is too big to open on most computers." : null,
 			o ? null : "Give it a name.",
 			...Dd(o, e.about, n, null),
-			e.picture ? a : "It needs its preview picture."
+			e.picture ? a ?? zd(e.picture, i) : "It needs its preview picture."
 		].filter((e) => typeof e == "string");
 		return c.length ? t(...c) : {
 			ok: !0,
@@ -7590,4 +7594,4 @@ async function zd(e) {
 		facts: wu(m)
 	};
 }
-export { hd as KINDS, _d as MAX_ABOUT, gd as MAX_COVER, vd as MAX_HELD, zd as checkSubmission, wd as wordsProblem };
+export { hd as KINDS, _d as MAX_ABOUT, gd as MAX_COVER, vd as MAX_HELD, Bd as checkSubmission, wd as wordsProblem };

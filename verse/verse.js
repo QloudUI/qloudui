@@ -225,7 +225,12 @@ if (one) {
     $('h1', one).textContent = p.name; $('.about', one).textContent = p.about; $('.about', one).hidden = !p.about;
     const by = $('.by', one); by.href = `/verse/you/?id=${p.owner}`; $('b', by).textContent = p.by || 'Someone';
     if (p.face) { $('img', by).src = p.face; $('img', by).hidden = false; }
-    const pre = $('a.preview', one); pre.href = p.preview; pre.download = `${p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'wallpaper'}-preview.jpg`;
+    const pre = $('a.preview', one); pre.href = p.preview;
+    pre.onclick = async (e) => { // its file is on QloudUI's server, another address, where a link alone only opens it
+      e.preventDefault();
+      try { const a = document.createElement('a'); a.href = URL.createObjectURL(await (await fetch(p.preview)).blob()); a.download = `${p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'wallpaper'}-preview.jpg`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60_000); }
+      catch { location.href = p.preview; }
+    };
     $('[data-do=original]', one).onclick = async (e) => { const b = e.currentTarget; b.disabled = true; say(await m.original(p)); b.disabled = false; };
     $('[data-do=report]', one).onclick = () => m.report(p, say);
     $('[data-do=share]', one).onclick = () => navigator.clipboard.writeText(location.href).then(() => say('Link copied.'), () => say('The link couldn’t be copied. It’s in the address bar.'));

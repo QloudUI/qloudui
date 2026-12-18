@@ -210,6 +210,7 @@ export async function listThemes(owner?: string, have: Pick<Listed, "published_a
     if (by.category) q = q.eq("category", by.category);
     if (by.os) q = q.contains("platforms", [by.os === "mac" ? "macos" : "windows"]);
     if (by.part) q = q.contains("parts", [by.part]);
+    if (by.part !== "wallpaper") q = q.neq("kind", "wallpaper"); // posted wallpapers are pictures, not packs: the app's Get can't open them yet. shortcut: shown on Qloudy Verse only, until the Marketplace downloads a picture
     if (have.length && !counted) q = q.lt("published_at", have[have.length - 1].published_at);
     const { data, error } = await (counted ? q.range(have.length, have.length + PAGE - 1) : q.limit(PAGE));
     if (error) return by !== ALL && OLD.test(error.code) ? "Filters aren't switched on yet on QloudUI's server." : "The list couldn't be loaded.";

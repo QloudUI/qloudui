@@ -12,7 +12,7 @@ import { ThingCard } from "./thing-card";
 import { maySee } from "./owned";
 import { found, haveIt, note, official, owned, use, type Thing } from "./things";
 import { findWalls, useWalls } from "./wall-library";
-import { WallLibrary } from "./wall-library-ui";
+import { WallLibrary, type Only } from "./wall-library-ui";
 import { VerseDoor } from "./verse-door";
 import type { Entry, Item } from "./schema/catalogue";
 import type { Theme } from "./schema/theme";
@@ -163,14 +163,14 @@ function Shelf({ s, things, q, by, plain, more, ...tr }: Try & { s: ShelfKind; t
 const watchOnline = (on: () => void) => { addEventListener("online", on); addEventListener("offline", on); return () => { removeEventListener("online", on); removeEventListener("offline", on); }; };
 const useOnline = () => useSyncExternalStore(watchOnline, () => navigator.onLine);
 
-export function Catalogue({ src = source, only, community, start, onMove }: { src?: Source; only?: Entry["kind"]; community?: Community; /** the kind and the words to open with */ start?: { kind: string | null; q: string | null }; onMove?: (kind: string, q: string) => void }) {
+export function Catalogue({ src = source, only, community, start, onMove, walls: just }: { src?: Source; only?: Entry["kind"]; community?: Community; /** which wallpapers, as on QloudUI's profile */ walls?: Only; /** the kind and the words to open with */ start?: { kind: string | null; q: string | null }; onMove?: (kind: string, q: string) => void }) {
   const [got, setGot] = useState<Entry[] | string | null>(null), [q, setQ] = useState(start?.q ?? ""), [by, setBy] = useState<Order>("popular"), tr = useTryOn(), online = useOnline();
   const [at, setAt] = useState<Tab>(only ?? (start?.kind === "community" || start?.kind === "part" || SHELVES.some((s) => s.kind === start?.kind) ? start!.kind as Tab : "all"));
   useEffect(() => onMove?.(at, q), [at, q]); // eslint-disable-line react-hooks/exhaustive-deps -- says where you are, when that changes
   const load = () => { setGot(null); void Promise.all(SHELVES.map((s) => listItems(src, s.kind))).then((r) => setGot(r.find((x): x is string => typeof x === "string") ?? r.flat() as Entry[])); };
   useEffect(load, [src]); // eslint-disable-line react-hooks/exhaustive-deps -- load only reads src
   const theirs = community?.things, things = useMemo(() => [...(Array.isArray(got) ? got.map((e) => official(e, src)) : []), ...(theirs ?? [])], [got, theirs, src]);
-  const walls = useWalls((x) => x.walls), loadWalls = useWalls((x) => x.load);
+  const every = useWalls((x) => x.walls), walls = just?.paid === undefined ? every : every?.filter((w) => !!w.paid === just.paid), loadWalls = useWalls((x) => x.load);
   useEffect(() => { if (!only) void loadWalls(); }, [only, loadWalls]);
   const word = q.trim(), painted = walls ? findWalls(walls, word).length : 0, tabs = community ? [...TABS, { v: "community" as const, label: "Community" }] : TABS, tab0 = tabOf(at);
   const hits = useMemo(() => things.filter((t) => found(t, word)), [things, word]), count = (v: Tab) => (v === "all" ? hits : v === "community" ? hits.filter((t) => t.by) : hits.filter((t) => t.kind === v || tabOf(t.kind) === v)).length + (v === "all" || v === "wallpaper" ? painted : 0);
@@ -197,11 +197,11 @@ export function Catalogue({ src = source, only, community, start, onMove }: { sr
         : word && tab!.things.length ? <><Empty icon={Search} title={tab!.end ? "Nothing from the community matches" : "None of these match"}>{tab!.end ? "Try another word." : "Try another word, or load more."}</Empty>{tab!.older}</> : tab!.instead}</>
     : got === null ? <Skeleton what={s ? s.tab.toLowerCase() : "the Marketplace"} />
     : typeof got === "string" ? <LoadFailed retry={load}>{got}</LoadFailed>
-    : at === "wallpaper" ? <div className="space-y-8"><VerseDoor /><WallLibrary market={word} />{(!painted || count("wallpaper") > painted) && <Shelf s={{ ...s!, tab: "Wallpaper packs" }} things={things} q={word} by={by} {...sayings} more={rest} />}</div>
+    : at === "wallpaper" ? <div className="space-y-8"><VerseDoor /><WallLibrary market={word} {...just} />{(!painted || count("wallpaper") > painted) && <Shelf s={{ ...s!, tab: "Wallpaper packs" }} things={things} q={word} by={by} {...sayings} more={rest} />}</div>
     : s ? <Shelf key={s.kind} s={s} things={things} q={word} by={by} plain={!!only} {...sayings} more={rest} />
     : at === "part" ? <Parts things={things} q={word} by={by} go={see} {...sayings} more={rest} />
     : word ? <>{hits.length ? <section aria-labelledby="hits-h" className="space-y-4"><h2 id="hits-h" className="text-title font-semibold text-ink">{hits.length === 1 ? "1 match" : `${hits.length} matches`}</h2><Grid key={`${word} ${by}`} list={inOrder(hits, by)} what="matches" chip {...sayings} /></section>
-      : !painted && <Empty icon={Search} title="Nothing matches">Try another word, such as a colour, a part or a maker's name.</Empty>}{painted > 0 && <WallLibrary market={word} />}{deeper}</>
+      : !painted && <Empty icon={Search} title="Nothing matches">Try another word, such as a colour, a part or a maker's name.</Empty>}{painted > 0 && <WallLibrary market={word} {...just} />}{deeper}</>
     : <Home things={things} painted={painted} community={community} go={see} {...sayings} />;
   return (
     <div className="space-y-6">

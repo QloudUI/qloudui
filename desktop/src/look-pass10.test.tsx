@@ -17,7 +17,7 @@ async function open(path: string, h1: string) {
 }
 const page = () => document.querySelector("main")!; // the page itself; the sidebar is the builder's
 /** Every px text size written on the page that's under the 12 px floor, whatever the number. */
-const under12 = () => [...page().querySelectorAll<HTMLElement>("[class*='text-[']")].flatMap((e) => [...e.className.matchAll(/text-\[(\d+(?:\.\d+)?)px\]/g)].map((m) => +m[1]).filter((n) => n < 12).map((n) => `${n}px ${e.textContent?.slice(0, 30)}`));
+const under12 = () => [...page().querySelectorAll<HTMLElement>("[class*='text-[']")].flatMap((e) => [...(e.getAttribute("class") ?? "").matchAll(/text-\[(\d+(?:\.\d+)?)px\]/g)].map((m) => +m[1]).filter((n) => n < 12).map((n) => `${n}px ${e.textContent?.slice(0, 30)}`));
 const tall = (e: Element) => expect(e.className, e.textContent!).toMatch(/(^|\s)py-1(\s|$)/); // a 24 px target: 12 to 14 px text plus 4 px above and below
 const sameRow = (e: Element) => expect(e.className, e.textContent!).toMatch(/(^|\s)-my-1(\s|$)/); // and the line it sits in keeps its height
 const png = (name: string) => { const b = new Uint8Array(33); b.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]); new DataView(b.buffer).setUint32(16, 1920); new DataView(b.buffer).setUint32(20, 1080); b[32] = 9; return new File([b], name, { type: "image/png" }); };

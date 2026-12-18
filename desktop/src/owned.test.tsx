@@ -76,6 +76,13 @@ describe("what it costs you", () => {
     render(<MemoryRouter><WallLibrary market="" /></MemoryRouter>); const sorts = (await screen.findAllByRole("radio")).map((r) => r.closest("label")?.textContent ?? ""); expect(sorts).toEqual(expect.arrayContaining(["All 2", "4K 2", "3D 1", "Premium 1"])); expect(sorts.join()).not.toContain("Live");
     fireEvent.click(screen.getByRole("radio", { name: "3D 1" })); expect(screen.queryByRole("button", { name: /^The fox/ })).toBeNull(); expect(screen.getByRole("button", { name: /^The gold/ })).toBeTruthy();
   });
+  it("on a profile shows only the free or only the premium ones, with the day each went up", async () => {
+    useWalls.setState({ walls: [{ ...FOX, added: "2026-12-17" }, { ...GOLD, added: "2026-12-18" }] });
+    const { unmount } = render(<MemoryRouter><WallLibrary market="" paid dated /></MemoryRouter>);
+    expect(await screen.findByRole("button", { name: /^The gold/ })).toBeTruthy(); expect(screen.queryByRole("button", { name: /^The fox/ })).toBeNull(); expect(screen.getByText("Posted 18 Dec 2026")).toBeTruthy(); unmount();
+    render(<MemoryRouter><WallLibrary market="" paid={false} /></MemoryRouter>);
+    expect(await screen.findByRole("button", { name: /^The fox/ })).toBeTruthy(); expect(screen.queryByRole("button", { name: /^The gold/ })).toBeNull(); expect(screen.queryByText(/^Posted/)).toBeNull();
+  });
 });
 
 describe("coming back from Google's page", () => {

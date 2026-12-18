@@ -33,6 +33,8 @@ const FOR: Record<Shape, string> = {
   profile: "Square pictures for your profile anywhere. Open one to move the picture inside the square. Not every app plays a GIF.",
 };
 const is4K = (w: Wall) => w.wide >= 3840;
+/** paid: only the premium ones (true) or only the free ones (false). dated: with the day each went up, as on a profile. */
+export type Only = { paid?: boolean; dated?: boolean };
 /** The sections, then what people also look for across all of them. */
 const FILTERS: readonly { v: string; label: string; is: (w: Wall) => boolean }[] = [...SORTS, { v: "4k", label: "4K", is: is4K }, { v: "3d", label: "3D", is: (w) => /\b3d\b/i.test(w.words) }, { v: "paid", label: "Premium", is: (w) => !!w.paid }];
 
@@ -42,8 +44,8 @@ const FILTERS: readonly { v: string; label: string; is: (w: Wall) => boolean }[]
  * picture on the theme, and Undo takes it back. In the Marketplace a click opens it large, and each has two buttons: Use now, and
  * Download, in the shape you want it: a Windows PC, a Mac, a phone or a profile picture.
  */
-export function WallLibrary({ inCard, market }: { inCard?: boolean; market?: string }) {
-  const { walls, failed, load } = useWalls(), edit = useDraft((s) => s.edit), now = useDraft((s) => wallOf(s.draft)?.sha256), draft = useDraft((s) => s.draft), still = useStillReason();
+export function WallLibrary({ inCard, market, paid, dated }: { inCard?: boolean; market?: string } & Only) {
+  const { walls: every, failed, load } = useWalls(), walls = paid === undefined ? every : every?.filter((w) => !!w.paid === paid), edit = useDraft((s) => s.edit), now = useDraft((s) => wallOf(s.draft)?.sha256), draft = useDraft((s) => s.draft), still = useStillReason();
   const [typed, setQ] = useState(""), [group, setGroup] = useState("All"), [shown, setShown] = useState(12), [sort, setSort] = useState("all"), [side, setSide] = useState<Shape>(shapeHere), [saving, setSaving] = useState<string[]>([]), [busy, setBusy] = useState(""), [said, setSaid] = useState(""), [over, setOver] = useState(""), [large, setLarge] = useState<Wall | null>(null);
   const opened = useRef(false), last = useRef(0), chips = useRef<HTMLDivElement>(null), from = useRef<HTMLElement | null>(null), q = market ?? typed;
   const owned = useOwned(), premium = useCommunity((s) => !!s.me?.premium), offer = (w: Wall) => offerOf(owned, wallKey(w.id), premium, w.paid);
@@ -97,6 +99,7 @@ export function WallLibrary({ inCard, market }: { inCard?: boolean; market?: str
           <OfferTag o={offer(w)} className="absolute right-2 top-2" />
         </span>
         <span className="mt-1 block truncate text-caption text-ink-2 group-hover:text-ink">{w.name}</span>
+        {dated && w.added && <time dateTime={w.added} className="block text-caption text-ink-3">Posted {new Date(`${w.added}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</time>}
       </button>
       {market !== undefined && <><p className="truncate text-caption text-ink-3"><ByUs /></p><div className="mt-1.5 flex flex-wrap gap-1.5"><Two small w={w} shape={shape} closed={offer(w).is === "paid"} inUse={w.sha256 === now} busy={busy === w.id} use={() => void use(w)} saving={saving.includes(w.id)} save={() => void save(w)} /></div></>}
     </li>

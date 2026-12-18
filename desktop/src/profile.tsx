@@ -21,6 +21,7 @@ import { wipeChats } from "./chats";
 import { QLOUDUI } from "./by-us";
 import { NotConnected, ThemeGrid } from "./market";
 import { Catalogue } from "./shelf";
+import { WallLibrary } from "./wall-library-ui";
 import { useWalls } from "./wall-library";
 import { Face, FollowButton, FollowSaid, PeopleSky, Puff, Small, usePeople } from "./people";
 
@@ -547,8 +548,16 @@ function Mine() {
   );
 }
 
-/** QloudUI's own profile shows everything QloudUI made: the Catalogue, open on its wallpapers. */
-const Ours = () => <div className="mt-6"><Catalogue start={{ kind: "wallpaper", q: null }} /></div>;
+/** QloudUI's own profile shows everything QloudUI made: Free, the Catalogue open on its wallpapers; Premium, the wallpapers with a price. As on Qloudy Verse's profile. */
+function Ours() {
+  const walls = useWalls((s) => s.walls), [side, setSide] = useState<"free" | "paid">("free"), paid = walls?.filter((w) => w.paid).length ?? 0;
+  return (
+    <div className="mt-6 space-y-4">
+      {paid > 0 && <div className="flex"><Segmented name="QloudUI's pictures" value={side} onChange={setSide} options={[{ v: "free", label: `Free ${walls!.length - paid}` }, { v: "paid", label: `Premium ${paid}`, icon: Crown }]} /></div>}
+      {side === "paid" && paid > 0 ? <WallLibrary market="" paid dated /> : <Catalogue start={{ kind: "wallpaper", q: null }} walls={{ paid: paid > 0 ? false : undefined, dated: true }} />}
+    </div>
+  );
+}
 
 /** Someone else's profile, or your own the way they get it (`mine`). A private one is only its card, with the clouds in front of the rest. */
 function Someone({ id, mine }: { id: string; mine?: boolean }) {

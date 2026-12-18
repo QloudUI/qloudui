@@ -238,7 +238,7 @@ if (one) {
     $('[data-do=report]', one).onclick = () => m.report(p, say);
     const del = $('[data-do=delete]', one);
     void m.mine(p).then((yes) => { del.hidden = !yes; });
-    del.onclick = async () => { if (await m.remove(p, say)) { one.hidden = true; found.textContent = `Deleted ${p.name}. It's off Qloudy Verse and the Marketplace.`; found.focus?.(); } };
+    del.onclick = async () => { if (await m.remove(p, say)) { one.hidden = true; found.textContent = `Deleted ${p.name}. It's off Qloudy Verse and the Marketplace.`; found.tabIndex = -1; found.focus(); } };
     $('[data-do=share]', one).onclick = () => navigator.clipboard.writeText(location.href).then(() => say('Link copied.'), () => say('The link couldn’t be copied. It’s in the address bar.'));
     one.hidden = false; found.textContent = '';
   }).catch(() => { found.textContent = 'The wallpaper didn’t load. Check your connection and reload the page.'; });

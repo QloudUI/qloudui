@@ -138,7 +138,7 @@ export async function submission(req: Request, admin: Admin, check: Check): Prom
       if (/version limit/.test(error?.message ?? "")) return refuse(["It has had 200 updates, the most one thing can have. Submit this as a new one."]);
       return reply({ error: "The one you're updating isn't on the Marketplace any more. Submit this as a new one." }, 409);
     }
-    const gone = (earlier?.data ?? []).flatMap((x) => [x.file, x.picture]).filter((x): x is string => !!x);
+    const gone = (earlier?.data ?? []).flatMap((x) => [x.file, x.picture, what.kind === "wallpaper" && x.file ? lookOf(x.file) : null]).filter((x): x is string => !!x);
     await off(gone); // the version just replaced stays up, the one before it goes
   }
   return published(name);

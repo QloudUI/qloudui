@@ -197,11 +197,13 @@ export function remove(p: Post, said: (s: string) => void): Promise<boolean> {
   d.className = "gate"; d.setAttribute("aria-labelledby", "remove-h");
   d.innerHTML = `<div class="gate-top"><h2 id="remove-h"></h2><button type="button" class="x" aria-label="Close">×</button></div><p>It comes off Qloudy Verse and the Marketplace for everyone, with its likes and downloads. This can't be undone.</p><div class="choose"><button type="button" class="btn quiet" data-no>Keep it</button><button type="button" class="btn danger" data-yes>Delete</button></div>`;
   d.querySelector("h2")!.textContent = `Delete ${p.name}?`;
+  let busy = false;
+  d.oncancel = (e) => { if (busy) e.preventDefault(); }; // Esc while it's being deleted: it goes on, and says how it went
   return new Promise((done) => {
     d.querySelector<HTMLButtonElement>(".x")!.onclick = d.querySelector<HTMLButtonElement>("[data-no]")!.onclick = () => d.close();
     d.onclose = () => { d.remove(); done(false); };
-    d.querySelector<HTMLButtonElement>("[data-yes]")!.onclick = async (e) => {
-      (e.currentTarget as HTMLButtonElement).disabled = true;
+    d.querySelector<HTMLButtonElement>("[data-yes]")!.onclick = async () => {
+      busy = true; d.querySelectorAll("button").forEach((b) => { b.disabled = true; });
       const r = await takeDown({ id: p.id, name: p.name, kind: "wallpaper", file: p.file, picture: p.picture } as Listed);
       d.onclose = () => d.remove(); d.close(); said(r === `Took down ${p.name}.` ? `Deleted ${p.name}.` : r); done(r === `Took down ${p.name}.`);
     };
@@ -223,8 +225,9 @@ export function clean() {
   const swap = async (img: HTMLImageElement) => {
     const ours = /\/library\/small\/([a-z0-9-]+)\.webp$/.exec(img.getAttribute("src") ?? ""), look = img.dataset.look;
     const url = ours ? await cleanOf(ours[1], () => wallFile(ours[1], "mid")) : look ? await cleanOf(look, async () => (await client().storage.from("published").download(look)).data) : null;
+    img.dataset.clean = ""; // tried once a visit: a failed one keeps the marked picture, and isn't asked for again each time its tile is redrawn
     if (!url || !useCommunity.getState().me) return;
-    img.src = url; img.dataset.clean = ""; img.closest(".frame")?.querySelector(".tag")?.remove();
+    img.src = url; const frame = img.closest(".frame"); frame?.querySelector(".tag")?.remove(); frame?.classList.add("clean"); // .clean: no marked cut-out on top (verse.js, profile pictures)
   };
   const near = new IntersectionObserver((seen) => { for (const e of seen) if (e.isIntersecting) { near.unobserve(e.target); void swap(e.target as HTMLImageElement); } }, { rootMargin: "600px" });
   // the large picture on a picture's page is open()'s, which also sets its moving scene

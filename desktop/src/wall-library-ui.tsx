@@ -12,9 +12,18 @@ import { setWallpaperTo, usePictures } from "./pictures";
 import { Segmented, wallOf } from "./preview";
 import { useDraft } from "./theme-state";
 import { note } from "./things";
-import { acrossFor, findWalls, gifSize, groupsOf, saveWall, SHAPES, shapeHere, shapeIn, shapeOf, smallOf, SORTS, takeWall, useLarge, useSmall, useWalls, type Shape, type Wall } from "./wall-library";
+import { acrossFor, findWalls, gifSize, groupsOf, saveWall, SHAPES, shapeHere, shapeIn, shapeOf, SORTS, takeWall, cleanNow, useLarge, useSmall, useWalls, type Shape, type Wall } from "./wall-library";
 /** A tile's picture: without our name on it for who is signed in (useSmall). */
-export const Small = ({ w, ...img }: { w: Wall } & Omit<ComponentProps<"img">, "src">) => <img src={useSmall(w)} alt="" loading="lazy" {...img} />;
+export function Small({ w, ...img }: { w: Wall } & Omit<ComponentProps<"img">, "src">) {
+  const at = useRef<HTMLImageElement>(null), [near, setNear] = useState(false);
+  useEffect(() => { // the clean copy is fetched only for a tile coming into view
+    const el = at.current; if (!el || near) return;
+    if (typeof IntersectionObserver === "undefined") return setNear(true);
+    const o = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { setNear(true); o.disconnect(); } }, { rootMargin: "400px" });
+    o.observe(el); return () => o.disconnect();
+  }, [near]);
+  return <img ref={at} src={useSmall(w, near)} alt="" loading="lazy" {...img} />;
+}
 
 /** What each shape is for, and what to do with the file. */
 const FOR: Record<Shape, string> = {
@@ -79,7 +88,7 @@ export function WallLibrary({ inCard, market }: { inCard?: boolean; market?: str
         <span className={`relative block overflow-hidden rounded-lg border-2 ${w.sha256 === now ? "border-accent" : "border-transparent group-hover:border-line"}`} style={{ backgroundColor: w.colours[0], aspectRatio: shapeOf(shape).ratio }}>
           <Cut shape={shape} across={acrossFor(w, shape)}>
             <Small w={w} className="absolute inset-0 size-full object-cover" />
-            {over === w.id && w.live && !still && <LiveWall t={draft} url={smallOf(w)} scene={fxOf(w.live)} min={120} />}
+            {over === w.id && w.live && !still && <LiveWall t={draft} url={cleanNow(w)} scene={fxOf(w.live)} min={120} />}
           </Cut>
           {(busy === w.id || w.sha256 === now) && <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-caption font-medium text-white">{busy === w.id ? "Loading…" : <><Check size={12} aria-hidden /> In use</>}</span>}
           <Marks w={w} shape={shape} />

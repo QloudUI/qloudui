@@ -1,7 +1,10 @@
 /*
  * The colour of a profile's sky (profile.tsx, skyOf): the accent of the theme its owner is making, kept so Qloudy Verse and other people
- * see the sky the owner sees. Shown like the cover: to everyone on an open profile, and always to its owner. Run in the SQL editor.
+ * see the sky the owner sees. Shown like the cover: to everyone on an open profile, and always to its owner.
  * profile_of is as in 20261213235000_who_sees_what.sql, with 'sky' next to 'cover'.
+ * Also: a posted wallpaper's preview without the mark (<owner>/<id>.look.jpg, next to its original in the closed bucket) opens for any
+ * account, as the original does; and a wallpaper hands in three files, so the waiting folder holds two submissions of three.
+ * Run in the SQL editor.
  */
 begin;
 
@@ -27,5 +30,18 @@ create or replace function public.profile_of(who uuid, as_visitor boolean defaul
     cross join lateral (select not as_visitor and p.id = (select auth.uid()) as mine, (select count(*) from public.profiles o where o.created_at <= p.created_at) as place) x
   where p.id = who
 $$;
+
+-- as in 20261223000100_published_download_operation.sql, and a wallpaper's clean preview
+drop policy "download what you can see" on storage.objects;
+create policy "download what you can see" on storage.objects for select to authenticated
+  using (bucket_id = 'published' and public.is_download()
+    and (exists (select 1 from public.themes t where t.file = objects.name) or exists (select 1 from public.theme_versions v where v.file = objects.name)
+      or exists (select 1 from public.themes t where t.kind = 'wallpaper' and regexp_replace(t.file, '\.[a-z]+$', '.look.jpg') = objects.name)));
+
+-- as in 20261217120000_submissions.sql, with room for two wallpapers of three files each
+drop policy "hand in to your own folder" on storage.objects;
+create policy "hand in to your own folder" on storage.objects for insert to authenticated
+  with check (bucket_id = 'submissions' and (storage.foldername(name))[1] = (select auth.uid())::text
+    and array_length(storage.foldername(name), 1) = 1 and public.my_waiting_count() < 6);
 
 commit;

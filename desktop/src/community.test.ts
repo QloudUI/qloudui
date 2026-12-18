@@ -519,6 +519,14 @@ describe("browsing and installing", () => {
     expect(calls.filter((x) => x.method === "DELETE" && x.url.includes("/storage/")).map((x) => [x.url.split("/").pop(), x.body])).toEqual([["themes", { prefixes: [`${ME}/a.jpg`] }], ["published", { prefixes: [t.file, `${ME}/a.crackedui`] }]]); // the file last: until it goes, what's still listed can still be downloaded
   });
 
+  it("takes a wallpaper down with its marked preview from the public bucket, and its original and clean previews from the closed one", async () => {
+    const t = { id: "t1", kind: "wallpaper", name: "Harbour", about: "", file: `${ME}/b.png`, picture: `${ME}/b.cover.jpg`, bytes: 1, published_at: "", owner: ME, profiles: null };
+    reply = (x) => (x.url.includes("/rest/v1/theme_versions") ? json([{ file: `${ME}/a.jpg`, picture: `${ME}/a.cover.jpg` }]) : x.method === "DELETE" ? json([{}]) : undefined);
+    const c = await signedIn();
+    expect(await c.takeDown(t)).toBe("Took down Harbour.");
+    expect(calls.filter((x) => x.method === "DELETE" && x.url.includes("/storage/")).map((x) => [x.url.split("/").pop(), x.body])).toEqual([["themes", { prefixes: [`${ME}/b.cover.jpg`, `${ME}/a.cover.jpg`] }], ["published", { prefixes: [t.file, `${ME}/a.jpg`, `${ME}/b.look.jpg`, `${ME}/a.look.jpg`] }]]);
+  });
+
   it("names the theme yours was made from in the file you send, and never your own", async () => {
     const b = await import("./bundle"), t = structuredClone(templateById("study-os")); t.metadata.name = "Night Harbour"; t.metadata.id = "night-harbour";
     const zip = b.zipOf(await b.packTheme(t)), id = "99999999-9999-4999-8999-999999999999";

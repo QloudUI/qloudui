@@ -642,7 +642,7 @@ export async function mySubmissions(): Promise<Submission[] | "off" | string> {
 export async function takeDown(t: Listed): Promise<string> {
   const failed = "It couldn't be taken down. Try again.";
   try {
-    const files = [t.file, ...(t.picture ? [t.picture] : []), ...(t.kind === "wallpaper" ? [lookOf(t.file)] : []), ...(await earlierFiles(t.id))], pictures = files.filter((f) => f.endsWith(t.kind === "wallpaper" ? ".cover.jpg" : ".jpg")); // a wallpaper's original is a .jpg too, in the closed bucket
+    const earlier = await earlierFiles(t.id), files = [t.file, ...(t.picture ? [t.picture] : []), ...earlier, ...(t.kind === "wallpaper" ? [t.file, ...earlier.filter((f) => !f.endsWith(".cover.jpg"))].map(lookOf) : [])], pictures = files.filter((f) => f.endsWith(t.kind === "wallpaper" ? ".cover.jpg" : ".jpg")); // a wallpaper's original is a .jpg too, in the closed bucket
     if ((pictures.length && (await client().storage.from("themes").remove(pictures)).error) || (await client().storage.from("published").remove(files.filter((f) => !pictures.includes(f)))).error) return failed; // the file last: while it's listed it can be downloaded
     const { error } = await client().from("themes").delete().eq("id", t.id);
     return error ? failed : `Took down ${t.name}.`;

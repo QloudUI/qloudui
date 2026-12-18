@@ -15,16 +15,19 @@ export type { Wall };
 const at = () => (import.meta.env.VITE_LIBRARY_URL as string | undefined) || LIBRARY; // another address only to try it on this computer
 export const smallOf = (w: Wall) => `${at()}/small/${w.id}.webp`;
 const clean = new Map<string, Promise<string | null>>(); // shortcut: kept while the app runs, about 70 KB each; let old ones go if people start browsing hundreds
-/** A tile's picture: signed in, without our name on it (the 1280-wide copy); otherwise the small one with it. */
-export function useSmall(w: Wall) {
+/** The clean picture if it's already here, for what draws over a tile (a moving one). */
+export const cleanNow = (w: Wall) => { const u = useCommunity.getState().me ? ready.get(w.id) : null; return u ?? smallOf(w); };
+const ready = new Map<string, string>();
+/** A tile's picture: signed in, without our name on it (the 1280-wide copy), once the tile is near the screen (`near`); otherwise the small one with it. One try a run. */
+export function useSmall(w: Wall, near: boolean) {
   const me = useCommunity((s) => !!s.me), [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
-    if (!me || !connected()) return setUrl(null);
+    if (!me || !connected() || !near) return setUrl(null);
     let on = true, p = clean.get(w.id);
-    if (!p) { p = wallFile(w.id, "mid").then((b) => (b ? URL.createObjectURL(b) : null), () => null); clean.set(w.id, p); void p.then((u) => { if (!u) clean.delete(w.id); }); }
+    if (!p) { p = wallFile(w.id, "mid").then((b) => (b ? URL.createObjectURL(b) : null), () => null); clean.set(w.id, p); void p.then((u) => { if (u) ready.set(w.id, u); }); }
     void p.then((u) => { if (on) setUrl(u); });
     return () => { on = false; };
-  }, [w.id, me]);
+  }, [w.id, me, near]);
   return url ?? smallOf(w);
 }
 /** The picture to show large: 1280 wide, for who is signed in. The small one where that can't be had. Null while it loads. */

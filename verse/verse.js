@@ -397,7 +397,7 @@ if (yours) {
         buttons('none', () => [go('See all pictures', '/verse/')]); bar.hidden = list.hidden = true; found.textContent = ''; return;
       }
       document.title = `${them.name} | Qloudy Verse`;
-      for (const b of tabs) { const t = { free: 'Free', premium: 'Premium' }[b.dataset.mine]; if (t) $('span', b).textContent = t; }
+      for (const b of tabs) { const t = { free: 'Free', premium: 'Premium' }[b.dataset.mine]; if (t) { $('span', b).textContent = t; b.title = t; } }
       card(them, false); buttons(`them ${them.id}`, () => [go('Open in QloudUI', `/app/#/profile?id=${them.id}`), button('QR code', true, () => code(shownCard))]);
       if (!them.open) { bar.hidden = list.hidden = true; found.textContent = `${them.name} keeps this profile private.`; return; }
       const posted = { free: postedBy(them.id), premium: premiumBy(them.id) }; // their pictures: only the Free and Premium tabs
@@ -420,7 +420,7 @@ if (yours) {
     const of = (tab) => lists[tab].filter((id) => tiles.some((li) => li.dataset.id === id)); // a picture that left the site isn't counted
     for (const b of tabs) { b.hidden = /^(free|premium)$/.test(b.dataset.mine) && !lists[b.dataset.mine].length; let n = $('small', b); if (!n) { n = document.createElement('small'); b.append(' ', n); } n.textContent = of(b.dataset.mine).length; }
     const ready = loaded.has(now.id); // your posts come from the server: until they have, an empty tab isn't empty
-    for (const b of tabs) { const t = { free: 'Your posts', premium: 'Premium posts' }[b.dataset.mine]; if (t) $('span', b).textContent = t; } // on your own profile, what you posted
+    for (const b of tabs) { const t = { free: 'Your posts', premium: 'Premium posts' }[b.dataset.mine]; if (t) { $('span', b).textContent = t; b.title = t; } } // on your own profile, what you posted
     if (ready && !picked && mine === 'downloaded' && lists.free.length) mine = 'free'; // your posts first, where Delete is, unless you picked a tab
     if (ready && /^(free|premium)$/.test(mine) && !lists[mine].length) { mine = 'downloaded'; keep('mine', ''); }
     press(tabs, tabs.find((b) => b.dataset.mine === mine));

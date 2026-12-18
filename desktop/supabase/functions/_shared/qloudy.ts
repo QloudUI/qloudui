@@ -95,6 +95,8 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
   if (may.data !== "ok") { const [error, status] = REFUSED[String(may.data)] ?? REFUSED.none; return reply({ error }, status); }
 
   const gone = new AbortController(), signal = AbortSignal.any([AbortSignal.timeout(TIME), gone.signal]), pic = ask.picture, image = (p: Picture) => ({ type: "image", source: { type: "base64", media_type: p.media_type, data: p.data } });
+  const ledger: { spent?: Spent; model: string }[] = []; // every Claude call that answered, whatever happens next: what each used is what is booked
+  let booked = false;
   let beta = fallback; // the server-side fallback beta; a 400 that names it drops it for the rest of this message
   const turns = [...ask.history, { role: "user" as const, content: ask.text }], now = turns.length - 1;
   const links = turns.flatMap((t, at) => (t.role === "user" ? linksIn(typed(t.content)).map((url) => ({ at, url })) : [])).reverse().filter((l, i, all) => all.findIndex((x) => x.url === l.url) === i).slice(0, MAX_LINKS).reverse(); // the latest ones, each in the message it came with, so "now darker" still has the pin from before
@@ -116,7 +118,7 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
         tool_choice: { type: "auto" }, messages: [...messages],
         ...(!quick && beta && { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
       }, signal, watch);
-      content.push(...a.content); spent.push(costOf(a));
+      content.push(...a.content); spent.push(costOf(a)); ledger.push({ spent: costOf(a), model: quick ? "claude-haiku-5-5" : "claude-sonnet-5-5" });
       if (a.stop_reason !== "pause_turn" || go === 1) return { stop_reason: a.stop_reason, content, spent: add(spent) }; // paused: it was still looking things up, so it goes on from there
       messages.push({ role: "assistant", content: a.content });
     }
@@ -153,12 +155,24 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
     }).catch(() => null);
     if (done) job.then((p) => p && done(p));
   };
+  /** Settles the message's reservation with what was really used: zero when nothing was billed. Once. */
+  const book = async (zero = false) => {
+    if (booked) return;
+    const used = add(ledger.map((l) => l.spent));
+    if (!used && !zero) return;
+    booked = true;
+    await Promise.resolve(admin.rpc("log_qloudy", { who: data.user!.id, model: ledger.some((l) => l.model.includes("sonnet")) ? "claude-sonnet-5-5" : "claude-haiku-5-5", tokens_in: Math.round(used?.read ?? 0), tokens_out: Math.round(used?.wrote ?? 0), usd: used?.usd ?? 0 })).catch(() => {}); // numbers only; a ledger that can't be written never blocks the answer
+  };
   const whole = async (watch?: Watch, shown?: (p: Picture) => void) => {
+    try { const r = await inner(watch, shown); await book(true); return r; } finally { await book(); }
+  };
+  const inner = async (watch?: Watch, shown?: (p: Picture) => void) => {
     const began = Date.now(), look: Watch | undefined = watch && ((when, b) => { watch(when, b); if (when === "end") order(b, shown); });
     const little = await small();
     let a = little ?? await answer(true, true, look).catch(orWithout(true, true, look));
     for (const b of a.content) if (b.type === "tool_use") order(b, shown);
     const picture = await job;
+    if (picture) ledger.push({ spent: { read: 0, wrote: 0, searches: 0, usd: PICTURE_USD }, model: "picture" });
     if (job && !picture && fresh && Date.now() - began < TIME / 2) { // no picture today: Claude builds it again with a wallpaper it draws, while there is time. A change to a picture can't be drawn
       photos = false;
       const b = await answer(true, true, watch).catch(() => null);
@@ -169,14 +183,15 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
       a = { ...a, spent: add([a.spent, { read: 0, wrote: 0, searches: 0, usd: PICTURE_USD }]), content: a.content.filter((b) => b.name !== "paint_wallpaper" || b === first).map((b) => (b === first ? { ...b, input: { ...(b.input as object), ...(!shown && { picture }) } } : b)) };
     }
     const total = little ? a.spent : add([tried, a.spent]);
-    if (total) await Promise.resolve(admin.rpc("log_qloudy", { who: data.user!.id, model: little ? "claude-haiku-5-5" : "claude-sonnet-5-5", tokens_in: Math.round(total.read), tokens_out: Math.round(total.wrote), usd: total.usd })).catch(() => {}); // numbers only; a ledger that can't be written never blocks the answer
     const sees = (env("COST_VIEWERS") ?? "").split(",").some((id) => id.trim() === data.user!.id); // account ids; everyone else's app never gets the cost
     return { stop_reason: a.stop_reason, content: a.content.filter((b) => b.type === "tool_use" || b.type === "text"), ...(sees && { spent: total }) };
   };
   const failed = async (e: unknown) => {
     const status = (e as { status?: number })?.status;
     console.error("claude", status ?? "no answer");
-    if (!job && !signal.aborted && (status === undefined || status === 429 || status >= 500)) await Promise.resolve(admin.rpc("ask_qloudy", { who: data.user!.id, back: true })).catch(() => {}); // Claude's fault or nobody's, not the member's: no message used. Not when a picture was already paid for
+    const billed = ledger.length > 0 || booked; // tokens were used, so the message stays used
+    if (!billed && !job && !signal.aborted && (status === undefined || status === 429 || status >= 500)) { booked = true; await Promise.resolve(admin.rpc("ask_qloudy", { who: data.user!.id, back: true })).catch(() => {}); } // Claude's fault or nobody's, nothing billed: no message used, and the reservation goes. Not when a picture was already paid for
+    else await book(true); // the message counts, at what it cost: zero when nothing was billed
     return { error: TROUBLE(status) };
   };
   if (ask.stream === true) { // what Claude is doing, as it does it, then the answer. Closing the app's end stops Claude, so nobody pays for an answer nobody waits for

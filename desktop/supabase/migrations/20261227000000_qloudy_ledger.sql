@@ -17,7 +17,8 @@ create table public.qloudy_spend (
   tokens_in integer not null check (tokens_in >= 0),
   tokens_out integer not null check (tokens_out >= 0),
   usd numeric(10, 5) not null check (usd >= 0), -- an estimate from the token counts (_shared/price.ts), not Anthropic's invoice
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  reserved_at timestamptz -- not null: a reservation made when the message was accepted, at the worst case of one message, until log_qloudy() settles it to the real cost
 );
 create index qloudy_spend_by_account on public.qloudy_spend (account, created_at desc);
 create index qloudy_spend_by_time on public.qloudy_spend (created_at desc);
@@ -28,12 +29,17 @@ grant select on public.qloudy_spend to authenticated; -- a member reads their ow
 grant select, insert on public.qloudy_spend to service_role; -- insert: the function. select: Download my data
 create policy "see only your own spend" on public.qloudy_spend for select to authenticated using (account = (select auth.uid()));
 
-/** The server writes one row after each answer. Rows older than 400 days of that member go. */
+/** The server settles the member's oldest reservation to what the answer really cost (zeros when nothing was billed). Rows older than 400 days of that member go. */
 create function public.log_qloudy(who uuid, model text, tokens_in integer, tokens_out integer, usd numeric) returns void
 language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_variable
 begin
   delete from public.qloudy_spend where account = who and created_at < now() - interval '400 days';
-  insert into public.qloudy_spend (account, model, tokens_in, tokens_out, usd) values (who, left(model, 60), greatest(tokens_in, 0), greatest(tokens_out, 0), least(greatest(usd, 0), 99999));
+  update public.qloudy_spend set model = left(model, 60), tokens_in = greatest(tokens_in, 0), tokens_out = greatest(tokens_out, 0), usd = least(greatest(usd, 0), 99999), reserved_at = null
+    where id = (select s.id from public.qloudy_spend s where s.account = who and s.reserved_at is not null order by s.reserved_at limit 1);
+  if not found then
+    insert into public.qloudy_spend (account, model, tokens_in, tokens_out, usd) values (who, left(model, 60), greatest(tokens_in, 0), greatest(tokens_out, 0), least(greatest(usd, 0), 99999));
+  end if;
 end $$;
 revoke execute on function public.log_qloudy(uuid, text, integer, integer, numeric) from public, anon, authenticated;
 grant execute on function public.log_qloudy(uuid, text, integer, integer, numeric) to service_role;
@@ -43,40 +49,46 @@ drop function public.ask_qloudy(uuid);
 /**
  * ok: go ahead, and it counts. none: no premium. minute, month: a limit is reached. day: too many messages in 24 hours.
  * budget: this member's estimated cost in 31 days is reached. rest: all members together reached today's dollar cap (a day is an Italian day).
- * back: Claude didn't answer, so the last message doesn't count.
+ * back: Claude billed nothing, so the last message doesn't count and its reservation goes.
+ * reserve: what one message could cost at the worst (12,000 tokens twice, twice over, with a picture), held in qloudy_spend from the moment it is
+ * accepted, so messages sent at the same moment can't all pass before any cost is written. A reservation older than 10 minutes stops counting.
  */
-create function public.ask_qloudy(who uuid, back boolean default false, day_usd numeric default 10, member_day integer default 60, member_usd numeric default 15) returns text
+create function public.ask_qloudy(who uuid, back boolean default false, day_usd numeric default 10, member_day integer default 60, member_usd numeric default 15, reserve numeric default 0.5) returns text
 language plpgsql security definer set search_path = '' as $$
 begin
   perform 1 from public.premium where id = who and until > now() for update; -- locked, so two messages at once can't both take the last one
   if not found then return 'none'; end if;
   if back then
     delete from public.qloudy_asks where id = (select id from public.qloudy_asks where account = who order by asked_at desc, id desc limit 1);
+    delete from public.qloudy_spend where id = (select id from public.qloudy_spend where account = who and reserved_at is not null order by reserved_at desc limit 1);
     return 'ok';
   end if;
   delete from public.qloudy_asks where account = who and asked_at < now() - interval '31 days';
+  delete from public.qloudy_spend where account = who and reserved_at < now() - interval '1 hour'; -- never settled: the function died
   if (select count(*) from public.qloudy_asks where account = who and asked_at > now() - interval '1 minute') >= 8 then return 'minute'; end if;
   if (select count(*) from public.qloudy_asks where account = who and asked_at > now() - interval '1 day') >= member_day then return 'day'; end if;
   if (select count(*) from public.qloudy_asks where account = who) >= 200 then return 'month'; end if;
-  if (select coalesce(sum(usd), 0) from public.qloudy_spend where account = who and created_at > now() - interval '31 days') >= member_usd then return 'budget'; end if;
-  if (select coalesce(sum(usd), 0) from public.qloudy_spend where created_at >= (date_trunc('day', now() at time zone 'Europe/Rome')) at time zone 'Europe/Rome') >= day_usd then return 'rest'; end if;
+  if (select coalesce(sum(usd), 0) from public.qloudy_spend where account = who and created_at > now() - interval '31 days' and (reserved_at is null or reserved_at > now() - interval '10 minutes')) >= member_usd then return 'budget'; end if;
+  perform pg_advisory_xact_lock(hashtext('qloudy_day')); -- one at a time through the global cap and the reservation below
+  if (select coalesce(sum(usd), 0) from public.qloudy_spend where created_at >= (date_trunc('day', now() at time zone 'Europe/Rome')) at time zone 'Europe/Rome' and (reserved_at is null or reserved_at > now() - interval '10 minutes')) >= day_usd then return 'rest'; end if;
   insert into public.qloudy_asks (account) values (who);
+  insert into public.qloudy_spend (account, model, tokens_in, tokens_out, usd, reserved_at) values (who, 'reserved', 0, 0, least(greatest(reserve, 0), 99999), now());
   return 'ok';
 end $$;
-revoke execute on function public.ask_qloudy(uuid, boolean, numeric, integer, numeric) from public, anon, authenticated;
-grant execute on function public.ask_qloudy(uuid, boolean, numeric, integer, numeric) to service_role;
+revoke execute on function public.ask_qloudy(uuid, boolean, numeric, integer, numeric, numeric) from public, anon, authenticated;
+grant execute on function public.ask_qloudy(uuid, boolean, numeric, integer, numeric, numeric) to service_role;
 
 /** The admin page: what Premium cost today and in the last 31 days, and who cost most. Usernames only, never an email address. */
 create function public.admin_ai() returns jsonb
 language sql security definer set search_path = '' as $$
   select jsonb_build_object(
-    'today', (select coalesce(sum(usd), 0) from public.qloudy_spend where created_at >= (date_trunc('day', now() at time zone 'Europe/Rome')) at time zone 'Europe/Rome'),
-    'messages_today', (select count(*) from public.qloudy_spend where created_at >= (date_trunc('day', now() at time zone 'Europe/Rome')) at time zone 'Europe/Rome'),
-    'month', (select coalesce(sum(usd), 0) from public.qloudy_spend where created_at > now() - interval '31 days'),
+    'today', (select coalesce(sum(usd), 0) from public.qloudy_spend where reserved_at is null and created_at >= (date_trunc('day', now() at time zone 'Europe/Rome')) at time zone 'Europe/Rome'),
+    'messages_today', (select count(*) from public.qloudy_spend where reserved_at is null and created_at >= (date_trunc('day', now() at time zone 'Europe/Rome')) at time zone 'Europe/Rome'),
+    'month', (select coalesce(sum(usd), 0) from public.qloudy_spend where reserved_at is null and created_at > now() - interval '31 days'),
     'top', (select coalesce(jsonb_agg(t), '[]') from (
       select coalesce(p.username, p.name, 'No profile yet') as name, sum(s.usd) as usd, count(*) as messages
       from public.qloudy_spend s left join public.profiles p on p.id = s.account
-      where s.created_at > now() - interval '31 days' group by s.account, p.username, p.name order by sum(s.usd) desc limit 5) t)
+      where s.reserved_at is null and s.created_at > now() - interval '31 days' group by s.account, p.username, p.name order by sum(s.usd) desc limit 5) t)
   );
 $$;
 revoke execute on function public.admin_ai() from public, anon, authenticated;

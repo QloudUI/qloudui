@@ -195,48 +195,101 @@ if (w) {
   else if (Object.keys(sessionStorage).some((k) => /^sb-.+-auth-token$/.test(k))) load().catch(() => {});
 }
 
-/* ---------- your profile: who you are, and what you downloaded, saved and liked (desktop/src/verse/account.ts, you) ---------- */
+/* ---------- profiles: the same card as in the app (desktop/src/profile.tsx), yours with what you downloaded, saved and liked, and anyone's with what they posted ---------- */
 const yours = $('.you');
 if (yours) {
-  const list = $('.yours'), bar = $('.mine-bar'), face = $('.you-face'), sky = $('.you-sky'), name = $('#you-h'), at = $('.you-at'), facts = $('.you-facts'), act = $('.you-do');
+  const QLOUDUI = 'a93c3e37-bf06-412a-ba90-d86da94a398f'; // QloudUI's own profile (desktop/src/by-us.tsx): it posted every picture here so far
+  const list = $('.yours'), bar = $('.mine-bar'), face = $('.you-face'), sky = $('.you-sky'), name = $('#you-h'), at = $('.you-at'), bio = $('.you-bio'), links = $('.you-links'), facts = $('.you-facts'), act = $('.you-do');
   const EMPTY = {
+    posted: 'No pictures posted yet.',
     downloaded: 'Nothing downloaded yet. A picture you download shows up here and in QloudUI, so you can get it again anytime.',
     saved: 'Nothing saved yet. Press Save on a picture to keep it here for later.',
     liked: 'No likes yet. Every like counts for that week’s ranking.',
   };
   const tabs = picks('mine', (v) => { mine = v; keep('mine', v === 'downloaded' ? '' : v); melt(draw); });
   const back = q.has('code') || q.has('error'), failed = q.has('error'); // back from Google's or Discord's page: the account reads the code first, then it leaves the address
-  let mine = 'downloaded', now = 'loading', acc = null;
+  const wanted = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(q.get('id') ?? '') ? q.get('id').toLowerCase() : null; // someone's profile: ?id=
+  let mine = 'downloaded', now = 'loading', them = wanted ? 'loading' : null, acc = null;
   const button = (text, quiet, then) => { const b = document.createElement('button'); b.type = 'button'; b.className = `btn${quiet ? ' quiet' : ''}`; b.textContent = text; b.onclick = then; return b; };
-  const picture = (box, url) => { if ($('img', box)?.getAttribute('src') === url) return; box.replaceChildren(); if (url) { const i = new Image(); i.alt = ''; i.src = url; i.onerror = () => i.remove(); box.append(i); } };
-  const draw = () => {
-    if (now === 'loading') { found.textContent = 'Loading your profile…'; return; }
-    yours.classList.toggle('in', !!now);
-    if (!now) {
-      name.textContent = 'Your profile'; at.textContent = 'Sign in to see the pictures you downloaded, saved and liked. It’s free.'; facts.textContent = '';
-      face.textContent = ''; picture(sky, null);
-      act.replaceChildren(button('Sign in or make an account', false, () => acc?.signIn()));
-      bar.hidden = list.hidden = true; found.textContent = failed ? 'The sign-in didn’t go through. Press the button again to retry, or use the email code.' : '';
-      return;
-    }
-    name.textContent = now.name; at.textContent = now.username ? `@${now.username}` : '';
-    picture(sky, now.cover); picture(face, now.avatar); if (!now.avatar) face.textContent = (now.name.trim()[0] ?? '?').toUpperCase();
-    const since = new Date(now.joined);
-    facts.textContent = [Number.isNaN(+since) ? '' : `Joined ${since.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}`, now.premium ? 'Qloudy Premium' : ''].filter(Boolean).join('. ');
-    const edit = Object.assign(document.createElement('a'), { className: 'btn quiet', href: '/app/#/profile', textContent: 'Edit in QloudUI' });
-    act.replaceChildren(edit, button('Sign out', true, async (e) => { const b = e.currentTarget; b.disabled = true; const said = await acc.signOut(); if (said !== 'Signed out.') { b.disabled = false; found.textContent = said; } }));
-    const of = (tab) => now[tab].map((id) => tiles.find((li) => li.dataset.id === id)).filter(Boolean); // a picture that left the site isn't counted
-    for (const b of tabs) { let n = $('small', b); if (!n) { n = document.createElement('small'); b.append(' ', n); } n.textContent = of(b.dataset.mine).length; }
-    bar.hidden = false;
-    const shown = of(mine), state = mine === 'liked' ? now.likes : now.library;
+  const go = (text, href, quiet = true) => Object.assign(document.createElement('a'), { className: `btn${quiet ? ' quiet' : ''}`, href, textContent: text });
+  const picture = (box, url, letter = '') => { if (url && $('img', box)?.getAttribute('src') === url) return; box.replaceChildren(letter); if (url) { const i = new Image(); i.alt = ''; i.src = url; i.onerror = () => box.replaceChildren(letter); box.replaceChildren(i); } };
+  let showing = ''; // whose buttons are up: rebuilt only for someone else, so the keyboard stays where it was
+  const buttons = (key, made) => { if (showing !== key) { showing = key; act.replaceChildren(...made()); } };
+  const mark = (d) => {
+    const n = 'http://www.w3.org/2000/svg', svg = document.createElementNS(n, 'svg'), path = document.createElementNS(n, 'path');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('width', '15'); svg.setAttribute('height', '15'); svg.setAttribute('aria-hidden', 'true');
+    if (d) { svg.setAttribute('fill', 'currentColor'); path.setAttribute('d', d); }
+    else { svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2'); path.setAttribute('d', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-9 9h18M12 3c2.500 2.500 3.500 5.500 3.500 9s-1 6.500-3.500 9c-2.500-2.500-3.500-5.500-3.500-9S9.500 5.500 12 3Z'); }
+    svg.append(path); return svg;
+  };
+  const month = (t) => { const d = new Date(t); return Number.isNaN(+d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); };
+  /** The card: cover, photo, names, bio, links and facts, as the app draws them. */
+  const card = (c, own) => {
+    yours.classList.add('in');
+    name.textContent = c.name; picture(sky, c.cover); picture(face, c.avatar, (c.name.trim()[0] ?? '?').toUpperCase());
+    bar.firstElementChild?.setAttribute('aria-label', own ? 'Your pictures' : `${c.name}’s pictures`);
+    at.replaceChildren(c.username ? `@${c.username}` : '');
+    if (own && c.level) { const chip = document.createElement('span'); chip.className = 'chip'; chip.textContent = c.level; chip.title = 'Who can see your profile. You change it in QloudUI.'; at.append(' ', chip); }
+    if (c.premium) { const chip = document.createElement('span'); chip.className = 'chip gold'; chip.textContent = 'Qloudy Premium'; at.append(' ', chip); }
+    bio.textContent = own && c.lost ? 'Your bio and links couldn’t be loaded. Reload the page to try again.' : c.bio ?? '';
+    links.replaceChildren(...(c.links ?? []).map((l) => {
+      const li = document.createElement('li'), a = document.createElement('a'), t = document.createElement('span');
+      Object.assign(a, { href: l.href, target: '_blank', rel: 'noopener noreferrer nofollow ugc', className: 'chip', title: l.href }); a.setAttribute('aria-label', `${l.name}: ${l.text}`);
+      t.textContent = l.text; a.append(mark(l.mark), t); li.append(a); return li;
+    }));
+    facts.replaceChildren(...[['Joined', month(c.joined)], ['Profile number', c.number ? String(c.number) : '']].filter(([, v]) => v).map(([k, v]) => {
+      const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; d.append(dt, dd); return d;
+    }));
+  };
+  const show = (ids, empty, state = 'ready') => {
+    const shown = ids.map((id) => tiles.find((li) => li.dataset.id === id)).filter(Boolean);
     for (const li of tiles) li.hidden = true;
     for (const li of shown) { li.hidden = false; $('ul', list).append(li); }
     list.hidden = !shown.length;
-    found.textContent = state === 'failed' ? `Your ${mine === 'liked' ? 'likes' : 'library'} couldn’t be loaded. Check your connection and reload the page.`
-      : state === 'loading' ? 'Loading…' : shown.length ? '' : EMPTY[mine];
+    found.textContent = state === 'failed' ? empty : state === 'loading' ? 'Loading…' : shown.length ? '' : empty;
+  };
+  const postedBy = (id) => (id === QLOUDUI ? tiles.map((li) => li.dataset.id) : []); // shortcut: only QloudUI posts so far; read the poster from library/index.json when people can post
+  const draw = () => {
+    const own = now && now !== 'loading' && (!wanted || now.id === wanted);
+    if (wanted && !own) { // someone's profile
+      if (them === 'loading') { name.textContent = 'Profile'; found.textContent = 'Loading the profile…'; return; }
+      if (them === null || them === 'error') {
+        yours.classList.remove('in'); name.textContent = them === null ? 'No one has this profile' : 'The profile couldn’t be loaded';
+        at.textContent = them === null ? 'It may have been removed, or the link is wrong.' : 'Check your connection and reload the page.';
+        buttons('none', () => [go('See all pictures', '/verse/')]); bar.hidden = list.hidden = true; found.textContent = ''; return;
+      }
+      document.title = `${them.name} | Qloudy Verse`;
+      card(them, false); buttons(`them ${them.id}`, () => [go('Open in QloudUI', `/app/#/profile?id=${them.id}`)]);
+      if (!them.open) { bar.hidden = list.hidden = true; found.textContent = `${them.name} keeps this profile private.`; return; }
+      const posted = postedBy(them.id); // their pictures: only the Posted tab
+      for (const b of tabs) { b.hidden = b.dataset.mine !== 'posted'; let n = $('small', b); if (!n) { n = document.createElement('small'); b.append(' ', n); } n.textContent = posted.length; }
+      press(tabs, tabs.find((b) => b.dataset.mine === 'posted')); bar.hidden = false;
+      show(posted, `${them.name} hasn’t posted pictures yet.`); return;
+    }
+    if (now === 'loading') { found.textContent = 'Loading your profile…'; return; }
+    if (!now) {
+      yours.classList.remove('in'); name.textContent = 'Your profile'; at.textContent = 'Sign in to see the pictures you downloaded, saved and liked. It’s free.';
+      bio.textContent = ''; links.replaceChildren(); facts.replaceChildren(); picture(face, null); picture(sky, null);
+      buttons('out', () => [button('Sign in or make an account', false, () => acc?.signIn())]);
+      bar.hidden = list.hidden = true; found.textContent = failed ? 'The sign-in didn’t go through. Press the button again to retry, or use the email code.' : '';
+      return;
+    }
+    card(now, true);
+    buttons(`me ${now.id}`, () => [go('Edit profile', '/app/#/profile'), button('Sign out', true, async (e) => { const b = e.currentTarget; b.disabled = true; const said = await acc.signOut(); if (said !== 'Signed out.') { b.disabled = false; found.textContent = said; } })]);
+    const lists = { ...now, posted: postedBy(now.id) };
+    const of = (tab) => lists[tab].filter((id) => tiles.some((li) => li.dataset.id === id)); // a picture that left the site isn't counted
+    for (const b of tabs) { b.hidden = b.dataset.mine === 'posted' && !lists.posted.length; let n = $('small', b); if (!n) { n = document.createElement('small'); b.append(' ', n); } n.textContent = of(b.dataset.mine).length; }
+    if (mine === 'posted' && !lists.posted.length) { mine = 'downloaded'; keep('mine', ''); }
+    press(tabs, tabs.find((b) => b.dataset.mine === mine));
+    bar.hidden = false;
+    const state = mine === 'liked' ? now.likes : mine === 'posted' ? 'ready' : now.library;
+    show(of(mine), state === 'failed' ? `Your ${mine === 'liked' ? 'likes' : 'library'} couldn’t be loaded. Check your connection and reload the page.` : EMPTY[mine], state);
   };
   again(tabs, 'mine');
-  app('account').then((m) => { acc = m.you((y) => { now = y; if (back && y !== 'loading') for (const k of ['code', 'error', 'error_description', 'state']) keep(k, ''); draw(); }); }).catch(() => { found.textContent = 'Your profile didn’t load. Check your connection and reload the page.'; });
+  app('account').then((m) => {
+    if (wanted) void m.someone(wanted).then((c) => { them = c; draw(); });
+    acc = m.you((y) => { now = y; if (back && y !== 'loading') for (const k of ['code', 'error', 'error_description', 'state']) keep(k, ''); draw(); });
+  }).catch(() => { found.textContent = 'The profile didn’t load. Check your connection and reload the page.'; });
 }
 
 /* ---------- your screen: last, as the picture's page listens to it too ---------- */

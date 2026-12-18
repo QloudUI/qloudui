@@ -139,6 +139,9 @@ ${body}
 `;
 }
 
+/** QloudUI's own profile (desktop/src/by-us.tsx). It posted every picture here so far. */
+const QLOUDUI = 'a93c3e37-bf06-412a-ba90-d86da94a398f';
+
 /** Writes all pages into dist and returns their addresses, for the sitemap. */
 export async function verse(dist = 'dist', server = { url: '', key: '' }) {
   const walls = JSON.parse(await readFile('library/index.json', 'utf8')).toReversed(), about = JSON.parse(await readFile('library/about.json', 'utf8')); // the newest first, as in the app
@@ -188,9 +191,11 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
     body: `<div class="you"><section class="you-card" aria-labelledby="you-h">
   <div class="you-sky"></div>
   <div class="you-row"><span class="you-face" aria-hidden="true"></span><div class="you-who"><h1 id="you-h">Your profile</h1><p class="you-at"></p></div><div class="you-do"></div></div>
-  <p class="you-facts"></p>
+  <p class="you-bio"></p>
+  <ul class="you-links" aria-label="Links"></ul>
+  <dl class="you-facts"></dl>
 </section></div>
-<div class="bar mine-bar" hidden>${pick('Your pictures', 'mine', [{ v: 'downloaded', name: 'Downloaded' }, { v: 'saved', name: 'Saved' }, { v: 'liked', name: 'Liked' }], 'downloaded')}</div>
+<div class="bar mine-bar" hidden>${pick('Your pictures', 'mine', [{ v: 'posted', name: 'Posted' }, { v: 'downloaded', name: 'Downloaded' }, { v: 'saved', name: 'Saved' }, { v: 'liked', name: 'Liked' }], 'downloaded')}</div>
 <p class="found" role="status">Loading your profile…</p>
 <noscript><p class="found">Your profile needs JavaScript.</p></noscript>
 <div class="groups yours" hidden>${wall(walls)}</div>` });
@@ -224,6 +229,7 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
   <div class="show"><div class="frame big" style="${cut(w)}"><div class="whole"><img src="${smallUrl(w)}" alt="${esc(w.name)}, a wallpaper" width="640" height="360" fetchpriority="high"></div><span class="tag" aria-hidden="true">Preview<span>. The name isn’t on your download</span></span>${w.live ? '<button type="button" class="play" hidden>Pause</button>' : ''}</div></div>
   <div class="facts">
     <h1>${esc(w.name)}</h1>
+    <a class="by" href="${AT}you/?id=${QLOUDUI}"><img src="${icon}" alt="" width="28" height="28"><span>Posted by <b>QloudUI</b></span></a>
     <p>${esc(text)}</p>
     <h2>Your screen</h2>${pick('Your screen', 'screen', OFFERED, 'windows')}
     ${w.live ? `<h2>What you get</h2>${pick('What you get', 'as', [{ v: 'picture', name: '4K picture' }, { v: 'gif', name: 'GIF' }, { v: 'video', name: '4K video' }], 'picture')}` : ''}

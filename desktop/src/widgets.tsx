@@ -40,9 +40,9 @@ export const KIND: Record<Tab, { name: string; icon: LucideIcon; about: string }
 const TABS: Tab[] = ["clock", ...WidgetKind.options, "link"];
 const LOOKS = ["small", "detailed", "bold"] as const;
 const LOOK: Record<WidgetLook, { name: string; about: string }> = {
-  small: { name: "Small", about: "Just the key number." },
-  detailed: { name: "Detailed", about: "Everything, neatly laid out." },
-  bold: { name: "Bold", about: "Big type you can read from across the room." },
+  small: { name: "Small", about: "One thing, at a glance." },
+  detailed: { name: "Medium", about: "Twice as wide, with more beside it." },
+  bold: { name: "Large", about: "The most room, the biggest type." },
 };
 const size = widgetSize;
 
@@ -60,18 +60,23 @@ const link = (t: Theme, group: "color" | "typography", name: string, own: string
 const widgets = (t: Theme) => t.components.filter((c): c is WidgetComponent => c.type === "widget");
 const widgetOf = (t: Theme, kind: Kind) => widgets(t).find((w) => w.props.kind === kind);
 
-/** A new widget in the theme's own colours, in the first free place on the desktop. */
+/** Each kind's colour, Apple's system colours as its own apps use them: Calendar red, Clock's timer orange, Notes yellow, Batteries green, Music pink. */
+const APPLE: Record<Kind, string> = { weather: "#007aff", calendar: "#ff3b30", countdown: "#ff9500", note: "#ffcc00", battery: "#34c759", media: "#ff2d55" };
+/** Light text means a dark theme: its widgets are Apple's dark cards, otherwise Apple's white ones. */
+const darkTheme = (t: Theme) => { const h = String(resolve(t, link(t, "color", "text", "#ffffff"))).replace("#", ""); const n = parseInt(h.length === 3 ? [...h].map((c) => c + c).join("") : h.slice(0, 6), 16); return Number.isNaN(n) || 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 140; };
+
+/** A new widget the way Apple draws its own: a white or near-black card by the theme's lightness, the kind's own colour, the system font, in the first free place on the desktop. */
 export function fresh(t: Theme, props: WidgetProps, style?: Partial<WidgetComponent["style"]>): WidgetComponent {
   const used = new Set(t.components.map((c) => c.id));
   let id = `widget-${props.kind}`;
   for (let n = 2; used.has(id); n++) id = `widget-${props.kind}-${n}`;
-  const dock = t.components.find((c) => c.type === "dock"), box = size(props.kind, props.look);
+  const box = size(props.kind, props.look), dark = darkTheme(t);
   return {
     id, display: t.displays[0].id, layer: "desktop", type: "widget",
     frame: { anchor: "top-left", ...freeSpot(t, box.width, box.height), ...box },
     style: {
-      background: link(t, "color", "surface", dock?.type === "dock" ? dock.style.background : "#1b1b1b"), text: link(t, "color", "text", "#ffffff"),
-      accent: link(t, "color", "accent", "#5cd2ff"), radius: dock?.type === "dock" ? dock.style.radius : 12, font: link(t, "typography", "ui", "system"), ...style,
+      background: dark ? "#1c1c1e" : "#ffffff", text: dark ? "#ffffff" : "#000000",
+      accent: APPLE[props.kind], radius: 19, font: "system", ...style, // Apple's widgets are always in the system font, whatever the theme's type
     },
     props,
   };

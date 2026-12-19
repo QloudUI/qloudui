@@ -1,8 +1,7 @@
 import type { CSSProperties } from "react";
 import { memo, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { FONT, px } from "./frame";
-import { resolve } from "./schema/theme";
-import { RADII } from "./schema/catalogue";
+import { RADII, tappable } from "./schema/catalogue";
 import type { Theme } from "./schema/theme";
 import { useWidgets } from "./catalogue-store";
 import { hour12Of, LookCtx, PartLook, plateStyle, useDockClock, useDockReadings, inks, type Colours } from "./dock-look";
@@ -16,13 +15,15 @@ import { clearDone, clock, finishTimer, leftNow, lengthOf, pauseTimer, resetTime
  * Each one reads only what its blocks name, and a clock ticks only for a widget that shows the time or the date. Nothing is drawn, and
  * nothing ticks, when none is installed.
  */
-/** The theme's own font for its clock, so a widget reads in the same type as the rest of the desktop. */
-const fontOf = (t: Theme) => { const c = t.components.find((x) => x.type === "clock") as { style?: { font?: unknown } } | undefined; return FONT[(c?.style?.font ? resolve(t, c.style.font as never) : "system") as keyof typeof FONT] ?? FONT.system; };
 const hex = (v: unknown, or: string) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : or);
+/** Apple's widget cards: white with black type on a light theme, near-black (#1c1c1e) with white type on a dark one. The theme's accent stays. */
 const coloursOf = (t: Theme): Colours => {
-  const c = t.designTokens.color as Record<string, unknown>;
-  return { accent: hex(c.accent, "#5cd2ff"), text: hex(c.text, "#ffffff"), surface: hex(c.surface ?? c.background, "#1c2230") };
+  const c = t.designTokens.color as Record<string, unknown>, text = hex(c.text, "#ffffff"), n = parseInt(text.slice(1), 16);
+  const dark = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 140;
+  return { accent: hex(c.accent, "#5cd2ff"), text: dark ? "#ffffff" : "#000000", surface: dark ? "#1c1c1e" : "#ffffff" };
 };
+/** The Clock timer's and Reminders' orange, as Apple uses it. */
+const ORANGE = "#ff9500";
 
 /** Hides what is inside while a recipe that is on asks for it (the focus recipe). A clock runs only for recipes with a time window. */
 export function HideWidgets({ children }: { children: ReactNode }) {
@@ -45,12 +46,9 @@ function chime() {
   } catch { /* no sound: the timer still ends */ }
 }
 
-const btn = (c: Colours): CSSProperties => ({ pointerEvents: "auto", cursor: "pointer", border: `1px solid ${c.text}40`, background: "transparent", color: c.text, borderRadius: 99, padding: "0 0.9em", height: "100%", font: "inherit", fontSize: "inherit", fontWeight: 600 });
-/** A small round label: a dot in the accent colour and a word, the line every card starts with. */
-const Label = ({ c, on = true, children }: { c: Colours; on?: boolean; children: ReactNode }) => (
-  <span style={{ display: "flex", alignItems: "center", gap: "0.5em", color: c.accent, fontWeight: 600 }}><span aria-hidden style={{ width: "0.55em", height: "0.55em", borderRadius: 99, background: c.accent, opacity: on ? 1 : 0.45 }} />{children}</span>
-);
-/** The Focus Timer: the time left, large, a line that fills as the phase runs, and Start, Pause and Reset. It counts once a second only while it is running on screen. */
+const btn = (c: Colours): CSSProperties => ({ pointerEvents: "auto", cursor: "pointer", border: 0, background: `${c.text}1f`, color: c.text, borderRadius: 99, padding: "0 0.8em", height: "100%", font: "inherit", fontSize: "inherit", fontWeight: 600 });
+const glyph = (d: string, filled = true) => <svg aria-hidden viewBox="0 0 24 24" width="46%" height="46%" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth={filled ? 0 : 3} strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
+/** The Focus Timer, drawn as the Clock app's timer: a ring that empties, the time left in light figures, and two round buttons (grey to cancel, orange to start or pause). It counts once a second only while it is running on screen. */
 function TimerCard({ minutes, c }: { minutes: readonly [number, number]; c: Colours }) {
   const t = useDeskApps((s) => s.timer), [now, setNow] = useState(() => Date.now()), on = running(t);
   useEffect(() => {
@@ -58,37 +56,61 @@ function TimerCard({ minutes, c }: { minutes: readonly [number, number]; c: Colo
     const id = setInterval(() => { const n = Date.now(); setNow(n); if (leftNow(useDeskApps.getState().timer, minutes, n) <= 0 && finishTimer()) chime(); }, 1000);
     return () => clearInterval(id);
   }, [on, minutes]);
-  const left = leftNow(t, minutes, on ? now : Date.now()), len = lengthOf(t.phase, minutes), gone = Math.min(1, Math.max(0, 1 - left / (len * 60_000)));
+  const left = leftNow(t, minutes, on ? now : Date.now()), len = lengthOf(t.phase, minutes), rest = Math.min(1, Math.max(0, left / (len * 60_000)));
+  const round = (bg: string, fg: string): CSSProperties => ({ pointerEvents: "auto", cursor: "pointer", border: 0, padding: 0, width: "24cqh", height: "24cqh", borderRadius: 99, background: bg, color: fg, display: "grid", placeItems: "center" });
   return (
-    <div style={{ position: "absolute", inset: 0, padding: "9% 9% 8%", boxSizing: "border-box", display: "flex", flexDirection: "column", justifyContent: "space-between", containerType: "size", color: c.text }}>
-      <span style={{ display: "flex", justifyContent: "space-between", fontSize: "9cqh" }}><Label c={c} on={on}>{t.phase === "focus" ? "Focus" : "Rest"}</Label><span style={{ opacity: 0.55 }}>{len} min</span></span>
-      <span role="timer" aria-label={`${t.phase === "focus" ? "Focus" : "Rest"}, ${clock(left)} left`} style={{ fontSize: "38cqh", fontWeight: 600, fontVariantNumeric: "tabular-nums", lineHeight: 0.9, letterSpacing: "-0.03em" }}>{clock(left)}</span>
-      <span style={{ display: "flex", alignItems: "center", gap: "4%", height: "17cqh", fontSize: "8.5cqh" }}>
-        <span aria-hidden style={{ flex: 1, height: "3.5cqh", borderRadius: 99, background: `${c.text}24`, overflow: "hidden" }}><span style={{ display: "block", height: "100%", width: `${gone * 100}%`, background: c.accent, borderRadius: 99 }} /></span>
-        <button type="button" style={{ ...btn(c), background: c.accent, color: c.surface, borderColor: c.accent }} onClick={() => (on ? pauseTimer(minutes) : startTimer(minutes))}>{on ? "Pause" : "Start"}</button>
-        <button type="button" style={btn(c)} onClick={resetTimer}>Reset</button>
+    <div style={{ position: "absolute", inset: 0, padding: "9.5%", boxSizing: "border-box", display: "flex", flexDirection: "column", justifyContent: "space-between", containerType: "size", color: c.text }}>
+      <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "8.5cqh", fontWeight: 600 }}>
+        <svg aria-hidden viewBox="0 0 36 36" style={{ width: "17cqh", height: "17cqh", transform: "rotate(-90deg)" }}><circle cx="18" cy="18" r="15" fill="none" stroke={c.text} strokeOpacity={0.16} strokeWidth="4.5" /><circle cx="18" cy="18" r="15" fill="none" stroke={ORANGE} strokeWidth="4.5" strokeLinecap="round" strokeDasharray={`${rest * 94.2} 94.2`} /></svg>
+        <span style={{ color: ORANGE }}>{t.phase === "focus" ? "Focus" : "Rest"}</span>
+      </span>
+      <span role="timer" aria-label={`${t.phase === "focus" ? "Focus" : "Rest"}, ${clock(left)} left`} style={{ fontSize: "30cqh", fontWeight: 400, fontFamily: '"SF Pro Rounded", ui-rounded, "Nunito Variable", system-ui, sans-serif', fontVariantNumeric: "tabular-nums", lineHeight: 0.9, letterSpacing: "-0.02em" }}>{clock(left)}</span>
+      <span style={{ display: "flex", justifyContent: "space-between" }}>
+        <button type="button" aria-label="Reset" style={round(`${c.text}26`, c.text)} onClick={resetTimer}>{glyph("M7 7l10 10M17 7 7 17", false)}</button>
+        <button type="button" aria-label={on ? "Pause" : "Start"} style={round(`${ORANGE}4d`, ORANGE)} onClick={() => (on ? pauseTimer(minutes) : startTimer(minutes))}>{on ? glyph("M7 5h3v14H7zM14 5h3v14h-3z") : glyph("M8 5v14l11-7z")}</button>
       </span>
     </div>
   );
 }
-/** The To-Do Card: up to five of the tasks from Tools, as round ticks with a line between. A tap ticks one. */
+/** The To-Do Card, drawn as Reminders: the list's name in orange with the count of open tasks, then round ticks. A tap ticks one. */
 function TodoCard({ c }: { c: Colours }) {
   const todos = useDeskApps((s) => s.todos), open = todos.filter((x) => !x.done).length;
   return (
-    <div style={{ position: "absolute", inset: 0, padding: "7% 8%", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: "3%", containerType: "size", color: c.text }}>
-      <span style={{ fontSize: "8.5cqh", display: "flex", justifyContent: "space-between", alignItems: "center", flex: "none" }}>
-        <Label c={c}>To do</Label>
-        {todos.some((x) => x.done) ? <button type="button" onClick={clearDone} style={{ ...btn(c), height: "auto", padding: "0.2em 0.8em", fontSize: "7.5cqh" }}>Clear ticked</button> : todos.length > 0 && <span style={{ opacity: 0.55 }}>{open} left</span>}
+    <div style={{ position: "absolute", inset: 0, padding: "9.5%", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: "5%", containerType: "size", color: c.text }}>
+      <span style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flex: "none" }}>
+        <span style={{ fontSize: "10cqh", fontWeight: 600, color: ORANGE }}>To do</span>
+        {todos.some((x) => x.done) ? <button type="button" onClick={clearDone} style={{ ...btn(c), height: "auto", padding: "0.25em 0.7em", fontSize: "7cqh" }}>Clear ticked</button> : <span style={{ fontSize: "13cqh", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{open}</span>}
       </span>
-      {!todos.length && <span style={{ fontSize: "9cqh", opacity: 0.6, lineHeight: 1.3 }}>Add tasks in the Marketplace, under Downloaded, Tools.</span>}
-      {todos.slice(0, 5).map((x, i) => (
-        <button key={x.id} type="button" role="checkbox" aria-checked={x.done} onClick={() => tickTodo(x.id)} style={{ pointerEvents: "auto", cursor: "pointer", display: "flex", alignItems: "center", gap: "5%", background: "none", border: 0, borderTop: i ? `1px solid ${c.text}1a` : 0, color: "inherit", font: "inherit", fontSize: "9.5cqh", textAlign: "left", padding: "3% 0 0", opacity: x.done ? 0.5 : 1 }}>
-          <span aria-hidden style={{ flex: "none", display: "grid", placeItems: "center", width: "11cqh", height: "11cqh", borderRadius: 99, boxSizing: "border-box", border: x.done ? 0 : `1.5px solid ${c.text}80`, background: x.done ? c.accent : "transparent", color: c.surface }}>
-            {x.done && <svg viewBox="0 0 24 24" width="70%" height="70%" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 5 5 9-10" /></svg>}
+      {!todos.length && <span style={{ fontSize: "8.5cqh", opacity: 0.6, lineHeight: 1.3 }}>Add tasks in the Marketplace, under Downloaded, Tools.</span>}
+      {todos.slice(0, 3).map((x) => (
+        <button key={x.id} type="button" role="checkbox" aria-checked={x.done} onClick={() => tickTodo(x.id)} style={{ pointerEvents: "auto", cursor: "pointer", display: "flex", alignItems: "center", gap: "6%", background: "none", border: 0, color: "inherit", font: "inherit", fontSize: "10cqh", textAlign: "left", padding: 0 }}>
+          <span aria-hidden style={{ flex: "none", display: "grid", placeItems: "center", width: "12cqh", height: "12cqh", borderRadius: 99, boxSizing: "border-box", border: `1.5px solid ${x.done ? ORANGE : `${c.text}59`}`, color: ORANGE }}>
+            {x.done && <span style={{ width: "62%", height: "62%", borderRadius: 99, background: ORANGE }} />}
           </span>
-          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textDecoration: x.done ? "line-through" : "none" }}>{x.text}</span>
+          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", opacity: x.done ? 0.5 : 1 }}>{x.text}</span>
         </button>
       ))}
+    </div>
+  );
+}
+
+/** The Orbit Clock, drawn as Apple's Clock widget: an analog dial, white by day and dark at night, with an orange second hand that sweeps
+ *  on the compositor (stopped under reduced motion, on a slow computer and while away). The hands move once every 30 seconds. */
+function ClockCard() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const id = setInterval(() => setNow(new Date()), 30_000); return () => clearInterval(id); }, []);
+  const h = now.getHours(), m = now.getMinutes(), s = now.getSeconds(), day = h >= 6 && h < 18, face = day ? "#ffffff" : "#2c2c2e", ink = day ? "#000000" : "#ffffff";
+  const hand = (deg: number, len: number, w: number) => <line x1="50" y1="50" x2="50" y2={50 - len} stroke={ink} strokeWidth={w} strokeLinecap="round" transform={`rotate(${deg} 50 50)`} />;
+  return (
+    <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>
+      <svg role="img" aria-label={`Clock, ${now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`} viewBox="0 0 100 100" style={{ width: "86%", height: "86%" }}>
+        <circle cx="50" cy="50" r="50" fill={face} />
+        {Array.from({ length: 60 }, (_, k) => k % 5 ? <line key={k} x1="50" y1="3.5" x2="50" y2="6" stroke={ink} strokeOpacity={0.35} strokeWidth="0.6" transform={`rotate(${k * 6} 50 50)`} /> : null)}
+        {Array.from({ length: 12 }, (_, k) => { const a = ((k + 1) * 30 * Math.PI) / 180; return <text key={k} x={50 + 37 * Math.sin(a)} y={50 - 37 * Math.cos(a)} fill={ink} fontSize="9.5" fontWeight="400" textAnchor="middle" dominantBaseline="central" fontFamily="system-ui, sans-serif">{k + 1}</text>; })}
+        {hand(((h % 12) + m / 60) * 30, 22, 3.6)}{hand(m * 6, 34, 2.4)}
+        <g className="clock-sec" style={{ transformOrigin: "50px 50px", transform: `rotate(${s * 6}deg)`, animationDelay: `-${s}s` }}><line x1="50" y1="58" x2="50" y2="9" stroke={ORANGE} strokeWidth="1.1" strokeLinecap="round" /></g>
+        <circle cx="50" cy="50" r="2.4" fill={ink} /><circle cx="50" cy="50" r="1.1" fill={ORANGE} />
+      </svg>
     </div>
   );
 }
@@ -106,28 +128,30 @@ function PhotoCard({ c }: { c: Colours }) {
   );
 }
 
-const One = memo(function One({ item, colours, hour12, font }: { item: ReturnType<typeof useWidgets>[number]; colours: Colours; hour12?: boolean; font: string }) {
+const One = memo(function One({ item, colours, hour12 }: { item: ReturnType<typeof useWidgets>[number]; colours: Colours; hour12?: boolean }) {
   const readings = useDockReadings(item, useDockClock(item), hour12), c = inks(item, colours), { w, h } = item.look.box;
   return (
+    // flat, as Apple's widgets are: an opaque card and a soft shadow, no border, no sheen; the system font, whatever the theme's
     <div data-part="widget" data-widget-look={item.name} role="group" aria-label={item.name}
-      style={{ position: "relative", flex: "none", width: px(w), height: px(h), boxSizing: "border-box", borderRadius: px(RADII[item.look.box.radius]), background: `linear-gradient(180deg, ${c.text}10, transparent 45%), ${c.surface}d9`, boxShadow: `inset 0 0 0 1px ${c.text}1a, inset 0 1px 0 ${c.text}2e, 0 ${px(14)} ${px(36)} rgba(0,0,0,.32)`, backdropFilter: "blur(16px)", color: c.text, fontFamily: font, ...plateStyle(item, colours) }}>
+      style={{ position: "relative", flex: "none", width: px(w), height: px(h), boxSizing: "border-box", borderRadius: px(RADII[item.look.box.radius]), background: c.surface, boxShadow: `0 ${px(6)} ${px(20)} rgba(0,0,0,.22)`, color: c.text, fontFamily: FONT.system, fontWeight: 500, ...plateStyle(item, colours) }}>
       <PartLook item={item} colours={colours} readings={readings} />
       {item.app === "timer" && <TimerCard minutes={item.minutes ?? [25, 5]} c={c} />}
       {item.app === "todo" && <TodoCard c={c} />}
       {item.app === "photos" && <PhotoCard c={c} />}
+      {item.app === "clock" && <ClockCard />}
     </div>
   );
 });
 
 export function CatalogueWidgets({ t }: { t: Theme }) {
   const mine = useWidgets(), { widget: tried, widgets } = useContext(LookCtx), on = (widgets as typeof mine | undefined) ?? mine; // Try on shows one more, without installing it
-  const list = useMemo(() => [...(tried ? [...on.filter((x) => x.name !== tried.name), tried] : on)].sort((a, b) => Number(!!b.app) - Number(!!a.app)), [on, tried]); // the ones you can tap come first (part-windows.tsx puts the desk's pointer area over them)
+  const list = useMemo(() => [...(tried ? [...on.filter((x) => x.name !== tried.name), tried] : on)].sort((a, b) => Number(tappable(b.app)) - Number(tappable(a.app))), [on, tried]); // the ones you can tap come first (part-windows.tsx puts the desk's pointer area over them)
   if (!list.length) return null;
   const colours = coloursOf(t);
   return (
     <div data-catalogue-widgets aria-label="Widgets" role="group" className="pointer-events-none absolute flex flex-col items-end"
       style={{ right: px(24), top: px(72), bottom: px(72), gap: px(12), flexWrap: "wrap", alignContent: "flex-end", overflow: "hidden" }}>
-      {list.map((it) => <One key={it.name} item={it} colours={colours} hour12={hour12Of(t)} font={fontOf(t)} />)}
+      {list.map((it) => <One key={it.name} item={it} colours={colours} hour12={hour12Of(t)} />)}
     </div>
   );
 }

@@ -277,7 +277,7 @@
  },
  "widget-orbit-clock": {
   "kind": "widget",
-  "line": "The time and date inside a ring, with a slow light turning behind them.",
+  "line": "An analog clock: white by day, dark at night, with an orange second hand.",
   "tags": [
    "clock",
    "time",

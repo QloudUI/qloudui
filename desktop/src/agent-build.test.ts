@@ -68,7 +68,8 @@ describe("a whole theme from one message", () => {
     expect([partOf(t, "launcher")!.props.width, partOf(t, "start")!.props.columns, partOf(t, "dashboard")!.frame.anchor]).toEqual([700, 5, "center-right"]);
     expect(t).toMatchObject({ motion: { panels: "glide", speed: "calm" }, layout: { id: "three", gap: 16 }, edge: { thickness: 6 }, desktop: { iconSize: 56, tintStrength: 20 } });
     const [a, b] = t.components.filter((c) => c.type === "widget");
-    expect(Math.abs(b.frame.y)).toBeGreaterThanOrEqual(Math.abs(a.frame.y) + 86); // stacked, not on top of each other
+    const [fa, fb] = [a.frame, b.frame] as { x: number; y: number; width: number; height: number }[]; // stacked or side by side, never on top of each other
+    expect(Math.abs(fb.y) >= Math.abs(fa.y) + fa.height || Math.abs(fb.x) >= Math.abs(fa.x) + fa.width).toBe(true);
     expect(JSON.stringify(themeNow())).toContain("Crimson Eclipse");
   });
 

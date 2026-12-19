@@ -36,20 +36,25 @@ it("keeps a theme valid at the smallest and biggest size", () => {
   }
 });
 
-it("the detailed battery lights one cell per tenth of charge, and always one while there is any", async () => {
+it("the battery ring empties with the charge and turns red when low, as Apple's Batteries does", async () => {
   const t = templateById("midnight-city"), nav = navigator as { getBattery?: unknown };
-  const lit = async (level: number) => {
-    nav.getBattery = async () => Object.assign(new EventTarget(), { level: level / 100, charging: false });
-    const w: WidgetComponent = { ...note(1), id: "b", style: { ...note(1).style, accent: "#123456" }, props: { kind: "battery", look: "detailed" } };
-    const meter = await render(<WidgetView t={t} w={w} now={new Date()} />).findByRole("meter");
-    const on = [...meter.children].filter((c) => (c as HTMLElement).style.background === "rgb(18, 52, 86)").length;
+  const ring = async (level: number, charging = false) => {
+    nav.getBattery = async () => Object.assign(new EventTarget(), { level: level / 100, charging });
+    const w: WidgetComponent = { ...note(1), id: "b", style: { ...note(1).style, accent: "#34c759" }, props: { kind: "battery", look: "detailed" } };
+    const r = render(<WidgetView t={t} w={w} now={new Date()} />), meter = await r.findByRole("meter"), arc = r.container.querySelectorAll("circle")[1]!;
+    const [on, all] = arc.getAttribute("stroke-dasharray")!.split(" ").map(Number);
     cleanup();
-    return [meter.getAttribute("aria-valuenow"), meter.getAttribute("aria-valuemax"), on];
+    return [meter.getAttribute("aria-valuenow"), arc.getAttribute("stroke"), Math.round((on / all) * 100)];
   };
   try {
-    expect(await lit(0)).toEqual(["0", "100", 0]);
-    expect(await lit(3)).toEqual(["3", "100", 1]);
-    expect(await lit(43)).toEqual(["43", "100", 4]);
-    expect(await lit(100)).toEqual(["100", "100", 10]);
+    expect(await ring(72)).toEqual(["72", "#34c759", 72]);
+    expect(await ring(15)).toEqual(["15", "#ff3b30", 15]);
+    expect(await ring(15, true)).toEqual(["15", "#34c759", 15]); // charging: green again
   } finally { delete nav.getBattery; }
+});
+
+it("a widget saved at an older size draws in its look's own proportions", () => {
+  const old: WidgetComponent = { ...note(1), frame: { anchor: "top-left", x: 0, y: 0, width: 230, height: 86 }, props: { kind: "note", look: "small", text: "hi" } };
+  const box = render(<WidgetView t={templateById("midnight-city")} w={old} now={new Date()} />).container.querySelector<HTMLElement>('[data-part="widget"]')!;
+  expect(box.style.height).toContain("* 230)"); // square, as wide as it was saved, not 86 high
 });

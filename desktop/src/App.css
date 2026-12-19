@@ -218,7 +218,7 @@
 [data-lite] *, [data-lite] *::before, [data-lite] *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 [data-lite] .backdrop > div { display: none; }
 [data-lite] .cloud-bob { animation: none; }
-[data-lite] :is(.look-pulse, .look-drift, .look-sweep, .look-bob, .look-spin) { animation: none; } /* a look's motion is decoration: still on a slow computer */
+[data-lite] :is(.look-pulse, .look-drift, .look-sweep, .look-bob, .look-spin, .clock-sec) { animation: none; } /* a look's motion is decoration: still on a slow computer */
 :root[data-lite]:not([data-theme="light"]) { --surface: #121826; --surface-2: #1b2334; --line: #263044; } /* the same solid fills as reduced transparency */
 [data-lite] .bg-bg\/70 { background-color: var(--bg); } /* the "Drop to add" veil sits over pictures */
 [data-lite] .glass-word { animation: none; }
@@ -502,7 +502,7 @@ aside nav a[aria-current="page"] { color: var(--accent); font-weight: 600; }
 .cur-cloud.is-idle .cur-body { animation: cur-float 3.2s steps(6) infinite; }
 .cur-cloud.is-idle .cur-eyes i { animation: cur-blink 4.2s steps(4) infinite; transform-origin: 50% 60%; }
 /* you are away (away.ts): every endless loop pauses where it is */
-.away :is(.cur-body, .cur-eyes i, .cloud-bob, .sky-cloud, .peek-box, .dot, .look-pulse, .look-drift, .look-sweep, .look-bob, .look-spin) { animation-play-state: paused !important; }
+.away :is(.cur-body, .cur-eyes i, .cloud-bob, .sky-cloud, .peek-box, .dot, .look-pulse, .look-drift, .look-sweep, .look-bob, .look-spin, .clock-sec) { animation-play-state: paused !important; }
 @keyframes cur-float { 50% { translate: 0 -1.5px; } }
 @keyframes cur-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.12); } }
 @media (forced-colors: active) { .win-bar button { color: ButtonText; opacity: 1 !important; } .win-bar button:hover span { outline: 2px solid Highlight; } }
@@ -989,6 +989,7 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
   .look-sweep { animation: look-sweep 7s linear infinite; }
   .look-bob { animation: look-bob 3.6s ease-in-out infinite; }
   .look-spin { animation: look-spin 14s linear infinite; }
+  .clock-sec { animation: look-spin 60s linear infinite; } /* the analog clock widget's second hand (catalogue-widgets.tsx) */
 }
 @keyframes look-pulse { 50% { opacity: 0.45; } }
 @keyframes look-drift { 50% { transform: translateX(3%); } }

@@ -1,0 +1,99 @@
+{
+  "format": "crackedui.theme",
+  "schemaVersion": 6,
+  "metadata": {
+    "id": "pixel-night",
+    "name": "Pixel Night",
+    "description": "A pixel-art hillside town after dark: a lit train on the bridge, a glowing vending machine and a cat on the wall.",
+    "version": "1.0.0",
+    "author": "QloudUI"
+  },
+  "compatibility": {
+    "minimumAppVersion": "0.1.0",
+    "minimumRuntimeVersion": "0.1.0",
+    "platforms": [
+      "windows"
+    ]
+  },
+  "designTokens": {
+    "color": {
+      "accent": "#f5c95a",
+      "background": "#141c33",
+      "surface": "#1d2846",
+      "text": "#e9eefc"
+    },
+    "typography": {
+      "ui": "mono"
+    },
+    "radius": {
+      "md": 14
+    }
+  },
+  "assets": [
+    {
+      "id": "wall",
+      "kind": "image",
+      "file": "pixel-night.jpg",
+      "sha256": "9b0d340987172024775e91951656e78297eeb71b0d0dd5513d623aa8a16be089",
+      "bytes": 106224
+    }
+  ],
+  "displays": [
+    {
+      "id": "main",
+      "match": "primary",
+      "wallpaper": {
+        "asset": "wall",
+        "fit": "cover"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "dock",
+      "type": "dock",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -12,
+        "width": "auto",
+        "height": 72
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "iconSize": 48,
+        "autoHide": false,
+        "pinned": [],
+        "magnify": 150
+      }
+    },
+    {
+      "id": "clock",
+      "type": "clock",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 40,
+        "width": 240,
+        "height": 96
+      },
+      "style": {
+        "color": "{color.text}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hour12": false,
+        "showDate": true,
+        "face": "digital"
+      }
+    }
+  ]
+}

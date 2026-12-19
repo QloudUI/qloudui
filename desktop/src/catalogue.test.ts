@@ -159,7 +159,7 @@ describe("the live host, behind the same interface", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("nope", { status: 500 })));
     await expect(hostSource.list()).rejects.toThrow(/500/);
     await expect(hostSource.file((await entries())[0])).rejects.toThrow(/500/);
-    expect(await listItems(hostSource)).toBe("The Catalogue couldn't be loaded. Check your connection and try again.");
+    expect(await listItems(hostSource)).toBe("The Marketplace couldn't be loaded. Check your connection and try again.");
   });
 });
 

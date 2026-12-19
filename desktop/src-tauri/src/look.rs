@@ -56,6 +56,12 @@ pub struct Saved {
     /// What each screen showed (src/screens.rs). Saves from before it was kept have none.
     #[serde(default)]
     pub screens: Vec<screens::Kept>,
+    /// The wallpaper slideshow that was running, if one was, so undo starts it again.
+    #[serde(default)]
+    pub slideshow: Option<screens::Slideshow>,
+    /// Windows Spotlight was the wallpaper. It has no API to turn it on again, so undo says how to.
+    #[serde(default)]
+    pub spotlight: bool,
 }
 
 /// The accent as Windows keeps it. A value that was missing is taken out again on undo.
@@ -117,6 +123,9 @@ const DESKTOP: &str = r"Control Panel\Desktop";
 const PERSONALIZE: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
 const ACCENT: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\Accent";
 const DWM: &str = r"Software\Microsoft\Windows\DWM";
+/// Where Settings notes the kind of background. Not documented by Microsoft: only read, only to word a note on undo, never written.
+const WALLPAPERS: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers";
+const SPOTLIGHT: u32 = 3;
 
 /// The accent as it is now. A value that can't be read stops the apply before anything changes, so undo never takes out
 /// a value it only failed to read.
@@ -159,6 +168,8 @@ pub fn current() -> Result<Saved, String> {
         accent: Some(current_accent()?),
         lock: None,
         screens: screens::kept(&all),
+        slideshow: screens::slideshow(),
+        spotlight: win::get_dword(WALLPAPERS, "BackgroundType").ok().flatten() == Some(SPOTLIGHT),
     })
 }
 
@@ -412,6 +423,13 @@ mod win {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_save_from_before_slideshows_were_kept_reads_as_none() {
+        let old = r#"{"wallpaper":"C:\\a.jpg","style":"10","tile":"0","system_light":1,"apps_light":0}"#;
+        let s: Saved = serde_json::from_str(old).unwrap();
+        assert_eq!((s.slideshow, s.spotlight), (None, false));
+    }
 
     #[test]
     fn fits_match_windows_own_values() {

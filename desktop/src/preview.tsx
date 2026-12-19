@@ -21,7 +21,7 @@ import { MacMenuBar, macDock, macIcon, MENU_H } from "./mac-draw";
 import { DockLook, LookCtx, plateStyle, useDockReadings, type Looks } from "./dock-look";
 import { useActiveLook } from "./catalogue-store";
 import { useBarOptions } from "./bar-options";
-import { beside } from "./taskbar-edge";
+import { beside, underBar } from "./taskbar-edge";
 import type { PartItem as Item } from "./schema/catalogue";
 const LiveWall = lazy(() => import("./live-wall").then((m) => ({ default: m.LiveWall }))); // after the first paint: the still picture shows meanwhile
 /*
@@ -39,6 +39,8 @@ export const CLOCK = {
   center: { label: "Centre", frame: { anchor: "center", x: 0, y: 0, width: 480, height: 200 } },
 } satisfies Record<string, { label: string; frame: Frame }>;
 export type ClockAt = keyof typeof CLOCK;
+/** Puts the clock in one of its places, below a taskbar that sits along the top. */
+export const placeClock = (t: Theme, at: ClockAt) => { const f = CLOCK[at].frame; clockOf(t)!.frame = { ...f, y: f.anchor.startsWith("top") ? Math.max(f.y, underBar(t)) : f.y }; };
 export type DockAt = "bottom" | "left" | "right";
 // the dock is as thick as its icons plus padding: 48 px icons make the 72 px dock the templates ship with
 export const dockFrame = (at: DockAt, icon: number, gap = 12): Frame => at === "bottom"

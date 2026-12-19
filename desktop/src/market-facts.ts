@@ -1,23 +1,20 @@
-import { SCHEMA_VERSION, type Theme } from "./schema/theme";
-import { insideParts, PART_NAME } from "./inside";
+import { SCHEMA_VERSION } from "./schema/theme";
+import { PART_NAME } from "./inside";
 import { byId, forOs, REACH } from "./modules";
 import type { Os } from "./computer";
 
 /*
- * What the Marketplace says about a community theme before anyone downloads it. The maker's app reads it from the theme when it's
- * published. It's a description only: installing still checks the file itself, whatever the listing says.
+ * What the Marketplace says about a community theme before anyone downloads it. QloudUI's server reads it from the file it checked
+ * (inside.ts, factsOf). It's a description only: downloading still checks the file itself, whatever the listing says.
  */
 export const CATEGORIES = { minimal: "Minimal", colourful: "Colourful", calm: "Calm", work: "Work and study", gaming: "Gaming", nature: "Nature", retro: "Retro", other: "Something else" } as const;
 export type Category = keyof typeof CATEGORIES;
-export const SORTS = { newest: "Newest", installs: "Most installed", saves: "Most saved", saved: "Saved by you" } as const;
+export const SORTS = { newest: "Newest", installs: "Most downloaded", saves: "Most saved", saved: "Saved by you" } as const;
 export type Sort = keyof typeof SORTS;
 export type Filter = { sort: Sort; category: Category | ""; os: "" | Os; part: string };
 export const ALL: Filter = { sort: "newest", category: "", os: "", part: "" };
 /** The parts people look for. The rest are named on a theme's page. */
 export const FILTER_PARTS = ["taskbar", "dock", "widget", "start", "launcher", "island", "cursor", "sounds", "system"] as const;
-
-/** What publishing sends about the theme, next to its file. */
-export const factsOf = (t: Theme) => ({ parts: insideParts(t) as string[], platforms: t.compatibility.platforms, version: /^(\d{1,5}\.){2}\d{1,5}$/.test(t.metadata.version) ? t.metadata.version : null, format: t.schemaVersion });
 
 // parts of a theme whose page has another name
 const PAGE: Record<string, string> = { widget: "widgets", clock: "widgets", layout: "layouts" };

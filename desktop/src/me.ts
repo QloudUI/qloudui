@@ -17,3 +17,5 @@ export const unseen = (me: Me) => me.open === false || me.showThemes === false;
 export type Discord = { name: string; handle: string; since: string };
 /** note: said once the account section is gone, after deleting the account */
 export const useCommunity = create<{ me: Me | null; ready: boolean; note: string }>(() => ({ me: null, ready: false, note: "" }));
+/** The question to sign in before a download (signin-gate.tsx). what: what they wanted to do. done: who waits for the answer. */
+export const useGate = create<{ what: string; done: ((ok: boolean) => void) | null }>(() => ({ what: "", done: null }));

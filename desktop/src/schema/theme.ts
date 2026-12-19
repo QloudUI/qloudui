@@ -471,3 +471,7 @@ export function resolve<T extends string | number>(t: Theme, value: T): T {
 // The bundled templates, read from the same JSON files the Rust tests use.
 const files = import.meta.glob<Theme>("../../resources/default-themes/*.json", { eager: true, import: "default" });
 export const TEMPLATES: Theme[] = Object.values(files).map((f) => ThemeSchema.parse(f));
+// Qloudy Premium's themes: the same format, shown on the Themes page with Payment required until buying opens (premium-themes.tsx).
+// The app ships only their 1280 px previews; the full pictures go to the server's paid bucket when payments open.
+const premium = import.meta.glob<Theme>("../../resources/premium-themes/*.json", { eager: true, import: "default" });
+export const PREMIUM_TEMPLATES: Theme[] = Object.values(premium).map((f) => ThemeSchema.parse(f));

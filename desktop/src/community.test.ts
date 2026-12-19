@@ -20,7 +20,7 @@ beforeEach(() => {
     let body: unknown = init?.body;
     if (typeof body === "string") try { body = JSON.parse(body); } catch { /* not json */ }
     const c = { method, url, body }; calls.push(c);
-    return reply(c) ?? (url.includes("/rest/v1/") && method === "GET" ? json([]) : json({}));
+    return reply(c) ?? (url.includes("/object/list/") || (url.includes("/rest/v1/") && method === "GET") ? json([]) : json({}));
   }));
 });
 afterEach(async () => { await new Promise((r) => setTimeout(r, 20)); vi.unstubAllEnvs(); vi.unstubAllGlobals(); }); // signing in reads the profile a moment later: let it finish in its own test
@@ -343,98 +343,99 @@ describe("a first name on a server that has usernames", () => {
 });
 
 describe("publishing", () => {
-  const theme = () => { const t: Theme = structuredClone(templateById("study-os")); const d = t.components.find((x) => x.type === "dock")!; if (d.type === "dock") d.props.pinned = [{ name: "Paint", path: "C:\\Program Files\\Paint\\paint.exe" }]; return t; };
+  const theme = () => { const t: Theme = structuredClone(templateById("study-os")); t.metadata.name = "Harbour Desk"; const d = t.components.find((x) => x.type === "dock")!; if (d.type === "dock") d.props.pinned = [{ name: "Paint", path: "C:\\Program Files\\Paint\\paint.exe" }]; return t; };
 
   it("asks for a name first, so people know who made it", async () => {
     const c = await signedIn(null);
-    expect(await c.publish(theme(), "")).toBe("Pick a name on your Profile first, so people know who made it.");
+    expect(await c.submit(theme(), "")).toEqual({ state: "failed", say: "Pick a name on your Profile first, so people know who made it.", problems: [] });
     expect(calls).toEqual([]);
   });
 
-  it("uploads into your own folder, then lists it under your name, without its pinned apps", async () => {
+  const check = (a: object, status = 200) => { reply = (x) => (x.url.endsWith("/functions/v1/check-submission") ? json(a, status) : undefined); };
+
+  it("hands it in to the closed place and asks for the check; it never lists anything itself", async () => {
+    check({ state: "published", problems: [] });
     const c = await signedIn();
-    expect(await c.publish(theme(), "  Calm blues  ")).toBe("Published Study OS. Its pinned app was left out, as with every published theme.");
-    const upload = calls.find((x) => x.url.includes("/storage/v1/object/themes/"))!;
-    expect(upload.url).toMatch(new RegExp(`/storage/v1/object/themes/${ME}/[0-9a-f-]{36}\\.crackedui$`));
-    const row = calls.find((x) => x.url.startsWith(`${URL_}/rest/v1/themes`) && x.method === "POST")!.body as Record<string, unknown>;
-    expect(row).toMatchObject({ owner: ME, name: "Study OS", about: "Calm blues" });
-    expect(row.file).toBe(upload.url.split("/themes/")[1]);
+    expect(await c.submit(theme(), "  Calm   blues  ")).toEqual({ state: "published", problems: [], say: "Harbour Desk passed the check and is on the Marketplace. Its 1 pinned app was left out, as with everything published." });
+    const upload = calls.find((x) => x.method === "POST" && x.url.includes("/storage/v1/object/submissions/"))!;
+    expect(upload.url).toMatch(new RegExp(`/storage/v1/object/submissions/${ME}/[0-9a-f-]{36}\\.bin$`));
+    const id = upload.url.split("/").pop()!.replace(".bin", "");
+    expect(calls.find((x) => x.url.endsWith("/check-submission"))!.body).toEqual({ id, kind: "theme", about: "Calm blues", name: "Harbour Desk", category: null, over: null, note: "" });
+    expect(calls.some((x) => x.method === "POST" && (x.url.includes("/rest/v1/themes") || x.url.includes("/object/themes/")))).toBe(false);
     const { readBundle } = await import("./bundle"), sent = (upload.body instanceof FormData ? [...upload.body.values()].find((v) => v instanceof Blob) : upload.body) as Blob;
     const read = await readBundle(new Uint8Array(await sent.arrayBuffer()));
     expect(read.ok && read.theme.components.flatMap((x) => (x.type === "dock" ? x.props.pinned : []))).toEqual([]);
   });
 
-  it("says what the theme holds next to its file, and still publishes on a server that has no place for it", async () => {
-    const c = await signedIn(), rows = () => calls.filter((x) => x.url.startsWith(`${URL_}/rest/v1/themes`) && x.method === "POST").map((x) => x.body as Record<string, unknown>);
-    await c.publish(theme(), "", { category: "work" });
-    expect(rows()[0]).toMatchObject({ category: "work", platforms: ["windows"], version: expect.stringMatching(/^\d+\.\d+\.\d+$/), format: expect.any(Number) });
-    expect(rows()[0].parts).toEqual(expect.arrayContaining(["wallpaper", "dock"]));
-    calls = []; reply = (x) => (x.url.startsWith(`${URL_}/rest/v1/themes`) && x.method === "POST" && "parts" in (x.body as object) ? json({ code: "PGRST204", message: "no column" }, 400) : undefined);
-    expect(await c.publish(theme(), "")).toMatch(/^Published/);
-    expect(Object.keys(rows()[1]).sort()).toEqual(["about", "bytes", "file", "name", "owner", "picture"]);
-  });
-
-  it("keeps the new file when the server said yes and only its reply got lost, and leaves it alone when that can't be known", async () => {
-    const over = { id: "t1", name: "Night", about: "", file: `${ME}/b.crackedui`, picture: null, bytes: 1, published_at: "", owner: ME, profiles: null };
-    let there: Response | undefined;
-    reply = (x) => (x.method === "PATCH" || (x.method === "POST" && x.url.includes("/rest/v1/themes")) ? json({ message: "gateway" }, 502) : x.url.includes("/rest/v1/themes") && x.url.includes("file=eq") ? there!.clone() : undefined);
-    const c = await signedIn(), gone = () => calls.filter((x) => x.method === "DELETE").length;
-    there = json([{ id: "t1" }]);
-    expect(await c.publish(theme(), "", { over })).toMatch(/^Updated/);
-    expect(await c.publish(theme(), "")).toMatch(/^Published/);
-    there = json({ message: "down" }, 400);
-    expect(await c.publish(theme(), "", { over })).toMatch(/couldn't be updated/);
-    expect(gone()).toBe(0);
-    there = json([]);
-    expect(await c.publish(theme(), "", { over })).toMatch(/couldn't be updated/);
-    expect(gone()).toBe(1);
-  });
-
-  it("clears files nothing points at before an upload, but never a fresh one or one in use, and none when it can't be sure", async () => {
-    const at = (name: string, old = true) => ({ name, id: name, created_at: old ? "2026-01-01T00:00:00Z" : new Date().toISOString() });
-    let versions = json([{ file: `${ME}/before.crackedui`, picture: null }]);
-    reply = (x) => (x.url.includes("/object/list/themes") ? json([at("live.crackedui"), at("before.crackedui"), at("me.jpg"), at("lost.crackedui"), at("new.crackedui", false)])
-      : x.url.includes("/rest/v1/theme_versions") ? versions.clone() : x.method === "GET" && x.url.includes("/rest/v1/themes") ? json([{ file: `${ME}/live.crackedui`, picture: null }])
-      : x.url.includes("/rest/v1/profiles") ? json([{ avatar: `${ME}/me.jpg`, cover: null }]) : undefined);
-    const c = await signedIn();
-    expect(await c.publish(theme(), "")).toMatch(/^Published/);
-    expect(calls.filter((x) => x.method === "DELETE").map((x) => x.body)).toEqual([{ prefixes: [`${ME}/lost.crackedui`] }]);
-    calls = []; versions = json({ code: "XX000", message: "down" }, 400);
-    expect(await c.publish(theme(), "")).toMatch(/^Published/);
-    expect(calls.some((x) => x.method === "DELETE")).toBe(false);
-  });
-
-  it("leaves out a version number the server has no room for, instead of failing for ever", async () => {
-    const c = await signedIn(), t = theme(); t.metadata.version = "1.0.20261216";
-    expect(await c.publish(t, "")).toMatch(/^Published/);
-    expect(calls.find((x) => x.method === "POST" && x.url.includes("/rest/v1/themes"))!.body).toMatchObject({ version: null });
-  });
-
-  it("updates a theme in its place: the new file takes over the same listing, then the version before last goes", async () => {
-    const over = { id: "t1", name: "Night", about: "", file: `${ME}/b.crackedui`, picture: null, bytes: 1, published_at: "", owner: ME, profiles: null };
-    let row: unknown = [{ id: "t1" }], status = 200;
-    reply = (x) => (x.url.includes("/rest/v1/theme_versions") ? json([{ file: `${ME}/a.crackedui`, picture: null }]) : x.method === "PATCH" ? json(row, status) : x.method === "DELETE" ? json([{}]) : undefined);
-    const c = await signedIn();
-    expect(await c.publish(theme(), "Darker.", { over, note: " New dock. " })).toMatch(/^Updated Study OS\./);
-    const patch = calls.find((x) => x.method === "PATCH")!, removed = calls.filter((x) => x.method === "DELETE");
-    expect(new URL(patch.url).searchParams.get("id")).toBe("eq.t1");
-    expect(patch.body).toMatchObject({ name: "Study OS", about: "Darker.", note: "New dock." });
-    expect(patch.body).not.toHaveProperty("owner");
-    expect(removed.map((x) => JSON.stringify(x.body))).toEqual([expect.stringContaining(`${ME}/a.crackedui`)]);
-    for (const [r, s, say] of [[[], 200, /isn't on the Marketplace any more/], [{ code: "PGRST204", message: "x" }, 400, /isn't switched on yet/], [{ code: "P0001", message: "update limit" }, 400, /10 times in the last hour/], [{ code: "P0001", message: "version limit" }, 400, /200 updates/]] as const) {
-      row = r; status = s; calls = [];
-      expect(await c.publish(theme(), "", { over })).toMatch(say);
-      const up = calls.find((x) => x.method === "POST" && x.url.includes("/object/themes/"))!.url.split("/themes/")[1];
-      expect(JSON.stringify(calls.filter((x) => x.method === "DELETE").pop()!.body)).toContain(up); // the new file doesn't stay behind
+  it("puts QloudUI's name over the middle of everyone's preview, and sends no picture at all when it can't", async () => {
+    check({ state: "published", problems: [] });
+    const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 1, 0, 2, 0, 1, 1, 0x11, 0, 0xff, 0xda, 0, 8, 1, 1, 0, 0, 63, 0, 1, 2, 0xff, 0xd9]), c = await signedIn();
+    for (const there of [true, false]) {
+      const drawn: unknown[][] = []; calls = []; let opened = 0;
+      vi.stubGlobal("createImageBitmap", async () => { if (opened++ && !there) throw new Error("gone"); return { width: 512, height: 512 }; });
+      vi.stubGlobal("OffscreenCanvas", class { constructor(public width: number, public height: number) {} getContext() { return { drawImage: (...a: unknown[]) => drawn.push(a.slice(1)) }; } convertToBlob = async () => new Blob([jpg], { type: "image/jpeg" }); });
+      expect((await c.submit(theme(), "")).state).toBe("published");
+      if (there) expect(drawn).toEqual([[0, 0, 512, 512], [0, 112, 512, 288]]); // the picture, then the name as wide as it, in its middle
+      expect(calls.filter((x) => x.method === "POST" && x.url.endsWith(".jpg")).length).toBe(there ? 1 : 0);
     }
   });
 
-  it("takes the upload back when the listing fails, so nothing is half published", async () => {
-    reply = (x) => (x.url.startsWith(`${URL_}/rest/v1/themes`) && x.method === "POST" ? json({ message: "publish limit: 10 themes an hour" }, 400) : undefined);
+  it("waits while the server is still checking, and never says it wasn't published when it can't know", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    try {
+      let left = 3;
+      reply = (x) => (x.url.endsWith("/check-submission") ? json(left-- > 0 ? { state: "checking", problems: [] } : { state: "published", problems: [] }) : undefined);
+      const c = await signedIn(), run = async () => { const done = c.submit(theme(), ""); let out: Awaited<typeof done> | undefined; void done.then((x) => { out = x; }); while (!out) await vi.advanceTimersByTimeAsync(1000); return out; };
+      expect((await run()).state).toBe("published");
+      await signedIn(); calls = []; left = 99;
+      expect(await run()).toMatchObject({ state: "failed", say: expect.stringMatching(/may still go up/) });
+      expect(calls.some((x) => x.method === "DELETE")).toBe(false); // its files stay: the check may be reading them
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("says what breaks the rules before anything is sent", async () => {
+    const c = await signedIn(), r = await c.submit(theme(), "Buy the full pack at my-shop.com for $5");
+    expect(r.state).toBe("refused"); expect(r.problems.length).toBeGreaterThan(0);
+    expect(calls.some((x) => x.url.includes("/storage/") || x.url.includes("/functions/"))).toBe(false);
+  });
+
+  it("sends an update the same way, with the one it replaces, what's new and its style", async () => {
+    check({ state: "published", problems: [] });
+    const over = { id: "99999999-9999-4999-8999-999999999999", name: "Harbour", about: "", file: `${ME}/b.crackedui`, picture: null, bytes: 1, published_at: "", owner: ME, profiles: null }, c = await signedIn();
+    expect((await c.submit(theme(), "", { over, note: " New  dock. ", category: "work" })).say).toMatch(/^Harbour Desk passed the check and has taken the place of Harbour\./);
+    expect(calls.find((x) => x.url.endsWith("/check-submission"))!.body).toMatchObject({ over: over.id, note: "New dock.", category: "work" });
+    expect(calls.some((x) => x.method === "PATCH" || x.url.includes("/object/themes/"))).toBe(false);
+  });
+
+  it("clears files nothing points at first, but never a fresh one or one in use, and none when it can't be sure", async () => {
+    const at = (name: string, old = true) => ({ name, id: name, created_at: old ? "2026-01-01T00:00:00Z" : new Date().toISOString() });
+    let versions = json([{ file: `${ME}/before.crackedui`, picture: null }]);
+    reply = (x) => (x.url.endsWith("/check-submission") ? json({ state: "published", problems: [] }) : x.url.includes("/object/list/themes") ? json([at("live.crackedui"), at("before.crackedui"), at("me.jpg"), at("lost.jpg"), at("new.jpg", false)])
+      : x.url.includes("/rest/v1/theme_versions") ? versions.clone() : x.method === "GET" && x.url.includes("/rest/v1/themes") ? json([{ file: `${ME}/live.crackedui`, picture: null }])
+      : x.url.includes("/rest/v1/profiles") ? json([{ name: "Sam", avatar: `${ME}/me.jpg`, cover: null }]) : undefined);
+    const c = await signedIn(), gone = () => calls.filter((x) => x.method === "DELETE" && x.url.includes("/object/themes")).map((x) => x.body);
+    expect((await c.submit(theme(), "")).state).toBe("published");
+    expect(gone()).toEqual([{ prefixes: [`${ME}/lost.jpg`] }]);
+    await signedIn(); calls = []; versions = json({ code: "XX000", message: "down" }, 400);
+    expect((await c.submit(theme(), "")).state).toBe("published");
+    expect(gone()).toEqual([]);
+  });
+
+  it("passes on what the server refused, and what it couldn't do", async () => {
     const c = await signedIn();
-    expect(await c.publish(theme(), "")).toBe("You've published 10 themes in the last hour. Try again later.");
-    const removed = calls.find((x) => x.method === "DELETE" && x.url.includes("/storage/v1/object/themes"))!;
-    expect(JSON.stringify(removed.body)).toContain(`${ME}/`);
+    check({ state: "refused", problems: ["The wallpaper isn't a picture."] });
+    expect(await c.submit(theme(), "")).toMatchObject({ state: "refused", problems: ["The wallpaper isn't a picture."] });
+    await signedIn(); calls = []; check({ error: "You've submitted 10 times in the last hour. Try again later." }, 429);
+    expect(await c.submit(theme(), "")).toEqual({ state: "failed", say: "You've submitted 10 times in the last hour. Try again later.", problems: [] });
+    expect(calls.some((x) => x.method === "DELETE" && x.url.includes("/storage/v1/object/submissions"))).toBe(true); // what was sent is taken back
+    reply = (x) => (x.method === "POST" && x.url.includes("/object/submissions/") ? json({ statusCode: "404", error: "Bucket not found", message: "Bucket not found" }, 400) : undefined);
+    await signedIn();
+    expect((await c.submit(theme(), "")).say).toBe("Publishing isn't switched on yet on QloudUI's server.");
+  });
+
+  it("knows when the server can't take submissions yet", async () => {
+    reply = (x) => (x.url.includes("/rest/v1/submissions") ? json({ code: "PGRST205", message: "x" }, 404) : undefined);
+    expect(await (await signedIn()).mySubmissions()).toBe("off");
   });
 });
 
@@ -485,22 +486,29 @@ describe("browsing and installing", () => {
     expect(await (await import("./community")).listThemes()).toMatch(/didn't answer|couldn't be loaded/);
   });
 
-  it("refuses a download bigger than the Marketplace allows, before reading it", async () => {
-    reply = (x) => (x.url.includes("/object/public/") ? new Response("x", { headers: { "content-length": String(40_000_000) } }) : undefined);
-    const c = await import("./community");
-    expect(await c.install({ id: "t1", name: "Big", about: "", file: `${ME}/x.crackedui`, picture: null, bytes: 1, published_at: "", owner: ME, profiles: null })).toBe("The theme couldn't be downloaded. Try again.");
+  it("downloads from the closed bucket as who is signed in, and says what went wrong when it can't", async () => {
+    const t = { id: "t1", name: "Big", about: "", file: `${ME}/x.crackedui`, picture: null, bytes: 1, published_at: "", owner: ME, profiles: null }, c = await signedIn();
+    let give = () => new Response(new Uint8Array(3)); reply = (x) => (x.url.includes(`/storage/v1/object/published/${t.file}`) ? give() : undefined);
+    expect([await c.publishedFile(t, 3), await c.publishedFile(t, 2)]).toEqual([new Uint8Array(3), null]); // never more than the list says
+    expect(calls.some((x) => x.url.includes("/object/public/"))).toBe(false);
+    give = () => json({ statusCode: "404", error: "not_found", message: "Object not found" }, 400); // what a closed bucket answers someone who may not
+    expect(await c.install(t)).toEqual({ ok: false, say: "The theme couldn't be downloaded. Try again." });
+    give = () => { throw new TypeError("offline"); };
+    expect((await c.install(t) as { say: string }).say).toMatch(/didn't answer/);
   });
 
   it("takes a theme down by removing its files first, and keeps the listing when that fails", async () => {
     const t = { id: "t1", name: "Night", about: "", file: `${ME}/x.crackedui`, picture: `${ME}/x.jpg`, bytes: 1, published_at: "", owner: ME, profiles: null };
-    reply = (x) => (x.method === "DELETE" && x.url.includes("/storage/v1/object/themes") ? json([{ name: t.file }, { name: t.picture }]) : undefined);
+    reply = (x) => (x.method === "DELETE" && x.url.includes("/storage/v1/object/") ? json([{}]) : undefined);
     const c = await signedIn();
     expect(await c.takeDown(t)).toBe("Took down Night.");
     const order = calls.filter((x) => x.method === "DELETE").map((x) => (x.url.includes("/storage/") ? "files" : "row"));
-    expect(order).toEqual(["files", "row"]);
-    calls = []; reply = (x) => (x.url.includes("/storage/v1/object/themes") ? json({ statusCode: "500", error: "x", message: "x" }, 500) : undefined);
-    expect(await c.takeDown(t)).toBe("It couldn't be taken down. Try again.");
-    expect(calls.some((x) => x.url.includes("/rest/v1/themes") && x.method === "DELETE")).toBe(false);
+    expect(order).toEqual(["files", "files", "row"]);
+    for (const bucket of ["published", "themes"]) {
+      calls = []; reply = (x) => (x.url.includes(`/storage/v1/object/${bucket}`) ? json({ statusCode: "500", error: "x", message: "x" }, 500) : undefined);
+      expect(await c.takeDown(t)).toBe("It couldn't be taken down. Try again.");
+      expect(calls.some((x) => x.url.includes("/rest/v1/themes") && x.method === "DELETE")).toBe(false);
+    }
   });
 
   it("takes down the earlier version's files too", async () => {
@@ -508,39 +516,55 @@ describe("browsing and installing", () => {
     reply = (x) => (x.url.includes("/rest/v1/theme_versions") ? json([{ file: `${ME}/a.crackedui`, picture: `${ME}/a.jpg` }]) : x.method === "DELETE" ? json([{}]) : undefined);
     const c = await signedIn();
     expect(await c.takeDown(t)).toBe("Took down Night.");
-    expect(calls.find((x) => x.method === "DELETE" && x.url.includes("/storage/"))!.body).toEqual({ prefixes: [t.file, `${ME}/a.crackedui`, `${ME}/a.jpg`] });
+    expect(calls.filter((x) => x.method === "DELETE" && x.url.includes("/storage/")).map((x) => [x.url.split("/").pop(), x.body])).toEqual([["themes", { prefixes: [`${ME}/a.jpg`] }], ["published", { prefixes: [t.file, `${ME}/a.crackedui`] }]]); // the file last: until it goes, what's still listed can still be downloaded
   });
 
-  it("names the theme yours was made from when you publish it, until you remove it from your themes", async () => {
-    const b = await import("./bundle"), zip = b.zipOf(await b.packTheme(structuredClone(templateById("study-os"))));
-    reply = (x) => (x.url.includes("/object/public/") ? new Response(zip) : undefined);
-    const c = await signedIn(), { useLibrary } = await import("./library"), id = "99999999-9999-4999-8999-999999999999";
-    await c.install({ id, name: "Night", about: "", file: "x/a.crackedui", picture: null, bytes: 1, published_at: "", owner: "someone", profiles: null });
-    const mine = useLibrary.getState().items[0], sent = async () => {
-      calls = []; expect(await c.publish(mine.theme, "")).toMatch(/^Published/);
-      const r = await b.readBundle(new Uint8Array(await ((calls.find((x) => x.method === "POST" && x.url.includes("/object/themes/") && x.url.endsWith(".crackedui"))!.body as FormData).get("") as File).arrayBuffer()));
+  it("takes a wallpaper down with its marked preview from the public bucket, and its original and clean previews from the closed one", async () => {
+    const t = { id: "t1", kind: "wallpaper" as const, name: "Harbour", about: "", file: `${ME}/b.png`, picture: `${ME}/b.cover.jpg`, bytes: 1, published_at: "", owner: ME, profiles: null };
+    reply = (x) => (x.url.includes("/rest/v1/theme_versions") ? json([{ file: `${ME}/a.jpg`, picture: `${ME}/a.cover.jpg` }]) : x.method === "DELETE" ? json([{}]) : undefined);
+    const c = await signedIn();
+    expect(await c.takeDown(t)).toBe("Took down Harbour.");
+    expect(calls.filter((x) => x.method === "DELETE" && x.url.includes("/storage/")).map((x) => [x.url.split("/").pop(), x.body])).toEqual([["themes", { prefixes: [`${ME}/b.cover.jpg`, `${ME}/a.cover.jpg`] }], ["published", { prefixes: [t.file, `${ME}/a.jpg`, `${ME}/b.look.jpg`, `${ME}/a.look.jpg`] }]]);
+  });
+
+  it("names the theme yours was made from in the file you send, and never your own", async () => {
+    const b = await import("./bundle"), t = structuredClone(templateById("study-os")); t.metadata.name = "Night Harbour"; t.metadata.id = "night-harbour";
+    const zip = b.zipOf(await b.packTheme(t)), id = "99999999-9999-4999-8999-999999999999";
+    reply = (x) => (x.url.includes("/object/published/") ? new Response(zip) : x.url.endsWith("/check-submission") ? json({ state: "published", problems: [] }) : undefined);
+    const c = await signedIn(), { useLibrary } = await import("./library"), sent = async (owner: string) => {
+      await signedIn(); useLibrary.getState().replaceAll([]);
+      await c.install({ id, name: "Night", about: "", file: "x/a.crackedui", picture: null, bytes: 1, published_at: "", owner, profiles: null });
+      calls = []; expect((await c.submit(useLibrary.getState().items[0].theme, "")).state).toBe("published");
+      const body = calls.find((x) => x.method === "POST" && x.url.includes("/object/submissions/"))!.body as FormData, r = await b.readBundle(new Uint8Array(await ([...body.values()].find((v) => v instanceof Blob) as Blob).arrayBuffer()));
       if (!r.ok) throw new Error(r.say);
       return r.theme.metadata.remixOf;
     };
-    expect(await sent()).toEqual({ id, name: mine.theme.metadata.name });
-    useLibrary.getState().remove(mine.id);
-    expect(await sent()).toBeUndefined();
+    expect(await sent("someone")).toEqual({ id, name: "Night Harbour" });
+    expect(await sent(ME)).toBeUndefined();
+  });
+
+  it("won't add a file that isn't the one QloudUI checked", async () => {
+    const { packTheme, zipOf } = await import("./bundle"), { hex } = await import("./open-bundle"), zip = zipOf(await packTheme(structuredClone(templateById("study-os"))));
+    reply = (x) => (x.url.includes("/object/published/") ? new Response(zip) : undefined);
+    const c = await signedIn(), listed = { id: "99999999-9999-4999-8999-999999999999", name: "Night", about: "", file: "x/a.crackedui", picture: null, bytes: 1, published_at: "", owner: "someone", profiles: null };
+    expect(await c.install({ ...listed, sha256: "0".repeat(64) })).toEqual({ ok: false, say: "Night isn't the file QloudUI checked, so it wasn't added." });
+    expect((await c.install({ ...listed, sha256: hex(await crypto.subtle.digest("SHA-256", zip)) })).ok).toBe(true);
   });
 
   it("counts an install once it's in your themes, only when you're signed in and it isn't yours", async () => {
     const { packTheme, zipOf } = await import("./bundle"), zip = zipOf(await packTheme(structuredClone(templateById("study-os"))));
     const t = { id: "t1", name: "Night", about: "", file: "x/a.crackedui", picture: null, bytes: 1, published_at: "", owner: "someone", profiles: null };
     const counted = () => calls.filter((x) => x.url.includes("/rest/v1/installs")).map((x) => x.body);
-    reply = (x) => (x.url.includes("/object/public/") ? new Response(zip) : x.url.includes("/installs") ? json({ code: "42P01", message: "x" }, 404) : undefined);
+    reply = (x) => (x.url.includes("/object/published/") ? new Response(zip) : x.url.includes("/installs") ? json({ code: "42P01", message: "x" }, 404) : undefined);
     let c = await import("./community");
-    expect(await c.install(t)).toMatch(/Study OS/);
+    expect((await c.install(t)).say).toMatch(/Study OS/);
     expect(counted()).toEqual([]);
     c = await signedIn();
-    expect(await c.install(t)).toMatch(/Study OS/); // counting failed, the theme is in all the same
+    expect((await c.install(t)).say).toMatch(/Study OS/); // counting failed, the theme is in all the same
     expect(counted()).toEqual([{ theme: "t1" }]);
     calls = []; await c.install({ ...t, owner: ME });
     expect(counted()).toEqual([]);
-    reply = (x) => (x.url.includes("/object/public/") ? new Response("not a theme") : undefined);
+    reply = (x) => (x.url.includes("/object/published/") ? new Response("not a theme") : undefined);
     calls = []; await c.install(t);
     expect(counted()).toEqual([]);
   });
@@ -554,7 +578,7 @@ describe("browsing and installing", () => {
     has = false; calls = [];
     expect(await c.saveReview("t1", 4, "Quiet.")).toBe("");
     expect(sent()[1]).toEqual(["POST", { theme: "t1", stars: 4, words: "Quiet." }]);
-    for (const [k, say] of [["42501", /Install the theme first/], ["P0001", /20 reviews today/], ["PGRST205", /isn't switched on yet/], ["500", /Try again/]] as const) { code = k; expect(await c.saveReview("t1", 4, "")).toMatch(say); }
+    for (const [k, say] of [["42501", /Get it first/], ["P0001", /20 reviews today/], ["PGRST205", /isn't switched on yet/], ["500", /Try again/]] as const) { code = k; expect(await c.saveReview("t1", 4, "")).toMatch(say); }
   });
 
   it("saving a name makes the profile when renaming finds none, whatever the app last read", async () => {
@@ -630,6 +654,8 @@ describe("asking Qloudy Premium", () => {
   it("says the server's reason, a line that broke off, or an older server's plain answer", async () => {
     const { askQloudy } = await import("./community"), from = async (r: Response) => { reply = (c) => (c.url.includes("/functions/v1/qloudy") ? r : undefined); return askQloudy(body); };
     expect(await from(flow(line({ error: "Claude couldn't answer just now." }), 9))).toBe("Claude couldn't answer just now.");
+    const order = (input: object) => ({ stop_reason: "tool_use", content: [{ type: "tool_use", id: "p", name: "paint_wallpaper", input }] }), picture = { media_type: "image/jpeg", data: "aGk=" };
+    for (const size of [7, 4096]) expect(await from(flow(line({ picture }) + line({ answer: order({ name: "Bay" }) }), size))).toEqual(order({ name: "Bay", picture })); // sent once, and back in its place
     expect(await from(flow(line({ doing: "read" }), 9))).toMatch(/didn't answer/);
     expect(await from(json(ANSWER))).toEqual(ANSWER);
     expect(await from(json({ error: "That's 8 messages in a minute." }, 429))).toBe("That's 8 messages in a minute.");

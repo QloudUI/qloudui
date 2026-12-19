@@ -4,22 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>QloudUI: your dream desktop, minus the hours of tweaking</title>
-  <meta name="description" content="Pick a free modern template, or describe what you want and the AI agent builds your desktop for you.">
+  <meta name="description" content="Pick a free modern template, or type a short request, like dock on the left, and the built-in agent makes the change.">
   <meta name="color-scheme" content="light">
   <link rel="canonical" href="https://qloudui.com/">
   <meta name="theme-color" content="#1E5BFF">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="QloudUI">
   <meta property="og:title" content="QloudUI: your dream desktop, minus the hours of tweaking">
-  <meta property="og:description" content="Pick a free modern template, or describe what you want and the AI agent builds your desktop for you.">
+  <meta property="og:description" content="Pick a free modern template, or type a short request, like dock on the left, and the built-in agent makes the change.">
   <meta property="og:url" content="https://qloudui.com/">
   <meta property="og:image" content="https://qloudui.com/assets/wall-midnight-city.webp">
   <meta property="og:image:alt" content="A desktop in the Midnight City template">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="QloudUI: your dream desktop, minus the hours of tweaking">
-  <meta name="twitter:description" content="Pick a free modern template, or describe what you want and the AI agent builds your desktop for you.">
+  <meta name="twitter:description" content="Pick a free modern template, or type a short request, like dock on the left, and the built-in agent makes the change.">
   <meta name="twitter:image" content="https://qloudui.com/assets/wall-midnight-city.webp">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"QloudUI","url":"https://qloudui.com/","applicationCategory":"DesignApplication","operatingSystem":"Web browser","description":"Pick a free modern template, or describe what you want and the AI agent builds your desktop for you."}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"QloudUI","url":"https://qloudui.com/","applicationCategory":"DesignApplication","operatingSystem":"Windows, macOS","description":"Pick a free modern template, or type a short request, like dock on the left, and the built-in agent makes the change."}</script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%231E5BFF'/%3E%3Cstop offset='1' stop-color='%238EDBFF'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Cg fill='%23fff'%3E%3Crect x='14' y='31' width='36' height='17' rx='8.5'/%3E%3Ccircle cx='24' cy='32' r='9'/%3E%3Ccircle cx='33' cy='27' r='11'/%3E%3Ccircle cx='42' cy='32' r='9'/%3E%3C/g%3E%3Crect x='27' y='31' width='4' height='8' rx='2' fill='%231E5BFF'/%3E%3Crect x='34' y='31' width='4' height='8' rx='2' fill='%231E5BFF'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="landing.css">
   <link rel="preload" as="image" href="/assets/wall-midnight-city.webp" fetchpriority="high"><!-- the hero's first wallpaper (landing.js starts on Midnight City), so it downloads while the scripts load -->
@@ -30,12 +30,14 @@
   <header class="nav-wrap">
     <nav class="nav" aria-label="Main">
       <a class="brand" href="#top" aria-label="QloudUI home"><span class="cloud cloud-mark" data-cloud="tile"></span><span data-brand></span></a>
-      <ul class="nav-links">
+      <ul class="nav-links" id="nav-links">
         <li><a href="#ways">Features</a></li>
         <li><a href="#templates">Templates</a></li>
+        <li><a class="to-verse" href="/verse/">Qloudy Verse</a></li>
         <li><a href="#agent">AI agent</a></li>
         <li><a href="#faq">FAQ</a></li>
       </ul>
+      <button class="nav-menu" type="button" aria-label="Menu" aria-controls="nav-links" aria-expanded="false"><span aria-hidden="true"></span></button>
       <a class="btn btn-sm" href="/app/">Open the app</a>
     </nav>
   </header>
@@ -45,7 +47,7 @@
     <span class="dock-bob"><span class="cloud cloud-dock" data-cloud="hero" data-eyes></span></span>
   </button>
   <section class="agent-panel" id="agent-panel" role="dialog" aria-label="Agent chat">
-    <div class="chat-head"><span class="cloud cloud-chat" data-cloud="tile"></span><b><span data-brand></span> agent</b><span class="badge">From the FAQ</span>
+    <div class="chat-head"><span class="cloud cloud-chat" data-cloud="tile"></span><b>Qloudy Agent</b><span class="badge">From the FAQ</span>
       <button class="ap-close" type="button" aria-label="Close chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <ol class="chat-log" id="ap-log" aria-live="polite"></ol>
     <div class="chips" id="ap-chips"></div>
@@ -132,7 +134,7 @@
               <p class="manual-title">Doing it by hand usually means</p>
               <ul>
                 <li>Hunting for a wallpaper that fits</li>
-                <li>Matching colors across every app</li>
+                <li>Matching colours across every app</li>
                 <li>Tuning blur and transparency</li>
                 <li>Dragging windows into place, again</li>
               </ul>
@@ -150,7 +152,7 @@
             <h3>Or tell the agent what you want</h3>
             <p>Describe the mood or the layout you are after. The agent turns your words into a full setup, and in the app you can undo any change.</p>
             <div class="chat" role="group" aria-label="AI agent chat demo">
-              <div class="chat-head"><span class="cloud cloud-chat" data-cloud="tile"></span><b><span data-brand></span> agent</b><span class="badge">Demo</span></div>
+              <div class="chat-head"><span class="cloud cloud-chat" data-cloud="tile"></span><b>Qloudy Agent</b><span class="badge">Demo</span></div>
               <ol class="chat-log" id="chat-log" aria-live="polite"></ol>
               <div class="chips" id="chips"></div>
               <form class="chat-form" id="chat-form">
@@ -184,7 +186,7 @@
     <section class="section" id="features">
       <h2>Everything a desktop needs, in one tab.</h2>
       <div class="bento">
-        <figure class="cell c-mix reveal"><figcaption><h3>Mix and match</h3><p>Take the wallpaper from one template, the colours from another and the dock from a third. Or start from a mood.</p></figcaption><img src="/assets/feat-mix.webp" alt="Mix and match: the Late night mood picked, with the desktop preview beside the moods and wallpapers" width="1930" height="1040" loading="lazy" decoding="async"></figure>
+        <figure class="cell c-mix reveal"><figcaption><h3>Mix and match</h3><p>Take the wallpaper from one template, the colours from another and the dock from a third. Or start from a mood.</p></figcaption><img src="/assets/feat-mix.webp" alt="Mix and match: the Late night mood picked, with the desktop preview beside the moods and wallpapers" width="1930" height="920" loading="lazy" decoding="async"></figure>
         <figure class="cell c-read reveal"><figcaption><h3>Keep everything readable</h3><p>QloudUI measures your wallpaper and fixes a clock, dock or taskbar that would be hard to read on it.</p></figcaption><img src="/assets/feat-readable.webp" alt="A pale ink wallpaper with a dark clock, and the note: made the clock easier to read, measured on this wallpaper" width="1128" height="1144" loading="lazy" decoding="async"></figure>
         <figure class="cell c-try reveal"><figcaption><h3>Try it for 15 seconds</h3><p>See a theme at full size first. Press Keep it, or let your old look come back on its own.</p></figcaption><img src="/assets/feat-try.webp" alt="A green neon theme on trial, with a 14 second countdown and buttons to stop the countdown, keep it or go back" width="1560" height="1600" loading="lazy" decoding="async"></figure>
         <figure class="cell c-past reveal"><figcaption><h3>Desktops you loved</h3><p>The themes you applied stay listed. Switch back to any of your last three in one click.</p></figcaption><img src="/assets/feat-past.webp" alt="Three earlier themes, Cloud Nine, Ink and Paper and Midnight City, each with a Switch back button" width="1460" height="624" loading="lazy" decoding="async"></figure>
@@ -235,6 +237,24 @@
       <p class="fine ev-note">Concept mockups. You can try every template in your browser first.</p>
     </section>
 
+    <!-- QLOUDY VERSE: the wallpaper library at /verse/. scripts/build.mjs puts in the band and the two numbers -->
+    <section class="section verse-door" id="verse" aria-labelledby="verse-h">
+      <div class="ev-head">
+        <p class="ev-kicker">Qloudy Verse</p>
+        <h2 id="verse-h">Pick a wallpaper by its colour.</h2>
+        <p class="ev-lede">Each line below is one of our {{verse-all}} wallpapers, painted in its own colours. Pick one to see it, then open it in Qloudy Verse to download it. They're all in 4K, {{verse-live}} of them move, and they're free with an account.</p>
+      </div>
+      <!--verse-spectrum-->
+      <nav class="verse-ways" aria-label="Qloudy Verse">
+        <a class="btn btn-lg" href="/verse/">Open Qloudy Verse</a>
+        <a href="/verse/windows-wallpapers/">Windows</a>
+        <a href="/verse/mac-wallpapers/">Mac</a>
+        <a href="/verse/profile-pictures/">Profile pictures</a>
+        <a href="/verse/live-wallpapers/">Live</a>
+        <a href="/verse/look/">Search with a picture</a>
+      </nav>
+    </section>
+
     <!-- DOWNLOAD -->
     <section class="section" id="download">
       <h2>Get <span data-brand></span>.</h2>
@@ -251,7 +271,7 @@
         </article>
         <article class="dl-card reveal">
           <h3>Mac app</h3>
-          <p>Puts your theme on your real desktop: wallpaper, dock, launcher and widgets. The music and battery widgets don't work on a Mac yet. It isn't signed yet, so your Mac asks you to allow it in System Settings.</p>
+          <p>Puts your theme on your real desktop: wallpaper, dock, launcher and widgets. The music and battery widgets don't work on a Mac yet, and it has been tested less than the Windows app. It isn't signed yet, so your Mac asks you to allow it in System Settings.</p>
           <a class="btn btn-ghost" href="https://github.com/QloudUI/qloudui/releases/latest/download/QloudUI-Mac.dmg">Download for Mac</a>
         </article>
       </div>
@@ -272,6 +292,7 @@
       <details><summary>Does it replace my operating system?</summary><p>No. It changes how Windows or macOS looks, and you can put your old look back. Try it in your browser first, then download the app to put it on your real desktop.</p></details>
       <details><summary>Is the agent real?</summary><p>The chat on this page is a demo with scripted replies. In the app, the agent runs on a built-in planner by default, and a Claude-powered mode is in testing.</p></details>
       <details><summary>Where is my data?</summary><p>In your browser, unless you sign in, publish a theme or use Qloudy Premium. We count visits without cookies. Your IP address and browser become scrambled codes, stored with your country, type of device, the hour, the website that sent you here, and whether you opened the app, signed in or made an account. We delete all of that shortly after midnight in Italy, and only totals stay. The services that host this site keep their own technical logs, with IP addresses.</p></details>
+      <details><summary>Who sees my Premium messages?</summary><p>Qloudy Premium isn't on sale yet. For anyone who has it, each message and any picture attached to it goes to Anthropic, which runs Claude, to get an answer. A prompt for a wallpaper picture goes to Cloudflare, which paints it. We keep a count of messages and an estimate of what each cost, not what you wrote.</p></details>
       <details><summary>How do I give feedback?</summary><p>Come to the Discord. Tell us what you would build with it.</p></details>
       </div>
     </section>
@@ -285,7 +306,7 @@
         <a class="btn btn-lg btn-light" href="/app/">Open the app</a>
         <a class="btn btn-lg btn-glass" data-discord href="#">Join the Discord</a>
       </div>
-      <p class="os-line">Free, no account needed.</p>
+      <p class="os-line">Free. Downloading from the Marketplace takes a free account.</p>
     </section>
   </main>
 
@@ -293,6 +314,7 @@
     <span class="brand"><span class="cloud cloud-mark" data-cloud="tile"></span><span data-brand></span></span>
     <span>Preview build</span>
     <span class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="it">IT</button></span>
+    <a href="/verse/">Qloudy Verse</a>
     <a data-discord href="#">Discord</a>
   </footer>
 

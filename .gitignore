@@ -4,3 +4,5 @@
 node_modules/
 dist/
 .netlify/
+library-new/
+library-full/

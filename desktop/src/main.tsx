@@ -39,10 +39,13 @@ if (label === "dock" || label === "island" || label === "desk" || label === "lau
     import("./my-apps").then((m) => m.readMyApps()).catch(() => {}); // your apps, for the docks the previews draw
     import("./desk-prefs").then((m) => m.tellAside()).catch(() => {});
     // the taskbar first: the dock and the other parts measure the room it leaves
-    import("./taskbar-window").then((m) => m.restoreBar()).catch(() => {}).finally(() => {
+    const putUp = () => import("./taskbar-window").then((m) => m.restoreBar()).catch(() => {}).finally(() => {
       // the dock first: on a Mac, Apple's Dock gives its room back only then, and the parts are measured in what's left
       import("./dock-window").then((m) => m.restoreDock()).catch(() => {}).finally(() => import("./part-windows").then((m) => m.restoreParts()).catch(() => {}));
     });
+    putUp();
+    // the screens changed (resolution, scale, a monitor) or Explorer started again: the same steps measure everything afresh (src-tauri/src/taskbar.rs, RELAY)
+    import("@tauri-apps/api/event").then((m) => m.listen("screens-changed", putUp)).catch(() => {});
   }
   import("./community").then((m) => m.startCommunity()).catch(() => {}); // who is signed in, on the website and in the app
   root.render(

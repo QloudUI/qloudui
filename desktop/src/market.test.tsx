@@ -56,20 +56,30 @@ describe("Marketplace and Profile", () => {
       const before = new URL(String(u)).searchParams.get("published_at")?.slice(3);
       return json(all.filter((t) => !before || t.published_at < before).slice(0, 48));
     }));
-    await at("/market", "Marketplace");
-    expect(await screen.findByRole("button", { name: "Install Theme 47" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Install Theme 48" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Show older themes" }));
-    expect(await screen.findByRole("button", { name: "Install Theme 49" })).toBeTruthy();
+    await at("/market?kind=community", "Marketplace");
+    const showAll = () => { for (let b; (b = screen.queryByRole("button", { name: /^Show \d+ more things$/ }));) fireEvent.click(b); };
+    await screen.findByRole("button", { name: "Get Theme 0" });
+    const box = screen.getByRole("searchbox", { name: "Search the Marketplace" }); // All searches what's loaded, so it says how much that is
+    fireEvent.click(screen.getByRole("tab", { name: /^All/ })); fireEvent.change(box, { target: { value: "Theme 49" } });
+    expect(await screen.findByText("From the community, only the newest 48 were searched.")).toBeTruthy();
+    fireEvent.change(box, { target: { value: "" } }); fireEvent.click(screen.getByRole("tab", { name: /^Community/ })); showAll();
+    expect(screen.getByRole("button", { name: "Get Theme 47" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Get Theme 48" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Load older ones" }));
+    expect(await screen.findByText("That's all of them.")).toBeTruthy(); showAll();
+    expect(screen.getByRole("button", { name: "Get Theme 49" })).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByText("That's all of them."));
-    expect(screen.queryByRole("button", { name: "Show older themes" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Load older ones" })).toBeNull();
   });
 
   it("without a server, both pages say so and offer nothing that can't work", async () => {
     vi.stubEnv("VITE_SUPABASE_URL", "");
     await at("/market", "Marketplace");
+    expect(await screen.findByText("The community isn't reachable from this copy")).toBeTruthy(); // with the shelves, once they've loaded
+    cleanup();
+    await at("/market/publish", "Marketplace");
     expect(screen.getByText("The community isn't reachable from this copy")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Publish/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Submit/ })).toBeNull();
     cleanup();
     await at("/profile", "Profile");
     expect(screen.getByText("The community isn't reachable from this copy")).toBeTruthy();
@@ -78,8 +88,10 @@ describe("Marketplace and Profile", () => {
   it("anyone can browse; signed out, publishing points to the Profile", async () => {
     await ready(null);
     await at("/market", "Marketplace");
-    expect(await screen.findByText("No themes yet")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "sign in on your Profile" }).getAttribute("href")).toBe("/profile");
+    expect(await screen.findByText("Nothing from the community yet")).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: "Publish" }));
+    expect((await screen.findByRole("link", { name: "sign in on your Profile" })).getAttribute("href")).toBe("/profile?next=publish");
+    expect(screen.getByRole("heading", { name: "The rules" })).toBeTruthy(); // anyone can read them
   });
 
   it("signs in with an emailed code: email first, then the 6 digits", async () => {
@@ -288,19 +300,15 @@ describe("Marketplace and Profile", () => {
     expect(document.activeElement).toBe(pic);
   });
 
-  it("a theme's link opens it above the rest, and says so when it was taken down", async () => {
+  it("an older QR code's address opens the theme's own page, and says so when it was taken down", async () => {
     let there = true;
-    const other = { ...THEME, id: "44444444-4444-4444-8444-444444444444", name: "Newest" };
-    vi.stubGlobal("fetch", srv(async (u: RequestInfo | URL) => json(String(u).includes(`id=eq.${THEME.id}`) ? (there ? [THEME] : []) : String(u).includes("/rest/v1/themes") ? [other] : [])));
+    vi.stubGlobal("fetch", srv(async (u: RequestInfo | URL) => json(String(u).includes(`id=eq.${THEME.id}`) ? (there ? [THEME] : []) : [])));
     await ready(null);
     await at(`/market?theme=${THEME.id.toUpperCase()}`, "Marketplace");
-    const opened = (await screen.findByRole("heading", { name: "The theme you opened" })).closest("section")!;
-    expect(await screen.findByRole("button", { name: "Install Night" })).toBeTruthy();
-    expect(opened.textContent).toContain("Night");
-    await screen.findByRole("button", { name: "Install Newest" });
-    expect(screen.getAllByRole("button", { name: /^Install / }).filter((b) => !b.closest('[aria-labelledby="catalogue-h"]')).map((b) => b.getAttribute("aria-label"))).toEqual(["Install Night", "Install Newest"]);
+    expect(await screen.findByRole("heading", { level: 2, name: "Night" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Get Night" })).toBeTruthy();
     there = false;
-    for (const id of [THEME.id, "not-a-theme"]) { cleanup(); await at(`/market?theme=${id}`, "Marketplace"); expect(await screen.findByText("That theme isn't here any more")).toBeTruthy(); }
+    for (const id of [THEME.id, "not-a-theme"]) { cleanup(); await at(`/market?theme=${id}`, "Marketplace"); expect(await screen.findByText("That isn't here any more")).toBeTruthy(); }
   });
 
   it("shows someone's bio and links, opened outside the app and without passing on where you came from", async () => {
@@ -346,7 +354,7 @@ describe("usernames and who can see you, on a server that has them", () => {
   const signedIn = async (sent: unknown[] = [], no?: (body: Record<string, unknown>) => Response | undefined, kept: object = row) => {
     rpc = { profile_of: () => ({ ...row, joined: "2026-12-10T09:00:00Z", number: 3 }), free_username: (a) => (a.want === "ada" ? "ada2" : a.want), ...rpc };
     vi.stubGlobal("fetch", srv(async (u, i) => {
-      if (i?.method === "PATCH") { const b = JSON.parse(String(i.body)); const r = no?.(b); if (r) return r; sent.push(b); return json([{ id: ME }]); }
+      if (i?.method === "PATCH") { const b = JSON.parse(String(i.body)); const r = no?.(b); if (r) return r; if (!("sky" in b)) sent.push(b); return json([{ id: ME }]); } // the sky colour is saved on its own the first time a profile is drawn, and when that lands depends on how busy the machine is: it is not what these tests count
       return json(String(u).includes("/rest/v1/profiles") ? [kept] : []);
     }));
     await session();
@@ -405,8 +413,8 @@ describe("usernames and who can see you, on a server that has them", () => {
     expect(sent).toEqual([{ open: false, listed: true }, { open: false, listed: false }, { open: true }, { show_themes: false }, { show_followers: false }]);
     expect(screen.queryByRole("switch", { name: "Show my Discord name" })).toBeNull(); // no Discord linked, nothing to show
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    expect(screen.getByText("The themes you publish. You don't show them, so only you see them.")).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit profile" }));
+    fireEvent.click(screen.getByRole("radio", { name: /^Uploaded/ })); expect(screen.getByText("The themes you publish. You don't show them, so only you see them.")).toBeTruthy();
   });
 
   it("keeps what you typed while you look at Privacy, and says so instead of closing", async () => {
@@ -665,6 +673,31 @@ describe("usernames and who can see you, on a server that has them", () => {
     });
   });
 
+  it("QloudUI's own profile shows everything QloudUI made, open on its wallpapers; nobody else's does", async () => {
+    rpc = { profile_of: () => card({ name: "QloudUI", username: "qloudui", open: true }) };
+    vi.stubGlobal("fetch", srv(async (u) => json(String(u).includes("/rest/v1/profiles") ? [row] : [])));
+    await session();
+    await at("/profile?id=a93c3e37-bf06-412a-ba90-d86da94a398f", "Profile");
+    expect(await screen.findByRole("heading", { name: "QloudUI's showcase" })).toBeTruthy();
+    expect((await screen.findByRole("tab", { name: /^Wallpapers/ })).getAttribute("aria-selected")).toBe("true"); expect(screen.queryByText("Nothing published yet")).toBeNull();
+    cleanup(); rpc = { profile_of: () => card({ open: true }) };
+    await at(`/profile?id=22222222-2222-4222-8222-222222222222`, "Profile"); await screen.findByRole("heading", { name: "Ada's showcase" }); expect(screen.queryByRole("tab", { name: /^Wallpapers/ })).toBeNull();
+  });
+  it("a profile's link shows the person to anyone, and what they published only once you're signed in", async () => {
+    const things = [{ id: "33333333-3333-4333-8333-333333333333", name: "Night", about: "", file: `${them}/x.crackedui`, picture: `${them}/a.jpg`, bytes: 10, published_at: "2026-12-10T10:00:00Z", owner: them, profiles: { name: "Ada" } }];
+    rpc = { profile_of: () => card({ open: true, themes: true }) };
+    vi.stubGlobal("fetch", srv(async (u) => json(String(u).includes("/rest/v1/profiles") ? [row] : String(u).includes("/rest/v1/themes") ? things : [])));
+    await ready(null);
+    await at(`/profile?id=${them}`, "Profile");
+    const box = (await screen.findByRole("heading", { name: "Sign in to see what Ada published" })).closest("section")!;
+    expect(screen.getByRole("heading", { name: "Ada" })).toBeTruthy(); expect(screen.getByText("Fog.")).toBeTruthy();
+    expect(box.querySelector("a")!.getAttribute("href")).toBe(`/profile?next=${them}`); // and back here after
+    expect(document.body.innerHTML).not.toContain("Night"); expect(document.body.innerHTML).not.toContain("a.jpg"); // nor on the card's little screen
+    cleanup(); await ready({ premium: false, name: "Sam" });
+    await at(`/profile?next=${them}`, "Profile");
+    expect(await screen.findByRole("heading", { name: "Ada's showcase" })).toBeTruthy(); expect(await screen.findByRole("heading", { name: "Night" })).toBeTruthy();
+    expect(screen.queryByText(/^Sign in to see/)).toBeNull();
+  });
   it("lets you see your own the way others do, asking the server for exactly that", async () => {
     const asked: unknown[] = [];
     rpc = { profile_of: (a) => { asked.push(a.as_visitor); return card({ name: "Sam", username: "sam" }); } };
@@ -680,15 +713,15 @@ describe("usernames and who can see you, on a server that has them", () => {
   });
 
   it("says before publishing that the theme stays out of sight while you don't show your themes", async () => {
-    await (await import("./community")).useCommunity.setState({ ready: true, me: { id: ME, email: "sam@example.com", joined: "2026-12-10T09:00:00Z", discord: null, premium: false, name: "Sam", username: "sam", open: true, listed: false, showThemes: false } });
-    await at("/market", "Marketplace");
-    expect(screen.getByText(/You don't show your themes, so only you will see this theme/)).toBeTruthy();
+    await signedIn([], undefined, { ...row, open: true, show_themes: false });
+    await at("/market/publish", "Marketplace");
+    expect(await screen.findByText(/You don't show your themes, so only you will see what you publish/)).toBeTruthy();
   });
 
   it("says before publishing that a private person's theme stays out of sight", async () => {
-    await (await import("./community")).useCommunity.setState({ ready: true, me: { id: ME, email: "sam@example.com", joined: "2026-12-10T09:00:00Z", discord: null, premium: false, name: "Sam", username: "sam", open: false } });
-    await at("/market", "Marketplace");
-    expect(screen.getByText(/Your profile is private, so only you will see this theme/)).toBeTruthy();
+    await signedIn([], undefined, { ...row, listed: true });
+    await at("/market/publish", "Marketplace");
+    expect(await screen.findByText(/Your profile is private, so only you will see what you publish/)).toBeTruthy();
   });
 });
 

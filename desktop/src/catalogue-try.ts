@@ -22,5 +22,5 @@ export function switchOn(edit: (fn: (x: Theme) => void) => void, t: Theme, item:
   for (const k of on) if (k === "island") showIsland(edit, true); else show(edit, k, true);
   return on;
 }
-/** Parts this item is for that the theme goes without: Install still keeps the look, and it shows once the part is on. */
+/** Parts this item is for that the theme goes without: Use still keeps the look, and it shows once the part is on. */
 export const missingParts = (t: Theme, item: Item) => (["taskbar", "island", "start", "launcher"] as const).filter((k) => k in looksOf(item) && isOff(t, k));

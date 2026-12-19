@@ -1,0 +1,73 @@
+# Runs the real QloudUI app on a GitHub Windows machine and drives it like a person: first launch, pick a template, Apply, read the
+# wallpaper and light or dark back from Windows, Put my old look back, quit, check Windows' own taskbar is visible again.
+# Changes the throwaway runner's real wallpaper and colours, so it never runs on a dev PC (desktop/e2e/apply.e2e.mjs).
+# Uses tauri-driver (Tauri's WebDriver server) with Edge's msedgedriver, as in https://v2.tauri.app/develop/tests/webdriver/
+name: Desktop end-to-end (Windows)
+
+on:
+  push:
+    branches: [main]
+    paths: ["desktop/src/**", "desktop/src-tauri/**", "desktop/e2e/**", ".github/workflows/desktop-e2e.yml"]
+  pull_request:
+    paths: ["desktop/src-tauri/**", "desktop/e2e/**", ".github/workflows/desktop-e2e.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apply-and-undo:
+    runs-on: windows-latest
+    timeout-minutes: 50
+    defaults: { run: { working-directory: desktop } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: desktop/package-lock.json }
+      - run: npm ci
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: "desktop/src-tauri", key: e2e }
+      # a debug build with no installer: the cheapest way to get the exe, and the web pages are embedded by beforeBuildCommand
+      - run: npx tauri build --debug --no-bundle
+      - run: cargo install tauri-driver --locked
+      # the driver must be the same version as the WebView2 runtime the app uses
+      - name: Get msedgedriver for the installed WebView2
+        shell: pwsh
+        run: |
+          $ver = (Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}').pv
+          Write-Host "WebView2 $ver"
+          $dir = Join-Path $env:RUNNER_TEMP 'edgedriver'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          try { Invoke-WebRequest "https://msedgedriver.microsoft.com/$ver/edgedriver_win64.zip" -OutFile "$dir/d.zip" }
+          catch {
+            # that exact build may not be published: take the latest driver of the same major version
+            $major = $ver.Split('.')[0]
+            $latest = (Invoke-RestMethod "https://msedgedriver.microsoft.com/LATEST_RELEASE_${major}_WINDOWS").Trim([char]0xFEFF).Trim()
+            Invoke-WebRequest "https://msedgedriver.microsoft.com/$latest/edgedriver_win64.zip" -OutFile "$dir/d.zip"
+          }
+          Expand-Archive "$dir/d.zip" $dir -Force
+          "NATIVE_DRIVER=$dir\msedgedriver.exe" >> $env:GITHUB_ENV
+      - name: Run the app and drive it
+        run: node e2e/apply.e2e.mjs
+        env:
+          APP: src-tauri/target/debug/crackedui-desktop.exe
+          SAVE_DIR: e2e/out
+      # a picture of the whole runner screen, to see what the app really drew
+      - name: Screenshot of the whole desktop
+        if: always()
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          New-Item -ItemType Directory -Force e2e/out | Out-Null
+          $bmp.Save("e2e/out/runner-desktop.png")
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: e2e-screenshots, path: desktop/e2e/out/*.png, if-no-files-found: warn, retention-days: 14 }

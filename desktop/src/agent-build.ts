@@ -12,8 +12,9 @@ import { useFiles, type Kept } from "./files";
 import { assetOf, setLockTo, setWallpaperTo, usePictures } from "./pictures";
 import { applyQloudUISet, BLUE, type Finish } from "./crackedui-cursors";
 import { cleanName } from "./library";
+import { takeWall, useWalls, type Wall } from "./wall-library";
 import { cleanSvg } from "./drawn-svg";
-import { bare, drawingOf, keepDrawing, retouch } from "./drawings";
+import { bare, drawingOf, keepDrawing, ORDERED, photoOf, retouch } from "./drawings";
 import { rasterize } from "./wallpapers";
 import { ratio } from "./dock-fit";
 import { byId } from "./modules";
@@ -34,7 +35,7 @@ type Input = Record<string, unknown>;
 type Desk = NonNullable<Theme["desktop"]>;
 export type Call = { name: string; input: Input };
 /** What had to be made before the theme can change: a painted wallpaper, the cursor files, a shortcut's icon. */
-type Made = { wall?: Asset; cursors?: (d: Theme) => void; icons?: (Kept | undefined)[]; failed?: string };
+type Made = { wall?: Asset; cursors?: (d: Theme) => void; icons?: (Kept | undefined)[]; failed?: string; note?: string };
 export type Ready = Map<Call, Made>;
 /** ok: it did it. say: something the person should know. */
 export type Built = { ok: boolean; say?: string };
@@ -266,6 +267,8 @@ const PARTS: Record<string, (d: Theme, i: Input, got: Made, q: string) => boolea
     setWallpaperTo(d, got.wall);
     if (yes(i.lock_screen)) setLockTo(d, wallOf(d));
   },
+  paint_wallpaper: (d, i, got) => PARTS.draw_wallpaper(d, i, got, "") === false ? false : got.note,
+  use_library_picture: (d, i, got) => PARTS.draw_wallpaper(d, i, got, ""),
   retouch_wallpaper(d, _i, got) { if (!got.wall) return false; setWallpaperTo(d, got.wall); if (d.system?.lockScreen) setLockTo(d, wallOf(d)); },
   make_cursors(d, _i, got) { if (!got.cursors) return false; got.cursors(d); },
 };
@@ -321,7 +324,7 @@ const ITEMS: Record<string, (i: Input) => Built> = {
     const have = useCatalogue.getState().items, gone: Stored[] = (Array.isArray(i.ids) ? i.ids : []).flatMap((id) => (typeof id === "string" && Object.prototype.hasOwnProperty.call(have, id) ? [have[id]] : []));
     const packs = gone.filter((g) => g.item.kind === "wallpaper" || (g.item.kind === "theme" && g.item.scenes)), rest = gone.filter((g) => !packs.includes(g)); // a pack takes its painted pictures with it, which Undo couldn't bring back
     for (const g of rest) removeItem(g.entry);
-    const say = [rest.length > 0 && `Removed: ${rest.map((g) => g.entry.name).join(", ")}.`, packs.length > 0 && `${packs.map((g) => g.entry.name).join(", ")} can be removed in the Marketplace.`].filter(Boolean).join(" ");
+    const say = [rest.length > 0 && `Removed: ${rest.map((g) => g.entry.name).join(", ")}.`, packs.length > 0 && `${packs.map((g) => g.entry.name).join(", ")} can be removed in the Marketplace, under Downloaded.`].filter(Boolean).join(" ");
     return { ok: rest.length > 0, ...(say && { say }) };
   },
 };
@@ -348,12 +351,25 @@ export const drawingNow = () => drawingOf(wallOf(useDraft.getState().draft)?.sha
 /** A drawing painted small, for Claude to look at: a JPEG as base64, null when it can't be painted, "" when this window can't hand it over. */
 export async function sketch(svg: unknown): Promise<string | null> {
   const png = await wallpaper(svg);
-  if (!png) return null;
+  return png && small(png, 1120, 630); // about 900 tokens
+}
+/** A plain loop: Uint8Array.from with a callback holds the window for a second on a picture of some megabytes. */
+function bytesOf(base64: string) {
+  const s = atob(base64), b = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+  return b;
+}
+async function small(picture: Blob, w: number, h: number) {
   try {
-    const c = document.createElement("canvas"); c.width = 1120; c.height = 630; // about 900 tokens
-    c.getContext("2d")!.drawImage(await createImageBitmap(png), 0, 0, 1120, 630);
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    c.getContext("2d")!.drawImage(await createImageBitmap(picture), 0, 0, w, h);
     return c.toDataURL("image/jpeg", 0.85).split(",")[1] ?? "";
   } catch { return ""; }
+}
+/** A small copy of the wallpaper when an image model painted it, so "make it night" changes that picture. "" when it's another one. */
+export async function paintedNow(): Promise<string> {
+  const sha = drawingNow().startsWith(ORDERED) && wallOf(useDraft.getState().draft)?.sha256, p = sha && (await usePictures.getState().blobOf(sha));
+  return p ? small(p, 496, 280) : ""; // the image model takes it under 512 x 512
 }
 /** Paints and stores what has to exist before the theme can use it. `wanted` turns false when the chat that asked has closed. */
 export async function prepare(calls: Call[], wanted: () => boolean): Promise<Ready> {
@@ -362,11 +378,18 @@ export async function prepare(calls: Call[], wanted: () => boolean): Promise<Rea
   for (const c of calls) {
     if (!wanted()) break;
     const i = c.input, got: Made = {};
-    if (c.name === "draw_wallpaper" || c.name === "retouch_wallpaper") {
-      const svg = c.name === "draw_wallpaper" ? i.svg : retouch(now, i.changes);
-      const f = await drawn(svg, 1920, 1080, words(i.name, 40) ?? "Qloudy wallpaper");
+    const photo = c.name === "paint_wallpaper" ? photoOf(i.picture) : null, shelf = c.name === "use_library_picture" ? i.id : c.name === "paint_wallpaper" && !photo && i.change_current !== true ? i.instead : undefined;
+    if (shelf || (c.name === "paint_wallpaper" && !photo)) {
+      const { load } = useWalls.getState(), is = (x: Wall) => x.id === shelf, w = shelf ? (await load()).find(is) ?? (await load(true)).find(is) : undefined, mine = w ? await takeWall(w) : "";
+      if (w && typeof mine !== "string") {
+        got.wall = mine; now = drawingOf(mine.sha256);
+        if (c.name === "paint_wallpaper") got.note = `I couldn't paint a new picture just now, so the wallpaper is ${w.name} from our library.`;
+      } else got.failed = (typeof mine === "string" && mine) || (c.name === "paint_wallpaper" ? "No new picture could be painted just now. You get up to 5 a day, and the library on the Wallpaper page is always there." : "That picture from the library couldn't be found. Check your connection and try again.");
+    } else if (c.name === "draw_wallpaper" || c.name === "retouch_wallpaper" || c.name === "paint_wallpaper") {
+      const svg = c.name === "draw_wallpaper" ? i.svg : c.name === "retouch_wallpaper" ? retouch(now, i.changes) : null, name = words(i.name, 40) ?? "Qloudy wallpaper";
+      const f = photo ? new File([bytesOf(photo.data)], `${name}.${photo.media_type.slice(6)}`, { type: photo.media_type }) : await drawn(svg, 1920, 1080, name);
       const r = f && (await usePictures.getState().add([f])), sha = r && (r.added[0] ?? r.already[0]), mine = usePictures.getState().items.find((p) => p.sha256 === sha);
-      if (mine) { got.wall = assetOf(mine); keepDrawing(mine.sha256, now = bare(svg as string)); } else got.failed = r ? r.lines[0] : undefined;
+      if (mine) { got.wall = assetOf(mine); keepDrawing(mine.sha256, now = photo ? `${i.change_current === true && now.startsWith(ORDERED) ? `${now.slice(0, 3000)} Then changed: ` : ORDERED}${String(i.prompt ?? "").slice(0, 3000)}` : bare(svg as string)); } else got.failed = r ? r.lines[0] : undefined;
     } else if (c.name === "make_cursors") {
       const finish = one(i.finish, ["frost", "ink", "tint"]) as Finish | undefined, accents = calls.flatMap((x) => (x.name === "set_accent" ? hex(x.input.color) ?? [] : [])), to = calls.find((x) => x.name === "apply_template" && TEMPLATES.some((t) => t.metadata.id === x.input.template));
       const then = to ? templateById(to.input.template as string) : useDraft.getState().draft, tint = hex(i.colour) ?? accents[accents.length - 1] ?? hex(then.designTokens.color.accent) ?? BLUE; // the accent this same reply leaves the theme with

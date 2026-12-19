@@ -5,14 +5,15 @@ import { ISLAND_MAX, IslandView } from "./island-draw";
 import { ClockFace } from "./clock-faces";
 import { clockOf, useNow } from "./preview";
 import { partOf, taskbarItems, WidgetsLayer } from "./shell-draw";
-import { checkTheme, resolve, type Anchor, type IslandComponent, type LauncherComponent, type StartComponent, type Theme, type UiFont, type WidgetComponent } from "./schema/theme";
+import { readSaved } from "./unopened";
+import { resolve, type Anchor, type IslandComponent, type LauncherComponent, type StartComponent, type Theme, type UiFont, type WidgetComponent } from "./schema/theme";
 import { goLive } from "./system-media";
 import type { Rect } from "./dock-fit";
 import { isMac } from "./keys";
 import { edge } from "./taskbar-edge";
 import { barPlaceNow, useCatalogue } from "./catalogue-store";
 import { LiveWall, readDeskLive, sceneOf } from "./live-wall";
-import { pictureUrl } from "./pictures";
+import { useWallUrl } from "./pictures";
 
 /*
  * The island, the desktop clock and the widgets on the real screen (docs/plans/native-apply.md, order of work, step 3), drawn the
@@ -128,7 +129,7 @@ export async function hideParts() {
 }
 /** The theme the part windows draw; one that no longer passes the rules draws nothing. */
 export function savedParts(): Theme | null {
-  try { const r = checkTheme(JSON.parse(localStorage.getItem(PARTS_KEY) ?? "null")); return r.ok ? r.theme : null; } catch { return null; }
+  return readSaved(PARTS_KEY, "the parts on your screen");
 }
 export function savedArea(): Area {
   try { const a = JSON.parse(localStorage.getItem(AREA_KEY) ?? "null"); if (a && a.w > 0 && a.h > 0) return { w: a.w, h: a.h }; } catch { /* the screen's own size below */ }
@@ -166,10 +167,10 @@ function useMayMove(live: boolean) {
 /** The scene over the picture Windows shows. That one fills the whole screen and this window only the work area, so the scene is laid
  *  out on the screen, or it would jump as it fades in. */
 function DeskLive({ t, may }: { t: Theme; may: boolean }) {
-  const s = window.screen as Screen & { availLeft?: number; availTop?: number }, wall = t.assets.find((a) => a.id === t.displays[0].wallpaper.asset);
+  const s = window.screen as Screen & { availLeft?: number; availTop?: number }, url = useWallUrl(t); // also a picture of your own, once this window has read it
   return (
     <div style={{ position: "absolute", left: -(s.availLeft ?? 0), top: -(s.availTop ?? 0), width: s.width, height: s.height }}>
-      <LiveWall t={t} url={wall ? pictureUrl(wall, {}) : null} paused={!may} />
+      <LiveWall t={t} url={url} paused={!may} />
     </div>
   );
 }

@@ -14,6 +14,11 @@
   force = true
 
 [[redirects]]
+  from = "/verse"
+  to = "/verse/"
+  status = 301
+
+[[redirects]]
   from = "/app"
   to = "/app/"
   status = 301
@@ -64,6 +69,42 @@
   [headers.values]
     Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' blob: data: https:; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
     Content-Security-Policy-Report-Only = "connect-src 'self' blob: data: https://*.supabase.co https://api.open-meteo.com https://geocoding-api.open-meteo.com https://raw.githubusercontent.com https://api.github.com"
+
+# The free wallpaper library: the Windows and Mac apps read it from their own address, so any origin may.
+[[headers]]
+  for = "/library/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    # a day in the browser: a picture keeps its name when it's painted again, so not forever
+    Cache-Control = "public, max-age=86400"
+
+# Vite puts a hash in every file name here, so a changed file is a new name: keep them for a year
+[[headers]]
+  for = "/app/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# the names have no hash: a changed font gets a new file name, or returning visitors keep the old one
+[[headers]]
+  for = "/verse/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Qloudy Verse (scripts/verse.mjs). No inline script. It talks to QloudUI's own server, and to Google only to copy the photo of a new Google account.
+# Large previews and a picture someone searches with are blobs. wasm-unsafe-eval: the picture search is WebAssembly, run in the browser.
+[[headers]]
+  for = "/verse/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://pvwsalwfgjkfrplmyhwi.supabase.co; font-src 'self'; connect-src 'self' blob: https://pvwsalwfgjkfrplmyhwi.supabase.co https://*.googleusercontent.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+# The page for an address that isn't there (scripts/verse.mjs writes it): Verse's look, scripts and fonts from /verse/, so Verse's policy.
+# Under /app/ and /verse/ the policy of that path covers it; this block covers the page by its own name.
+# shortcut: an unknown address at the root (/nope) gets no policy, as only a "/*" block would match it and that one would be joined
+# to every other page's policy; add one if Netlify ever lets a block match 404 answers alone.
+[[headers]]
+  for = "/404.html"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://pvwsalwfgjkfrplmyhwi.supabase.co; font-src 'self'; connect-src 'self' blob: https://pvwsalwfgjkfrplmyhwi.supabase.co https://*.googleusercontent.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
 # The landing page: no inline script. The one other origin is QloudUI's own server, which counts the visit (landing.js).
 [[headers]]

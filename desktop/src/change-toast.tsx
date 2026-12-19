@@ -63,7 +63,7 @@ export function ChangeToast() {
     <>
     {/* always there and always in the tree, so the first change is read out too, not lost as the box appears */}
     <span role="status" data-change-status className="sr-only"><span key={note.n}>{text}</span></span>
-    <div ref={box} data-change-toast onPointerEnter={() => hold(true)} onPointerLeave={() => hold(false)} onFocus={() => hold(true)} onBlur={() => hold(false)}
+    <div ref={box} data-change-toast data-shown={note.shown || undefined} onPointerEnter={() => hold(true)} onPointerLeave={() => hold(false)} onFocus={() => hold(true)} onBlur={() => hold(false)}
       className="fixed inset-x-0 bottom-6 z-30 mx-auto flex w-fit max-w-[calc(100vw-2rem)] items-center gap-3 rounded-xl border border-line bg-bg py-2 pr-2 pl-4 text-body text-ink shadow-2xl"
       style={{ bottom: lift ?? undefined, opacity: note.shown ? 1 : 0, transform: note.shown ? "none" : "translateY(8px)", visibility: note.shown ? "visible" : "hidden", transition: motion }}>
       <span aria-hidden className="min-w-0">{text}</span>

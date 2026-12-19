@@ -15,8 +15,10 @@ function png(size = 64, seed = 7) {
   new DataView(b.buffer).setUint32(16, 1920); new DataView(b.buffer).setUint32(20, 1080);
   return b;
 }
-const cur = () => new Uint8Array([0, 0, 2, 0, 1, 0, 32, 32, 0, 0, 1, 0, 1, 0, 9, 9, 9, 9]);
-const wav = () => { const b = new Uint8Array(48).fill(1); b.set(enc("RIFF"), 0); b.set(enc("WAVE"), 8); return b; };
+const cur = () => { const b = new Uint8Array(70), v = new DataView(b.buffer); b.set([0, 0, 2, 0, 1, 0, 32, 32]); v.setUint32(14, 48, true); v.setUint32(18, 22, true); [[0, 40], [4, 1], [8, 2], [12, 1 | (32 << 16)]].forEach(([at, n]) => v.setUint32(22 + at, n, true)); return b; }; // one pixel
+const wav = () => { const b = new Uint8Array(48), v = new DataView(b.buffer); b.set(enc("RIFF")); v.setUint32(4, 40, true); b.set(enc("WAVEfmt "), 8); v.setUint32(16, 16, true); b.set(enc("data"), 36); v.setUint32(40, 4, true); return b; };
+/** One with a picture really in it, which publishing needs. */
+const drawn = () => { const part = (kind: string, n: number) => { const b = new Uint8Array(12 + n); new DataView(b.buffer).setUint32(0, n); b.set(enc(kind), 4); return b; }, parts = [png().slice(0, 8), part("IHDR", 13), part("IDAT", 2), part("IEND", 0)]; parts[2].set([0x78, 0x9c], 8); return new Uint8Array(parts.flatMap((x) => [...x])); };
 
 /** Study OS with a picture, a cursor and a sound of your own, and the bytes of each. */
 async function studyWithFiles(pic = png()) {
@@ -82,10 +84,11 @@ describe("reading a theme bundle", () => {
     expect(await refused(bundle(t, { ...files, [name]: swapped }))).toBe(`has ${name} inside, which was changed after the theme was made, so nothing was added`);
   });
 
-  it("refuses a file bigger than its kind allows, before unpacking it", async () => {
-    const big = png(26_000_000);
+  it("refuses a picture bigger than the 50 MB limit, before unpacking it", async () => {
+    const big = png(51_000_000);
     const { t, files } = await studyWithFiles(big);
-    expect(await refused(bundle(t, files))).toMatch(/at 26 MB\. Pictures can be up to 25 MB$/);
+    // a picture's size is capped at 50 MB in the format itself (one limit, limits.ts), so the theme check says no before the bundle's own cap would
+    expect(await refused(bundle(t, files))).toMatch(/^has a theme inside with a problem/);
   });
 
   it("refuses folders inside", async () => {
@@ -130,7 +133,8 @@ describe("reading a theme bundle", () => {
     (t.metadata as { id: string }).id = "Not An Id!";
     const say = await refused(bundle(t, files));
     expect(say).toMatch(/^has a theme inside with a problem\. It .*its name and details.*can't be opened\. Nothing in it was run$/); // the wording itself is import-words' to test
-    expect(say).not.toMatch(/metadata|Too big|Invalid/);
+    expect(say).toMatch(/starting with metadata\.id,/); // the exact field is named; the checker's own sentence is not
+    expect(say).not.toMatch(/Too big|Invalid/);
   });
 
   it("keeps a theme whose name is too long, shortened, and says so", async () => {
@@ -228,7 +232,7 @@ describe("exporting names", () => {
   });
 
   it("publishing draws each picture again, so what else it carried stays behind, and keeps the theme pointing at it", async () => {
-    const { t, files } = await studyWithFiles(), wall = t.assets.find((a) => a.kind === "image")!, clean = png(64, 3);
+    const { t, files } = await studyWithFiles(), wall = t.assets.find((a) => a.kind === "image")!, clean = drawn();
     wall.credit = { creator: "Ada Example", licence: "cc-by-4.0", source: "https://example.com/harbour" };
     const byUrl: Record<string, Uint8Array> = {};
     usePictures.setState({ ready: true, urls: { [wall.sha256]: "blob:pic" } }); byUrl["blob:pic"] = files[wall.file];

@@ -26,6 +26,12 @@ jobs:
       - name: Install the app
         run: npm ci
         working-directory: desktop
+      - name: Server checker is up to date
+        # rebuilds functions/_shared/checker.js from the source and fails if the committed file differs (line endings aside)
+        run: |
+          npm run checker
+          git diff --ignore-cr-at-eol --exit-code -- supabase/functions/_shared/checker.js
+        working-directory: desktop
       - name: Types
         run: npx tsc --noEmit -p .
         working-directory: desktop

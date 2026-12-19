@@ -124,10 +124,11 @@ describe("the Plugins shelf", () => {
   it("shows what each does in plain words first, then Turn on and Turn off", async () => {
     render(<Catalogue />);
     fireEvent.click(await screen.findByRole("tab", { name: /^Plugins/ }));
-    fireEvent.change(screen.getByLabelText("Search the Catalogue"), { target: { value: "Day and Night" } });
+    fireEvent.change(screen.getByLabelText("Search the Marketplace"), { target: { value: "Day and Night" } });
     expect(await screen.findByText(/^From 07:00 to 19:00, QloudUI is light/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Try on/ })).toBeNull();
-    fireEvent.change(screen.getByLabelText("Search the Catalogue"), { target: { value: "Focus Mode" } });
+    fireEvent.change(screen.getByLabelText("Search the Marketplace"), { target: { value: "Focus Mode" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Get Focus Mode" }));
     fireEvent.click(await screen.findByRole("button", { name: "Turn on Focus Mode" }));
     await screen.findByRole("button", { name: "Turn off Focus Mode" });
     expect(useCatalogue.getState().on.plugin).toEqual(["plugin-focus-mode"]);

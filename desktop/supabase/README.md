@@ -47,6 +47,8 @@ Both are on the website and in the app. Turn each on under Authentication, then 
 
 In the SQL editor, run `migrations/20261213120000_profile_details.sql`, then deploy `export-data` again. Until then profiles work as before, and saving a bio, a link or a picture says it isn't switched on yet.
 
+For Facebook, Threads, LinkedIn, Pinterest and Bluesky links, run `migrations/20261219000000_more_links.sql` before the site that offers them goes live. Until then, saving one of those is turned down.
+
 Photos and covers are drawn again in the app before they upload, which drops hidden details such as where a photo was taken. They go into the account's own folder in the `themes` bucket.
 
 ## Usernames, private profiles and the badge switch (Profile page)
@@ -87,9 +89,17 @@ The app sends a Premium member's message to the `qloudy` function, which asks Cl
 - **Payments, later:** the payment provider's webhook writes the same `premium` row (`until` = the end of the paid month) and `PAYMENTS_READY` in `src/premium.ts` turns true. Nothing in the chat changes.
 - Links: the function opens up to three web addresses from the chat, finds the picture each page shares (`_shared/links.ts`: https and public names only, checked at every redirect) and shows it to Claude, which can also search the web and read a page, twice each per message. A search costs about 1 cent. If web search is switched off in the Claude Console, the answer comes without it (a little later, after a second try) and the log says so.
 - Each answer comes back with what it used: tokens read and written, web searches, and the price in dollars (`_shared/price.ts`, from the counts Anthropic sends and its price list; change the prices there when Anthropic does). The chat shows it under the answer, only to the accounts in the secret `COST_VIEWERS` (their ids from Authentication > Users, with commas between them). Without that secret nobody gets it. Nothing about it is stored on the server, and an answer stopped halfway is billed but not shown.
-- Claude can change every part of a theme, use a picture someone attaches, and make new things: drawn wallpapers, cursors, shortcut icons, widgets, looks and automations. The tools and the community rules are in `_shared/qloudy-prompt.ts`; the app checks and runs each call (`src/agent.ts`, `src/agent-build.ts`). Photos still need an image service with its own key. Changing the prompt or the tools means deploying `qloudy` again; an app from before the builder doesn't send `builds`, so it only gets the first ten tools, and one from before the paint box doesn't send `paints`, so it gets the shorter instructions (`OLD_SYSTEM`).
+- Claude can change every part of a theme, use a picture someone attaches, and make new things: drawn wallpapers, cursors, shortcut icons, widgets, looks and automations. The tools and the community rules are in `_shared/qloudy-prompt.ts`; the app checks and runs each call (`src/agent.ts`, `src/agent-build.ts`). Changing the prompt or the tools means deploying `qloudy` again; an app from before the builder doesn't send `builds`, so it only gets the first ten tools, and one from before the paint box doesn't send `paints`, so it gets the shorter instructions (`OLD_SYSTEM`).
 - What keeps the price down: the instructions are cached for an hour, shared by everyone (reading them back costs a twentieth of sending them fresh); `<paint>` elements, where Claude names a skyline or a forest and the app draws it (`src/paint-box.ts`); retouching the last drawing instead of drawing it again (`src/drawings.ts` keeps the last ten on the person's computer); and Claude Haiku 5.5 for tiny changes such as "dock on the left" (`src/quick.ts` decides; when Haiku does nothing with it, Sonnet gets it).
 - After a build with a new wallpaper, the app sends the painted picture back once, so Claude can fix what looks wrong before it lands. That counts as a second message of the 200.
+- **Painted wallpapers** (`_shared/painter.ts`): Claude writes what the picture shows and FLUX.2 [klein] on Cloudflare Workers AI paints it at 1920 x 1088. Switch it on with two secrets, `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_TOKEN`. To get them: in a Cloudflare account open Workers AI, then Use REST API, make a token named `qloudui-wallpapers`, and copy the account ID on the same page. The free plan covers 10,000 neurons a day, about 30 to 45 pictures for all members together, until midnight UTC; after that a picture costs about a third of a cent on the paid plan. Without the secrets, or when Cloudflare says no, Claude draws the wallpaper as an SVG like before, and after a 401, 403 or 429 the next ten minutes go straight to drawing. An app that doesn't send `photos` always gets the drawing.
+- Cost ledger and caps: run `migrations/20261227000000_qloudy_ledger.sql` (not run yet) before deploying `qloudy` and `admin`. Env vars (all optional): `QLOUDY_DAY_USD` (all members, per Italian day, default 10), `QLOUDY_MEMBER_DAY` (messages per 24 h, default 60), `QLOUDY_MEMBER_USD` (estimated dollars per member in 31 days, default 15), `QLOUDY_FALLBACK=off` (drops the fallback beta). At the day cap the chat answers "Premium is resting for today". The admin page shows the total; nothing is emailed. A failed answer (429, 5xx, no connection) is given back.
+- Each member gets 5 painted pictures in 24 hours, in `paint_qloudy()`. Run `migrations/20261218000000_qloudy_pictures.sql` first, then deploy `qloudy` and `export-data`: without it nothing is painted, and Download my data stops working.
+- **The wallpaper library** (`_shared/library.ts`, the `library` folder): pictures painted ahead of time, free for everyone; downloading one takes a free account. Claude gets their list and uses one that fits before it orders a new picture; when nothing can be painted, the app uses the nearest one. Their list and small pictures are static files on the website, qloudui.com/library (`scripts/build.mjs` copies the `library` folder there). The large previews and the 4K files are in a closed bucket; see Library below.
+  1. Put `CLOUDFLARE_ACCOUNT_ID=` and `CLOUDFLARE_AI_TOKEN=` in `desktop/.env.local` (git ignores it) and run `node --env-file=.env.local scripts/paint-library.mjs` in `desktop`. It paints about a free day's worth into `library-new`.
+  2. Open `library-new/board.html`, delete the pictures that aren't good enough, then run `ESRGAN=<path to realesrgan-ncnn-vulkan.exe> node scripts/paint-library.mjs keep all`. Without ESRGAN (free, [Real-ESRGAN v0.2.5.0](https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0)) the pictures stay 1920 wide instead of 4K.
+  3. Upload the new files in `library-full/free` and `library-full/mid` to the same folders of the closed `walls` bucket. Then push to main: the website's build publishes the list and the small pictures. The other way round, new ones are shown that nobody can download. When many people use the library, move it to a Cloudflare Pages project (no traffic limit): make the project first, then change the address in `_shared/library.ts`, `src-tauri/tauri.conf.json` and `netlify.toml`.
+  4. More ideas go in `library/ideas.json`: id, name, search words, what the picture shows, its shelf, and what moves in it (`rain`, `stars:.2 water:.6`; the list is in `src/live-fx.ts`). Set what moves after you have seen the picture: the numbers are places in it, 0 at the top left and 1 at the bottom right. Never use an id again for another picture.
 - The app asks with `stream: true` and gets what Claude is doing as it happens; without it the answer is one JSON, as before. Closing the chat stops Claude.
 
 ## Reports (a theme's page in the Marketplace)
@@ -111,7 +121,8 @@ update themes set hidden = 'It uses a picture from another artist without permis
 ```
 
 - To put it back: `update themes set hidden = null where id = '…';`.
-- Hiding takes the theme out of the list and off its link. The file stays in the public `themes` bucket, and anyone who kept its web address can still open it. For something harmful or illegal, also delete the `file` and `picture` named in its row, under Storage, and the ones of the version before it: `select file, picture from theme_versions where theme = '…' and file is not null;`.
+- Hiding takes the theme out of the list and off its link, and nobody but its maker can download it any more. Its preview picture stays in the public `themes` bucket, and anyone who kept its web address can still open it. For something harmful or illegal, also delete the `file` (bucket `published`) and the `picture` (bucket `themes`) named in its row, under Storage, and the ones of the version before it: `select file, picture from theme_versions where theme = '…' and file is not null;`.
+- Without the SQL editor (after `migrations/20261226000000_security_fixes.sql` and deploying `admin` again): an admin calls the `admin` function with `{ "takeDown": { "theme": "…", "why": "…" } }`, which hides it and deletes its preview pictures from the public bucket, this version's and the ones before. `{ "clearPicture": { "who": "<account id>", "part": "avatar" } }` (or `"cover"`) takes off a profile picture and deletes its file. The app has `adminTakeDown()` in `src/community.ts` for a button on the admin page. Deleted pictures don't come back: putting the theme back with `hidden = null` leaves it without a preview until its maker updates it.
 - A maker can publish a hidden theme again as a new one. If someone keeps doing that, act on the account under Authentication, then Users.
 - Reports go away with the theme, so copy what you need before deleting one.
 
@@ -192,6 +203,66 @@ To take a review off, write why. Its writer reads those words, can't delete it t
 update reviews set hidden = 'It insults someone.' where id = '…';
 ```
 
+## Submissions: the check before anything is published
+
+Until this is set up, anyone signed in can put a file on the Marketplace, and nothing on the server looks at it. After it, the app hands a file in, the server checks it, and only the server publishes it. Do these in order:
+
+1. In the SQL editor, run `migrations/20261217120000_submissions.sql` (after `20261217000000_marketplace.sql`). It makes the closed `submissions` bucket and table, and takes away every account's right to add or change a listing. From then on publishing stops for everyone until step 3 and an app that hands things in. Browsing, downloading, saving and reviewing go on as before.
+2. Do step 1 of Published files below, then deploy `delete-account` and `export-data` again. They read and clear what's waiting for a check and what's published, so deploying them before both files ran breaks them.
+3. Two hours after step 1, build the check and deploy it: `npm run checker`, then `supabase functions deploy check-submission --no-verify-jwt`. An upload link made before step 1 works that long, and could still put a picture where a checked one goes.
+4. Release the app and the website. Copies from before this can't publish any more; they say it didn't work.
+
+What happens to a file: it goes to the closed bucket, where only its sender can read it. `check-submission` opens it with the app's own reader, looks at every file inside, reads the words and writes the file again from what it checked. That new file is the one that's published, in the closed `published` bucket. The picture on its card gets a name ending in `.cover.jpg`, which no account may upload, so it can't be swapped later. What's refused is deleted, and its maker reads why on the Publish page. One check at a time runs on a submission, and after three that didn't finish it's refused. The rules are in `src/submission-check.ts`; after changing them, do step 3 again, or the server keeps checking by the old ones.
+
+A wallpaper's two previews, the marked one anyone can open and the clean one for accounts, are drawn by `check-submission` itself from the checked original (`check-submission/draw.ts`, ImageMagick in WebAssembly), never taken from the poster's browser, so the public one is always the same picture with QloudUI's name on it. When a picture is too large for the function's memory or time, it is refused with a note that a smaller picture may help. Try one real 4K wallpaper with `supabase functions serve` before deploying it.
+
+The check is not an antivirus and can't judge what a picture shows. Its word rules catch the common ways to advertise, not every one: a phone number without its country code gets through, for example. Keep an eye on how full Storage is: upload links made in advance get past the limits on how many files an account may have waiting. Themes and plugins hold only settings, never code, and reports cover the rest. To see what was refused lately:
+
+```sql
+select s.created_at, p.username, s.kind, s.name, s.state, s.problems from submissions s left join profiles p on p.id = s.owner order by s.created_at desc limit 50;
+```
+
+## Published files: downloading takes an account
+
+The files of what people publish sit in the closed `published` bucket. Their preview pictures, with QloudUI's name on them, stay in the public `themes` bucket, which takes nothing but pictures from then on. Do this after step 1 of Submissions and before the three functions below are deployed:
+
+1. In the SQL editor, run `migrations/20261221000000_published_files.sql`. It stops without changing anything when something is published already, because that file would stay behind in the public bucket: take it down, run this, then publish it again.
+2. Deploy `delete-account` and `export-data`, and only then `check-submission`. All three use the new bucket, so deploying them before step 1 breaks them. With `check-submission` first, someone who publishes and then deletes their account would leave files behind. `export-data` also reads the Library's table, so run that section's file first. An older `check-submission` can't publish after step 1: the public bucket refuses its files.
+3. Release the app and the website. Copies from before this can't download what people publish; they say it didn't work.
+
+The bucket gives a file only to someone signed in, only as a real download, and only while they can see the thing on the Marketplace. Nobody can list the files or make a link to one that works without an account, not even its maker. A file left behind when a check or a take down stops halfway opens for nobody, and goes the next time its maker publishes something. Who downloaded something can still pass the file on.
+
+## Library: what people saved and own
+
+Anyone can look at the Marketplace. Downloading takes a free account, and what someone downloads is theirs for good. Do these in order, after Submissions:
+
+1. In the SQL editor, run `migrations/20261220000000_library.sql`. It makes the tables `paid_items` (prices) and `library` (who saved and owns what), the functions the app calls, and the closed `walls` bucket. Nothing costs money until you add a price.
+2. Upload the 4K files: in the dashboard, Storage, `walls`, drop in the `free` and `mid` folders from `library-full`. The names have to come out as `free/<id>.webp` (4K) and `mid/<id>.webp` (1280 px, what opens when you press a picture).
+3. Deploy `export-data` again. It reads `library`, so deploying it before step 1 breaks it.
+4. Release the app and the website together. The website then has only the list and the small pictures (640 px), which is all a visitor sees. Releasing before step 2 means nobody can download a wallpaper or see one large.
+
+`library-full` holds the 4K files and the large previews on the computer that painted them. Git ignores it, because the repo is public. The first 85 are also in the repo's older commits, so someone who digs can still find those.
+
+**Adding wallpapers.** Run `scripts/paint-library.mjs` as it says at the top. Upload the new files from `library-full/free` and `library-full/mid` to the bucket before the website with the new list goes out.
+
+**Adding a paid one.** Its prompt may not go in the repo either: keep its idea in `library-full/ideas.json`, and run the script with `PAID=1` both times. Then, in this order, set the price in cents, upload `library-full/paid/<id>.webp` to the bucket's `paid` folder and its `mid` picture to `mid`, and put the new list on the website:
+
+```sql
+insert into paid_items (item, cents) values ('wall:<id>', 99);
+```
+
+A file in `paid` opens only for who took it with Premium or bought it, also when its price is missing. Premium members get paid ones free, up to 30 in 30 days, and keep what they took when Premium ends. Nobody can buy one yet: that needs payments, and then a server function that writes `got = 'bought'`.
+
+Nothing can stop a screenshot. So a visitor only gets small pictures, someone signed in gets a 1280 px one, and the 4K file comes with the download. The pictures makers put on what they publish are in the public `themes` bucket, 640 px wide at most and with QloudUI's name on them. There are no paid themes yet: any account can download a published file.
+
+### Likes on Qloudy Verse
+
+One like per account and picture, counted for the week and the month. Nobody sees who liked what. Until this is done, liking says it didn't work and the ranking says it isn't switched on. Do these in order, after Library:
+
+1. In the SQL editor, run `migrations/20261222000000_likes.sql`.
+2. Deploy `export-data` again. It reads `likes`, so deploying it before step 1 breaks Download my data.
+3. In Authentication, URL configuration, add `https://qloudui.com/verse/**` as an address to come back to. Without it Google and Discord end up in the app and not on the picture. The email code works either way.
+
 ### Share links
 
 `https://qloudui.com/t/<theme id>` is answered by `netlify/functions/theme.mts`, so a chat or a post shows the theme's name and picture. It asks this server as a signed-out visitor: a private or hidden theme gives nothing away. It needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in Netlify's environment variables to be open to functions as well as builds. Without them the links still open the theme, only without its name and picture.
@@ -205,18 +276,20 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 `community.test.ts` and `marketplace.test.ts` run every rule below in a real Postgres (PGlite) with each `npm test`.
 
 - Anyone, signed in or not, can read public profiles, and their themes unless the owner switched those off. Switched off, they leave the Marketplace too.
-- Of a private or hidden profile, others get the photo, name, username, bio and join date, through `profile_of()` and nothing else. Its themes are listed for no one but their owner. The files sit in a public bucket under random names: someone who saw a theme, photo or cover while the profile was public, and kept its web address, can still open that file.
+- Of a private or hidden profile, others get the photo, name, username, bio and join date, through `profile_of()` and nothing else. Its themes are listed for no one but their owner. Nobody else can download them either. The pictures sit in a public bucket under random names: someone who saw a preview, photo or cover while the profile was public, and kept its web address, can still open that picture.
 - Badges reach others only when their owner shows them. That includes that Discord is linked or Premium is on, never which Discord account, and the days of the first and fifth theme unless the themes are switched off.
 - Which Discord account is linked reaches others only when its owner shows the name, on a public profile. The Discord ID and email never do.
 - Others see a follow only when both people show it: someone who doesn't show who they follow isn't in anyone's followers either. A hidden person is named only to the people they follow and to those who follow them. A closed profile's own followers and following are for its owner only.
 - An account can follow only as itself, and never itself. Either side can end a follow.
 - A username has one owner, and only signed-in people can ask whether one is free.
-- An account can make and rename only its own profile, and can publish or take down only its own themes.
-- Only its owner can change a profile's name, username, bio, photo, cover, links and who can see it. Links are names on ten known sites, plus one https website.
-- Files upload only into the account's own folder, with no folders inside it and 80 files at most, and only the owner can remove them. Taking a theme down removes its files before its listing.
-- Each account can publish 10 themes an hour at most.
+- An account can make and rename only its own profile, and can take down only its own themes. It can't add or change a listing: only `check-submission`, with the secret key, can, after the check.
+- An account can't give its profile a name that passes for QloudUI's. Only its owner can change a profile's name, username, bio, photo, cover, links and who can see it. Links are names on ten known sites, plus one https website.
+- In the public bucket an account can add only `.jpg` pictures, in its own folder, ten besides the ones its listings use, and never in the place of one that's published. Only the owner can remove files there. Taking a theme down removes its files before its listing.
+- What's published can be downloaded by anyone signed in who can see it, never without an account. Only `check-submission` writes those files, and only their maker can remove them. `published.test.ts` checks this.
+- Each account can hand in 10 things an hour, refused ones included, and have 20 on the Marketplace. Waiting files sit in a closed bucket: four at a time, 20 MB each, readable by their sender alone.
+- An account reads only its own submissions and can't write them, so nobody can say their own passed.
 - A signed-in account with a profile can report someone else's theme once, 20 a day at most, and can read only its own reports. The maker can't see them. Only the SQL editor and the secret key read them all.
-- Only its maker can update a theme, from their own folder, 10 times an hour at most. The numbers on it (installs, saves, reviews, stars, version count) are written by the server alone.
+- An update goes through the same check, only for its maker, 10 times an hour at most. The numbers on it (installs, saves, reviews, stars, version count) are written by the server alone.
 - An account reads only its own saves and installs, not even the maker sees whose they are. Each counts once, never on your own theme.
 - A review needs an install counted for the same account. There's one for each person and theme, 20 a day at most, and only its writer can change or remove it. Others read reviews through `reviews_of()`, which names the writer only when their profile is public or private, never when it's hidden.
 - A review can be reported by any other account, once. No account can read who reported what.
@@ -233,7 +306,7 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 - A page for reading reports, of themes and of reviews, and a message when one arrives. Reporting needs an account; people without one have no way to report yet.
 - The Discord bot that calls `give_reward()`, and the QloudUI Discord server itself.
 
-- The server doesn't check theme files yet. Installs still go through every check in the app, as with any file someone sends you.
-- Paying for premium.
-- Blocking someone. You can take a follower off, and they can follow you again, whoever can see you. There is also no limit yet on how many people one account can follow.
+- Handing in a wallpaper pack. Themes, docks, taskbars, widgets, islands, Start panels, launchers and plugins can be.
+- Paying for premium, and buying a single paid wallpaper.
+- Blocking someone. You can take a follower off, and they can follow you again, whoever can see you. One account can follow 200 profiles a day (`20261226000000_security_fixes.sql`).
 - Someone with many accounts could still fill the free plan's 1 GB of storage. Supabase limits how many sign-in emails go out, but watch storage use on the dashboard.

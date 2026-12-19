@@ -1,42 +1,42 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
-import { ArrowLeft, Bookmark, Flag, Image, Link2, Store } from "lucide-react";
-import { byId } from "./modules";
-import { Empty, Header, Loading, LoadFailed } from "./pages";
-import { Preview, Stage } from "./preview";
-import { useDraft } from "./theme-state";
-import { fetchItem, looksOf, source } from "./catalogue";
+import { ArrowLeft, Bookmark, Eye, Flag, Link2, Store } from "lucide-react";
+import { Empty, Loading, LoadFailed } from "./pages";
+import { fetchItem, source } from "./catalogue";
 import { useCatalogue } from "./catalogue-store";
 import { changesOf } from "./changes";
-import { connected, fileUrl, install, mineWith, REASONS, reportTheme, setSave, themeOf, useCommunity, versionsOf, type Listed, type Reason, type Version } from "./community";
+import { connected, fileUrl, listThemes, mineWith, REASONS, reportTheme, setSave, themeOf, useCommunity, versionsOf, type Listed, type Reason, type Version } from "./community";
 import { madeFor, useOs } from "./computer";
+import { MarketBar } from "./market-bar";
+import { MarketFrame, place } from "./market";
 import { CATEGORIES, many, partsOn, tooNew } from "./market-facts";
+import { FollowButton, FollowSaid, Small, usePeople } from "./people";
+import { useEffects } from "./prefs";
 import { Reviews } from "./reviews";
 import { shareUrl } from "./share";
-import { makerOf } from "./market";
-import { KindChip, putEntry, SHELVES } from "./shelf";
-import { Thumb, useSeenItem } from "./shelf-thumb";
-import type { Entry, Item } from "./schema/catalogue";
-import type { Theme } from "./schema/theme";
+import { Row, useTryOn } from "./shelf";
+import { KindChip, MadeBy, MainButton, Picture, ThingCard } from "./thing-card";
+import { maySee, signedIn, useVisitor } from "./owned";
+import { note, noun, official, shared, useHave, weightOf, type Thing } from "./things";
+import type { Item } from "./schema/catalogue";
 
 /*
- * One theme, or one part, on its own page (#/market/theme/:id): the big picture, the name, who made it, what it changes, Install, Try and a link to
- * share. The id is a catalogue entry's id, or a community theme's (a UUID). Both cards in the Marketplace link here.
+ * One thing on its own page (#/market/theme/:id): the big picture, the name, Get and Try on, who made it and Follow, what it changes,
+ * what people say about it, and more by the same person. The id is a catalogue entry's id, or a published thing's (a UUID). Every card and QR code leads here.
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-type Found = { from: "catalogue"; entry: Entry } | { from: "community"; theme: Listed };
 
 function useFound(id: string, round: number) {
-  const [found, setFound] = useState<Found | null | string | undefined>(undefined), made = useCatalogue((x) => x.items[id]?.entry);
+  const [got, setGot] = useState<Thing | null | string | undefined>(undefined), made = useCatalogue((x) => (id.startsWith("made-") ? x.items[id]?.entry : undefined));
   useEffect(() => {
-    let here = true; setFound(undefined);
-    const done = (x: Found | null | string) => { if (here) setFound(x); };
-    if (UUID.test(id)) { if (!connected()) done(null); else void themeOf(id).then((t) => done(typeof t === "string" ? t : t && { from: "community", theme: t })); }
-    else if (made) done({ from: "catalogue", entry: made });
-    else source.list().then((l) => done((e => e && !e.disabled ? { from: "catalogue" as const, entry: e } : null)(l.find((x) => x.id === id))), () => done("This theme couldn't be loaded. Check your connection."));
+    let here = true; setGot(undefined);
+    const done = (x: Thing | null | string) => { if (here) setGot(x); };
+    if (UUID.test(id)) { if (!connected()) done(null); else void themeOf(id).then((t) => done(t && typeof t === "object" ? shared(t) : t)); }
+    else if (made) done(official(made));
+    else source.list().then((l) => done(((e) => (e && !e.disabled ? official(e) : null))(l.find((x) => x.id === id))), () => done("This couldn't be loaded. Check your connection."));
     return () => { here = false; };
   }, [id, round, made]);
-  return found;
+  return got;
 }
 
 function ShareLink({ id }: { id: string }) {
@@ -44,7 +44,7 @@ function ShareLink({ id }: { id: string }) {
   const copy = () => { void navigator.clipboard?.writeText(url).then(() => setSaid((x) => ({ text: "Link copied.", n: x.n + 1 })), () => setSaid((x) => ({ text: "Couldn't copy. Select the link and copy it.", n: x.n + 1 }))); };
   return (
     <div>
-      <label htmlFor="share-link" className="text-caption font-medium text-ink-2">Share this theme</label>
+      <label htmlFor="share-link" className="text-caption font-medium text-ink-2">Share it</label>
       <div className="mt-1 flex flex-wrap gap-2">
         <input id="share-link" readOnly value={url} onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 basis-60 rounded-md border border-control bg-bg px-2.5 py-1.5 text-body text-ink outline-none focus:border-accent" />
         <button type="button" className="btn btn-secondary btn-sm" onClick={copy}><Link2 size={14} aria-hidden /> Copy link</button>
@@ -54,47 +54,58 @@ function ShareLink({ id }: { id: string }) {
   );
 }
 
-/** A catalogue entry: it is fetched and checked, so "What it changes" is read from the item itself. */
-function EntryBody({ e, say }: { e: Entry; say: (t: string) => void }) {
-  const state = useSeenItem(e, source), plugin = e.kind === "plugin", noun = SHELVES.find((x) => x.kind === e.kind)?.noun ?? e.kind;
-  const draft = useDraft((x) => x.draft), [busy, setBusy] = useState(false), [trying, setTrying] = useState<{ item: Item; worn: Theme } | null>(null);
-  const item = state.item && state.item !== "failed" ? state.item : null, c = item ? changesOf(item) : null;
-  const put = async () => { setBusy(true); const r = await putEntry(e, source); setBusy(false); say(r.say); if (r.done) setTrying(null); };
-  const tryOn = async () => {
-    setBusy(true); const v = await fetchItem(source, e), worn = v.ok ? (await import("./catalogue-try")).wornWith(draft, v.item) : null; setBusy(false);
-    if (v.ok) { setTrying({ item: v.item, worn: worn! }); say(`Trying ${e.name} on your theme. Nothing is saved.`); } else say(v.say);
-  };
+/** Does it suit this computer? From what the app already measured here (Settings, Effects). */
+function FitNote({ item }: { item: Item }) {
+  const { slow, slowWhy, effects } = useEffects(), { glass, moving } = weightOf(item), uses = [glass && "glass", moving && "motion"].filter(Boolean).join(" and ");
+  const light = effects === "light" || (effects === "auto" && slow);
+  const text = !uses ? "Light on any computer." : light ? `Made lighter here${slowWhy ? ` (${slowWhy})` : ""}: QloudUI draws it without ${uses}, so it stays smooth.` : `Uses ${uses}. This computer handles it.`;
+  return <p data-fit={!uses ? "light" : light ? "lighter" : "ok"} className="mt-4 border-t border-line pt-3 text-body text-ink-2">{text}</p>;
+}
+const DAY = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long", year: "numeric" });
+/** What the check read from something published, and the server's numbers. One from before that says less, so the page does too. */
+function Facts({ t }: { t: Listed }) {
+  const os = useOs(), parts = t.kind && t.kind !== "theme" ? [] : partsOn(t.parts ?? [], os), [was, setWas] = useState<Version[]>([]);
+  useEffect(() => { let here = true; if ((t.release ?? 1) > 1) void versionsOf(t.id).then((v) => { if (here) setWas(v); }); return () => { here = false; }; }, [t.id, t.release]);
+  const facts: [string, string][] = [
+    ["For", t.platforms?.length ? madeFor(t.platforms).replace("Made for ", "") : ""], ["Style", t.category ? CATEGORIES[t.category] : ""],
+    [t.updated_at ? "Updated" : "Published", DAY.format(new Date(t.updated_at ?? t.published_at))],
+    ["Version", t.version ?? ""], ["Theme format", t.format ? String(t.format) : ""], ["Downloaded by", t.installs === undefined ? "" : t.installs ? many(t.installs, "account") : "No one yet"], ["Saved by", t.saves ? many(t.saves, "account") : ""],
+  ];
   return (
     <>
-      <div className="[&_.theme-pic]:cursor-default [&_.theme-pic]:overflow-hidden [&_.theme-pic]:rounded-xl [&_.theme-pic]:border [&_.theme-pic]:border-line"><Thumb entry={e} state={state} /></div>
-      <div className="space-y-4">
-        <div><KindChip kind={e.kind} /><h2 className="mt-1.5 font-display text-[26px] font-bold leading-tight text-ink [overflow-wrap:anywhere]">{e.name}</h2><p className="text-body text-ink-3">By QloudUI</p></div>
-        <p className="text-body text-ink-2">{e.line}</p>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void put()}>{busy ? "Working…" : plugin ? "Turn on" : e.kind === "wallpaper" ? "Add" : "Install"}</button>
-          {!plugin && e.kind !== "wallpaper" && <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void tryOn()}>Try on</button>}
-        </div>
-        <ShareLink id={e.id} />
-      </div>
-      <section aria-labelledby="changes-h" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] lg:col-span-2">
-        <h3 id="changes-h" className="text-label font-semibold text-ink">What it changes</h3>
-        {state.item === "failed" ? <p className="mt-1 text-body text-ink-2">Couldn't load the details of this {noun}.</p>
-          : !c ? <Loading what="what it changes" />
-          : <dl className="mt-2 grid gap-3 text-body text-ink-2 sm:grid-cols-3">
-              <div><dt className="font-semibold text-ink">Changes</dt><dd><ul className="list-disc pl-4">{c.changes.map((x) => <li key={x}>{x}</li>)}</ul></dd></div>
-              <div><dt className="font-semibold text-ink">Reads</dt><dd>{c.reads.length ? c.reads.join(", ") : "Nothing from your PC"}</dd></div>
-              <div><dt className="font-semibold text-ink">Can do</dt><dd>{c.can.join(" ")}</dd></div>
-            </dl>}
-      </section>
-      {trying && (
-        <div className="lg:col-span-2"><Stage trying={{ theme: trying.worn, add: () => void put(), word: `Install ${e.name}` }}><Preview t={trying.worn} looks={looksOf(trying.item)} open={e.kind === "start" ? "start" : e.kind === "launcher" ? "launcher" : undefined} /></Stage>
-          <button type="button" className="btn btn-ghost btn-sm mt-2" onClick={() => { setTrying(null); say(`Stopped trying. Your ${noun} is as it was.`); }}>Stop trying</button></div>
-      )}
+      {parts.length > 0 && <>
+        <p className="mt-4 text-body text-ink-2">{os === "mac" ? "On a Mac" : "On Windows"}, part by part:</p>
+        <ul className="mt-2 grid gap-x-6 text-body sm:grid-cols-2">{parts.map((p) => <li key={p.name} className="flex justify-between gap-4 border-b border-line py-1.5"><span className="text-ink">{p.name}</span><span className="text-right text-ink-3">{p.how}</span></li>)}</ul>
+      </>}
+      <dl className="mt-4 grid grid-cols-2 gap-3 text-body sm:grid-cols-4">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt className="text-caption text-ink-3">{k}</dt><dd className="text-ink">{v}</dd></div>)}</dl>
+      {t.note && <p className="mt-4 text-body text-ink-2 [overflow-wrap:anywhere]"><span className="font-semibold text-ink">New in this version:</span> {t.note}</p>}
+      {was.length > 0 && <details className="mt-3 text-body text-ink-2"><summary className="cursor-pointer text-ink">Earlier versions</summary>
+        <ul className="mt-2 space-y-1.5">{was.map((v) => <li key={v.release} className="[overflow-wrap:anywhere]">{DAY.format(new Date(v.made_at))}{v.version && `, version ${v.version}`}{v.note && `: ${v.note}`}</li>)}</ul></details>}
     </>
   );
 }
+/** What it changes, what it reads and what it can do, read from the item itself once it's fetched and checked. */
+function Changes({ t }: { t: Thing }) {
+  const [item, setItem] = useState<Item | null | string>(null);
+  useEffect(() => { let here = true; if (t.entry) void fetchItem(t.src, t.entry).then((v) => { if (here) setItem(v.ok ? v.item : v.say); }); return () => { here = false; }; }, [t]);
+  const c = item && typeof item === "object" ? changesOf(item) : null;
+  return (
+    <section aria-labelledby="changes-h" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
+      <h2 id="changes-h" className="text-title font-semibold text-ink">What it changes</h2>
+      {!t.entry ? <p className="mt-2 max-w-[70ch] text-body text-ink-2">It's a full theme: wallpaper, colours and every part. It's checked again on your computer as it arrives, and lands in your Themes. Nothing on your desktop changes until you use it, and Undo brings back what you had.</p>
+        : typeof item === "string" ? <p className="mt-2 text-body text-ink-2">{item}</p>
+        : !c ? <Loading what="what it changes" />
+        : <><dl className="mt-3 grid gap-4 text-body text-ink-2 @2xl:grid-cols-3">
+            <div><dt className="font-semibold text-ink">Changes</dt><dd><ul className="list-disc pl-4">{c.changes.map((x) => <li key={x}>{x}</li>)}</ul></dd></div>
+            <div><dt className="font-semibold text-ink">Reads</dt><dd>{c.reads.length ? c.reads.join(", ") : "Nothing from your PC"}</dd></div>
+            <div><dt className="font-semibold text-ink">Can do</dt><dd>{c.can.join(" ")}</dd></div>
+          </dl><FitNote item={item as Item} /></>}
+      {t.listed && <Facts t={t.listed} />}
+    </section>
+  );
+}
 
-/** Tell QloudUI something is wrong with a theme someone else published. */
+/** Tell QloudUI something is wrong with what someone else published. */
 function Report({ t }: { t: Listed }) {
   const me = useCommunity((s) => s.me), [open, setOpen] = useState(false), [reason, setReason] = useState<Reason | "">(""), [note, setNote] = useState(""), [busy, setBusy] = useState(false), [sent, setSent] = useState(false), [said, setSaid] = useState({ text: "", n: 0 }), told = useRef<HTMLParagraphElement>(null);
   if (me?.id === t.owner) return null;
@@ -107,7 +118,7 @@ function Report({ t }: { t: Listed }) {
   const field = "mt-1 block w-full rounded-md border border-control bg-bg px-2.5 text-body text-ink outline-none focus:border-accent";
   return (
     <div>
-      {!sent && <button type="button" className="btn btn-ghost btn-sm -ml-2" aria-expanded={open} onClick={() => setOpen(!open)}><Flag size={14} aria-hidden /> Report this theme</button>}
+      {!sent && <button type="button" className="btn btn-ghost btn-sm -ml-2" aria-expanded={open} onClick={() => setOpen(!open)}><Flag size={14} aria-hidden /> Report it</button>}
       {open && !sent && (!me?.name
         ? <p className="mt-1 text-body text-ink-2">To report it, first <Link to="/profile" className="text-accent underline">{me ? "pick a name on your Profile" : "sign in on your Profile"}</Link>. The maker isn't told who reported it.</p>
         : <form className="mt-2 space-y-3 rounded-xl border border-line bg-surface p-4" onSubmit={(e) => { e.preventDefault(); void send(); }}>
@@ -128,87 +139,114 @@ function Report({ t }: { t: Listed }) {
   );
 }
 
-const DAY = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long", year: "numeric" });
-/** What its maker's app read from the theme when it was published. A theme from before that says nothing here, so the page says only what installing does. */
-function Facts({ t }: { t: Listed }) {
-  const os = useOs(), parts = partsOn(t.parts ?? [], os), [was, setWas] = useState<Version[]>([]);
-  useEffect(() => { let here = true; if ((t.release ?? 1) > 1) void versionsOf(t.id).then((v) => { if (here) setWas(v); }); return () => { here = false; }; }, [t.id, t.release]);
-  const facts: [string, string][] = [
-    ["For", t.platforms?.length ? madeFor(t.platforms).replace("Made for ", "") : ""], ["Kind", t.category ? CATEGORIES[t.category] : ""],
-    [t.updated_at ? "Updated" : "Published", DAY.format(new Date(t.updated_at ?? t.published_at))],
-    ["Version", t.version ?? ""], ["Theme format", t.format ? String(t.format) : ""], ["Installed by", t.installs === undefined ? "" : t.installs ? many(t.installs, "account") : "No one yet"], ["Saved by", t.saves ? many(t.saves, "account") : ""],
-  ];
+/** Who built it, with Follow, and a way to their profile. */
+function Maker({ t }: { t: Listed }) {
+  const state = usePeople(t.owner), { people, me, own } = state, p = t.profiles, name = p?.name ?? "Someone", known = people && typeof people === "object" ? people : null;
+  const n = known?.followers?.n;
   return (
-    <section aria-labelledby="changes-h" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] lg:col-span-2">
-      <h3 id="changes-h" className="text-label font-semibold text-ink">What it changes</h3>
-      {parts.length > 0 && <>
-        <p className="mt-1 text-body text-ink-2">{os === "mac" ? "On a Mac" : "On Windows"}, part by part:</p>
-        <ul className="mt-2 grid gap-x-6 text-body sm:grid-cols-2">{parts.map((p) => <li key={p.name} className="flex justify-between gap-4 border-b border-line py-1.5"><span className="text-ink">{p.name}</span><span className="text-right text-ink-3">{p.how}</span></li>)}</ul>
-      </>}
-      <dl className="mt-4 grid grid-cols-2 gap-3 text-body sm:grid-cols-4">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt className="text-caption text-ink-3">{k}</dt><dd className="text-ink">{v}</dd></div>)}</dl>
-      {t.note && <p className="mt-4 text-body text-ink-2 [overflow-wrap:anywhere]"><span className="font-semibold text-ink">New in this version:</span> {t.note}</p>}
-      {was.length > 0 && <details className="mt-3 text-body text-ink-2"><summary className="cursor-pointer text-ink">Earlier versions</summary>
-        <ul className="mt-2 space-y-1.5">{was.map((v) => <li key={v.release} className="[overflow-wrap:anywhere]">{DAY.format(new Date(v.made_at))}{v.version && `, version ${v.version}`}{v.note && `: ${v.note}`}</li>)}</ul></details>}
-      <p className="mt-4 text-body text-ink-2">Installing downloads the theme and checks it first, the same as any file from a stranger. Pinned apps never come along. You can undo it afterwards.</p>
+    <section aria-labelledby="maker-h" className="rounded-xl border border-line bg-surface p-4">
+      <h2 id="maker-h" className="text-caption font-medium text-ink-3">Made by</h2>
+      <div className="mt-2 flex items-center gap-3">
+        <Small p={{ id: t.owner, name, avatar: p?.avatar ? fileUrl(p.avatar) : null }} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-label font-semibold text-ink"><Link to={`/profile?id=${t.owner}`} className="underline-offset-2 hover:underline">{name}</Link></p>
+          <p className="text-caption text-ink-3 [overflow-wrap:anywhere]">{[p?.username && `@${p.username}`, n !== undefined && `${n} follower${n === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}</p>
+        </div>
+        {own ? <span className="text-caption text-ink-3">That's you</span>
+          : known && (me ? <FollowButton name={name} on={known.yours} press={() => void state.follow({ id: t.owner, name, username: p?.username ?? "", avatar: null, open: true, yours: known.yours }, !known.yours)} />
+            : <Link to={`/profile?next=${t.owner}`} className="btn btn-secondary btn-sm">Sign in to follow</Link>)}
+      </div>
+      <FollowSaid said={state.said} />
     </section>
   );
 }
 
-/** A community theme: its picture, its maker and Install. There is no Try for these: the file is only opened when you install it. */
-function ThemeBody({ t, say }: { t: Listed; say: (t: string) => void }) {
-  const [busy, setBusy] = useState(false), me = useCommunity((s) => s.me), ready = useCommunity((s) => s.ready), id = me?.id, own = id === t.owner, newer = tooNew(t.format);
-  const [mine, setMine] = useState<{ saved: boolean; installed: boolean } | null>(null);
-  const look = useCallback(() => (id && !own ? mineWith(t.id).then(setMine) : setMine(null)), [id, own, t.id]);
-  useEffect(() => { void look(); }, [look]);
+/** More by the same person, or more of the same kind from QloudUI. */
+function More({ t, ...tr }: { t: Thing; tryOn: (t: Thing) => void; trying?: string }) {
+  const [list, setList] = useState<Thing[]>([]), by = t.by?.id;
+  useEffect(() => {
+    let here = true; const put = (l: Thing[]) => { if (here) setList(l.filter((x) => x.id !== t.id).slice(0, 4)); };
+    if (t.listed && by) void listThemes(by).then((l) => { if (Array.isArray(l)) put(l.map(shared)); });
+    else source.list().then((l) => put(l.filter((e) => e.kind === t.kind && !e.disabled).sort((a, b) => b.popular - a.popular).map((e) => official(e))), () => {});
+    return () => { here = false; };
+  }, [t, by]);
+  if (!list.length) return null;
+  return <Row id="more-h" title={t.by ? `More by ${t.by.name}` : `More ${noun(t.kind)}s`}><ul className="thing-row">{list.map((x) => <ThingCard key={x.id} t={x} chip={!!t.by} onTry={tr.tryOn} trying={tr.trying === x.id} />)}</ul></Row>;
+}
+
+const SAVED = (name: string) => `${name} is in your library, under Saved.`;
+/** Saving something for later, and whether your account downloaded it, which a review needs. `have`: it's on this computer. */
+function useKept(l: Listed | null, have: boolean) {
+  const id = useCommunity((s) => s.me?.id), what = l && id && id !== l.owner ? l.id : null, [mine, setMine] = useState<{ saved: boolean; installed: boolean } | null>(null);
+  const look = useCallback(() => { if (what) void mineWith(what).then(setMine); else setMine(null); }, [what]);
+  useEffect(look, [look, have]); // a download was counted meanwhile
   const keep = async () => {
     const on = !mine!.saved; setMine({ ...mine!, saved: on }); // at once, and back when the server says no
-    const no = await setSave(t.id, on);
+    const no = await setSave(l!.id, on);
     if (no) setMine((x) => x && { ...x, saved: !on });
-    say(no || (on ? `Saved ${t.name}. Find it on the Marketplace under Saved by you.` : `${t.name} isn't saved any more.`));
+    note(no || (on ? SAVED(l!.name) : `${l!.name} isn't saved any more.`));
   };
+  /** Someone without an account: ask first, then save it. */
+  const keepNew = async () => {
+    if (!(await signedIn(`save ${l!.name}`)) || useCommunity.getState().me?.id === l!.owner) return;
+    const no = await setSave(l!.id, true);
+    note(no || SAVED(l!.name)); void mineWith(l!.id).then(setMine);
+  };
+  return { mine, keep, keepNew };
+}
+
+function Body({ t }: { t: Thing }) {
+  const tr = useTryOn(), { mine, on } = useHave(t), tries = t.entry && t.kind !== "plugin" && t.kind !== "wallpaper", l = t.listed;
+  const me = useCommunity((s) => s.me), ready = useCommunity((s) => s.ready), kept = useKept(l, mine), own = !!l && me?.id === l.owner, visitor = useVisitor(), social = l?.release !== undefined; // a server without saves and reviews says nothing about them
   return (
     <>
-      <div className="theme-pic overflow-hidden rounded-xl border border-line" style={{ cursor: "default" }}>{t.picture ? <img src={fileUrl(t.picture)} alt={`${t.name}, as its maker pictured it`} className="size-full object-cover" /> : <Image size={28} aria-hidden className="text-ink-3" />}</div>
-      <div className="space-y-4">
-        <div>
-          <KindChip kind="theme" /><h2 className="mt-1.5 font-display text-[26px] font-bold leading-tight text-ink [overflow-wrap:anywhere]">{t.name}</h2>
-          <p className="text-body text-ink-3">By <Link to={`/profile?id=${t.owner}`} className="text-accent underline-offset-2 hover:underline">{makerOf(t)}</Link></p>
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 @3xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+        <div className="detail-pic overflow-hidden rounded-xl border border-line">{visitor && !mine ? ( // as small as on its card
+          <div className="flex min-h-[12rem] flex-col items-center justify-center gap-3 bg-surface-2 p-4 @xl:aspect-video">
+            <div className="w-full max-w-[18rem] overflow-hidden rounded-lg border border-line"><Picture t={t} alt={`${t.name}, as its maker pictured it`} /></div>
+            {ready && <button type="button" className="btn btn-secondary btn-sm" onClick={() => void maySee(`see ${t.name} large`)}>Sign in to see it large</button>}
+          </div>) : <Picture t={t} alt={`${t.name}, as its maker pictured it`} />}</div>
+        <div className="space-y-4">
+          <div>
+            <KindChip kind={t.kind} />
+            <h2 className="mt-2 font-display text-[28px] font-bold leading-tight tracking-[-0.02em] text-ink [overflow-wrap:anywhere]">{t.name}</h2>
+            {!l && <div className="mt-1.5"><MadeBy t={t} /></div>}
+          </div>
+          {l?.hidden && <p className="rounded-lg border border-line bg-surface p-3 text-body text-ink [overflow-wrap:anywhere]">QloudUI took this off the Marketplace, so only you see it: {l.hidden}</p>}
+          {t.line && <p className="text-label text-ink-2 [overflow-wrap:anywhere]">{t.line}</p>}
+          <div className="flex flex-wrap items-center gap-2">
+            <MainButton t={t} size="" />
+            {tries && <button type="button" data-try={t.id} className="btn btn-secondary" onClick={() => void tr.tryOn(t)}><Eye size={15} aria-hidden /> Try on</button>}
+            {kept.mine && <button type="button" className="btn btn-secondary" aria-pressed={kept.mine.saved} onClick={() => void kept.keep()}><Bookmark size={15} aria-hidden fill={kept.mine.saved ? "currentColor" : "none"} /> {kept.mine.saved ? "Saved" : "Save"}</button>}
+            {ready && !me && social && <button type="button" className="btn btn-ghost" onClick={() => void kept.keepNew()}><Bookmark size={15} aria-hidden /> Save</button>}
+          </div>
+          <p className="text-caption text-ink-3">{on ? "It's in use now." : mine ? "It's saved on this computer and works without internet." : `Free${connected() ? " with an account" : ""}. It's saved on this computer, and nothing changes until you use it.`}{kept.mine && !kept.mine.installed && !mine && " Your account remembers that you downloaded it, so you can review it. The maker sees only how many did."}</p>
+          {!mine && tooNew(l?.format) && <p className="text-body text-ink">It was made with a newer QloudUI. Update QloudUI, then get it.</p>}
+          {own && social && <p className="text-body text-ink-2">To change it, <Link to={`/market/publish?over=${l.id}`} className="text-accent underline">publish an update</Link>. Its link, reviews and numbers stay.</p>}
+          {l && <Maker t={l} />}
+          <ShareLink id={t.id} />
+          {l && <Report t={l} />}
         </div>
-        {t.hidden && <p className="rounded-lg border border-line bg-surface p-3 text-body text-ink [overflow-wrap:anywhere]">QloudUI took this off the Marketplace, so only you see it: {t.hidden}</p>}
-        {t.about && <p className="text-body text-ink-2 [overflow-wrap:anywhere]">{t.about}</p>}
-        {newer && <p className="text-body text-ink">This theme was made with a newer QloudUI. Update QloudUI, then install it.</p>}
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn btn-primary" disabled={busy || newer} onClick={async () => { setBusy(true); const text = await install(t); setBusy(false); say(text); void look(); }}>{busy ? "Working…" : "Install"}</button>
-          {mine && <button type="button" className="btn btn-secondary" aria-pressed={mine.saved} onClick={() => void keep()}><Bookmark size={15} aria-hidden fill={mine.saved ? "currentColor" : "none"} /> {mine.saved ? "Saved" : "Save"}</button>}
-          {ready && !me && t.release !== undefined && <Link to="/profile" className="btn btn-secondary"><Bookmark size={15} aria-hidden /> Sign in to save</Link>}
-        </div>
-        {mine && !mine.installed && <p className="text-caption text-ink-3">Your account remembers that you installed it, so you can review it. The maker sees only how many did.</p>}
-        {own && t.release !== undefined && <p className="text-body text-ink-2">To change it, edit the theme in Studio, then publish it <Link to="/market" className="text-accent underline">on the Marketplace</Link> as an update. The link stays the same.</p>}
-        <ShareLink id={t.id} />
-        <Report t={t} />
       </div>
-      <Facts t={t} />
-      {t.release !== undefined && <Reviews t={t} installed={!!mine?.installed} />}
+      {tr.stage}
+      <Changes t={t} />
+      {l && social && <Reviews t={l} installed={mine || !!kept.mine?.installed} />}
+      <More t={t} tryOn={tr.tryOn} trying={tr.trying} />
     </>
   );
 }
 
 export function ThemeDetail() {
-  const m = byId("market")!, { id = "" } = useParams(), [round, setRound] = useState(0), found = useFound(id, round), [said, setSaid] = useState({ text: "", n: 0 });
-  const say = (text: string) => setSaid((x) => ({ text, n: x.n + 1 }));
-  const name = found && typeof found === "object" ? (found.from === "catalogue" ? found.entry : found.theme).name : "";
-  useEffect(() => { if (name) document.title = `${name} · QloudUI`; }, [name, id]); // a bookmark or a shared tab says which theme
+  const { id = "" } = useParams(), [round, setRound] = useState(0), got = useFound(id, round), t = useMemo(() => (got && typeof got === "object" ? got : null), [got]);
+  useEffect(() => { if (t) document.title = `${t.name} · QloudUI`; }, [t, id]); // a bookmark or a shared tab says which theme
   return (
-    <>
-      <Header m={m} />
-      <div className="max-w-5xl space-y-5 px-8 py-6">
-        <Link to="/market" className="btn btn-ghost btn-sm -ml-2 w-fit"><ArrowLeft size={14} aria-hidden /> Back to the Marketplace</Link>
-        <p role="status" className={`text-body text-ink [overflow-wrap:anywhere] ${said.text ? "" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
-        {found === undefined ? <Loading what="this theme" />
-          : typeof found === "string" ? <LoadFailed retry={() => setRound((n) => n + 1)}>{found}</LoadFailed>
-          : !found ? <Empty icon={Store} title="That theme isn't here" action={<Link to="/market" className="btn btn-secondary btn-sm">Go to the Marketplace</Link>}>It may have been taken down, or the link is wrong.</Empty>
-          : <div className="grid items-start gap-6 lg:grid-cols-2">{found.from === "catalogue" ? <EntryBody key={id} e={found.entry} say={say} /> : <ThemeBody key={id} t={found.theme} say={say} />}</div>}
-      </div>
-    </>
+    <MarketFrame>
+      <Link to={`/market${place.now}`} className="btn btn-ghost btn-sm -ml-2 w-fit"><ArrowLeft size={14} aria-hidden /> Back to Discover</Link>
+      {got === undefined ? <Loading what="this" />
+        : typeof got === "string" ? <LoadFailed retry={() => setRound((n) => n + 1)}>{got}</LoadFailed>
+        : !t ? <Empty icon={Store} title="That isn't here any more" action={<Link to="/market" className="btn btn-secondary btn-sm">Go to the Marketplace</Link>}>Whoever made it may have taken it down or made their profile private, or the link is wrong.</Empty>
+        : <Body key={id} t={t} />}
+      <MarketBar />
+    </MarketFrame>
   );
 }

@@ -3,8 +3,8 @@ import { create } from "zustand";
 import { Entry, ItemFile, PART_KINDS, THEME_PARTS, type Item, type PartItem, type PartKind, type PluginItem } from "./schema/catalogue";
 
 /*
- * What is installed from the Catalogue, kept on this computer so it works offline (docs/catalogue-plan.md, sections 2 and 4).
- * `on[kind]` is the order items of that kind were installed in. Dock, taskbar, island, start and launcher show the last one, and
+ * What you downloaded from the Marketplace, kept on this computer so it works offline (docs/catalogue-plan.md, sections 2 and 4).
+ * `items` is everything you have; `on` is what's on the desktop, so you can own many and switch. `on[kind]` is the order items of that kind were installed in. Dock, taskbar, island, start and launcher show the last one, and
  * removing it puts the one before it back, or the theme's own part when none is left. Widgets and plugins add up: all of them are on.
  * A theme item is put in the stack of every part it has a look for, in one setState, so installing it and removing it are each one
  * step. Nothing here touches the theme file, so a theme looks as it always did. Whatever is read back from storage is checked again,
@@ -12,7 +12,9 @@ import { Entry, ItemFile, PART_KINDS, THEME_PARTS, type Item, type PartItem, typ
  * it without loading the server code.
  */
 export const KEY = "qloudui.catalogue";
-export type Stored = { entry: Entry; item: Item };
+/** by: who made it, when it came from the community. Left out, it's QloudUI's own. */
+export type Maker = { id: string; name: string };
+export type Stored = { entry: Entry; item: Item; by?: Maker };
 type Stacks = Partial<Record<string, string[]>>;
 export type State = { items: Record<string, Stored>; on: Stacks };
 
@@ -24,10 +26,10 @@ export const ADDS = (kind: string) => kind === "widget" || kind === "plugin";
 export function read(text = localStorage.getItem(KEY)): State {
   const out: State = { items: {}, on: {} };
   try {
-    const raw = JSON.parse(text ?? "null") as { items?: Record<string, { entry?: unknown; item?: unknown }>; on?: Record<string, unknown>; docks?: unknown } | null;
+    const raw = JSON.parse(text ?? "null") as { items?: Record<string, { entry?: unknown; item?: unknown; by?: Partial<Maker> }>; on?: Record<string, unknown>; docks?: unknown } | null;
     for (const [id, s] of Object.entries(raw?.items && typeof raw.items === "object" ? raw.items : {})) {
       const entry = Entry.safeParse(s?.entry), item = ItemFile.safeParse(s?.item);
-      if (entry.success && item.success && entry.data.id === id && item.data.kind === entry.data.kind) out.items[id] = { entry: entry.data, item: item.data };
+      if (entry.success && item.success && entry.data.id === id && item.data.kind === entry.data.kind) out.items[id] = { entry: entry.data, item: item.data, ...(typeof s.by?.id === "string" && typeof s.by.name === "string" && { by: { id: s.by.id, name: s.by.name } }) };
     }
     const saved: Record<string, unknown> = { ...(raw?.on && typeof raw.on === "object" ? raw.on : {}) };
     if (saved.dock === undefined && Array.isArray(raw?.docks)) saved.dock = raw.docks; // the first version kept only docks
@@ -109,18 +111,18 @@ export function keep(entry: Entry, item: Item) {
   useCatalogue.setState((s) => {
     const on = { ...s.on };
     for (const k of stacksOf(item)) on[k] = [...(on[k] ?? []).filter((d) => d !== entry.id), entry.id];
-    return { items: { ...s.items, [entry.id]: { entry, item } }, on };
+    return { items: { ...s.items, [entry.id]: { ...s.items[entry.id], entry, item } }, on };
   });
 }
-/** Take an item away. Whatever it replaced comes back, in every part it was for. */
-export function drop(id: string) {
-  useCatalogue.setState((s) => {
-    const items = { ...s.items }, on: Stacks = {};
-    delete items[id];
-    for (const [k, ids] of Object.entries(s.on)) { const rest = (ids ?? []).filter((d) => d !== id); if (rest.length) on[k] = rest; }
-    return { items, on };
-  });
-}
+/** Save an item on this computer without putting it on. You can have as many as you like; what's on is `on`. */
+export const own = (entry: Entry, item: Item, by?: Maker) => useCatalogue.setState((s) => ({ items: { ...s.items, [entry.id]: { ...s.items[entry.id], entry, item, ...(by && { by }) } } }));
+/** On the desktop now: the last one of a part, and every widget and plugin that's switched on. A wallpaper pack is on while its pictures are yours (useWallPacks). */
+export const isOn = (s: State, e: Pick<Entry, "id" | "kind">) => (ADDS(e.kind) ? !!s.on[e.kind]?.includes(e.id) : Object.values(s.on).some((ids) => ids?.[ids.length - 1] === e.id));
+const without = (on: Stacks, id: string): Stacks => Object.fromEntries(Object.entries(on).map(([k, ids]) => [k, (ids ?? []).filter((d) => d !== id)]).filter(([, ids]) => ids.length));
+/** Take an item off the desktop and keep it. Whatever it replaced comes back, in every part it was for. */
+export const rest = (id: string) => useCatalogue.setState((s) => ({ on: without(s.on, id) }));
+/** The same, and off this computer too. */
+export const drop = (id: string) => useCatalogue.setState((s) => { const items = { ...s.items }; delete items[id]; return { items, on: without(s.on, id) }; });
 /** The installed items after taking what changed from one state to another, for Undo and Redo: only what differs between the two moves,
  *  each back to its own place in the order (the last look is the one on show), and anything installed since stays. */
 export function swap(from: State, to: State) {

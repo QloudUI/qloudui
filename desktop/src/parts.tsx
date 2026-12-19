@@ -14,6 +14,7 @@ import { useMemo, useRef, type ReactNode } from "react";
 import { Monitor } from "lucide-react";
 import { useOs } from "./computer";
 import { ScheduleSection } from "./wall-schedule-ui";
+import { WallLibrary } from "./wall-library-ui";
 import { DesktopSection } from "./wall-desktop";
 
 /*
@@ -81,7 +82,7 @@ export const DockPage = () => (
 );
 
 // the time-of-day settings and this PC's own live on this page only; the Studio's wallpaper settings stay as they were
-const WallpaperSettings = (p: { t: Theme; edit: Edit }) => <><INSPECTORS.wallpaper {...p} /><DesktopSection t={p.t} /><ScheduleSection /></>;
+const WallpaperSettings = (p: { t: Theme; edit: Edit }) => <><INSPECTORS.wallpaper {...p} /><div className="mt-4 border-t border-line pt-4"><WallLibrary inCard /></div><DesktopSection t={p.t} /><ScheduleSection /></>;
 export const WallpaperPage = () => (
   <PartPage id="wallpaper" Inspector={WallpaperSettings} title="Wallpaper" about="The picture behind your desktop and how it fills the screen."
     onMac={{ notes: ["The picture goes on every screen. A different one for each works on Windows only."] }}

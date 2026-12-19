@@ -12,7 +12,7 @@ pub struct Playing {
     playing: bool,
 }
 
-#[derive(Serialize, Debug, PartialEq)]
+#[derive(Serialize, Debug, PartialEq, Clone)]
 pub struct Loudness {
     /// 0 to 100, as the volume flyout shows it
     level: u8,
@@ -60,6 +60,10 @@ pub async fn volume_act(action: String) -> Result<Loudness, String> {
 pub async fn volume_set(level: Option<u8>, muted: Option<bool>) -> Result<Loudness, String> {
     imp::set(level.map(|l| l.min(100)), muted).map_err(|e| format!("Windows didn't change the volume ({e})"))
 }
+
+/// Tells every window "volume-changed" with the new Loudness whenever the main speakers' volume or mute changes, as Windows reports it
+/// (IAudioEndpointVolumeCallback, documented). The bar and the island listen, so they don't have to keep asking.
+pub use imp::watch;
 
 /// Two hundredths a step, as Windows' own keys and taskbar do, kept on whole steps and between off and full.
 fn stepped(level: f32, up: bool) -> f32 {
@@ -125,6 +129,40 @@ mod imp {
         }
     }
 
+    #[windows::core::implement(windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolumeCallback)]
+    struct Told(tauri::AppHandle);
+
+    impl windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolumeCallback_Impl for Told_Impl {
+        fn OnNotify(&self, d: *mut windows::Win32::Media::Audio::AUDIO_VOLUME_NOTIFICATION_DATA) -> Result<()> {
+            use tauri::Emitter;
+            // SAFETY: Windows hands over data that is valid for this call, or null
+            if let Some(d) = unsafe { d.as_ref() } {
+                let _ = self.0.emit("volume-changed", Loudness { level: (d.fMasterVolume * 100.0).round().clamp(0.0, 100.0) as u8, muted: d.bMuted.as_bool() });
+            }
+            Ok(())
+        }
+    }
+
+    /// On a thread of its own that only waits, so the speakers and the callback stay alive. Speakers switched later aren't followed:
+    /// the pages still ask now and then (src/system-media.ts, src/taskbar-window.tsx).
+    pub fn watch(app: tauri::AppHandle) {
+        use windows::Win32::Media::Audio::{eConsole, eRender, Endpoints::{IAudioEndpointVolume, IAudioEndpointVolumeCallback}, IMMDeviceEnumerator, MMDeviceEnumerator};
+        use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_ALL, COINIT_MULTITHREADED};
+        std::thread::spawn(move || {
+            // SAFETY: COM is started on this thread for its whole life; the objects stay on it, alive, while it waits
+            let kept = unsafe {
+                let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+                let e: Result<IMMDeviceEnumerator> = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL);
+                let v: Result<IAudioEndpointVolume> = e.and_then(|e| e.GetDefaultAudioEndpoint(eRender, eConsole)?.Activate(CLSCTX_ALL, None));
+                let told: IAudioEndpointVolumeCallback = Told(app).into();
+                v.and_then(|v| v.RegisterControlChangeNotify(&told).map(|_| (v, told)))
+            };
+            if kept.is_ok() {
+                loop { std::thread::park() }
+            }
+        });
+    }
+
     /// The volume set to a level and/or the sound off or on.
     pub fn set(level: Option<u8>, muted: Option<bool>) -> Result<Loudness> {
         use windows::Win32::Media::Audio::{eConsole, eRender, Endpoints::IAudioEndpointVolume, IMMDeviceEnumerator, MMDeviceEnumerator};
@@ -154,6 +192,7 @@ mod imp {
     pub fn act(_: &str) -> Result<(), String> { Err("only on Windows".into()) }
     pub fn volume(_: Option<&str>) -> Result<Loudness, String> { Err("only on Windows".into()) }
     pub fn set(_: Option<u8>, _: Option<bool>) -> Result<Loudness, String> { Err("only on Windows".into()) }
+    pub fn watch(_: tauri::AppHandle) {}
 }
 
 #[cfg(test)]

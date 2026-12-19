@@ -25,6 +25,11 @@ const plugin = async (name: string) => {
   if (!v.ok || v.item.kind !== "plugin") throw new Error(`no plugin ${name}`);
   return { e, p: v.item };
 };
+/** The page of one thing on the Marketplace. */
+const page = async (id: string) => {
+  const [{ createMemoryRouter, RouterProvider }, { routes }] = await Promise.all([import("react-router"), import("./App")]);
+  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [`/market/theme/${id}`] })} />);
+};
 const at = (h: number, m = 0, day = 3) => new Date(2026, 11, 14 + ((day - 1 + 7) % 7), h, m);
 const env = (x: Partial<Env>): Env => ({ ...NO_ENV, ...x });
 
@@ -201,10 +206,11 @@ describe("What it changes", () => {
     const app = changesOf(await get("plugin", "App One Key")); expect(app.can.join(" ")).toContain("only opens an app you put in a slot yourself"); expect(app.can).toContain("Needs the QloudUI app, on Windows or a Mac.");
     expect(changesOf(await get("widget", "Pulse")).reads).toEqual(expect.arrayContaining(["how busy the processor is", "the time"]));
   });
-  it("is on every card, before anything is installed", async () => {
-    const { Catalogue } = await import("./shelf");
-    render(<Catalogue />);
-    await waitFor(() => expect(screen.getAllByText("What it changes").length).toBeGreaterThan(5));
+  it("is on every item's own page, before anything is downloaded", async () => {
+    await page("plugin-day-and-night");
+    const said = (await screen.findByRole("heading", { name: "What it changes" })).closest("section")!;
+    await waitFor(() => expect(said.textContent).toMatch(/Changes.*Reads.*Can do/));
+    expect(useCatalogue.getState().items).toEqual({});
   });
 });
 
@@ -271,12 +277,12 @@ describe("no lag: idle costs nothing", () => {
 });
 
 describe("Does it suit this computer?", () => {
-  it("every card says so, and on a slower computer it says the glass and motion are left out", async () => {
-    const { Catalogue } = await import("./shelf"), { useEffects } = await import("./prefs");
+  it("an item's own page says so, and on a slower computer it says the glass and motion are left out", async () => {
+    const { useEffects } = await import("./prefs");
     const was = useEffects.getState();
     act(() => useEffects.setState({ effects: "auto", slow: false, slowWhy: "" }));
-    render(<Catalogue />);
-    await waitFor(() => expect(document.querySelectorAll("[data-fit]").length).toBeGreaterThan(5));
+    await page("theme-cocoa");
+    await waitFor(() => expect(document.querySelector("[data-fit]")).toBeTruthy());
     expect(document.querySelector('[data-fit="ok"]')!.textContent).toMatch(/^Uses (glass|motion).*This computer handles it\.$/);
     act(() => useEffects.setState({ slow: true, slowWhy: "this computer has 2 processor threads" }));
     const lighter = document.querySelector('[data-fit="lighter"]')!.textContent!;
@@ -284,7 +290,7 @@ describe("Does it suit this computer?", () => {
     act(() => useEffects.setState(was));
   });
   it("a wallpaper pack asks for neither", async () => {
-    const { weightOf } = await import("./shelf");
+    const { weightOf } = await import("./things");
     const v = await fetchItem(fixtureSource, (await fixtureSource.list()).find((e) => e.kind === "wallpaper")!);
     if (!v.ok) throw new Error("no pack");
     expect(weightOf(v.item)).toEqual({ glass: false, moving: false });

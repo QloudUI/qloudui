@@ -4,31 +4,53 @@ import { checkImported } from "./import-words";
 import { ensureDock, useDraft } from "./theme-state";
 import { knownPicture } from "./pictures";
 import { knownFile } from "./files";
+import { setAside } from "./unopened";
+import { LIBRARY_MAX } from "./limits";
 
 /*
  * The theme library: themes you saved, each with its last 10 versions.
  * Kept in localStorage for now; this file is the only place that knows, so the desktop runtime can swap in a file store later.
- * Everything read back is checked again, like an imported file, and anything that fails is dropped.
+ * Everything read back is checked again, like an imported file, and anything that fails is kept apart, not dropped (unopened.ts).
  * A saved theme is linked to the draft by metadata.id: the draft "is" a saved theme when their ids match.
  */
 export type Version = { savedAt: number; theme: Theme };
-export type Saved = { id: string; baseId: string; savedAt: number; theme: Theme; versions: Version[] };
+/** from: the Marketplace theme it was downloaded from and who made that, so the Marketplace knows you have it. name: what it was called in its file, for a remix of it. */
+export type From = { id: string; by: string; owner: string; name?: string };
+export type Saved = { id: string; baseId: string; savedAt: number; theme: Theme; versions: Version[]; from?: From };
 type Result = { ok: true; id: string; say: string } | { ok: false; say: string };
 
-const KEY = "theme-library", MAX = 50, VERSIONS = 10;
+const KEY = "theme-library", BACKUP = "theme-library.before-check", MAX = LIBRARY_MAX, VERSIONS = 10;
 const isTemplate = (id: string) => TEMPLATES.some((t) => t.metadata.id === id);
 const valid = (t: unknown): t is Theme => checkTheme(t).ok;
 
 // versions get a dock the same way the newest does, so Open loads a version exactly as it's listed
+// A saved theme that fails the check is set aside with its raw text (unopened.ts), never dropped; a user theme with a template's id gets a new id.
 export function loadLibrary(): Saved[] {
+  const text = localStorage.getItem(KEY), from = "your theme library";
+  // the next save writes only what passed: first keep the whole library as it was, so nothing set aside can be lost
+  const keepWhole = () => { try { if (text && localStorage.getItem(BACKUP) !== text) localStorage.setItem(BACKUP, text); } catch { /* full: the set-aside copies remain */ } };
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    if (!Array.isArray(raw)) return [];
-    return raw.filter((s): s is Saved => !!s && typeof s.id === "string" && s.id === s.theme?.metadata?.id && valid(s.theme) && !isTemplate(s.id) && Number.isFinite(s.savedAt))
-      .map((s) => ({ ...s, theme: ensureDock(s.theme).theme, baseId: isTemplate(s.baseId) ? s.baseId : "midnight-city", versions: Array.isArray(s.versions) ? s.versions.filter((v) => Number.isFinite(v?.savedAt) && valid(v.theme)).slice(0, VERSIONS).map((v) => ({ ...v, theme: ensureDock(v.theme).theme })) : [] }))
-      .filter((s, i, all) => all.findIndex((x) => x.id === s.id) === i)
-      .slice(0, MAX);
-  } catch { return []; }
+    const raw = JSON.parse(text ?? "[]");
+    if (!Array.isArray(raw)) { keepWhole(); setAside(from, text); return []; }
+    const out: Saved[] = [], taken: string[] = [];
+    for (const s of raw) {
+      if (!s || typeof s.id !== "string" || s.id !== s.theme?.metadata?.id || !valid(s.theme) || !Number.isFinite(s.savedAt) || taken.includes(s.id) || out.length >= LIBRARY_MAX) { setAside(from, JSON.stringify(s)); continue; }
+      let theme: Theme = s.theme, id: string = s.id;
+      if (isTemplate(id)) { // a template now uses this id: the person's theme moves to a free one
+        id = freeId(theme.metadata.name, [...taken, ...raw.map((x) => x?.id)]);
+        theme = { ...theme, metadata: { ...theme.metadata, id } };
+        if (!valid(theme)) { setAside(from, JSON.stringify(s)); continue; }
+      }
+      const versions: Version[] = [];
+      for (const v of Array.isArray(s.versions) ? s.versions : []) {
+        if (Number.isFinite(v?.savedAt) && valid(v.theme) && versions.length < VERSIONS) versions.push({ ...v, theme: ensureDock(v.theme).theme }); else setAside(from, JSON.stringify(v));
+      }
+      taken.push(id);
+      out.push({ ...s, id, theme: ensureDock(theme).theme, baseId: isTemplate(s.baseId) ? s.baseId : "midnight-city", versions });
+    }
+    if (out.length !== raw.length || out.some((s, i) => s.versions.length !== (Array.isArray(raw[i]?.versions) ? raw[i].versions.length : 0))) keepWhole();
+    return out;
+  } catch { keepWhole(); setAside(from, text); return []; }
 }
 
 /** A theme id nobody uses yet, made from its name: "Study Night" → "study-night", then "study-night-2". */
@@ -74,7 +96,7 @@ export const useLibrary = create<{
   duplicate: (id: string) => Result;
   remove: (id: string) => { item: Saved; at: number } | null;
   putBack: (r: { item: Saved; at: number }) => boolean;
-  importBytes: (bytes: Uint8Array, fileName: string) => Result;
+  importBytes: (bytes: Uint8Array, fileName: string, from?: From) => Result;
   /** Replace the whole library (Settings > Start over, and its Undo). False if storage refused it. */
   replaceAll: (items: Saved[]) => boolean;
 }>((set, get) => {
@@ -130,7 +152,7 @@ export const useLibrary = create<{
     },
     replaceAll: (items) => commit(items),
     putBack: ({ item, at }) => { const items = get().items.filter((s) => s.id !== item.id); return commit([...items.slice(0, at), item, ...items.slice(at)]); },
-    importBytes: (bytes, fileName) => {
+    importBytes: (bytes, fileName, from) => {
       const r = checkImported(bytes);
       if (!r.ok) return { ok: false, say: `${fileName} wasn't added. ${r.say}` };
       const items = get().items;
@@ -147,8 +169,8 @@ export const useLibrary = create<{
       if (isTemplate(theme.metadata.id) || takenIds(items).includes(theme.metadata.id)) theme.metadata.id = freeId(theme.metadata.name, takenIds(items));
       if (!valid(theme)) return { ok: false, say: `${fileName} couldn't be added without breaking it.` };
       const baseId = TEMPLATES.find((t) => t.assets.some((a) => a.sha256 === theme.assets.find((x) => x.id === theme.displays[0].wallpaper.asset)?.sha256))?.metadata.id ?? "midnight-city";
-      if (!commit([{ id: theme.metadata.id, baseId, savedAt: Date.now(), theme, versions: [] }, ...items])) return full;
-      return { ok: true, id: theme.metadata.id, say: `Imported ${theme.metadata.name}.${notes.length ? ` Note: ${notes.join("; ")}.` : ""}` };
+      if (!commit([{ id: theme.metadata.id, baseId, savedAt: Date.now(), theme, versions: [], ...(from && { from: { ...from, name: theme.metadata.name } }) }, ...items])) return full;
+      return { ok: true, id: theme.metadata.id, say: `${from ? "Downloaded" : "Imported"} ${theme.metadata.name}.${notes.length ? ` Note: ${notes.join("; ")}.` : ""}` };
     },
   };
 });

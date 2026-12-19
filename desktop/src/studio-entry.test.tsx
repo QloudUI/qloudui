@@ -5,7 +5,10 @@ import { MODULES } from "./modules";
 import { isPart } from "./pages";
 
 beforeAll(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });
-afterEach(cleanup);
+// the whole route tree loads once, here, with room to spare, so no single test pays for it (it timed out at 15 s in a busy batch)
+beforeAll(async () => { await import("./App"); }, 120_000);
+afterEach(() => { cleanup(); localStorage.clear(); });
+const SLOW = 60_000;
 
 describe("Studio is the one place to edit", () => {
   it("a part's page links into Studio, and Studio opens on that part", async () => {
@@ -15,7 +18,7 @@ describe("Studio is the one place to edit", () => {
     expect(link.getAttribute("href")).toBe("/studio?part=taskbar");
     fireEvent.click(link);
     expect((await screen.findByRole("radio", { name: /Taskbar/ })).getAttribute("aria-checked")).toBe("true");
-  });
+  }, SLOW);
 
   it("pages that aren't a part have no Studio link, and an unknown ?part= opens on the Dock", async () => {
     const { routes } = await import("./App");
@@ -25,7 +28,7 @@ describe("Studio is the one place to edit", () => {
     cleanup();
     render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/studio?part=nope"] })} />);
     expect((await screen.findByRole("radio", { name: /^Dock/ })).getAttribute("aria-checked")).toBe("true");
-  });
+  }, SLOW);
 
   it("every part page in the sidebar is a part Studio can open", () => {
     for (const id of ["wallpaper", "dock", "taskbar", "launcher", "start", "tray", "notifications", "island", "widgets", "desktop", "shortcuts", "windows", "layouts", "cursor", "sounds", "system"])
@@ -46,11 +49,23 @@ describe("Studio is the one place to edit", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     fireEvent.click(screen.getByRole("radio", { name: "Full" }));
     expect((await screen.findByRole("radio", { name: /^Dock/ })).getAttribute("aria-checked")).toBe("true"); // Full has no mode in the address
-    expect(router.state.location.search).toBe("");
+    expect(router.state.location.search).toBe("?mode=full");
     cleanup();
     const mix = createMemoryRouter(routes, { initialEntries: ["/mix"] });
     render(<RouterProvider router={mix} />);
     await screen.findByRole("button", { name: /Use this mix/ });
     expect(mix.state.location.pathname + mix.state.location.search).toBe("/studio?mode=mix");
-  });
+  }, SLOW);
+
+  it("a plain /studio opens in the mode used last, and a part address still opens Full", async () => {
+    const { routes } = await import("./App");
+    render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/studio?mode=simple"] })} />);
+    fireEvent.click(await screen.findByRole("radio", { name: "Mix" }));
+    cleanup();
+    render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/studio"] })} />);
+    await screen.findByRole("button", { name: /Use this mix/ });
+    cleanup();
+    render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/studio?part=dock"] })} />);
+    expect((await screen.findByRole("radio", { name: /^Dock/ })).getAttribute("aria-checked")).toBe("true");
+  }, SLOW);
 });

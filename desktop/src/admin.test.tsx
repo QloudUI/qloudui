@@ -33,11 +33,13 @@ beforeEach(() => { asked.mockReset().mockResolvedValue(N); github.mockReset().mo
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); sessionStorage.clear(); useCommunity.setState({ me: null, ready: true }); });
 
 describe("who gets to the admin page", () => {
-  it("for everyone else its address does what a made-up one does, and asks the server nothing", async () => {
+  it("for everyone else its address goes to the Dashboard, a made-up one says it isn't here, and neither asks the server", async () => {
     for (const [me, ready] of [[null, true], [ME, true], [null, false]] as const) for (const at of ["/admin", "/no-such-page"]) { // the last: the sign-in isn't known yet
       const { router } = open(at, me, ready);
-      expect(await screen.findByRole("heading", { level: 1, name: "Dashboard" })).toBeTruthy();
-      expect(router.state.location.pathname).toBe("/dashboard");
+      if (at === "/admin") { // sent to the Dashboard, so nothing says the page exists
+        expect(await screen.findByRole("heading", { level: 1, name: "Dashboard" })).toBeTruthy();
+        expect(router.state.location.pathname).toBe("/dashboard");
+      } else expect(await screen.findByRole("heading", { level: 1, name: "This page isn't here" })).toBeTruthy(); // the same words a made-up address gets
       expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
       cleanup();
     }
@@ -165,6 +167,18 @@ describe("the admin page", () => {
     const rows = within(screen.getByRole("region", { name: "Premium members" })).getAllByRole("row").map((r) => r.textContent);
     expect(rows[1]).toMatch(/^ada1 January 2099[\d,]+ days$/);
     expect(rows[2]).toBe("No profile yet1 December 2026Ended");
+  });
+
+  it("shows what Premium cost against the cap and the reports still open, with a link to each theme, and says so when the migration hasn't run", async () => {
+    asked.mockResolvedValue({ ...N, ai: { today: 1.5, messages_today: 3, month: 9.25, top: [{ name: "ada", usd: 4.1, messages: 40 }], cap: { day: 10, memberDay: 60, memberMonth: 15 } }, reports: [{ theme: "t-1", name: "Sunset", reports: 2, reasons: ["copied", "harmful"], last: "2026-12-16T09:00:00Z", note: "looks stolen" }] });
+    await admin();
+    expect(within(screen.getByRole("region", { name: "Premium chat cost" })).getByText(/\$1\.50 today of the \$10\.00 cap, 3 answers\. \$9\.25 in the last 31 days\./)).toBeTruthy();
+    const row = within(screen.getByRole("region", { name: "Open reports" })).getAllByRole("row")[1];
+    expect(row.textContent).toMatch(/^Sunsetcopies someone's work, harmful2/);
+    expect(within(row).getByRole("link", { name: "Sunset" }).getAttribute("href")).toMatch(/\/market\/theme\/t-1$/);
+    cleanup(); asked.mockResolvedValue(N);
+    await admin();
+    expect(screen.getByText(/Not counted yet: run the Premium ledger migration/)).toBeTruthy();
   });
 
   it("takes typed numbers for an account that can't be read, and only whole ones", async () => {

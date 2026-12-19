@@ -72,7 +72,7 @@ function TodoCard({ c }: { c: Colours }) {
   return (
     <div style={{ position: "absolute", inset: 0, padding: "6%", display: "flex", flexDirection: "column", gap: "3%", containerType: "size", color: c.text }}>
       <span style={{ fontSize: "8cqh", opacity: 0.7, letterSpacing: "0.08em", display: "flex", justifyContent: "space-between" }}>TO DO{todos.some((x) => x.done) && <button type="button" onClick={clearDone} style={{ ...btn(c), height: "auto", padding: "0 8px", fontSize: "8cqh" }}>Clear ticked</button>}</span>
-      {!todos.length && <span style={{ fontSize: "9cqh", opacity: 0.6 }}>Add tasks in Tools, in the Catalogue.</span>}
+      {!todos.length && <span style={{ fontSize: "9cqh", opacity: 0.6 }}>Add tasks in the Marketplace, under Downloaded, Tools.</span>}
       {todos.slice(0, 5).map((x) => (
         <button key={x.id} type="button" role="checkbox" aria-checked={x.done} onClick={() => tickTodo(x.id)} style={{ pointerEvents: "auto", cursor: "pointer", display: "flex", alignItems: "center", gap: "4%", background: "none", border: 0, color: "inherit", font: "inherit", fontSize: "10cqh", textAlign: "left", padding: 0, opacity: x.done ? 0.5 : 1 }}>
           <span aria-hidden style={{ flex: "none", width: "10cqh", height: "10cqh", borderRadius: 4, border: `2px solid ${c.accent}`, background: x.done ? c.accent : "transparent" }} />
@@ -88,7 +88,7 @@ function PhotoCard({ c }: { c: Colours }) {
   const url = useSlideshow(true), count = usePhotoCount((s) => s.count);
   return (
     <div style={{ position: "absolute", inset: 0, borderRadius: "inherit", overflow: "hidden", color: c.text, display: "grid", placeItems: "center" }}>
-      {url ? <img src={url} alt="" draggable={false} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontSize: "8cqh", opacity: 0.7, padding: "0 8%", textAlign: "center", containerType: "size" }}>{count ? "Loading…" : "Pick a folder of pictures in Tools, in the Catalogue."}</span>}
+      {url ? <img src={url} alt="" draggable={false} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontSize: "8cqh", opacity: 0.7, padding: "0 8%", textAlign: "center", containerType: "size" }}>{count ? "Loading…" : "Pick a folder of pictures in the Marketplace, under Downloaded, Tools."}</span>}
     </div>
   );
 }

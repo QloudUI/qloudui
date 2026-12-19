@@ -50,7 +50,7 @@ export function ScheduleSection() {
         </>
       )}
       <p className="pt-3 text-caption text-ink-3">
-        This changes the preview in the app. {mac ? "Applying it to your Mac comes later." : "Apply to my PC puts up the theme's own wallpaper, which stays the same all day."} A living wallpaper moves only while the picture showing is one of the templates' own and Fit is Fill.
+        This changes the preview in the app. {mac ? "Applying it to your Mac comes later." : "Apply to my PC puts up the theme's own wallpaper, which stays the same all day."} A living wallpaper moves only while the picture showing is one of the templates' own or a Live one from the library, and Fit is Fill.
       </p>
     </div>
   );

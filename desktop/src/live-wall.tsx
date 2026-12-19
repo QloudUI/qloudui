@@ -4,6 +4,7 @@ import { AWAKE, isAway } from "./away";
 import { TEMPLATES, type Theme } from "./schema/theme";
 import { lite } from "./prefs";
 import { COMMON, SCENES, VERT, type SceneKind } from "./live-scenes";
+import { fxScene, fxWords, isFx, liveOf, type Fx } from "./live-fx";
 import { shippedWall } from "./pictures";
 
 /*
@@ -19,10 +20,12 @@ const BY_PICTURE = new Map(TEMPLATES.flatMap((t) => {
   return a && k ? [[a.sha256, k] as const] : [];
 }));
 
-/** The scene for this theme's wallpaper, if its picture is one of the templates' and it fills the screen. */
-export function sceneOf(t: Theme): SceneKind | null {
+/** A template's own scene, or what moves in a library picture (live-fx.ts). */
+export type Scene = SceneKind | Fx;
+/** The scene for this theme's wallpaper, if its picture is one of the templates' or a live one from the library, and it fills the screen. */
+export function sceneOf(t: Theme): Scene | null {
   const w = t.displays[0].wallpaper, a = t.assets.find((x) => x.id === w.asset);
-  return a && w.fit === "cover" ? BY_PICTURE.get(a.sha256) ?? null : null;
+  return a && w.fit === "cover" ? BY_PICTURE.get(a.sha256) ?? liveOf(a.sha256) : null;
 }
 
 /** What each scene does, in a few words for the Motion switch. */
@@ -36,6 +39,8 @@ export const SCENE_WORDS: Record<SceneKind, string> = {
   mocha: "Stars twinkle, the lake ripples, and the cabin window flickers.",
   cumulus: "Clouds drift past, and the light turns golden in the evening.",
 };
+
+export const sceneWords = (k: Scene) => (isFx(k) ? fxWords(k) : SCENE_WORDS[k]);
 
 /* ---------- the Motion switch: an app setting, not part of the theme ---------- */
 const KEY = "live-wallpaper";
@@ -115,16 +120,17 @@ const hueOf = (hex: string) => {
   return ((h / 6) + 1) % 1;
 };
 
-/** Drawn as the preview's first layer, under the clock, the dock and the shell. `paused`: hidden and still, for now. */
-export function LiveWall({ t, url, paused = false }: { t: Theme; url: string | null; paused?: boolean }) {
-  const kind = sceneOf(t), box = useRef<HTMLDivElement>(null), [big, setBig] = useState(false);
+/** Drawn as the preview's first layer, under the clock, the dock and the shell. */
+/** scene and min: to show a picture that isn't the theme's yet, also smaller. paused: hidden and still, for now. */
+export function LiveWall({ t, url, scene, min = MIN_WIDTH, paused = false }: { t: Theme; url: string | null; scene?: Scene | null; min?: number; paused?: boolean }) {
+  const kind = scene === undefined ? sceneOf(t) : scene, box = useRef<HTMLDivElement>(null), [big, setBig] = useState(false);
   useEffect(() => {
     const el = box.current;
     if (!el || typeof ResizeObserver !== "function") return;
-    const ro = new ResizeObserver(([e]) => setBig(e.contentRect.width >= MIN_WIDTH));
+    const ro = new ResizeObserver(([e]) => setBig(e.contentRect.width >= min));
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [min]);
   const why = useStillReason(), base = `${kind} ${url}`;
   // the graphics chip resets after sleep, a driver update or a screen change, and takes the scene's context with it: start it
   // again on a fresh canvas once the chip is back. A few losses in a row means a driver that keeps failing: then it stays still
@@ -142,7 +148,7 @@ export function LiveWall({ t, url, paused = false }: { t: Theme; url: string | n
   };
   return (
     <div ref={box} aria-hidden data-live={kind ?? undefined} className="pointer-events-none absolute inset-0" style={{ contain: "strict" }}>
-      {kind && big && url && <Scene key={`${base} ${tries}`} kind={kind} url={url} hue={hueOf(t.designTokens.color.accent ?? "")} moving={!why && !paused} onLost={again} retry={tries > 0} />}
+      {kind && big && url && <SceneCanvas key={`${base} ${tries}`} kind={kind} url={url} hue={hueOf(t.designTokens.color.accent ?? "")} moving={!why && !paused} onLost={again} retry={tries > 0} />}
     </div>
   );
 }
@@ -156,7 +162,7 @@ export const SCENE_START_MS = 600;
 /** After a lost context: wait this long for the graphics chip to come back, then start again, at most this many times per wallpaper. */
 export const RESTART_MS = 1000, RESTARTS = 3, RESTART_WINDOW_MS = 60_000;
 
-function Scene({ kind, url, hue, moving, onLost, retry }: { kind: SceneKind; url: string; hue: number; moving: boolean; onLost: () => void; retry: boolean }) {
+function SceneCanvas({ kind, url, hue, moving, onLost, retry }: { kind: Scene; url: string; hue: number; moving: boolean; onLost: () => void; retry: boolean }) {
   const cv = useRef<HTMLCanvasElement>(null), api = useRef<{ setMoving: (m: boolean) => void; setHue: (h: number) => void } | null>(null);
   const now = useRef({ hue, moving });
   now.current = { hue, moving }; // read when the scene starts, as either may change while it waits
@@ -196,14 +202,23 @@ function startBuild(gl: WebGLRenderingContext, frag: string) {
   return { p, v, f };
 }
 
+/** A 4K picture takes 33 MB on the graphics chip, and the scene is drawn at 1920 at most: it gets a smaller copy. */
+function small(img: HTMLImageElement) {
+  if (img.naturalWidth <= 2048) return img;
+  const c = document.createElement("canvas");
+  c.width = 1920; c.height = Math.round((1920 * img.naturalHeight) / img.naturalWidth);
+  c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
+
 /** Nobody is looking: the window is hidden, or the app rests (away.ts). */
 const unseen = () => document.hidden || isAway();
 
 /** Starts the scene on this canvas. Held still, the canvas fades out and the picture under it shows. While you use another app it
  *  stops on its last frame: drawing it all day behind other windows made the whole PC slower. */
-function mount(cv: HTMLCanvasElement, kind: SceneKind, url: string, hue: number, moving: boolean, lost: () => void) {
-  const def = SCENES[kind];
-  const gl = cv.getContext("webgl", { antialias: false, alpha: false, depth: false, powerPreference: "low-power" });
+export function mount(cv: HTMLCanvasElement, kind: Scene, url: string, hue: number, moving: boolean, lost: () => void) {
+  const def: { tex?: boolean; evening?: string; res?: number; over?: true; frag: string } = isFx(kind) ? fxScene(kind) : SCENES[kind];
+  const gl = cv.getContext("webgl", { antialias: false, alpha: !!def.over, depth: false, powerPreference: "low-power" });
   if (!gl) return null;
   const par = gl.getExtension("KHR_parallel_shader_compile") as { COMPLETION_STATUS_KHR: number } | null;
   const b = startBuild(gl, def.frag);
@@ -262,11 +277,12 @@ function mount(cv: HTMLCanvasElement, kind: SceneKind, url: string, hue: number,
       texs.push(tex);
       gl.activeTexture(slot ? gl.TEXTURE1 : gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, tex);
-      try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img); } catch { return bad(); }
+      try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, small(img)); } catch { return bad(); }
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
       done(img);
     };
     img.onerror = () => { if (!dead) bad(); };
+    if (/^https?:/.test(src)) img.crossOrigin = "anonymous"; // a library picture shown before you take it; a WebGL scene may only read it with the library's leave
     img.src = src;
   };
   if (def.tex) picture(url, 0, (img) => { imgW = img.naturalWidth; imgH = img.naturalHeight; pictured = true; settle(); }, fail);

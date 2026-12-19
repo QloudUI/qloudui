@@ -9,10 +9,13 @@ import follows from "./migrations/20261213210000_follows.sql?raw";
 import members from "./migrations/20261213230000_discord_members.sql?raw";
 import sees from "./migrations/20261213235000_who_sees_what.sql?raw";
 import reports from "./migrations/20261216000000_reports.sql?raw";
+import marketplace from "./migrations/20261217000000_marketplace.sql?raw";
+import submissions from "./migrations/20261217120000_submissions.sql?raw";
+import moreLinks from "./migrations/20261219000000_more_links.sql?raw";
 
 // The parts of Supabase the migration leans on, cut down to what its rules read: who is signed in, and the storage tables.
 const SUPABASE = `
-  create role anon nologin; create role authenticated nologin; create role service_role nologin;
+  create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
   create schema auth; create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}', created_at timestamptz default '2026-12-01');
   create table auth.identities (user_id uuid references auth.users, provider text, provider_id text, created_at timestamptz default '2026-12-02', identity_data jsonb default '{}');
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
@@ -20,7 +23,7 @@ const SUPABASE = `
   create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
   create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
   create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
-  grant usage on schema public, auth, storage to anon, authenticated;
+  grant usage on schema public, auth, storage to anon, authenticated, service_role;
   grant execute on function auth.uid() to anon, authenticated;
   grant select, insert, delete on storage.objects to authenticated; alter table storage.objects enable row level security;
 `;
@@ -59,7 +62,15 @@ beforeAll(async () => {
   before = (await db.query("select name, open, listed from public.profiles order by name")).rows;
   await db.exec(`update public.profiles set open = true where id = '${B}'`);
   await db.exec(reports);
+  await db.exec(marketplace);
+  await db.exec(submissions);
+  await db.exec(moreLinks);
 }, 60000);
+/** Run as QloudUI's server, with the secret key. */
+async function server(sql: string) {
+  await db.exec("begin");
+  try { return (await db.exec(`set local role service_role; ${sql}`)).at(-1)!.rows; } finally { await db.exec("rollback"); }
+}
 
 describe("the community tables, with Supabase's rules", () => {
   it("lets anyone, signed in or not, look at profiles and published themes", async () => {
@@ -84,13 +95,15 @@ describe("the community tables, with Supabase's rules", () => {
     await fails(as(B, "update public.profiles set id = $1", [A]));
   });
 
-  it("publishes only as yourself and into your own folder", async () => {
-    const mine = `${B}/${T}.crackedui`;
-    expect(await as(B, "insert into public.themes (owner, name, file, bytes) values ($1, 'Dawn', $2, 10) returning name", [B, mine])).toEqual([{ name: "Dawn" }]);
-    await fails(as(B, "insert into public.themes (owner, name, file, bytes) values ($1, 'Fake', $2, 10)", [A, `${A}/${T}.crackedui`]));
-    await fails(as(B, "insert into public.themes (owner, name, file, bytes) values ($1, 'Sneaky', $2, 10)", [B, `${A}/${T}.crackedui`]));
-    await fails(as(null, "insert into public.themes (owner, name, file, bytes) values ($1, 'Anon', $2, 10)", [B, mine]));
-    await fails(as(B, "insert into public.themes (owner, name, file, bytes) values ($1, 'Path', $2, 10)", [B, `${B}/../x.crackedui`]));
+  it("lets no account put anything on the Marketplace itself: only the server does, after its check", async () => {
+    const add = (file: string, more = "") => `insert into public.themes (owner, name, file, bytes${more && ", kind, sha256"}) values ('${B}', 'Dawn', '${file}', 10${more}) returning name`;
+    await fails(as(B, add(`${B}/${T}.crackedui`)));
+    await fails(as(null, add(`${B}/${T}.crackedui`)));
+    expect(await server(add(`${B}/${T}.crackedui`))).toEqual([{ name: "Dawn" }]);
+    expect(await server(add(`${B}/${T}.json`, `, 'dock', '${"a".repeat(64)}'`))).toEqual([{ name: "Dawn" }]);
+    await fails(server(add(`${B}/../x.crackedui`)));
+    await fails(server(add(`${B}/${T}.exe`)));
+    await fails(server(add(`${B}/${T}.json`, `, 'program', '${"a".repeat(64)}'`)));
   });
 
   it("takes down only your own themes", async () => {
@@ -100,15 +113,16 @@ describe("the community tables, with Supabase's rules", () => {
 
   it("stops the 11th theme in an hour", async () => {
     const insert = (i: number) => `insert into public.themes (owner, name, file, bytes) values ('${B}', 'T${i}', '${B}/${T.slice(0, -2)}${String(i).padStart(2, "0")}.crackedui', 10);`;
-    await expect(as(B, Array.from({ length: 10 }, (_, i) => insert(i)).join("") + "select 1 as ok")).resolves.toEqual([{ ok: 1 }]);
-    await expect(as(B, Array.from({ length: 11 }, (_, i) => insert(i)).join("") + "select 1 as ok")).rejects.toThrow(/publish limit/);
+    await expect(server(Array.from({ length: 10 }, (_, i) => insert(i)).join("") + "select 1 as ok")).resolves.toEqual([{ ok: 1 }]);
+    await expect(server(Array.from({ length: 11 }, (_, i) => insert(i)).join("") + "select 1 as ok")).rejects.toThrow(/publish limit/);
   });
 
-  it("lets an account upload files only into its own folder", async () => {
-    expect(await as(B, "insert into storage.objects (bucket_id, name) values ('themes', $1) returning name", [`${B}/${T}.crackedui`])).toHaveLength(1);
-    await fails(as(B, "insert into storage.objects (bucket_id, name) values ('themes', $1)", [`${A}/${T}.crackedui`]));
-    await fails(as(null, "insert into storage.objects (bucket_id, name) values ('themes', $1)", [`${B}/${T}.crackedui`]));
-    await fails(as(B, "insert into storage.objects (bucket_id, name) values ('themes', $1)", [`${B}/hidden/${T}.jpg`])); // a folder inside would hide from deletion
+  it("lets an account upload only pictures into its own public folder, so no theme gets there unchecked", async () => {
+    const up = (who: string | null, name: string) => as(who, "insert into storage.objects (bucket_id, name) values ('themes', $1) returning name", [name]);
+    expect(await up(B, `${B}/${T}.jpg`)).toHaveLength(1);
+    await fails(up(B, `${B}/${T}.crackedui`)); await fails(up(B, `${B}/${T}.json`)); await fails(up(B, `${B}/${T}.jpg.exe`));
+    await fails(up(B, `${A}/${T}.jpg`)); await fails(up(null, `${B}/${T}.jpg`));
+    await fails(up(B, `${B}/hidden/${T}.jpg`)); // a folder inside would hide from deletion
   });
 
   it("removes only your own files, and really removes them (taking a theme down mustn't leave it online)", async () => {
@@ -120,10 +134,10 @@ describe("the community tables, with Supabase's rules", () => {
     await db.exec("delete from storage.objects");
   });
 
-  it("stops the 41st file in an account's folder", async () => {
-    const up = (n: number) => Array.from({ length: n }, (_, i) => `insert into storage.objects (bucket_id, name) values ('themes', '${B}/f${i}.jpg');`).join("") + "select 1 as ok";
-    await expect(as(B, up(40))).resolves.toEqual([{ ok: 1 }]);
-    await expect(as(B, up(41))).rejects.toThrow(/row-level security/);
+  it("stops the 11th picture in an account's folder", async () => {
+    const up = (n: number) => Array.from({ length: n }, (_, i) => `insert into storage.objects (bucket_id, name) values ('themes', '${B}/${T.slice(0, -2)}${String(i).padStart(2, "0")}.jpg');`).join("") + "select 1 as ok";
+    await expect(as(B, up(10))).resolves.toEqual([{ ok: 1 }]);
+    await expect(as(B, up(11))).rejects.toThrow(/row-level security/);
   });
 });
 
@@ -148,9 +162,9 @@ describe("profile details", () => {
   });
 
   it("keeps links to names on known sites, and one https website", async () => {
-    const good = { instagram: "sam.desk", youtube: "sam_desk", website: "https://sam.dev/desks?x=1" };
+    const good = { instagram: "sam.desk", youtube: "sam_desk", website: "https://sam.dev/desks?x=1", facebook: "123456", threads: "sam", linkedin: "sam-desk", pinterest: "sam", bluesky: "sam.bsky.social" };
     expect(await set(B, "links", JSON.stringify(good))).toEqual([{ links: good }]);
-    for (const bad of [{ instagram: "evil.com/login" }, { instagram: "" }, { instagram: 7 }, { bank: "sam" }, { website: "http://sam.dev" }, { website: "javascript:alert(1)" }, { website: "https://sam.dev@evil.com" }, { website: "https://127.0.0.1/" }, { website: 'https://sam.dev/"><b>' }, ["sam"], "sam"])
+    for (const bad of [{ instagram: "evil.com/login" }, { instagram: "" }, { instagram: 7 }, { bank: "sam" }, { facebook: "profile.php?id=1" }, { website: "http://sam.dev" }, { website: "javascript:alert(1)" }, { website: "https://sam.dev@evil.com" }, { website: "https://127.0.0.1/" }, { website: 'https://sam.dev/"><b>' }, ["sam"], "sam"])
       await fails(set(B, "links", JSON.stringify(bad)));
   });
 });
@@ -504,5 +518,109 @@ describe("reporting a theme", () => {
   it("goes when the theme or the reporter's account does", async () => {
     expect(await after(filed + "delete from public.themes;", B, "select reason from public.reports")).toEqual([]);
     expect(await after(filed + `delete from auth.users where id = '${B}'; reset role;`, B, "select reason from public.reports")).toEqual([]);
+  });
+});
+
+describe("handing something in", () => {
+  it("is the only way onto the Marketplace: no account adds or changes a listing, its own included, and the server does both", async () => {
+    const add = `insert into public.themes (owner, name, file, bytes) values ('${B}', 'Dawn', '${B}/${T}.crackedui', 10) returning name`;
+    await expect(as(B, add)).rejects.toThrow(/permission denied/);
+    for (const set of [`file = '${A}/${T}.crackedui'`, "name = 'x'", "about = 'x'", "picture = null", "parts = '{dock}'"]) await expect(as(A, `update public.themes set ${set}`)).rejects.toThrow(/permission denied/);
+    expect(await server(add)).toEqual([{ name: "Dawn" }]);
+    expect(await server(`update public.themes set file = '${A}/55555555-5555-4555-8555-555555555555.crackedui', sha256 = '${"a".repeat(64)}' where name = 'Night' returning release`)).toEqual([{ release: 2 }]);
+    expect(await as(A, "delete from public.themes returning name")).toEqual([{ name: "Night" }]); // taking your own down stays yours
+  });
+
+  it("leaves an account only its own pictures in the open folder: ten, and none in the place of one that was checked", async () => {
+    const up = (name: string) => as(A, "insert into storage.objects (bucket_id, name) values ('themes', $1) returning name", [name]);
+    expect(await up(`${A}/${T}.jpg`)).toHaveLength(1);
+    for (const bad of [`${A}/${T}.crackedui`, `${A}/${T}.json`, `${A}/in/${T}.jpg`, `${B}/${T}.jpg`, `${A}/${T}.cover.jpg`, `${A}/x.jpg`]) await fails(up(bad)); // .cover.jpg: a picture the check has seen, on the Marketplace or not yet
+    await db.exec(`update public.themes set picture = '${A}/${T}.cover.jpg' where name = 'Night'`);
+    await db.exec(`update public.themes set picture = '${A}/${T}.jpg' where name = 'Night'`);
+    await fails(up(`${A}/${T}.jpg`));
+    await db.exec("update public.themes set picture = null where name = 'Night'");
+    await db.exec(Array.from({ length: 10 }, (_, i) => `insert into storage.objects (bucket_id, name) values ('themes', '${A}/${i}.jpg');`).join(""));
+    await fails(up(`${A}/${T}.jpg`));
+    await db.exec("delete from storage.objects");
+  });
+
+  it("doesn't add a second way from themes to profiles, or every listing with its maker breaks", async () => {
+    const r = await db.query<{ t: string }>("select conrelid::regclass::text as t from pg_constraint where contype = 'f' and confrelid = 'public.profiles'::regclass");
+    expect(r.rows.map((x) => x.t)).not.toContain("submissions");
+  });
+
+  const hand = (id: string, owner = B) => `insert into public.submissions (id, owner, kind) values ('${id}', '${owner}', 'theme') returning state`;
+  const S = "44444444-4444-4444-8444-444444444444";
+
+  it("lets only the server write a submission, so nobody can say their own passed", async () => {
+    await fails(as(B, hand(S))); await fails(as(null, hand(S)));
+    expect(await server(hand(S))).toEqual([{ state: "checking" }]);
+    await db.exec(hand(S));
+    await fails(as(B, "update public.submissions set state = 'published'"));
+    await fails(as(B, "delete from public.submissions"));
+  });
+
+  it("shows a submission and why it was refused only to the person who sent it", async () => {
+    await server(`update public.submissions set state = 'refused', problems = array['No links.'] where id = '${S}'`);
+    expect(await as(B, "select id from public.submissions")).toEqual([{ id: S }]);
+    expect(await as(A, "select id from public.submissions")).toEqual([]);
+    await fails(as(null, "select id from public.submissions"));
+    await db.exec("delete from public.submissions");
+  });
+
+  it("stops the 11th in an hour", async () => {
+    const some = (n: number) => Array.from({ length: n }, (_, i) => `${hand(`${S.slice(0, -2)}${String(i).padStart(2, "0")}`)};`).join("");
+    expect(await server(some(10))).toEqual([{ state: "checking" }]);
+    await expect(server(some(11))).rejects.toThrow(/submission limit/);
+  });
+
+  it("lets one request at a time check a submission, three in all, and only the server", async () => {
+    await db.exec("delete from public.submissions"); await db.exec(hand(S));
+    const claim = `select public.claim_submission('${S}') as c`, now = async () => (await db.query<{ c: string }>(claim)).rows[0].c, later = () => db.exec("update public.submissions set claimed_at = claimed_at - interval '8 minutes'");
+    await fails(as(B, claim)); await fails(as(null, claim));
+    expect(await server(claim)).toEqual([{ c: "go" }]);
+    await db.exec("update public.submissions set tries = 0, claimed_at = null");
+    expect([await now(), await now()]).toEqual(["go", "wait"]);
+    await later(); expect(await now()).toBe("go"); await later(); expect(await now()).toBe("go");
+    expect(await now()).toBe("wait"); await later(); expect(await now()).toBe("spent");
+    await db.exec("update public.submissions set state = 'published'"); expect(await now()).toBe("wait");
+    await db.exec("delete from public.submissions");
+  });
+
+  it("still counts an update when the thing it was for is taken down", async () => {
+    await db.exec(`insert into public.themes (id, owner, name, file, bytes) values ('${T}', '${B}', 'Dusk', '${B}/${T}.crackedui', 1)`);
+    await db.exec(`insert into public.submissions (id, owner, kind, over) values ('${S}', '${B}', 'theme', '${T}')`);
+    await db.exec(`delete from public.themes where id = '${T}'`);
+    expect((await db.query("select id from public.submissions")).rows).toEqual([{ id: S }]);
+    await db.exec("delete from public.submissions");
+  });
+
+  it("gives no account a profile name that passes for QloudUI's", async () => {
+    const name = (n: string) => as(A, `update public.profiles set name = '${n}' where id = '${A}' returning name`);
+    for (const n of ["QloudUI", "Ql0ud UI", "Q\u0406oudUI", "the CrackedUI team"]) await expect(name(n)).rejects.toThrow(/reserved name/);
+    for (const n of ["Ada Cloud", "Maqsud", "Ada"]) expect(await name(n)).toEqual([{ name: n }]);
+  });
+
+  it("stops at 20 things on the Marketplace per account", async () => {
+    await db.exec(`delete from public.themes; alter table public.themes disable trigger publish_limit;`);
+    const one = (n: number) => `insert into public.themes (id, owner, name, file, bytes, published_at) values (gen_random_uuid(), '${A}', 'T${n}', '${A}/${T}.crackedui', 1, now() - interval '1 day')`;
+    await db.exec(Array.from({ length: 19 }, (_, i) => one(i)).join(";"));
+    await db.exec("alter table public.themes enable trigger publish_limit");
+    await db.exec(one(20)); await expect(db.exec(one(21))).rejects.toThrow(/20 things/);
+    await db.exec("delete from public.themes");
+  });
+
+  it("keeps waiting files in a closed bucket: your own folder, four files, read by nobody else", async () => {
+    const up = (who: string | null, name: string) => as(who, "insert into storage.objects (bucket_id, name) values ('submissions', $1) returning name", [name]);
+    expect((await db.query("select public from storage.buckets where id = 'submissions'")).rows).toEqual([{ public: false }]);
+    expect(await up(B, `${B}/${S}.bin`)).toHaveLength(1);
+    await fails(up(B, `${A}/${S}.bin`)); await fails(up(null, `${B}/${S}.bin`)); await fails(up(B, `${B}/in/${S}.bin`));
+    await db.exec(Array.from({ length: 4 }, (_, i) => `insert into storage.objects (bucket_id, name) values ('submissions', '${B}/${i}.bin');`).join(""));
+    await fails(up(B, `${B}/${S}.bin`));
+    expect(await up(A, `${A}/${S}.bin`)).toHaveLength(1); // someone else's files don't count against you
+    expect(await as(A, "select name from storage.objects")).toEqual([]);
+    expect(await as(A, "delete from storage.objects returning name")).toEqual([]);
+    expect(await as(B, "delete from storage.objects returning name")).toHaveLength(4);
+    await db.exec("delete from storage.objects");
   });
 });

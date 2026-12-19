@@ -1,0 +1,46 @@
+# Qloudy Verse: the picture side of QloudUI
+
+Built 17 December 2026 for `qloudui.com/verse/`. Pictures, live pictures, GIFs and 4K videos for every screen, each with its own page. One library and one account with the Marketplace, two front doors.
+
+## How it's organised
+Three ways in, always on the left (behind Browse on a phone):
+1. **Your screen:** Windows, Mac, phone, profile picture.
+2. **What you get:** 4K pictures, Live, GIFs, 4K videos.
+3. **Categories:** Anime, Gaming, Cozy, Nature and the rest.
+
+Inside a screen or a kind, the categories are buttons and sections. Inside a category, the kinds are buttons. The screen you pick stays picked, and every preview is cut for it.
+
+## Where the ideas come from (seen 17 December 2026)
+| Source | Taken from it |
+|---|---|
+| [Apple App Store on the web](https://apps.apple.com) | The device as the first choice, then a rail of kinds and categories |
+| [recent.design](https://recent.design) (Godly before) | A rail of kinds with category buttons above the wall |
+| [Steam, Wallpaper Engine](https://steamcommunity.com/app/431960/workshop/) | A ranking per week |
+| [Shutterstock navigation study](https://joshjoonlee.com/sstk-nav) | Plain labels, little depth, everything in one view |
+| [Storyblocks study](https://katherinekusuda.com/cross-asset-pairings) | "More like this" next to each picture |
+| [Unsplash](https://unsplash.com/wallpapers), [Pexels](https://www.pexels.com/search/videos/wallpaper/) | One address per topic and per picture, counts next to topics |
+
+Mobbin was signed out that day, so it wasn't used.
+
+## What it does that those don't
+- **Search with a picture, or a part of one.** Draw a box around the cat and the other cat comes first. The model runs in the visitor's browser, so their picture never leaves it.
+- **One picture, every screen and kind.** The browser cuts it, and makes the GIF or the 4K video when you press download.
+- **A strip of real colours.** Every slice is a colour out of one of the pictures.
+
+## Rules
+- Looking is open. Downloading, saving and liking take a free account. Visitors only get small pictures with QloudUI's name.
+- One like per account and picture, no comments. Weeks start on Monday (UTC). Nobody sees who liked what.
+- Every picture has a short description in `library/about.json`. The build stops when one is missing.
+- The page's data says the pictures are made with AI, as [Google asks](https://developers.google.com/search/docs/fundamentals/using-gen-ai-content).
+
+## Where things are
+- `scripts/verse.mjs` makes the pages from `library/index.json` and `library/about.json`. `verse/` holds their look, script, previews and the search model.
+- `desktop/src/verse/` is the app's own code the pages load: `account.ts`, `live.ts`, `look.ts`. Built by `npm run verse` in `desktop`.
+- After adding pictures: describe them in `library/about.json`, then run `desktop/scripts/verse-pictures.mjs` as it says at the top.
+
+## Before it goes live
+The three steps under "Likes on Qloudy Verse" in `desktop/supabase/README.md`.
+
+## Limits
+- The 4K video needs a browser that can write H.264. Others get told so.
+- With 85 pictures, a search for something we don't have shows the nearest thing. It gets better with every picture added.

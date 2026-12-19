@@ -408,7 +408,7 @@ h3 { margin: 0; font-size: 22px; letter-spacing: -0.02em; line-height: 1.2; font
 .theme:last-child:nth-child(odd) { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
 .theme:last-child:nth-child(odd) .sw { margin: 8px 0 8px 8px; }
 .theme:last-child:nth-child(odd) .meta { flex-direction: column; align-items: flex-start; gap: 10px; padding: 12px 14px; }
-.theme .meta small { font-size: 11.5px; font-weight: 700; color: var(--brand); background: color-mix(in oklab, var(--brand) 12%, transparent); padding: 2px 8px; border-radius: 999px; }
+.theme .meta small { font-size: 12px; font-weight: 700; color: #1d4ed8; /* a step darker than --brand: 4.5:1 on its tint */ background: color-mix(in oklab, var(--brand) 12%, transparent); padding: 2px 8px; border-radius: 999px; }
 
 /* chat */
 .chat { display: flex; flex-direction: column; height: 480px; margin-top: 26px; border-radius: 24px; overflow: hidden; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); }
@@ -549,8 +549,21 @@ details p { margin: -6px 0 22px; color: var(--ink-2); max-width: 40em; }
 }
 
 /* ---------- responsive ---------- */
+.nav-menu { display: none; }
 @media (max-width: 960px) {
   .nav-links { display: none; }
+  .nav-glass { display: none; }
+  .nav-menu { display: inline-grid; place-items: center; width: 44px; height: 44px; margin-left: auto; border: 0; border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; }
+  .nav-menu:hover { background: var(--card-2); }
+  .nav-menu span, .nav-menu span::before, .nav-menu span::after { display: block; width: 18px; height: 2px; border-radius: 2px; background: currentColor; transition: transform 200ms var(--ease), background-color 200ms; }
+  .nav-menu span { position: relative; }
+  .nav-menu span::before, .nav-menu span::after { content: ""; position: absolute; left: 0; }
+  .nav-menu span::before { top: -6px; } .nav-menu span::after { top: 6px; }
+  .nav-menu[aria-expanded="true"] span { background: transparent; }
+  .nav-menu[aria-expanded="true"] span::before { transform: translateY(6px) rotate(45deg); }
+  .nav-menu[aria-expanded="true"] span::after { transform: translateY(-6px) rotate(-45deg); }
+  .nav-links.open { display: flex; flex-direction: column; position: absolute; top: calc(100% + 8px); left: 0; right: 0; padding: 8px; border-radius: 24px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .nav-links.open a { height: 48px; font-size: 16px; }
   .hero { padding-top: 110px; min-height: 0; }
   .chip-float.c2 { display: none; }
   .hero-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; }
@@ -668,7 +681,7 @@ details p { margin: -6px 0 22px; color: var(--ink-2); max-width: 40em; }
 
 /* ---------- every screen: one template on each planned platform ---------- */
 .ev-head { text-align: center; max-width: 720px; margin: 0 auto; }
-.ev-kicker { display: inline-block; margin: 0 0 14px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--brand); background: color-mix(in oklab, var(--brand) 10%, transparent); }
+.ev-kicker { display: inline-block; margin: 0 0 14px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: #1d4ed8; background: color-mix(in oklab, var(--brand) 10%, transparent); } /* a step darker than --brand: 4.5:1 on its own tint */
 .ev-lede { margin: 18px auto 0; max-width: 34em; font-size: clamp(17px, 1.5vw, 19px); color: var(--ink-2); text-wrap: pretty; }
 .ev-picker { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 28px auto 0; }
 .ev-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink-2);
@@ -900,3 +913,59 @@ html[data-os="windows"] .pv-dock i { width: 2.8cqw; border-radius: 0.6cqw; }
 .hs-screen.asking .hs-ask { opacity: 1; transform: translate(-50%, -50%); }
 :is(.c2-text, .hs-ask-text).typing::after { content: ""; display: inline-block; width: 2px; height: 1.05em; margin-left: 2px; vertical-align: -0.15em; background: currentColor; animation: caret 900ms steps(1) infinite; }
 @keyframes caret { 50% { opacity: 0; } }
+
+/* ---------- Qloudy Verse (#verse): every wallpaper as one strip of its own colours (scripts/verse.mjs, spectrum). One opens to its picture, without our name, and its name; its colours show while the picture loads ---------- */
+.to-verse::before { content: ""; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: conic-gradient(#e2554b, #f0a23c, #e8d35a, #5bbf74, #3aa6c9, #4b6ee8, #a05be0, #e2554b); }
+.spectrum { touch-action: pan-y; display: flex; gap: 2px; height: clamp(260px, 32vw, 420px); margin: 52px 0 0; padding: 0; border-radius: 28px; overflow: hidden; background: #fff; box-shadow: 0 30px 70px -40px rgba(11, 27, 58, 0.55), 0 0 0 1px rgba(11, 27, 58, 0.06); }
+.spectrum a { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; background: var(--g); text-decoration: none; transition: flex-grow 700ms cubic-bezier(0.22, 1, 0.36, 1); }
+.spectrum a::before { content: ""; position: absolute; inset: 0; background: var(--pic, none) center / cover no-repeat, var(--p); opacity: 0; transition: opacity 450ms ease-out; }
+.spectrum a::after { content: ""; position: absolute; inset: 55% 0 0; background: linear-gradient(transparent, rgba(5, 12, 30, 0.6)); opacity: 0; transition: opacity 450ms ease-out; }
+.spectrum span { position: absolute; z-index: 1; left: 20px; bottom: 16px; color: #fff; font: 750 16px/1.2 var(--display); letter-spacing: -0.01em; right: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0; translate: 0 6px; transition: opacity 300ms ease-out, translate 300ms ease-out; }
+.spectrum .open { flex-grow: 30; }
+.spectrum .open::before, .spectrum .open::after { opacity: 1; }
+.spectrum .open span { opacity: 1; translate: 0; transition-delay: 250ms; }
+.verse-ways { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin-top: 30px; }
+.verse-ways a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--card-2); color: var(--ink); font-size: 15px; font-weight: 600; text-decoration: none; transition: background-color 150ms ease-out; }
+.verse-ways a:not(.btn):hover { background: color-mix(in oklab, var(--brand) 12%, var(--card-2)); }
+.verse-ways .btn { margin-right: 6px; }
+@media (max-width: 700px) {
+  .spectrum { gap: 1px; height: 260px; margin-top: 36px; border-radius: 22px; }
+  .spectrum .open { flex-grow: 200; }
+  .spectrum span { left: 14px; right: 14px; bottom: 12px; font-size: 14.5px; white-space: normal; }
+  .verse-ways .btn { width: 100%; margin: 0 0 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .spectrum a, .spectrum a::before, .spectrum a::after, .spectrum span { transition: none; } }
+@media (forced-colors: active) { .spectrum { forced-color-adjust: none; } .verse-ways a:not(.btn) { border: 1px solid CanvasText; } }
+
+/* ---------- three sizes, like auto layout: phones one column, tablets (641-960px) keep the phone menu but get the desktop's columns where they fit ---------- */
+@media (min-width: 641px) and (max-width: 960px) and (min-height: 521px) { /* short landscape phones keep their own compact block above */
+  .ways, .dl-grid { grid-template-columns: 1fr 1fr; }
+  .dl-grid .primary { grid-column: 1 / -1; } /* the web app spans the row, the two downloads share the next */
+  .bento { grid-template-columns: 1fr 1fr; grid-template-areas: "mix mix" "read try" "past bar"; }
+  .faq-wrap { grid-template-columns: 0.8fr 1.2fr; gap: 36px; }
+  .faq-side { position: sticky; top: 96px; }
+  /* the steps read on the left while the preview stays pinned beside them, full width of its column */
+  .story-grid { grid-template-columns: 1fr 1.08fr; gap: 32px; }
+  .stage { order: 0; top: 96px; margin: 0; padding: 10vh 0 0; background: none; }
+  .stage .preview { width: 100%; }
+  .stage-progress { max-width: none; margin: 0 0 12px; }
+  .stage-steps { display: flex; }
+  .step { min-height: 50vh; padding: 10vh 0; }
+  .theme .meta small { display: none; } /* half-width cards: the name and use need the room, as on small phones */
+}
+@media (max-width: 640.98px) {
+  /* one left edge for every section on a phone; only the hero and the closing call stay centred */
+  .ev-head { text-align: left; }
+  .ev-lede { margin-left: 0; }
+  .ev-picker, .verse-ways { justify-content: flex-start; }
+  .hero { padding-bottom: 64px; }
+  .section { padding-top: 72px; }
+}
+
+/* ---------- phones and tablets: docked over the page, the agent cloud sits on a round glass button, so it reads as the chat button and not as a cloud on the text ---------- */
+@media (max-width: 960px) {
+  .agent-dock::before { content: ""; position: absolute; inset: -4px; z-index: -1; border-radius: 50%; background: rgba(255, 255, 255, 0.92); border: 1px solid #fff;
+    box-shadow: inset 0 -1px 1px rgba(37, 99, 235, 0.12), 0 12px 28px -10px rgba(37, 99, 235, 0.5), 0 2px 6px rgba(11, 27, 58, 0.08); opacity: 0; transition: opacity 200ms ease-out; }
+  .agent-dock.is-docked:not(.is-flying)::before { opacity: 1; }
+}
+@media (max-width: 960px) and (prefers-reduced-motion: no-preference) { .agent-dock.is-docked .dock-bob { animation-name: dock-bob-sm; } @keyframes dock-bob-sm { 50% { translate: 0 -3px; } } } /* a smaller hop, so the cloud stays on its button */

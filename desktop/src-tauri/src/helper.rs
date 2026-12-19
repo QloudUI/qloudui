@@ -377,6 +377,12 @@ pub async fn restore_look(app: tauri::AppHandle) -> Result<Option<String>, Strin
     };
     let screens::Back { mut notes, left } = put_back(&s)?;
     keep_left(&d, &left)?;
+    if let Some(show) = &s.slideshow && let Err(e) = screens::start_slideshow(show) {
+        notes.push(format!("Your wallpaper slideshow didn't start again ({e}), so turn it on in Windows Settings, Personalisation, Background."));
+    }
+    if s.spotlight {
+        notes.push("Windows Spotlight was your wallpaper. Windows doesn't let apps turn it back on, so pick it again in Settings, Personalisation, Background.".into());
+    }
     if s.lock.is_some() {
         if let Err(e) = lock_file(&d, &s).ok_or_else(|| "its saved copy is missing".to_string()).and_then(|f| lock::set(&f)) {
             notes.push(format!("Your old lock screen picture didn't come back ({e}), so pick it again in Windows Settings."));
@@ -392,7 +398,7 @@ mod tests {
     use super::*;
 
     fn saved(w: &str) -> Saved {
-        Saved { wallpaper: w.into(), style: Some("10".into()), tile: Some("0".into()), system_light: Some(1), apps_light: Some(0), accent: None, lock: None, screens: vec![] }
+        Saved { wallpaper: w.into(), style: Some("10".into()), tile: Some("0".into()), system_light: Some(1), apps_light: Some(0), accent: None, lock: None, screens: vec![], slideshow: None, spotlight: false }
     }
     fn temp(name: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("crackedui-test-{name}-{}", std::process::id()));

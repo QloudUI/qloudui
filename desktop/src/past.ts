@@ -1,10 +1,11 @@
 import { create } from "zustand";
 import { checkTheme, type Theme } from "./schema/theme";
+import { setAside } from "./unopened";
 
 /*
  * The themes you applied to this computer, newest first, for Desktops you loved.
  * The newest is the one on your desktop, unless own is true: then your look from before QloudUI is back.
- * Kept in localStorage; everything read back is checked again, and anything that fails is dropped.
+ * Kept in localStorage; everything read back is checked again, and anything that fails is kept apart (unopened.ts).
  */
 export type Applied = { at: number; theme: Theme };
 type Past = { items: Applied[]; own: boolean };
@@ -17,9 +18,11 @@ const valid = (a: unknown): a is Applied => {
 function load(): Past {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? "null");
-    const items = (Array.isArray(raw?.items) ? raw.items : []).filter(valid).slice(0, MAX);
+    const all: unknown[] = Array.isArray(raw?.items) ? raw.items : [];
+    for (const a of all) if (!valid(a)) setAside("the themes you applied", JSON.stringify(a)); // kept apart, not dropped
+    const items = all.filter(valid).slice(0, MAX);
     return { items, own: raw?.own === true };
-  } catch { return { items: [], own: false }; }
+  } catch { setAside("the themes you applied", localStorage.getItem(KEY)); return { items: [], own: false }; }
 }
 const keep = (p: Past) => { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* blocked: still works until the app closes */ } };
 

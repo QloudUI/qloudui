@@ -29,17 +29,33 @@ describe("router", () => {
     }
   }, 40_000); // renders all 25 pages in turn; a busy machine running test files in parallel needs the room
 
-  it("sends an unknown address to the dashboard", async () => {
+  it("shows a not-found page for an unknown address, with the way back", async () => {
     const { routes } = await import("./App");
-    render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/nope"] })} />);
-    expect(await screen.findByRole("heading", { level: 1, name: "Dashboard" })).toBeTruthy();
-    cleanup();
+    for (const at of ["/nope", "/studio/extra"]) {
+      render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [at] })} />);
+      expect(await screen.findByRole("heading", { level: 1, name: "This page isn't here" })).toBeTruthy();
+      expect(screen.getByRole("link", { name: "Go to the Dashboard" }).getAttribute("href")).toBe("/dashboard");
+      expect(screen.getByRole("button", { name: "Find a page" })).toBeTruthy();
+      cleanup();
+    }
   });
 
-  it("sends an unknown address with more parts to the dashboard too, not a bare error page", async () => {
+  it("sends the names people guess to the right page", async () => {
     const { routes } = await import("./App");
-    render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/studio/extra"] })} />);
-    expect(await screen.findByRole("heading", { level: 1, name: "Dashboard" })).toBeTruthy();
+    for (const [at, name] of [["/agent", "Qloudy Agent"], ["/files", "Files"]]) {
+      render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [at] })} />);
+      expect(await screen.findByRole("heading", { level: 1, name })).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  it("has a skip link as the first control", async () => {
+    const { routes } = await import("./App");
+    render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/dashboard"] })} />);
+    await screen.findByRole("heading", { level: 1, name: "Dashboard" });
+    const skip = screen.getByRole("button", { name: "Skip to content" });
+    skip.click();
+    expect(document.activeElement).toBe(document.querySelector("main"));
     cleanup();
   });
 });

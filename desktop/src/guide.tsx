@@ -36,8 +36,8 @@ export const HOW: Record<string, string> = {
   cursor: "Add .cur and .ani files, then pick one for each pointer, such as the arrow or the busy pointer.",
   wallpaper: "The picture behind the desktop in the preview, and how it fills the screen. Your own pictures come from Files." + (isTauri() && !isMac() ? " On this PC sets the live wallpaper on your real desktop, and a picture for each extra screen." : ""),
   system: "Choose light or dark for Windows and for apps, an accent colour, and a lock screen picture. Windows draws these itself, so the desktop preview doesn't show them. Apply to my PC puts the wallpaper, light or dark and the accent on Windows; the lock screen needs the QloudUI app. Save for Windows downloads the same kind of file for another PC.",
-  market: "Anyone can browse the newest themes people published and install any of them; each goes through the same checks as a file you open. Each theme's page says which parts it changes and on which computers. With a free account you can save themes, review the ones you installed, and publish the theme you're editing, without its pinned apps. Publish it again as an update and its link stays the same.",
-  plugins: "Recipes from the Catalogue: when something happens, QloudUI does something, such as dark after sunset, a quiet look on battery, volume on a key. Each one says what it does in plain words before you turn it on, and none of them can run code. Turn off or Reset everything puts it all back.",
+  market: "Discover has everything, sorted by kind, with one search. Get saves a thing on your computer, Use puts it on your desktop, and Downloaded lists all you have. Each thing's page says what it changes. Press someone's name to see their profile and follow them. With a free account you can save things for later, review what you downloaded, and publish what you made: the server checks it first, and an update to it keeps the same link.",
+  plugins: "Recipes: when something happens, QloudUI does something, such as dark after sunset, a quiet look on battery, volume on a key. Each one says what it does in plain words before you turn it on, and none of them can run code. Turn off or Reset everything puts it all back.",
   profile: "Sign in with a code sent to your email, pick the name people see, and find the themes you've published. In Edit profile, Privacy, you choose whether you're public, private or hidden, and which parts people see.",
   apply: "Shows your screen after Apply and what changes, then puts the theme on Windows. On the website it saves a file Windows applies when you open it; the QloudUI app applies it at once and keeps your old look so you can put it back.",
   past: "Shows up once you apply a theme. Lists the 3 themes you applied before the one on your desktop, each with Switch back, and your own look from before QloudUI.",
@@ -251,8 +251,8 @@ function AskTheCloud() {
 }
 
 const TIERS: { id: Standing; title: string; text: string }[] = [
-  { id: "guest", title: "No account", text: "Everything in the app: templates, the Studio, every part page, the chat, and saving and sharing theme files. Your themes stay on this computer." },
-  { id: "free", title: "Free account", text: "Publish your themes to the Marketplace and join the community under a name you pick. You sign in on your Profile with a code sent to your email." },
+  { id: "guest", title: "No account", text: "Looking around the Marketplace, and everything you make yourself: templates, the Studio, every part page, the chat, and saving and sharing theme files. Your themes stay on this computer." },
+  { id: "free", title: "Free account", text: "Download from the Marketplace and keep it in your library, publish your own things, and join the community under a name you pick. You sign in on your Profile with Google, Discord or a code sent to your email." },
   { id: "premium", title: "Qloudy Premium", text: "AI that makes new wallpapers, icons and whole themes for you. It needs a free account first, then a subscription, and it isn't open yet." },
 ];
 
@@ -260,7 +260,7 @@ function Accounts() {
   const standing = useStanding(), online = connected();
   return (
     <Card title="What needs an account">
-      <p className="mb-3 max-w-[68ch] text-body text-ink-2">{online ? "Browsing the Marketplace never needs one." : "Accounts, the Marketplace and Profile open when the QloudUI server is switched on. Everything else works without an account."}</p>
+      <p className="mb-3 max-w-[68ch] text-body text-ink-2">{online ? "Looking around the Marketplace never needs one. Downloading from it takes a free one." : "Accounts, the Marketplace and Profile open when the QloudUI server is switched on. Everything else works without an account."}</p>
       <ul className="grid gap-3 @2xl:grid-cols-3">
         {TIERS.map((t) => {
           const here = online && t.id === standing;

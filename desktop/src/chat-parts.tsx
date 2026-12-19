@@ -88,7 +88,7 @@ export function UsedSoFar({ lines }: { lines: { spent?: Spent }[] }) {
 }
 
 /** What Claude is doing, in plain words, by the tool it is writing. */
-const STEPS: Record<string, string> = { read: "Reading your message", web_search: "Looking it up", web_fetch: "Reading a page", design: "Finding the idea", draw_wallpaper: "Painting the wallpaper", retouch_wallpaper: "Retouching the wallpaper", set_colours: "Mixing the colours", set_accent: "Mixing the colours", set_widgets: "Making the widgets", make_look: "Making the widgets", make_cursors: "Drawing the pointers", make_automation: "Setting up the automation", say: "Finishing up", look: "Checking the picture with fresh eyes", repaint: "That picture didn't come out, drawing it again" };
+const STEPS: Record<string, string> = { read: "Reading your message", web_search: "Looking it up", web_fetch: "Reading a page", design: "Finding the idea", draw_wallpaper: "Painting the wallpaper", paint_wallpaper: "Painting the wallpaper", retouch_wallpaper: "Retouching the wallpaper", use_library_picture: "Choosing the wallpaper", set_colours: "Mixing the colours", set_accent: "Mixing the colours", set_widgets: "Making the widgets", make_look: "Making the widgets", make_cursors: "Drawing the pointers", make_automation: "Setting up the automation", say: "Finishing up", look: "Checking the picture with fresh eyes", repaint: "That picture didn't come out, drawing it again" };
 /** While an answer is on its way: the idea as soon as there is one, then each step, and the picture before it lands. */
 export function Working() {
   const d = useAgent((s) => s.doing), [s, setS] = useState(0), end = useRef<HTMLSpanElement>(null);

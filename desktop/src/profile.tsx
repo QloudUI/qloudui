@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { Camera, Crown, EyeOff, Globe, ImagePlus, Lock, Palette, PenLine, QrCode as QrIcon, Trash2, UserRound, X } from "lucide-react";
+import { ArrowUpRight, Camera, Crown, EyeOff, Globe, ImagePlus, Lock, Palette, PenLine, QrCode as QrIcon, Trash2, UserRound, X } from "lucide-react";
+import { MyLibrary } from "./my-library";
 import { byId } from "./modules";
 import { Empty, Header, Loading, LoadFailed } from "./pages";
 import { Preview, Segmented, Switch } from "./preview";
@@ -14,10 +15,14 @@ import { MyNumbers } from "./reviews";
 import { Flip, profileUrl, QrBack } from "./share";
 import {
   backFromDiscord, BIO_MAX, cancelDiscord, checkCode, community, connected, deleteAccount, downloadMyData, fileUrl, INVITE, levelOf, linkDiscord, LINKED, listThemes, myRewards, nearestUsername, profileOf, saveProfile, sendCode,
-  setName, setPicture, setPrivacy, signInWith, signOut, unlinkDiscord, useCommunity, USERNAME, type Community, type Level, type Listed, type Me, type Part, type Profile, type Reward,
+  setName, setPicture, setPrivacy, setSky, signInWith, signOut, unlinkDiscord, useCommunity, USERNAME, type Community, type Level, type Listed, type Me, type Part, type Profile, type Reward,
 } from "./community";
 import { wipeChats } from "./chats";
+import { QLOUDUI } from "./by-us";
 import { NotConnected, ThemeGrid } from "./market";
+import { Catalogue } from "./shelf";
+import { WallLibrary } from "./wall-library-ui";
+import { useWalls } from "./wall-library";
 import { Face, FollowButton, FollowSaid, PeopleSky, Puff, Small, usePeople } from "./people";
 
 /*
@@ -122,7 +127,7 @@ const Chip = ({ children, tone }: { children: ReactNode; tone?: "gold" | "discor
 );
 
 /** Sign in with Google, Discord or a code sent by email: no password to keep. */
-function SignIn() {
+export function SignIn() {
   const note = useCommunity((s) => s.note);
   const [email, setEmail] = useState(""), [sent, setSent] = useState(false), [code, setCode] = useState(""), [busy, setBusy] = useState(false), [said, say] = useSay();
   const ask = async (e: FormEvent) => { e.preventDefault(); setBusy(true); const r = await sendCode(email); setBusy(false); say(r.say); if (r.ok) setSent(true); };
@@ -308,12 +313,17 @@ function MyHero({ me, profile, reload, badges: chips, facts }: { me: Me; profile
   // read again first: it may have changed on another computer, and the form would put the old version back
   const edit = async (tab: "about" | "privacy") => { if (busy) return; typed.current = false; setBusy(true); say(""); const ok = await reload(); setBusy(false); if (ok) setEditing(tab); else say("Your profile couldn't be loaded. Check your connection and try again."); };
   const picture = (kind: "avatar" | "cover") => async (f: File | null) => { setBusy(true); say(f ? "Uploading…" : ""); say(await setPicture(kind, f)); setBusy(false); void reload(); };
-  const at = LEVELS.find((l) => l.v === levelOf(me))!;
+  const at = LEVELS.find((l) => l.v === levelOf(me))!, sky = skyOf(draft.designTokens.color.accent);
+  useEffect(() => { const t = setTimeout(() => void setSky(sky), 1500); return () => clearTimeout(t); }, [sky]); // kept on the server too, so Qloudy Verse and others see this sky; after a pause, as the accent moves while it's being picked
   const bare = known && !!profile && !look.bio && !linksOf(look.links).length;
   return (
-    <Hero id={me.name ? me.id : null} name={me.name ?? me.email} sky={skyOf(draft.designTokens.color.accent)} facts={facts} look={look}
+    <Hero id={me.name ? me.id : null} name={me.name ?? me.email} sky={sky} facts={facts} look={look}
       desk={{ screen: <div inert><Preview t={draft} /></div>, caption: `On your desk: ${draft.metadata.name}` }} chips={chips}
-      actions={me.name && <button ref={pen} type="button" className="btn btn-secondary btn-sm" aria-disabled={busy || undefined} onClick={() => void edit("about")}><PenLine size={14} aria-hidden /> Edit profile</button>}
+      actions={me.name && <>
+        <button ref={pen} type="button" className="btn btn-secondary btn-sm" aria-disabled={busy || undefined} onClick={() => void edit("about")}><PenLine size={14} aria-hidden /> Edit profile</button>
+        {/* the same profile on Qloudy Verse, where people who never install the app see it */}
+        <a className="btn btn-ghost btn-sm" href={isTauri() ? "https://qloudui.com/verse/you/" : "/verse/you/"} onClick={outside}>On Qloudy Verse <ArrowUpRight size={14} aria-hidden /></a>
+      </>}
       edit={editing ? { cover: <PictureTools kind="cover" has={!!look.cover} busy={busy} run={picture("cover")} />, photo: <PictureTools kind="avatar" has={!!look.avatar} busy={busy} run={picture("avatar")} /> } : undefined}>
       {!me.name ? <FirstName onSaved={() => void reload()} />
         : editing ? <>
@@ -479,10 +489,10 @@ function Account() {
         <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => run(downloadMyData)}>Download my data</button>
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => void signOut().then(say)}>Sign out</button>
       </div>
-      <p className="mt-3 text-caption text-ink-3">QloudUI's server holds your email, your profile (name, username, photo, cover, bio and links), what you've published, who you follow and who follows you, which Marketplace themes you saved, installed and reviewed, your rewards, whether you have premium, when you sent Qloudy Premium a message, and, if you link it, your Discord and when you joined our server. Your themes, pictures, settings and Premium chats stay on this computer, also after you sign out.</p>
+      <p className="mt-3 text-caption text-ink-3">QloudUI's server holds your email, your profile (name, username, photo, cover, bio and links), what you've published, the words of what you handed in for the check and what came of it, who you follow and who follows you, what you saved, downloaded, own and reviewed on the Marketplace, your rewards, whether you have premium, when you sent Qloudy Premium a message, and, if you link it, your Discord and when you joined our server. Your themes, pictures, settings and Premium chats stay on this computer, also after you sign out.</p>
       <details className="profile-danger mt-4">
         <summary className="cursor-pointer text-body font-medium text-ink-2">Delete my account</summary>
-        <p className="mt-2 text-caption text-ink-3">Removes your account, your profile, your follows and followers, your rewards and every theme you published. People who installed your themes keep their copies. Your Premium chats are deleted from this computer. To confirm, type your email.</p>
+        <p className="mt-2 text-caption text-ink-3">Removes your account, your profile, your follows and followers, your rewards and everything you published. People who downloaded it keep their copies. Your Premium chats are deleted from this computer. To confirm, type your email.</p>
         <div className="mt-2 flex flex-wrap gap-2">
           <input aria-label="Type your email to confirm" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} className={`${field} min-w-0 flex-1`} />
           <button type="button" className="btn btn-secondary" disabled={busy || typed.trim().toLowerCase() !== me.email.toLowerCase()} onClick={() => run(async () => { const id = me.id, said = await deleteAccount(); const left = !useCommunity.getState().me && !(await wipeChats(id)); return left ? `${said} Your Premium chats couldn't be deleted from this computer.` : said; })}>Delete my account</button>
@@ -525,12 +535,14 @@ function Mine() {
       {lost ? <LoadFailed retry={() => { void getProfile(); load(); }}>Your badges couldn't be loaded. Check your connection.</LoadFailed>
         : known && <Badges list={badges} own engraved={me.username ? `@${me.username}` : me.name ?? ""} />}
       <div className="grid gap-8 @4xl:grid-cols-[minmax(0,1fr)_320px]">
-        <section aria-labelledby="mine-h" className="min-w-0">
-          <h2 id="mine-h" className="text-title font-semibold text-ink">Your showcase</h2>
-          <p className="mb-4 mt-1 text-body text-ink-2">{me.open === false ? `The themes you publish. Only you see them while your profile is ${levelOf(me)}.` : me.showThemes === false ? "The themes you publish. You don't show them, so only you see them." : "The themes you publish, open to everyone."}</p>
-          <ThemeGrid lead list={list} onChange={load} empty={<Empty icon={Palette} title="Nothing published yet" action={<Link to="/market" className="btn btn-secondary btn-sm">Go to the Marketplace</Link>}>Themes you publish show up here and on the Marketplace, and earn you First drop.</Empty>} />
+        <div className="min-w-0">
+          <MyLibrary n={Array.isArray(list) ? list.length : null} uploaded={<>
+          <p className="mb-4 text-body text-ink-2">{me.open === false ? `The themes you publish. Only you see them while your profile is ${levelOf(me)}.` : me.showThemes === false ? "The themes you publish. You don't show them, so only you see them." : "The themes you publish, open to everyone."}</p>
+          <ThemeGrid lead list={list} onChange={load} empty={<Empty icon={Palette} title="Nothing published yet" action={<Link to="/market/publish" className="btn btn-secondary btn-sm">Publish something</Link>}>What you publish shows up here and on the Marketplace, and earns you First drop.</Empty>} />
+          </>} />
+          {me.id === QLOUDUI && <Ours />}
           {Array.isArray(list) && <div className="mt-8"><MyNumbers list={list} /></div>}
-        </section>
+        </div>
         <div className="space-y-8">
           <DiscordCard rewards={rewards} state={there} check={check} />
           <Account />
@@ -540,9 +552,20 @@ function Mine() {
   );
 }
 
+/** QloudUI's own profile shows everything QloudUI made: Free, the Catalogue open on its wallpapers; Premium, the wallpapers with a price. As on Qloudy Verse's profile. */
+function Ours() {
+  const walls = useWalls((s) => s.walls), [side, setSide] = useState<"free" | "paid">("free"), paid = walls?.filter((w) => w.paid).length ?? 0;
+  return (
+    <div className="mt-6 space-y-4">
+      {paid > 0 && <div className="flex"><Segmented name="QloudUI's pictures" value={side} onChange={setSide} options={[{ v: "free", label: `Free ${walls!.length - paid}` }, { v: "paid", label: `Premium ${paid}`, icon: Crown }]} /></div>}
+      {side === "paid" && paid > 0 ? <WallLibrary market="" paid dated /> : <Catalogue start={{ kind: "wallpaper", q: null }} walls={{ paid: paid > 0 ? false : undefined, dated: true }} />}
+    </div>
+  );
+}
+
 /** Someone else's profile, or your own the way they get it (`mine`). A private one is only its card, with the clouds in front of the rest. */
 function Someone({ id, mine }: { id: string; mine?: boolean }) {
-  const [p, setP] = useState<Profile | null | undefined | "error">(undefined), [list, load] = useThemesOf(id), sky = usePeople(id, mine), me = useCommunity((s) => s.me), ready = useCommunity((s) => s.ready);
+  const [p, setP] = useState<Profile | null | undefined | "error">(undefined), [list, load] = useThemesOf(id), sky = usePeople(id, mine), me = useCommunity((s) => s.me), ready = useCommunity((s) => s.ready), walls = useWalls((s) => s.walls?.length);
   const get = useCallback(() => { setP(undefined); profileOf(id, mine).then(setP, () => setP("error")); }, [id, mine]);
   useEffect(get, [get]);
   if (p === undefined || sky.people === undefined) return <Loading what="this profile" />;
@@ -556,20 +579,28 @@ function Someone({ id, mine }: { id: string; mine?: boolean }) {
     : ready && <Link to={`/profile?next=${id}`} className="btn btn-primary btn-sm">Sign in to follow</Link>);
   return (
     <div className="@container space-y-8">
-      {mine && <p className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-surface px-4 py-3 text-body text-ink">This is what other people see. <Link to="/profile" className="btn btn-secondary btn-sm ml-auto">Back to your profile</Link></p>}
-      <Hero id={id} look={p} name={p.name} sky={BRAND} actions={follow} chips={p.discordName && <Chip tone="discord"><DiscordMark size={13} /> <span className="sr-only">Discord: </span>{p.discordName}</Chip>} facts={[["Joined", day(p.joined ?? p.since, LONG)], !!p.number && ["Profile number", p.number], shows && Array.isArray(list) && ["Themes", list.length], badges.length > 0 && ["Badges", badges.length]]}
-        desk={newest?.picture ? { screen: <img src={fileUrl(newest.picture)} alt="" className="block aspect-video w-full object-cover" />, caption: `Newest theme: ${newest.name}` } : undefined}>
+      {mine && <p className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-surface px-4 py-3 text-body text-ink">This is what other people see.{shows && " Without an account, they're asked to sign in before they see what you published."} <Link to="/profile" className="btn btn-secondary btn-sm ml-auto">Back to your profile</Link></p>}
+      <Hero id={id} look={p} name={p.name} sky={p.sky ?? BRAND} actions={follow} chips={p.discordName && <Chip tone="discord"><DiscordMark size={13} /> <span className="sr-only">Discord: </span>{p.discordName}</Chip>} facts={[["Joined", day(p.joined ?? p.since, LONG)], !!p.number && ["Profile number", p.number], shows && Array.isArray(list) && (id !== QLOUDUI || list.length > 0) && ["Themes", list.length], id === QLOUDUI && !!walls && ["Wallpapers", walls], badges.length > 0 && ["Badges", badges.length]]}
+        desk={me && newest?.picture ? { screen: <img src={fileUrl(newest.picture)} alt="" className="block aspect-video w-full object-cover" />, caption: `Newest theme: ${newest.name}` } : undefined}>
         <h2 id="who-h" className="profile-name">{p.name}</h2>
         {p.username && <p className="profile-user">@{p.username} {!p.open && <Chip><Lock size={13} aria-hidden /> Private</Chip>}</p>}
         <FollowSaid said={sky.said} />
       </Hero>
       <PeopleSky state={sky} name={p.name} />
       {badges.length > 0 && <Badges list={badges} own={false} engraved={p.username ? `@${p.username}` : p.name} />}
-      {p.open ? (
+      {p.open && !me && (shows || id === QLOUDUI) ? (!ready ? <Loading what="this profile" /> : ( // a link shows the person to anyone; what they published takes an account. Not a secret: the Marketplace shows it too
+        <section aria-labelledby="closed-h" className="closed-sky">
+          <Gate />
+          <h2 id="closed-h" className="text-title font-semibold text-ink [overflow-wrap:anywhere]">Sign in to see what {p.name} published</h2>
+          <p className="mb-4 mt-1 text-body text-ink-2">You need a free account to see it here.</p>
+          <Link to={`/profile?next=${id}`} className="btn btn-primary">Sign in</Link>
+        </section>
+      )) : p.open ? (
         <section aria-labelledby="theirs-h">
           <h2 id="theirs-h" className="mb-4 text-title font-semibold text-ink [overflow-wrap:anywhere]">{p.name}'s showcase</h2>
-          {shows ? <ThemeGrid lead mine={!mine} list={list} onChange={load} empty={<Empty icon={Palette} title="Nothing published yet">{p.name} hasn't published a theme.</Empty>} />
+          {shows ? <ThemeGrid lead mine={!mine} list={list} onChange={load} empty={id === QLOUDUI ? null : <Empty icon={Palette} title="Nothing published yet">{p.name} hasn't published a theme.</Empty>} />
             : <Empty icon={Palette} title="Themes aren't shown">{p.name} doesn't show their themes.</Empty>}
+          {id === QLOUDUI && <Ours />}
         </section>
       ) : (
         <section aria-labelledby="closed-h" className="closed-sky">
@@ -588,6 +619,7 @@ export function ProfilePage() {
   useEffect(() => { if (view.current !== showing) { view.current = showing; document.querySelector<HTMLElement>("main h1")?.focus(); } }, [showing]);
   const next = q.get("next"); // who you wanted to follow before signing in
   const body = !connected() ? <NotConnected />
+    : me && next === "publish" ? <Navigate replace to="/market/publish" />
     : me && next && UUID.test(next) ? <Navigate replace to={`/profile?id=${next}`} />
     : id && id !== me?.id ? (UUID.test(id) ? <Someone key={id} id={id} /> : <Empty icon={UserRound} title="No one has this profile">The link isn't a profile's. <Link to="/market" className="text-accent underline">Back to the Marketplace</Link></Empty>)
     : !ready ? <Loading what="your profile" />

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, renderHook } from "@testing-library/react";
-// @ts-expect-error no @types/node in this project; vitest runs in Node, so fs is there
+// @ts-ignore no @types/node in this project; vitest runs in Node, so fs is there
 import { readFileSync } from "node:fs";
 import { DockLook, plateStyle, useDockClock, useDockReadings, usedReadings, type Readings } from "./dock-look";
 import { Preview } from "./preview";

@@ -17,9 +17,13 @@ const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const IT = {
   // static page
   'Skip to content': 'Vai al contenuto', 'Main': 'Principale', 'QloudUI home': 'Home di QloudUI',
-  'Features': 'Funzioni', 'Templates': 'Modelli', 'AI agent': 'Agente IA', 'Open the app': "Apri l'app",
+  'Features': 'Funzioni', 'Templates': 'Modelli', 'Wallpapers': 'Sfondi', 'AI agent': 'Agente IA', 'Open the app': "Apri l'app",
+  // Qloudy Verse (#verse); scripts/build.mjs puts the two numbers in, here and in the page
+  'Pick a wallpaper by its colour.': 'Scegli uno sfondo dal suo colore.',
+  "Each line below is one of our {{verse-all}} wallpapers, painted in its own colours. Pick one to see it, then open it in Qloudy Verse to download it. They're all in 4K, {{verse-live}} of them move, and they're free with an account.": "Ogni linea qui sotto è uno dei nostri {{verse-all}} sfondi, dipinta con i suoi colori. Scegline una per vederla, poi aprila in Qloudy Verse per scaricarla. Sono tutti in 4K, {{verse-live}} si muovono, e sono gratis con un account.",
+  'Open Qloudy Verse': 'Apri Qloudy Verse', 'Profile pictures': 'Foto profilo', 'Search with a picture': 'Cerca con una foto',
   'Chat with the agent': "Chatta con l'agente", 'Agent chat': "Chat con l'agente", 'Close chat': 'Chiudi la chat',
-  '<span data-brand></span> agent': "Agente di <span data-brand></span>", 'From the FAQ': 'Dalle FAQ', 'Message': 'Messaggio',
+  'From the FAQ': 'Dalle FAQ', 'Message': 'Messaggio',
   'Ask about templates, the agent…': "Chiedi dei modelli, dell'agente…", 'Send': 'Invia',
   'Your dream desktop,': 'Il desktop dei tuoi sogni,', 'minus the hours of tweaking.': 'senza ore passate a configurare.',
   'Pick a free modern template, or describe what you want and the AI agent builds it for you.': "Scegli un modello moderno e gratuito, oppure descrivi cosa vuoi e l'agente IA lo costruisce per te.",
@@ -38,7 +42,7 @@ const IT = {
   'Start with the desktop you have': 'Parti dal desktop che hai',
   'Open <span data-brand></span> in your browser. A clean desktop loads, with windows that tile themselves.': 'Apri <span data-brand></span> nel browser. Si carica un desktop pulito, con finestre che si dispongono da sole.',
   'Doing it by hand usually means': 'Farlo a mano di solito vuol dire',
-  'Hunting for a wallpaper that fits': 'Cercare uno sfondo adatto', 'Matching colors across every app': 'Abbinare i colori in ogni app',
+  'Hunting for a wallpaper that fits': 'Cercare uno sfondo adatto', 'Matching colours across every app': 'Abbinare i colori in ogni app', 'Menu': 'Menu',
   'Tuning blur and transparency': 'Regolare sfocatura e trasparenza', 'Dragging windows into place, again': 'Trascinare di nuovo le finestre al loro posto',
   'The next two steps skip all of it.': 'I prossimi due passi saltano tutto questo.',
   'Pick a free template': 'Scegli un modello gratuito',
@@ -70,19 +74,20 @@ const IT = {
   'Get <span data-brand></span>.': 'Ottieni <span data-brand></span>.', 'Web app': 'App web',
   'Runs in your browser, tested in Chrome so far. Your templates and notes stay on this device.': 'Funziona nel browser, finora provata su Chrome. I tuoi modelli e le tue note restano su questo dispositivo.',
   'Windows app': 'App per Windows', "Puts your theme on your real desktop: wallpaper, dock, taskbar and widgets. It isn't signed yet, so Windows asks before it runs, and a PC with Smart App Control on won't run it.": "Mette il tema sul tuo vero desktop: sfondo, dock, barra delle applicazioni e widget. Non è ancora firmata, quindi Windows chiede conferma prima di avviarla, e un PC con Smart App Control attivo non la avvia.",
-  'Mac app': 'App per Mac', "Puts your theme on your real desktop: wallpaper, dock, launcher and widgets. The music and battery widgets don't work on a Mac yet. It isn't signed yet, so your Mac asks you to allow it in System Settings.": "Mette il tema sulla tua scrivania vera: sfondo, dock, launcher e widget. I widget di musica e batteria non funzionano ancora su Mac. Non è ancora firmata, quindi il Mac ti chiede di consentirla in Impostazioni di Sistema.",
+  'Mac app': 'App per Mac', "Puts your theme on your real desktop: wallpaper, dock, launcher and widgets. The music and battery widgets don't work on a Mac yet, and it has been tested less than the Windows app. It isn't signed yet, so your Mac asks you to allow it in System Settings.": "Mette il tema sulla tua scrivania vera: sfondo, dock, launcher e widget. I widget di musica e batteria non funzionano ancora su Mac, ed è stata provata meno dell'app per Windows. Non è ancora firmata, quindi il Mac ti chiede di consentirla in Impostazioni di Sistema.",
   'Download for Windows': 'Scarica per Windows', 'Download for Mac': 'Scarica per Mac',
   'Join the Discord': 'Entra nel Discord', 'Questions': 'Domande', 'Still wondering?': 'Hai ancora dubbi?',
   'Ask in the Discord and the team will answer.': 'Chiedi nel Discord e il team ti risponde.',
   'Are the templates free?': 'I modelli sono gratuiti?', 'Yes. Every template is free, and so is the app while it is in preview.': "Sì. Ogni modello è gratuito, e lo è anche l'app finché è in anteprima.",
   'Does it replace my operating system?': 'Sostituisce il mio sistema operativo?', 'No. It changes how Windows or macOS looks, and you can put your old look back. Try it in your browser first, then download the app to put it on your real desktop.': "No. Cambia l'aspetto di Windows o macOS, e puoi rimettere quello di prima. Provalo prima nel browser, poi scarica l'app per metterlo sul tuo vero desktop.",
   'Is the agent real?': "L'agente è vero?", 'The chat on this page is a demo with scripted replies. In the app, the agent runs on a built-in planner by default, and a Claude-powered mode is in testing.': "La chat di questa pagina è una demo con risposte scritte in anticipo. Nell'app l'agente usa di base un pianificatore integrato, e una modalità basata su Claude è in prova.",
+  'Who sees my Premium messages?': 'Chi vede i miei messaggi Premium?', 'Qloudy Premium isn\'t on sale yet. For anyone who has it, each message and any picture attached to it goes to Anthropic, which runs Claude, to get an answer. A prompt for a wallpaper picture goes to Cloudflare, which paints it. We keep a count of messages and an estimate of what each cost, not what you wrote.': "Qloudy Premium non è ancora in vendita. Per chi ce l'ha, ogni messaggio e ogni immagine allegata va ad Anthropic, che gestisce Claude, per ottenere la risposta. Il testo per una immagine di sfondo va a Cloudflare, che la dipinge. Teniamo il conteggio dei messaggi e una stima di quanto è costato ciascuno, non quello che hai scritto.",
   'Where is my data?': 'Dove sono i miei dati?', 'In your browser, unless you sign in, publish a theme or use Qloudy Premium. We count visits without cookies. Your IP address and browser become scrambled codes, stored with your country, type of device, the hour, the website that sent you here, and whether you opened the app, signed in or made an account. We delete all of that shortly after midnight in Italy, and only totals stay. The services that host this site keep their own technical logs, with IP addresses.': 'Nel tuo browser, a meno che tu non faccia l\'accesso, pubblichi un tema o usi Qloudy Premium. Contiamo le visite senza usare cookie. Il tuo indirizzo IP e il tuo browser diventano codici illeggibili, salvati insieme al tuo Paese, al tipo di dispositivo, all\'ora, al sito da cui arrivi e al fatto che tu abbia aperto l\'app, fatto l\'accesso o creato un account. Cancelliamo tutto poco dopo la mezzanotte italiana e restano solo i totali. I servizi che ospitano questo sito tengono i propri registri tecnici, che contengono gli indirizzi IP.',
   'How do I give feedback?': 'Come posso dire la mia?', 'Come to the Discord. Tell us what you would build with it.': 'Passa dal Discord e raccontaci cosa costruiresti.',
   'Your desktop is one sentence away.': 'Il tuo desktop è a una frase di distanza.',
   'Preview build': 'Versione di anteprima', 'Language': 'Lingua',
   'QloudUI: your dream desktop, minus the hours of tweaking': 'QloudUI: il desktop dei tuoi sogni, senza ore passate a configurare',
-  'Pick a free modern template, or describe what you want and the AI agent builds your desktop for you.': "Scegli un modello moderno e gratuito, oppure descrivi cosa vuoi e l'agente IA costruisce il tuo desktop per te.",
+  'Pick a free modern template, or type a short request, like dock on the left, and the built-in agent makes the change.': "Scegli un modello moderno e gratuito, oppure scrivi una richiesta breve, come dock a sinistra, e l'agente integrato fa la modifica.",
   // set from script
   'Opens in your browser on your Windows PC': 'Si apre nel browser del tuo PC Windows', 'Opens in your browser on your Mac': 'Si apre nel browser del tuo Mac',
   'Opens in your browser on your iPhone or iPad': 'Si apre nel browser del tuo iPhone o iPad', 'Opens in your browser on your Android phone': 'Si apre nel browser del tuo telefono Android',
@@ -598,6 +603,18 @@ if (!CSS.supports('animation-timeline: view()')) {
 
 /* spring in Apple's terms: response (s) and damping ratio, as stiffness/damping for unit mass */
 const spring = (response, damping) => ({ k: (2 * Math.PI / response) ** 2, c: 4 * Math.PI * damping / response });
+
+/* ---------- nav on phones and tablets: the links fold into a menu under the button ---------- */
+(() => {
+  const btn = $('.nav-menu'), list = $('#nav-links');
+  if (!btn || !list) return;
+  const set = (on) => { btn.setAttribute('aria-expanded', String(on)); list.classList.toggle('open', on); };
+  btn.addEventListener('click', () => set(btn.getAttribute('aria-expanded') !== 'true'));
+  list.addEventListener('click', (e) => { if (e.target.closest('a')) set(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && list.classList.contains('open')) { set(false); btn.focus(); } });
+  document.addEventListener('click', (e) => { if (!e.target.closest('.nav')) set(false); });
+  matchMedia('(min-width: 961px)').addEventListener('change', (e) => { if (e.matches) set(false); }); // wider: the links are back in the bar
+})();
 
 /* ---------- nav: liquid glass lens that springs between links ---------- */
 (() => {
@@ -1126,4 +1143,29 @@ applyTheme(STOCK); syncRadios(null); placeWindows();
       if (tuck) $('.dock-hint')?.classList.remove('is-on');
     });
   }, { passive: true });
+})();
+
+/* ---------- Qloudy Verse (#verse): a strip opens to its picture and name under the pointer, and on its own every few seconds while the band is in view ---------- */
+(() => {
+  const band = $('.spectrum');
+  if (!band) return;
+  const strips = [...band.children];
+  let open = null, timer = 0, near = false;
+  const show = (a) => {
+    if (a === open) return;
+    open?.classList.remove('open');
+    open = a;
+    if (a.dataset.pic) { a.style.setProperty('--pic', `url("${a.dataset.pic}")`); delete a.dataset.pic; } // loaded the first time it opens, then kept
+    a.classList.add('open');
+  };
+  band.addEventListener('pointerover', (e) => { const a = e.target.closest('a'); if (a && e.pointerType === 'mouse') { near = true; show(a); } });
+  band.addEventListener('pointerleave', () => { near = false; });
+  for (const t of ['contextmenu', 'dragstart']) band.addEventListener(t, (e) => e.preventDefault()); // no Save image here: the picture to keep is in Verse, a press away
+  // a finger sliding across the band opens the strip under it: on a phone a strip is a pixel or two wide, too thin to tap
+  band.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') return; const a = document.elementFromPoint(e.clientX, e.clientY)?.closest('.spectrum a'); if (a) { near = true; show(a); } });
+  for (const t of ['pointerup', 'pointercancel']) band.addEventListener(t, (e) => { if (e.pointerType !== 'mouse') near = false; });
+  band.addEventListener('click', (e) => { const a = e.target.closest('a'); if (a && a !== open) { e.preventDefault(); show(a); } }); // on a touch screen the first tap opens a strip, the next one goes to it
+  const tick = () => { if (!near) show(strips[(strips.indexOf(open) + 5) % strips.length]); };
+  new IntersectionObserver(([e]) => { clearInterval(timer); if (e.isIntersecting && !RM()) timer = setInterval(tick, 2800); }, { threshold: 0.35 }).observe(band);
+  show(strips[Math.floor(strips.length / 3)]);
 })();

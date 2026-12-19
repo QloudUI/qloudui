@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { readIcon } from "./my-apps";
@@ -10,7 +10,9 @@ import type { Loudness } from "./system-media";
 import { stage } from "./part-windows";
 import { barPlaceNow } from "./catalogue-store";
 import { useNow } from "./preview";
-import { checkTheme, type TaskbarComponent, type Theme } from "./schema/theme";
+import { readSaved } from "./unopened";
+import { type TaskbarComponent, type Theme } from "./schema/theme";
+import { partAwake } from "./part-awake";
 
 /*
  * The theme's taskbar on the real screen (docs/plans/native-apply.md): a bar the app draws itself along the top or bottom of the
@@ -18,7 +20,7 @@ import { checkTheme, type TaskbarComponent, type Theme } from "./schema/theme";
  * clear of it, the way it does for its own taskbar. It looks as the theme drew it, and only true things show: the time and date,
  * the apps that are really open (a click brings one forward), and icons that each open their own part of Windows. The icons are
  * buttons, not readouts: Wi-Fi doesn't say whether you're connected. Only the speaker knows more: it's crossed out when the sound is
- * off, and scrolling over it changes the volume. The extras you switch on (taskbar-extras.ts) show this PC's own readings. Other apps' tray icons stay in the previews.
+ * off, and scrolling over it changes the volume. The extras you switch on (taskbar-extras.ts) show this PC's own readings. Other apps' tray icons are a right-click away: the bar's menu shows Windows' own tray for a moment.
  */
 const KEY = "crackedui.taskbar";
 
@@ -45,20 +47,23 @@ export async function hideBar() {
   await invoke("hide_bar");
 }
 export function savedBar(): Theme | null {
-  try { const r = checkTheme(JSON.parse(localStorage.getItem(KEY) ?? "null")); return r.ok ? r.theme : null; } catch { return null; }
+  return readSaved(KEY, "the taskbar on your screen");
 }
 export const restoreBar = () => { const t = savedBar(); return t ? showBar(t) : Promise.resolve(); };
 
 const press = (key: ShellKey) => { invoke("press_shell", { key }).catch(() => {}); };
 const focus = (id: number) => { invoke("focus_app", { id }).catch(() => {}); };
+/** A right-click on the bar opens QloudUI's own menu (src-tauri/src/lib.rs, bar_menu): open the app, show Windows' tray icons, quit. Windows'
+ *  own taskbar, and with it the tray, is put away while the bar is up. */
+const menu = (e: MouseEvent) => { e.preventDefault(); invoke("bar_menu").catch(() => {}); };
 
-/** The apps open on this PC, asked for every second while the bar shows them, with their icons as Windows hands them over. */
+/** The apps open on this PC, asked for every second while the bar shows them (not while it's put away), with their icons as Windows hands them over. */
 function useOpenApps(on: boolean): BarApp[] {
   const [apps, setApps] = useState<BarApp[]>([]), [pics, setPics] = useState<Record<string, string>>({});
   useEffect(() => {
     if (!on) return;
     let live = true, last = "";
-    const ask = () => invoke<BarApp[] | null>("open_apps").then((got) => {
+    const ask = () => partAwake() && invoke<BarApp[] | null>("open_apps").then((got) => {
       const now = JSON.stringify(got ?? []);
       if (!live || now === last) return; // nothing changed: nothing to draw again
       last = now;
@@ -92,17 +97,20 @@ function usePreview(up: boolean) {
   };
 }
 
-/** How loud the PC is, asked every two seconds while the bar has a speaker, and the way to change it. One change at a time: a fast
- *  scroll would queue up and go on after you stop. */
+/** How loud the PC is while the bar has a speaker, and the way to change it. Windows says when the volume changes (src-tauri/src/media.rs,
+ *  watch); the slow ask also catches a switch to other speakers, which that doesn't. One change at a time: a fast scroll would queue up
+ *  and go on after you stop. */
 function useVolume(on: boolean) {
   const [loud, setLoud] = useState<Loudness | null>(null), busy = useRef(false);
   const take = (l: Loudness | null) => { if (l) setLoud((p) => (p && p.level === l.level && p.muted === l.muted ? p : l)); };
   useEffect(() => {
     if (!on) return;
-    const ask = () => { if (!busy.current) invoke<Loudness>("volume_now").then(take).catch(() => {}); };
+    let off: (() => void) | undefined, live = true;
+    const ask = () => { if (!busy.current && partAwake()) invoke<Loudness>("volume_now").then(take).catch(() => {}); };
+    try { listen<Loudness>("volume-changed", (e) => take(e.payload)).then((f) => { if (live) off = f; else f(); }).catch(() => {}); } catch { /* no events here */ }
     ask();
-    const timer = setInterval(ask, 2000);
-    return () => clearInterval(timer);
+    const timer = setInterval(ask, 10_000);
+    return () => { live = false; off?.(); clearInterval(timer); };
   }, [on]);
   const turn = (action: VolumeStep) => {
     if (busy.current) return;
@@ -120,7 +128,7 @@ export function TaskbarWindow() {
   if (!t || !b) return null;
   return (
     <LiveBarCtx.Provider value={{ press, apps, focus, hover, loud, turn, stats }}>
-      <div data-stage style={stage(t)}><Taskbar t={t} b={liveBar(b)} now={now} /></div>
+      <div data-stage style={stage(t)} onContextMenu={menu}><Taskbar t={t} b={liveBar(b)} now={now} /></div>
     </LiveBarCtx.Provider>
   );
 }

@@ -165,40 +165,46 @@ describe("the look is really drawn where QloudUI already draws the part", () => 
 describe("the shelves", () => {
   it("are tabs in the set order, each with the same heading and cards", async () => {
     render(<Catalogue />);
-    const tabs = await screen.findAllByRole("tab");
-    expect(tabs.map((t) => t.textContent!.replace(/\d+$/, ""))).toEqual(["Themes", "Docks", "Taskbars", "Widgets", "Islands", "Start panels", "Launchers", "Plugins", "Wallpapers"]);
-    for (const [i, s] of SHELVES.entries()) {
-      fireEvent.click(tabs[i]);
+    const tabs = await screen.findAllByRole("tab"), bare = (e: HTMLElement) => e.textContent!.replace(/ ?\d+$/, "");
+    expect(tabs.map(bare)).toEqual(["All", "Themes", "Parts", "Widgets", "Plugins", "Wallpapers"]);
+    fireEvent.click(tabs[2]);
+    expect(within(await screen.findByRole("radiogroup", { name: "Kind of part" })).getAllByRole("radio").map((r) => bare(r.closest("label") ?? r))).toEqual(["All parts", "Docks", "Taskbars", "Islands", "Start panels", "Launchers"]);
+    for (const s of SHELVES) {
+      const tab = tabs.find((t) => bare(t) === s.tab);
+      if (tab) fireEvent.click(tab); else { fireEvent.click(tabs[2]); fireEvent.click(await screen.findByRole("radio", { name: new RegExp(`^${s.tab}`) })); }
       expect(await screen.findByRole("heading", { level: 2, name: s.tab })).toBeTruthy();
       expect((await screen.findAllByRole("heading", { level: 3 })).length).toBeGreaterThanOrEqual(s.kind === "wallpaper" ? 6 : 10);
     }
   });
   it("move with the arrow keys, Home and End", async () => {
     render(<Catalogue />);
-    const first = await screen.findByRole("tab", { name: /^Themes/ });
+    const first = await screen.findByRole("tab", { name: /^All/ });
     first.focus(); fireEvent.keyDown(first, { key: "ArrowRight" });
-    expect((await screen.findByRole("tab", { name: /^Docks/ })).getAttribute("aria-selected")).toBe("true");
+    expect((await screen.findByRole("tab", { name: /^Themes/ })).getAttribute("aria-selected")).toBe("true");
     fireEvent.keyDown(document.activeElement!, { key: "End" });
     expect(screen.getByRole("tab", { name: /^Wallpapers/ }).getAttribute("aria-selected")).toBe("true");
     fireEvent.keyDown(document.activeElement!, { key: "Home" });
-    expect(screen.getByRole("tab", { name: /^Themes/ }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: /^All/ }).getAttribute("aria-selected")).toBe("true");
   });
   it("one search counts matches in every tab", async () => {
     render(<Catalogue />);
     await screen.findByText("Ridge Dusk");
-    fireEvent.change(screen.getByLabelText("Search the Catalogue"), { target: { value: "zzzz" } });
+    fireEvent.change(screen.getByLabelText("Search the Marketplace"), { target: { value: "zzzz" } });
     for (const t of screen.getAllByRole("tab")) expect(t.textContent).toMatch(/0$/);
-    expect(screen.getByText(/No theme matches/)).toBeTruthy();
+    expect(screen.getByText("Nothing matches")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Search the Marketplace"), { target: { value: "battery" } });
+    const kinds = new Set([...document.querySelectorAll("[data-thing]")].map((c) => c.getAttribute("data-thing")!.split("-")[0]));
+    expect(kinds.size).toBeGreaterThan(1); // All shows every kind that matches, together
   });
   it("Try on a taskbar puts it on a theme that has none, saves nothing, and says so when installed", async () => {
     render(<Catalogue />);
-    fireEvent.click(await screen.findByRole("tab", { name: /^Taskbars/ }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Parts/ })); fireEvent.click(await screen.findByRole("radio", { name: /^Taskbars/ }));
     const was = JSON.stringify(useDraft.getState().draft);
     fireEvent.click(await screen.findByRole("button", { name: "Try on Slim Line" }));
     await waitFor(() => expect(document.querySelector('[data-trying] [data-part="taskbar"] [data-dock-look="Slim Line"]')).toBeTruthy());
     expect(JSON.stringify(useDraft.getState().draft)).toBe(was);
     expect(useCatalogue.getState().on.taskbar).toBeUndefined();
-    fireEvent.click(within(document.querySelector<HTMLElement>("[data-trying]")!).getByRole("button", { name: "Install Slim Line" }));
+    fireEvent.click(within(document.querySelector<HTMLElement>("[data-trying]")!).getByRole("button", { name: "Use Slim Line" }));
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("shows once you turn one on"));
   });
   it("a widget try-on shows on the preview without installing", async () => {
@@ -208,13 +214,15 @@ describe("the shelves", () => {
     await waitFor(() => expect(document.querySelector('[data-trying] [data-widget-look="Pulse"]')).toBeTruthy());
     expect(useCatalogue.getState().on.widget).toBeUndefined();
   });
-  it("a theme card says what it covers and Remove undoes it", async () => {
+  it("a theme puts every part on, and Stop using puts them all back", async () => {
     render(<Catalogue />);
-    fireEvent.click(await screen.findByRole("button", { name: "Install Ridge Dusk" }));
-    await screen.findByRole("button", { name: "Remove Ridge Dusk" });
+    fireEvent.click(await screen.findByRole("tab", { name: /^Themes/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Get Ridge Dusk" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Use Ridge Dusk" }));
+    await screen.findByRole("button", { name: "Stop using Ridge Dusk" });
     expect(screen.getByRole("status").textContent).not.toBe(""); // offered only once the install is done: earlier, its wallpapers would be left behind
-    fireEvent.click(screen.getByRole("button", { name: "Remove Ridge Dusk" }));
-    expect(screen.getByRole("status").textContent).toContain("Every part it changed is as it was");
+    fireEvent.click(screen.getByRole("button", { name: "Stop using Ridge Dusk" }));
+    expect(screen.getByRole("button", { name: "Use Ridge Dusk" })).toBeTruthy();
     expect(useCatalogue.getState().on).toEqual({});
   });
   it("shows a loading state, then an error with a way to try again", async () => {
@@ -228,10 +236,10 @@ describe("the shelves", () => {
   });
   it("draws nothing for a shelf that isn't open", async () => {
     const file = vi.fn(fixtureSource.file);
-    render(<Catalogue src={{ ...fixtureSource, file }} />);
+    render(<Catalogue src={{ ...fixtureSource, file }} start={{ kind: "theme", q: "" }} />);
     await screen.findByText("Ridge Dusk");
     await waitFor(() => expect(file.mock.calls.length).toBeGreaterThan(0));
-    expect(file.mock.calls.length).toBeLessThanOrEqual(15); // only the open tab's page and the three featured themes, never the other seven
+    expect(file.mock.calls.length).toBeLessThanOrEqual(15); // only the open tab's page, never the other eight kinds
     const kinds = new Set(file.mock.calls.map((c) => (c[0] as Entry).kind));
     expect([...kinds]).toEqual(["theme"]);
   });

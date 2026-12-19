@@ -7,7 +7,7 @@ import { fixtureSource } from "./catalogue";
 import { useCatalogue } from "./catalogue-store";
 import { templateById } from "./theme-state";
 import { renderHook } from "@testing-library/react";
-// @ts-expect-error no @types/node in this project; vitest runs in Node, so fs is there
+// @ts-ignore no @types/node in this project; vitest runs in Node, so fs is there
 import { readFileSync } from "node:fs";
 
 vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });

@@ -1,11 +1,11 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type KeyboardEvent } from "react";
 import { createHashRouter, Link, Navigate, NavLink, Outlet, RouterProvider, useLocation, useNavigation } from "react-router";
 import { ChevronRight, Menu, PanelLeftClose, PanelLeftOpen, Search, TriangleAlert, UserRound, X } from "lucide-react";
-import { useCommunity } from "./me";
+import { useCommunity, useGate } from "./me";
 import { ADMIN, byId, forOs, MODULES, SECTIONS } from "./modules";
 import { usePast } from "./past";
 import { useOs } from "./computer";
-import { Header, ModulePage } from "./pages";
+import { Header, ModulePage, NotFound } from "./pages";
 import { useTrial } from "./trial-state";
 import { ShortcutsDialog } from "./shortcuts";
 import { PaletteGate } from "./palette-gate";
@@ -284,7 +284,7 @@ function useUndoKeys() {
 }
 
 function Shell() {
-  const getApp = useGetApp((s) => s.open);
+  const getApp = useGetApp((s) => s.open), gate = useGate((s) => !!s.done);
   const os = useOs(); // a Mac names some pages its own way (modules.ts, forOs)
   const said = useUndoKeys();
   useEffect(() => followWallpaper(), []); // "Match the wallpaper": a new wallpaper brings its accent, from any page
@@ -308,11 +308,14 @@ function Shell() {
     last.current = pathname;
     if (!was || was === "/" || was === pathname) return; // opening the app (and its jump from / to the Dashboard) isn't a page change
     // a new page: focus its title, so a screen reader says where you are and Tab starts from the top, as after a page load
-    document.querySelector<HTMLElement>("main h1")?.focus();
+    const main = document.querySelector<HTMLElement>("main");
+    if (main) main.scrollTop = 0; // the page before may have been scrolled down
+    main?.querySelector<HTMLElement>("h1")?.focus();
   }, [pathname]);
   const built = useMemo(() => new Set(routes[0].children.map((c) => c.path).filter((p): p is string => !!p && p !== ":id" && p !== "*")), []);
   return (
     <div className="flex h-full pt-(--bar)">
+      <button type="button" className="skip-link" onClick={() => document.querySelector<HTMLElement>("main")?.focus()}>Skip to content</button>{/* a button, not #main: the hash is the router's */}
       <span role="status" className="sr-only"><span key={said.n}>{said.text}</span></span>
       <Backdrop />
       {phone
@@ -324,8 +327,9 @@ function Shell() {
       <Suspense fallback={null}><TrialLayer /></Suspense>
       <ShortcutsDialog />
       {getApp && <Suspense fallback={null}><GetAppDialog /></Suspense>}
+      {gate && <Suspense fallback={null}><SignInGate /></Suspense>}
       {busy && <div aria-hidden className="page-loading fixed inset-x-0 top-0 z-40 h-0.5 bg-accent" />}
-      <main aria-busy={busy} className="relative min-w-0 flex-1 overflow-y-auto">
+      <main aria-busy={busy} tabIndex={-1} className="relative min-w-0 flex-1 overflow-y-auto focus:outline-none">
         <NotSaving />
         <LookGuard />
         <UpdateCard />
@@ -383,6 +387,7 @@ function PageError() {
 }
 const TrialLayer = lazy(() => import("./trial").then((m) => ({ default: m.TrialLayer })));
 const GetAppDialog = lazy(() => import("./get-app-dialog").then((m) => ({ default: m.GetAppDialog })));
+const SignInGate = lazy(() => import("./signin-gate").then((m) => ({ default: m.SignInGate })));
 const Assistant = lazy(() => import("./assistant").then((m) => ({ default: m.Assistant })));
 const AdminPage = lazy(() => import("./admin").then((m) => ({ default: m.AdminPage })));
 const ADMIN_TAB = "admin-tab"; // an admin was here in this tab: a reload waits for the sign-in instead of leaving
@@ -424,6 +429,8 @@ export const routes = [
       { path: "ai", ...page(() => import("./ai").then((m) => m.AiPage)) },
       { path: "assets", ...page(() => import("./assets").then((m) => m.AssetsPage)) },
       { path: "market", ...page(() => import("./market").then((m) => m.MarketPage)) },
+      { path: "market/downloaded", ...page(() => import("./market").then((m) => m.DownloadedPage)) },
+      { path: "market/publish", ...page(() => import("./publish").then((m) => m.PublishPage)) },
       { path: "market/theme/:id", ...page(() => import("./market-detail").then((m) => m.ThemeDetail)) },
       { path: "plugins", ...page(() => import("./market").then((m) => m.PluginsPage)) },
       { path: "profile", ...page(() => import("./profile").then((m) => m.ProfilePage)) },
@@ -445,9 +452,10 @@ export const routes = [
       { path: "sounds", ...page(() => import("./cursor-sounds").then((m) => m.SoundsPage)) },
       { path: "desktop", ...page(() => import("./desktop").then((m) => m.DesktopPage)) },
       { path: "shortcuts", ...page(() => import("./desktop").then((m) => m.ShortcutsPage)) },
+      { path: "agent", element: <Navigate to="/ai" replace /> }, { path: "files", element: <Navigate to="/assets" replace /> }, // the names people guess
       { path: "admin", element: <AdminOnly />, ErrorBoundary: PageError },
       { path: ":id", element: <ModulePage />, ErrorBoundary: PageError }, // already in the startup file, with the header
-      { path: "*", element: <Navigate to="/dashboard" replace /> }, // an address with more parts, like /studio/extra
+      { path: "*", element: <NotFound /> }, // an address with more parts, like /studio/extra
     ],
   },
 ];

@@ -19,7 +19,7 @@ const words = (c: Credit) => [c.creator && `By ${c.creator}`, c.licence && LICEN
 export const creditText = (c: Credit) => [words(c), c.source].filter(Boolean).join(", ");
 
 // in the desktop app a link goes to the browser, as on the Profile page: its window must never leave the app
-const outside = (e: MouseEvent<HTMLAnchorElement>) => { if (isTauri()) { e.preventDefault(); void invoke("open_link", { url: e.currentTarget.href }).catch(() => {}); } };
+export const outside = (e: MouseEvent<HTMLAnchorElement>) => { if (isTauri()) { e.preventDefault(); void invoke("open_link", { url: e.currentTarget.href }).catch(() => {}); } };
 
 export const hasCredits = (t: Theme) => !!t.metadata.remixOf || t.assets.some((a) => a.credit);
 /** The credits a theme carries, read only. Files with the same credit share a line, as a set of 13 cursors does. */

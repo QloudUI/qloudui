@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { MAX } from "./open-bundle";
 import type { Asset, Theme } from "./schema/theme";
 import { headerSize } from "./pictures";
 
@@ -11,8 +12,7 @@ export type FileKind = "cursor" | "sound" | "icon";
 export type Kept = { sha256: string; kind: FileKind; file: string; name: string; bytes: number; type: string; animated: boolean; addedAt: number };
 export type Stored = Kept & { blob: Blob };
 
-/** The largest file of each kind a theme may name (schema/theme.ts). */
-export const MAX: Record<FileKind, number> = { cursor: 1_000_000, sound: 2_000_000, icon: 512_000 };
+export { MAX };
 const ICON_SIDE = 256;
 const PREFIX: Record<FileKind, string> = { cursor: "cur", sound: "snd", icon: "ico" };
 const PLURAL: Record<FileKind, string> = { cursor: "Cursors", sound: "Sounds", icon: "Icons" };

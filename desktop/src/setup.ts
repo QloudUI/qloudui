@@ -9,7 +9,6 @@ import { isFirstVisit } from "./first-visit";
  * never bring a program, and your to-dos and photos aren't either. Each of these is checked again by the store that reads it.
  * Anyone can make such a file, so its automations wait until you have read what each one does and turned them on (useWaiting).
  */
-export const SETUP = "setup.json", MAX_SETUP = 5_000_000; // what a browser keeps for one site
 const KEYS = [CATALOGUE, "taskbar-extras", "tray-apps", "live-wallpaper", "window-layout", "wall-schedule", "crackedui.clicks", "crackedui.match-wall", "crackedui.dock.hide"];
 export type Setup = Record<string, string>;
 
@@ -29,8 +28,8 @@ export function readSetup(b: Uint8Array): Setup | null {
 const YOURS = ["theme-library", "applied-themes", "crackedui.template-chosen", "qloudui.tools", "qloudui.deskapps", "qloudui.photos", "qloudui.wallpacks"];
 export const untouched = () => { try { return isFirstVisit() && !Object.keys(setupNow()).length && !YOURS.some((k) => localStorage.getItem(k) !== null); } catch { return false; } };
 
-/** The names of the looks and widgets in a setup, to say before they're added. */
-export const namesIn = (s: Setup) => Object.values(read(s[CATALOGUE] ?? null).items).filter((x) => x.item.kind !== "plugin" && x.item.kind !== "wallpaper").map((x) => x.item.name);
+/** The names of the looks and widgets a setup puts on, to say before they're added. What was only downloaded comes along without a word: it changes nothing. */
+export const namesIn = (s: Setup) => { const { items, on } = read(s[CATALOGUE] ?? null), used = new Set(Object.values(on).flat()); return Object.values(items).filter((x) => used.has(x.entry.id) && x.item.kind !== "plugin").map((x) => x.item.name); };
 
 // the automations that came with a design and aren't on yet, kept so a restart doesn't lose them
 const WAITING = "qloudui.waiting";

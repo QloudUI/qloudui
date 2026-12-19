@@ -5,11 +5,18 @@
 //! The bar's page can open a few parts of Windows, by pressing the keys a person would, and see and bring forward the open apps
 //! (src/open_apps.rs).
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
 use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindowBuilder};
 
 pub const LABEL: &str = "taskbar";
 static REGISTERED: AtomicBool = AtomicBool::new(false);
+/// The bar's window while it's registered, for `give_back`, which can't ask Tauri for it.
+static BAR: AtomicIsize = AtomicIsize::new(0);
+/// The screens changed (another resolution, scale or monitor) or Explorer started again: the parts are put up again on the next
+/// quiet second (desk::watch_full_screen tells the main window, which runs the same steps as at start, src/main.tsx).
+pub static RELAY: AtomicBool = AtomicBool::new(false);
+/// The uninstaller starts the app with this (windows/hooks.nsh): a running copy quits, and the app itself only gives the OS shell back and ends.
+pub const RESTORE: &str = "--restore-shell";
 /// Where that setting is kept while the bar is up.
 static KEPT: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
 /// The edge of the main screen the bar sits on: the theme's top or bottom, or the left when a taskbar look asks for it.
@@ -92,14 +99,40 @@ fn lay(app: &AppHandle, w: &tauri::WebviewWindow, side: Side, height: f64) -> Re
         .map_err(|e| e.to_string())
 }
 
-/// At start: if the app was killed while the bar was up, Windows' own taskbar is still set to hide. Puts it back as it was.
+/// At start: if the app was killed while the bar was up, Windows' own taskbar is still set to hide. Puts it back as it was; a theme
+/// with a bar hides it again a moment later (restoreBar, src/main.tsx).
 #[cfg(not(target_os = "macos"))]
 pub fn recover(app: &AppHandle) {
     let Ok(d) = app.path().app_local_data_dir() else { return };
-    let p = KEPT.get_or_init(|| d.join("windows-taskbar.txt"));
-    let Some(was) = std::fs::read_to_string(p).ok().and_then(|s| s.trim().parse::<u32>().ok()) else { return };
+    KEPT.get_or_init(|| d.join("windows-taskbar.txt"));
+    let Some(was) = read_kept() else { return };
     if let Ok(mut old) = WIN_BAR.lock() { *old = Some(was) }
     windows_bar(false);
+}
+
+/// Windows' taskbar setting from before the bar went up, as the KEPT file holds it while the bar is up.
+#[cfg(not(target_os = "macos"))]
+fn read_kept() -> Option<u32> {
+    std::fs::read_to_string(KEPT.get()?).ok()?.trim().parse().ok()
+}
+
+/// The app is going down with a panic. Release builds then abort (Cargo.toml), past every goodbye, so the OS shell is given back
+/// here first: Windows' taskbar and its auto-hide setting, or on a Mac the Dock, menu bar and widgets, as they were before.
+pub fn on_panic() {
+    let before = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        give_back();
+        before(info);
+    }));
+}
+
+/// On a Mac, for the panic hook: the Dock and menu bar as they were (from memory, or else the KEPT file) and Apple's widgets. No lock
+/// is waited on, as the panic may hold one.
+#[cfg(target_os = "macos")]
+fn give_back() {
+    let was = MAC_WAS.try_lock().ok().and_then(|w| *w).or_else(|| KEPT.get().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|s| parse_was(&s)));
+    if let Some(w) = was && put_back(w) && let Some(p) = KEPT.get() { let _ = std::fs::remove_file(p); }
+    crate::mac_widgets::restore_kept();
 }
 
 /// At start, on a Mac: if the app was killed while the bar was up, the Dock and menu bar are still set to hide. Puts them back.
@@ -147,8 +180,9 @@ pub fn close(app: &AppHandle) {
 }
 
 /// Takes the bar away, for "Put my old look back" or a theme with no taskbar, and gives Windows its space back.
+/// Async: giving Windows its taskbar back waits on Explorer, never on the window's thread.
 #[tauri::command]
-pub fn hide_bar(app: AppHandle) -> Result<(), String> {
+pub async fn hide_bar(app: AppHandle) -> Result<(), String> {
     crate::desk::part_up(LABEL, false);
     windows_bar(false);
     let Some(w) = app.get_webview_window(LABEL) else { return Ok(()) };
@@ -188,12 +222,13 @@ fn address(key: &str) -> Option<&'static str> {
 }
 
 /// Opens the one part of Windows a button on the bar stands for.
+/// Async, and Windows' part opened on a thread of its own: a busy Explorer never holds up a window's thread.
 #[tauri::command]
-pub fn press_shell(app: AppHandle, key: String) -> Result<(), String> {
+pub async fn press_shell(app: AppHandle, key: String) -> Result<(), String> {
     if key == "start" && crate::launcher::press_start(&app) {
         return Ok(()); // the theme has a Start panel of its own
     }
-    open_shell(key)
+    tauri::async_runtime::spawn_blocking(move || open_shell(key)).await.map_err(|e| e.to_string())?
 }
 
 fn open_shell(key: String) -> Result<(), String> {
@@ -243,6 +278,7 @@ fn reserve(w: &tauri::WebviewWindow, side: Side, want: [i32; 4]) -> Result<[i32;
         if unsafe { SHAppBarMessage(ABM_NEW, &mut d) } == 0 {
             return Err("Windows didn't make room for the taskbar".into());
         }
+        BAR.store(d.hWnd as isize, Ordering::SeqCst);
         REGISTERED.store(true, Ordering::SeqCst);
     }
     let (h, wide) = (want[3] - want[1], want[2] - want[0]);
@@ -268,46 +304,147 @@ fn reserve(w: &tauri::WebviewWindow, side: Side, want: [i32; 4]) -> Result<[i32;
 /// The old setting is on disk too while the bar is up, so `recover` can put it back after a crash.
 #[cfg(windows)]
 fn windows_bar(hide: bool) {
-    use windows_sys::Win32::UI::Shell::{SHAppBarMessage, ABM_GETSTATE, ABM_SETSTATE, ABS_AUTOHIDE, APPBARDATA};
-    use windows_sys::Win32::UI::WindowsAndMessaging::FindWindowW;
+    use windows_sys::Win32::UI::Shell::{ABM_GETSTATE, ABS_AUTOHIDE};
     let Ok(mut old) = WIN_BAR.lock() else { return };
+    if hide {
+        let was = *old.get_or_insert_with(|| tray_state(ABM_GETSTATE, 0));
+        if let Some(p) = KEPT.get() { let _ = std::fs::write(p, was.to_string()); }
+        tray_state(windows_sys::Win32::UI::Shell::ABM_SETSTATE, was | ABS_AUTOHIDE);
+        trays(false); // set to hide, it still slides up when the pointer reaches its edge: two taskbars. So it's put away until the bar goes
+    } else if let Some(was) = old.take() {
+        put_back_bar(was);
+    }
+}
+
+/// Windows' taskbar setting as it was, and the taskbar shown; then the KEPT file goes, only once it's really back.
+#[cfg(windows)]
+fn put_back_bar(was: u32) {
+    tray_state(windows_sys::Win32::UI::Shell::ABM_SETSTATE, was);
+    trays(true);
+    if let Some(p) = KEPT.get() { let _ = std::fs::remove_file(p); }
+}
+
+/// Asks (ABM_GETSTATE) or sets (ABM_SETSTATE, to `to`) Windows' own taskbar setting: auto-hide or not. Documented, and the same switch as
+/// in Settings, so it applies to the taskbar on every screen.
+#[cfg(windows)]
+fn tray_state(msg: u32, to: u32) -> u32 {
+    use windows_sys::Win32::UI::Shell::{SHAppBarMessage, APPBARDATA};
+    use windows_sys::Win32::UI::WindowsAndMessaging::FindWindowW;
     let class: Vec<u16> = "Shell_TrayWnd\0".encode_utf16().collect();
     // SAFETY: APPBARDATA is plain data; the class name is a valid null-terminated UTF-16 string
-    let mut d: APPBARDATA = unsafe { std::mem::zeroed() };
-    d.cbSize = std::mem::size_of_val(&d) as u32;
-    d.hWnd = unsafe { FindWindowW(class.as_ptr(), std::ptr::null()) };
-    if hide {
-        let was = old.get_or_insert_with(|| unsafe { SHAppBarMessage(ABM_GETSTATE, &mut d) } as u32);
-        if let Some(p) = KEPT.get() { let _ = std::fs::write(p, was.to_string()); }
-        d.lParam = (*was | ABS_AUTOHIDE) as _;
-    } else {
-        let Some(was) = old.take() else { return };
-        d.lParam = was as _;
+    unsafe {
+        let mut d: APPBARDATA = std::mem::zeroed();
+        d.cbSize = std::mem::size_of_val(&d) as u32;
+        d.hWnd = FindWindowW(class.as_ptr(), std::ptr::null());
+        d.lParam = to as _;
+        SHAppBarMessage(msg, &mut d) as u32
     }
-    unsafe { SHAppBarMessage(ABM_SETSTATE, &mut d) };
-    trays(!hide); // set to hide, it still slides up when the pointer reaches its edge: two taskbars. So it's put away until the bar goes
-    if let (false, Some(p)) = (hide, KEPT.get()) { let _ = std::fs::remove_file(p); } // after: only once it's really back
 }
+
+/// For the panic hook: no locks waited on (the panic may hold one) and nothing asked of Tauri. The bar's strip is given back and
+/// Windows' taskbar comes back as it was, from memory or else from the KEPT file.
+#[cfg(windows)]
+fn give_back() {
+    use windows_sys::Win32::UI::Shell::{SHAppBarMessage, ABM_REMOVE, APPBARDATA};
+    let bar = BAR.load(Ordering::SeqCst);
+    if bar != 0 && REGISTERED.swap(false, Ordering::SeqCst) {
+        // SAFETY: APPBARDATA is plain data; a window that's already gone makes the call fail, nothing more
+        unsafe {
+            let mut d: APPBARDATA = std::mem::zeroed();
+            d.cbSize = std::mem::size_of_val(&d) as u32;
+            d.hWnd = bar as _;
+            SHAppBarMessage(ABM_REMOVE, &mut d);
+        }
+    }
+    if let Some(was) = WIN_BAR.try_lock().ok().and_then(|mut w| w.take()).or_else(read_kept) {
+        put_back_bar(was);
+    }
+}
+#[cfg(all(not(windows), not(target_os = "macos")))]
+fn give_back() {}
+
+/// Until when the bar's menu has Windows' own taskbar showing, so its tray icons can be reached (`peek_tray`).
+#[cfg(windows)]
+static PEEK: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
+
+/// "Show Windows' tray icons" in the bar's menu: Windows' own taskbar shows for 20 seconds, and Win + B (Windows' documented shortcut for
+/// its notification area) brings it up with the keyboard in its tray, so another app's tray icon is a click or an arrow key away.
+/// shortcut: a fixed 20 s; follow the tray's own flyout instead if people lose it mid-click.
+#[cfg(windows)]
+pub fn peek_tray() {
+    if WIN_BAR.lock().map(|w| w.is_none()).unwrap_or(true) {
+        let _ = keys(&[0x5B, b'B' as u16]); // the bar isn't up: Windows' own taskbar is there already
+        return;
+    }
+    if let Ok(mut p) = PEEK.lock() { *p = Some(std::time::Instant::now() + std::time::Duration::from_secs(20)) }
+    trays(true);
+    let _ = keys(&[0x5B, b'B' as u16]);
+}
+#[cfg(not(windows))]
+pub fn peek_tray() {}
+
+/// Explorer started again (it was restarted, or crashed): it forgot the bar's strip and shows its own taskbar. The strip is asked for
+/// again and the parts put back on the next quiet second (RELAY); keep_away puts Windows' taskbar away again.
+pub fn explorer_restarted() {
+    REGISTERED.store(false, Ordering::SeqCst);
+    RELAY.store(true, Ordering::SeqCst);
+}
+
+/// Hears, on the main window, what Windows says to every app's top window: Explorer started again ("TaskbarCreated", the message
+/// Windows documents for this) and the screens changed (WM_DISPLAYCHANGE). The main window is there, hidden, for as long as the app runs.
+#[cfg(windows)]
+pub fn listen_for_shell(app: &AppHandle) {
+    use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+    use windows_sys::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{RegisterWindowMessageW, WM_DISPLAYCHANGE};
+    static CREATED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    unsafe extern "system" fn heard(w: HWND, msg: u32, wp: WPARAM, lp: LPARAM, _: usize, _: usize) -> LRESULT {
+        let created = CREATED.load(Ordering::SeqCst);
+        if created != 0 && msg == created {
+            explorer_restarted();
+        } else if msg == WM_DISPLAYCHANGE {
+            RELAY.store(true, Ordering::SeqCst);
+        }
+        // SAFETY: passes the message on to the window's own handling, as every subclass must
+        unsafe { DefSubclassProc(w, msg, wp, lp) }
+    }
+    let Some(Ok(h)) = app.get_webview_window("main").map(|w| w.hwnd()) else { return };
+    let name: Vec<u16> = "TaskbarCreated\0".encode_utf16().collect();
+    // SAFETY: the name is a valid null-terminated UTF-16 string; the subclass is set on the thread that owns the window (setup runs
+    // on the main thread), and the callback is a plain function that lives as long as the program
+    unsafe {
+        CREATED.store(RegisterWindowMessageW(name.as_ptr()), Ordering::SeqCst);
+        SetWindowSubclass(h.0 as _, Some(heard), 0x51_6C, 0);
+    }
+}
+#[cfg(not(windows))]
+pub fn listen_for_shell(_: &AppHandle) {}
 
 /// Windows brings its taskbar back by itself when its Start menu or search opens, so while the theme's bar is up it's put away again.
 /// Asked once a second (desk::watch_full_screen). Not while Start or search is open: they'd lose the place they grow from.
 #[cfg(windows)]
 pub fn keep_away() {
     use windows_sys::Win32::UI::WindowsAndMessaging::{GetClassNameW, GetForegroundWindow, IsWindowVisible};
+    if let Ok(mut p) = PEEK.lock() {
+        if p.is_some_and(|until| std::time::Instant::now() < until) { return } // shown from the bar's menu, for its tray icons
+        *p = None;
+    }
     let Ok(up) = WIN_BAR.lock() else { return };
     if up.is_none() { return }
     let mut front = [0u16; 64];
     // SAFETY: plain calls on window handles, and the buffer is as long as it says
-    let (shown, n) = unsafe { (tray_windows().iter().any(|&w| IsWindowVisible(w as _) != 0), GetClassNameW(GetForegroundWindow(), front.as_mut_ptr(), 64)) };
+    let (shown, n) = unsafe { (tray_windows(false).iter().any(|&w| IsWindowVisible(w as _) != 0), GetClassNameW(GetForegroundWindow(), front.as_mut_ptr(), 64)) };
     if shown && String::from_utf16_lossy(&front[..n.max(0) as usize]) != "Windows.UI.Core.CoreWindow" { trays(false) }
 }
 
-/// Windows' own taskbar on every screen: the main one and each other monitor's.
+/// Windows' own taskbar on the main screen, and with `others` each other monitor's too. The theme's bar is drawn on the main
+/// screen only, so only that one is put away: the other monitors keep theirs (still set to auto-hide, a setting Windows shares).
+/// Showing takes them all, so a copy of the app from before this also gets theirs back.
 #[cfg(windows)]
-fn tray_windows() -> Vec<isize> {
+fn tray_windows(others: bool) -> Vec<isize> {
     use windows_sys::Win32::UI::WindowsAndMessaging::FindWindowExW;
     let mut found = Vec::new();
-    for class in ["Shell_TrayWnd\0", "Shell_SecondaryTrayWnd\0"] {
+    for class in ["Shell_TrayWnd\0", "Shell_SecondaryTrayWnd\0"].into_iter().take(if others { 2 } else { 1 }) {
         let class: Vec<u16> = class.encode_utf16().collect();
         let mut after = std::ptr::null_mut();
         loop {
@@ -325,7 +462,7 @@ fn tray_windows() -> Vec<isize> {
 #[cfg(windows)]
 fn trays(show: bool) {
     use windows_sys::Win32::UI::WindowsAndMessaging::{ShowWindowAsync, SW_HIDE, SW_SHOWNOACTIVATE};
-    for w in tray_windows() {
+    for w in tray_windows(show) {
         // SAFETY: a plain call on a window handle; Windows turns down one that's gone
         unsafe { ShowWindowAsync(w as _, if show { SW_SHOWNOACTIVATE } else { SW_HIDE }) };
     }
@@ -513,11 +650,9 @@ pub fn dock_up(up: bool) {
 fn release(w: &tauri::WebviewWindow) {
     if let Ok(mut s) = SPOT.lock() { *s = None }
     use windows_sys::Win32::UI::Shell::{SHAppBarMessage, ABM_REMOVE};
-    if REGISTERED.swap(false, Ordering::SeqCst) {
-        if let Ok(mut d) = bar_data(w) {
-            // SAFETY: d is a valid APPBARDATA for this window
-            unsafe { SHAppBarMessage(ABM_REMOVE, &mut d) };
-        }
+    if REGISTERED.swap(false, Ordering::SeqCst) && let Ok(mut d) = bar_data(w) {
+        // SAFETY: d is a valid APPBARDATA for this window
+        unsafe { SHAppBarMessage(ABM_REMOVE, &mut d) };
     }
 }
 

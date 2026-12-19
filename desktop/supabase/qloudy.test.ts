@@ -3,6 +3,15 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import community from "./migrations/20261210000000_community.sql?raw";
 import migration from "./migrations/20261214200000_qloudy.sql?raw";
+import pictures from "./migrations/20261218000000_qloudy_pictures.sql?raw";
+import discord from "./migrations/20261213000000_discord.sql?raw";
+import details from "./migrations/20261213120000_profile_details.sql?raw";
+import privacy from "./migrations/20261213180000_username_privacy.sql?raw";
+import follows from "./migrations/20261213210000_follows.sql?raw";
+import members from "./migrations/20261213230000_discord_members.sql?raw";
+import sees from "./migrations/20261213235000_who_sees_what.sql?raw";
+import reportsSql from "./migrations/20261216000000_reports.sql?raw";
+import ledger from "./migrations/20261227000000_qloudy_ledger.sql?raw";
 import { MEMORY } from "./functions/_shared/qloudy-prompt";
 import { qloudy, type Answer, type Desk } from "./functions/_shared/qloudy";
 
@@ -12,16 +21,16 @@ const good = { text: SECRET, history: [{ role: "user", content: "arena" }, { rol
 const ANSWER: Answer = { stop_reason: "tool_use", content: [{ type: "thinking", thinking: "", signature: "x" }, { type: "tool_use", id: "t", name: "move_dock", input: { side: "left" } }, { type: "text", text: "Done." }] };
 
 /** Sends one message to the function with pretend versions of the database and Claude, and says what each was asked. */
-async function send(body: unknown, o: { jwt?: string; may?: unknown; rpcError?: boolean; key?: string; viewers?: string; claude?: () => Promise<Answer>; web?: (u: string) => Promise<Response>; headers?: Record<string, string> } = {}) {
-  const spent: string[] = [], asked: { key: string; params: Record<string, unknown> }[] = [];
+async function send(body: unknown, o: { jwt?: string; may?: unknown; rpcError?: boolean; key?: string; viewers?: string; claude?: () => Promise<Answer>; env?: Record<string, string>; web?: (u: string) => Promise<Response>; headers?: Record<string, string> } = {}) {
+  const spent: string[] = [], asked: { key: string; params: Record<string, unknown> }[] = [], rpcs: { name: string; args: Record<string, unknown> }[] = [];
   const admin: Desk = {
     auth: { getUser: async (jwt) => (jwt === "good" ? { data: { user: { id: ME } }, error: null } : { data: { user: null }, error: new Error("bad jwt") }) },
-    rpc: async (_, a) => { spent.push(a.who); return { data: o.may ?? "ok", error: o.rpcError ? new Error("down") : null }; },
+    rpc: async (name, a) => { rpcs.push({ name, args: a }); if (name === "ask_qloudy" && !a.back) spent.push(a.who); return { data: o.may ?? "ok", error: o.rpcError ? new Error("down") : null }; },
   };
   const jwt = o.jwt ?? "good";
   const req = new Request("https://x/functions/v1/qloudy", { method: "POST", headers: { ...(jwt && { authorization: `Bearer ${jwt}` }), ...o.headers }, body: typeof body === "string" ? body : JSON.stringify(body) });
-  const res = await qloudy(req, admin, (k) => ({ ANTHROPIC_API_KEY: o.key ?? "sk-ant-made-up", COST_VIEWERS: o.viewers })[k], async (key, params) => { asked.push({ key, params: params as Record<string, unknown> }); return o.claude ? o.claude() : ANSWER; }, o.web ?? (async (u) => { throw new Error(`asked for ${u}`); }));
-  return { status: res.status, said: await res.json(), spent, asked };
+  const res = await qloudy(req, admin, (k) => ({ ANTHROPIC_API_KEY: o.key ?? "sk-ant-made-up", COST_VIEWERS: o.viewers, ...o.env })[k], async (key, params) => { asked.push({ key, params: params as Record<string, unknown> }); return o.claude ? o.claude() : ANSWER; }, o.web ?? (async (u) => { throw new Error(`asked for ${u}`); }));
+  return { status: res.status, said: await res.json(), spent, asked, rpcs };
 }
 
 describe("Qloudy Premium's chat on the server", () => {
@@ -31,7 +40,7 @@ describe("Qloudy Premium's chat on the server", () => {
     expect(r.said).toEqual({ stop_reason: "tool_use", content: ANSWER.content.slice(1) });
     expect(r.spent).toEqual([ME]);
     expect(r.asked[0].key).toBe("sk-ant-made-up");
-    expect(r.asked[0].params).toMatchObject({ model: "claude-sonnet-5-5", max_tokens: 16_000 }); // the app can't choose a dearer one
+    expect(r.asked[0].params).toMatchObject({ model: "claude-sonnet-5-5", max_tokens: 12_000 }); // the app can't choose a dearer one
     expect((r.asked[0].params.system as { text: string }[])[0].text).toMatch(/^You are Qloudy Agent/);
     expect((r.asked[0].params.messages as unknown[])).toEqual([...good.history, { role: "user", content: [{ type: "text", text: SECRET }] }]);
     expect(JSON.stringify(r.said)).not.toContain("sk-ant");
@@ -41,6 +50,7 @@ describe("Qloudy Premium's chat on the server", () => {
     for (const [o, status, words] of [
       [{ jwt: "" }, 401, "Sign in first."], [{ jwt: "forged" }, 401, "Sign in again."],
       [{ may: "none" }, 402, /isn't active/], [{ may: "minute" }, 429, /8 messages in a minute/], [{ may: "month" }, 429, /200 Premium messages/],
+      [{ may: "day" }, 429, /most Premium messages for one day/], [{ may: "budget" }, 429, /this month's share/], [{ may: "rest" }, 503, /resting for today/],
       [{ may: "something new" }, 402, /isn't active/], [{ rpcError: true }, 500, /couldn't check your account/],
     ] as const) {
       const r = await send(good, o);
@@ -77,7 +87,7 @@ describe("Qloudy Premium's chat on the server", () => {
       const r = await send(bad);
       expect([bad, r.status, r.spent, r.asked]).toEqual([bad, 400, [], []]);
     }
-    const big = await send({ ...good, picture: { media_type: "image/jpeg", data: "a".repeat(4_000_000) } });
+    const big = await send({ ...good, picture: { media_type: "image/jpeg", data: "a".repeat(4_100_000) } });
     expect([big.status, big.spent]).toEqual([413, []]);
   });
 
@@ -108,7 +118,7 @@ describe("Qloudy Premium's chat on the server", () => {
     expect((r.asked[0].params.tools as { name: string; max_uses?: number }[]).filter((t) => t.name.startsWith("web_")).map((t) => [t.name, t.max_uses])).toEqual([["web_search", 2], ["web_fetch", 2]]);
     expect(sent(r, 1).at(-1)).toEqual({ role: "assistant", content: half.content });
     expect(r.said).toEqual({ stop_reason: "tool_use", content: ANSWER.content.slice(1) });
-    expect((await send(good, { claude: async () => half })).asked).toHaveLength(3); // and not for ever
+    expect((await send(good, { claude: async () => half })).asked).toHaveLength(2); // and not for ever
   });
   it("tells only the accounts in COST_VIEWERS what the answer used, every part of it when Claude paused in between", async () => {
     const used = (a: Answer): Answer => ({ ...a, model: "claude-sonnet-5-5", usage: { input_tokens: 1000, output_tokens: 100 } }), turns = [used({ stop_reason: "pause_turn", content: [] }), used(ANSWER)];
@@ -156,12 +166,12 @@ describe("Qloudy Premium's chat on the server", () => {
   it("tells a waiting app what Claude is doing, then the answer or a plain error, and stops Claude when the app goes away", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const admin: Desk = { auth: { getUser: async () => ({ data: { user: { id: ME } }, error: null }) }, rpc: async () => ({ data: "ok", error: null }) };
-    const live = (claude: Parameters<typeof qloudy>[3]) => qloudy(new Request("https://x/functions/v1/qloudy", { method: "POST", headers: { authorization: "Bearer good" }, body: JSON.stringify({ ...good, stream: true }) }), admin, () => "sk-ant-made-up", claude);
+    const live = (claude: Parameters<typeof qloudy>[3]) => qloudy(new Request("https://x/functions/v1/qloudy", { method: "POST", headers: { authorization: "Bearer good" }, body: JSON.stringify({ ...good, stream: true }) }), admin, (k) => (k === "ANTHROPIC_API_KEY" ? "sk-ant-made-up" : undefined), claude);
     const said = async (r: Response) => (await r.text()).trim().split("\n\n").map((l) => JSON.parse(l.slice(6)));
     const r = await live(async (_k, _p, _s, watch) => { const b = { type: "tool_use", name: "design", input: { idea: "Dusk" } }; watch!("start", b); watch!("end", b); watch!("end", { type: "text" }); return ANSWER; });
     expect(r.headers.get("content-type")).toBe("text/event-stream");
     expect(await said(r)).toEqual([{ doing: "read" }, { doing: "design" }, { design: { idea: "Dusk" } }, { answer: { stop_reason: "tool_use", content: ANSWER.content.slice(1) } }]);
-    expect(await said(await live(async () => { throw new Error("sk-ant-made-up is over its limit"); }))).toEqual([{ doing: "read" }, { error: "Claude couldn't answer just now. Try again in a moment." }]);
+    expect(await said(await live(async () => { throw new Error("sk-ant-made-up is over its limit"); }))).toEqual([{ doing: "read" }, { error: "I couldn't reach Qloudy. Check the connection and try again." }]);
     let stopped = false;
     await (await live((_k, _p, signal) => new Promise((_, no) => signal.addEventListener("abort", () => { stopped = true; no(new Error("stopped")); })))).body!.cancel();
     expect(stopped).toBe(true);
@@ -171,21 +181,97 @@ describe("Qloudy Premium's chat on the server", () => {
   it("when Claude fails, neither the app nor the log gets the details", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const r = await send(good, { claude: async () => { throw Object.assign(new Error(`bad request: ${SECRET}`), { status: 529 }); } });
-    expect([r.status, r.said]).toEqual([502, { error: "Claude couldn't answer just now. Try again in a moment." }]);
+    expect([r.status, r.said]).toEqual([502, { error: "Qloudy is busy right now. Try again in a moment." }]);
     expect(log.mock.calls).toEqual([["claude", 529]]);
+    log.mockRestore();
+  });
+
+  it("says what kind of trouble it was, gives the message back when Claude is to blame, and not when the message was", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const fail = (status?: number) => send(good, { claude: async () => { throw Object.assign(new Error("x"), { status }); } });
+    for (const [status, words, back] of [[429, /too many requests/, true], [529, /busy/, true], [500, /couldn't answer/, true], [undefined, /couldn't reach Qloudy/, true], [400, /didn't accept/, false]] as const) {
+      const r = await fail(status);
+      expect([status, r.said.error, r.rpcs.some((c) => c.name === "ask_qloudy" && c.args.back)]).toEqual([status, expect.stringMatching(words), back]);
+    }
+    log.mockRestore();
+  });
+
+  /** A streamed message with its own pretend database, for the failures that happen while Claude is writing. */
+  const streamed = async (claude: Parameters<typeof qloudy>[3], o: { body?: object; env?: Record<string, string>; get?: Parameters<typeof qloudy>[4]; cancel?: boolean } = {}) => {
+    const rpcs: { name: string; args: Record<string, unknown> }[] = [];
+    const admin: Desk = { auth: { getUser: async () => ({ data: { user: { id: ME } }, error: null }) }, rpc: async (name, a) => { rpcs.push({ name, args: a }); return { data: name === "ask_qloudy" ? (a.back ? "ok" : "ok:77") : name === "paint_qloudy" ? true : null, error: null }; } };
+    const res = await qloudy(new Request("https://x/functions/v1/qloudy", { method: "POST", headers: { authorization: "Bearer good" }, body: JSON.stringify({ ...good, stream: true, ...o.body }) }), admin, (k) => ({ ANTHROPIC_API_KEY: "sk-ant-made-up", ...o.env })[k], claude, o.get);
+    if (o.cancel) await res.body!.cancel(); else await res.text();
+    await new Promise((r) => setTimeout(r, 20));
+    return rpcs;
+  };
+  it("settles by the reservation's id, and charges a stream that broke off or was cut off at least the reservation, since its count can be short", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const cut = await streamed(async () => { throw Object.assign(new Error("x"), { partial: { usage: { input_tokens: 1000, output_tokens: 50 } } }); });
+    expect(cut.find((c) => c.name === "log_qloudy")!.args).toMatchObject({ reservation: 77, tokens_in: 1000, tokens_out: 50, usd: 0.5 }); // output tokens are counted last, so a broken stream's count is a floor at best
+    expect(cut.some((c) => c.args.back)).toBe(false);
+    const gone = await streamed((_k, _p, signal) => new Promise((_, no) => signal.addEventListener("abort", () => no(new Error("stopped")))), { cancel: true });
+    expect(gone.map((c) => c.name)).toEqual(["ask_qloudy", "log_qloudy"]); // stopping never makes a message cheaper, and it doesn't age out
+    expect(gone[1].args).toMatchObject({ reservation: 77, usd: 0.5 });
+    const used = { model: "claude-sonnet-5-5", usage: { input_tokens: 1000, output_tokens: 100 } }, turns = [{ stop_reason: "pause_turn", content: [], ...used }];
+    const later = await streamed((_k, _p, signal) => turns.length ? Promise.resolve(turns.shift() as Answer) : new Promise((_, no) => signal.aborted ? no(new Error("stopped")) : signal.addEventListener("abort", () => no(new Error("stopped")))), { cancel: true });
+    expect(later.find((c) => c.name === "log_qloudy")!.args).toMatchObject({ usd: 0.5 }); // a first round was counted, but the cut-off one wasn't: settled at the reservation, not lower
+    log.mockRestore();
+  });
+  it("books a picture that was ordered when Claude then fails, and never gives the message back", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const order = { type: "tool_use", id: "p", name: "paint_wallpaper", input: { name: "Bay", prompt: "A bay at dusk" } };
+    const get = async (url: string) => (url.endsWith("/index.json") ? new Response("", { status: 404 }) : Response.json({ result: { image: btoa("\xff\xd8\xff\xe0 a made-up picture") } }));
+    const rpcs = await streamed(async (_k, _p, _s, watch) => { watch!("end", order); throw Object.assign(new Error("x"), { status: 529 }); }, { body: { builds: true, paints: true, photos: true }, env: { CLOUDFLARE_ACCOUNT_ID: "acc", CLOUDFLARE_AI_TOKEN: "t" }, get });
+    expect(rpcs.find((c) => c.name === "log_qloudy")!.args).toMatchObject({ reservation: 77, usd: expect.closeTo(0.0034, 6) });
+    expect(rpcs.some((c) => c.name === "ask_qloudy" && c.args.back)).toBe(false);
+    log.mockRestore();
+  });
+
+  it("writes each answer's cost to the ledger, numbers only, and sends the caps with the question", async () => {
+    const used: Answer = { ...ANSWER, model: "claude-sonnet-5-5", usage: { input_tokens: 1000, output_tokens: 100 } };
+    const r = await send(good, { claude: async () => used, env: { QLOUDY_DAY_USD: "3", QLOUDY_MEMBER_USD: "nonsense" } });
+    expect(r.rpcs[0]).toEqual({ name: "ask_qloudy", args: { who: ME, day_usd: 3, member_day: 60, member_usd: 15 } });
+    expect(r.rpcs.find((c) => c.name === "log_qloudy")!.args).toEqual({ who: ME, model: "claude-sonnet-5-5", tokens_in: 1000, tokens_out: 100, usd: expect.closeTo(0.003, 9) });
+    expect(JSON.stringify(r.rpcs)).not.toContain(SECRET);
+    expect((await send(good)).rpcs.find((c) => c.name === "log_qloudy")!.args).toMatchObject({ tokens_in: 0, tokens_out: 0, usd: 0 }); // no counts: the reservation settles at zero
+  });
+
+  it("books what a call used even when the message then fails, and gives the message back only when nothing was billed", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const half: Answer = { stop_reason: "pause_turn", content: [], model: "claude-sonnet-5-5", usage: { input_tokens: 1000, output_tokens: 100 } };
+    const turns: (Answer | Error)[] = [half, Object.assign(new Error("x"), { status: 529 })];
+    const r = await send(good, { claude: async () => { const t = turns.shift()!; if (t instanceof Error) throw t; return t; } });
+    expect(r.status).toBe(502);
+    expect(r.rpcs.filter((c) => c.name === "log_qloudy").map((c) => c.args)).toEqual([{ who: ME, model: "claude-sonnet-5-5", tokens_in: 1000, tokens_out: 100, usd: expect.closeTo(0.003, 9) }]);
+    expect(r.rpcs.some((c) => c.name === "ask_qloudy" && c.args.back)).toBe(false); // it cost money, so the message stays used
+    const none = await send(good, { claude: async () => { throw Object.assign(new Error("x"), { status: 529 }); } });
+    expect([none.rpcs.some((c) => c.name === "log_qloudy"), none.rpcs.some((c) => c.name === "ask_qloudy" && c.args.back)]).toEqual([false, true]);
+    const bad = await send(good, { claude: async () => { throw Object.assign(new Error("x"), { status: 400 }); } });
+    expect(bad.rpcs.find((c) => c.name === "log_qloudy")!.args).toMatchObject({ usd: 0 }); // a message that counts, at zero
+    log.mockRestore();
+  });
+
+  it("drops the fallback beta when a 400 names it, or when the switch is off", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const errors = [Object.assign(new Error("Unknown beta: server-side-fallback-2026-07-01"), { status: 400 })];
+    const r = await send(good, { claude: async () => { const e = errors.shift(); if (e) throw e; return ANSWER; } });
+    expect([r.status, r.asked.map((a) => "betas" in a.params)]).toEqual([200, [true, false]]);
+    expect((await send(good, { env: { QLOUDY_FALLBACK: "off" } })).asked[0].params).not.toHaveProperty("betas");
     log.mockRestore();
   });
 });
 
 describe("the message limits, in a real Postgres", () => {
   let db: PGlite;
-  const ask = async (who: string) => (await db.query<{ r: string }>("select public.ask_qloudy($1) r", [who])).rows[0].r;
+  const ask = async (who: string) => (await db.query<{ r: string }>("select public.ask_qloudy($1) r", [who])).rows[0].r.replace(/:\d+$/, "");
   const count = async (who: string) => (await db.query<{ n: number }>("select count(*)::int n from public.qloudy_asks where account = $1", [who])).rows[0].n;
   beforeAll(async () => {
     db = new PGlite();
     await db.exec(`
       create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
-      create schema auth; create table auth.users (id uuid primary key);
+      create schema auth; create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}', created_at timestamptz default '2026-12-01');
+      create table auth.identities (user_id uuid references auth.users, provider text, provider_id text, created_at timestamptz default '2026-12-02', identity_data jsonb default '{}');
       create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
       create schema storage;
       create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
@@ -194,7 +280,8 @@ describe("the message limits, in a real Postgres", () => {
       grant usage on schema public, auth, storage to anon, authenticated, service_role;
       alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
       alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;`);
-    await db.exec(community); await db.exec(migration);
+    for (const m of [community, discord, details, privacy, follows, members, sees]) await db.exec(m);
+    await db.exec(migration); await db.exec(pictures); await db.exec(reportsSql); await db.exec(ledger);
     await db.exec(`insert into auth.users values ('${ME}'), ('${B}'), ('${C}');
       insert into public.premium values ('${ME}', now() + interval '30 days'), ('${B}', now() - interval '1 second');`);
   }, 60000);
@@ -212,6 +299,102 @@ describe("the message limits, in a real Postgres", () => {
     expect([await ask(ME), await ask(ME), await count(ME)]).toEqual(["ok", "month", 200]);
     await db.exec(`update public.qloudy_asks set asked_at = now() - interval '32 days' where asked_at < now() - interval '1 day'`);
     expect([await ask(ME), await count(ME)]).toEqual(["ok", 10]);
+  });
+
+  it("has five pictures painted in a day, one a message, and only with Premium", async () => {
+    const paint = async (who: string) => (await db.query<{ r: boolean }>("select public.paint_qloudy($1) r", [who])).rows[0].r;
+    await db.exec(`delete from public.qloudy_asks; insert into public.qloudy_asks (account, asked_at) select '${ME}', now() - interval '2 minutes' from generate_series(1, 6)`);
+    const got = []; for (let i = 0; i < 6; i++) got.push(await paint(ME));
+    expect(got).toEqual([true, true, true, true, true, false]);
+    await db.query("select public.paint_qloudy($1, true)", [ME]); expect([await paint(ME), await paint(ME)]).toEqual([true, false]); // one that never came is given back
+    expect([await paint(B), await paint(C)]).toEqual([false, false]);
+    await db.exec(`update public.qloudy_asks set asked_at = now() - interval '25 hours' where painted`);
+    expect(await paint(ME)).toBe(true);
+    expect(await paint(ME)).toBe(false); // every message has had its picture
+    for (const who of ["anon", "authenticated"]) { await db.exec(`begin; set local role ${who}`); await expect(db.exec(`select public.paint_qloudy('${ME}')`)).rejects.toThrow(/permission denied/); await db.exec("rollback"); }
+  });
+
+  it("a message is given back when Claude fails, and the day, budget and global caps hold", async () => {
+    const ask2 = async (who: string, ...a: unknown[]) => (await db.query<{ r: string }>("select public.ask_qloudy($1, $2, $3, $4, $5) r", [who, a[0] ?? false, a[1] ?? 10, a[2] ?? 60, a[3] ?? 15])).rows[0].r.replace(/:\d+$/, "");
+    const log = (who: string, usd: number, ago = "0 minutes") => db.exec(`insert into public.qloudy_spend (account, model, tokens_in, tokens_out, usd, created_at) values ('${who}', 'm', 1, 1, ${usd}, now() - interval '${ago}')`);
+    await db.exec(`delete from public.qloudy_asks; delete from public.qloudy_spend; insert into auth.users values ('${C}') on conflict do nothing; insert into public.premium values ('${C}', now() + interval '30 days') on conflict do nothing`);
+    expect([await ask2(C), await count(C), await ask2(C, true), await count(C)]).toEqual(["ok", 1, "ok", 0]); // back: the last one doesn't count
+    await db.exec(`insert into public.qloudy_asks (account, asked_at) select '${C}', now() - interval '2 hours' from generate_series(1, 5)`);
+    expect(await ask2(C, false, 10, 5)).toBe("day"); // 5 in the last day, and the cap is 5
+    expect(await ask2(C, false, 10, 6)).toBe("ok");
+    await db.exec("delete from public.qloudy_asks; delete from public.qloudy_spend");
+    await log(C, 14.99, "3 days");
+    expect(await ask2(C)).toBe("ok");
+    await log(C, 0.02, "3 days");
+    expect(await ask2(C)).toBe("budget"); // 15.01 dollars in 31 days
+    await db.exec("delete from public.qloudy_spend; delete from public.qloudy_asks");
+    await log(C, 9, "1 minute"); await log(ME, 1.5);
+    expect(await ask2(C, false, 10.5)).toBe("rest"); // everyone together is at 10.5 for today
+    expect(await ask2(C, false, 10.6)).toBe("ok");
+    expect(await ask2(C, false, 100, 60, 8)).toBe("budget");
+  });
+
+  it("asks sent at the same moment can't all pass a cap: each holds a reservation until it is settled", async () => {
+    const ask3 = (who: string, cap: number, ...rest: unknown[]) => db.query<{ r: string }>("select public.ask_qloudy($1, false, $2, 60, 15, $3) r", [who, cap, rest[0] ?? 0.5]).then((x) => x.rows[0].r.replace(/:\d+$/, ""));
+    await db.exec("delete from public.qloudy_spend; delete from public.qloudy_asks");
+    await db.exec(`insert into public.qloudy_spend (account, model, tokens_in, tokens_out, usd) values ('${C}', 'm', 1, 1, 10)`);
+    const both = await Promise.all([ask3(C, 10.5), ask3(C, 10.5)]); // 10 spent, room for one reservation of 0.5
+    expect(both.sort()).toEqual(["ok", "rest"]);
+    expect(await ask3(ME, 10.5)).toBe("rest"); // and the reservation counts against everyone
+    await db.query("select public.log_qloudy($1, 'claude-sonnet-5-5', 5, 5, 0.01)", [C]); // settled to the real cost: room again
+    expect([await ask3(ME, 10.6), (await db.query<{ n: number }>("select count(*)::int n from public.qloudy_spend where reserved_at is not null")).rows[0].n]).toEqual(["ok", 1]);
+    await db.exec(`update public.qloudy_spend set reserved_at = now() - interval '11 minutes' where reserved_at is not null`);
+    expect(await ask3(C, 10.6)).toBe("ok"); // a reservation older than 10 minutes no longer counts
+    await db.query("select public.ask_qloudy($1, true)", [C]); // back: the reservation goes with the message
+    expect((await db.query<{ n: number }>("select count(*)::int n from public.qloudy_spend where account = $1 and reserved_at is not null", [C])).rows[0].n).toBe(0);
+    await db.exec("delete from public.qloudy_spend; delete from public.qloudy_asks");
+  });
+
+  it("the old call shape, with the user alone, behaves exactly as before the ledger: no day, budget or global cap, and nothing reserved", async () => {
+    await db.exec("delete from public.qloudy_spend; delete from public.qloudy_asks");
+    await db.exec(`insert into public.qloudy_spend (account, model, tokens_in, tokens_out, usd) values ('${C}', 'm', 1, 1, 500)`); // far over every dollar cap
+    await db.exec(`insert into public.qloudy_asks (account, asked_at) select '${C}', now() - interval '2 hours' from generate_series(1, 100)`); // and over the day cap
+    expect((await db.query<{ r: string }>("select public.ask_qloudy($1) r", [C])).rows[0].r).toBe("ok");
+    expect((await db.query<{ n: number }>("select count(*)::int n from public.qloudy_spend where reserved_at is not null")).rows[0].n).toBe(0);
+    await db.exec(`insert into public.qloudy_asks (account, asked_at) select '${C}', now() - interval '2 days' from generate_series(1, 99)`);
+    expect((await db.query<{ r: string }>("select public.ask_qloudy($1) r", [C])).rows[0].r).toBe("month"); // 200 in 31 days still holds
+    await db.exec("delete from public.qloudy_spend; delete from public.qloudy_asks");
+  });
+
+  it("settles the reservation it was given, so two settles for one member never take the same row", async () => {
+    await db.exec("delete from public.qloudy_spend; delete from public.qloudy_asks");
+    const held = async () => Number((await db.query<{ r: string }>("select public.ask_qloudy($1, false, 10, 60, 15) r", [C])).rows[0].r.slice(3));
+    const [x, y] = [await held(), await held()];
+    await Promise.all([db.query("select public.log_qloudy($1, 'm', 1, 1, 0.1, $2)", [C, y]), db.query("select public.log_qloudy($1, 'm', 2, 2, 0.2, $2)", [C, x])]);
+    const rows = (await db.query<{ id: number; usd: string; reserved_at: string | null }>("select id::int, usd::text, reserved_at from public.qloudy_spend order by id")).rows;
+    expect(rows.map((r) => [r.id, Number(r.usd), r.reserved_at])).toEqual([[x, 0.2, null], [y, 0.1, null]]); // each its own
+    const z = await held(); // back by id removes that message and its reservation only
+    await db.query("select public.ask_qloudy($1, true, 10, 60, 15, 0.5, $2)", [C, z]);
+    expect([(await db.query<{ n: number }>("select count(*)::int n from public.qloudy_spend")).rows[0].n, await count(C)]).toEqual([2, 2]);
+    await db.exec("delete from public.qloudy_spend; delete from public.qloudy_asks");
+  });
+
+  it("the admin page reads the spend and the open reports; a member sees only their own spend", async () => {
+    const T = "44444444-4444-4444-8444-444444444444";
+    await db.exec(`insert into public.profiles (id, name) values ('${B}', 'Bee') on conflict do nothing`);
+    await db.exec(`insert into public.themes (id, owner, name, file, bytes) values ('${T}', '${B}', 'Sunset', '${B}/${T}.crackedui', 10) on conflict do nothing; insert into public.profiles (id, name) values ('${C}', 'Cee') on conflict do nothing;
+      insert into public.reports (theme, reporter, reason, note) values ('${T}', '${C}', 'copied', 'looks stolen')`);
+    await db.exec(`insert into public.qloudy_spend (account, model, tokens_in, tokens_out, usd, reserved_at) values ('${C}', 'm', 1, 1, 2, null), ('${C}', 'reserved', 0, 0, 0.5, now())`); // the second is still waiting for its answer: not counted
+    const ai = (await db.query<{ r: { today: number; month: number; top: { name: string }[] } }>("select public.admin_ai() r")).rows[0].r;
+    expect([Number(ai.today) > 0, Number(ai.month) >= Number(ai.today), ai.top.length > 0]).toEqual([true, true, true]);
+    const open = (await db.query<{ r: { name: string; reports: number; reasons: string[]; note: string }[] }>("select public.admin_reports() r")).rows[0].r;
+    expect(open).toMatchObject([{ name: "Sunset", reports: 1, reasons: ["copied"], note: "looks stolen" }]);
+    await db.exec(`update public.themes set hidden = 'copied work' where id = '${T}'`);
+    expect((await db.query<{ r: unknown[] }>("select public.admin_reports() r")).rows[0].r).toEqual([]); // taken down: no longer open
+    for (const sql of ["select public.admin_ai()", "select public.admin_reports()", `select public.log_qloudy('${ME}', 'm', 1, 1, 1)`, "insert into public.qloudy_spend (account, model, tokens_in, tokens_out, usd) values (null, 'm', 1, 1, 1)"]) {
+      await db.exec("begin; set local role authenticated");
+      await expect(db.exec(sql)).rejects.toThrow(/permission denied/);
+      await db.exec("rollback");
+    }
+    await db.exec(`begin; set local role authenticated; set local request.jwt.claim.sub = '${C}'`);
+    const mine = (await db.query<{ account: string }>("select account from public.qloudy_spend")).rows;
+    await db.exec("rollback");
+    expect(mine.every((m) => m.account === C)).toBe(true);
   });
 
   it("the app can't call it, read the rows or add to them; deleting the account removes them", async () => {

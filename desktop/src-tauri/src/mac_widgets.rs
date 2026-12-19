@@ -8,8 +8,12 @@ use tauri::{AppHandle, Manager};
 
 const KEY: [&str; 2] = ["com.apple.WindowManager", "StandardHideWidgets"];
 
+/// The KEPT file's place, noted the first time it's worked out, for the panic hook, which can't ask Tauri (`restore_kept`).
+static FILE: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
 fn kept(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(app.path().app_local_data_dir().map_err(|e| e.to_string())?.join("mac-widgets.txt"))
+    let f = app.path().app_local_data_dir().map_err(|e| e.to_string())?.join("mac-widgets.txt");
+    Ok(FILE.get_or_init(|| f).clone())
 }
 
 /// What the switch is set to: Some("1"), Some("0"), or None when it was never set.
@@ -50,6 +54,11 @@ fn show(file: &Path) -> Result<(), String> {
 /// For the app's start and end, which have nobody to tell: a failure keeps the file, so the next start tries again.
 pub fn restore(app: &AppHandle) {
     if let Ok(f) = kept(app) { let _ = show(&f); }
+}
+
+/// The same, from the panic hook (taskbar::give_back).
+pub fn restore_kept() {
+    if let Some(f) = FILE.get() { let _ = show(f); }
 }
 
 pub fn set(app: &AppHandle, hide: bool) -> Result<(), String> {

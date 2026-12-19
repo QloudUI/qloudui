@@ -1,3 +1,3 @@
 {
- "format": 1, "kind": "widget", "name": "Photo Frame", "look": { "box": { "w": 240, "h": 180, "radius": "lg", "plate": "solid", "border": { "w": 3, "color": "text" }, "shadow": "lift" }, "blocks": [ { "block": "picture", "art": "grain", "at": [ 0, 0, 240, 180 ], "color": "text", "opacity": 12 } ] }, "app": "photos"
+ "format": 1, "kind": "widget", "name": "Photo Frame", "look": {"box": {"w": 240, "h": 180, "radius": "lg", "plate": "solid", "shadow": "lift"}, "blocks": [{"block": "picture", "art": "grain", "at": [0, 0, 240, 180], "color": "text", "opacity": 10}]}, "app": "photos"
 }

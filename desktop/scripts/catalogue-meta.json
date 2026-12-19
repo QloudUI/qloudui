@@ -265,6 +265,7 @@
  },
  "widget-pulse": {
   "kind": "widget",
+  "disabled": true,
   "line": "Your processor as a ring, with the time beside it.",
   "tags": [
    "cpu",
@@ -276,7 +277,7 @@
  },
  "widget-orbit-clock": {
   "kind": "widget",
-  "line": "A big quiet time inside a ring, with a slow sweep turning behind it.",
+  "line": "The time and date inside a ring, with a slow light turning behind them.",
   "tags": [
    "clock",
    "time",
@@ -287,7 +288,7 @@
  },
  "widget-tape-graph": {
   "kind": "widget",
-  "line": "A running line of how busy your processor has been, under an arch.",
+  "line": "How busy your processor is now, large, over a running line of the last minutes.",
   "tags": [
    "cpu",
    "graph",
@@ -298,7 +299,7 @@
  },
  "widget-battery-ring": {
   "kind": "widget",
-  "line": "Your charge as a ring, with the number inside.",
+  "line": "How much charge is left: the number large, and a ring that empties with it.",
   "tags": [
    "battery",
    "ring",
@@ -309,6 +310,7 @@
  },
  "widget-memory-bar": {
   "kind": "widget",
+  "disabled": true,
   "line": "How full your memory is, as one calm bar on a tab.",
   "tags": [
    "memory",
@@ -320,6 +322,7 @@
  },
  "widget-day-sheet": {
   "kind": "widget",
+  "disabled": true,
   "line": "Today's date on a torn-off page, with the time under it.",
   "tags": [
    "date",
@@ -331,6 +334,7 @@
  },
  "widget-stat-stack": {
   "kind": "widget",
+  "disabled": true,
   "line": "Processor, memory and battery in one small list, on a leaf.",
   "tags": [
    "cpu",
@@ -342,6 +346,7 @@
  },
  "widget-slow-clock": {
   "kind": "widget",
+  "disabled": true,
   "line": "Just the time, very large and very still, with no panel at all.",
   "tags": [
    "clock",
@@ -353,6 +358,7 @@
  },
  "widget-heat-strip": {
   "kind": "widget",
+  "disabled": true,
   "line": "Processor and memory as two heat bars in a drop-shaped card.",
   "tags": [
    "cpu",
@@ -364,6 +370,7 @@
  },
  "widget-wave-time": {
   "kind": "widget",
+  "disabled": true,
   "line": "A soft wave behind the time and date, with a diamond floating by.",
   "tags": [
    "wave",
@@ -375,7 +382,7 @@
  },
  "widget-work-set": {
   "kind": "widget",
-  "line": "Time, processor, memory and the date together: a small dashboard for working.",
+  "line": "Time, date, processor, memory and charge on one card: a small dashboard for your desk.",
   "tags": [
    "set",
    "work",
@@ -386,6 +393,7 @@
  },
  "widget-home-set": {
   "kind": "widget",
+  "disabled": true,
   "line": "A warm evening corner: a big clock, the date and your charge.",
   "tags": [
    "set",
@@ -397,6 +405,7 @@
  },
  "widget-focus-set": {
   "kind": "widget",
+  "disabled": true,
   "line": "Almost nothing: the time, large, and one line for how full your memory is.",
   "tags": [
    "set",
@@ -408,6 +417,7 @@
  },
  "widget-minimal-set": {
   "kind": "widget",
+  "disabled": true,
   "line": "The date and the time on two quiet lines, with a thin rule between.",
   "tags": [
    "set",
@@ -419,6 +429,7 @@
  },
  "widget-drive-bar": {
   "kind": "widget",
+  "disabled": true,
   "line": "How full your system drive is, as one bar.",
   "tags": [
    "drive",
@@ -441,6 +452,7 @@
  },
  "widget-sprint-timer": {
   "kind": "widget",
+  "disabled": true,
   "line": "A short 15 minute sprint with a 3 minute rest.",
   "tags": [
    "timer",
@@ -452,6 +464,7 @@
  },
  "widget-deep-work-timer": {
   "kind": "widget",
+  "disabled": true,
   "line": "A long 50 minute block with a 10 minute break.",
   "tags": [
    "timer",
@@ -474,6 +487,7 @@
  },
  "widget-sticky-tasks": {
   "kind": "widget",
+  "disabled": true,
   "line": "The same checklist on a pale yellow note.",
   "tags": [
    "todo",
@@ -485,7 +499,7 @@
  },
  "widget-photo-frame": {
   "kind": "widget",
-  "line": "Slides through pictures from a folder you pick in Tools. They stay on this PC.",
+  "line": "Slides through pictures from a folder you pick in Tools, edge to edge. They stay on this PC.",
   "tags": [
    "photos",
    "slideshow",
@@ -496,6 +510,7 @@
  },
  "widget-wide-frame": {
   "kind": "widget",
+  "disabled": true,
   "line": "A wide picture frame with a thin gold edge.",
   "tags": [
    "photos",
@@ -507,6 +522,7 @@
  },
  "widget-round-frame": {
   "kind": "widget",
+  "disabled": true,
   "line": "Pictures in a circle, like a locket.",
   "tags": [
    "photos",

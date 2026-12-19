@@ -2932,7 +2932,7 @@
     "id": "widget-battery-ring",
     "kind": "widget",
     "name": "Battery Ring",
-    "line": "Your charge as a ring, with the number inside.",
+    "line": "How much charge is left: the number large, and a ring that empties with it.",
     "tags": [
       "battery",
       "ring",
@@ -2940,8 +2940,8 @@
     ],
     "preview": null,
     "file": "widget/widget-battery-ring/1.0.0/item.json",
-    "bytes": 343,
-    "sha256": "1d3b8d7dcaa3f3a035b9625704e557cf617121579ae3f682dad3c620ea94aeb7",
+    "bytes": 551,
+    "sha256": "613f6fb46c0bc24735ac40df4e95c9f1b82c7951b3c2772fbc45d3efa703b13d",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -2972,7 +2972,7 @@
     ],
     "popular": 21,
     "added": "2026-12-14",
-    "disabled": false
+    "disabled": true
   },
   {
     "id": "widget-deep-work-timer",
@@ -2995,7 +2995,7 @@
     ],
     "popular": 22,
     "added": "2026-12-02",
-    "disabled": false
+    "disabled": true
   },
   {
     "id": "widget-drive-bar",
@@ -3018,7 +3018,7 @@
     ],
     "popular": 35,
     "added": "2026-12-05",
-    "disabled": false
+    "disabled": true
   },
   {
     "id": "widget-focus-set",
@@ -3041,7 +3041,7 @@
     ],
     "popular": 31,
     "added": "2026-12-07",
-    "disabled": false
+    "disabled": true
   },
   {
     "id": "widget-focus-timer",
@@ -3055,8 +3055,8 @@
     ],
     "preview": null,
     "file": "widget/widget-focus-timer/1.0.0/item.json",
-    "bytes": 286,
-    "sha256": "8d55c7242f08fa1da1abe4abaae6431c24af00f8f43d667d1a9302622572d178",
+    "bytes": 292,
+    "sha256": "a85d86e33abc880ed9b2c69e7f92850911f3f231513615e431e01edba9d3b642",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -3087,7 +3087,7 @@
     ],
     "popular": 14,
     "added": "2026-12-11",
-    "disabled": false
+    "disabled": true
   },
   {
     "id": "widget-home-set",
@@ -3110,7 +3110,7 @@
     ],
     "popular": 34,
     "added": "2026-12-08",
-    "disabled": false
+    "disabled": true
   },
   {
     "id": "widget-memory-bar",
@@ -3133,7 +3133,7 @@
     ],
     "popular": 22,
     "added": "2026-12-02",
-    "disabled": false
+    "disabled": true
   },
   {
     "id": "widget-minimal-set",
@@ -3156,13 +3156,13 @@
     ],
     "popular": 27,
     "added": "2026-12-06",
-    "disabled": false
+    "disabled": true
   },
   {
     "id": "widget-orbit-clock",
     "kind": "widget",
     "name": "Orbit Clock",
-    "line": "A big quiet time inside a ring, with a slow sweep turning behind it.",
+    "line": "The time and date inside a ring, with a slow light turning behind them.",
     "tags": [
       "clock",
       "time",
@@ -3170,8 +3170,8 @@
     ],
     "preview": null,
     "file": "widget/widget-orbit-clock/1.0.0/item.json",
-    "bytes": 505,
-    "sha256": "b09eff0625f3eb958453afd2aa39c9c511566ac7693e335fb0f66f042490435c",
+    "bytes": 672,
+    "sha256": "7c774947da77a962ad650f51d6bd11b3a8e1e8f69fd57e3a23dc6c2ec63d7890",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -3185,7 +3185,7 @@
     "id": "widget-photo-frame",
     "kind": "widget",
     "name": "Photo Frame",
-    "line": "Slides through pictures from a folder you pick in Tools. They stay on this PC.",
+    "line": "Slides through pictures from a folder you pick in Tools, edge to edge. They stay on this PC.",
     "tags": [
       "photos",
       "slideshow",
@@ -3193,8 +3193,8 @@
     ],
     "preview": null,
     "file": "widget/widget-photo-frame/1.0.0/item.json",
-    "bytes": 321,
-    "sha256": "2c6040c0232453beead0df38f97d7f7555d5f4a8b52b25d759412d7163043623",
+    "bytes": 272,
+    "sha256": "34e30cf504e9ae064952a8b33af0bc1774badbae8f3ac42a3348bd08ab039e49",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -3225,7 +3225,7 @@
     ],
     "popular": 30,
     "added": "2026-12-06",
-    "disabled": false
+    "disabled": true
   },
   {
     "id": "widget-round-frame",
@@ -3248,7 +3248,7 @@
     ],
     "popular": 20,
     "added": "2026-12-10",
-    "disabled": false
+    "disabled": true
   },
   {
     "id": "widget-slow-clock",
@@ -3271,7 +3271,7 @@
     ],
     "popular": 17,
     "added": "2026-12-12",
-    "disabled": false
+    "disabled": true
   },
   {
     "id": "widget-sprint-timer",
@@ -3294,7 +3294,7 @@
     ],
     "popular": 25,
     "added": "2026-12-03",
-    "disabled": false
+    "disabled": true
   },
   {
     "id": "widget-stat-stack",
@@ -3317,7 +3317,7 @@
     ],
     "popular": 19,
     "added": "2026-12-13",
-    "disabled": false
+    "disabled": true
   },
   {
     "id": "widget-sticky-tasks",
@@ -3340,13 +3340,13 @@
     ],
     "popular": 24,
     "added": "2026-12-13",
-    "disabled": false
+    "disabled": true
   },
   {
     "id": "widget-tape-graph",
     "kind": "widget",
     "name": "Tape Graph",
-    "line": "A running line of how busy your processor has been, under an arch.",
+    "line": "How busy your processor is now, large, over a running line of the last minutes.",
     "tags": [
       "cpu",
       "graph",
@@ -3354,8 +3354,8 @@
     ],
     "preview": null,
     "file": "widget/widget-tape-graph/1.0.0/item.json",
-    "bytes": 352,
-    "sha256": "4fa79e8a94792cce49b245276d14f7f6405d3c55f065bccea71f807fdfd6ecd7",
+    "bytes": 527,
+    "sha256": "7e09f3e46de1872fab566d8cc441375c4284564ae04003670baab971f4e61730",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -3377,8 +3377,8 @@
     ],
     "preview": null,
     "file": "widget/widget-to-do-card/1.0.0/item.json",
-    "bytes": 242,
-    "sha256": "8b9f5e9b38a95b57d0cef05d878566c02c77c887fae2833d4064362360231f72",
+    "bytes": 287,
+    "sha256": "39a9bdbd1085e905e469fb34aba3370c2763c5ab845695ba4c09615841ebdf19",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -3409,7 +3409,7 @@
     ],
     "popular": 11,
     "added": "2026-12-10",
-    "disabled": false
+    "disabled": true
   },
   {
     "id": "widget-wide-frame",
@@ -3432,13 +3432,13 @@
     ],
     "popular": 26,
     "added": "2026-12-11",
-    "disabled": false
+    "disabled": true
   },
   {
     "id": "widget-work-set",
     "kind": "widget",
     "name": "Work Set",
-    "line": "Time, processor, memory and the date together: a small dashboard for working.",
+    "line": "Time, date, processor, memory and charge on one card: a small dashboard for your desk.",
     "tags": [
       "set",
       "work",
@@ -3446,8 +3446,8 @@
     ],
     "preview": null,
     "file": "widget/widget-work-set/1.0.0/item.json",
-    "bytes": 990,
-    "sha256": "80a73633656684fa19b72226295059acd46403f13c10b5db2fa933e7c2f19234",
+    "bytes": 1281,
+    "sha256": "5a241ff4a0fe31fa814b933c9ad0001acdc4200955f304fb23a72760ae068b57",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [

@@ -41,21 +41,32 @@ function Rail({ look, c, k, scene }: { look: PartItem; c: Colours; k: Colours; s
 const TASKS = ["Read chapter 4", "Water the plants", "Call home"];
 /** The working part of a timer, a to-do list or a photo frame, standing still: the same sizes as on the desktop (catalogue-widgets.tsx). */
 function AppFace({ look, c }: { look: PartItem; c: Colours }) {
-  const pill: CSSProperties = { border: `1px solid ${c.text}55`, borderRadius: 99, padding: "0 10px", display: "flex", alignItems: "center" }, box: CSSProperties = { position: "absolute", inset: 0, display: "flex", flexDirection: "column", containerType: "size", color: c.text };
+  const box: CSSProperties = { position: "absolute", inset: 0, boxSizing: "border-box", display: "flex", flexDirection: "column", containerType: "size", color: c.text };
+  const pill: CSSProperties = { border: `1px solid ${c.text}40`, borderRadius: 99, padding: "0 0.9em", display: "flex", alignItems: "center", fontWeight: 600 };
+  const label = (word: string) => <span style={{ display: "flex", alignItems: "center", gap: "0.5em", color: c.accent, fontWeight: 600 }}><span style={{ width: "0.55em", height: "0.55em", borderRadius: 99, background: c.accent }} />{word}</span>;
   if (look.app === "timer") return (
-    <div style={{ ...box, alignItems: "center", justifyContent: "center", gap: "4%" }}>
-      <span style={{ fontSize: "9cqh", opacity: 0.7, letterSpacing: "0.08em" }}>FOCUS</span>
-      <span style={{ fontSize: "34cqh", fontWeight: 600, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{look.minutes?.[0] ?? 25}:00</span>
-      <span style={{ display: "flex", gap: "6cqh", height: "16cqh", fontSize: "9cqh" }}><span style={{ ...pill, background: c.accent, color: c.surface, borderColor: c.accent }}>Start</span><span style={pill}>Reset</span></span>
+    <div style={{ ...box, padding: "9% 9% 8%", justifyContent: "space-between" }}>
+      <span style={{ display: "flex", justifyContent: "space-between", fontSize: "9cqh" }}>{label("Focus")}<span style={{ opacity: 0.55 }}>{look.minutes?.[0] ?? 25} min</span></span>
+      <span style={{ fontSize: "38cqh", fontWeight: 600, lineHeight: 0.9, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{look.minutes?.[0] ?? 25}:00</span>
+      <span style={{ display: "flex", alignItems: "center", gap: "4%", height: "17cqh", fontSize: "8.5cqh" }}>
+        <span style={{ flex: 1, height: "3.5cqh", borderRadius: 99, background: `${c.text}24` }} />
+        <span style={{ ...pill, height: "100%", boxSizing: "border-box", background: c.accent, color: c.surface, borderColor: c.accent }}>Start</span><span style={{ ...pill, height: "100%", boxSizing: "border-box" }}>Reset</span>
+      </span>
     </div>
   );
   if (look.app === "todo") return (
-    <div style={{ ...box, padding: "8%", gap: "6%" }}>
-      <span style={{ fontSize: "9cqh", opacity: 0.7, letterSpacing: "0.08em" }}>TO DO</span>
-      {TASKS.map((x, i) => <span key={x} style={{ display: "flex", alignItems: "center", gap: "5%", fontSize: "10cqh", whiteSpace: "nowrap", opacity: i ? 1 : 0.6, textDecoration: i ? "none" : "line-through" }}><span style={{ flex: "none", width: "10cqh", height: "10cqh", borderRadius: 4, border: `2px solid ${c.accent}`, background: i ? "transparent" : c.accent }} />{x}</span>)}
+    <div style={{ ...box, padding: "7% 8%", gap: "3%" }}>
+      <span style={{ fontSize: "8.5cqh", display: "flex", justifyContent: "space-between" }}>{label("To do")}<span style={{ opacity: 0.55 }}>2 left</span></span>
+      {TASKS.map((x, i) => (
+        <span key={x} style={{ display: "flex", alignItems: "center", gap: "5%", fontSize: "9.5cqh", whiteSpace: "nowrap", paddingTop: "3%", borderTop: i ? `1px solid ${c.text}1a` : 0, opacity: i ? 1 : 0.5, textDecoration: i ? "none" : "line-through" }}>
+          <span style={{ flex: "none", display: "grid", placeItems: "center", width: "11cqh", height: "11cqh", borderRadius: 99, boxSizing: "border-box", border: i ? `1.5px solid ${c.text}80` : 0, background: i ? "transparent" : c.accent, color: c.surface }}>
+            {!i && <svg viewBox="0 0 24 24" width="70%" height="70%" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 5 5 9-10" /></svg>}
+          </span>{x}
+        </span>
+      ))}
     </div>
   );
-  return <div style={{ ...box, alignItems: "center", justifyContent: "center", gap: "6%" }}><Image style={{ width: "20cqh", height: "20cqh", color: c.accent }} /><span style={{ fontSize: "9cqh" }}>Your pictures</span></div>;
+  return <div style={{ ...box, alignItems: "center", justifyContent: "center", gap: "6cqh" }}><Image style={{ width: "18cqh", height: "18cqh", color: c.accent }} strokeWidth={1.6} /><span style={{ fontSize: "8cqh", opacity: 0.7 }}>Your pictures</span></div>;
 }
 
 /** `scene`: part of a theme's small desktop. At most one panel, never over the dock or the bar. */

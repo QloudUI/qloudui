@@ -1,11 +1,14 @@
 import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
-import { isTauri } from "@tauri-apps/api/core";
-import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Folder, Laptop, Moon, Music2, Pause, Play, SkipBack, SkipForward, Sun, Zap } from "lucide-react";
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Folder, Laptop, LayoutGrid, Moon, Music2, Pause, Play, SkipBack, SkipForward, Sun, Zap } from "lucide-react";
 import { FONT, place, px } from "./frame";
 import { resolve, type Theme, type UiFont } from "./schema/theme";
 import type { WidgetProps } from "./schema/widgets";
 import { sky, toF, useWeather, type Sky } from "./weather";
 import { isLive, press, useNowPlaying, type MediaAction } from "./system-media";
+import { useLaunchPins } from "./launch-pins";
+import { listApps } from "./native-actions";
+import { AppPic } from "./app-pic";
 
 /*
  * How each widget looks on the desktop, in its three looks. Drawn by the app; nothing here runs code from a theme.
@@ -255,6 +258,88 @@ function Media({ p, accent }: { p: Extract<WidgetProps, { kind: "media" }>; acce
   );
 }
 
+/** Where a zone's clock stands, and how far it is from this computer's, as Apple writes it ("Today, +9h"). Null for a zone this browser doesn't know. */
+export function zoneTime(tz: string, now: Date) {
+  try {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(now).map((x) => [x.type, Number(x.value)]));
+    const here = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()), there = Date.UTC(p.year, p.month - 1, p.day);
+    const mins = Math.round((there + (p.hour * 60 + p.minute) * 60_000 - here - (now.getHours() * 60 + now.getMinutes()) * 60_000) / 60_000), a = Math.abs(mins);
+    const off = mins ? `${mins > 0 ? "+" : "-"}${Math.floor(a / 60)}${a % 60 ? `:${String(a % 60).padStart(2, "0")}` : ""}h` : "", day = there > here ? "Tomorrow" : there < here ? "Yesterday" : "Today";
+    return { h: p.hour, m: p.minute, city: tz.split("/").pop()!.replace(/_/g, " "), when: off ? `${day}, ${off}` : day, short: off || day, time: now.toLocaleTimeString([], { timeZone: tz, hour: "numeric", minute: "2-digit" }) };
+  } catch { return null; }
+}
+/** Clock's world clock face: white by day, dark by night, all twelve numerals, the centre in the widget's colour. */
+function Face({ h, m, d, accent }: { h: number; m: number; d: number; accent: string }) {
+  const night = h < 6 || h >= 18, ink = night ? "#fff" : "#000", at = (deg: number, r: number) => [50 + r * Math.sin((deg * Math.PI) / 180), 50 - r * Math.cos((deg * Math.PI) / 180)];
+  const hand = (deg: number, r: number, w: number) => { const [x, y] = at(deg, r); return <line x1={50} y1={50} x2={x} y2={y} stroke={ink} strokeWidth={w} strokeLinecap="round" />; };
+  return (
+    <svg aria-hidden data-face={night ? "night" : "day"} viewBox="0 0 100 100" style={{ width: px(d), height: px(d), flex: "none" }}>
+      <circle cx={50} cy={50} r={49.5} fill={night ? "#1c1c1e" : "#fff"} stroke="currentColor" strokeOpacity={0.14} />
+      {Array.from({ length: 12 }, (_, k) => { const [x, y] = at((k + 1) * 30, 39); return <text key={k} x={x} y={y} fill={ink} fontSize={11.5} fontWeight={500} textAnchor="middle" dominantBaseline="central" style={{ fontFamily: "inherit" }}>{k + 1}</text>; })}
+      {hand((h % 12) * 30 + m / 2, 22, 5)}{hand(m * 6, 34, 3.5)}
+      <circle cx={50} cy={50} r={3.5} fill={accent} />
+    </svg>
+  );
+}
+/** Apple's World Clock: one face small, four in a row medium, and the large one as the Clock app's list. */
+function WorldClock({ p, accent, now }: { p: Extract<WidgetProps, { kind: "worldclock" }>; accent: string; now: Date }) {
+  const all = p.zones.map((z) => zoneTime(z, now)).filter((z) => z !== null);
+  if (!all.length) return <div className="flex h-full items-end" style={{ fontSize: px(14), fontWeight: 600 }}>Pick cities in the widget's settings</div>;
+  const name = (z: (typeof all)[number], n: number) => <span className="block truncate" style={{ fontSize: px(n), fontWeight: 600, lineHeight: 1.25 }}>{z.city}<span className="sr-only">, {z.time}</span></span>; // the faces are pictures: the time is said in words too
+  const when = (z: (typeof all)[number], n: number, short = false) => <span className="block truncate" style={{ fontSize: px(n), fontWeight: 500, lineHeight: 1.25, ...SEC }}>{short ? z.short : z.when}</span>;
+  if (p.look === "small") { const z = all[0]; return <div className="flex h-full flex-col items-center justify-between text-center"><Face h={z.h} m={z.m} d={94} accent={accent} /><span style={{ width: "100%" }}>{name(z, 14)}{when(z, 12)}</span></div>; }
+  if (p.look === "detailed") return (
+    <div className="grid h-full items-center" style={{ gridTemplateColumns: `repeat(${all.length}, minmax(0, 1fr))`, gap: px(8) }}>
+      {all.map((z, k) => <span key={k} className="flex min-w-0 flex-col items-center text-center" style={{ gap: px(6) }}><Face h={z.h} m={z.m} d={66} accent={accent} /><span style={{ width: "100%" }}>{name(z, 12)}{when(z, 11, true)}</span></span>)}
+    </div>
+  );
+  return (
+    <div className="flex h-full flex-col">
+      {all.map((z, k) => (
+        <span key={k} className="flex flex-1 items-center" style={{ gap: px(12), borderTop: k ? "1px solid color-mix(in srgb, currentColor 14%, transparent)" : 0 }}>
+          <Face h={z.h} m={z.m} d={58} accent={accent} />
+          <span className="min-w-0 flex-1"><span className="block truncate" style={{ fontSize: px(17), fontWeight: 600, lineHeight: 1.25 }}>{z.city}</span>{when(z, 13)}</span>
+          <Big n={34} weight={300}>{z.time}</Big>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** An app with no icon to show gets a letter on one of Apple's system colours, the same one for the same name every time. */
+const TINTS = ["#007aff", "#34c759", "#ff9500", "#ff2d55", "#5856d6", "#ff3b30", "#30b0c7", "#af52de"];
+const tint = (name: string) => TINTS[[...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % TINTS.length];
+/** Quick Launch: the apps you picked, as Apple draws app icons in a widget. They open only from the real desktop (the desk window);
+ *  in a preview a click picks the widget. The look cards show example apps. */
+/** The app list is read once for every Quick Launch on the desk: reading it is slow on Windows, and icons and opening find apps in it by name. */
+let appList: Promise<string[]> | undefined;
+const open = (name: string) => invoke("open_found", { name }).catch((e) => { console.warn(`open app: ${String(e)}`); });
+function Launch({ p, accent, sample }: { p: Extract<WidgetProps, { kind: "launch" }>; accent: string; sample?: boolean }) {
+  const pins = useLaunchPins((s) => s.pins), live = isLive() && isTauri(), [listed, setListed] = useState(false);
+  useEffect(() => { if (live) void (appList ??= listApps()).then(() => setListed(true)); }, [live]); // icons are found by name in the app list, so read it first
+  const names = (pins.length ? pins : sample ? ["Browser", "Mail", "Music", "Files", "Photos", "Notes", "Maps", "Settings"] : []).slice(0, p.look === "small" ? 4 : 8);
+  if (!names.length) return <div className="flex h-full flex-col justify-between"><LayoutGrid aria-hidden style={i(28, accent)} /><span style={{ fontSize: px(14), fontWeight: 600, lineHeight: 1.3 }}>Pick apps in the widget's settings</span></div>;
+  const icon = (name: string, d: number) => {
+    const letter = <span aria-hidden className="grid place-items-center" style={{ width: px(d), height: px(d), flex: "none", borderRadius: "22%", background: `linear-gradient(180deg, color-mix(in srgb, ${tint(name)} 80%, #fff), ${tint(name)})`, color: "#fff", fontSize: px(d * 0.46), fontWeight: 600 }}>{name.slice(0, 1).toUpperCase()}</span>;
+    return live && listed ? <span style={{ width: px(d), height: px(d), flex: "none", display: "grid" }}><AppPic id={`app:${name}`} ask={() => invoke<ArrayBuffer>("found_icon", { name, size: 96 })} size="100%">{letter}</AppPic></span> : letter;
+  };
+  const tile = (name: string, style: CSSProperties, children: ReactNode) => live
+    ? <button key={name} type="button" className="w-press" aria-label={`Open ${name}`} title={name} onClick={() => void open(name)} style={{ ...style, background: style.background ?? "none", border: 0, color: "inherit", font: "inherit", textAlign: "inherit" }}>{children}</button>
+    : <span key={name} style={style}>{children}</span>;
+  const label = (name: string, n: number) => <span className="block truncate" style={{ fontSize: px(n), fontWeight: 500, lineHeight: 1.25, maxWidth: "100%" }}>{name}</span>;
+  if (p.look === "bold") return (
+    <div className="grid h-full grid-cols-2" style={{ gridAutoRows: "1fr", gap: px(8) }}>
+      {names.map((n) => tile(n, { display: "flex", alignItems: "center", gap: px(10), minWidth: 0, padding: `0 ${px(10)}`, borderRadius: px(14), background: "color-mix(in srgb, currentColor 7%, transparent)" }, <>{icon(n, 40)}<span className="min-w-0">{label(n, 14)}</span></>))}
+    </div>
+  );
+  const small = p.look === "small";
+  return (
+    <div className={`grid h-full ${small ? "grid-cols-2" : "grid-cols-4"}`} style={{ gridAutoRows: "1fr", gap: px(small ? 12 : 6) }}>
+      {names.map((n) => tile(n, { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: px(4), minWidth: 0, padding: 0 }, <>{icon(n, small ? 50 : 44)}{!small && label(n, 11)}</>))}
+    </div>
+  );
+}
+
 /** Size of each look on a 1280 px wide screen: Apple's small, medium and large widgets (macOS, in points), so the three keep Apple's proportions. */
 export const widgetSize = (_kind: WidgetProps["kind"], look: WidgetProps["look"]) => look === "small" ? { width: 170, height: 170 } : look === "detailed" ? { width: 364, height: 170 } : { width: 364, height: 382 };
 /** How much bigger than its look's own size a widget is drawn: a widget is resized by its frame, so a theme needs no new field. */
@@ -284,6 +369,8 @@ export function WidgetView({ t, w, now, selected, sample }: { t: Theme; w: Widge
         : p.kind === "countdown" ? <Countdown p={p} accent={accent} now={now} bg={bg} />
         : p.kind === "note" ? <Note p={p} accent={accent} />
         : p.kind === "battery" ? <Battery p={p} accent={accent} />
+        : p.kind === "worldclock" ? <WorldClock p={p} accent={accent} now={now} />
+        : p.kind === "launch" ? <Launch p={p} accent={accent} sample={sample} />
         : <Media p={p} accent={accent} />}
     </div>
     </div>

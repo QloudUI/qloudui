@@ -1,6 +1,6 @@
 import { isTauri } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { BatteryMedium, CalendarDays, Clock3, CloudSun, Hourglass, Link2, Music2, StickyNote, Trash2, type LucideIcon } from "lucide-react";
+import { BatteryMedium, CalendarDays, Clock3, CloudSun, Globe, Hourglass, LayoutGrid, Link2, Music2, StickyNote, Trash2, X, type LucideIcon } from "lucide-react";
 import { byId } from "./modules";
 import { Header } from "./pages";
 import { useDraft } from "./theme-state";
@@ -10,7 +10,9 @@ import { ColourInput, FontSelect, INSPECTORS, Linkable, Num, type Edit } from ".
 import { Spot } from "./shell-parts";
 import { MAX_SCALE, MIN_SCALE, scaled, WidgetView, widgetScale, widgetSize, type WidgetPart } from "./widgets-draw";
 import { Slider } from "./scrub";
-import { MAX_WIDGETS, WIDGET_NAME, WidgetKind, type WidgetLook, type WidgetProps } from "./schema/widgets";
+import { MAX_WIDGETS, WIDGET_NAME, WidgetKind, WORLD_ZONES, type WidgetLook, type WidgetProps } from "./schema/widgets";
+import { MAX_PINS, useLaunchPins } from "./launch-pins";
+import { listApps } from "./native-actions";
 import { resolve, type Anchor, type Theme, type UiFont, type WidgetComponent } from "./schema/theme";
 import { fetchWidget, readWidget, type WidgetFile } from "./widget-link";
 import { findCity, useWeather, type Place } from "./weather";
@@ -35,6 +37,8 @@ export const KIND: Record<Tab, { name: string; icon: LucideIcon; about: string }
   note: { name: WIDGET_NAME.note, icon: StickyNote, about: "A few words you want to see every day." },
   battery: { name: WIDGET_NAME.battery, icon: BatteryMedium, about: "How much charge is left, and whether it's charging." },
   media: { name: WIDGET_NAME.media, icon: Music2, about: "What's playing, with play and skip buttons." },
+  worldclock: { name: WIDGET_NAME.worldclock, icon: Globe, about: "The time in up to four cities around the world." },
+  launch: { name: WIDGET_NAME.launch, icon: LayoutGrid, about: "Your favourite apps, one click away." },
   link: { name: "From a link", icon: Link2, about: "Add a widget someone shared, from a link or a file." },
 };
 const TABS: Tab[] = ["clock", ...WidgetKind.options, "link"];
@@ -53,6 +57,7 @@ function defaults(kind: Kind, look: WidgetLook): WidgetProps {
     case "calendar": return { kind, look, weekStart: navigator.language === "en-US" ? "sunday" : "monday" };
     case "countdown": return { kind, look, label: "Holiday", date: isoIn(30) };
     case "note": return { kind, look, text: "" };
+    case "worldclock": return { kind, look, zones: [...WORLD_ZONES] };
     default: return { kind, look } as WidgetProps;
   }
 }
@@ -61,7 +66,7 @@ const widgets = (t: Theme) => t.components.filter((c): c is WidgetComponent => c
 const widgetOf = (t: Theme, kind: Kind) => widgets(t).find((w) => w.props.kind === kind);
 
 /** Each kind's colour, Apple's system colours as its own apps use them: Calendar red, Clock's timer orange, Notes yellow, Batteries green, Music pink. */
-const APPLE: Record<Kind, string> = { weather: "#007aff", calendar: "#ff3b30", countdown: "#ff9500", note: "#ffcc00", battery: "#34c759", media: "#ff2d55" };
+const APPLE: Record<Kind, string> = { weather: "#007aff", calendar: "#ff3b30", countdown: "#ff9500", note: "#ffcc00", battery: "#34c759", media: "#ff2d55", worldclock: "#ff9500", launch: "#5856d6" };
 /** Light text means a dark theme: its widgets are Apple's dark cards, otherwise Apple's white ones. */
 const darkTheme = (t: Theme) => { const h = String(resolve(t, link(t, "color", "text", "#ffffff"))).replace("#", ""); const n = parseInt(h.length === 3 ? [...h].map((c) => c + c).join("") : h.slice(0, 6), 16); return Number.isNaN(n) || 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 140; };
 
@@ -189,6 +194,54 @@ function LabelInput({ value, onCommit }: { value: string; onCommit: (v: string) 
   );
 }
 
+/** Every time zone this browser knows, by city: "New York (America)". */
+const ZONES = (() => { try { return (Intl as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.("timeZone") ?? WORLD_ZONES; } catch { return WORLD_ZONES; } })()
+  .map((z) => ({ z, label: `${z.split("/").pop()!.replace(/_/g, " ")}${z.includes("/") ? ` (${z.split("/")[0]})` : ""}` })).sort((a, b) => a.label.localeCompare(b.label));
+/** The World Clock's cities: four places, the first one always set. */
+function ZonePicker({ zones, onChange }: { zones: string[]; onChange: (z: string[]) => void }) {
+  const pick = (k: number, v: string) => { const next = [...zones]; next[k] = v; onChange(next.filter(Boolean)); };
+  // a city another row has is left out of this row's list; a zone the browser doesn't list (UTC, an old alias) is still shown as it is
+  const options = (k: number) => [...(zones[k] && !ZONES.some((o) => o.z === zones[k]) ? [{ z: zones[k], label: zones[k] }] : []), ...ZONES.filter((o) => o.z === zones[k] || !zones.includes(o.z))];
+  return (
+    <Section title="Cities" hint="Up to four. The small look shows the first. They're saved in the theme, so anyone you share it with sees them too.">
+      <div className="grid gap-2">
+        {[0, 1, 2, 3].map((k) => (
+          <select key={k} aria-label={`City ${k + 1}`} value={zones[k] ?? ""} onChange={(e) => pick(k, e.target.value)} disabled={k > zones.length}
+            className="rounded-md border border-control bg-bg px-2 py-1 text-body text-ink disabled:opacity-50">
+            {k > 0 && <option value="">None</option>}
+            {options(k).map((o) => <option key={o.z} value={o.z}>{o.label}</option>)}
+          </select>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+/** Quick Launch's apps, picked from this computer's own list and kept on this computer only. */
+function AppPicker() {
+  const { pins, setPins } = useLaunchPins(), [apps, setApps] = useState<string[] | null>(null);
+  useEffect(() => { void listApps().then(setApps); }, []);
+  if (!isTauri()) return <Section title="Apps" hint="Picking apps needs the QloudUI desktop app. Until then the widget asks you to pick some.">{null}</Section>;
+  const left = (apps ?? []).filter((a) => !pins.includes(a));
+  return (
+    <Section title="Apps" hint={`Up to ${MAX_PINS}. The small look shows the first four. They're kept on this computer only, never in the theme.`}>
+      {pins.length > 0 && <ul className="mb-2 space-y-1">{pins.map((n) => (
+        <li key={n} className="flex items-center justify-between gap-2 rounded-md bg-surface-2 px-2 py-1 text-body text-ink">
+          <span className="truncate">{n}</span>
+          <button onClick={() => setPins(pins.filter((x) => x !== n))} aria-label={`Remove ${n}`} className="btn btn-ghost btn-sm text-ink-3"><X size={14} aria-hidden /></button>
+        </li>
+      ))}</ul>}
+      {pins.length < MAX_PINS && (
+        <select aria-label="Add an app" value="" disabled={!apps} onChange={(e) => { if (e.target.value) setPins([...pins, e.target.value]); }}
+          className="w-full rounded-md border border-control bg-bg px-2 py-1 text-body text-ink">
+          <option value="">{apps ? "Add an app…" : "Reading your apps…"}</option>
+          {left.map((a) => <option key={a} value={a}>{a}</option>)}
+        </select>
+      )}
+    </Section>
+  );
+}
+
 /** Everything about one widget that's on the desktop: its look, what it shows, where it sits and how it looks. */
 export function WidgetSettings({ t, w, edit, now }: { t: Theme; w: WidgetComponent; edit: Edit; now: Date }) {
   const set = (fn: (x: WidgetComponent) => void, merge?: string) => edit((d) => { const x = d.components.find((c) => c.id === w.id); if (x?.type === "widget") fn(x); }, merge);
@@ -227,6 +280,8 @@ export function WidgetSettings({ t, w, edit, now }: { t: Theme; w: WidgetCompone
             className="w-full resize-none rounded-md border border-control bg-bg px-2.5 py-1.5 text-body text-ink outline-none focus:border-accent" />
         </Section>
       )}
+      {p.kind === "worldclock" && <ZonePicker zones={p.zones} onChange={(z) => set((x) => { if (x.props.kind === "worldclock") x.props.zones = z; })} />}
+      {p.kind === "launch" && <AppPicker />}
       {p.kind === "battery" && <Section title="Battery" hint="It shows this computer's real charge. Some browsers keep it hidden, and then the widget says so." >{null}</Section>}
       {p.kind === "media" && <Section title="Music" hint={isTauri() ? "On your desktop it shows what's playing on this computer. In the preview it says nothing is playing." : "It shows what's playing once the desktop app can read it. Until then it says nothing is playing."}>{null}</Section>}
       <Section title="Size" hint="Bigger or smaller, type and all. You can also drag its corner in the preview.">

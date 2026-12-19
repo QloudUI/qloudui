@@ -22,7 +22,7 @@ import { MADE, put, removeItem, swapItems } from "./catalogue";
 import { plainWords } from "./plugins";
 import { useCatalogue, type Stored } from "./catalogue-store";
 import { PART_KINDS, PartItem, PluginItem, type Entry, type Item } from "./schema/catalogue";
-import { MAX_WIDGETS, WidgetKind, WidgetLook, WidgetProps } from "./schema/widgets";
+import { MAX_WIDGETS, WidgetKind, WidgetLook, WidgetProps, WORLD_ZONES } from "./schema/widgets";
 import { checkTheme, DashboardTab, DesktopCorner, ISLAND_SHOWS, LAYOUT_IDS, Mode, MotionStyle, settleVersion, TaskbarItem, TEMPLATES, TrayToggle, UiFont, WallpaperFit, type Asset, type ClockComponent, type Theme } from "./schema/theme";
 
 /*
@@ -100,9 +100,9 @@ function widgets(d: Theme, i: Input) {
   const grown: Wid[] = [], made = madeColumn(), under = (f: Wid["frame"]) => f.anchor === "top-right" && Math.abs(f.x) < made.w && Math.abs(f.y) < made.h;
   for (const w of [...list].sort((a, b) => Number(was.has(b)) - Number(was.has(a)))) { // the ones that stay first, so a new one finds room beside them
     const before = was.get(w), kind = one(w.kind, WidgetKind.options), look = one(w.look, WidgetLook.options) ?? before?.props.look ?? "detailed"; // one that was there keeps the colours and place it isn't told to change
-    const own = before?.props as { units?: string; weekStart?: string; label?: string; date?: string; text?: string } | undefined;
+    const own = before?.props as { units?: string; weekStart?: string; label?: string; date?: string; text?: string; zones?: string[] } | undefined;
     const props = WidgetProps.safeParse({ kind, look, ...(kind === "weather" && { units: own?.units ?? (english ? "f" : "c") }), ...(kind === "calendar" && { weekStart: own?.weekStart ?? (english ? "sunday" : "monday") }),
-      ...(kind === "countdown" && { label: words(w.label, 40) ?? own?.label, date: w.date ?? own?.date }), ...(kind === "note" && { text: words(w.text, 200) ?? own?.text ?? "" }) });
+      ...(kind === "countdown" && { label: words(w.label, 40) ?? own?.label, date: w.date ?? own?.date }), ...(kind === "note" && { text: words(w.text, 200) ?? own?.text ?? "" }), ...(kind === "worldclock" && { zones: own?.zones ?? [...WORLD_ZONES] }) });
     if (!props.success) { missed = true; continue; }
     const part = freshWidget(d, props.data, before?.style), at = one(w.at, DesktopCorner.options), size = widgetSize(props.data.kind, look);
     set(part.style, { background: colour(d, w.background), text: colour(d, w.text_colour), accent: colour(d, w.accent) });

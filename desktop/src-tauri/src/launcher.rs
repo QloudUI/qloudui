@@ -279,6 +279,14 @@ pub async fn open_slot(apps: State<'_, Apps>, i: usize) -> Result<(), String> {
     start(at).await
 }
 
+/// Opens the app of that name in the last find_apps list, for the desk's Quick Launch widget: by name, as found_icon finds icons, so the
+/// list being read again by another window meanwhile can never make it open a different app. The name is one the person picked.
+#[tauri::command]
+pub async fn open_found(apps: State<'_, Apps>, name: String) -> Result<(), String> {
+    let at = apps.0.lock().map_err(|e| e.to_string())?.iter().find(|(n, _)| *n == name).map(|(_, at)| at.clone()).ok_or("no app there")?;
+    start(at).await
+}
+
 /// Searches the web for what was typed, in the default browser, on one fixed search page. Only when the theme turns it on.
 #[tauri::command]
 pub async fn search_web(window: WebviewWindow, q: String) -> Result<(), String> {

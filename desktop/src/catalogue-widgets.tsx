@@ -132,8 +132,9 @@ const One = memo(function One({ item, colours, hour12 }: { item: ReturnType<type
   const readings = useDockReadings(item, useDockClock(item), hour12), c = inks(item, colours), { w, h } = item.look.box;
   return (
     // flat, as Apple's widgets are: an opaque card and a soft shadow, no border, no sheen; the system font, whatever the theme's
-    <div data-part="widget" data-widget-look={item.name} role="group" aria-label={item.name} className={item.look.box.shape ? "w-card" : "w-card w-round"}
-      style={{ position: "relative", flex: "none", width: px(w), height: px(h), boxSizing: "border-box", ["--wr" as string]: px(RADII[item.look.box.radius]), borderRadius: px(RADII[item.look.box.radius]), background: c.surface, boxShadow: `0 ${px(6)} ${px(20)} rgba(0,0,0,.22)`, color: c.text, fontFamily: FONT.system, fontWeight: 500, ...plateStyle(item, colours) }}>
+    <div data-part="widget" data-widget-look={item.name} role="group" aria-label={item.name} className={item.look.box.shape && item.look.box.shape !== "round" ? "w-card" : "w-card w-round"}
+      style={{ position: "relative", flex: "none", width: px(w), height: px(h), boxSizing: "border-box", ["--wr" as string]: `${RADII[item.look.box.radius]}px`, // the same radius plateStyle draws, so both engines agree
+       borderRadius: px(RADII[item.look.box.radius]), background: c.surface, boxShadow: `0 ${px(6)} ${px(20)} rgba(0,0,0,.22)`, color: c.text, fontFamily: FONT.system, fontWeight: 500, ...plateStyle(item, colours) }}>
       <PartLook item={item} colours={colours} readings={readings} />
       {item.app === "timer" && <TimerCard minutes={item.minutes ?? [25, 5]} c={c} />}
       {item.app === "todo" && <TodoCard c={c} />}

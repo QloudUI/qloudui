@@ -269,7 +269,7 @@ export function WidgetView({ t, w, now, selected, sample }: { t: Theme; w: Widge
   const p = w.props, k = widgetScale(w), base = widgetSize(p.kind, p.look);
   // ponytail: the height always follows the look's own shape, so a widget saved at an older size still draws in Apple's proportions; its saved height is ignored until it's resized
   return (
-    <div data-part="widget" data-widget={p.kind} data-id={w.id} style={{ ...place(w.frame), height: px(base.height * k) }}>
+    <div data-part="widget" data-widget={p.kind} data-id={w.id} className="w-in" style={{ ...place(w.frame), height: px(base.height * k) }}>
     {/* drawn at its look's own size and scaled to the frame, so a bigger widget is bigger all over, type included */}
     <div className="w-card w-round overflow-hidden" style={{
       position: k !== 1 ? "absolute" : "relative", left: 0, top: 0, width: px(base.width), height: px(base.height), ...(k !== 1 && { transform: `scale(${k})`, transformOrigin: "0 0" }),

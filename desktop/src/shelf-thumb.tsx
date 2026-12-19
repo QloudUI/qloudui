@@ -78,10 +78,9 @@ function AppFace({ look, c }: { look: PartItem; c: Colours }) {
   );
   // Photos, as Apple shows it: a picture edge to edge with its caption on it (a drawn landscape here, as the real pictures are on the person's own PC)
   return (
-    <div style={{ ...box, padding: 0, overflow: "hidden", borderRadius: "inherit" }}>
+    <div style={{ ...box, padding: 0, overflow: "hidden", borderRadius: "inherit", background: "linear-gradient(180deg, #f6b26b, #f9d9a6 55%, #a9c6e3)" }}>
       <svg aria-hidden viewBox="0 0 364 170" preserveAspectRatio="xMidYMid slice" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
-        <defs><linearGradient id="pf-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f6b26b" /><stop offset="0.55" stopColor="#f9d9a6" /><stop offset="1" stopColor="#a9c6e3" /></linearGradient></defs>
-        <rect width="364" height="170" fill="url(#pf-sky)" /><circle cx="250" cy="92" r="22" fill="#fff4d6" />
+        <circle cx="250" cy="92" r="22" fill="#fff4d6" />
         <path d="M0 118 C60 92 110 100 170 116 S290 96 364 112 V170 H0Z" fill="#5b7fa6" /><path d="M0 140 C80 120 150 128 220 142 S320 130 364 138 V170 H0Z" fill="#2f4c6e" />
       </svg>
       <span style={{ position: "absolute", left: "7%", bottom: "9%", color: "#fff", fontSize: "9cqh", fontWeight: 600, textShadow: "0 1px 6px rgba(0,0,0,.35)" }}>Your pictures</span>

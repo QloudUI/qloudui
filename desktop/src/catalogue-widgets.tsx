@@ -66,8 +66,8 @@ function TimerCard({ minutes, c }: { minutes: readonly [number, number]; c: Colo
       </span>
       <span role="timer" aria-label={`${t.phase === "focus" ? "Focus" : "Rest"}, ${clock(left)} left`} style={{ fontSize: "30cqh", fontWeight: 400, fontFamily: '"SF Pro Rounded", ui-rounded, "Nunito Variable", system-ui, sans-serif', fontVariantNumeric: "tabular-nums", lineHeight: 0.9, letterSpacing: "-0.02em" }}>{clock(left)}</span>
       <span style={{ display: "flex", justifyContent: "space-between" }}>
-        <button type="button" aria-label="Reset" style={round(`${c.text}26`, c.text)} onClick={resetTimer}>{glyph("M7 7l10 10M17 7 7 17", false)}</button>
-        <button type="button" aria-label={on ? "Pause" : "Start"} style={round(`${ORANGE}4d`, ORANGE)} onClick={() => (on ? pauseTimer(minutes) : startTimer(minutes))}>{on ? glyph("M7 5h3v14H7zM14 5h3v14h-3z") : glyph("M8 5v14l11-7z")}</button>
+        <button type="button" aria-label="Reset" className="w-press" style={round(`${c.text}26`, c.text)} onClick={resetTimer}>{glyph("M7 7l10 10M17 7 7 17", false)}</button>
+        <button type="button" aria-label={on ? "Pause" : "Start"} className="w-press" style={round(`${ORANGE}4d`, ORANGE)} onClick={() => (on ? pauseTimer(minutes) : startTimer(minutes))}>{on ? glyph("M7 5h3v14H7zM14 5h3v14h-3z") : glyph("M8 5v14l11-7z")}</button>
       </span>
     </div>
   );
@@ -79,11 +79,11 @@ function TodoCard({ c }: { c: Colours }) {
     <div style={{ position: "absolute", inset: 0, padding: "9.5%", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: "5%", containerType: "size", color: c.text }}>
       <span style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flex: "none" }}>
         <span style={{ fontSize: "10cqh", fontWeight: 600, color: ORANGE }}>To do</span>
-        {todos.some((x) => x.done) ? <button type="button" onClick={clearDone} style={{ ...btn(c), height: "auto", padding: "0.25em 0.7em", fontSize: "7cqh" }}>Clear ticked</button> : <span style={{ fontSize: "13cqh", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{open}</span>}
+        {todos.some((x) => x.done) ? <button type="button" onClick={clearDone} className="w-press" style={{ ...btn(c), height: "auto", padding: "0.25em 0.7em", fontSize: "7cqh" }}>Clear ticked</button> : <span style={{ fontSize: "13cqh", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{open}</span>}
       </span>
       {!todos.length && <span style={{ fontSize: "8.5cqh", opacity: 0.6, lineHeight: 1.3 }}>Add tasks in the Marketplace, under Downloaded, Tools.</span>}
       {todos.slice(0, 3).map((x) => (
-        <button key={x.id} type="button" role="checkbox" aria-checked={x.done} onClick={() => tickTodo(x.id)} style={{ pointerEvents: "auto", cursor: "pointer", display: "flex", alignItems: "center", gap: "6%", background: "none", border: 0, color: "inherit", font: "inherit", fontSize: "10cqh", textAlign: "left", padding: 0 }}>
+        <button key={x.id} type="button" role="checkbox" aria-checked={x.done} onClick={() => tickTodo(x.id)} className="w-press" style={{ pointerEvents: "auto", cursor: "pointer", display: "flex", alignItems: "center", gap: "6%", background: "none", border: 0, color: "inherit", font: "inherit", fontSize: "10cqh", textAlign: "left", padding: 0 }}>
           <span aria-hidden style={{ flex: "none", display: "grid", placeItems: "center", width: "12cqh", height: "12cqh", borderRadius: 99, boxSizing: "border-box", border: `1.5px solid ${x.done ? ORANGE : `${c.text}59`}`, color: ORANGE }}>
             {x.done && <span style={{ width: "62%", height: "62%", borderRadius: 99, background: ORANGE }} />}
           </span>
@@ -132,8 +132,8 @@ const One = memo(function One({ item, colours, hour12 }: { item: ReturnType<type
   const readings = useDockReadings(item, useDockClock(item), hour12), c = inks(item, colours), { w, h } = item.look.box;
   return (
     // flat, as Apple's widgets are: an opaque card and a soft shadow, no border, no sheen; the system font, whatever the theme's
-    <div data-part="widget" data-widget-look={item.name} role="group" aria-label={item.name}
-      style={{ position: "relative", flex: "none", width: px(w), height: px(h), boxSizing: "border-box", borderRadius: px(RADII[item.look.box.radius]), background: c.surface, boxShadow: `0 ${px(6)} ${px(20)} rgba(0,0,0,.22)`, color: c.text, fontFamily: FONT.system, fontWeight: 500, ...plateStyle(item, colours) }}>
+    <div data-part="widget" data-widget-look={item.name} role="group" aria-label={item.name} className={item.look.box.shape ? "w-card" : "w-card w-round"}
+      style={{ position: "relative", flex: "none", width: px(w), height: px(h), boxSizing: "border-box", ["--wr" as string]: px(RADII[item.look.box.radius]), borderRadius: px(RADII[item.look.box.radius]), background: c.surface, boxShadow: `0 ${px(6)} ${px(20)} rgba(0,0,0,.22)`, color: c.text, fontFamily: FONT.system, fontWeight: 500, ...plateStyle(item, colours) }}>
       <PartLook item={item} colours={colours} readings={readings} />
       {item.app === "timer" && <TimerCard minutes={item.minutes ?? [25, 5]} c={c} />}
       {item.app === "todo" && <TodoCard c={c} />}

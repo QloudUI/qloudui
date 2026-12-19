@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Folder, Laptop, Moon, Music2, Pause, Play, SkipBack, SkipForward, Sun, Zap } from "lucide-react";
 import { FONT, place, px } from "./frame";
@@ -26,7 +26,8 @@ const NUM: CSSProperties = { fontVariantNumeric: "tabular-nums", letterSpacing: 
 /** Apple's rounded figures (Batteries, timers): SF Pro Rounded on a Mac, the bundled Nunito elsewhere. */
 const ROUNDED = '"SF Pro Rounded", ui-rounded, "Nunito Variable", system-ui, sans-serif';
 const Caps = ({ color, children }: { color: string; children: ReactNode }) => <span style={{ fontSize: px(12), fontWeight: 600, letterSpacing: "0.02em", textTransform: "uppercase", color, lineHeight: 1.25, whiteSpace: "nowrap" }}>{children}</span>;
-const Big = ({ n, weight = 400, children, style }: { n: number; weight?: number; children: ReactNode; style?: CSSProperties }) => <span style={{ fontSize: px(n), fontWeight: weight, lineHeight: 1, ...NUM, ...style }}>{children}</span>;
+// tracking by size, as SF does: big figures pull in, the rest stays near zero
+const Big = ({ n, weight = 400, children, style }: { n: number; weight?: number; children: ReactNode; style?: CSSProperties }) => <span style={{ fontSize: px(n), fontWeight: weight, lineHeight: 1, ...NUM, letterSpacing: n >= 40 ? "-0.03em" : "-0.015em", ...style }}>{children}</span>;
 const dayName = (iso: string, long = false) => new Date(`${iso}T12:00:00`).toLocaleDateString([], { weekday: long ? "long" : "short" });
 
 /** A month as Calendar draws it: weekday letters, the days in rows that share the height, one day in a filled circle. */
@@ -91,7 +92,8 @@ function Weather({ p, sample }: { p: Extract<WidgetProps, { kind: "weather" }>; 
       <span style={{ fontSize: px(14), fontWeight: 600, lineHeight: 1.3 }}>{city ? "Getting the weather…" : "Choose a city in the widget's settings"}</span>
     </div>
   );
-  const top = <span className="flex flex-col" style={{ minWidth: 0 }}><span className="truncate" style={{ fontSize: px(15), fontWeight: 600 }}>{city.name}</span><Big n={50} weight={300}>{t(weather.now.temp)}</Big></span>;
+  // the medium one is only 170 tall, so its figure is smaller and the forecast row keeps its air
+  const top = <span className="flex flex-col" style={{ minWidth: 0 }}><span className="truncate" style={{ fontSize: px(15), fontWeight: 600 }}>{city.name}</span><Big n={p.look === "detailed" ? 40 : 50} weight={300}>{t(weather.now.temp)}</Big></span>;
   const today = weather.days[0], hl = today ? `H:${t(today.high)} L:${t(today.low)}` : "";
   const cond = <span className="flex flex-col" style={{ gap: px(2), fontSize: px(14), fontWeight: 600, lineHeight: 1.2 }}>{icon(weather.now.code, 18, night)}<span>{now.label}</span><span>{hl}</span></span>;
   const body = p.look === "small" ? <>{top}{cond}</> : (() => {
@@ -102,8 +104,8 @@ function Weather({ p, sample }: { p: Extract<WidgetProps, { kind: "weather" }>; 
       ))}</span></>;
     const lo = Math.min(...weather.days.map((d) => d.low)), span = Math.max(1, Math.max(...weather.days.map((d) => d.high)) - lo);
     return <>{head}
-      <span className="flex flex-1 flex-col justify-end" style={{ marginTop: px(16) }}><span style={{ fontSize: px(12), fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.02em", ...SEC, paddingBottom: px(8), borderBottom: "1px solid rgba(255,255,255,.25)" }}>4-day forecast</span>{weather.days.slice(0, 4).map((d, n) => (
-        <span key={d.date} className="grid items-center" style={{ gridTemplateColumns: `${px(64)} ${px(28)} ${px(40)} 1fr ${px(40)}`, gap: px(8), height: px(52), fontSize: px(15), fontWeight: 600, borderBottom: n < 3 ? "1px solid rgba(255,255,255,.18)" : 0 }}>
+      <span className="flex flex-1 flex-col" style={{ marginTop: px(18) }}><span style={{ fontSize: px(12), fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.02em", ...SEC, paddingBottom: px(8), borderBottom: "1px solid rgba(255,255,255,.25)" }}>4-day forecast</span>{weather.days.slice(0, 4).map((d, n) => (
+        <span key={d.date} className="grid items-center" style={{ gridTemplateColumns: `${px(64)} ${px(28)} ${px(40)} 1fr ${px(40)}`, gap: px(8), flex: 1, fontSize: px(15), fontWeight: 600, borderBottom: n < 3 ? "1px solid rgba(255,255,255,.18)" : 0 }}>
           <span>{n ? dayName(d.date) : "Today"}</span>{icon(d.code, 20)}<span style={{ ...SEC, textAlign: "right", ...NUM }}>{t(d.low)}</span>
           <span style={{ position: "relative", height: px(5), borderRadius: 99, background: "rgba(255,255,255,.22)" }}><span style={{ position: "absolute", top: 0, bottom: 0, borderRadius: 99, left: `${((d.low - lo) / span) * 100}%`, right: `${100 - ((d.high - lo) / span) * 100}%`, background: "linear-gradient(90deg, #9fd8ff, #ffd60a)" }} /></span>
           <span style={NUM}>{t(d.high)}</span>
@@ -178,15 +180,19 @@ function Note({ p, accent }: { p: Extract<WidgetProps, { kind: "note" }>; accent
 
 /** Batteries: a ring that empties with the charge, the device inside it, the percentage large and rounded. Red when low, as Apple does. */
 function Ring({ level, color, d, charging }: { level: number | null; color: string; d: number; charging?: boolean }) {
-  const w = d * 0.12, r = (d - w) / 2, c = 2 * Math.PI * r;
+  const w = d * 0.12, r = (d - w) / 2, c = 2 * Math.PI * r, b = d * 0.26, cut = "ring" + useId().replace(/\W/g, "");
+  // charging, as Apple draws it: the bolt sits at twelve o'clock in a gap cut out of the ring (the svg is turned -90deg, so twelve o'clock is its right edge)
   return (
     <span className="grid place-items-center" style={{ position: "relative", width: px(d), height: px(d), flex: "none" }}>
       <svg aria-hidden viewBox={`0 0 ${d} ${d}`} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", transform: "rotate(-90deg)" }}>
-        <circle cx={d / 2} cy={d / 2} r={r} fill="none" stroke="currentColor" strokeOpacity={0.16} strokeWidth={w} />
-        {level !== null && <circle cx={d / 2} cy={d / 2} r={r} fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" strokeDasharray={`${(Math.max(level, 1) / 100) * c} ${c}`} />}
+        {charging && <mask id={cut}><rect width={d} height={d} fill="#fff" /><circle cx={d - w / 2} cy={d / 2} r={b * 0.62} fill="#000" /></mask>}
+        <g mask={charging ? `url(#${cut})` : undefined}>
+          <circle cx={d / 2} cy={d / 2} r={r} fill="none" stroke="currentColor" strokeOpacity={0.16} strokeWidth={w} />
+          {level !== null && <circle cx={d / 2} cy={d / 2} r={r} fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" strokeDasharray={`${(Math.max(level, 1) / 100) * c} ${c}`} />}
+        </g>
       </svg>
       <Laptop aria-hidden style={i(d * 0.42)} />
-      {charging && <Zap aria-hidden style={{ ...i(d * 0.3, color), position: "absolute", right: px(-d * 0.04), top: px(-d * 0.04) }} fill="currentColor" />}
+      {charging && <Zap aria-hidden data-bolt style={{ ...i(b), position: "absolute", left: "50%", top: px(w / 2 - b / 2), marginLeft: px(-b / 2) }} fill="currentColor" strokeWidth={0} />}
     </span>
   );
 }
@@ -218,13 +224,13 @@ function Media({ p, accent }: { p: Extract<WidgetProps, { kind: "media" }>; acce
   const btn = (a: MediaAction, I: typeof Pause, size: number, label: string) => {
     const icon = <I aria-hidden style={i(size)} fill="currentColor" />;
     return live
-      ? <button type="button" aria-label={label} onClick={() => press(a)} className="grid place-items-center" style={{ background: "none", border: 0, padding: px(4), color: "inherit", cursor: "pointer", flex: "none" }}>{icon}</button>
+      ? <button type="button" aria-label={label} onClick={() => press(a)} className="w-press grid place-items-center" style={{ background: "none", border: 0, padding: px(4), color: "inherit", cursor: "pointer", flex: "none" }}>{icon}</button>
       : <span className="grid place-items-center" style={{ padding: px(4), flex: "none" }}>{icon}</span>;
   };
   const controls = (n: number) => <span className="flex items-center justify-between" style={{ gap: px(n * 0.6), opacity: live ? 1 : 0.5 }}>
     {btn("previous", SkipBack, n * 0.8, "Previous")}{btn("toggle", song?.playing ? Pause : Play, n, song?.playing ? "Pause" : "Play")}{btn("next", SkipForward, n * 0.8, "Next")}</span>;
   const title = song?.title ?? "Nothing playing";
-  const sub = song ? (song.artist || (song.playing ? "Playing" : "Paused")) : live || isTauri() ? "Play music in any app and it shows here" : "Music shows here once the desktop app can read it";
+  const sub = song ? (song.artist || (song.playing ? "Playing" : "Paused")) : live || isTauri() ? "Play in any app" : "In the desktop app";
   const art = (w: number | string, h: number | string = w) => <span className="grid place-items-center" style={{ width: typeof w === "number" ? px(w) : w, height: typeof h === "number" ? px(h) : h, borderRadius: px(10), background: `linear-gradient(160deg, ${accent}, color-mix(in srgb, ${accent} 55%, #000))`, color: "#fff", flex: "none" }}><Music2 aria-hidden style={i(typeof w === "number" ? w * 0.36 : 56)} /></span>;
   const words = (n: number) => <span className="flex min-w-0 flex-col" style={{ gap: px(2) }}><span className="truncate" style={{ fontSize: px(n), fontWeight: 600 }}>{title}</span><span className="truncate" style={{ fontSize: px(n - 2), ...SEC }}>{sub}</span></span>;
   if (p.look === "small") return (
@@ -265,11 +271,11 @@ export function WidgetView({ t, w, now, selected, sample }: { t: Theme; w: Widge
   return (
     <div data-part="widget" data-widget={p.kind} data-id={w.id} style={{ ...place(w.frame), height: px(base.height * k) }}>
     {/* drawn at its look's own size and scaled to the frame, so a bigger widget is bigger all over, type included */}
-    <div className="overflow-hidden" style={{
+    <div className="w-card w-round overflow-hidden" style={{
       position: k !== 1 ? "absolute" : "relative", left: 0, top: 0, width: px(base.width), height: px(base.height), ...(k !== 1 && { transform: `scale(${k})`, transformOrigin: "0 0" }),
       isolation: "isolate", textAlign: "left", boxSizing: "border-box", color: text, fontFamily: FONT[resolve(t, w.style.font) as UiFont] ?? FONT.system,
       // flat, as Apple's widgets are: an opaque card, no border, no glow; a soft shadow lifts it off the wallpaper
-      padding: px(16), background: bg, borderRadius: px(r + 4), boxShadow: `0 ${px(6)} ${px(20)} rgba(0,0,0,.22)`,
+      padding: px(16), background: bg, ["--wr" as string]: px(r + 4), borderRadius: "var(--wr)", letterSpacing: "0.005em", fontOpticalSizing: "auto", boxShadow: `0 ${px(6)} ${px(20)} rgba(0,0,0,.22)`,
       ...(selected && { outline: `${px(2)} solid ${accent}`, outlineOffset: px(3) }),
     }}>
       {p.kind === "weather" ? <Weather p={p} sample={sample} />

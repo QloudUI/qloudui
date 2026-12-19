@@ -41,15 +41,15 @@ it("the battery ring empties with the charge and turns red when low, as Apple's 
   const ring = async (level: number, charging = false) => {
     nav.getBattery = async () => Object.assign(new EventTarget(), { level: level / 100, charging });
     const w: WidgetComponent = { ...note(1), id: "b", style: { ...note(1).style, accent: "#34c759" }, props: { kind: "battery", look: "detailed" } };
-    const r = render(<WidgetView t={t} w={w} now={new Date()} />), meter = await r.findByRole("meter"), arc = r.container.querySelectorAll("circle")[1]!;
+    const r = render(<WidgetView t={t} w={w} now={new Date()} />), meter = await r.findByRole("meter"), arc = r.container.querySelector("circle[stroke-dasharray]")!, bolt = r.container.querySelector<HTMLElement>("[data-bolt]");
     const [on, all] = arc.getAttribute("stroke-dasharray")!.split(" ").map(Number);
     cleanup();
-    return [meter.getAttribute("aria-valuenow"), arc.getAttribute("stroke"), Math.round((on / all) * 100)];
+    return [meter.getAttribute("aria-valuenow"), arc.getAttribute("stroke"), Math.round((on / all) * 100), bolt?.style.left ?? null];
   };
   try {
-    expect(await ring(72)).toEqual(["72", "#34c759", 72]);
-    expect(await ring(15)).toEqual(["15", "#ff3b30", 15]);
-    expect(await ring(15, true)).toEqual(["15", "#34c759", 15]); // charging: green again
+    expect(await ring(72)).toEqual(["72", "#34c759", 72, null]);
+    expect(await ring(15)).toEqual(["15", "#ff3b30", 15, null]);
+    expect(await ring(15, true)).toEqual(["15", "#34c759", 15, "50%"]); // charging: green again, the bolt at twelve o'clock
   } finally { delete nav.getBattery; }
 });
 

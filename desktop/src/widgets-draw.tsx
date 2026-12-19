@@ -119,7 +119,8 @@ export function Calendar({ p, accent, now, bg }: { p: Extract<WidgetProps, { kin
   const weekday = now.toLocaleDateString([], { weekday: "long" }), month = now.toLocaleDateString([], { month: "long" });
   const head = (n: number) => <span className="flex flex-col" style={{ flex: "none" }}><Caps color={accent}>{weekday}</Caps><Big n={n}>{now.getDate()}</Big></span>;
   const grid = (size: number) => <Month year={now.getFullYear()} month={now.getMonth()} mark={now.getDate()} today accent={accent} bg={bg} weekStart={p.weekStart} size={size} />;
-  if (p.look === "small") return <div className="flex h-full flex-col justify-between">{head(48)}<span style={{ fontSize: px(13), fontWeight: 500, ...SEC }}>{month} {now.getFullYear()}</span></div>;
+  // the small look is Apple's small Month widget: no events to list, so the month fills it
+  if (p.look === "small") return <div className="flex h-full flex-col" style={{ gap: px(6) }}><Caps color={accent}>{month}</Caps>{grid(9)}</div>;
   if (p.look === "detailed") return (
     <div className="flex h-full" style={{ gap: px(18) }}>
       <span className="flex flex-col justify-between" style={{ width: px(112), flex: "none" }}>{head(48)}<span style={{ fontSize: px(13), fontWeight: 500, ...SEC }}>{month}</span></span>

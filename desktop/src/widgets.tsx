@@ -6,14 +6,14 @@ import { Header } from "./pages";
 import { useDraft } from "./theme-state";
 import { Preview, Row, Segmented, Stage } from "./preview";
 import { EditBar } from "./edit-bar";
-import { ColourInput, INSPECTORS, type Edit } from "./studio";
+import { ColourInput, FontSelect, INSPECTORS, type Edit } from "./studio";
 import { Spot } from "./shell-parts";
 import { MAX_SCALE, MIN_SCALE, scaled, WidgetView, widgetScale, widgetSize, type WidgetPart } from "./widgets-draw";
 import { Slider } from "./scrub";
 import { MAX_WIDGETS, WIDGET_NAME, WidgetKind, WORLD_ZONES, type WidgetLook, type WidgetProps } from "./schema/widgets";
 import { MAX_PINS, useLaunchPins } from "./launch-pins";
 import { listApps } from "./native-actions";
-import { resolve, type Anchor, type Theme, type WidgetComponent } from "./schema/theme";
+import { resolve, type Anchor, type Theme, type UiFont, type WidgetComponent } from "./schema/theme";
 import { fetchWidget, readWidget, type WidgetFile } from "./widget-link";
 import { findCity, useWeather, type Place } from "./weather";
 import { freeSpot } from "./screen-fit";
@@ -297,6 +297,7 @@ export function WidgetSettings({ t, w, edit, now }: { t: Theme; w: WidgetCompone
           })} />
         </div>
       </Section>
+      <Section title="Font"><FontSelect label={`${name} font`} value={resolve(t, w.style.font) as UiFont} onChange={(v) => style("font", v)} /></Section>
       <Section title="Colours">
         <div className="flex items-end gap-5">
           {colour("background", "Background")}{colour("text", "Text")}{colour("accent", "Accent")}

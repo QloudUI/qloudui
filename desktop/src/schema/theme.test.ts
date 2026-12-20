@@ -84,7 +84,7 @@ describe("theme contract v1", () => {
   });
 
   it("explains a theme that is too new instead of listing unknown keys", () => {
-    const t = { ...structuredClone(TEMPLATES[0]), schemaVersion: 9, somethingNew: true };
+    const t = { ...structuredClone(TEMPLATES[0]), schemaVersion: 10, somethingNew: true };
     expect(checkTheme(t)).toEqual({ ok: false, problems: [expect.stringMatching(/made for a newer QloudUI/)] });
   });
 

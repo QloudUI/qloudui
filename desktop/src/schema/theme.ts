@@ -41,8 +41,10 @@ const colorValue = z.string().regex(new RegExp(`^(#[0-9a-fA-F]{6}|${link})$`), "
 const radiusValue = z.union([whole(0, 48), z.string().regex(TOKEN_LINK, "a token link like {radius.md}")]);
 
 /** The last five are format 3 and bundled with the app, so they look the same on every PC. */
-export const UiFont = z.enum(["system", "rounded", "serif", "mono", "tech", "display", "handwritten", "condensed", "modern", "geometric"]);
+export const UiFont = z.enum(["system", "rounded", "serif", "mono", "tech", "display", "handwritten", "condensed", "modern", "geometric", "inter", "poppins", "montserrat", "dmsans", "jetbrains", "bebas"]);
 export const V3_FONTS: readonly string[] = ["display", "handwritten", "condensed", "modern", "geometric"];
+/** Format 9: six fonts people pick a lot, bundled too. */
+export const V9_FONTS: readonly string[] = ["inter", "poppins", "montserrat", "dmsans", "jetbrains", "bebas"];
 export type UiFont = z.infer<typeof UiFont>;
 const fontValue = z.union([UiFont, z.string().regex(TOKEN_LINK, "a token link like {typography.ui}")]);
 export const WallpaperFit = z.enum(["cover", "contain", "center", "tile"]);
@@ -277,7 +279,7 @@ const tokens = <T extends z.ZodType>(value: T) => z.record(z.string().max(32).re
 
 const Shape = z.strictObject({
   format: z.literal("crackedui.theme"),
-  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8)]),
+  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8), z.literal(9)]),
   metadata: z.strictObject({
     id,
     name: label,
@@ -318,7 +320,7 @@ export type Asset = Theme["assets"][number];
 export const usesV2 = (t: Pick<Theme, "components" | "assets"> & Partial<Pick<Theme, "windows" | "cursor" | "sounds">>) =>
   t.components.some((c) => (V2_TYPES as readonly string[]).includes(c.type)) || t.assets.some((a) => a.kind !== "image") || !!(t.windows || t.cursor || t.sounds);
 /** Set schemaVersion to the lowest version the theme needs, so files stay readable by older builds whenever they can. */
-export function settleVersion(t: Theme) { t.schemaVersion = usesV8(t) ? 8 : usesV7(t) ? 7 : usesV6(t) ? 6 : usesV5(t) ? 5 : usesV4(t) ? 4 : usesV3(t) ? 3 : usesV2(t) ? 2 : 1; return t; }
+export function settleVersion(t: Theme) { t.schemaVersion = usesV9(t) ? 9 : usesV8(t) ? 8 : usesV7(t) ? 7 : usesV6(t) ? 6 : usesV5(t) ? 5 : usesV4(t) ? 4 : usesV3(t) ? 3 : usesV2(t) ? 2 : 1; return t; }
 /** True when a theme uses any version 3 part, so it must say schemaVersion 3. */
 export const usesV3 = (t: Pick<Theme, "assets" | "components"> & Partial<Pick<Theme, "desktop" | "shortcuts" | "designTokens">>) => !!(t.desktop || t.shortcuts) || t.assets.some((a) => a.kind === "icon")
   || t.components.some((c) => c.type === "widget" || (c.type === "tray" && c.props.toggles.some((k) => V3_TOGGLES.includes(k))) || (c.type === "taskbar" && c.props.look === "pills")
@@ -337,6 +339,9 @@ export const usesV6 = (t: Pick<Theme, "components"> & Partial<Pick<Theme, "layou
 export const usesV7 = (t: Partial<Pick<Theme, "system">>) => !!t.system;
 /** True when a file carries a credit or the theme says what it's a remix of (format 8), so it must say schemaVersion 8. */
 export const usesV8 = (t: Pick<Theme, "assets" | "metadata">) => !!t.metadata.remixOf || t.assets.some((a) => a.credit);
+/** True when a part or a theme font uses one of the format 9 fonts, so it must say schemaVersion 9. */
+export const usesV9 = (t: Pick<Theme, "components"> & Partial<Pick<Theme, "designTokens">>) => t.components.some((c) => "font" in c.style && V9_FONTS.includes(c.style.font as string))
+  || Object.values(t.designTokens?.typography ?? {}).some((f) => V9_FONTS.includes(f));
 
 const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 
@@ -361,6 +366,7 @@ function crossCheck(t: Theme, ctx: z.RefinementCtx) {
   if (t.schemaVersion < 6 && usesV6(t)) say(["schemaVersion"], "this theme uses theme format 6 parts, so schemaVersion must be 6");
   if (t.schemaVersion < 7 && usesV7(t)) say(["schemaVersion"], "this theme sets Windows' own look, a theme format 7 part, so schemaVersion must be 7");
   if (t.schemaVersion < 8 && usesV8(t)) say(["schemaVersion"], "this theme uses credit or remixOf, theme format 8 parts, so schemaVersion must be 8");
+  if (t.schemaVersion < 9 && usesV9(t)) say(["schemaVersion"], "this theme uses a theme format 9 font, so schemaVersion must be 9");
   for (const type of [...V2_TYPES, ...V4_TYPES, ...V6_TYPES]) {
     const n = t.components.filter((c) => c.type === type).length;
     if (n > 1) say(["components"], `a theme has at most one ${type}`);

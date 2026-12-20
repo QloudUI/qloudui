@@ -21,7 +21,7 @@ import { useOs } from "./computer";
 import { PremiumThemes } from "./premium-themes";
 const Battery = lazy(() => import("./battery-line")); // it reads the living wallpaper code, which loads after the first paint
 
-const FONT_NAME: Record<UiFont, string> = { system: "Segoe UI", rounded: "Rounded", serif: "Serif", mono: "Cascadia Code", tech: "Bahnschrift", display: "Display", handwritten: "Handwritten", condensed: "Condensed", modern: "Modern", geometric: "Geometric" };
+const FONT_NAME: Record<UiFont, string> = { system: "Segoe UI", rounded: "Rounded", serif: "Serif", mono: "Cascadia Code", tech: "Bahnschrift", display: "Display", handwritten: "Handwritten", condensed: "Condensed", modern: "Modern", geometric: "Geometric", inter: "Inter", poppins: "Poppins", montserrat: "Montserrat", dmsans: "DM Sans", jetbrains: "JetBrains Mono", bebas: "Bebas Neue" };
 // every name comes from the one list of part names, so a new part can't show up here as "component.tray"
 const NEED: Record<string, string> = {
   "wallpaper.static": "Wallpaper", "windows.frame": PART_NAME.windows, "cursor.scheme": PART_NAME.cursor, "sounds.events": PART_NAME.sounds, "windows.layout": PART_NAME.layout, "system.look": PART_NAME.system, "desktop.grid": PART_NAME.desktop, "desktop.shortcuts": PART_NAME.shortcuts,

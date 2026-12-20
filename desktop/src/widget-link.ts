@@ -15,7 +15,7 @@ export const WidgetFile = z.strictObject({
   name: title,
   author: title.optional(),
   widget: z.strictObject({
-    props: WidgetProps,
+    props: WidgetProps.refine((p) => p.kind !== "picture", "a picture belongs to its theme and can't be shared as a widget"),
     style: z.strictObject({ background: hex, text: hex, accent: hex, radius: z.int().min(0).max(48), font: UiFont }).partial().optional(),
   }),
 });

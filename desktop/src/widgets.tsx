@@ -254,13 +254,15 @@ export function WidgetSettings({ t, w, edit, now }: { t: Theme; w: WidgetCompone
       <ColourInput label={`${name} ${label.toLowerCase()} colour`} value={resolve(t, w.style[k])} onChange={(v) => style(k, v)} />{label}
     </label>
   );
+  const pic = p.kind === "picture";
   const dark = darkTheme(t), stock = { background: dark ? "#1c1c1e" : "#ffffff", text: dark ? "#ffffff" : "#000000", accent: APPLE[p.kind] };
   return (
     <>
-      <Section title="Look">
+      {/* a picture keeps the size and shape its theme gave it: no looks, style, size slider or font to pick */}
+      {!pic && <Section title="Look">
         <Looks t={t} kind={p.kind} now={now} current={p.look} onPick={(l) => set((x) => { const k = widgetScale(x); x.props = { ...x.props, look: l } as WidgetProps; x.frame = { ...x.frame, ...scaled(p.kind, l, k) }; })} />
-      </Section>
-      <Section title="Style"><Segmented name={`${name} style`} value={w.style.face ?? "classic"} options={[{ v: "classic", label: "Classic" }, { v: "pop", label: "Pop" }]} onChange={(v) => set((x) => { if (v === "pop") x.style.face = "pop"; else delete x.style.face; })} /></Section>
+      </Section>}
+      {!pic && <Section title="Style"><Segmented name={`${name} style`} value={w.style.face ?? "classic"} options={[{ v: "classic", label: "Classic" }, { v: "pop", label: "Pop" }]} onChange={(v) => set((x) => { if (v === "pop") x.style.face = "pop"; else delete x.style.face; })} /></Section>}
       {p.kind === "weather" && (
         <Section title="City" hint="Whose weather to show."><CityPicker />
           <div className="mt-3"><Row label="Temperature in"><Segmented name="Temperature units" value={p.units} options={[{ v: "c", label: "°C" }, { v: "f", label: "°F" }]} onChange={(u) => set((x) => { if (x.props.kind === "weather") x.props.units = u; })} /></Row></div>
@@ -288,9 +290,9 @@ export function WidgetSettings({ t, w, edit, now }: { t: Theme; w: WidgetCompone
       {p.kind === "launch" && <AppPicker />}
       {p.kind === "battery" && <Section title="Battery" hint="It shows this computer's real charge. Some browsers keep it hidden, and then the widget says so." >{null}</Section>}
       {p.kind === "media" && <Section title="Music" hint={isTauri() ? "On your desktop it shows what's playing on this computer. In the preview it says nothing is playing." : "It shows what's playing once the desktop app can read it. Until then it says nothing is playing."}>{null}</Section>}
-      <Section title="Size">
+      {!pic && <Section title="Size">
         <Row label={`${Math.round(widgetScale(w) * 100)}%`}><Slider label={`${name} widget size, in percent`} value={Math.round(widgetScale(w) * 100)} min={MIN_SCALE * 100} max={MAX_SCALE * 100} step={5} onChange={(v) => set((x) => { x.frame = { ...x.frame, ...scaled(p.kind, p.look, v / 100) }; }, `${w.id}-size`)} /></Row>
-      </Section>
+      </Section>}
       <Section title="Place on screen" hint="Pick a spot, or drag it in the preview.">
         <div className="flex items-start gap-4">
           <span id={`${w.id}-spot`} className="sr-only">Place the {name.toLowerCase()} widget</span>
@@ -300,7 +302,7 @@ export function WidgetSettings({ t, w, edit, now }: { t: Theme; w: WidgetCompone
           })} />
         </div>
       </Section>
-      <Section title="Font"><FontSelect label={`${name} font`} value={resolve(t, w.style.font) as UiFont} onChange={(v) => style("font", v)} /></Section>
+      {!pic && <Section title="Font"><FontSelect label={`${name} font`} value={resolve(t, w.style.font) as UiFont} onChange={(v) => style("font", v)} /></Section>}
       <Section title="Colours">
         <div className="flex items-end gap-5">
           {colour("background", "Background")}{colour("text", "Text")}{colour("accent", "Accent")}

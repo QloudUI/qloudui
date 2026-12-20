@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Theme } from "./schema/theme";
 /*
  * Shared motion rules for the small details: the strong ease-out for things that appear, the in-out for things that move
@@ -44,10 +44,17 @@ export function motionOf(t: Theme) {
 /** The bar's own motion: a theme with `motion` brings its taskbar in from the edge it sits on and makes its buttons answer the pointer,
  *  in the same style and speed as its panels (App.css, "the bar's own motion"). Without `motion` the bar gets nothing and draws as before.
  *  Spread `attrs` on the bar and `vars` into its style. Reduced motion is handled in the CSS. */
-export function barMotion(t: Theme, from: "top" | "bottom" | "left") {
+export function barMotion(t: Theme, from: "top" | "bottom" | "left", arriving = false) {
   if (!t.motion) return { attrs: {}, vars: {} };
   const p = t.motion.panels;
-  return { attrs: { "data-motion": p, "data-from": from }, vars: { "--m-ms": `${MS[t.motion.speed]}ms`, "--m-ease": p === "still" ? "ease" : EASE[p] } as Record<string, string> };
+  return { attrs: { "data-motion": p, "data-from": from, ...(arriving && { "data-arriving": "" }) }, vars: { "--m-ms": `${MS[t.motion.speed]}ms`, "--m-ease": p === "still" ? "ease" : EASE[p] } as Record<string, string> };
+}
+/** True for the first moments after a part is drawn. Its buttons' entrance plays only then, so a button added later (the tile of an app
+ *  that was just opened) simply appears instead of arriving late. */
+export function useArriving(ms = 1200) {
+  const [on, set] = useState(true);
+  useEffect(() => { const id = setTimeout(() => set(false), ms); return () => clearTimeout(id); }, [ms]);
+  return on;
 }
 /** The timing for a part that already moved before themes could say how: its own `today` unless the theme picked a motion style. */
 export const partMotion = (t: Theme, today: { ms: number; ease: string }) => (t.motion || reduced() ? motionOf(t) : { move: true, ...today });

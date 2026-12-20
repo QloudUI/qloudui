@@ -22,6 +22,11 @@ describe("widget from a link", () => {
     expect(bad(" ".repeat(64_001))).toMatch(/too big/);
   });
 
+  it("refuses a picture: its file belongs to the theme it came from", () => {
+    const r = readWidget(JSON.stringify({ ...FILE, widget: { props: { kind: "picture", look: "small", asset: "wall", shape: "frame" } } }));
+    expect(r.ok).toBe(false);
+  });
+
   it("takes https links only, and turns a GitHub page link into the raw file", () => {
     expect(rawLink("http://example.com/w.json")).toBeNull();
     expect(rawLink("javascript:alert(1)")).toBeNull();

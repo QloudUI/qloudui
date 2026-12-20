@@ -1,6 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import type { Anchor, Theme } from "./schema/theme";
-import { MAX_WIDGETS, WIDGET_NAME } from "./schema/widgets";
+import { MAX_PICTURES, MAX_WIDGETS, WIDGET_NAME } from "./schema/widgets";
 import { nameChange } from "./change-words";
 import { dockAt, dockOf, moveDock, type DockAt } from "./preview";
 import { partOf } from "./shell-draw";
@@ -21,10 +21,10 @@ export function menuItems(t: Theme, at: Target): Item[] {
   if (at.kind === "widget") {
     const w = t.components.find((c) => c.type === "widget" && c.id === at.id);
     if (!w || w.type !== "widget") return [];
-    const name = `the ${WIDGET_NAME[w.props.kind].toLowerCase()} widget`, count = t.components.filter((c) => c.type === "widget").length;
+    const name = `the ${WIDGET_NAME[w.props.kind].toLowerCase()} widget`, pic = w.props.kind === "picture", most = pic ? MAX_PICTURES : MAX_WIDGETS, count = t.components.filter((c) => c.type === "widget" && (c.props.kind === "picture") === pic).length;
     return [
       { label: "Centre across the screen", run: named((d) => { const c = d.components.find((x) => x.id === w.id)!; c.frame = { ...c.frame, anchor: across(c.frame.anchor), x: 0 }; }, `Centred ${name}`) },
-      { label: "Duplicate", disabled: count >= MAX_WIDGETS ? `A theme holds up to ${MAX_WIDGETS} widgets` : undefined, run: named((d) => {
+      { label: "Duplicate", disabled: count >= most ? `A theme holds up to ${most} ${pic ? "pictures" : "widgets"}` : undefined, run: named((d) => {
         const used = new Set(d.components.map((c) => c.id));
         let id = `widget-${w.props.kind}-2`;
         for (let n = 3; used.has(id); n++) id = `widget-${w.props.kind}-${n}`;

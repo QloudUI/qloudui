@@ -74,7 +74,7 @@ export function ClockFace({ face, now, hour12, size }: { face: Face | undefined;
       <div style={{ lineHeight: 0 }}>
         <svg data-face="lcd" viewBox={`0 0 ${w} 52`} style={{ display: "inline-block", height: px(size * 1.3), width: px(size * 1.3 * (w / 52)), overflow: "visible" }}>
           <rect x="1.5" y="1.5" width={w - 3} height="49" rx="9" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="3" />
-          {lcdDigits(hh, mm).map((d, i) => (
+          {lcdDigits(String(hour12 ? now.getHours() % 12 || 12 : now.getHours()), String(now.getMinutes())).map((d, i) => (
             <g key={i} data-digit={d} transform={`translate(${x[i]} 8)`}>
               {Object.entries(BAR).map(([k, [x1, y1, x2, y2]]) => { const on = (LIT[d] ?? "").includes(k); return <line key={k} data-seg={k} data-on={on ? "1" : "0"} x1={x1} y1={y1} x2={x2} y2={y2} stroke="currentColor" strokeOpacity={on ? 1 : 0.13} strokeWidth="3.6" strokeLinecap="round" />; })}
             </g>

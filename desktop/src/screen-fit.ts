@@ -62,7 +62,7 @@ function spots(t: Theme, s: Screen): Spot[] {
   if (cr) out.push({ id: t.components.find((c) => c.type === "clock")!.id, name: "the clock", moves: true, r: cr });
   if (t.components.some((c) => c.type === "dock")) out.push({ id: "dock", name: "the dock", moves: false, r: dockRect(t, s) });
   if (bar && !t.components.some((c) => c.type === "taskbar" && c.props.autoHide)) out.push({ id: "taskbar", name: "the taskbar", moves: false, r: bar });
-  for (const w of t.components.filter((c): c is WidgetComponent => c.type === "widget"))
+  for (const w of t.components.filter((c): c is WidgetComponent => c.type === "widget" && c.props.kind !== "picture")) // stickers and frames may overlap on purpose
     out.push({ id: w.id, name: `the ${w.props.kind} widget`, moves: true, r: widgetRect(w, s) });
   // shortcuts keep their grid place (moving one is a drag on the Desktop page), so a widget on top of one is what steps aside
   for (const c of shortcutRects(t, s)) out.push({ id: `shortcut:${c.id}`, name: /shortcut$/i.test(c.label) ? `the ${c.label}` : `the ${c.label} shortcut`, moves: false, r: c.r });

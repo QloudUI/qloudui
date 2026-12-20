@@ -19,6 +19,7 @@ it("a theme with motion gives its bar the same style and speed, from the edge th
   expect(el.dataset.motion).toBe("spring");
   expect(el.dataset.from).toBe("top");
   expect(el.style.getPropertyValue("--m-ms")).toBe("220ms");
+  expect(el.hasAttribute("data-arriving")).toBe(true); // its buttons arrive with it, only at first
   cleanup();
   const pills = draw(t, bar({ look: "pills" }));
   expect(pills.dataset.motion).toBe("spring");
@@ -37,4 +38,10 @@ it("the stylesheet moves the bar only when motion is allowed, and never with tra
   expect(block).toContain("@media (prefers-reduced-motion: no-preference)");
   expect(block).toContain("@keyframes bar-in");
   expect(block).not.toMatch(/transform\s*:/);
+});
+
+it("the buttons' entrance is tied to the bar arriving, so a tile added later never waits", () => {
+  const css = readFileSync("src/App.css", "utf8");
+  const rule = css.split("\n").find((l) => l.includes("animation: bar-item-in"))!, before = css.slice(0, css.indexOf(rule)).split("\n").pop()! + css.slice(css.indexOf(rule) - 400, css.indexOf(rule));
+  expect(before).toContain("[data-arriving]");
 });

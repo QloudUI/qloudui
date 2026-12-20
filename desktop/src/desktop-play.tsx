@@ -129,7 +129,9 @@ export function Spots({ t, pop, onPick, onToggle }: { t: Theme; pop?: Popup; onP
     const ro = typeof ResizeObserver === "function" ? new ResizeObserver(find) : null;
     [el, ...el.querySelectorAll('[data-part="taskbar"] > *, [data-part="dock"]')].forEach((e) => ro?.observe(e));
     document.fonts?.ready.then(find);
-    return () => ro?.disconnect();
+    // a theme with motion slides its bar in (App.css, "the bar's own motion"): translate and scale don't tell the observer, so measure again when it has arrived
+    el.addEventListener("animationend", find, true);
+    return () => { ro?.disconnect(); el.removeEventListener("animationend", find, true); };
   }, [t, pop, mac, canToggle]);
   return <>
     <span ref={mark} hidden />

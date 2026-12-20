@@ -151,7 +151,7 @@ export function findings(t: Theme, s: ImageData | null, room?: Room): Finding[] 
   }
 
   // widget text on the widget's own panel (drawn at 95%, so the picture barely shows through)
-  const all = t.components.filter((c) => c.type === "widget"), text = (w: Component) => resolve(t, (w.style as Record<string, string>).text), fill = (w: Component) => resolve(t, (w.style as Record<string, string>).background);
+  const all = t.components.filter((c) => c.type === "widget" && c.props.kind !== "picture"), text = (w: Component) => resolve(t, (w.style as Record<string, string>).text), fill = (w: Component) => resolve(t, (w.style as Record<string, string>).background);
   const low = all.filter((w) => isHex(text(w)) && isHex(fill(w)) && ratio(rgb(text(w)), rgb(fill(w))) < TEXT);
   const mendable = low.filter((w) => better(rgb(fill(w))).r >= TEXT); // a mid-grey panel: neither white nor black text gets to 4.5:1
   if (low.length) {

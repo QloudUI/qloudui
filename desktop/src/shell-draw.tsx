@@ -11,7 +11,7 @@ import { createContext, Fragment, useContext, useEffect, useRef, useState, type 
 import { SampleApps, SampleGlyph, sampleTile } from "./sample-apps";
 import { AppWindow as AppsIcon, BatteryMedium, Bell, Bluetooth, ChevronDown, ChevronRight, ChevronUp, Clock3, Focus, Globe, Languages, LayoutGrid, Minus, Moon, Pause, Power, Search, SkipBack, SkipForward, SlidersHorizontal, Square, Sun, UserRound, Volume2, VolumeX, Wifi, X } from "lucide-react";
 import { FONT, place, px } from "./frame";
-import { barMotion, usePanelMotion } from "./motion";
+import { barMotion, useArriving, usePanelMotion } from "./motion";
 import { MENU_H, TrafficLights } from "./mac-draw";
 import { trayAppsAt, useTrayApps, type Shape } from "./tray-apps";
 import { Notifications } from "./notifications-draw";
@@ -188,9 +188,9 @@ const AppPic = ({ a, size, blank }: { a: BarApp; size: number; blank: string }) 
  */
 function Pills({ t, b, now, open, L, col }: { t: Theme; b: TaskbarComponent; now: Date; open?: Popup; L: { style: CSSProperties | undefined; layer: ReactNode }; col?: boolean }) {
   const ons = useContext(TogglesCtx), live = useContext(LiveBarCtx), o = useBarOptions();
-  const sample = useContext(SampleApps);
+  const sample = useContext(SampleApps), arriving = useArriving();
   const bg = resolve(t, b.style.background), accent = resolve(t, b.style.accent), text = resolve(t, b.style.text);
-  const h = b.props.height, top = b.props.position === "top", tall = h - 8, size = Math.round(h * 0.36), moves = barMotion(t, col ? "left" : top ? "top" : "bottom");
+  const h = b.props.height, top = b.props.position === "top", tall = h - 8, size = Math.round(h * 0.36), moves = barMotion(t, col ? "left" : top ? "top" : "bottom", arriving);
   const pill = (pad = tall * 0.42): CSSProperties => ({
     display: "flex", alignItems: "center", ...(col ? { flexDirection: "column", justifyContent: "center", width: px(tall), padding: `${px(pad)} 0` } : { height: px(tall), padding: `0 ${px(pad)}` }), gap: px(8), borderRadius: px(tall / 2), color: text,
     background: `${bg}d9`, backdropFilter: "blur(14px)", boxShadow: `inset 0 0 0 1px ${text}1f, 0 ${px(4)} ${px(14)} rgba(0,0,0,.22)`, whiteSpace: "nowrap",
@@ -278,12 +278,12 @@ function StackedClock({ now, fmt, size, style }: { now: Date; fmt: Parameters<ty
 
 export function Taskbar({ t, b: b0, now, open, flat }: { t: Theme; b: TaskbarComponent; now: Date; open?: Popup; flat?: boolean }) {
   const ons = useContext(TogglesCtx), live = useContext(LiveBarCtx), o = useBarOptions(), b = sized(b0, o);
-  const sample = useContext(SampleApps);
+  const sample = useContext(SampleApps), arriving = useArriving();
   const bg = resolve(t, b.style.background), accent = resolve(t, b.style.accent), text = resolve(t, b.style.text), r = Number(resolve(t, b.style.radius));
   const L = useLookLayer("taskbar", { accent, text, surface: bg }, now, hour12Of(t)); // a Catalogue taskbar, if one is on: it replaces the pills too
   const col = !flat && (L.place ?? (b.props.position as string)) === "left"; // the bar stands up along the screen's left edge (a look asks for it; not on a Mac)
   if (b.props.look === "pills") return <Pills t={t} b={b} now={now} open={open} L={L} col={col} />; // a look restyles the pills bar; the date, quick settings and the rest stay
-  const h = b.props.height, top = b.props.position === "top", float = r > 0, size = Math.round(h * 0.5), edge = float ? 8 : 0, moves = barMotion(t, col ? "left" : top ? "top" : "bottom");
+  const h = b.props.height, top = b.props.position === "top", float = r > 0, size = Math.round(h * 0.5), edge = float ? 8 : 0, moves = barMotion(t, col ? "left" : top ? "top" : "bottom", arriving);
   const items = taskbarItems(b), { left, apps, right } = sides(items), group: CSSProperties = { gap: px(8), fontSize: px(h * 0.26), whiteSpace: "nowrap", flexDirection: col ? "column" : undefined };
   const one = (k: TaskbarItem, i: number, ks: TaskbarItem[]) =>
     k === "start" ? <span key={k} data-item={k} {...pressable(live, "start", "Start")} className="flex"><LayoutGrid aria-hidden style={icon(size * 0.8, accent)} /></span>

@@ -1,4 +1,4 @@
-//! The theme contract, theme formats 1 to 8 (the header of `src/schema/theme.ts` says where each was approved).
+//! The theme contract, theme formats 1 to 9 (the header of `src/schema/theme.ts` says where each was approved).
 //! Mirrors `src/schema/theme.ts` and `src/schema/widgets.ts` rule for rule. Both are tested against the same files in
 //! `resources/default-themes` and `resources/theme-fixtures`, and `src/schema/parity.test.ts` compares their verdicts.
 //!
@@ -17,7 +17,7 @@ use std::collections::{BTreeMap, HashSet};
 /// Must equal "version" in package.json; a test checks it.
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The newest theme format this reader knows.
-pub const SCHEMA_VERSION: i64 = 8;
+pub const SCHEMA_VERSION: i64 = 9;
 
 /* ---------- value types ---------- */
 
@@ -232,7 +232,7 @@ optional_fields!(
         edge: String, tabs: Vec<String>,
         show_calendar: bool,
         shows: Vec<String>, expand_on_hover: bool,
-        kind: String, units: String, week_start: String, label: String, date: String, text: String,
+        kind: String, units: String, week_start: String, label: String, date: String, text: String, zones: Vec<String>,
     }
 );
 
@@ -315,8 +315,10 @@ pub struct Appearance {
 
 /* ---------- the allowed values, the same lists as theme.ts and widgets.ts ---------- */
 
-const UI_FONTS: &[&str] = &["system", "rounded", "serif", "mono", "tech", "display", "handwritten", "condensed", "modern", "geometric"];
+const UI_FONTS: &[&str] = &["system", "rounded", "serif", "mono", "tech", "display", "handwritten", "condensed", "modern", "geometric", "inter", "poppins", "montserrat", "dmsans", "jetbrains", "bebas"];
 const V3_FONTS: &[&str] = &["display", "handwritten", "condensed", "modern", "geometric"];
+/// Format 9: six more bundled fonts.
+const V9_FONTS: &[&str] = &["inter", "poppins", "montserrat", "dmsans", "jetbrains", "bebas"];
 const ANCHORS: &[&str] = &["top-left", "top-center", "top-right", "center-left", "center", "center-right", "bottom-left", "bottom-center", "bottom-right"];
 const TRAY: &[&str] = &["wifi", "bluetooth", "volume", "brightness", "night-light", "focus", "battery", "notifications", "language", "power"];
 const V3_TOGGLES: &[&str] = &["notifications", "language", "power"];
@@ -326,7 +328,7 @@ const SHORTCUT_KEYS: &[&str] = &["ctrl+alt+shift+1", "ctrl+alt+shift+2", "ctrl+a
 const CURSOR_ROLES: &[&str] = &["arrow", "help", "working", "busy", "precision", "text", "unavailable", "resize-vertical", "resize-horizontal", "resize-diagonal-1", "resize-diagonal-2", "move", "link"];
 const SOUND_EVENTS: &[&str] = &["click", "open", "close", "notify"];
 const LAYOUT_IDS: &[&str] = &["side", "main-notes", "stack", "three", "wide-centre", "grid", "focus"];
-const WIDGET_KINDS: &[&str] = &["weather", "calendar", "countdown", "note", "battery", "media"];
+const WIDGET_KINDS: &[&str] = &["weather", "calendar", "countdown", "note", "battery", "media", "worldclock", "launch"];
 const MAX_WIDGETS: usize = 8;
 const LICENCES: &[&str] = &["own-work", "cc0", "public-domain", "cc-by-4.0", "cc-by-sa-4.0", "cc-by-nc-4.0", "site-licence", "permission", "unknown"];
 /// File types Windows runs rather than opens: a "folder" ending in one of these could start a program.
@@ -508,6 +510,14 @@ fn first_repeat<'a>(ids: impl Iterator<Item = &'a str>) -> Option<usize> {
     ids.enumerate().find(|(_, id)| !seen.insert(*id)).map(|(i, _)| i)
 }
 /// The names of the fields that are set, read back from the struct itself so the list can't fall out of step with it.
+/// A time zone's name as browsers know it ("Asia/Tokyo", "UTC"), as in widgets.ts: never a path or an address.
+fn zone(s: &str) -> bool {
+    let parts: Vec<&str> = s.split('/').collect();
+    s.len() <= 40 && parts.len() <= 3 && s.starts_with(|c: char| c.is_ascii_alphabetic())
+        && parts[0].chars().all(|c| c.is_ascii_alphabetic() || c == '_')
+        && parts[1..].iter().all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_alphanumeric() || "_+-".contains(c)))
+}
+
 fn set_fields<T: Serialize>(v: &T) -> HashSet<String> {
     match serde_json::to_value(v) {
         Ok(Value::Object(m)) => m.into_iter().map(|(k, _)| k).collect(),
@@ -520,6 +530,9 @@ pub fn needed_version(t: &Theme) -> i64 {
     let x = t;
     let has = |kind: &str| t.components.iter().any(|c| c.kind == kind);
     let any = |f: &dyn Fn(&Component) -> bool| t.components.iter().any(f);
+    let font_in = |list: &[&str]| any(&|c| matches!(c.style.get("font"), Some(NumOrText::Text(f)) if list.contains(&f.as_str())))
+        || t.design_tokens.typography.values().any(|f| list.contains(&f.as_str()));
+    let v9 = font_in(V9_FONTS) || any(&|c| c.kind == "widget" && c.style.contains_key("face"));
     let v8 = x.metadata.remix_of.is_some() || x.assets.iter().any(|a| a.credit.is_some());
     let v7 = x.system.is_some();
     let v6 = x.layout.is_some() || has("notifications") || has("island")
@@ -534,7 +547,7 @@ pub fn needed_version(t: &Theme) -> i64 {
         || t.design_tokens.typography.values().any(|f| V3_FONTS.contains(&f.as_str()));
     let v2 = ["taskbar", "launcher", "start", "tray"].iter().any(|&k| has(k)) || t.assets.iter().any(|a| a.kind != "image")
         || x.windows.is_some() || x.cursor.is_some() || x.sounds.is_some();
-    [v8, v7, v6, v5, v4, v3, v2].iter().position(|on| *on).map_or(1, |i| 8 - i as i64)
+    [v9, v8, v7, v6, v5, v4, v3, v2].iter().position(|on| *on).map_or(1, |i| 9 - i as i64)
 }
 
 /// Every rule the shape can't carry. Problems name the field, like "components.0.props.iconSize: 32 to 80".
@@ -562,7 +575,7 @@ pub fn check(t: &Theme) -> Vec<String> {
     };
 
     need(t.format == "crackedui.theme", "format", "expected \"crackedui.theme\"");
-    need((1..=SCHEMA_VERSION).contains(&t.schema_version.0), "schemaVersion", "1 to 8");
+    need((1..=SCHEMA_VERSION).contains(&t.schema_version.0), "schemaVersion", "1 to 9");
     let v = needed_version(t);
     need(t.schema_version.0 >= v, "schemaVersion", &format!("this theme uses theme format {v} parts, so schemaVersion must be at least {v}"));
 
@@ -667,7 +680,12 @@ pub fn check(t: &Theme) -> Vec<String> {
         }
 
         // style: exactly this type's fields, each a literal of the right kind or a link to a token of the right group
-        need(comp.style.len() == kind.style.len() && kind.style.iter().all(|(k, _)| comp.style.contains_key(*k)), &at("style"), "the style fields this component has");
+        // a widget may also say its face (format 9)
+        let may_style: &[&str] = if comp.kind == "widget" { &["face"] } else { &[] };
+        need(kind.style.iter().all(|(k, _)| comp.style.contains_key(*k)) && comp.style.keys().all(|k| kind.style.iter().any(|(f, _)| f == k) || may_style.contains(&k.as_str())), &at("style"), "the style fields this component has");
+        if let Some(v) = comp.style.get("face") {
+            need(matches!(v, NumOrText::Text(s) if s == "classic" || s == "pop"), &at("style.face"), "\"classic\" or \"pop\"");
+        }
         for (field, group) in kind.style {
             let Some(value) = comp.style.get(*field) else { continue };
             let ok = match (*group, value) {
@@ -690,6 +708,7 @@ pub fn check(t: &Theme) -> Vec<String> {
             Some("calendar") => &["weekStart"],
             Some("countdown") => &["label", "date"],
             Some("note") => &["text"],
+            Some("worldclock") => &["zones"],
             _ => &[],
         };
         let (need_all, may): (Vec<&str>, &[&str]) =
@@ -734,6 +753,7 @@ pub fn check(t: &Theme) -> Vec<String> {
             ("label", pr.label.as_ref().is_none_or(|s| label(s) && shown(s))),
             ("date", pr.date.as_ref().is_none_or(|s| day(s))),
             ("text", pr.text.as_ref().is_none_or(|s| utf16(s) <= 200 && !control(s) && shown(s))),
+            ("zones", pr.zones.as_ref().is_none_or(|z| (1..=4).contains(&z.len()) && z.iter().all(|s| zone(s)))),
         ] {
             need(ok, &at(&format!("props.{field}")), NOT_ALLOWED);
         }
@@ -973,7 +993,7 @@ mod tests {
     #[test]
     fn explains_a_theme_that_is_too_new() {
         let mut v: Value = serde_json::from_slice(&files("default-themes")[0].1).unwrap();
-        v["schemaVersion"] = 9.into();
+        v["schemaVersion"] = 10.into();
         v["somethingNew"] = true.into();
         let p = check_value(v).unwrap_err();
         assert_eq!(p.len(), 1);

@@ -43,12 +43,17 @@ export const WidgetProps = z.discriminatedUnion("kind", [
 ]);
 export type WidgetProps = z.infer<typeof WidgetProps>;
 
+/** Classic is drawn the way Apple draws its widgets; Pop like a collectible sticker: tiles, tags, an outlined card. */
+export const WidgetFace = z.enum(["classic", "pop"]);
+export type WidgetFace = z.infer<typeof WidgetFace>;
+
 /** The widget component, built by theme.ts with the same value rules every other part uses. */
 export function widgetComponent<B extends z.ZodRawShape, C extends z.ZodType, R extends z.ZodType, F extends z.ZodType>(base: B, colour: C, radius: R, font: F) {
   return z.strictObject({
     ...base,
     type: z.literal("widget"),
-    style: z.strictObject({ background: colour, text: colour, accent: colour, radius, font }),
+    // face (format 9): "pop" draws numbers as chunky tiles and labels on highlight strips; left out, it is the classic look
+    style: z.strictObject({ background: colour, text: colour, accent: colour, radius, font, face: WidgetFace.optional() }),
     props: WidgetProps,
   });
 }

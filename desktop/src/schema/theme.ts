@@ -339,8 +339,8 @@ export const usesV6 = (t: Pick<Theme, "components"> & Partial<Pick<Theme, "layou
 export const usesV7 = (t: Partial<Pick<Theme, "system">>) => !!t.system;
 /** True when a file carries a credit or the theme says what it's a remix of (format 8), so it must say schemaVersion 8. */
 export const usesV8 = (t: Pick<Theme, "assets" | "metadata">) => !!t.metadata.remixOf || t.assets.some((a) => a.credit);
-/** True when a part or a theme font uses one of the format 9 fonts, so it must say schemaVersion 9. */
-export const usesV9 = (t: Pick<Theme, "components"> & Partial<Pick<Theme, "designTokens">>) => t.components.some((c) => "font" in c.style && V9_FONTS.includes(c.style.font as string))
+/** True when a part or a theme font uses one of the format 9 fonts, or a widget picks a face, so it must say schemaVersion 9. */
+export const usesV9 = (t: Pick<Theme, "components"> & Partial<Pick<Theme, "designTokens">>) => t.components.some((c) => ("font" in c.style && V9_FONTS.includes(c.style.font as string)) || (c.type === "widget" && c.style.face !== undefined))
   || Object.values(t.designTokens?.typography ?? {}).some((f) => V9_FONTS.includes(f));
 
 const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
@@ -366,7 +366,7 @@ function crossCheck(t: Theme, ctx: z.RefinementCtx) {
   if (t.schemaVersion < 6 && usesV6(t)) say(["schemaVersion"], "this theme uses theme format 6 parts, so schemaVersion must be 6");
   if (t.schemaVersion < 7 && usesV7(t)) say(["schemaVersion"], "this theme sets Windows' own look, a theme format 7 part, so schemaVersion must be 7");
   if (t.schemaVersion < 8 && usesV8(t)) say(["schemaVersion"], "this theme uses credit or remixOf, theme format 8 parts, so schemaVersion must be 8");
-  if (t.schemaVersion < 9 && usesV9(t)) say(["schemaVersion"], "this theme uses a theme format 9 font, so schemaVersion must be 9");
+  if (t.schemaVersion < 9 && usesV9(t)) say(["schemaVersion"], "this theme uses a theme format 9 font or widget face, so schemaVersion must be 9");
   for (const type of [...V2_TYPES, ...V4_TYPES, ...V6_TYPES]) {
     const n = t.components.filter((c) => c.type === type).length;
     if (n > 1) say(["components"], `a theme has at most one ${type}`);
@@ -421,7 +421,7 @@ function crossCheck(t: Theme, ctx: z.RefinementCtx) {
   });
 }
 export const ThemeSchema = Shape.superRefine(crossCheck);
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 
 export const newer = (a: string, b: string) => {
   const [x, y] = [a, b].map((v) => v.split(".").map(Number));

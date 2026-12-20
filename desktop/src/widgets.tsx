@@ -258,6 +258,7 @@ export function WidgetSettings({ t, w, edit, now }: { t: Theme; w: WidgetCompone
       <Section title="Look">
         <Looks t={t} kind={p.kind} now={now} current={p.look} onPick={(l) => set((x) => { const k = widgetScale(x); x.props = { ...x.props, look: l } as WidgetProps; x.frame = { ...x.frame, ...scaled(p.kind, l, k) }; })} />
       </Section>
+      <Section title="Style"><Segmented name={`${name} style`} value={w.style.face ?? "classic"} options={[{ v: "classic", label: "Classic" }, { v: "pop", label: "Pop" }]} onChange={(v) => set((x) => { if (v === "pop") x.style.face = "pop"; else delete x.style.face; })} /></Section>
       {p.kind === "weather" && (
         <Section title="City" hint="Whose weather to show."><CityPicker />
           <div className="mt-3"><Row label="Temperature in"><Segmented name="Temperature units" value={p.units} options={[{ v: "c", label: "°C" }, { v: "f", label: "°F" }]} onChange={(u) => set((x) => { if (x.props.kind === "weather") x.props.units = u; })} /></Row></div>

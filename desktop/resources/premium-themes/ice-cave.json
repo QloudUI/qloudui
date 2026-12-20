@@ -1,6 +1,6 @@
 {
   "format": "crackedui.theme",
-  "schemaVersion": 6,
+  "schemaVersion": 9,
   "metadata": {
     "id": "ice-cave",
     "name": "Ice Cave",
@@ -93,6 +93,59 @@
         "hour12": false,
         "showDate": true,
         "face": "ring"
+      }
+    },
+    {
+      "id": "pop-worldclock",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 40,
+        "y": 200,
+        "width": 170,
+        "height": 170
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "montserrat",
+        "face": "pop"
+      },
+      "props": {
+        "kind": "worldclock",
+        "look": "small",
+        "zones": [
+          "Asia/Tokyo"
+        ]
+      }
+    },
+    {
+      "id": "pop-battery",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 40,
+        "y": 386,
+        "width": 170,
+        "height": 170
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "montserrat",
+        "face": "pop"
+      },
+      "props": {
+        "kind": "battery",
+        "look": "small"
       }
     }
   ]

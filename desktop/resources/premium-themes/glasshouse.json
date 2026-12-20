@@ -1,6 +1,6 @@
 {
   "format": "crackedui.theme",
-  "schemaVersion": 3,
+  "schemaVersion": 9,
   "metadata": {
     "id": "glasshouse",
     "name": "Glasshouse",
@@ -91,6 +91,57 @@
       "props": {
         "hour12": false,
         "showDate": true
+      }
+    },
+    {
+      "id": "pop-battery",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 40,
+        "y": 200,
+        "width": 170,
+        "height": 170
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "dmsans",
+        "face": "pop"
+      },
+      "props": {
+        "kind": "battery",
+        "look": "small"
+      }
+    },
+    {
+      "id": "pop-calendar",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 40,
+        "y": 386,
+        "width": 364,
+        "height": 170
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "dmsans",
+        "face": "pop"
+      },
+      "props": {
+        "kind": "calendar",
+        "look": "detailed",
+        "weekStart": "monday"
       }
     }
   ]

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Folder, Laptop, LayoutGrid, Moon, Music2, Pause, Play, SkipBack, SkipForward, Sun, Zap } from "lucide-react";
 import { FONT, place, px } from "./frame";
@@ -15,7 +15,7 @@ import { AppPic } from "./app-pic";
  * What the app can't know yet says so (no media until the desktop app reads it, no battery where the browser hides it),
  * instead of showing made-up numbers.
  */
-export type WidgetPart = { id: string; frame: Parameters<typeof place>[0]; style: { background: string; text: string; accent: string; radius: string | number; font: string }; props: WidgetProps };
+export type WidgetPart = { id: string; frame: Parameters<typeof place>[0]; style: { background: string; text: string; accent: string; radius: string | number; font: string; face?: "classic" | "pop" }; props: WidgetProps };
 
 const SKY: Record<Sky, typeof Sun> = { clear: Sun, partly: CloudSun, cloudy: Cloud, fog: CloudFog, drizzle: CloudDrizzle, rain: CloudRain, snow: CloudSnow, storm: CloudLightning };
 const i = (n: number, color?: string): CSSProperties => ({ width: px(n), height: px(n), flex: "none", color });
@@ -28,9 +28,26 @@ const SEC: CSSProperties = { opacity: 0.6 };
 const NUM: CSSProperties = { fontVariantNumeric: "tabular-nums", letterSpacing: "-0.02em" };
 /** Apple's rounded figures (Batteries, timers): SF Pro Rounded on a Mac, the bundled Nunito elsewhere. */
 const ROUNDED = '"SF Pro Rounded", ui-rounded, "Nunito Variable", system-ui, sans-serif';
-const Caps = ({ color, children }: { color: string; children: ReactNode }) => <span style={{ fontSize: px(12), fontWeight: 600, letterSpacing: "0.02em", textTransform: "uppercase", color, lineHeight: 1.25, whiteSpace: "nowrap" }}>{children}</span>;
+/*
+ * Pop: the same widgets drawn like collectible stickers. Every figure sits in chunky tiles of the accent colour, every label
+ * is printed on a highlight strip, and the card gets an outline with two pins. Only Big and Caps change, so every widget follows.
+ */
+const Pop = createContext(false);
+const Caps = ({ color, children }: { color: string; children: ReactNode }) => useContext(Pop)
+  ? <span style={{ alignSelf: "flex-start", fontSize: px(11), fontWeight: 800, letterSpacing: "0.04em", textTransform: "uppercase", background: color, color: "var(--w-bg)", padding: `${px(1)} ${px(5)}`, borderRadius: px(3), lineHeight: 1.25, whiteSpace: "nowrap", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}>{children}</span>
+  : <span style={{ fontSize: px(12), fontWeight: 600, letterSpacing: "0.02em", textTransform: "uppercase", color, lineHeight: 1.25, whiteSpace: "nowrap", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}>{children}</span>;
+/** Letters and digits each in a tile of their own; signs like : ° % stay between them, in the text colour. */
+function Tiles({ n, text, style }: { n: number; text: string; style?: CSSProperties }) {
+  const tile: CSSProperties = { display: "inline-grid", placeItems: "center", minWidth: "0.78em", padding: "0 0.07em", marginRight: "0.06em", borderRadius: "0.16em", background: style?.color ?? "var(--w-ac)", color: "var(--w-bg)", boxShadow: "0 0.06em 0 color-mix(in srgb, var(--w-ac) 55%, #000)" };
+  // the tiles are drawn for the eye; a screen reader gets the plain text from the hidden copy
+  return <span style={{ display: "inline-flex", alignItems: "center", fontSize: px(n * 0.74), fontWeight: 800, lineHeight: 1.18, letterSpacing: 0, ...NUM }}>
+    <span className="sr-only">{text}</span>{[...text].map((c, k) => <span key={k} aria-hidden style={/[\p{L}\p{N}]/u.test(c) ? tile : { marginRight: "0.06em" }}>{c}</span>)}
+  </span>;
+}
 // tracking by size, as SF does: big figures pull in, the rest stays near zero
-const Big = ({ n, weight = 400, children, style }: { n: number; weight?: number; children: ReactNode; style?: CSSProperties }) => <span style={{ fontSize: px(n), fontWeight: weight, lineHeight: 1, ...NUM, letterSpacing: n >= 40 ? "-0.03em" : "-0.015em", ...style }}>{children}</span>;
+const Big = ({ n, weight = 400, children, style }: { n: number; weight?: number; children: ReactNode; style?: CSSProperties }) => useContext(Pop) && (typeof children === "string" || typeof children === "number")
+  ? <Tiles n={n} text={String(children)} style={style} />
+  : <span style={{ fontSize: px(n), fontWeight: weight, lineHeight: 1, ...NUM, letterSpacing: n >= 40 ? "-0.03em" : "-0.015em", ...style }}>{children}</span>;
 const dayName = (iso: string, long = false) => new Date(`${iso}T12:00:00`).toLocaleDateString([], { weekday: long ? "long" : "short" });
 
 /** A month as Calendar draws it: weekday letters, the days in rows that share the height, one day in a filled circle. */
@@ -151,7 +168,7 @@ function Countdown({ p, accent, now, bg }: { p: Extract<WidgetProps, { kind: "co
   const count = (size: number) => n > 0
     ? <span className="flex items-baseline" style={{ gap: px(size * 0.12) }}><Big n={size} weight={400} style={{ fontFamily: ROUNDED }}>{n}</Big><span style={{ fontSize: px(Math.max(14, size * 0.28)), fontWeight: 500, ...SEC }}>{unit}</span></span>
     : <Big n={size * 0.6} weight={500} style={{ color: accent }}>{past}</Big>;
-  const label = <span className="truncate" style={{ fontSize: px(12), fontWeight: 600, letterSpacing: "0.02em", textTransform: "uppercase", color: accent }}>{p.label}</span>;
+  const label = <Caps color={accent}>{p.label}</Caps>;
   const grid = (size: number) => <Month year={when.getFullYear()} month={when.getMonth()} mark={when.getDate()} accent={accent} bg={bg} weekStart="monday" size={size} />;
   if (p.look === "small") return <div className="flex h-full flex-col justify-between">{label}{count(56)}<span style={{ fontSize: px(13), fontWeight: 500, ...SEC }}>{date}</span></div>;
   if (p.look === "detailed") return (
@@ -205,7 +222,7 @@ function Battery({ p, accent }: { p: Extract<WidgetProps, { kind: "battery" }>; 
   const b = useBattery();
   if (!b) return <div className="flex h-full flex-col justify-between"><Ring level={null} color={accent} d={58} /><span style={{ fontSize: px(13), fontWeight: 500, lineHeight: 1.3, ...SEC }}>This computer doesn't share its battery level here</span></div>;
   const color = b.level <= 20 && !b.charging ? "#ff3b30" : accent, status = b.charging ? "Charging" : "On battery";
-  const pct = (n: number) => <span role="meter" aria-label="Battery level" aria-valuenow={b.level} aria-valuemin={0} aria-valuemax={100}><Big n={n} weight={400} style={{ fontFamily: ROUNDED }}>{b.level}%</Big></span>;
+  const pct = (n: number) => <span role="meter" aria-label="Battery level" aria-valuenow={b.level} aria-valuemin={0} aria-valuemax={100}><Big n={n} weight={400} style={{ fontFamily: ROUNDED }}>{`${b.level}%`}</Big></span>;
   if (p.look === "small") return <div className="flex h-full flex-col justify-between"><Ring level={b.level} color={color} d={58} charging={b.charging} />{pct(44)}</div>;
   if (p.look === "detailed") return (
     <div className="flex h-full items-center" style={{ gap: px(24) }}>
@@ -356,7 +373,7 @@ export const STOCK_BG = ["#1c1c1e", "#ffffff"], STOCK_TEXT = ["#000000", "#fffff
 /** sample: the look cards on the Widgets page, which show example weather until a city is chosen. */
 export function WidgetView({ t, w, now, selected, sample }: { t: Theme; w: WidgetPart; now: Date; selected?: boolean; sample?: boolean }) {
   const bg = resolve(t, w.style.background), text = resolve(t, w.style.text), accent = resolve(t, w.style.accent), r = Number(resolve(t, w.style.radius));
-  const p = w.props, k = widgetScale(w), base = widgetSize(p.kind, p.look);
+  const p = w.props, k = widgetScale(w), base = widgetSize(p.kind, p.look), pop = w.style.face === "pop";
   // ponytail: the height always follows the look's own shape, so a widget saved at an older size still draws in Apple's proportions; its saved height is ignored until it's resized
   return (
     <div data-part="widget" data-widget={p.kind} data-id={w.id} className="w-in" style={{ ...place(w.frame), height: px(base.height * k) }}>
@@ -365,10 +382,12 @@ export function WidgetView({ t, w, now, selected, sample }: { t: Theme; w: Widge
       position: k !== 1 ? "absolute" : "relative", left: 0, top: 0, width: px(base.width), height: px(base.height), ...(k !== 1 && { transform: `scale(${k})`, transformOrigin: "0 0" }),
       isolation: "isolate", textAlign: "left", boxSizing: "border-box", color: text, fontFamily: FONT[resolve(t, w.style.font) as UiFont] ?? FONT.system,
       // flat, as Apple's widgets are: an opaque card, no border, no glow; a soft shadow lifts it off the wallpaper
-      padding: px(16), background: bg, ["--wr" as string]: px(r + 4), borderRadius: "var(--wr)", letterSpacing: "0.005em", fontOpticalSizing: "auto", boxShadow: `0 ${px(6)} ${px(20)} rgba(0,0,0,.22)`,
+      padding: px(16), background: pop ? `radial-gradient(circle at ${px(11)} ${px(11)}, ${accent} ${px(2.6)}, transparent ${px(3.2)}), radial-gradient(circle at calc(100% - ${px(11)}) ${px(11)}, ${accent} ${px(2.6)}, transparent ${px(3.2)}), ${bg}` : bg, ["--wr" as string]: px(r + 4),
+      ["--w-bg" as string]: bg, ["--w-ac" as string]: accent, ...(pop && { border: `${px(2.5)} solid ${accent}` }), borderRadius: "var(--wr)", letterSpacing: "0.005em", fontOpticalSizing: "auto", boxShadow: `0 ${px(6)} ${px(20)} rgba(0,0,0,.22)`,
       ...(selected && { outline: `${px(2)} solid ${accent}`, outlineOffset: px(3) }),
     }}>
-      {p.kind === "weather" ? <Weather p={p} sample={sample} sky={STOCK_BG.includes(bg.toLowerCase())} text={text} accent={accent} />
+      <Pop.Provider value={pop}>
+      {p.kind === "weather" ? <Weather p={p} sample={sample} sky={!pop && STOCK_BG.includes(bg.toLowerCase())} text={text} accent={accent} />
         : p.kind === "calendar" ? <Calendar p={p} accent={accent} now={now} bg={bg} />
         : p.kind === "countdown" ? <Countdown p={p} accent={accent} now={now} bg={bg} />
         : p.kind === "note" ? <Note p={p} accent={accent} />
@@ -376,6 +395,7 @@ export function WidgetView({ t, w, now, selected, sample }: { t: Theme; w: Widge
         : p.kind === "worldclock" ? <WorldClock p={p} accent={accent} now={now} />
         : p.kind === "launch" ? <Launch p={p} accent={accent} sample={sample} />
         : <Media p={p} accent={accent} />}
+      </Pop.Provider>
     </div>
     </div>
   );

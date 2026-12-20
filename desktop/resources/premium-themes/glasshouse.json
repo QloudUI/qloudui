@@ -1,6 +1,6 @@
 {
   "format": "crackedui.theme",
-  "schemaVersion": 3,
+  "schemaVersion": 9,
   "metadata": {
     "id": "glasshouse",
     "name": "Glasshouse",
@@ -94,52 +94,54 @@
       }
     },
     {
-      "id": "calendar",
+      "id": "pop-battery",
       "type": "widget",
       "display": "main",
       "layer": "desktop",
       "frame": {
         "anchor": "top-left",
-        "x": 32,
-        "y": 32,
-        "width": 230,
-        "height": 86
+        "x": 40,
+        "y": 200,
+        "width": 170,
+        "height": 170
       },
       "style": {
         "background": "{color.surface}",
         "text": "{color.text}",
         "accent": "{color.accent}",
         "radius": "{radius.md}",
-        "font": "{typography.ui}"
+        "font": "dmsans",
+        "face": "pop"
       },
       "props": {
-        "kind": "calendar",
-        "look": "small",
-        "weekStart": "monday"
+        "kind": "battery",
+        "look": "small"
       }
     },
     {
-      "id": "music",
+      "id": "pop-calendar",
       "type": "widget",
       "display": "main",
       "layer": "desktop",
       "frame": {
-        "anchor": "bottom-left",
-        "x": 32,
-        "y": -160,
-        "width": 230,
-        "height": 86
+        "anchor": "top-left",
+        "x": 40,
+        "y": 386,
+        "width": 364,
+        "height": 170
       },
       "style": {
         "background": "{color.surface}",
         "text": "{color.text}",
         "accent": "{color.accent}",
         "radius": "{radius.md}",
-        "font": "{typography.ui}"
+        "font": "dmsans",
+        "face": "pop"
       },
       "props": {
-        "kind": "media",
-        "look": "small"
+        "kind": "calendar",
+        "look": "detailed",
+        "weekStart": "monday"
       }
     }
   ]

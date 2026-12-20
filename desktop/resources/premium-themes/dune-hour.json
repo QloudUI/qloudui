@@ -1,6 +1,6 @@
 {
   "format": "crackedui.theme",
-  "schemaVersion": 6,
+  "schemaVersion": 9,
   "metadata": {
     "id": "dune-hour",
     "name": "Dune Hour",
@@ -96,15 +96,15 @@
       }
     },
     {
-      "id": "calendar",
+      "id": "pop-calendar",
       "type": "widget",
       "display": "main",
       "layer": "desktop",
       "frame": {
-        "anchor": "top-right",
-        "x": -32,
-        "y": 32,
-        "width": 260,
+        "anchor": "top-left",
+        "x": 40,
+        "y": 200,
+        "width": 170,
         "height": 170
       },
       "style": {
@@ -112,36 +112,40 @@
         "text": "{color.text}",
         "accent": "{color.accent}",
         "radius": "{radius.md}",
-        "font": "{typography.ui}"
+        "font": "poppins",
+        "face": "pop"
       },
       "props": {
         "kind": "calendar",
-        "look": "bold",
+        "look": "small",
         "weekStart": "monday"
       }
     },
     {
-      "id": "music",
+      "id": "pop-countdown",
       "type": "widget",
       "display": "main",
       "layer": "desktop",
       "frame": {
-        "anchor": "top-right",
-        "x": -32,
-        "y": 214,
-        "width": 230,
-        "height": 86
+        "anchor": "top-left",
+        "x": 40,
+        "y": 386,
+        "width": 364,
+        "height": 170
       },
       "style": {
         "background": "{color.surface}",
         "text": "{color.text}",
         "accent": "{color.accent}",
         "radius": "{radius.md}",
-        "font": "{typography.ui}"
+        "font": "poppins",
+        "face": "pop"
       },
       "props": {
-        "kind": "media",
-        "look": "small"
+        "kind": "countdown",
+        "look": "detailed",
+        "label": "New Year",
+        "date": "2027-01-01"
       }
     }
   ]

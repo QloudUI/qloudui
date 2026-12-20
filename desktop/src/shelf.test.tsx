@@ -161,7 +161,7 @@ describe("Try on, Get, Use and Stop using", () => {
 
   it("the bar after a download shows the thing itself, with Use now", async () => {
     await open("Widgets");
-    for (const name of ["Focus Timer", "Pulse"]) {
+    for (const name of ["Focus Timer", "Tape Graph"]) {
       fireEvent.click(await screen.findByRole("button", { name: `Get ${name}` }));
       const bar = await waitFor(() => { const x = document.querySelector<HTMLElement>("[data-market-bar]"); if (!x?.textContent?.includes(`${name} is downloaded`)) throw new Error("no bar"); return x; });
       expect(bar.querySelector("[data-thumb]")).toBeTruthy();
@@ -173,7 +173,7 @@ describe("Try on, Get, Use and Stop using", () => {
 
   it("a card draws what a timer, a list and a photo frame hold, not an empty box", async () => {
     await open("Widgets");
-    for (const [id, says] of [["widget-focus-timer", "25:00"], ["widget-to-do-card", "TO DO"], ["widget-photo-frame", "Your pictures"]] as const) await waitFor(() => expect(document.querySelector(`[data-thumb="${id}"]`)?.textContent).toContain(says));
+    for (const [id, says] of [["widget-focus-timer", "25:00"], ["widget-to-do-card", "To do"], ["widget-photo-frame", "Your pictures"]] as const) await waitFor(() => expect(document.querySelector(`[data-thumb="${id}"]`)?.textContent).toContain(says));
   });
 
   it("a file that fails its checks says so and installs nothing", async () => {

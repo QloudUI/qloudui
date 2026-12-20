@@ -34,11 +34,11 @@ describe("every item in the fixture", () => {
     expect(list.length).toBeGreaterThanOrEqual(80);
     for (const e of list) { const v = await fetchItem(fixtureSource, e); expect(v.ok, `${e.id}: ${!v.ok && v.say}`).toBe(true); }
   });
-  it("has at least ten of each kind (six wallpaper packs: fewer, richer ones), each with its own name and its own look", async () => {
+  it("has at least ten of each kind (six of wallpaper packs and widgets: fewer, richer ones), each with its own name and its own look", async () => {
     const list = await all(), seen = new Set<string>();
     for (const s of SHELVES) {
       const of = list.filter((e) => e.kind === s.kind);
-      expect(of.length, s.kind).toBeGreaterThanOrEqual(s.kind === "wallpaper" ? 6 : 10);
+      expect(of.length, s.kind).toBeGreaterThanOrEqual(s.kind === "wallpaper" || s.kind === "widget" ? 6 : 10);
       expect(new Set(of.map((e) => e.name)).size).toBe(of.length);
       for (const e of of) {
         const body = new TextDecoder().decode(await fixtureSource.file(e)).replace(/"name": "[^"]*"/, ""), key = `${e.kind}:${body}`;
@@ -173,7 +173,7 @@ describe("the shelves", () => {
       const tab = tabs.find((t) => bare(t) === s.tab);
       if (tab) fireEvent.click(tab); else { fireEvent.click(tabs[2]); fireEvent.click(await screen.findByRole("radio", { name: new RegExp(`^${s.tab}`) })); }
       expect(await screen.findByRole("heading", { level: 2, name: s.tab })).toBeTruthy();
-      expect((await screen.findAllByRole("heading", { level: 3 })).length).toBeGreaterThanOrEqual(s.kind === "wallpaper" ? 6 : 10);
+      expect((await screen.findAllByRole("heading", { level: 3 })).length).toBeGreaterThanOrEqual(s.kind === "wallpaper" || s.kind === "widget" ? 6 : 10);
     }
   });
   it("move with the arrow keys, Home and End", async () => {
@@ -210,8 +210,8 @@ describe("the shelves", () => {
   it("a widget try-on shows on the preview without installing", async () => {
     render(<Catalogue />);
     fireEvent.click(await screen.findByRole("tab", { name: /^Widgets/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "Try on Pulse" }));
-    await waitFor(() => expect(document.querySelector('[data-trying] [data-widget-look="Pulse"]')).toBeTruthy());
+    fireEvent.click(await screen.findByRole("button", { name: "Try on Tape Graph" }));
+    await waitFor(() => expect(document.querySelector('[data-trying] [data-widget-look="Tape Graph"]')).toBeTruthy());
     expect(useCatalogue.getState().on.widget).toBeUndefined();
   });
   it("a theme puts every part on, and Stop using puts them all back", async () => {

@@ -27,7 +27,7 @@ const many = (...options: string[]) => ({ type: "array", items: one(...options) 
 const text = (description: string) => ({ type: "string", description });
 const list = (properties: Fields, required: string[], description?: string) => ({ type: "array", ...(description && { description }), items: { type: "object", additionalProperties: false, required, properties } });
 const colour = text("A 6-digit hex, or accent, background, surface or text to follow the theme's own colour");
-const FONTS = one("system", "rounded", "serif", "mono", "tech", "display", "handwritten", "condensed", "modern", "geometric");
+const FONTS = one("system", "rounded", "serif", "mono", "tech", "display", "handwritten", "condensed", "modern", "geometric", "inter", "poppins", "montserrat", "dmsans", "jetbrains", "bebas");
 const BUTTONS = many("wifi", "bluetooth", "volume", "brightness", "night-light", "focus", "battery", "notifications", "language", "power");
 const panel = { background: colour, accent: colour, corners: num(0, 48) };
 const look = {

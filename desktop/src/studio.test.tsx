@@ -152,7 +152,7 @@ describe("the Studio page", () => {
     const widgets = () => S().draft.components.filter((c) => c.type === "widget");
     expect(widgets()).toHaveLength(0); // Midnight City has none
     fireEvent.change(screen.getByRole("combobox", { name: "Kind of widget to add" }), { target: { value: "note" } });
-    fireEvent.click(screen.getByRole("radio", { name: /^Bold\./ }));
+    fireEvent.click(screen.getByRole("radio", { name: /^Large\./ }));
     expect(widgets()).toMatchObject([{ props: { kind: "note", look: "bold" } }]);
     expect(checkTheme(S().draft)).toMatchObject({ ok: true });
     expect(screen.getByRole("region", { name: "Widgets settings" }).textContent).toMatch(/Note/);

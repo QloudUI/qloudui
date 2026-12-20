@@ -5,6 +5,16 @@ import "@fontsource-variable/caveat";
 import "@fontsource-variable/oswald";
 import "@fontsource-variable/space-grotesk";
 import "@fontsource-variable/outfit";
+// the format 9 fonts (OFL, see public/licenses)
+import "@fontsource-variable/inter";
+import "@fontsource-variable/montserrat";
+import "@fontsource-variable/dm-sans";
+import "@fontsource-variable/jetbrains-mono";
+import "@fontsource/poppins/latin-400.css";
+import "@fontsource/poppins/latin-500.css";
+import "@fontsource/poppins/latin-600.css";
+import "@fontsource/poppins/latin-700.css";
+import "@fontsource/bebas-neue/latin-400.css";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";

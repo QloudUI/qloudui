@@ -1,6 +1,6 @@
 {
   "format": "crackedui.theme",
-  "schemaVersion": 6,
+  "schemaVersion": 9,
   "metadata": {
     "id": "kyoto-rain",
     "name": "Kyoto Rain",
@@ -95,23 +95,24 @@
       }
     },
     {
-      "id": "calendar",
+      "id": "pop-calendar",
       "type": "widget",
       "display": "main",
       "layer": "desktop",
       "frame": {
-        "anchor": "top-right",
-        "x": -32,
-        "y": 150,
-        "width": 230,
-        "height": 86
+        "anchor": "top-left",
+        "x": 40,
+        "y": 200,
+        "width": 170,
+        "height": 170
       },
       "style": {
         "background": "{color.surface}",
         "text": "{color.text}",
         "accent": "{color.accent}",
         "radius": "{radius.md}",
-        "font": "{typography.ui}"
+        "font": "bebas",
+        "face": "pop"
       },
       "props": {
         "kind": "calendar",
@@ -120,27 +121,30 @@
       }
     },
     {
-      "id": "music",
+      "id": "pop-countdown",
       "type": "widget",
       "display": "main",
       "layer": "desktop",
       "frame": {
-        "anchor": "top-right",
-        "x": -32,
-        "y": 250,
-        "width": 230,
-        "height": 86
+        "anchor": "top-left",
+        "x": 40,
+        "y": 386,
+        "width": 170,
+        "height": 170
       },
       "style": {
         "background": "{color.surface}",
         "text": "{color.text}",
         "accent": "{color.accent}",
         "radius": "{radius.md}",
-        "font": "{typography.ui}"
+        "font": "bebas",
+        "face": "pop"
       },
       "props": {
-        "kind": "media",
-        "look": "small"
+        "kind": "countdown",
+        "look": "small",
+        "label": "New Year",
+        "date": "2027-01-01"
       }
     }
   ]

@@ -40,7 +40,7 @@ const NEAR: [string, string][] = [
 ];
 /** Other words people use for a page, on top of its name. */
 const PAGE_WORDS: Record<string, string> = {
-  cursor: "pointer|mouse", sounds: "sound|click sound", widgets: "widget|weather|calendar|countdown", typography: "fonts?|text size",
+  cursor: "pointer|mouse", sounds: "sound|click sound", widgets: "widget|weather|calendar|countdown|world clock|time zones?|quick launch", typography: "fonts?|text size",
   market: "market|community|publish|post|share (my|a|the) theme|other people'?s themes", profile: "account|sign ?in|log ?in|register|sign ?up",
   assets: "pictures|my files|uploads", themes: "saved themes|my themes|versions", settings: "preferences|shortcuts? keys|hotkeys",
   apply: "apply|put it on (windows|my (pc|mac))", system: "lock ?screen|windows (look|accent)", launcher: "search box|app search",

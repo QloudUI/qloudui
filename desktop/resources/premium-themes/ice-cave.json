@@ -1,6 +1,6 @@
 {
   "format": "crackedui.theme",
-  "schemaVersion": 6,
+  "schemaVersion": 9,
   "metadata": {
     "id": "ice-cave",
     "name": "Ice Cave",
@@ -96,51 +96,55 @@
       }
     },
     {
-      "id": "calendar",
+      "id": "pop-worldclock",
       "type": "widget",
       "display": "main",
       "layer": "desktop",
       "frame": {
         "anchor": "top-left",
         "x": 40,
-        "y": 40,
-        "width": 280,
-        "height": 250
+        "y": 200,
+        "width": 170,
+        "height": 170
       },
       "style": {
         "background": "{color.surface}",
         "text": "{color.text}",
         "accent": "{color.accent}",
         "radius": "{radius.md}",
-        "font": "{typography.ui}"
+        "font": "montserrat",
+        "face": "pop"
       },
       "props": {
-        "kind": "calendar",
-        "look": "detailed",
-        "weekStart": "monday"
+        "kind": "worldclock",
+        "look": "small",
+        "zones": [
+          "Asia/Tokyo"
+        ]
       }
     },
     {
-      "id": "music",
+      "id": "pop-battery",
       "type": "widget",
       "display": "main",
       "layer": "desktop",
       "frame": {
-        "anchor": "bottom-left",
+        "anchor": "top-left",
         "x": 40,
-        "y": -160,
-        "width": 230,
-        "height": 86
+        "y": 386,
+        "width": 170,
+        "height": 170
       },
       "style": {
         "background": "{color.surface}",
         "text": "{color.text}",
         "accent": "{color.accent}",
         "radius": "{radius.md}",
-        "font": "{typography.ui}"
+        "font": "montserrat",
+        "face": "pop"
       },
       "props": {
-        "kind": "media",
+        "kind": "battery",
         "look": "small"
       }
     }

@@ -1,3 +1,3 @@
 {
- "format": 1, "kind": "widget", "name": "Tape Graph", "look": { "box": { "w": 260, "h": 120, "radius": "lg", "plate": "glass", "shape": "arch" }, "blocks": [ { "block": "text", "text": "Processor", "at": [ 18, 14, 120, 20 ], "size": "sm", "color": "muted" }, { "block": "graph", "at": [ 18, 40, 224, 68 ], "reading": "cpu", "color": "accent" } ] }
+ "format": 1, "kind": "widget", "name": "Tape Graph", "look": {"box": {"w": 364, "h": 170, "radius": "lg", "plate": "solid", "shadow": "soft"}, "blocks": [{"block": "text", "text": "Processor", "color": "text", "at": [16, 18, 180, 24], "size": "md"}, {"block": "text", "text": "How busy it is", "at": [16, 46, 180, 20], "size": "md", "color": "muted"}, {"block": "text", "reading": "cpu", "color": "text", "at": [236, 16, 112, 44], "size": "lg"}, {"block": "graph", "reading": "cpu", "at": [16, 84, 332, 70], "color": "#34c759"}]}
 }

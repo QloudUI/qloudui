@@ -30,6 +30,7 @@ export function changesOf(item: Item): Changes {
     };
   }
   if (item.kind === "wallpaper") return { changes: [`Adds ${item.scenes.length} pictures to your own pictures and makes the first one your wallpaper`], reads: [], can: ["The pictures are painted on this PC from the colours in the item. Stop using takes them out again."] };
+  if (item.kind === "widget" && item.app === "clock") return { changes: ["Adds an analog clock to your desktop"], reads: [], can: [DRAW] };
   if (item.kind === "widget" && item.app === "photos") return { changes: ["Adds a photo frame to your desktop"], reads: [], can: [FRAME] };
   return { changes: [item.kind === "widget" ? "Adds a widget to your desktop" : `The look of your ${PART[item.kind]}`, "Everything else is left as it is"], reads: readsOf(item), can: [DRAW] };
 }

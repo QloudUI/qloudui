@@ -12,6 +12,8 @@ import type { Rect } from "./dock-fit";
 import { isMac } from "./keys";
 import { edge } from "./taskbar-edge";
 import { barPlaceNow, useCatalogue } from "./catalogue-store";
+import { tappable } from "./schema/catalogue";
+import { widgetScale, widgetSize } from "./widgets-draw";
 import { LiveWall, readDeskLive, sceneOf } from "./live-wall";
 import { useWallUrl } from "./pictures";
 
@@ -62,8 +64,8 @@ export function islandWindow(p: IslandComponent, area: Area): { place: Rect; ins
 export function deskHot(t: Theme, area: Area): { inside?: Rect } {
   const m = t.components.find((c): c is WidgetComponent => c.type === "widget" && c.props.kind === "media");
   const f = m?.frame, rects: Rect[] = [];
-  if (f && f.width !== "auto" && f.height !== "auto") { const r = anchored(f, f.width, f.height, area); rects.push({ x: r.x + MARGIN, y: r.y + MARGIN, w: f.width, h: f.height }); }
-  const have = useCatalogue.getState(), taps = (have.on.widget ?? []).map((id) => have.items[id]).filter((x) => x?.item.kind === "widget" && x.item.app); // in the order the column draws them
+  if (f && f.width !== "auto" && m) { const h = Math.round(widgetSize(m.props.kind, m.props.look).height * widgetScale(m)), r = anchored(f, f.width, h, area); rects.push({ x: r.x + MARGIN, y: r.y + MARGIN, w: f.width, h }); } // the height it is drawn at (widgets-draw.tsx), not a saved older one
+  const have = useCatalogue.getState(), taps = (have.on.widget ?? []).map((id) => have.items[id]).filter((x) => x?.item.kind === "widget" && tappable(x.item.app)); // in the order the column draws them
   if (taps.length) {
     const sizes = taps.map((x) => (x.item as { look: { box: { w: number; h: number } } }).look.box), w = Math.max(...sizes.map((b) => b.w)), gap = 12;
     rects.push({ x: Math.round(area.w - 24 - w), y: 72, w, h: Math.min(sizes.reduce((n, b) => n + b.h + gap, -gap), Math.max(0, area.h - 144)) });

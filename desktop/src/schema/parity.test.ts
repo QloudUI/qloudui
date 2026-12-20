@@ -13,7 +13,7 @@ import { checkThemeBytes } from "./theme";
  */
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
 const exe = [env.THEME_CHECK, "crates/theme/target/debug/theme-check.exe", "crates/theme/target/debug/theme-check"].find((p) => p && existsSync(p));
-const dirs = ["resources/default-themes", "resources/theme-fixtures/valid", "resources/theme-fixtures/invalid", "resources/theme-fixtures/raw-invalid"];
+const dirs = ["resources/default-themes", "resources/premium-themes", "resources/theme-fixtures/valid", "resources/theme-fixtures/invalid", "resources/theme-fixtures/raw-invalid"];
 const files: string[] = dirs.flatMap((d) => readdirSync(d).filter((f: string) => f.endsWith(".json")).map((f: string) => `${d}/${f}`));
 
 describe("TypeScript and Rust agree", () => {

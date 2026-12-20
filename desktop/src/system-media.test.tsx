@@ -89,7 +89,7 @@ describe("music and volume on the desktop", () => {
 
   it("the desk takes the pointer over the music widget only", () => {
     const area = { w: 1920, h: 1032 };
-    expect(deskHot({ ...t, components: [...t.components, widget() as never] }, area)).toEqual({ inside: { x: 1920 - 40 - 320, y: 120, w: 320, h: 110 } });
+    expect(deskHot({ ...t, components: [...t.components, widget() as never] }, area)).toEqual({ inside: { x: 1920 - 40 - 320, y: 120, w: 320, h: Math.round((170 * 320) / 364) } }); // the height it is drawn at: a medium widget keeps Apple's proportions
     expect(deskHot({ ...t, components: t.components.filter((c) => c.type !== "widget") }, area)).toEqual({});
     expect(deskHot({ ...t, components: [...t.components, widget("auto") as never] }, area)).toEqual({}); // no size, no spot to take
   });

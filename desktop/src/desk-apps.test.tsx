@@ -99,7 +99,9 @@ describe("on the desk", () => {
     expect(deskHot(t, area).inside).toBeUndefined();
     await installItem(await widget("Pulse"));
     expect(deskHot(t, area).inside).toBeUndefined(); // a look you can't tap leaves the desktop's icons alone
+    await installItem(await widget("Orbit Clock"));
+    expect(deskHot(t, area).inside).toBeUndefined(); // nor does the analog clock: it is only looked at
     await installItem(await widget("Focus Timer")); await installItem(await widget("To-Do Card"));
-    expect(deskHot(t, area).inside).toEqual({ x: 1920 - 24 - 240, y: 72, w: 240, h: 170 + 12 + 200 });
+    expect(deskHot(t, area).inside).toEqual({ x: 1920 - 24 - 170, y: 72, w: 170, h: 170 + 12 + 170 });
   });
 });

@@ -22,7 +22,7 @@ export function Notifications({ t, n, now }: { t: Theme; n: NotificationsCompone
       ))}
       {n.props.showCalendar && (
         <div data-calendar style={{ paddingTop: px(12), borderTop: `1px solid ${text}1a` }}>
-          <Calendar p={{ kind: "calendar", look: "detailed", weekStart: "monday" }} accent={accent} now={now} bg={bg} />
+          <Calendar p={{ kind: "calendar", look: "bold", weekStart: "monday" }} accent={accent} now={now} bg={bg} />
         </div>
       )}
     </div>

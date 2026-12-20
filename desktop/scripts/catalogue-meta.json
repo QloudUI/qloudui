@@ -1705,7 +1705,7 @@
    "minimal",
    "round"
   ],
-  "popular": 310,
+  "popular": 440,
   "added": "2026-12-20"
  },
  "cursor-soft-white": {
@@ -1749,7 +1749,7 @@
    "glow",
    "night"
   ],
-  "popular": 250,
+  "popular": 310,
   "added": "2026-12-20"
  },
  "cursor-pixel-3d": {
@@ -1760,7 +1760,7 @@
    "retro",
    "3d"
   ],
-  "popular": 230,
+  "popular": 240,
   "added": "2026-12-20"
  },
  "cursor-galaxy": {
@@ -1771,7 +1771,7 @@
    "purple",
    "stars"
   ],
-  "popular": 210,
+  "popular": 230,
   "added": "2026-12-20"
  },
  "cursor-cat-paw": {
@@ -1793,7 +1793,7 @@
    "y2k",
    "metal"
   ],
-  "popular": 320,
+  "popular": 470,
   "added": "2026-12-20"
  },
  "cursor-koi-pond": {
@@ -1804,7 +1804,7 @@
    "water",
    "calm"
   ],
-  "popular": 330,
+  "popular": 490,
   "added": "2026-12-20"
  },
  "cursor-sakura": {
@@ -1815,7 +1815,7 @@
    "pink",
    "flowers"
   ],
-  "popular": 280,
+  "popular": 400,
   "added": "2026-12-20"
  },
  "cursor-wildfire": {
@@ -1826,7 +1826,7 @@
    "dark",
    "gaming"
   ],
-  "popular": 290,
+  "popular": 370,
   "added": "2026-12-20"
  },
  "cursor-diamond": {
@@ -1837,7 +1837,7 @@
    "crystal",
    "luxury"
   ],
-  "popular": 260,
+  "popular": 350,
   "added": "2026-12-20"
  },
  "cursor-sumi-ink": {
@@ -1859,7 +1859,7 @@
    "clear",
    "modern"
   ],
-  "popular": 270,
+  "popular": 330,
   "added": "2026-12-20"
  },
  "cursor-northern-lights": {
@@ -1870,7 +1870,7 @@
    "night",
    "nature"
   ],
-  "popular": 300,
+  "popular": 420,
   "added": "2026-12-20"
  },
  "cursor-thunder": {
@@ -1881,7 +1881,7 @@
    "storm",
    "gaming"
   ],
-  "popular": 220,
+  "popular": 270,
   "added": "2026-12-20"
  },
  "cursor-glitch": {
@@ -1969,7 +1969,7 @@
    "y2k",
    "cute"
   ],
-  "popular": 240,
+  "popular": 290,
   "added": "2026-12-20"
  },
  "cursor-pop-art": {
@@ -2024,7 +2024,7 @@
    "nature",
    "blue"
   ],
-  "popular": 200,
+  "popular": 210,
   "added": "2026-12-20"
  },
  "cursor-day-and-night": {
@@ -2058,6 +2058,193 @@
    "cozy"
   ],
   "popular": 70,
+  "added": "2026-12-20"
+ },
+ "cursor-final-punch": {
+  "kind": "cursor",
+  "line": "It winds up, then one hit turns the whole picture inside out. The air cracks like glass.",
+  "tags": [
+   "anime",
+   "fight",
+   "punch"
+  ],
+  "popular": 500,
+  "added": "2026-12-20"
+ },
+ "cursor-void-burst": {
+  "kind": "cursor",
+  "line": "Red and blue energy circle each other, crash, and tear a violet hole.",
+  "tags": [
+   "anime",
+   "fight",
+   "energy"
+  ],
+  "popular": 450,
+  "added": "2026-12-20"
+ },
+ "cursor-giant-hunter": {
+  "kind": "cursor",
+  "line": "A steel hook on a wire. While you wait, a giant looks over the wall and a hunter swings past.",
+  "tags": [
+   "anime",
+   "fight",
+   "giant"
+  ],
+  "popular": 410,
+  "added": "2026-12-20"
+ },
+ "cursor-shadow-king": {
+  "kind": "cursor",
+  "line": "Dark smoke with eyes that watch you. Its knights climb out of the ground.",
+  "tags": [
+   "anime",
+   "fight",
+   "shadow"
+  ],
+  "popular": 480,
+  "added": "2026-12-20"
+ },
+ "cursor-power-up": {
+  "kind": "cursor",
+  "line": "A golden aura builds, stones lift off the ground, and it bursts.",
+  "tags": [
+   "anime",
+   "fight",
+   "aura"
+  ],
+  "popular": 390,
+  "added": "2026-12-20"
+ },
+ "cursor-moon-blade": {
+  "kind": "cursor",
+  "line": "A sword that catches the moonlight and cuts the air. Waiting, it cuts the moon in two.",
+  "tags": [
+   "anime",
+   "sword",
+   "moon"
+  ],
+  "popular": 430,
+  "added": "2026-12-20"
+ },
+ "cursor-shadow-ninja": {
+  "kind": "cursor",
+  "line": "A throwing knife with a red scarf. It splits into five, then goes up in smoke.",
+  "tags": [
+   "anime",
+   "ninja",
+   "fight"
+  ],
+  "popular": 300,
+  "added": "2026-12-20"
+ },
+ "cursor-jade-dragon": {
+  "kind": "cursor",
+  "line": "Scales of green stone with a long dragon winding round them. It chases a pearl while you wait.",
+  "tags": [
+   "anime",
+   "dragon",
+   "green"
+  ],
+  "popular": 340,
+  "added": "2026-12-20"
+ },
+ "cursor-mecha": {
+  "kind": "cursor",
+  "line": "Armour plates unlock, light shows in the gaps and the engines fire.",
+  "tags": [
+   "anime",
+   "robot",
+   "scifi"
+  ],
+  "popular": 260,
+  "added": "2026-12-20"
+ },
+ "cursor-magical-girl": {
+  "kind": "cursor",
+  "line": "A heart cut like a gem, with gold, wings and ribbons. It transforms while you wait.",
+  "tags": [
+   "anime",
+   "cute",
+   "pink"
+  ],
+  "popular": 320,
+  "added": "2026-12-20"
+ },
+ "cursor-spirit-fox": {
+  "kind": "cursor",
+  "line": "A white tail with a red tip, and blue fox fire that follows it. Nine tails open while you wait.",
+  "tags": [
+   "anime",
+   "fox",
+   "spirit"
+  ],
+  "popular": 380,
+  "added": "2026-12-20"
+ },
+ "cursor-spell-circle": {
+  "kind": "cursor",
+  "line": "Signs light up one by one while rings of magic turn behind your pointer.",
+  "tags": [
+   "anime",
+   "magic",
+   "fantasy"
+  ],
+  "popular": 220,
+  "added": "2026-12-20"
+ },
+ "cursor-great-wave": {
+  "kind": "cursor",
+  "line": "Flat blues in bands, like an old woodblock print, with claws of foam. It chases itself round a red sun.",
+  "tags": [
+   "japanese",
+   "wave",
+   "blue"
+  ],
+  "popular": 280,
+  "added": "2026-12-20"
+ },
+ "cursor-sky-whale": {
+  "kind": "cursor",
+  "line": "A whale with the night sky on its back. It swims through clouds and round the moon.",
+  "tags": [
+   "anime",
+   "whale",
+   "dreamy"
+  ],
+  "popular": 460,
+  "added": "2026-12-20"
+ },
+ "cursor-star-train": {
+  "kind": "cursor",
+  "line": "A night train with lit windows runs along the edge of your pointer. Waiting, it circles a planet.",
+  "tags": [
+   "anime",
+   "train",
+   "stars"
+  ],
+  "popular": 360,
+  "added": "2026-12-20"
+ },
+ "cursor-midnight-witch": {
+  "kind": "cursor",
+  "line": "A velvet hat full of stars, and a broom that flies round it. Its potion changes colour while you wait.",
+  "tags": [
+   "anime",
+   "witch",
+   "magic"
+  ],
+  "popular": 250,
+  "added": "2026-12-20"
+ },
+ "cursor-lantern-night": {
+  "kind": "cursor",
+  "line": "Paper lit from inside. Small lanterns float away, and fireworks open while you wait.",
+  "tags": [
+   "anime",
+   "festival",
+   "warm"
+  ],
+  "popular": 200,
   "added": "2026-12-20"
  }
 }

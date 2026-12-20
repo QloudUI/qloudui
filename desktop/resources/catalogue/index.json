@@ -64,7 +64,7 @@
     "systems": [
       "windows"
     ],
-    "popular": 200,
+    "popular": 210,
     "added": "2026-12-20",
     "disabled": false
   },
@@ -156,7 +156,7 @@
     "systems": [
       "windows"
     ],
-    "popular": 260,
+    "popular": 350,
     "added": "2026-12-20",
     "disabled": false
   },
@@ -207,6 +207,29 @@
     "disabled": false
   },
   {
+    "id": "cursor-final-punch",
+    "kind": "cursor",
+    "name": "Final Punch",
+    "line": "It winds up, then one hit turns the whole picture inside out. The air cracks like glass.",
+    "tags": [
+      "anime",
+      "fight",
+      "punch"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-final-punch/1.0.0/item.json",
+    "bytes": 88,
+    "sha256": "2e772d40de4886373b299bda31f0bcf3602cd98d7a7b0b497f7940ea03fd5f4b",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 500,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
     "id": "cursor-firefly-forest",
     "kind": "cursor",
     "name": "Firefly Forest",
@@ -248,7 +271,30 @@
     "systems": [
       "windows"
     ],
-    "popular": 210,
+    "popular": 230,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-giant-hunter",
+    "kind": "cursor",
+    "name": "Giant Hunter",
+    "line": "A steel hook on a wire. While you wait, a giant looks over the wall and a hunter swings past.",
+    "tags": [
+      "anime",
+      "fight",
+      "giant"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-giant-hunter/1.0.0/item.json",
+    "bytes": 90,
+    "sha256": "70bcc86523f0f250aa8493e6f94d19ca0501d53d1a57895a54120d7a8657f8c6",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 410,
     "added": "2026-12-20",
     "disabled": false
   },
@@ -276,6 +322,29 @@
     "disabled": false
   },
   {
+    "id": "cursor-great-wave",
+    "kind": "cursor",
+    "name": "Great Wave",
+    "line": "Flat blues in bands, like an old woodblock print, with claws of foam. It chases itself round a red sun.",
+    "tags": [
+      "japanese",
+      "wave",
+      "blue"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-great-wave/1.0.0/item.json",
+    "bytes": 86,
+    "sha256": "0877afefad9a16a60c1ea34547db3a921690ad01bbafffb26d5ada2d713b3e32",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 280,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
     "id": "cursor-holo-sticker",
     "kind": "cursor",
     "name": "Holo Sticker",
@@ -294,7 +363,30 @@
     "systems": [
       "windows"
     ],
-    "popular": 240,
+    "popular": 290,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-jade-dragon",
+    "kind": "cursor",
+    "name": "Jade Dragon",
+    "line": "Scales of green stone with a long dragon winding round them. It chases a pearl while you wait.",
+    "tags": [
+      "anime",
+      "dragon",
+      "green"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-jade-dragon/1.0.0/item.json",
+    "bytes": 88,
+    "sha256": "dc454c224642b81b786973ec6d838284f9f4f1b75db2db1ac0aff76c2e5c6e16",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 340,
     "added": "2026-12-20",
     "disabled": false
   },
@@ -340,7 +432,30 @@
     "systems": [
       "windows"
     ],
-    "popular": 330,
+    "popular": 490,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-lantern-night",
+    "kind": "cursor",
+    "name": "Lantern Night",
+    "line": "Paper lit from inside. Small lanterns float away, and fireworks open while you wait.",
+    "tags": [
+      "anime",
+      "festival",
+      "warm"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-lantern-night/1.0.0/item.json",
+    "bytes": 92,
+    "sha256": "2d79c388c4aabb4210c3896f13d1d9e44c1b945c185fb89b8c9edd166f05ec8c",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 200,
     "added": "2026-12-20",
     "disabled": false
   },
@@ -363,7 +478,7 @@
     "systems": [
       "windows"
     ],
-    "popular": 320,
+    "popular": 470,
     "added": "2026-12-20",
     "disabled": false
   },
@@ -386,7 +501,76 @@
     "systems": [
       "windows"
     ],
-    "popular": 270,
+    "popular": 330,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-magical-girl",
+    "kind": "cursor",
+    "name": "Magical Girl",
+    "line": "A heart cut like a gem, with gold, wings and ribbons. It transforms while you wait.",
+    "tags": [
+      "anime",
+      "cute",
+      "pink"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-magical-girl/1.0.0/item.json",
+    "bytes": 90,
+    "sha256": "6d82255ccd6bec74981a13b133571229460ad60a10635311aed2b20d45290ba4",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 320,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-mecha",
+    "kind": "cursor",
+    "name": "Mecha",
+    "line": "Armour plates unlock, light shows in the gaps and the engines fire.",
+    "tags": [
+      "anime",
+      "robot",
+      "scifi"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-mecha/1.0.0/item.json",
+    "bytes": 76,
+    "sha256": "0aa43634e60aae868d98fd302a5d469c37282d5c31f20e2863d15ee5157c031a",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 260,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-midnight-witch",
+    "kind": "cursor",
+    "name": "Midnight Witch",
+    "line": "A velvet hat full of stars, and a broom that flies round it. Its potion changes colour while you wait.",
+    "tags": [
+      "anime",
+      "witch",
+      "magic"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-midnight-witch/1.0.0/item.json",
+    "bytes": 94,
+    "sha256": "dd805d7e6f7e38d895a4a5e98f61451944641003e2097d292606dc1008a9ec49",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 250,
     "added": "2026-12-20",
     "disabled": false
   },
@@ -409,7 +593,30 @@
     "systems": [
       "windows"
     ],
-    "popular": 310,
+    "popular": 440,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-moon-blade",
+    "kind": "cursor",
+    "name": "Moon Blade",
+    "line": "A sword that catches the moonlight and cuts the air. Waiting, it cuts the moon in two.",
+    "tags": [
+      "anime",
+      "sword",
+      "moon"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-moon-blade/1.0.0/item.json",
+    "bytes": 86,
+    "sha256": "f2093556eb778f6fe2e827ee3a1a823ccd59a083494dfd1f903318fe4cb19707",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 430,
     "added": "2026-12-20",
     "disabled": false
   },
@@ -432,7 +639,7 @@
     "systems": [
       "windows"
     ],
-    "popular": 250,
+    "popular": 310,
     "added": "2026-12-20",
     "disabled": false
   },
@@ -455,7 +662,7 @@
     "systems": [
       "windows"
     ],
-    "popular": 300,
+    "popular": 420,
     "added": "2026-12-20",
     "disabled": false
   },
@@ -501,7 +708,7 @@
     "systems": [
       "windows"
     ],
-    "popular": 230,
+    "popular": 240,
     "added": "2026-12-20",
     "disabled": false
   },
@@ -525,6 +732,29 @@
       "windows"
     ],
     "popular": 40,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-power-up",
+    "kind": "cursor",
+    "name": "Power Up",
+    "line": "A golden aura builds, stones lift off the ground, and it bursts.",
+    "tags": [
+      "anime",
+      "fight",
+      "aura"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-power-up/1.0.0/item.json",
+    "bytes": 82,
+    "sha256": "02b270ba95c7d7bb3fc2f1311d56ca39037b87bf59c2bf3c5c13f72effaa601d",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 390,
     "added": "2026-12-20",
     "disabled": false
   },
@@ -570,7 +800,76 @@
     "systems": [
       "windows"
     ],
-    "popular": 280,
+    "popular": 400,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-shadow-king",
+    "kind": "cursor",
+    "name": "Shadow King",
+    "line": "Dark smoke with eyes that watch you. Its knights climb out of the ground.",
+    "tags": [
+      "anime",
+      "fight",
+      "shadow"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-shadow-king/1.0.0/item.json",
+    "bytes": 88,
+    "sha256": "24ad95f95d5b9f3a35cd719a1d768df2ad2ee23ac169d301f5622feeaf9a51b1",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 480,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-shadow-ninja",
+    "kind": "cursor",
+    "name": "Shadow Ninja",
+    "line": "A throwing knife with a red scarf. It splits into five, then goes up in smoke.",
+    "tags": [
+      "anime",
+      "ninja",
+      "fight"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-shadow-ninja/1.0.0/item.json",
+    "bytes": 90,
+    "sha256": "1e7d30c4e90cb13b2c4228f8d825a8641e1d15b3cc1d39f992a873f24833e3a6",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 300,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-sky-whale",
+    "kind": "cursor",
+    "name": "Sky Whale",
+    "line": "A whale with the night sky on its back. It swims through clouds and round the moon.",
+    "tags": [
+      "anime",
+      "whale",
+      "dreamy"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-sky-whale/1.0.0/item.json",
+    "bytes": 84,
+    "sha256": "93421fbfa248fc15a820e91a92ea2c59c97ee702d4ef90cf6bb1d83d208c9988",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 460,
     "added": "2026-12-20",
     "disabled": false
   },
@@ -621,6 +920,52 @@
     "disabled": false
   },
   {
+    "id": "cursor-spell-circle",
+    "kind": "cursor",
+    "name": "Spell Circle",
+    "line": "Signs light up one by one while rings of magic turn behind your pointer.",
+    "tags": [
+      "anime",
+      "magic",
+      "fantasy"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-spell-circle/1.0.0/item.json",
+    "bytes": 90,
+    "sha256": "45f3b900af78d56c42da4582e6d27d590c5ba01fe721071edd5434f1860d73af",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 220,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-spirit-fox",
+    "kind": "cursor",
+    "name": "Spirit Fox",
+    "line": "A white tail with a red tip, and blue fox fire that follows it. Nine tails open while you wait.",
+    "tags": [
+      "anime",
+      "fox",
+      "spirit"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-spirit-fox/1.0.0/item.json",
+    "bytes": 86,
+    "sha256": "60bff3ae27abba43e76e778a049f4395092892f03bec45153ade11729d1cc328",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 380,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
     "id": "cursor-stained-glass",
     "kind": "cursor",
     "name": "Stained Glass",
@@ -640,6 +985,29 @@
       "windows"
     ],
     "popular": 150,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-star-train",
+    "kind": "cursor",
+    "name": "Star Train",
+    "line": "A night train with lit windows runs along the edge of your pointer. Waiting, it circles a planet.",
+    "tags": [
+      "anime",
+      "train",
+      "stars"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-star-train/1.0.0/item.json",
+    "bytes": 86,
+    "sha256": "c683c51adef02011730336fd8ac25505a7ee60915bf494318625bfbcef42f451",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 360,
     "added": "2026-12-20",
     "disabled": false
   },
@@ -731,7 +1099,30 @@
     "systems": [
       "windows"
     ],
-    "popular": 220,
+    "popular": 270,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-void-burst",
+    "kind": "cursor",
+    "name": "Void Burst",
+    "line": "Red and blue energy circle each other, crash, and tear a violet hole.",
+    "tags": [
+      "anime",
+      "fight",
+      "energy"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-void-burst/1.0.0/item.json",
+    "bytes": 86,
+    "sha256": "f7169be0a55fb5844903ada2dc596c7f2d14b95ef56e6cb0c556aca18038eea7",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 450,
     "added": "2026-12-20",
     "disabled": false
   },
@@ -754,7 +1145,7 @@
     "systems": [
       "windows"
     ],
-    "popular": 290,
+    "popular": 370,
     "added": "2026-12-20",
     "disabled": false
   },

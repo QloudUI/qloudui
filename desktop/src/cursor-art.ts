@@ -1,11 +1,14 @@
 /*
  * The drawing side of the cursor packs (cursor-packs.ts), and the first eight of them. The fine packs, made of a material or a little world, are in
- * cursor-fine.ts, cursor-light.ts, cursor-craft.ts and cursor-dream.ts. Every pack has its own outline for all 17 shapes and its own
+ * cursor-fine.ts, cursor-light.ts, cursor-craft.ts and cursor-dream.ts, the anime ones in cursor-anime.ts, cursor-fight.ts and cursor-spirit.ts. Every pack has its own outline for all 17 shapes and its own
  * way of moving (cursor-packs.test.ts checks that no two share an outline). A shape is a list of strokes and fills on a 32 by 32 grid, worked out
  * for a moment `t` of its loop, 0 up to 1. It's painted twice, wider for the edge and then the body, so a whole pack has the same edge.
  * Twelve shapes move. The five you aim, write or pick a place with stay still, and the point that clicks never leaves its place.
  */
 import { FINE as MADE } from "./cursor-fine";
+import { ANIME } from "./cursor-anime";
+import { FIGHT } from "./cursor-fight";
+import { SPIRIT } from "./cursor-spirit";
 import { CRAFT } from "./cursor-craft";
 import { DREAM } from "./cursor-dream";
 import { LIGHT } from "./cursor-light";
@@ -16,7 +19,7 @@ export { moves, SHAPES, type CursorShape, type PackId } from "./cursor-kit";
 
 
 /** Every pack made of a material. */
-const FINE = { ...MADE, ...LIGHT, ...CRAFT, ...DREAM };
+const FINE = { ...MADE, ...LIGHT, ...CRAFT, ...DREAM, ...ANIME, ...FIGHT, ...SPIRIT };
 
 /* ---------- 1. Modern Black: round and calm. Light glides over it, and arrows spring apart ---------- */
 const FIST = [line("M16.8 13.2 V18", 3.9), line("M20.3 13.9 V18.5", 3.7), line("M23.6 15.4 V19.6", 3.4), line("M8 17 L12.4 22.6", 3.7), fill("M11.2 17 H25.3 V20.4 C25.3 24.8 22.6 27.2 18.8 27.2 H17.4 C14.6 27.2 12.9 26.2 11.6 24 L10.4 21 Z")];

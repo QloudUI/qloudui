@@ -1,5 +1,5 @@
 /*
- * QloudUI's cursor packs (docs/cursor-packs.md): all 17 Windows pointer shapes in 33 looks, drawn in code (cursor-art.ts) and turned into
+ * QloudUI's cursor packs (docs/cursor-packs.md): all 17 Windows pointer shapes in 50 looks, drawn in code (cursor-art.ts) and turned into
  * real .cur and .ani files on the visitor's own computer. No React and no stores, so the app, the Marketplace's cards and Qloudy Verse share it.
  */
 import { drawCursor, framesOf, hotOf, loopOf, moves, SHAPES, type CursorShape, type PackId } from "./cursor-art";
@@ -42,6 +42,23 @@ export const PACKS: Pack[] = [
   { id: "day-and-night", name: "Day and Night", line: "A soft cloud that goes from noon to dusk to midnight, with the sun and the moon going round it.", tags: ["sky", "cloud", "cozy"], back: ["#bfe0ff", "#3b4a8c"] },
   { id: "boba", name: "Boba", line: "Milk tea that jiggles, with brown sugar and pearls inside. The cup fills up, then someone drinks it.", tags: ["boba", "cute", "food"], back: ["#ffe9d6", "#e0a9a0"] },
   { id: "snow-globe", name: "Snow Globe", line: "Clear ice with fresh snow on top. While you wait, a cabin sits in the falling snow.", tags: ["snow", "winter", "cozy"], back: ["#d9ecfb", "#3f6ea8"] },
+  { id: "final-punch", name: "Final Punch", line: "It winds up, then one hit turns the whole picture inside out. The air cracks like glass.", tags: ["anime", "fight", "punch"], back: ["#f6d9a8", "#c2472f"] },
+  { id: "void-burst", name: "Void Burst", line: "Red and blue energy circle each other until they crash into a violet hole.", tags: ["anime", "fight", "energy"], back: ["#4b3a8a", "#100824"] },
+  { id: "giant-hunter", name: "Giant Hunter", line: "A steel hook on a wire. While you wait, a giant looks over the wall and a hunter swings past.", tags: ["anime", "fight", "giant"], back: ["#f0d9b0", "#8a6248"] },
+  { id: "shadow-king", name: "Shadow King", line: "Dark smoke with eyes that watch you. Its knights climb out of the ground.", tags: ["anime", "fight", "shadow"], back: ["#3a3478", "#0a0818"] },
+  { id: "power-up", name: "Power Up", line: "A golden aura builds, stones lift off the ground, and it bursts.", tags: ["anime", "fight", "aura"], back: ["#5a86c8", "#1c2a58"] },
+  { id: "moon-blade", name: "Moon Blade", line: "A sword that catches the moonlight and cuts the air. When it's busy, it cuts the moon in two.", tags: ["anime", "sword", "moon"], back: ["#7a6ab8", "#1a1440"] },
+  { id: "shadow-ninja", name: "Shadow Ninja", line: "A throwing knife with a red scarf. It splits into five, then goes up in smoke.", tags: ["anime", "ninja", "fight"], back: ["#c9d2ea", "#5a6590"] },
+  { id: "jade-dragon", name: "Jade Dragon", line: "Scales of green stone with a long dragon winding round them. While it loads, it chases a pearl round and round.", tags: ["anime", "dragon", "green"], back: ["#f3e6c0", "#7fae94"] },
+  { id: "mecha", name: "Mecha", line: "White armour plates slide open, and the engines fire.", tags: ["anime", "robot", "scifi"], back: ["#c6d0e4", "#44506e"] },
+  { id: "magical-girl", name: "Magical Girl", line: "A heart cut like a gem, with a gold rim and pink ribbons. While it loads, it flies on white wings.", tags: ["anime", "cute", "pink"], back: ["#ffe6f3", "#c49be0"] },
+  { id: "spirit-fox", name: "Spirit Fox", line: "A white tail with a red tip, and blue fox fire that follows it. When it's busy, a fox mask opens nine tails.", tags: ["anime", "fox", "spirit"], back: ["#d8d6f4", "#4a4590"] },
+  { id: "spell-circle", name: "Spell Circle", line: "Signs light up one by one while rings of magic turn behind your pointer.", tags: ["anime", "magic", "fantasy"], back: ["#8fb8d8", "#1f2c62"] },
+  { id: "great-wave", name: "Great Wave", line: "Flat blues in bands, like an old woodblock print, with claws of foam. It chases itself round a red sun.", tags: ["japanese", "wave", "blue"], back: ["#f5e6c8", "#c98a6a"] },
+  { id: "sky-whale", name: "Sky Whale", line: "A whale with the night sky on its back. It swims through clouds and round the moon.", tags: ["anime", "whale", "dreamy"], back: ["#c9d6fa", "#4c4a9e"] },
+  { id: "star-train", name: "Star Train", line: "A night train with lit windows runs along the edge of your pointer. Waiting, it circles a planet.", tags: ["anime", "train", "stars"], back: ["#a9b8ec", "#2a2c6e"] },
+  { id: "midnight-witch", name: "Midnight Witch", line: "A velvet hat full of stars, and a broom that flies round it. Its potion changes colour while you wait.", tags: ["anime", "witch", "magic"], back: ["#f0d5ea", "#6a4a9c"] },
+  { id: "lantern-night", name: "Lantern Night", line: "Paper lit from inside. Small lanterns float away, and fireworks go off when it's busy.", tags: ["anime", "festival", "warm"], back: ["#3c3470", "#120c28"] },
 ];
 export const packOf = (id: PackId) => PACKS.find((p) => p.id === id)!;
 

@@ -195,7 +195,9 @@ export type WallpaperItem = z.infer<typeof WallpaperItem>;
 export const CURSOR_PACKS = ["modern-black", "soft-white", "studio-black", "rgb-flow", "neon-glow", "pixel-3d", "galaxy", "cat-paw", "liquid-chrome", "koi-pond", "sakura", "wildfire", "diamond", "sumi-ink",
   "liquid-glass", "northern-lights", "thunder", "glitch", "synthwave", "firefly-forest",
   "paint-splash", "stained-glass", "embroidery", "clockwork", "holo-sticker", "pop-art", "balloon", "disco",
-  "jellyfish", "butterfly", "day-and-night", "boba", "snow-globe"] as const;
+  "jellyfish", "butterfly", "day-and-night", "boba", "snow-globe",
+  "final-punch", "void-burst", "giant-hunter", "shadow-king", "power-up", "moon-blade", "shadow-ninja", "jade-dragon", "mecha",
+  "magical-girl", "spirit-fox", "spell-circle", "great-wave", "sky-whale", "star-train", "midnight-witch", "lantern-night"] as const;
 export const CursorItem = z.strictObject({ ...head, kind: z.literal("cursor"), pack: z.enum(CURSOR_PACKS) });
 export type CursorItem = z.infer<typeof CursorItem>;
 

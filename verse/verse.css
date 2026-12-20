@@ -219,6 +219,7 @@ svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; s
 .words .name { margin-top: 0; }
 .words .go { margin-top: auto; padding-top: 10px; }
 .pic { border-radius: var(--round); overflow: hidden; }
+[data-pack] .cursor-face { cursor: inherit; } /* the box under the mouse wears the pack (cursor-live.ts), so its picture mustn't fall back to the plain arrow */
 .theme-pic { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: #1c2230; color: #fff; font-size: 14px; line-height: 1.4; }
 .pic.sign { display: grid; place-items: center; aspect-ratio: 16 / 10; background: linear-gradient(150deg, #dbe8ff, #b7cefb); color: #2c57b8; }
 .pic.sign svg { width: 34%; height: auto; stroke-width: 1.2; }

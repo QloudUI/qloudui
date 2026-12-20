@@ -11859,7 +11859,7 @@ var Xu = 5242880, Zu = I().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 	...hd,
 	kind: H("wallpaper"),
 	scenes: z(vd).min(6).max(12)
-}), jd = /* @__PURE__ */ "modern-black.soft-white.studio-black.rgb-flow.neon-glow.pixel-3d.galaxy.cat-paw.liquid-chrome.koi-pond.sakura.wildfire.diamond.sumi-ink.liquid-glass.northern-lights.thunder.glitch.synthwave.firefly-forest.paint-splash.stained-glass.embroidery.clockwork.holo-sticker.pop-art.balloon.disco.jellyfish.butterfly.day-and-night.boba.snow-globe".split("."), Md = qs("kind", [
+}), jd = /* @__PURE__ */ "modern-black.soft-white.studio-black.rgb-flow.neon-glow.pixel-3d.galaxy.cat-paw.liquid-chrome.koi-pond.sakura.wildfire.diamond.sumi-ink.liquid-glass.northern-lights.thunder.glitch.synthwave.firefly-forest.paint-splash.stained-glass.embroidery.clockwork.holo-sticker.pop-art.balloon.disco.jellyfish.butterfly.day-and-night.boba.snow-globe.final-punch.void-burst.giant-hunter.shadow-king.power-up.moon-blade.shadow-ninja.jade-dragon.mecha.magical-girl.spirit-fox.spell-circle.great-wave.sky-whale.star-train.midnight-witch.lantern-night".split("."), Md = qs("kind", [
 	_d,
 	yd,
 	kd,

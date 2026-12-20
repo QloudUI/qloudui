@@ -1,6 +1,6 @@
 # Cursor packs
 
-33 packs: a first eight, then 25 more (both 20 December 2026). They're picked from what people download most, not from what is easy to draw. Numbers seen on 20 December 2026.
+50 packs: a first eight, then 25 more, then 17 anime ones (all 20 December 2026). They're picked from what people download most, not from what is easy to draw. Numbers seen on 20 December 2026.
 
 ## What people download
 | Where | What leads | Number |
@@ -56,11 +56,36 @@ Each is made of a material or is a little world of its own. They're shaded pixel
 | Disco | hundreds of mirrors | each mirror flashes by itself | a mirror ball |
 | Jellyfish | a lit, see-through body | light runs through, arms trail | a jellyfish swims |
 | Butterfly | a blue wing | the blue shifts as it turns | a butterfly opens its wings |
-| Day and Night | a soft cloud | noon, dusk and midnight pass | the sun and moon go round |
+| Day and Night | a soft cloud | day turns into night and back | the sun and moon go round |
 | Boba | milk tea with pearls | it jiggles, pearls drift | the cup fills, then empties |
 | Snow Globe | clear ice with snow on top | snow falls | a cabin in the snow |
 
-Left out on purpose: characters from films and games. They are popular, but they belong to other people.
+## The 17 anime packs
+Anime is the biggest shelf on the cursor sites: [Sweezy](https://sweezy-cursors.com/) lists 1,886 anime cursors, [Cursors-4U](https://www.cursors-4u.com/anime) 1,427, and one pack on [My Custom Cursor](https://mycustomcursor.com/en/collection/chibi-anime) has 366,822 installs. Almost all of them are a known character with a prop. Ours take the kinds of moves and moods people love and draw them as our own. There are no characters, emblems or show titles, also not in the tags. They share their brushes in `cursor-toon.ts`.
+
+| Pack | What it is | What moves | Waiting |
+|---|---|---|---|
+| Final Punch | black ink with hatching | it heats up, then one hit turns black to white | a bandaged fist comes at you |
+| Void Burst | a dark shape that breaks apart | a red and a blue force circle and crash | both spiral into a violet hole |
+| Giant Hunter | a steel hook on a wire | the wire snaps tight, steam bursts, a cloak waves | a giant looks over a wall, a hunter swings past |
+| Shadow King | dark smoke with eyes | it blinks, knights climb out of the ground | a knight rises and gets its crown |
+| Power Up | gold in a burning aura | stones lift, sparks jump | a ball of light charges and bursts |
+| Moon Blade | a curved sword | it strikes and leaves a crescent of light | the moon is cut in two and closes |
+| Shadow Ninja | a throwing knife with a scarf | it splits into five, then smoke | a star becomes three and one again |
+| Jade Dragon | green stone scales | a dragon winds round it | the dragon chases a pearl |
+| Mecha | armour plates | the plates slide open, engines fire | a reactor turns in steps |
+| Magical Girl | a heart cut like a gem | wings beat, ribbons wave | a ribbon flies round a winged heart |
+| Spirit Fox | a white tail, red tip | it sways, blue fire circles it | a fox mask opens nine tails |
+| Spell Circle | night blue with gold signs | signs climb it, a circle turns behind | the circle itself |
+| Great Wave | flat blue bands and foam | the bands flow, foam reaches out | a wave chases itself round a red sun |
+| Sky Whale | a whale with a night sky on it | its tail beats, clouds pass | it swims round the moon |
+| Star Train | night sky with a rail round it | a train runs along the edge | it circles a planet |
+| Midnight Witch | a velvet hat | a broom flies round it | a potion changes colour |
+| Lantern Night | paper lit from inside | it flickers, small lanterns float away | a lantern and fireworks |
+
+Final Punch flashes the most: twice in its 2.4 second loop. That stays under the three a second that [WCAG](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html) allows.
+
+Left out on purpose: characters from films, shows and games. They are popular, but they belong to other people.
 
 ## How each one looks and moves
 No two packs share an outline for any shape, and no two move the same way. `cursor-packs.test.ts` checks the outlines. These are the first eight:
@@ -81,13 +106,13 @@ Twelve of the 17 shapes move. Precision, Handwriting, Alternate, Location and Pe
 ## What was taken, and what wasn't
 Taken: which looks people want, all 17 Windows shapes in every pack, the same shapes drawn at every size, a smooth loading ring, a place to try a pack before getting it. Not taken: any artwork. Bibata, the Mac sets and Catppuccin are GPL, Posy's is non-commercial and Jepri's forbids changes, so every shape here is our own drawing (`desktop/src/cursor-art.ts` and the files it names).
 
-## Keeping a page of 33 smooth
+## Keeping a page of 50 smooth
 - `cursor-live.ts` draws one picture of every shape first, then one loop after the other, as the frames of a loop share most of their work.
 - Everything is drawn in plain memory. On the graphics card, three workers at once held the page up for 1.8 seconds while scrolling.
 - Qloudy Verse draws in workers. The app doesn't, because its security rules allow none: it draws a few milliseconds at a time, and waits while you scroll.
 
 ## Windows facts the files follow
 - Windows picks one exact size from the file and blurs when it is missing. [Measured sizes](https://github.com/hervad/capitaine-cursors-w11-hidpi/blob/main/TECHNICAL.md): 32, 48, 64, 80, 96 at 100%, and 48, 72, 96, 120, 144 at 150%.
-- Our still pointers carry every size above. The moving ones leave out 80, 120 and 144 to keep a pack small, so those three sizes are scaled. The heaviest pack is 25 MB (Northern Lights), and its heaviest file 2.6 MB.
+- Our still pointers carry every size above. The moving ones leave out 80, 120 and 144 to keep a pack small, so those three sizes are scaled. The heaviest pack is 26 MB (Lantern Night), and the heaviest file 3.4 MB (Spell Circle, waiting).
 - In an animated cursor, an image that starts past byte 65,535 of its frame is refused (same source).
 - A Mac has no setting for a whole cursor set, only for size and colour. There the packs can be looked at and tried on the page.

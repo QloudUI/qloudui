@@ -94,6 +94,55 @@
         "showDate": true,
         "face": "stacked"
       }
+    },
+    {
+      "id": "calendar",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 48,
+        "y": 200,
+        "width": 260,
+        "height": 170
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "calendar",
+        "look": "bold",
+        "weekStart": "monday"
+      }
+    },
+    {
+      "id": "music",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 328,
+        "y": 200,
+        "width": 260,
+        "height": 170
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "media",
+        "look": "bold"
+      }
     }
   ]
 }

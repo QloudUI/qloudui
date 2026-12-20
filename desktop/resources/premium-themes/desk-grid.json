@@ -56,8 +56,8 @@
       "layer": "above-windows",
       "frame": {
         "anchor": "bottom-center",
-        "x": 0,
-        "y": -12,
+        "x": -175,
+        "y": -39,
         "width": "auto",
         "height": 72
       },
@@ -93,6 +93,105 @@
         "hour12": false,
         "showDate": true,
         "face": "stacked"
+      }
+    },
+    {
+      "id": "calendar",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 600,
+        "y": 110,
+        "width": 260,
+        "height": 170
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "calendar",
+        "look": "bold",
+        "weekStart": "monday"
+      }
+    },
+    {
+      "id": "note",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 130,
+        "y": 435,
+        "width": 230,
+        "height": 86
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "note",
+        "look": "small",
+        "text": "Ship the draft by Friday."
+      }
+    },
+    {
+      "id": "music",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 565,
+        "y": 435,
+        "width": 230,
+        "height": 86
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "media",
+        "look": "small"
+      }
+    },
+    {
+      "id": "list",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -60,
+        "y": 70,
+        "width": 280,
+        "height": 187
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "note",
+        "look": "detailed",
+        "text": "Call the printer, book the train, clear the inbox."
       }
     }
   ]

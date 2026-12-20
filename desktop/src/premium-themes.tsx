@@ -3,6 +3,11 @@ import { Crown } from "lucide-react";
 import { Preview } from "./preview";
 import { PREMIUM_TEMPLATES } from "./schema/theme";
 import { PAY_SOON } from "./premium";
+import { THEME_PARTS } from "./schema/catalogue";
+import type { Looks } from "./dock-look";
+
+/** A card shows the theme as it comes: its own dock, bar and widgets, not the looks and widgets installed on this computer. */
+const AS_SHIPPED: Looks = { ...Object.fromEntries(THEME_PARTS.map((k) => [k, null])), widgets: [] };
 
 /* Qloudy Premium's themes, on the Themes page under the templates. Until buying opens nobody takes one, Premium members included,
  * as with premium wallpapers (owned.ts): each tile says Payment required, in the same words as the Marketplace and Qloudy Verse. */
@@ -19,7 +24,7 @@ export function PremiumThemes() {
         {PREMIUM_TEMPLATES.map((t) => (
           <li key={t.metadata.id} data-premium={t.metadata.id} className="@container">
             <div className="relative" aria-hidden>
-              <Preview t={t} />
+              <Preview t={t} looks={AS_SHIPPED} />
               <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-caption font-medium text-white"><Crown size={12} className="text-[#f2c14e]" /> Premium</span>
             </div>
             <h3 className="mt-1.5 px-0.5 text-body font-medium text-ink">{t.metadata.name}</h3>

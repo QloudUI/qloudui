@@ -248,8 +248,9 @@ export function Dashboard() {
         {/* the same words while previewing, so it's said once when a preview starts, not on every arrow */}
         <p role="status" className="sr-only">{looking ? "Previewing at the top of the page. Enter tries it full size for 15 seconds, Space switches to it, Escape stops." : ""}</p>
         {!looking && <div className="grid gap-4 @4xl:grid-cols-2 @4xl:[&>:only-child]:col-span-2"><TodaysDesktop /><RecentChanges /></div>}
-        <Templates setPeek={setPeek} />
+        {/* Premium first (Manuel, 20 Dec 2026): under the free templates nobody scrolled far enough to find them */}
         <PremiumThemes />
+        <Templates setPeek={setPeek} />
 
         <section aria-labelledby="details-h" className="grid gap-6 rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] @4xl:grid-cols-2">
           <div className="min-w-0">

@@ -6,7 +6,8 @@ import { show as showIsland } from "./island-page";
 import { clearRail, hasEdgeShell, setEdgeShell } from "./edge-shell";
 import { moveTaskbar, onEdge, sync } from "./taskbar-edge";
 import { fresh as freshWidget } from "./widgets";
-import { widgetSize } from "./widgets-draw";
+import { MAX_SCALE, MIN_SCALE, widgetSize } from "./widgets-draw";
+import { SCREEN } from "./frame";
 import { apply as putShortcut, freshDesk } from "./desktop";
 import { useFiles, type Kept } from "./files";
 import { assetOf, setLockTo, setWallpaperTo, usePictures } from "./pictures";
@@ -22,7 +23,7 @@ import { MADE, put, removeItem, swapItems } from "./catalogue";
 import { plainWords } from "./plugins";
 import { useCatalogue, type Stored } from "./catalogue-store";
 import { PART_KINDS, PartItem, PluginItem, type Entry, type Item } from "./schema/catalogue";
-import { MAX_WIDGETS, WidgetKind, WidgetLook, WidgetProps, WORLD_ZONES } from "./schema/widgets";
+import { MAX_WIDGETS, WidgetFace, WidgetKind, WidgetLook, WidgetProps, WORLD_ZONES } from "./schema/widgets";
 import { checkTheme, DashboardTab, DesktopCorner, ISLAND_SHOWS, LAYOUT_IDS, Mode, MotionStyle, settleVersion, TaskbarItem, TEMPLATES, TrayToggle, UiFont, WallpaperFit, type Asset, type ClockComponent, type Theme } from "./schema/theme";
 
 /*
@@ -88,8 +89,9 @@ const box = (f: Wid["frame"]) => ({ x: Math.abs(f.x), y: Math.abs(f.y), w: typeo
 const meet = (a: Wid["frame"], b: Wid["frame"]) => { const p = box(a), q = box(b); return a.anchor === b.anchor && p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h; };
 function widgets(d: Theme, i: Input) {
   if (!Array.isArray(i.widgets)) return false;
-  const old = d.components.filter((c): c is Wid => c.type === "widget"), english = navigator.language === "en-US", list = rows(i.widgets, MAX_WIDGETS), was = new Map<Input, Wid>();
-  d.components = d.components.filter((c) => c.type !== "widget");
+  // the theme's own pictures (frames, stickers) are not in this list: they stay where they are
+  const old = d.components.filter((c): c is Wid => c.type === "widget" && c.props.kind !== "picture"), english = navigator.language === "en-US", list = rows(i.widgets, MAX_WIDGETS), was = new Map<Input, Wid>();
+  d.components = d.components.filter((c) => c.type !== "widget" || c.props.kind === "picture");
   // which of the ones that were there each one is: by its words, then its corner, then just its kind
   const says = (o: Wid, w: Input) => { const p = o.props as { label?: string; text?: string }; return (p.text ?? p.label) !== undefined && (p.text ?? p.label) === (p.text !== undefined ? w.text : w.label); };
   for (const is of [says, (o: Wid, w: Input) => o.frame.anchor === w.at, () => true]) for (const w of list) {
@@ -105,8 +107,11 @@ function widgets(d: Theme, i: Input) {
       ...(kind === "countdown" && { label: words(w.label, 40) ?? own?.label, date: w.date ?? own?.date }), ...(kind === "note" && { text: words(w.text, 200) ?? own?.text ?? "" }), ...(kind === "worldclock" && { zones: own?.zones ?? [...WORLD_ZONES] }) });
     if (!props.success) { missed = true; continue; }
     const part = freshWidget(d, props.data, before?.style), at = one(w.at, DesktopCorner.options), size = widgetSize(props.data.kind, look);
-    set(part.style, { background: colour(d, w.background), text: colour(d, w.text_colour), accent: colour(d, w.accent) });
-    if (before && (!at || at === before.frame.anchor) && !under(before.frame)) { part.frame = before.props.look === look ? before.frame : { ...before.frame, ...size }; if (part.frame !== before.frame) grown.push(part); }
+    set(part.style, { background: colour(d, w.background), text: colour(d, w.text_colour), accent: colour(d, w.accent), font: one(w.font, UiFont.options), face: one(w.face, WidgetFace.options) });
+    // x and y place its centre anywhere on the screen (percent), so a desktop can be composed round the picture; size makes it bigger or smaller all over
+    const k = (num(w.size, MIN_SCALE * 100, MAX_SCALE * 100) ?? 100) / 100, cx = num(w.x, 0, 100), cy = num(w.y, 0, 100), W = Math.round(size.width * k), H = Math.round(size.height * k);
+    if (cx !== undefined && cy !== undefined) part.frame = { anchor: "top-left", x: Math.max(8, Math.min(SCREEN.w - W - 8, Math.round((SCREEN.w * cx) / 100 - W / 2))), y: Math.max(8, Math.min(SCREEN.h - H - 8, Math.round((SCREEN.h * cy) / 100 - H / 2))), width: W, height: H };
+    else if (before && (!at || at === before.frame.anchor) && !under(before.frame)) { part.frame = before.props.look === look ? before.frame : { ...before.frame, ...size }; if (part.frame !== before.frame) grown.push(part); }
     else part.frame = { ...part.frame, ...spot(d, at ?? (before && one(before.frame.anchor, DesktopCorner.options)) ?? "top-left", size.width, size.height) };
     d.components.push(part);
   }

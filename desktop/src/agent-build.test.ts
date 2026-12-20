@@ -109,6 +109,26 @@ describe("a whole theme from one message", () => {
     await one("set_widgets", { widgets: [] });
     expect(draft().components.some((c) => c.type === "widget")).toBe(false);
   });
+
+  it("places a widget where it is told, at the size, font and face it is told, and keeps it on the screen", async () => {
+    await one("set_widgets", { widgets: [{ kind: "calendar", look: "small", x: 50, y: 50, size: 80, font: "pixel", face: "pop" }, { kind: "worldclock", look: "detailed", x: 100, y: 0 }] });
+    const [cal, world] = draft().components.filter((c) => c.type === "widget");
+    expect(cal.frame).toEqual({ anchor: "top-left", x: 640 - 68, y: 360 - 68, width: 136, height: 136 }); // 170 at 80 percent, its centre in the middle of the 1280 by 720 desktop
+    expect(cal.style).toMatchObject({ font: "pixel", face: "pop" });
+    expect(world.props.kind).toBe("worldclock");
+    expect(world.frame).toMatchObject({ x: 1280 - 364 - 8, y: 8 }); // asked for the far corner: pulled back inside, with a small margin
+    expect(checkTheme(draft())).toMatchObject({ ok: true });
+  });
+
+  it("leaves the theme's own pictures alone when it sets the widgets", async () => {
+    useDraft.getState().edit((d) => {
+      d.assets.push({ id: "art", kind: "image", file: "art.webp", sha256: "a".repeat(64), bytes: 10 });
+      d.components.push({ id: "sticker", type: "widget", display: "main", layer: "desktop", frame: { anchor: "top-left", x: 10, y: 10, width: 80, height: 80 }, style: { background: "#000000", text: "#ffffff", accent: "#ffffff", radius: 8, font: "system" }, props: { kind: "picture", look: "small", asset: "art", shape: "sticker" } });
+    });
+    await one("set_widgets", { widgets: [{ kind: "note", look: "small", text: "Hi" }] });
+    await one("set_widgets", { widgets: [] });
+    expect(draft().components.filter((c) => c.type === "widget").map((c) => c.id)).toEqual(["sticker"]);
+  });
 });
 
 describe("what doesn't pass is left out, and said", () => {

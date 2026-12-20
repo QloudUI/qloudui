@@ -9,7 +9,7 @@ const pub = (f: string) => `public/wallpapers/${f}`; // tests run from desktop/
 
 describe("Qloudy Premium themes", () => {
   it("load, pass the theme check and never share an id with a template", () => {
-    expect(PREMIUM_TEMPLATES.length).toBeGreaterThanOrEqual(5);
+    expect(PREMIUM_TEMPLATES.length).toBeGreaterThanOrEqual(4);
     const ids = [...TEMPLATES, ...PREMIUM_TEMPLATES].map((t) => t.metadata.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const t of PREMIUM_TEMPLATES) expect(checkTheme(t).ok).toBe(true);

@@ -1,18 +1,19 @@
 {
   "format": "crackedui.theme",
-  "schemaVersion": 6,
+  "schemaVersion": 10,
   "metadata": {
     "id": "desk-grid",
     "name": "Desk Grid",
-    "description": "A graphite mat split into five soft panels with an amber edge, one place for each widget.",
-    "version": "1.0.0",
+    "description": "A graphite mat with five trays and an amber edge. The clock and the month share the big tray, a note and four cities take the small ones, and the dock sits in the bottom strip.",
+    "version": "2.0.0",
     "author": "QloudUI"
   },
   "compatibility": {
     "minimumAppVersion": "0.1.0",
     "minimumRuntimeVersion": "0.1.0",
     "platforms": [
-      "windows"
+      "windows",
+      "macos"
     ]
   },
   "designTokens": {
@@ -26,7 +27,7 @@
       "ui": "condensed"
     },
     "radius": {
-      "md": 14
+      "md": 12
     }
   },
   "assets": [
@@ -50,30 +51,6 @@
   ],
   "components": [
     {
-      "id": "dock",
-      "type": "dock",
-      "display": "main",
-      "layer": "above-windows",
-      "frame": {
-        "anchor": "bottom-center",
-        "x": -175,
-        "y": -39,
-        "width": "auto",
-        "height": 72
-      },
-      "style": {
-        "background": "{color.surface}",
-        "accent": "{color.accent}",
-        "radius": "{radius.md}"
-      },
-      "props": {
-        "iconSize": 48,
-        "autoHide": false,
-        "pinned": [],
-        "magnify": 140
-      }
-    },
-    {
       "id": "clock",
       "type": "clock",
       "display": "main",
@@ -81,13 +58,13 @@
       "frame": {
         "anchor": "top-left",
         "x": 96,
-        "y": 88,
+        "y": 96,
         "width": 240,
         "height": 96
       },
       "style": {
         "color": "{color.text}",
-        "font": "{typography.ui}"
+        "font": "bebas"
       },
       "props": {
         "hour12": false,
@@ -96,15 +73,15 @@
       }
     },
     {
-      "id": "calendar",
+      "id": "month",
       "type": "widget",
       "display": "main",
       "layer": "desktop",
       "frame": {
         "anchor": "top-left",
-        "x": 600,
+        "x": 486,
         "y": 110,
-        "width": 260,
+        "width": 364,
         "height": 170
       },
       "style": {
@@ -116,7 +93,7 @@
       },
       "props": {
         "kind": "calendar",
-        "look": "bold",
+        "look": "detailed",
         "weekStart": "monday"
       }
     },
@@ -127,10 +104,10 @@
       "layer": "desktop",
       "frame": {
         "anchor": "top-left",
-        "x": 130,
-        "y": 435,
-        "width": 230,
-        "height": 86
+        "x": 168,
+        "y": 401,
+        "width": 153,
+        "height": 153
       },
       "style": {
         "background": "{color.surface}",
@@ -146,16 +123,16 @@
       }
     },
     {
-      "id": "music",
+      "id": "cities",
       "type": "widget",
       "display": "main",
       "layer": "desktop",
       "frame": {
         "anchor": "top-left",
-        "x": 565,
-        "y": 435,
-        "width": 230,
-        "height": 86
+        "x": 509,
+        "y": 396,
+        "width": 346,
+        "height": 162
       },
       "style": {
         "background": "{color.surface}",
@@ -165,34 +142,143 @@
         "font": "{typography.ui}"
       },
       "props": {
-        "kind": "media",
-        "look": "small"
+        "kind": "worldclock",
+        "look": "detailed",
+        "zones": [
+          "Europe/Rome",
+          "Europe/London",
+          "America/New_York",
+          "Asia/Tokyo"
+        ]
       }
     },
     {
-      "id": "list",
-      "type": "widget",
+      "id": "dock",
+      "type": "dock",
       "display": "main",
-      "layer": "desktop",
+      "layer": "above-windows",
       "frame": {
-        "anchor": "top-right",
-        "x": -60,
-        "y": 70,
-        "width": 280,
-        "height": 187
+        "anchor": "bottom-center",
+        "x": -175,
+        "y": -39,
+        "width": "auto",
+        "height": 68
       },
       "style": {
         "background": "{color.surface}",
-        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "iconSize": 44,
+        "autoHide": false,
+        "pinned": [],
+        "magnify": 130
+      }
+    },
+    {
+      "id": "launcher",
+      "type": "launcher",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 160,
+        "width": 600,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
         "accent": "{color.accent}",
         "radius": "{radius.md}",
         "font": "{typography.ui}"
       },
       "props": {
-        "kind": "note",
-        "look": "detailed",
-        "text": "Call the printer, book the train, clear the inbox."
+        "hotkey": "alt+space",
+        "width": 600,
+        "results": 6,
+        "webSearch": false
+      }
+    },
+    {
+      "id": "start",
+      "type": "start",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -64,
+        "width": 600,
+        "height": 520
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "columns": 5,
+        "showRecent": true,
+        "pinned": []
+      }
+    },
+    {
+      "id": "tray",
+      "type": "tray",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 48,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "toggles": [
+          "wifi",
+          "bluetooth",
+          "volume",
+          "brightness",
+          "night-light",
+          "focus",
+          "power"
+        ],
+        "showMedia": false
+      }
+    },
+    {
+      "id": "notifications",
+      "type": "notifications",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 48,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "text": "{color.text}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "showCalendar": true
       }
     }
-  ]
+  ],
+  "motion": {
+    "panels": "still",
+    "speed": "quick"
+  }
 }

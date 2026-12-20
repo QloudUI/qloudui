@@ -1,18 +1,19 @@
 {
   "format": "crackedui.theme",
-  "schemaVersion": 6,
+  "schemaVersion": 10,
   "metadata": {
     "id": "attic-rain",
     "name": "Attic Rain",
-    "description": "A painted attic studio on a rainy night, the desk lamp on and a ginger cat asleep by the window.",
-    "version": "1.0.0",
+    "description": "A painted attic studio on a rainy night. An amber LCD clock, a calendar and a note sit round the desk lamp, and the ginger cat sleeps through all of it.",
+    "version": "2.0.0",
     "author": "QloudUI"
   },
   "compatibility": {
     "minimumAppVersion": "0.1.0",
     "minimumRuntimeVersion": "0.1.0",
     "platforms": [
-      "windows"
+      "windows",
+      "macos"
     ]
   },
   "designTokens": {
@@ -26,7 +27,7 @@
       "ui": "rounded"
     },
     "radius": {
-      "md": 14
+      "md": 16
     }
   },
   "assets": [
@@ -50,86 +51,38 @@
   ],
   "components": [
     {
-      "id": "dock",
-      "type": "dock",
-      "display": "main",
-      "layer": "above-windows",
-      "frame": {
-        "anchor": "bottom-center",
-        "x": 0,
-        "y": -12,
-        "width": "auto",
-        "height": 72
-      },
-      "style": {
-        "background": "{color.surface}",
-        "accent": "{color.accent}",
-        "radius": "{radius.md}"
-      },
-      "props": {
-        "iconSize": 48,
-        "autoHide": false,
-        "pinned": [],
-        "magnify": 140
-      }
-    },
-    {
       "id": "clock",
       "type": "clock",
       "display": "main",
       "layer": "desktop",
       "frame": {
-        "anchor": "top-center",
-        "x": 120,
-        "y": 56,
+        "anchor": "top-left",
+        "x": 40,
+        "y": 44,
         "width": 240,
         "height": 96
       },
       "style": {
-        "color": "{color.text}",
+        "color": "{color.accent}",
         "font": "{typography.ui}"
       },
       "props": {
         "hour12": false,
         "showDate": true,
-        "face": "stacked"
+        "face": "lcd"
       }
     },
     {
-      "id": "music",
+      "id": "month",
       "type": "widget",
       "display": "main",
       "layer": "desktop",
       "frame": {
         "anchor": "top-left",
-        "x": 32,
-        "y": 40,
-        "width": 230,
-        "height": 86
-      },
-      "style": {
-        "background": "{color.surface}",
-        "text": "{color.text}",
-        "accent": "{color.accent}",
-        "radius": "{radius.md}",
-        "font": "{typography.ui}"
-      },
-      "props": {
-        "kind": "media",
-        "look": "small"
-      }
-    },
-    {
-      "id": "calendar",
-      "type": "widget",
-      "display": "main",
-      "layer": "desktop",
-      "frame": {
-        "anchor": "top-left",
-        "x": 32,
-        "y": 140,
-        "width": 230,
-        "height": 86
+        "x": 40,
+        "y": 170,
+        "width": 136,
+        "height": 136
       },
       "style": {
         "background": "{color.surface}",
@@ -143,6 +96,184 @@
         "look": "small",
         "weekStart": "monday"
       }
+    },
+    {
+      "id": "note",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -40,
+        "y": 44,
+        "width": 136,
+        "height": 136
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "note",
+        "look": "small",
+        "text": "Tea's gone cold again."
+      }
+    },
+    {
+      "id": "dock",
+      "type": "dock",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -14,
+        "width": "auto",
+        "height": 66
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "iconSize": 42,
+        "autoHide": false,
+        "pinned": [],
+        "magnify": 135
+      }
+    },
+    {
+      "id": "launcher",
+      "type": "launcher",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 160,
+        "width": 600,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hotkey": "alt+space",
+        "width": 600,
+        "results": 6,
+        "webSearch": false
+      }
+    },
+    {
+      "id": "start",
+      "type": "start",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -64,
+        "width": 600,
+        "height": 520
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "columns": 5,
+        "showRecent": true,
+        "pinned": []
+      }
+    },
+    {
+      "id": "tray",
+      "type": "tray",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 48,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "toggles": [
+          "wifi",
+          "bluetooth",
+          "volume",
+          "brightness",
+          "night-light",
+          "focus",
+          "power"
+        ],
+        "showMedia": false
+      }
+    },
+    {
+      "id": "notifications",
+      "type": "notifications",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 48,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "text": "{color.text}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "showCalendar": true
+      }
+    },
+    {
+      "id": "island",
+      "type": "island",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 8,
+        "width": "auto",
+        "height": 36
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "text": "{color.text}"
+      },
+      "props": {
+        "shows": [
+          "volume",
+          "battery"
+        ],
+        "expandOnHover": true
+      }
     }
-  ]
+  ],
+  "motion": {
+    "panels": "glide",
+    "speed": "calm"
+  }
 }

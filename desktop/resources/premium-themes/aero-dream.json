@@ -1,32 +1,33 @@
 {
   "format": "crackedui.theme",
-  "schemaVersion": 6,
+  "schemaVersion": 10,
   "metadata": {
     "id": "aero-dream",
     "name": "Aero Dream",
-    "description": "Turquoise sea, white wind turbines and glass bubbles in the sun, in the glossy style of the early 2000s.",
-    "version": "1.0.0",
+    "description": "Turquoise sea, white wind turbines and glass bubbles, in the glossy style of the early 2000s. White sticker widgets, a pixel clock and a bar made of floating pills.",
+    "version": "2.0.0",
     "author": "QloudUI"
   },
   "compatibility": {
     "minimumAppVersion": "0.1.0",
     "minimumRuntimeVersion": "0.1.0",
     "platforms": [
-      "windows"
+      "windows",
+      "macos"
     ]
   },
   "designTokens": {
     "color": {
       "accent": "#1fa6e0",
       "background": "#0b3d73",
-      "surface": "#0f4f8f",
-      "text": "#ffffff"
+      "surface": "#f4fbff",
+      "text": "#0b3d73"
     },
     "typography": {
-      "ui": "display"
+      "ui": "poppins"
     },
     "radius": {
-      "md": 14
+      "md": 22
     }
   },
   "assets": [
@@ -50,27 +51,37 @@
   ],
   "components": [
     {
-      "id": "dock",
-      "type": "dock",
+      "id": "taskbar",
+      "type": "taskbar",
       "display": "main",
       "layer": "above-windows",
       "frame": {
         "anchor": "bottom-center",
         "x": 0,
-        "y": -12,
+        "y": 0,
         "width": "auto",
-        "height": 72
+        "height": 40
       },
       "style": {
         "background": "{color.surface}",
         "accent": "{color.accent}",
+        "text": "{color.text}",
         "radius": "{radius.md}"
       },
       "props": {
-        "iconSize": 48,
+        "position": "bottom",
+        "height": 40,
+        "labels": false,
+        "centered": false,
         "autoHide": false,
-        "pinned": [],
-        "magnify": 160
+        "look": "pills",
+        "items": [
+          "start",
+          "search",
+          "apps",
+          "tray",
+          "clock"
+        ]
       }
     },
     {
@@ -79,70 +90,176 @@
       "display": "main",
       "layer": "desktop",
       "frame": {
-        "anchor": "top-left",
-        "x": 48,
-        "y": 24,
+        "anchor": "top-right",
+        "x": -48,
+        "y": 40,
         "width": 240,
         "height": 96
       },
       "style": {
-        "color": "{color.text}",
-        "font": "{typography.ui}"
+        "color": "{color.surface}",
+        "font": "pixel"
       },
       "props": {
         "hour12": false,
-        "showDate": true,
-        "face": "digital"
+        "showDate": true
       }
     },
     {
-      "id": "calendar",
+      "id": "month",
       "type": "widget",
       "display": "main",
       "layer": "desktop",
       "frame": {
         "anchor": "top-right",
         "x": -48,
-        "y": 40,
-        "width": 260,
-        "height": 170
+        "y": 156,
+        "width": 136,
+        "height": 136
       },
       "style": {
         "background": "{color.surface}",
         "text": "{color.text}",
         "accent": "{color.accent}",
         "radius": "{radius.md}",
-        "font": "{typography.ui}"
+        "font": "{typography.ui}",
+        "face": "pop"
       },
       "props": {
         "kind": "calendar",
-        "look": "bold",
+        "look": "small",
         "weekStart": "monday"
       }
     },
     {
-      "id": "music",
+      "id": "note",
       "type": "widget",
       "display": "main",
       "layer": "desktop",
       "frame": {
-        "anchor": "bottom-right",
-        "x": -48,
-        "y": -120,
-        "width": 230,
-        "height": 86
+        "anchor": "top-right",
+        "x": -196,
+        "y": 156,
+        "width": 136,
+        "height": 136
       },
       "style": {
         "background": "{color.surface}",
         "text": "{color.text}",
         "accent": "{color.accent}",
         "radius": "{radius.md}",
+        "font": "{typography.ui}",
+        "face": "pop"
+      },
+      "props": {
+        "kind": "note",
+        "look": "small",
+        "text": "Be kind to the sea today :)"
+      }
+    },
+    {
+      "id": "launcher",
+      "type": "launcher",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 160,
+        "width": 600,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
         "font": "{typography.ui}"
       },
       "props": {
-        "kind": "media",
-        "look": "small"
+        "hotkey": "alt+space",
+        "width": 600,
+        "results": 6,
+        "webSearch": false
+      }
+    },
+    {
+      "id": "start",
+      "type": "start",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -64,
+        "width": 600,
+        "height": 520
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "columns": 5,
+        "showRecent": true,
+        "pinned": []
+      }
+    },
+    {
+      "id": "tray",
+      "type": "tray",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 48,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "toggles": [
+          "wifi",
+          "bluetooth",
+          "volume",
+          "brightness",
+          "night-light",
+          "focus",
+          "power"
+        ],
+        "showMedia": false
+      }
+    },
+    {
+      "id": "notifications",
+      "type": "notifications",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 48,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "text": "{color.text}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "showCalendar": true
       }
     }
-  ]
+  ],
+  "motion": {
+    "panels": "spring",
+    "speed": "normal"
+  }
 }

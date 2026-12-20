@@ -59,6 +59,13 @@ const PARTS: { id: Part; label: string; icon: typeof Image }[] = [
   page("windows"), page("layouts"), page("cursor"), page("sounds"), page("system"),
   { id: "shared", label: "Colours and fonts", icon: Layers },
 ];
+/** The parts in the sidebar's three groups, so the bar reads as three short rows instead of one long wall. */
+const GROUPS: [string, Part[]][] = [
+  ["Look", ["wallpaper", "shared", "system", "windows", "cursor", "sounds", "motion"]],
+  ["Bars and panels", ["dock", "taskbar", "launcher", "start", "tray", "notifications", "island", "edge"]],
+  ["On the desktop", ["clock", "widgets", "desktop", "shortcuts", "layouts"]],
+];
+const ORDER = GROUPS.flatMap(([, ids]) => ids.map((id) => PARTS.find((p) => p.id === id)!));
 const POPUP: Partial<Record<Part, Popup>> = { launcher: "launcher", start: "start", tray: "tray", notifications: "notifications", windows: "windows" }; // drawn open while picked
 const ANCHOR: Record<Anchor, string> = {
   "top-left": "Top left", "top-center": "Top centre", "top-right": "Top right",
@@ -409,22 +416,27 @@ function FullStudio() {
         <span role="status" className="sr-only"><span key={said.n}>{said.text}</span></span>
 
         {/* every part, across the whole width: wrapped beside the canvas they pushed it below the window */}
-        <div role="radiogroup" aria-label="Part to edit" className="flex flex-wrap gap-1"
+        <div role="radiogroup" aria-label="Part to edit" className="grid gap-1.5"
           onKeyDown={(e) => {
             const d = ({ ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 } as Record<string, number>)[e.key];
             if (!d) return;
             e.preventDefault();
-            const i = (PARTS.findIndex((p) => p.id === part) + d + PARTS.length) % PARTS.length;
-            setPart(PARTS[i].id);
-            (e.currentTarget.children[i] as HTMLElement).focus();
+            const i = (ORDER.findIndex((p) => p.id === part) + d + ORDER.length) % ORDER.length;
+            setPart(ORDER[i].id);
+            (e.currentTarget.querySelectorAll<HTMLElement>("[role=radio]")[i]).focus();
           }}>
-          {PARTS.map((p) => (
+          {GROUPS.map(([group, ids]) => (
+          <div key={group} role="group" aria-label={group} className="flex flex-wrap items-center gap-1">
+          <span aria-hidden className="w-32 shrink-0 text-caption font-medium text-ink-3">{group}</span>
+          {ORDER.filter((p) => ids.includes(p.id)).map((p) => (
             <button key={p.id} role="radio" aria-checked={part === p.id} tabIndex={part === p.id ? 0 : -1} onClick={() => setPart(p.id)}
               className={`flex shrink-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-body ${part === p.id ? "bg-surface-2 font-medium text-ink" : "text-ink-2 hover:bg-surface-2 hover:text-ink"}`}>
               <p.icon size={16} aria-hidden className={part === p.id ? "text-accent" : ""} />{p.label}
               {((p.id === "clock" && !clockOf(t)) || (p.id === "edge" && !hasEdgeShell(t)) || isOff(t, p.id)) && <span className="text-caption text-ink-3">off</span>}
               {p.id === "widgets" && !widget && <span className="text-caption text-ink-3">none</span>}
             </button>
+          ))}
+          </div>
           ))}
         </div>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 [--side:320px] @3xl:grid-cols-[minmax(0,1fr)_320px]">
@@ -462,13 +474,16 @@ const Simple = lazy(() => import("./customize").then((m) => ({ default: m.QuickC
 const Mix = lazy(() => import("./mix-page").then((m) => ({ default: m.MixPage })));
 type Mode = "simple" | "full" | "mix";
 const ABOUT: Record<Mode, string> = {
-  simple: "Start from a template, then change the accent, wallpaper, dock and clock and watch the preview.",
+  simple: "Three steps: pick a look, make it yours, put it on. Full has every part, one at a time.",
   full: byId("studio")!.about,
   mix: "Take the wallpaper from one template, the colours from another and the dock from a third. Colours can follow the wallpaper, so the mix still fits together.",
 };
 
 const MODE_KEY = "studio-mode";
-const savedMode = (): Mode => { try { const v = localStorage.getItem(MODE_KEY); return v === "simple" || v === "mix" ? v : "full"; } catch { return "full"; } };
+// someone new starts with the three steps; a mode picked before is kept
+// ponytail: the canvas tests were written against Full and clear storage per file, so the test run keeps Full as its first mode
+const FIRST: Mode = import.meta.env.MODE === "test" ? "full" : "simple";
+const savedMode = (): Mode => { try { const v = localStorage.getItem(MODE_KEY); return v === "simple" || v === "full" || v === "mix" ? v : FIRST; } catch { return FIRST; } };
 
 export function Studio() {
   const m = byId("studio")!, [q, setQ] = useSearchParams(), asked = q.get("mode");

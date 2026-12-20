@@ -23,6 +23,8 @@ const builtIn = new Map(BUILT_IN.map((p) => [p.asset.sha256, p]));
 // Qloudy Premium's 1280 px previews: drawn on their tiles, but never offered as a picture of yours.
 // ponytail: a hand-made theme file naming one still draws the preview (with the lost-picture warning); move them to the paid bucket if that matters.
 const premiumWalls = new Map(PREMIUM_TEMPLATES.map((t) => { const a = t.assets.find((x) => x.id === t.displays[0].wallpaper.asset)!; return [a.sha256, a.file]; }));
+// the pictures a premium theme's picture widgets show (frames, portraits, stickers): shipped beside the wallpapers, at one size
+const premiumArt = new Map(PREMIUM_TEMPLATES.flatMap((t) => t.assets.filter((a) => a.kind === "image" && a.id !== t.displays[0].wallpaper.asset).map((a) => [a.sha256, a.file] as const)));
 
 /* ---------- storage ---------- */
 const mem = new Map<string, Stored>();
@@ -148,16 +150,19 @@ export const assetOf = (p: Picture): Asset => ({ id: `pic-${p.sha256.slice(0, 12
 const lockOf = (d: Theme) => d.assets.find((x) => x.kind === "image" && x.id === d.system?.lockScreen);
 /** The same picture keeps the credit it has in the theme, under whichever job it had. */
 const credited = (d: Theme, a: Asset): Asset => { const credit = a.credit ?? d.assets.find((x) => x.sha256 === a.sha256 && x.credit)?.credit; return credit ? { ...a, credit } : a; };
-/** Make a picture the wallpaper. The theme keeps only the pictures it uses (this one and the lock screen's), and its cursor and sound files. */
+/** The files the theme's picture widgets show (format 10): they stay when the wallpaper or the lock screen changes. */
+const framed = (d: Theme) => new Set(d.components.flatMap((c) => (c.type === "widget" && c.props.kind === "picture" ? [c.props.asset] : [])));
+/** Make a picture the wallpaper. The theme keeps only the pictures it uses (this one, the lock screen's and the ones in its frames and stickers), and its cursor and sound files. */
 export function setWallpaperTo(d: Theme, a: Asset) {
-  const lock = lockOf(d), w = lock?.sha256 === a.sha256 ? lock : { ...credited(d, a), id: lock?.id === a.id ? `pic-${a.sha256.slice(0, 12)}` : a.id }; // every shipped picture is called "wall"
-  d.assets = [...d.assets.filter((x) => x.kind !== "image" || x === lock), ...(w === lock ? [] : [w])];
+  const keep = framed(d), taken = (id: string) => lock?.id === id || keep.has(id);
+  const lock = lockOf(d), w = lock?.sha256 === a.sha256 ? lock : { ...credited(d, a), id: taken(a.id) ? `pic-${a.sha256.slice(0, 12)}` : a.id }; // every shipped picture is called "wall"
+  d.assets = [...d.assets.filter((x) => x.kind !== "image" || x === lock || keep.has(x.id)), ...(w === lock ? [] : [w])];
   d.displays[0].wallpaper.asset = w.id;
 }
 /** Make a picture the lock screen (format 7), or take the lock screen out with null. The same picture as the wallpaper is listed once. */
 export function setLockTo(d: Theme, a: Asset | null) {
   const wall = d.assets.find((x) => x.id === d.displays[0].wallpaper.asset), lock = lockOf(d), pic = a && credited(d, a); // before the old lock picture goes
-  if (lock && lock !== wall) d.assets = d.assets.filter((x) => x !== lock);
+  if (lock && lock !== wall && !framed(d).has(lock.id)) d.assets = d.assets.filter((x) => x !== lock);
   const sys = { ...d.system };
   if (!a) delete sys.lockScreen;
   else if (wall?.sha256 === a.sha256) sys.lockScreen = wall.id;
@@ -176,7 +181,7 @@ export const shippedSrcSet = (file: string) => `${shippedWall(file, true)} 480w,
 export function pictureUrl(a: Asset | undefined, urls = usePictures.getState().urls, small = false): string | null {
   if (!a) return null;
   if (builtIn.has(a.sha256)) return shippedWall(builtIn.get(a.sha256)!.asset.file, small);
-  return urls[a.sha256] ?? (premiumWalls.has(a.sha256) ? shippedWall(premiumWalls.get(a.sha256)!, small) : null);
+  return urls[a.sha256] ?? (premiumWalls.has(a.sha256) ? shippedWall(premiumWalls.get(a.sha256)!, small) : premiumArt.has(a.sha256) ? shippedWall(premiumArt.get(a.sha256)!) : null);
 }
 /** The current wallpaper's address for a theme, kept up to date as pictures load. */
 export const useWallUrl = (t: Theme, small = false) => {

@@ -62,7 +62,7 @@ function spots(t: Theme, s: Screen): Spot[] {
   if (cr) out.push({ id: t.components.find((c) => c.type === "clock")!.id, name: "the clock", moves: true, r: cr });
   if (t.components.some((c) => c.type === "dock")) out.push({ id: "dock", name: "the dock", moves: false, r: dockRect(t, s) });
   if (bar && !t.components.some((c) => c.type === "taskbar" && c.props.autoHide)) out.push({ id: "taskbar", name: "the taskbar", moves: false, r: bar });
-  for (const w of t.components.filter((c): c is WidgetComponent => c.type === "widget"))
+  for (const w of t.components.filter((c): c is WidgetComponent => c.type === "widget" && c.props.kind !== "picture")) // stickers and frames may overlap on purpose
     out.push({ id: w.id, name: `the ${w.props.kind} widget`, moves: true, r: widgetRect(w, s) });
   // shortcuts keep their grid place (moving one is a drag on the Desktop page), so a widget on top of one is what steps aside
   for (const c of shortcutRects(t, s)) out.push({ id: `shortcut:${c.id}`, name: /shortcut$/i.test(c.label) ? `the ${c.label}` : `the ${c.label} shortcut`, moves: false, r: c.r });
@@ -98,6 +98,18 @@ export function freeSpot(t: Theme, w: number, h: number): { x: number; y: number
   for (let x = 32; x + w <= SCREEN.w - GAP; x += GAP) for (let y = 32; y + h <= SCREEN.h - GAP; y += GAP / 2)
     if (!taken.some(({ r }) => overlap({ x: x - GAP, y: y - GAP, w: w + 2 * GAP, h: h + 2 * GAP }, r))) return { x, y };
   return { x: 32, y: 32 };
+}
+/** The free place nearest to where a part is wanted: clear of the clock, the dock, the bars, other widgets and `also`, with a little room around it. The wanted place itself when nothing is in the way. */
+export function nearSpot(t: Theme, want: Rect, also: Rect[] = []): { x: number; y: number } {
+  const taken = [...spots(t, SCREEN).map((x) => x.r), ...also], room = GAP / 2;
+  const free = (x: number, y: number) => !taken.some((r) => overlap({ x: x - room, y: y - room, w: want.w + 2 * room, h: want.h + 2 * room }, r));
+  if (free(want.x, want.y)) return { x: want.x, y: want.y };
+  let best = { x: want.x, y: want.y }, far = Infinity; // nothing free anywhere: it stays where it was asked for
+  for (let x = room; x + want.w <= SCREEN.w - room; x += room) for (let y = room; y + want.h <= SCREEN.h - room; y += room) {
+    const d = Math.hypot(x - want.x, y - want.y);
+    if (d < far && free(x, y)) { best = { x, y }; far = d; }
+  }
+  return best;
 }
 const involves = (c: Clash, id: string) => c.a.id === id || c.b?.id === id;
 

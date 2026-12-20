@@ -3,13 +3,14 @@ import index from "../../../library/index.json";
 import about from "../../../library/about.json";
 import kept from "../../../verse/eye.json";
 // @ts-ignore plain JavaScript: the website's build runs it as it is
-import { across, COLOURS, coloursOf, FEELS, kindsOf, PLACES, SCREENS, screensOf, sizesOf, topicsOf, wrongWith } from "../../../scripts/verse.mjs";
+import { across, COLOURS, coloursOf, FEELS, kindsOf, MOODS, PLACES, SCREENS, screensOf, sizesOf, slug, topicsOf, wrongWith } from "../../../scripts/verse.mjs";
 import { acrossFor, gifSize, SHAPES } from "../wall-library";
 import { videoSize } from "../wall-video";
 import { nearest, paletteOf, readEye, sameColours } from "./look";
 import type { Wall } from "../wall-library";
 import { SHELVES } from "../shelf";
 import { CURSOR_PACKS } from "../schema/catalogue";
+import things from "../../../verse/things.json";
 import { VERSE_AT } from "../verse-door";
 
 vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });
@@ -52,6 +53,13 @@ describe("the other sections", () => {
   });
   it("no picture can take a section's address", () => { for (const p of places) expect([...pages.map((x) => x.at), ...walls.map((w) => w.id)]).not.toContain(p.at.replace("/", "")); });
   it("every cursor pack is in one group", () => expect((FEELS as { packs: string[] }[]).flatMap((f) => f.packs).sort()).toEqual([...CURSOR_PACKS].sort()));
+  it("every free template is in one mood, and every template has a name of its own and its pictures", () => {
+    const { templates } = things as { templates: { id: string; name: string; premium?: boolean }[] };
+    expect((MOODS as { ids: string[] }[]).flatMap((m) => m.ids).sort()).toEqual(templates.filter((t) => !t.premium).map((t) => t.id).sort());
+    expect(new Set(templates.map((t) => slug(t.name))).size).toBe(templates.length); // its address
+    const shots = Object.keys(import.meta.glob("../../../verse/templates/**/*.webp")).map((f) => f.split("/templates/")[1]);
+    expect(shots.sort()).toEqual(templates.flatMap((t) => [`${t.id}.webp`, `small/${t.id}.webp`]).sort());
+  });
 });
 
 describe("searching with a picture", () => {

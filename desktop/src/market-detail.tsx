@@ -30,15 +30,15 @@ import type { Item } from "./schema/catalogue";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 function useFound(id: string, round: number) {
-  const [got, setGot] = useState<Thing | null | string | undefined>(undefined), made = useCatalogue((x) => (id.startsWith("made-") ? x.items[id]?.entry : undefined));
+  const [got, setGot] = useState<Thing | null | string | undefined>(undefined), made = useCatalogue((x) => (id.startsWith("made-") ? x.items[id]?.entry : undefined)), mine = useCatalogue((x) => !!x.items[id]); // taken off the shelf, it still opens for whoever has it
   useEffect(() => {
     let here = true; setGot(undefined);
     const done = (x: Thing | null | string) => { if (here) setGot(x); };
     if (UUID.test(id)) { if (!connected()) done(null); else void themeOf(id).then((t) => done(t && typeof t === "object" ? shared(t) : t)); }
     else if (made) done(official(made));
-    else source.list().then((l) => done(((e) => (e && !e.disabled ? official(e) : null))(l.find((x) => x.id === id))), () => done("This couldn't be loaded. Check your connection."));
+    else source.list().then((l) => done(((e) => (e && (!e.disabled || mine) ? official(e) : null))(l.find((x) => x.id === id))), () => done("This couldn't be loaded. Check your connection."));
     return () => { here = false; };
-  }, [id, round, made]);
+  }, [id, round, made, mine]);
   return got;
 }
 

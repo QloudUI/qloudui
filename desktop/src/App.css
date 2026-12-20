@@ -218,7 +218,7 @@
 [data-lite] *, [data-lite] *::before, [data-lite] *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 [data-lite] .backdrop > div { display: none; }
 [data-lite] .cloud-bob { animation: none; }
-[data-lite] :is(.look-pulse, .look-drift, .look-sweep, .look-bob, .look-spin) { animation: none; } /* a look's motion is decoration: still on a slow computer */
+[data-lite] :is(.look-pulse, .look-drift, .look-sweep, .look-bob, .look-spin, .clock-sec) { animation: none; } /* a look's motion is decoration: still on a slow computer */
 :root[data-lite]:not([data-theme="light"]) { --surface: #121826; --surface-2: #1b2334; --line: #263044; } /* the same solid fills as reduced transparency */
 [data-lite] .bg-bg\/70 { background-color: var(--bg); } /* the "Drop to add" veil sits over pictures */
 [data-lite] .glass-word { animation: none; }
@@ -249,6 +249,9 @@ body {
 }
 ::selection { background: rgba(45, 107, 243, 0.3); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* a title, line or panel that only code focuses (a new page's h1, a card's heading after a delete): Tab never lands there, so no ring.
+   Here, not with outline-none: this file is unlayered and beats Tailwind's utilities layer */
+:is(h1, h2, h3, h4, p, main, section, div:not([role]), [role="dialog"], [role="status"])[tabindex="-1"]:focus { outline: none; }
 /* text fields: a ring you can see, not only a border that changes colour. A field drawn inside a box (the sidebar search) rings the box */
 :is(input:not([type]), input[type="text"], input[type="number"], input[type="search"], textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 label:not(.palette label):has(> :is(input:not([type]), input[type="text"], input[type="search"]):focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -502,7 +505,7 @@ aside nav a[aria-current="page"] { color: var(--accent); font-weight: 600; }
 .cur-cloud.is-idle .cur-body { animation: cur-float 3.2s steps(6) infinite; }
 .cur-cloud.is-idle .cur-eyes i { animation: cur-blink 4.2s steps(4) infinite; transform-origin: 50% 60%; }
 /* you are away (away.ts): every endless loop pauses where it is */
-.away :is(.cur-body, .cur-eyes i, .cloud-bob, .sky-cloud, .peek-box, .dot, .look-pulse, .look-drift, .look-sweep, .look-bob, .look-spin) { animation-play-state: paused !important; }
+.away :is(.cur-body, .cur-eyes i, .cloud-bob, .sky-cloud, .peek-box, .dot, .look-pulse, .look-drift, .look-sweep, .look-bob, .look-spin, .clock-sec) { animation-play-state: paused !important; }
 @keyframes cur-float { 50% { translate: 0 -1.5px; } }
 @keyframes cur-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.12); } }
 @media (forced-colors: active) { .win-bar button { color: ButtonText; opacity: 1 !important; } .win-bar button:hover span { outline: 2px solid Highlight; } }
@@ -989,6 +992,7 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
   .look-sweep { animation: look-sweep 7s linear infinite; }
   .look-bob { animation: look-bob 3.6s ease-in-out infinite; }
   .look-spin { animation: look-spin 14s linear infinite; }
+  .clock-sec { animation: look-spin 60s linear infinite; } /* the analog clock widget's second hand (catalogue-widgets.tsx) */
 }
 @keyframes look-pulse { 50% { opacity: 0.45; } }
 @keyframes look-drift { 50% { transform: translateX(3%); } }
@@ -1047,3 +1051,50 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 @media (max-width: 760px) { .verse-door { grid-template-columns: 1fr; padding: 18px; } .verse-band { height: 170px; gap: 1px; } .verse-band .open { flex-grow: 90; } }
 @media (prefers-reduced-motion: reduce) { .verse-band a, .verse-band a::before, .verse-band a::after, .verse-band span { transition: none; } }
 @media (forced-colors: active) { .verse-band { forced-color-adjust: none; } }
+
+/* Widgets, finished the way Apple finishes its own (see apple-design): */
+/* continuous corners where the browser can draw them; the curve runs longer, so the radius grows to keep the same size */
+@supports (corner-shape: squircle) { .w-round { corner-shape: squircle; border-radius: calc(var(--wr) * 1.5) !important; } }
+/* a widget button answers on press, not on release */
+.w-press { transition: transform 100ms ease-out, opacity 100ms ease-out; }
+.w-press:active { transform: scale(0.94); opacity: 0.8; }
+@media (prefers-reduced-motion: no-preference) {
+  /* a widget put on the desktop settles in with a little give, from a touch smaller and from its centre; on its outer frame, which mounts once and carries no transform of its own */
+  .w-in { animation: w-in 380ms cubic-bezier(0.2, 0.9, 0.3, 1.12) both; }
+  @keyframes w-in { from { scale: 0.92; opacity: 0; } }
+}
+@media (prefers-reduced-motion: reduce) { .w-press:active { transform: none; } }
+[data-lite] .w-in { animation: none; }
+
+/* the bar's own motion (a theme that sets `motion`, src/motion.ts barMotion): the bar arrives from the edge it sits on, its buttons follow
+   one after another, and a button lifts under the pointer and sinks when pressed. "still" only fades the bar in. Transform-free
+   (translate and scale), so the bar's own placement is untouched, and nothing here delays a click. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-part="taskbar"][data-motion] { --bar-from: 0 130%; animation: bar-in var(--m-ms, 360ms) var(--m-ease, ease) both; }
+  [data-part="taskbar"][data-motion][data-from="top"] { --bar-from: 0 -130%; }
+  [data-part="taskbar"][data-motion][data-from="left"] { --bar-from: -130% 0; }
+  [data-part="taskbar"][data-motion="still"] { --bar-from: 0 0; }
+  @keyframes bar-in { from { translate: var(--bar-from); opacity: 0; } }
+  /* the buttons: app tiles and the bar's own items come in a beat after the bar, each a little later than the one before */
+  [data-part="taskbar"]:is([data-motion="spring"], [data-motion="glide"]) :is([data-item="apps"] > span, [data-toggle], [data-item]:not([data-item="apps"])) { transition: translate 160ms var(--m-ease, ease), scale 160ms var(--m-ease, ease); }
+  /* only while the bar itself is arriving (data-arriving, about a second): a tile added later, for an app just opened, simply appears */
+  [data-part="taskbar"][data-arriving]:is([data-motion="spring"], [data-motion="glide"]) :is([data-item="apps"] > span, [data-toggle], [data-item]:not([data-item="apps"])) {
+    animation: bar-item-in var(--m-ms, 360ms) var(--m-ease, ease) both; animation-delay: calc(var(--m-ms, 360ms) * 0.35 + var(--bar-i, 0) * 45ms);
+  }
+  [data-lite] [data-part="taskbar"][data-motion], [data-lite] [data-part="taskbar"][data-motion] * { animation: none; }
+  [data-part="taskbar"][data-motion="spring"] :is([data-item="apps"] > span, [data-toggle], [data-item]:not([data-item="apps"])) { --bar-item-from: 0.55; }
+  @keyframes bar-item-in { from { scale: var(--bar-item-from, 0.86); opacity: 0; } }
+  [data-part="taskbar"][data-motion] [data-item="apps"] > span:nth-child(2) { --bar-i: 1; }
+  [data-part="taskbar"][data-motion] [data-item="apps"] > span:nth-child(3) { --bar-i: 2; }
+  [data-part="taskbar"][data-motion] [data-item="apps"] > span:nth-child(4) { --bar-i: 3; }
+  [data-part="taskbar"][data-motion] [data-item="apps"] > span:nth-child(5) { --bar-i: 4; }
+  [data-part="taskbar"][data-motion] [data-item="apps"] > span:nth-child(n+6) { --bar-i: 5; }
+  [data-part="taskbar"][data-motion] :is([data-toggle], [data-item="tray"], [data-item="clock"]) { --bar-i: 6; }
+  [data-part="taskbar"][data-motion="spring"] :is([data-item="apps"] > span, [data-toggle], [data-item]:not([data-item="apps"])):hover { translate: 0 -2px; scale: 1.1; }
+  [data-part="taskbar"][data-motion="spring"][data-from="top"] :is([data-item="apps"] > span, [data-toggle], [data-item]:not([data-item="apps"])):hover { translate: 0 2px; }
+  [data-part="taskbar"][data-motion="glide"] :is([data-item="apps"] > span, [data-toggle], [data-item]:not([data-item="apps"])):hover { scale: 1.05; }
+  [data-part="taskbar"]:is([data-motion="spring"], [data-motion="glide"]) :is([data-item="apps"] > span, [data-toggle], [data-item]:not([data-item="apps"])):active { scale: 0.92; translate: 0 0; }
+}
+
+/* more contrast: a defined edge, so the card never melts into a wallpaper of the same colour */
+@media (prefers-contrast: more) { .w-card { outline: 1px solid color-mix(in srgb, currentColor 50%, transparent); outline-offset: -1px; } }

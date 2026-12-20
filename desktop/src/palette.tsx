@@ -62,7 +62,7 @@ function useItems(built: Set<string>, q: string): Item[] {
         } })),
       ...SETTINGS.map((s, n) => ({ id: `set-${n}`, group: "Settings", label: s.name, hint: MODULES.find((m) => m.id === s.page.split("?")[0])?.name, icon: SlidersHorizontal, words: `${s.row} ${s.words ?? ""} setting`,
         run: () => goToSetting(go, s) })),
-      ...MODULES.map((m) => ({ id: `go-${m.id}`, group: "Pages", label: m.name, hint: built.has(m.id) ? undefined : "Coming soon", icon: m.icon, words: m.section,
+      ...MODULES.map((m) => ({ id: `go-${m.id}`, group: "Pages", label: m.name, hint: built.has(m.id) ? undefined : "Coming soon", icon: m.icon, words: `${m.section}${m.section === "Every part" ? " customize parts" : m.section === "Customize" ? " create" : ""}`,
         run: () => { go(`/${m.id}`); } })),
       ...TEMPLATES.map((t) => ({ id: `tpl-${t.metadata.id}`, group: "Templates", label: `Start from ${t.metadata.name}`, icon: Palette, words: "template switch",
         run: () => { d().pick(t.metadata.id); return `Switched to ${t.metadata.name}. Undo with ${combo("Ctrl", "Z")}.`; } })),

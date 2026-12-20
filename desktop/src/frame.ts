@@ -14,6 +14,15 @@ export const FONT: Record<UiFont, string> = {
   condensed: '"Oswald Variable", Bahnschrift, sans-serif',
   modern: '"Space Grotesk Variable", "Segoe UI", sans-serif',
   geometric: '"Outfit Variable", "Segoe UI", sans-serif',
+  // format 9, bundled as well
+  inter: '"Inter Variable", "Segoe UI", sans-serif',
+  poppins: 'Poppins, "Segoe UI", sans-serif',
+  montserrat: '"Montserrat Variable", "Segoe UI", sans-serif',
+  dmsans: '"DM Sans Variable", "Segoe UI", sans-serif',
+  jetbrains: '"JetBrains Mono Variable", "Cascadia Code", monospace',
+  bebas: '"Bebas Neue", Bahnschrift, sans-serif',
+  // format 10, bundled as well
+  pixel: '"Pixelify Sans Variable", "Cascadia Code", monospace',
 };
 export type Frame = Component["frame"];
 

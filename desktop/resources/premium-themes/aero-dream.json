@@ -1,32 +1,33 @@
 {
   "format": "crackedui.theme",
-  "schemaVersion": 6,
+  "schemaVersion": 10,
   "metadata": {
     "id": "aero-dream",
     "name": "Aero Dream",
-    "description": "Turquoise sea, white wind turbines and glass bubbles in the sun, in the glossy style of the early 2000s.",
-    "version": "1.0.0",
+    "description": "Turquoise sea, white wind turbines and glass bubbles, in the glossy style of the early 2000s. White sticker widgets, a pixel clock and a bar made of floating pills.",
+    "version": "2.0.0",
     "author": "QloudUI"
   },
   "compatibility": {
     "minimumAppVersion": "0.1.0",
     "minimumRuntimeVersion": "0.1.0",
     "platforms": [
-      "windows"
+      "windows",
+      "macos"
     ]
   },
   "designTokens": {
     "color": {
       "accent": "#1fa6e0",
       "background": "#0b3d73",
-      "surface": "#0f4f8f",
-      "text": "#ffffff"
+      "surface": "#f4fbff",
+      "text": "#0b3d73"
     },
     "typography": {
-      "ui": "display"
+      "ui": "poppins"
     },
     "radius": {
-      "md": 14
+      "md": 22
     }
   },
   "assets": [
@@ -36,6 +37,41 @@
       "file": "aero-dream.jpg",
       "sha256": "d09be6319fbfc0a7c4e42e523cb694c20d86bd878c76215fa37ad8e75cfb4ae2",
       "bytes": 144604
+    },
+    {
+      "id": "sea",
+      "kind": "image",
+      "file": "aero-dream-sea.webp",
+      "sha256": "95b65437f3a9b269088124ea8663b429f9d921877b75b993124e96251a1c650e",
+      "bytes": 12754
+    },
+    {
+      "id": "blob",
+      "kind": "image",
+      "file": "aero-dream-blob.webp",
+      "sha256": "28f65e5d36441981ae6b30b963411c851b69d29e249d4d43298a055bcee5355f",
+      "bytes": 17634
+    },
+    {
+      "id": "bubble",
+      "kind": "image",
+      "file": "aero-dream-bubble.webp",
+      "sha256": "aa14efe4ce8f6fcbd87eae7b3d763a80ba22c842a49d64424f183c4aa86a6a5d",
+      "bytes": 19406
+    },
+    {
+      "id": "clover",
+      "kind": "image",
+      "file": "aero-dream-clover.webp",
+      "sha256": "55a4accd14e29bfb9246d585653aea880e7bf9d784c649f726dbe82df0d4065a",
+      "bytes": 32218
+    },
+    {
+      "id": "star",
+      "kind": "image",
+      "file": "aero-dream-star.webp",
+      "sha256": "784ddc4de941d642ee9e81b5fb252de21c44780c8fcc05a87a217a03732ae2eb",
+      "bytes": 18474
     }
   ],
   "displays": [
@@ -50,6 +86,40 @@
   ],
   "components": [
     {
+      "id": "taskbar",
+      "type": "taskbar",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 0,
+        "width": "auto",
+        "height": 40
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "text": "{color.text}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "position": "top",
+        "height": 40,
+        "labels": false,
+        "centered": false,
+        "autoHide": false,
+        "look": "pills",
+        "items": [
+          "start",
+          "search",
+          "apps",
+          "tray",
+          "clock"
+        ]
+      }
+    },
+    {
       "id": "dock",
       "type": "dock",
       "display": "main",
@@ -57,9 +127,9 @@
       "frame": {
         "anchor": "bottom-center",
         "x": 0,
-        "y": -12,
+        "y": -14,
         "width": "auto",
-        "height": 72
+        "height": 68
       },
       "style": {
         "background": "{color.surface}",
@@ -67,10 +137,10 @@
         "radius": "{radius.md}"
       },
       "props": {
-        "iconSize": 48,
+        "iconSize": 44,
         "autoHide": false,
         "pinned": [],
-        "magnify": 160
+        "magnify": 150
       }
     },
     {
@@ -79,21 +149,309 @@
       "display": "main",
       "layer": "desktop",
       "frame": {
-        "anchor": "top-left",
-        "x": 48,
-        "y": 24,
+        "anchor": "bottom-right",
+        "x": -56,
+        "y": -150,
         "width": 240,
         "height": 96
       },
       "style": {
         "color": "{color.text}",
-        "font": "{typography.ui}"
+        "font": "pixel"
       },
       "props": {
         "hour12": false,
-        "showDate": true,
-        "face": "digital"
+        "showDate": true
+      }
+    },
+    {
+      "id": "month",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -48,
+        "y": 110,
+        "width": 136,
+        "height": 136
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}",
+        "face": "pop"
+      },
+      "props": {
+        "kind": "calendar",
+        "look": "small",
+        "weekStart": "monday"
+      }
+    },
+    {
+      "id": "note",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -196,
+        "y": 110,
+        "width": 136,
+        "height": 136
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}",
+        "face": "pop"
+      },
+      "props": {
+        "kind": "note",
+        "look": "small",
+        "text": "Low tide at four. Bring the kite."
+      }
+    },
+    {
+      "id": "launcher",
+      "type": "launcher",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 160,
+        "width": 600,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hotkey": "alt+space",
+        "width": 600,
+        "results": 6,
+        "webSearch": false
+      }
+    },
+    {
+      "id": "start",
+      "type": "start",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -64,
+        "width": 600,
+        "height": 520
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "columns": 5,
+        "showRecent": true,
+        "pinned": []
+      }
+    },
+    {
+      "id": "tray",
+      "type": "tray",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 48,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "toggles": [
+          "wifi",
+          "bluetooth",
+          "volume",
+          "brightness",
+          "night-light",
+          "focus",
+          "power"
+        ],
+        "showMedia": false
+      }
+    },
+    {
+      "id": "notifications",
+      "type": "notifications",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 48,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "text": "{color.text}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "showCalendar": true
+      }
+    },
+    {
+      "id": "pic-sea",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-right",
+        "x": -330,
+        "y": -110,
+        "width": 136,
+        "height": 136
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "sea",
+        "shape": "frame",
+        "tilt": -3
+      }
+    },
+    {
+      "id": "pic-blob",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-right",
+        "x": -480,
+        "y": -120,
+        "width": 84,
+        "height": 84
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "blob",
+        "shape": "round"
+      }
+    },
+    {
+      "id": "pic-bubble",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -22,
+        "y": 232,
+        "width": 96,
+        "height": 96
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "bubble",
+        "shape": "sticker"
+      }
+    },
+    {
+      "id": "pic-clover",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -210,
+        "y": 240,
+        "width": 70,
+        "height": 70
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "clover",
+        "shape": "sticker",
+        "tilt": 10
+      }
+    },
+    {
+      "id": "pic-star",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-right",
+        "x": -30,
+        "y": -250,
+        "width": 60,
+        "height": 58
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "star",
+        "shape": "sticker",
+        "tilt": -12
       }
     }
-  ]
+  ],
+  "motion": {
+    "panels": "spring",
+    "speed": "normal"
+  }
 }

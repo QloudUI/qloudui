@@ -68,7 +68,8 @@ describe("a whole theme from one message", () => {
     expect([partOf(t, "launcher")!.props.width, partOf(t, "start")!.props.columns, partOf(t, "dashboard")!.frame.anchor]).toEqual([700, 5, "center-right"]);
     expect(t).toMatchObject({ motion: { panels: "glide", speed: "calm" }, layout: { id: "three", gap: 16 }, edge: { thickness: 6 }, desktop: { iconSize: 56, tintStrength: 20 } });
     const [a, b] = t.components.filter((c) => c.type === "widget");
-    expect(Math.abs(b.frame.y)).toBeGreaterThanOrEqual(Math.abs(a.frame.y) + 86); // stacked, not on top of each other
+    const [fa, fb] = [a.frame, b.frame] as { x: number; y: number; width: number; height: number }[]; // stacked or side by side, never on top of each other
+    expect(Math.abs(fb.y) >= Math.abs(fa.y) + fa.height || Math.abs(fb.x) >= Math.abs(fa.x) + fa.width).toBe(true);
     expect(JSON.stringify(themeNow())).toContain("Crimson Eclipse");
   });
 
@@ -107,6 +108,38 @@ describe("a whole theme from one message", () => {
     expect(draft().components.find((c) => c.type === "widget")).toEqual({ ...was, props: { ...was.props, text: "Bye" } });
     await one("set_widgets", { widgets: [] });
     expect(draft().components.some((c) => c.type === "widget")).toBe(false);
+  });
+
+  it("places a widget where it is told, at the size, font and face it is told, and keeps it on the screen", async () => {
+    await one("set_widgets", { widgets: [{ kind: "calendar", look: "small", x: 50, y: 50, size: 80, font: "pixel", face: "pop" }, { kind: "worldclock", look: "detailed", x: 100, y: 0 }] });
+    const [cal, world] = draft().components.filter((c) => c.type === "widget");
+    expect(cal.frame).toEqual({ anchor: "top-left", x: 640 - 68, y: 360 - 68, width: 136, height: 136 }); // 170 at 80 percent, its centre in the middle of the 1280 by 720 desktop
+    expect(cal.style).toMatchObject({ font: "pixel", face: "pop" });
+    expect(world.props.kind).toBe("worldclock");
+    expect(world.frame).toMatchObject({ x: 904, y: 136 }); // asked for the far corner, where the clock is: pulled back inside the screen and set just under the clock
+    expect(checkTheme(draft())).toMatchObject({ ok: true });
+  });
+
+  it("gives a new widget the theme's own colours and font, and moves one asked for on top of another to the nearest free place", async () => {
+    await one("set_widgets", { widgets: [{ kind: "note", look: "small", x: 50, y: 40, text: "One" }, { kind: "calendar", look: "small", x: 50, y: 45 }, { kind: "countdown", look: "small", x: 97, y: 3, label: "New Year", date: "2027-01-01" }] });
+    const [note, cal, count] = draft().components.filter((c) => c.type === "widget");
+    expect(note.style).toMatchObject({ background: "{color.surface}", text: "{color.text}", accent: "{color.accent}", font: "{typography.ui}" }); // not Apple's yellow on a theme of another colour
+    const apart = (a: typeof note, b: typeof note) => a.frame.x + Number(a.frame.width) <= b.frame.x || b.frame.x + Number(b.frame.width) <= a.frame.x || a.frame.y + Number(a.frame.height) <= b.frame.y || b.frame.y + Number(b.frame.height) <= a.frame.y;
+    expect(note.frame).toMatchObject({ x: 640 - 85, y: 288 - 85 }); // the first one is where it was asked for
+    expect(apart(note, cal)).toBe(true); // 36 px lower was asked: it would have covered the note
+    expect(Math.hypot(cal.frame.x - note.frame.x, cal.frame.y - note.frame.y)).toBeLessThan(260); // and it stays next to it
+    expect(count.frame.x + 170 <= 1008 || count.frame.y >= 128).toBe(true); // asked for the clock's corner (the clock is 240 by 96, 32 in from the top right): it sits beside or under it
+    expect(checkTheme(draft())).toMatchObject({ ok: true });
+  });
+
+  it("leaves the theme's own pictures alone when it sets the widgets", async () => {
+    useDraft.getState().edit((d) => {
+      d.assets.push({ id: "art", kind: "image", file: "art.webp", sha256: "a".repeat(64), bytes: 10 });
+      d.components.push({ id: "sticker", type: "widget", display: "main", layer: "desktop", frame: { anchor: "top-left", x: 10, y: 10, width: 80, height: 80 }, style: { background: "#000000", text: "#ffffff", accent: "#ffffff", radius: 8, font: "system" }, props: { kind: "picture", look: "small", asset: "art", shape: "sticker" } });
+    });
+    await one("set_widgets", { widgets: [{ kind: "note", look: "small", text: "Hi" }] });
+    await one("set_widgets", { widgets: [] });
+    expect(draft().components.filter((c) => c.type === "widget").map((c) => c.id)).toEqual(["sticker"]);
   });
 });
 

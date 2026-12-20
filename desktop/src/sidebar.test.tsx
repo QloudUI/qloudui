@@ -128,12 +128,12 @@ describe("folding sections", () => {
     return router;
   };
 
-  it("starts with Customize folded, showing its count, and opens it from its heading", async () => {
+  it("starts with Every part folded, showing its count, and opens it from its heading", async () => {
     localStorage.clear();
     await at("/settings");
-    const head = screen.getByRole("button", { name: /^Customize/ });
+    const head = screen.getByRole("button", { name: /^Every part/ });
     expect(head.getAttribute("aria-expanded")).toBe("false");
-    expect(head.getAttribute("aria-label")).toBe("Customize, 17 pages"); // the parts, one page each
+    expect(head.getAttribute("aria-label")).toBe("Every part, 17 pages"); // the parts, one page each
     expect(has("Dock")).toBe(false);
     expect(has("Marketplace")).toBe(true); // Discover starts open
     fireEvent.click(head);
@@ -142,8 +142,24 @@ describe("folding sections", () => {
     expect(JSON.parse(localStorage.getItem("nav-folded")!)).toEqual([]);
   });
 
+  it("leaves Windows-only pages out of a Mac's list until they are searched for", async () => {
+    localStorage.setItem("nav-folded", JSON.stringify([]));
+    const { useComputer } = await import("./computer");
+    act(() => useComputer.setState({ os: "mac" }));
+    await at("/settings");
+    expect(screen.getByRole("button", { name: "Every part" })).toBeTruthy();
+    for (const n of ["Start panel", "Quick settings", "Notification panel", "Windows look"]) expect(has(n), n).toBe(false);
+    expect(has("Dock")).toBe(true);
+    fireEvent.change(screen.getByRole("textbox", { name: "Find a page" }), { target: { value: "start" } });
+    expect(has("Start panel")).toBe(true);
+    cleanup();
+    await at("/start");
+    expect(has("Start panel"), "the page you're on stays listed").toBe(true);
+    act(() => useComputer.setState({ os: null }));
+  });
+
   it("keeps the page you're on in view when its section is folded", async () => {
-    localStorage.setItem("nav-folded", JSON.stringify(["Customize"]));
+    localStorage.setItem("nav-folded", JSON.stringify(["Every part"]));
     await at("/dock");
     expect(has("Dock")).toBe(true);
     expect(has("Taskbar")).toBe(false);
@@ -155,7 +171,7 @@ describe("folding sections", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Find a page" }), { target: { value: "a" } });
     expect(has("Marketplace")).toBe(true);
     expect(has("Taskbar")).toBe(true);
-    expect(screen.queryByRole("button", { name: /^Customize/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Every part/ })).toBeNull();
   });
 
   it("opens the first match on Enter, and Enter with nothing typed goes nowhere", async () => {
@@ -173,7 +189,7 @@ describe("folding sections", () => {
   it("names the count, hides an empty folded list, and moves through headings with the arrow keys", async () => {
     localStorage.clear();
     await at("/settings");
-    const head = screen.getByRole("button", { name: "Customize, 17 pages" });
+    const head = screen.getByRole("button", { name: "Every part, 17 pages" });
     expect(document.getElementById(head.getAttribute("aria-controls")!)!.hidden).toBe(true);
     head.focus();
     const stops = [...nav().querySelectorAll<HTMLElement>("a, button[aria-controls]")], above = stops[stops.indexOf(head) - 1];

@@ -6,7 +6,9 @@ import { show as showIsland } from "./island-page";
 import { clearRail, hasEdgeShell, setEdgeShell } from "./edge-shell";
 import { moveTaskbar, onEdge, sync } from "./taskbar-edge";
 import { fresh as freshWidget } from "./widgets";
-import { widgetSize } from "./widgets-draw";
+import { MAX_SCALE, MIN_SCALE, widgetSize } from "./widgets-draw";
+import { SCREEN } from "./frame";
+import { nearSpot } from "./screen-fit";
 import { apply as putShortcut, freshDesk } from "./desktop";
 import { useFiles, type Kept } from "./files";
 import { assetOf, setLockTo, setWallpaperTo, usePictures } from "./pictures";
@@ -22,7 +24,7 @@ import { MADE, put, removeItem, swapItems } from "./catalogue";
 import { plainWords } from "./plugins";
 import { useCatalogue, type Stored } from "./catalogue-store";
 import { PART_KINDS, PartItem, PluginItem, type Entry, type Item } from "./schema/catalogue";
-import { MAX_WIDGETS, WidgetKind, WidgetLook, WidgetProps } from "./schema/widgets";
+import { MAX_WIDGETS, WidgetFace, WidgetKind, WidgetLook, WidgetProps, WORLD_ZONES } from "./schema/widgets";
 import { checkTheme, DashboardTab, DesktopCorner, ISLAND_SHOWS, LAYOUT_IDS, Mode, MotionStyle, settleVersion, TaskbarItem, TEMPLATES, TrayToggle, UiFont, WallpaperFit, type Asset, type ClockComponent, type Theme } from "./schema/theme";
 
 /*
@@ -86,10 +88,16 @@ function spot(d: Theme, at: (typeof DesktopCorner.options)[number], w: number, h
 type Wid = Extract<Theme["components"][number], { type: "widget" }>;
 const box = (f: Wid["frame"]) => ({ x: Math.abs(f.x), y: Math.abs(f.y), w: typeof f.width === "number" ? f.width : 300, h: typeof f.height === "number" ? f.height : 160 });
 const meet = (a: Wid["frame"], b: Wid["frame"]) => { const p = box(a), q = box(b); return a.anchor === b.anchor && p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h; };
+/** A widget Qloudy adds wears the theme: its surface, text and accent, the dock's corners and its font. Apple's stock colours are for one added by hand. */
+function worn(d: Theme): Partial<Wid["style"]> {
+  const c = d.designTokens.color, ui = "ui" in d.designTokens.typography;
+  return { ...("surface" in c && { background: "{color.surface}" }), ...("text" in c && { text: "{color.text}" }), ...("accent" in c && { accent: "{color.accent}" }), radius: dockOf(d).style.radius, ...(ui && { font: "{typography.ui}" }) };
+}
 function widgets(d: Theme, i: Input) {
   if (!Array.isArray(i.widgets)) return false;
-  const old = d.components.filter((c): c is Wid => c.type === "widget"), english = navigator.language === "en-US", list = rows(i.widgets, MAX_WIDGETS), was = new Map<Input, Wid>();
-  d.components = d.components.filter((c) => c.type !== "widget");
+  // the theme's own pictures (frames, stickers) are not in this list: they stay where they are
+  const old = d.components.filter((c): c is Wid => c.type === "widget" && c.props.kind !== "picture"), english = navigator.language === "en-US", list = rows(i.widgets, MAX_WIDGETS), was = new Map<Input, Wid>();
+  d.components = d.components.filter((c) => c.type !== "widget" || c.props.kind === "picture");
   // which of the ones that were there each one is: by its words, then its corner, then just its kind
   const says = (o: Wid, w: Input) => { const p = o.props as { label?: string; text?: string }; return (p.text ?? p.label) !== undefined && (p.text ?? p.label) === (p.text !== undefined ? w.text : w.label); };
   for (const is of [says, (o: Wid, w: Input) => o.frame.anchor === w.at, () => true]) for (const w of list) {
@@ -100,13 +108,19 @@ function widgets(d: Theme, i: Input) {
   const grown: Wid[] = [], made = madeColumn(), under = (f: Wid["frame"]) => f.anchor === "top-right" && Math.abs(f.x) < made.w && Math.abs(f.y) < made.h;
   for (const w of [...list].sort((a, b) => Number(was.has(b)) - Number(was.has(a)))) { // the ones that stay first, so a new one finds room beside them
     const before = was.get(w), kind = one(w.kind, WidgetKind.options), look = one(w.look, WidgetLook.options) ?? before?.props.look ?? "detailed"; // one that was there keeps the colours and place it isn't told to change
-    const own = before?.props as { units?: string; weekStart?: string; label?: string; date?: string; text?: string } | undefined;
+    const own = before?.props as { units?: string; weekStart?: string; label?: string; date?: string; text?: string; zones?: string[] } | undefined;
     const props = WidgetProps.safeParse({ kind, look, ...(kind === "weather" && { units: own?.units ?? (english ? "f" : "c") }), ...(kind === "calendar" && { weekStart: own?.weekStart ?? (english ? "sunday" : "monday") }),
-      ...(kind === "countdown" && { label: words(w.label, 40) ?? own?.label, date: w.date ?? own?.date }), ...(kind === "note" && { text: words(w.text, 200) ?? own?.text ?? "" }) });
+      ...(kind === "countdown" && { label: words(w.label, 40) ?? own?.label, date: w.date ?? own?.date }), ...(kind === "note" && { text: words(w.text, 200) ?? own?.text ?? "" }), ...(kind === "worldclock" && { zones: own?.zones ?? [...WORLD_ZONES] }) });
     if (!props.success) { missed = true; continue; }
-    const part = freshWidget(d, props.data, before?.style), at = one(w.at, DesktopCorner.options), size = widgetSize(props.data.kind, look);
-    set(part.style, { background: colour(d, w.background), text: colour(d, w.text_colour), accent: colour(d, w.accent) });
-    if (before && (!at || at === before.frame.anchor) && !under(before.frame)) { part.frame = before.props.look === look ? before.frame : { ...before.frame, ...size }; if (part.frame !== before.frame) grown.push(part); }
+    const part = freshWidget(d, props.data, before?.style ?? worn(d)), at = one(w.at, DesktopCorner.options), size = widgetSize(props.data.kind, look);
+    set(part.style, { background: colour(d, w.background), text: colour(d, w.text_colour), accent: colour(d, w.accent), font: one(w.font, UiFont.options), face: one(w.face, WidgetFace.options) });
+    // x and y place its centre anywhere on the screen (percent), so a desktop can be composed round the picture; size makes it bigger or smaller all over
+    const k = (num(w.size, MIN_SCALE * 100, MAX_SCALE * 100) ?? 100) / 100, cx = num(w.x, 0, 100), cy = num(w.y, 0, 100), W = Math.round(size.width * k), H = Math.round(size.height * k);
+    if (cx !== undefined && cy !== undefined) { // where it is asked for, or the nearest place clear of the clock, the dock, the other widgets and the ones Qloudy made
+      const want = { x: Math.max(8, Math.min(SCREEN.w - W - 8, Math.round((SCREEN.w * cx) / 100 - W / 2))), y: Math.max(8, Math.min(SCREEN.h - H - 8, Math.round((SCREEN.h * cy) / 100 - H / 2))), w: W, h: H };
+      part.frame = { anchor: "top-left", ...nearSpot(d, want, made.w ? [{ x: SCREEN.w - made.w, y: 0, w: made.w, h: made.h }] : []), width: W, height: H };
+    }
+    else if (before && (!at || at === before.frame.anchor) && !under(before.frame)) { part.frame = before.props.look === look ? before.frame : { ...before.frame, ...size }; if (part.frame !== before.frame) grown.push(part); }
     else part.frame = { ...part.frame, ...spot(d, at ?? (before && one(before.frame.anchor, DesktopCorner.options)) ?? "top-left", size.width, size.height) };
     d.components.push(part);
   }
@@ -187,7 +201,7 @@ const PARTS: Record<string, (d: Theme, i: Input, got: Made, q: string) => boolea
   style_clock(d, i) {
     const c = clockOf(d) as ClockComponent;
     set(c.style, { color: colour(d, i.colour), font: one(i.font, UiFont.options) });
-    set(c.props, { showDate: yes(i.show_date), face: one(i.face, ["digital", "stacked", "analog", "ring"]) });
+    set(c.props, { showDate: yes(i.show_date), face: one(i.face, ["digital", "stacked", "analog", "ring", "lcd"]) });
   },
   set_taskbar(d, i) {
     const b = shell(d, "taskbar", i);

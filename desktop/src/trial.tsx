@@ -102,7 +102,8 @@ export function TrialLayer() {
     const ro = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
     [el, ...el.querySelectorAll('[data-part="taskbar"], [data-part="taskbar"] > *')].forEach((e) => ro?.observe(e)); // a late font or the clock's text resizes the taskbar, not the stage
     document.fonts?.ready.then(fit);
-    return () => ro?.disconnect();
+    el.addEventListener("animationend", fit, true); // the bar's entrance moves it without resizing anything
+    return () => { ro?.disconnect(); el.removeEventListener("animationend", fit, true); };
   }, [t, shown, mac, panel]);
 
   useDockMagnify(stage, t, shown);

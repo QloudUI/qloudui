@@ -30,7 +30,7 @@ export function announceVolume(level: number, muted: boolean) {
   state = { vol: { level, muted }, n: state.n + 1 };
   subs.forEach((f) => f());
 }
-const useVolumeStore = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => state);
+const useVolumeStore = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => state, () => state); // the third is for a first draw off-screen (the Dashboard draws its frames that way)
 
 type Flash = { kind: "volume" } | { kind: "media" } | { kind: "battery"; why: "Charging" | "On battery" | "Battery low" };
 const LOW = 20;

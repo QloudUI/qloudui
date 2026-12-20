@@ -1,18 +1,19 @@
 {
   "format": "crackedui.theme",
-  "schemaVersion": 6,
+  "schemaVersion": 10,
   "metadata": {
     "id": "attic-rain",
     "name": "Attic Rain",
-    "description": "A painted attic studio on a rainy night, the desk lamp on and a ginger cat asleep by the window.",
-    "version": "1.0.0",
+    "description": "A painted attic studio on a rainy night. An amber LCD clock, a calendar and a note sit round the desk lamp, and the ginger cat sleeps through all of it.",
+    "version": "2.0.0",
     "author": "QloudUI"
   },
   "compatibility": {
     "minimumAppVersion": "0.1.0",
     "minimumRuntimeVersion": "0.1.0",
     "platforms": [
-      "windows"
+      "windows",
+      "macos"
     ]
   },
   "designTokens": {
@@ -26,7 +27,7 @@
       "ui": "rounded"
     },
     "radius": {
-      "md": 14
+      "md": 16
     }
   },
   "assets": [
@@ -36,6 +37,41 @@
       "file": "attic-rain.jpg",
       "sha256": "06886d8b0e0b4424c5a58c26306717fe3c8713ed04b152f2527a4c212d80f18c",
       "bytes": 207942
+    },
+    {
+      "id": "street",
+      "kind": "image",
+      "file": "attic-rain-street.webp",
+      "sha256": "a98b97d88431232471e1ca6dc884086d80c664ac9d5979c6f2b8ab56bb09e1ca",
+      "bytes": 37778
+    },
+    {
+      "id": "catface",
+      "kind": "image",
+      "file": "attic-rain-catface.webp",
+      "sha256": "135cf379b2fe97e42bc69bd06b7694baa05644db9a6038aa39e5323d6e666fe2",
+      "bytes": 36340
+    },
+    {
+      "id": "cassette",
+      "kind": "image",
+      "file": "attic-rain-cassette.webp",
+      "sha256": "5f2c5dd707fe2e8c32c71dfc7fe930adb7d43e5f11bcf023246f4ab889a67c9e",
+      "bytes": 35720
+    },
+    {
+      "id": "mug",
+      "kind": "image",
+      "file": "attic-rain-mug.webp",
+      "sha256": "932e401d5df8bb0b492ac2a7c47d34973c5235c5be125a055359448e7493094a",
+      "bytes": 21618
+    },
+    {
+      "id": "plant",
+      "kind": "image",
+      "file": "attic-rain-plant.webp",
+      "sha256": "58794ffd69d2fc30a9144a2301932253efe116633febcbafc99bd8b8e2d2ad1d",
+      "bytes": 51702
     }
   ],
   "displays": [
@@ -50,6 +86,78 @@
   ],
   "components": [
     {
+      "id": "clock",
+      "type": "clock",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 40,
+        "y": 44,
+        "width": 240,
+        "height": 96
+      },
+      "style": {
+        "color": "{color.accent}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hour12": false,
+        "showDate": true,
+        "face": "lcd"
+      }
+    },
+    {
+      "id": "month",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 40,
+        "y": 170,
+        "width": 136,
+        "height": 136
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "calendar",
+        "look": "small",
+        "weekStart": "monday"
+      }
+    },
+    {
+      "id": "note",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -40,
+        "y": 44,
+        "width": 136,
+        "height": 136
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "note",
+        "look": "small",
+        "text": "Tea's gone cold again."
+      }
+    },
+    {
       "id": "dock",
       "type": "dock",
       "display": "main",
@@ -57,9 +165,9 @@
       "frame": {
         "anchor": "bottom-center",
         "x": 0,
-        "y": -12,
+        "y": -14,
         "width": "auto",
-        "height": 72
+        "height": 66
       },
       "style": {
         "background": "{color.surface}",
@@ -67,33 +175,274 @@
         "radius": "{radius.md}"
       },
       "props": {
-        "iconSize": 48,
+        "iconSize": 42,
         "autoHide": false,
         "pinned": [],
-        "magnify": 140
+        "magnify": 135
       }
     },
     {
-      "id": "clock",
-      "type": "clock",
+      "id": "launcher",
+      "type": "launcher",
       "display": "main",
-      "layer": "desktop",
+      "layer": "above-windows",
       "frame": {
         "anchor": "top-center",
-        "x": 120,
-        "y": 56,
-        "width": 240,
-        "height": 96
+        "x": 0,
+        "y": 160,
+        "width": 600,
+        "height": "auto"
       },
       "style": {
-        "color": "{color.text}",
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
         "font": "{typography.ui}"
       },
       "props": {
-        "hour12": false,
-        "showDate": true,
-        "face": "stacked"
+        "hotkey": "alt+space",
+        "width": 600,
+        "results": 6,
+        "webSearch": false
+      }
+    },
+    {
+      "id": "start",
+      "type": "start",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -64,
+        "width": 600,
+        "height": 520
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "columns": 5,
+        "showRecent": true,
+        "pinned": []
+      }
+    },
+    {
+      "id": "tray",
+      "type": "tray",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 48,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "toggles": [
+          "wifi",
+          "bluetooth",
+          "volume",
+          "brightness",
+          "night-light",
+          "focus",
+          "power"
+        ],
+        "showMedia": false
+      }
+    },
+    {
+      "id": "notifications",
+      "type": "notifications",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 48,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "text": "{color.text}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "showCalendar": true
+      }
+    },
+    {
+      "id": "island",
+      "type": "island",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 8,
+        "width": "auto",
+        "height": 36
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "text": "{color.text}"
+      },
+      "props": {
+        "shows": [
+          "volume",
+          "battery"
+        ],
+        "expandOnHover": true
+      }
+    },
+    {
+      "id": "pic-street",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -40,
+        "y": 196,
+        "width": 104,
+        "height": 104
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "street",
+        "shape": "frame",
+        "tilt": 3
+      }
+    },
+    {
+      "id": "pic-catface",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -40,
+        "y": 312,
+        "width": 104,
+        "height": 104
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "catface",
+        "shape": "frame",
+        "tilt": -3
+      }
+    },
+    {
+      "id": "pic-cassette",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 190,
+        "y": 172,
+        "width": 104,
+        "height": 81
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "cassette",
+        "shape": "sticker",
+        "tilt": -8
+      }
+    },
+    {
+      "id": "pic-mug",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -150,
+        "y": 150,
+        "width": 60,
+        "height": 53
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "mug",
+        "shape": "sticker",
+        "tilt": 6
+      }
+    },
+    {
+      "id": "pic-plant",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -156,
+        "y": 300,
+        "width": 70,
+        "height": 68
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "plant",
+        "shape": "sticker"
       }
     }
-  ]
+  ],
+  "motion": {
+    "panels": "glide",
+    "speed": "calm"
+  }
 }

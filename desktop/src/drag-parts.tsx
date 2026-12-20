@@ -106,9 +106,10 @@ export function useDragParts(screen: Screen, done: (words: string) => void) {
     let named: [Theme, Theme] | null = null;
     const verb = sizing ? "Resized" : "Moved";
     const resize = (ev: globalThis.PointerEvent): Partial<Frame> => { // the new size from how far the corner went, kept between 60% and 200%
-      const { kind, look } = c0!.props as { kind: Parameters<typeof widgetSize>[0]; look: Parameters<typeof widgetSize>[1] }, b = widgetSize(kind, look);
-      const z = Math.min(MAX_SCALE, Math.max(MIN_SCALE, Math.max((r0.w + (ev.clientX - x0) * k) / b.width, (r0.h + (ev.clientY - y0) * k) / b.height)));
-      const size = scaled(kind, look, Math.round(z * 20) / 20); // in steps of 5%, like the Size slider
+      const { kind, look } = c0!.props as { kind: Parameters<typeof widgetSize>[0]; look: Parameters<typeof widgetSize>[1] };
+      const pic = kind === "picture", b = pic ? { width: r0.w, height: r0.h } : widgetSize(kind, look); // a picture grows from the shape its theme gave it, not from a look's
+      const z = Math.min(pic ? 4 : MAX_SCALE, Math.max(pic ? 0.25 : MIN_SCALE, Math.max((r0.w + (ev.clientX - x0) * k) / b.width, (r0.h + (ev.clientY - y0) * k) / b.height)));
+      const size = pic ? { width: Math.max(16, Math.round(b.width * z)), height: Math.max(16, Math.round(b.height * z)) } : scaled(kind, look, Math.round(z * 20) / 20); // in steps of 5%, like the Size slider
       return { ...size, ...pinNearest(start!, { x: r0.x, y: r0.y, w: size.width, h: size.height }, s) };
     };
     const put = (f: (from: Frame) => Partial<Frame>) => { const cur = useDraft.getState().draft; edit((d) => {

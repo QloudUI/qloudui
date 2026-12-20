@@ -109,7 +109,7 @@ describe("the Studio page", () => {
   it("has every part the sidebar lists under Parts, each with its settings beside the canvas", async () => {
     const { MODULES } = await import("./modules");
     await open();
-    for (const m of MODULES.filter((x) => x.section === "Customize")) {
+    for (const m of MODULES.filter((x) => x.section === "Every part")) {
       const name = m.id === "typography" ? "Colours and fonts" : m.name; // the fonts live with the theme's colours here
       fireEvent.click(screen.getByRole("radio", { name: new RegExp(`^${name}\\s*(off|none)?$`) })); // the name, and "off" when the theme has none
       const region = screen.getByRole("region", { name: `${name} settings` });
@@ -152,7 +152,7 @@ describe("the Studio page", () => {
     const widgets = () => S().draft.components.filter((c) => c.type === "widget");
     expect(widgets()).toHaveLength(0); // Midnight City has none
     fireEvent.change(screen.getByRole("combobox", { name: "Kind of widget to add" }), { target: { value: "note" } });
-    fireEvent.click(screen.getByRole("radio", { name: /^Bold\./ }));
+    fireEvent.click(screen.getByRole("radio", { name: /^Large\./ }));
     expect(widgets()).toMatchObject([{ props: { kind: "note", look: "bold" } }]);
     expect(checkTheme(S().draft)).toMatchObject({ ok: true });
     expect(screen.getByRole("region", { name: "Widgets settings" }).textContent).toMatch(/Note/);

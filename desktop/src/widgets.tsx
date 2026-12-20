@@ -1,16 +1,18 @@
 import { isTauri } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { BatteryMedium, CalendarDays, Clock3, CloudSun, Hourglass, Link2, Music2, StickyNote, Trash2, type LucideIcon } from "lucide-react";
+import { BatteryMedium, CalendarDays, Clock3, CloudSun, Globe, Hourglass, Image as ImageIcon, LayoutGrid, Link2, Music2, StickyNote, Trash2, X, type LucideIcon } from "lucide-react";
 import { byId } from "./modules";
 import { Header } from "./pages";
 import { useDraft } from "./theme-state";
 import { Preview, Row, Segmented, Stage } from "./preview";
 import { EditBar } from "./edit-bar";
-import { ColourInput, FontSelect, INSPECTORS, Linkable, Num, type Edit } from "./studio";
+import { ColourInput, FontSelect, INSPECTORS, type Edit } from "./studio";
 import { Spot } from "./shell-parts";
 import { MAX_SCALE, MIN_SCALE, scaled, WidgetView, widgetScale, widgetSize, type WidgetPart } from "./widgets-draw";
 import { Slider } from "./scrub";
-import { MAX_WIDGETS, WIDGET_NAME, WidgetKind, type WidgetLook, type WidgetProps } from "./schema/widgets";
+import { MAX_WIDGETS, WIDGET_NAME, WidgetKind, WORLD_ZONES, type WidgetLook, type WidgetProps } from "./schema/widgets";
+import { MAX_PINS, useLaunchPins } from "./launch-pins";
+import { listApps } from "./native-actions";
 import { resolve, type Anchor, type Theme, type UiFont, type WidgetComponent } from "./schema/theme";
 import { fetchWidget, readWidget, type WidgetFile } from "./widget-link";
 import { findCity, useWeather, type Place } from "./weather";
@@ -25,7 +27,7 @@ const clean = (v: string) => v.replace(/[\u0000-\u0009\u000b-\u001f]/g, "").repl
  * Every setting sits under the widget it changes, with a line saying what it does, so nobody needs to know anything first.
  * A widget someone shared comes in from a link or a file, settings only.
  */
-type Kind = WidgetKind;
+type Kind = WidgetProps["kind"]; // every kind a theme can hold; the tabs offer only the ones you can add yourself (WidgetKind)
 type Tab = "clock" | Kind | "link";
 export const KIND: Record<Tab, { name: string; icon: LucideIcon; about: string }> = {
   clock: { name: WIDGET_NAME.clock, icon: Clock3, about: "The time and date, big or small." },
@@ -35,14 +37,17 @@ export const KIND: Record<Tab, { name: string; icon: LucideIcon; about: string }
   note: { name: WIDGET_NAME.note, icon: StickyNote, about: "A few words you want to see every day." },
   battery: { name: WIDGET_NAME.battery, icon: BatteryMedium, about: "How much charge is left, and whether it's charging." },
   media: { name: WIDGET_NAME.media, icon: Music2, about: "What's playing, with play and skip buttons." },
+  worldclock: { name: WIDGET_NAME.worldclock, icon: Globe, about: "The time in up to four cities around the world." },
+  launch: { name: WIDGET_NAME.launch, icon: LayoutGrid, about: "Your favourite apps, one click away." },
+  picture: { name: WIDGET_NAME.picture, icon: ImageIcon, about: "A picture this theme brought with it." },
   link: { name: "From a link", icon: Link2, about: "Add a widget someone shared, from a link or a file." },
 };
 const TABS: Tab[] = ["clock", ...WidgetKind.options, "link"];
 const LOOKS = ["small", "detailed", "bold"] as const;
 const LOOK: Record<WidgetLook, { name: string; about: string }> = {
-  small: { name: "Small", about: "Just the key number." },
-  detailed: { name: "Detailed", about: "Everything, neatly laid out." },
-  bold: { name: "Bold", about: "Big type you can read from across the room." },
+  small: { name: "Small", about: "One thing, at a glance." },
+  detailed: { name: "Medium", about: "Twice as wide, with more beside it." },
+  bold: { name: "Large", about: "The most room, the biggest type." },
 };
 const size = widgetSize;
 
@@ -53,25 +58,32 @@ function defaults(kind: Kind, look: WidgetLook): WidgetProps {
     case "calendar": return { kind, look, weekStart: navigator.language === "en-US" ? "sunday" : "monday" };
     case "countdown": return { kind, look, label: "Holiday", date: isoIn(30) };
     case "note": return { kind, look, text: "" };
+    case "worldclock": return { kind, look, zones: [...WORLD_ZONES] };
     default: return { kind, look } as WidgetProps;
   }
 }
 const link = (t: Theme, group: "color" | "typography", name: string, own: string) => (name in t.designTokens[group] ? `{${group}.${name}}` : own);
-const widgets = (t: Theme) => t.components.filter((c): c is WidgetComponent => c.type === "widget");
+// pictures a theme brought are not widgets you add or count here: they have their own limit and no tab
+const widgets = (t: Theme) => t.components.filter((c): c is WidgetComponent => c.type === "widget" && c.props.kind !== "picture");
 const widgetOf = (t: Theme, kind: Kind) => widgets(t).find((w) => w.props.kind === kind);
 
-/** A new widget in the theme's own colours, in the first free place on the desktop. */
+/** Each kind's colour, Apple's system colours as its own apps use them: Calendar red, Clock's timer orange, Notes yellow, Batteries green, Music pink. */
+const APPLE: Record<Kind, string> = { weather: "#007aff", calendar: "#ff3b30", countdown: "#ff9500", note: "#ffcc00", battery: "#34c759", media: "#ff2d55", worldclock: "#ff9500", launch: "#5856d6", picture: "#8e8e93" };
+/** Light text means a dark theme: its widgets are Apple's dark cards, otherwise Apple's white ones. */
+const darkTheme = (t: Theme) => { const h = String(resolve(t, link(t, "color", "text", "#ffffff"))).replace("#", ""); const n = parseInt(h.length === 3 ? [...h].map((c) => c + c).join("") : h.slice(0, 6), 16); return Number.isNaN(n) || 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 140; };
+
+/** A new widget the way Apple draws its own: a white or near-black card by the theme's lightness, the kind's own colour, the system font, in the first free place on the desktop. */
 export function fresh(t: Theme, props: WidgetProps, style?: Partial<WidgetComponent["style"]>): WidgetComponent {
   const used = new Set(t.components.map((c) => c.id));
   let id = `widget-${props.kind}`;
   for (let n = 2; used.has(id); n++) id = `widget-${props.kind}-${n}`;
-  const dock = t.components.find((c) => c.type === "dock"), box = size(props.kind, props.look);
+  const box = size(props.kind, props.look), dark = darkTheme(t);
   return {
     id, display: t.displays[0].id, layer: "desktop", type: "widget",
     frame: { anchor: "top-left", ...freeSpot(t, box.width, box.height), ...box },
     style: {
-      background: link(t, "color", "surface", dock?.type === "dock" ? dock.style.background : "#1b1b1b"), text: link(t, "color", "text", "#ffffff"),
-      accent: link(t, "color", "accent", "#5cd2ff"), radius: dock?.type === "dock" ? dock.style.radius : 12, font: link(t, "typography", "ui", "system"), ...style,
+      background: dark ? "#1c1c1e" : "#ffffff", text: dark ? "#ffffff" : "#000000",
+      accent: APPLE[props.kind], radius: 19, font: "system", ...style, // Apple's widgets are always in the system font, whatever the theme's type
     },
     props,
   };
@@ -129,13 +141,13 @@ function Looks({ t, kind, now, current, onPick }: { t: Theme; kind: Kind; now: D
 
 /** Adds a widget from the Studio: a kind the desktop doesn't have yet, then one of its looks. The Widgets page does this with its tabs. */
 export function AddWidget({ t, edit, now, onAdded }: { t: Theme; edit: Edit; now: Date; onAdded: (id: string) => void }) {
-  const left = WidgetKind.options.filter((k) => !widgetOf(t, k)), [pick, setPick] = useState<Kind>(left[0] ?? "weather");
+  const left = WidgetKind.options.filter((k) => !widgetOf(t, k)), [pick, setPick] = useState<WidgetKind>(left[0] ?? "weather");
   const kind = left.includes(pick) ? pick : left[0];
   if (!kind) return null; // one of every kind already
   if (widgets(t).length >= MAX_WIDGETS) return <Section title="Add a widget"><p className="text-caption text-ink-3">The desktop has {MAX_WIDGETS} widgets, the most a theme can hold. Remove one to add another.</p></Section>;
   return (
     <Section title="Add a widget" hint="Pick a kind, then a look to put it on the desktop. You can change the look, colours and place afterwards.">
-      <select aria-label="Kind of widget to add" value={kind} onChange={(e) => setPick(e.target.value as Kind)} className="mb-2 rounded-md border border-control bg-bg px-2 py-1 text-body text-ink">
+      <select aria-label="Kind of widget to add" value={kind} onChange={(e) => setPick(e.target.value as WidgetKind)} className="mb-2 rounded-md border border-control bg-bg px-2 py-1 text-body text-ink">
         {left.map((k) => <option key={k} value={k}>{KIND[k].name}</option>)}
       </select>
       <Looks t={t} kind={kind} now={now} onPick={(l) => { let id = ""; edit((d) => { const w = fresh(d, defaults(kind, l)); d.components.push(w); id = w.id; }); onAdded(id); }} />
@@ -184,21 +196,73 @@ function LabelInput({ value, onCommit }: { value: string; onCommit: (v: string) 
   );
 }
 
+/** Every time zone this browser knows, by city: "New York (America)". */
+const ZONES = (() => { try { return (Intl as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.("timeZone") ?? WORLD_ZONES; } catch { return WORLD_ZONES; } })()
+  .map((z) => ({ z, label: `${z.split("/").pop()!.replace(/_/g, " ")}${z.includes("/") ? ` (${z.split("/")[0]})` : ""}` })).sort((a, b) => a.label.localeCompare(b.label));
+/** The World Clock's cities: four places, the first one always set. */
+function ZonePicker({ zones, onChange }: { zones: string[]; onChange: (z: string[]) => void }) {
+  const pick = (k: number, v: string) => { const next = [...zones]; next[k] = v; onChange(next.filter(Boolean)); };
+  // a city another row has is left out of this row's list; a zone the browser doesn't list (UTC, an old alias) is still shown as it is
+  const options = (k: number) => [...(zones[k] && !ZONES.some((o) => o.z === zones[k]) ? [{ z: zones[k], label: zones[k] }] : []), ...ZONES.filter((o) => o.z === zones[k] || !zones.includes(o.z))];
+  return (
+    <Section title="Cities" hint="Up to four. The small look shows the first. They're saved in the theme, so anyone you share it with sees them too.">
+      <div className="grid gap-2">
+        {[0, 1, 2, 3].map((k) => (
+          <select key={k} aria-label={`City ${k + 1}`} value={zones[k] ?? ""} onChange={(e) => pick(k, e.target.value)} disabled={k > zones.length}
+            className="rounded-md border border-control bg-bg px-2 py-1 text-body text-ink disabled:opacity-50">
+            {k > 0 && <option value="">None</option>}
+            {options(k).map((o) => <option key={o.z} value={o.z}>{o.label}</option>)}
+          </select>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+/** Quick Launch's apps, picked from this computer's own list and kept on this computer only. */
+function AppPicker() {
+  const { pins, setPins } = useLaunchPins(), [apps, setApps] = useState<string[] | null>(null);
+  useEffect(() => { void listApps().then(setApps); }, []);
+  if (!isTauri()) return <Section title="Apps" hint="Picking apps needs the QloudUI desktop app. Until then the widget asks you to pick some.">{null}</Section>;
+  const left = (apps ?? []).filter((a) => !pins.includes(a));
+  return (
+    <Section title="Apps" hint={`Up to ${MAX_PINS}. The small look shows the first four. They're kept on this computer only, never in the theme.`}>
+      {pins.length > 0 && <ul className="mb-2 space-y-1">{pins.map((n) => (
+        <li key={n} className="flex items-center justify-between gap-2 rounded-md bg-surface-2 px-2 py-1 text-body text-ink">
+          <span className="truncate">{n}</span>
+          <button onClick={() => setPins(pins.filter((x) => x !== n))} aria-label={`Remove ${n}`} className="btn btn-ghost btn-sm text-ink-3"><X size={14} aria-hidden /></button>
+        </li>
+      ))}</ul>}
+      {pins.length < MAX_PINS && (
+        <select aria-label="Add an app" value="" disabled={!apps} onChange={(e) => { if (e.target.value) setPins([...pins, e.target.value]); }}
+          className="w-full rounded-md border border-control bg-bg px-2 py-1 text-body text-ink">
+          <option value="">{apps ? "Add an app…" : "Reading your apps…"}</option>
+          {left.map((a) => <option key={a} value={a}>{a}</option>)}
+        </select>
+      )}
+    </Section>
+  );
+}
+
 /** Everything about one widget that's on the desktop: its look, what it shows, where it sits and how it looks. */
 export function WidgetSettings({ t, w, edit, now }: { t: Theme; w: WidgetComponent; edit: Edit; now: Date }) {
   const set = (fn: (x: WidgetComponent) => void, merge?: string) => edit((d) => { const x = d.components.find((c) => c.id === w.id); if (x?.type === "widget") fn(x); }, merge);
   const style = (k: keyof WidgetComponent["style"], v: string | number) => set((x) => { (x.style as Record<string, string | number>)[k] = v; }, `${w.id}-${k}`);
   const p = w.props, name = KIND[p.kind].name;
   const colour = (k: "background" | "text" | "accent", label: string) => (
-    <Linkable of={name} label={label} group="color" t={t} value={w.style[k]} own={resolve(t, w.style[k])} onChange={(v) => style(k, v)}>
-      <ColourInput label={`${name} ${label.toLowerCase()} colour`} value={resolve(t, w.style[k])} onChange={(v) => style(k, v)} />
-    </Linkable>
+    <label className="flex flex-col items-center gap-1 text-caption text-ink-2">
+      <ColourInput label={`${name} ${label.toLowerCase()} colour`} value={resolve(t, w.style[k])} onChange={(v) => style(k, v)} />{label}
+    </label>
   );
+  const pic = p.kind === "picture";
+  const dark = darkTheme(t), stock = { background: dark ? "#1c1c1e" : "#ffffff", text: dark ? "#ffffff" : "#000000", accent: APPLE[p.kind] };
   return (
     <>
-      <Section title="Look" hint="Pick how much it shows. Your colours and place stay the same.">
+      {/* a picture keeps the size and shape its theme gave it: no looks, style, size slider or font to pick */}
+      {!pic && <Section title="Look">
         <Looks t={t} kind={p.kind} now={now} current={p.look} onPick={(l) => set((x) => { const k = widgetScale(x); x.props = { ...x.props, look: l } as WidgetProps; x.frame = { ...x.frame, ...scaled(p.kind, l, k) }; })} />
-      </Section>
+      </Section>}
+      {!pic && <Section title="Style"><Segmented name={`${name} style`} value={w.style.face ?? "classic"} options={[{ v: "classic", label: "Classic" }, { v: "pop", label: "Pop" }]} onChange={(v) => set((x) => { if (v === "pop") x.style.face = "pop"; else delete x.style.face; })} /></Section>}
       {p.kind === "weather" && (
         <Section title="City" hint="Whose weather to show."><CityPicker />
           <div className="mt-3"><Row label="Temperature in"><Segmented name="Temperature units" value={p.units} options={[{ v: "c", label: "°C" }, { v: "f", label: "°F" }]} onChange={(u) => set((x) => { if (x.props.kind === "weather") x.props.units = u; })} /></Row></div>
@@ -222,32 +286,28 @@ export function WidgetSettings({ t, w, edit, now }: { t: Theme; w: WidgetCompone
             className="w-full resize-none rounded-md border border-control bg-bg px-2.5 py-1.5 text-body text-ink outline-none focus:border-accent" />
         </Section>
       )}
+      {p.kind === "worldclock" && <ZonePicker zones={p.zones} onChange={(z) => set((x) => { if (x.props.kind === "worldclock") x.props.zones = z; })} />}
+      {p.kind === "launch" && <AppPicker />}
       {p.kind === "battery" && <Section title="Battery" hint="It shows this computer's real charge. Some browsers keep it hidden, and then the widget says so." >{null}</Section>}
       {p.kind === "media" && <Section title="Music" hint={isTauri() ? "On your desktop it shows what's playing on this computer. In the preview it says nothing is playing." : "It shows what's playing once the desktop app can read it. Until then it says nothing is playing."}>{null}</Section>}
-      <Section title="Size" hint="Bigger or smaller, type and all. You can also drag its corner in the preview.">
+      {!pic && <Section title="Size">
         <Row label={`${Math.round(widgetScale(w) * 100)}%`}><Slider label={`${name} widget size, in percent`} value={Math.round(widgetScale(w) * 100)} min={MIN_SCALE * 100} max={MAX_SCALE * 100} step={5} onChange={(v) => set((x) => { x.frame = { ...x.frame, ...scaled(p.kind, p.look, v / 100) }; }, `${w.id}-size`)} /></Row>
-      </Section>
-      <Section title="Place on screen" hint="Choose a spot, then nudge it in pixels.">
+      </Section>}
+      <Section title="Place on screen" hint="Pick a spot, or drag it in the preview.">
         <div className="flex items-start gap-4">
           <span id={`${w.id}-spot`} className="sr-only">Place the {name.toLowerCase()} widget</span>
           <Spot value={w.frame.anchor} labelledBy={`${w.id}-spot`} onChange={(a: Anchor) => set((x) => {
             const [v, h] = a === "center" ? ["center", "center"] : a.split("-");
             x.frame = { ...x.frame, anchor: a, x: h === "left" ? 32 : h === "right" ? -32 : 0, y: v === "top" ? 32 : v === "bottom" ? -32 : 0 };
           })} />
-          <div className="grid gap-2">
-            <label className="flex items-center justify-between gap-3 text-caption text-ink-2">Across <Num label={`Move the ${name.toLowerCase()} widget across, in px`} value={w.frame.x} min={-1200} max={1200} onChange={(n) => set((x) => { x.frame.x = n; }, `${w.id}-x`)} /></label>
-            <label className="flex items-center justify-between gap-3 text-caption text-ink-2">Down <Num label={`Move the ${name.toLowerCase()} widget down, in px`} value={w.frame.y} min={-800} max={800} onChange={(n) => set((x) => { x.frame.y = n; }, `${w.id}-y`)} /></label>
-          </div>
         </div>
       </Section>
-      <Section title="Colours, font and corners" hint="Follow the theme, so it changes with it, or pick your own.">
-        {colour("background", "Background")}{colour("text", "Text")}{colour("accent", "Accent")}
-        <Linkable of={name} label="Font" group="typography" t={t} value={w.style.font} own={resolve(t, w.style.font)} onChange={(v) => style("font", v)}>
-          <FontSelect label={`${name} font`} value={resolve(t, w.style.font) as UiFont} onChange={(v) => style("font", v)} />
-        </Linkable>
-        <Linkable of={name} label="Corners" group="radius" t={t} value={w.style.radius} own={Number(resolve(t, w.style.radius))} onChange={(v) => style("radius", v)}>
-          <Num label={`${name} corner radius in px`} value={Number(resolve(t, w.style.radius))} min={0} max={48} onChange={(v) => style("radius", v)} />
-        </Linkable>
+      {!pic && <Section title="Font"><FontSelect label={`${name} font`} value={resolve(t, w.style.font) as UiFont} onChange={(v) => style("font", v)} /></Section>}
+      <Section title="Colours">
+        <div className="flex items-end gap-5">
+          {colour("background", "Background")}{colour("text", "Text")}{colour("accent", "Accent")}
+          <button type="button" onClick={() => set((x) => { Object.assign(x.style, stock); })} className="btn btn-ghost btn-sm ml-auto text-ink-2">Reset</button>
+        </div>
       </Section>
       <div className="border-t border-line pt-3">
         <button onClick={() => edit((d) => { d.components = d.components.filter((c) => c.id !== w.id); })} className="btn btn-ghost btn-sm text-ink-2"><Trash2 size={14} aria-hidden /> Remove from desktop</button>

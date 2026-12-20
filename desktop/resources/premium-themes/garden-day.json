@@ -1,0 +1,554 @@
+{
+  "format": "crackedui.theme",
+  "schemaVersion": 10,
+  "metadata": {
+    "id": "garden-day",
+    "name": "Garden Day",
+    "description": "A painted garden path in morning sun. A green LCD clock, the month and a note sit among framed flowers, with a black cat watching from the grass.",
+    "version": "2.0.0",
+    "author": "QloudUI"
+  },
+  "compatibility": {
+    "minimumAppVersion": "0.1.0",
+    "minimumRuntimeVersion": "0.1.0",
+    "platforms": [
+      "windows",
+      "macos"
+    ]
+  },
+  "designTokens": {
+    "color": {
+      "accent": "#6aa33a",
+      "background": "#24401f",
+      "surface": "#eef5df",
+      "text": "#24401f"
+    },
+    "typography": {
+      "ui": "rounded"
+    },
+    "radius": {
+      "md": 18
+    }
+  },
+  "assets": [
+    {
+      "id": "wall",
+      "kind": "image",
+      "file": "garden-day.jpg",
+      "sha256": "f694b8b7d878e22f31825ac390e72ad0ffba96c6358b78f97679d6b329413cf3",
+      "bytes": 246640
+    },
+    {
+      "id": "lilies",
+      "kind": "image",
+      "file": "garden-day-lilies.webp",
+      "sha256": "897a6b2552e410b6ffd666f5ab34c3ce01d8e1499a36184ad3468532ceb2ef7b",
+      "bytes": 36546
+    },
+    {
+      "id": "cat",
+      "kind": "image",
+      "file": "garden-day-cat.webp",
+      "sha256": "9ef486e5908c2eb5c477e665585002f412f6716cc8e5a5c780a0db2a86a5da13",
+      "bytes": 31152
+    },
+    {
+      "id": "yellow",
+      "kind": "image",
+      "file": "garden-day-yellow.webp",
+      "sha256": "af765ceaf76e72d5e7adb6f0d7e9b6769d559d3ef8e9ab342ae7a94e8e9c8ccb",
+      "bytes": 19774
+    },
+    {
+      "id": "leaves",
+      "kind": "image",
+      "file": "garden-day-leaves.webp",
+      "sha256": "8c71bcf0380246854a4b480a2953926aeefc25f646cf66c076d8cb9a5e156e72",
+      "bytes": 34338
+    },
+    {
+      "id": "rose",
+      "kind": "image",
+      "file": "garden-day-rose.webp",
+      "sha256": "3bb5db3f0b193bf7e8ec3e8a3bd781068c7a0b822b4f880900876550114005b0",
+      "bytes": 31514
+    },
+    {
+      "id": "sprig",
+      "kind": "image",
+      "file": "garden-day-sprig.webp",
+      "sha256": "144b5eca71462e2cc8f648375c8beef9a7caa2e1af51c684afabb9f3b9df6d10",
+      "bytes": 31952
+    },
+    {
+      "id": "daisy",
+      "kind": "image",
+      "file": "garden-day-daisy.webp",
+      "sha256": "84bbb0c2c5350aa03f132fa5b88d64c71863d63e198c1bc63707b071cca997a5",
+      "bytes": 35924
+    },
+    {
+      "id": "peony",
+      "kind": "image",
+      "file": "garden-day-peony.webp",
+      "sha256": "a1d56cfbe4fe935b4e8fb2042d7dc786a8a5b7743deb3fc3f507e67320b37c00",
+      "bytes": 38144
+    }
+  ],
+  "displays": [
+    {
+      "id": "main",
+      "match": "primary",
+      "wallpaper": {
+        "asset": "wall",
+        "fit": "cover"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "clock",
+      "type": "clock",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 48,
+        "y": 52,
+        "width": 240,
+        "height": 96
+      },
+      "style": {
+        "color": "{color.text}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hour12": false,
+        "showDate": true,
+        "face": "lcd"
+      }
+    },
+    {
+      "id": "month",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 48,
+        "y": 176,
+        "width": 144,
+        "height": 144
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "calendar",
+        "look": "small",
+        "weekStart": "monday"
+      }
+    },
+    {
+      "id": "note",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -48,
+        "y": 300,
+        "width": 144,
+        "height": 144
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "note",
+        "look": "small",
+        "text": "Water the tomatoes before noon."
+      }
+    },
+    {
+      "id": "taskbar",
+      "type": "taskbar",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 0,
+        "width": "auto",
+        "height": 40
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "text": "{color.text}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "position": "top",
+        "height": 40,
+        "labels": false,
+        "centered": true,
+        "autoHide": false,
+        "look": "bar",
+        "items": [
+          "start",
+          "apps",
+          "clock"
+        ]
+      }
+    },
+    {
+      "id": "dock",
+      "type": "dock",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -14,
+        "width": "auto",
+        "height": 66
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "iconSize": 42,
+        "autoHide": false,
+        "pinned": [],
+        "magnify": 135
+      }
+    },
+    {
+      "id": "launcher",
+      "type": "launcher",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 160,
+        "width": 600,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hotkey": "alt+space",
+        "width": 600,
+        "results": 6,
+        "webSearch": false
+      }
+    },
+    {
+      "id": "start",
+      "type": "start",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -64,
+        "width": 600,
+        "height": 520
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "columns": 5,
+        "showRecent": true,
+        "pinned": []
+      }
+    },
+    {
+      "id": "tray",
+      "type": "tray",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 48,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "toggles": [
+          "wifi",
+          "bluetooth",
+          "volume",
+          "brightness",
+          "night-light",
+          "focus",
+          "power"
+        ],
+        "showMedia": false
+      }
+    },
+    {
+      "id": "notifications",
+      "type": "notifications",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 48,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "text": "{color.text}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "showCalendar": true
+      }
+    },
+    {
+      "id": "pic-lilies",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 208,
+        "y": 170,
+        "width": 145,
+        "height": 145
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "lilies",
+        "shape": "frame"
+      }
+    },
+    {
+      "id": "pic-cat",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 48,
+        "y": 330,
+        "width": 145,
+        "height": 145
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "cat",
+        "shape": "frame"
+      }
+    },
+    {
+      "id": "pic-yellow",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 208,
+        "y": 330,
+        "width": 145,
+        "height": 145
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "yellow",
+        "shape": "frame"
+      }
+    },
+    {
+      "id": "pic-leaves",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -208,
+        "y": 60,
+        "width": 145,
+        "height": 145
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "leaves",
+        "shape": "frame"
+      }
+    },
+    {
+      "id": "pic-rose",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 168,
+        "y": 296,
+        "width": 66,
+        "height": 64
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "rose",
+        "shape": "sticker",
+        "tilt": -10
+      }
+    },
+    {
+      "id": "pic-sprig",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 300,
+        "y": 56,
+        "width": 70,
+        "height": 74
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "sprig",
+        "shape": "sticker",
+        "tilt": 14
+      }
+    },
+    {
+      "id": "pic-daisy",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -30,
+        "y": 184,
+        "width": 70,
+        "height": 70
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "daisy",
+        "shape": "sticker",
+        "tilt": 8
+      }
+    },
+    {
+      "id": "pic-peony",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -318,
+        "y": 176,
+        "width": 66,
+        "height": 68
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "peony",
+        "shape": "sticker",
+        "tilt": -8
+      }
+    }
+  ],
+  "motion": {
+    "panels": "glide",
+    "speed": "normal"
+  }
+}

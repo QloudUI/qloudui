@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { PartLook, SAMPLE, SampleCtx, inks, plateStyle, type Colours } from "./dock-look";
 import { fetchItem, looksOf, type Source } from "./catalogue";
 import { sceneCss } from "./wallpapers";
-import { Image } from "lucide-react";
 import { THEME_PARTS, type Entry, type Item, type PartItem, type PartKind } from "./schema/catalogue";
 
 /*
@@ -41,21 +40,52 @@ function Rail({ look, c, k, scene }: { look: PartItem; c: Colours; k: Colours; s
 const TASKS = ["Read chapter 4", "Water the plants", "Call home"];
 /** The working part of a timer, a to-do list or a photo frame, standing still: the same sizes as on the desktop (catalogue-widgets.tsx). */
 function AppFace({ look, c }: { look: PartItem; c: Colours }) {
-  const pill: CSSProperties = { border: `1px solid ${c.text}55`, borderRadius: 99, padding: "0 10px", display: "flex", alignItems: "center" }, box: CSSProperties = { position: "absolute", inset: 0, display: "flex", flexDirection: "column", containerType: "size", color: c.text };
+  const box: CSSProperties = { position: "absolute", inset: 0, padding: "9.5%", boxSizing: "border-box", display: "flex", flexDirection: "column", containerType: "size", color: c.text }, O = "#ff9500";
+  const round = (bg: string, fg: string): CSSProperties => ({ width: "24cqh", height: "24cqh", borderRadius: 99, background: bg, color: fg, display: "grid", placeItems: "center" });
   if (look.app === "timer") return (
-    <div style={{ ...box, alignItems: "center", justifyContent: "center", gap: "4%" }}>
-      <span style={{ fontSize: "9cqh", opacity: 0.7, letterSpacing: "0.08em" }}>FOCUS</span>
-      <span style={{ fontSize: "34cqh", fontWeight: 600, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{look.minutes?.[0] ?? 25}:00</span>
-      <span style={{ display: "flex", gap: "6cqh", height: "16cqh", fontSize: "9cqh" }}><span style={{ ...pill, background: c.accent, color: c.surface, borderColor: c.accent }}>Start</span><span style={pill}>Reset</span></span>
+    <div style={{ ...box, justifyContent: "space-between" }}>
+      <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "8.5cqh", fontWeight: 600 }}>
+        <svg viewBox="0 0 36 36" style={{ width: "17cqh", height: "17cqh" }}><circle cx="18" cy="18" r="15" fill="none" stroke={c.text} strokeOpacity={0.16} strokeWidth="4.5" /><circle cx="18" cy="18" r="15" fill="none" stroke={O} strokeWidth="4.5" /></svg>
+        <span style={{ color: O }}>Focus</span>
+      </span>
+      <span style={{ fontSize: "30cqh", fontWeight: 300, lineHeight: 0.9, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }}>{look.minutes?.[0] ?? 25}:00</span>
+      <span style={{ display: "flex", justifyContent: "space-between" }}>
+        <span style={round(`${c.text}26`, c.text)}><svg viewBox="0 0 24 24" width="46%" height="46%" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M7 7l10 10M17 7 7 17" /></svg></span>
+        <span style={round(`${O}40`, O)}><svg viewBox="0 0 24 24" width="46%" height="46%" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span>
+      </span>
     </div>
   );
   if (look.app === "todo") return (
-    <div style={{ ...box, padding: "8%", gap: "6%" }}>
-      <span style={{ fontSize: "9cqh", opacity: 0.7, letterSpacing: "0.08em" }}>TO DO</span>
-      {TASKS.map((x, i) => <span key={x} style={{ display: "flex", alignItems: "center", gap: "5%", fontSize: "10cqh", whiteSpace: "nowrap", opacity: i ? 1 : 0.6, textDecoration: i ? "none" : "line-through" }}><span style={{ flex: "none", width: "10cqh", height: "10cqh", borderRadius: 4, border: `2px solid ${c.accent}`, background: i ? "transparent" : c.accent }} />{x}</span>)}
+    <div style={{ ...box, gap: "5%" }}>
+      <span style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><span style={{ fontSize: "10cqh", fontWeight: 600, color: O }}>To do</span><span style={{ fontSize: "13cqh", fontWeight: 700 }}>2</span></span>
+      {TASKS.map((x, i) => (
+        <span key={x} style={{ display: "flex", alignItems: "center", gap: "6%", fontSize: "9cqh", whiteSpace: "nowrap" }}>
+          <span style={{ flex: "none", display: "grid", placeItems: "center", width: "12cqh", height: "12cqh", borderRadius: 99, boxSizing: "border-box", border: `1.5px solid ${i ? `${c.text}59` : O}` }}>{!i && <span style={{ width: "62%", height: "62%", borderRadius: 99, background: O }} />}</span>
+          <span style={{ opacity: i ? 1 : 0.5 }}>{x}</span>
+        </span>
+      ))}
     </div>
   );
-  return <div style={{ ...box, alignItems: "center", justifyContent: "center", gap: "6%" }}><Image style={{ width: "20cqh", height: "20cqh", color: c.accent }} /><span style={{ fontSize: "9cqh" }}>Your pictures</span></div>;
+  if (look.app === "clock") return (
+    <div style={{ ...box, padding: "7%", alignItems: "center", justifyContent: "center" }}>
+      <svg viewBox="0 0 100 100" style={{ width: "100%", height: "100%" }}>
+        <circle cx="50" cy="50" r="50" fill="#fff" />
+        {Array.from({ length: 12 }, (_, k) => { const a = ((k + 1) * 30 * Math.PI) / 180; return <text key={k} x={50 + 37 * Math.sin(a)} y={50 - 37 * Math.cos(a)} fontSize="11" fontWeight="500" textAnchor="middle" dominantBaseline="central" fontFamily="system-ui, sans-serif">{k + 1}</text>; })}
+        <line x1="50" y1="50" x2="50" y2="28" stroke="#000" strokeWidth="3.6" strokeLinecap="round" transform="rotate(304.5 50 50)" /><line x1="50" y1="50" x2="50" y2="16" stroke="#000" strokeWidth="2.4" strokeLinecap="round" transform="rotate(54 50 50)" />
+        <line x1="50" y1="58" x2="50" y2="9" stroke={O} strokeWidth="1.1" strokeLinecap="round" transform="rotate(216 50 50)" /><circle cx="50" cy="50" r="2.4" /><circle cx="50" cy="50" r="1.1" fill={O} />
+      </svg>
+    </div>
+  );
+  // Photos, as Apple shows it: a picture edge to edge with its caption on it (a drawn landscape here, as the real pictures are on the person's own PC)
+  return (
+    <div style={{ ...box, padding: 0, overflow: "hidden", borderRadius: "inherit", background: "linear-gradient(180deg, #f6b26b, #f9d9a6 55%, #a9c6e3)" }}>
+      <svg aria-hidden viewBox="0 0 364 170" preserveAspectRatio="xMidYMid slice" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+        <circle cx="250" cy="92" r="22" fill="#fff4d6" />
+        <path d="M0 118 C60 92 110 100 170 116 S290 96 364 112 V170 H0Z" fill="#5b7fa6" /><path d="M0 140 C80 120 150 128 220 142 S320 130 364 138 V170 H0Z" fill="#2f4c6e" />
+      </svg>
+      <span style={{ position: "absolute", left: "7%", bottom: "9%", color: "#fff", fontSize: "9cqh", fontWeight: 600, textShadow: "0 1px 6px rgba(0,0,0,.35)" }}>Your pictures</span>
+    </div>
+  );
 }
 
 /** `scene`: part of a theme's small desktop. At most one panel, never over the dock or the bar. */
@@ -92,7 +122,8 @@ function Mock({ kind, look, c, scene }: { kind: PartKind; look: PartItem; c: Col
   );
   // a widget stands alone, as large as its own shape lets it be
   const wide = w / h > 16 / 10 * 0.8;
-  return <Piece look={look} base={c} style={{ position: "absolute", left: "50%", top: "50%", translate: "-50% -50%", ...(wide ? { width: "64%", aspectRatio: `${w} / ${h}` } : { height: "70%", aspectRatio: `${w} / ${h}` }) }}>{look.app && <AppFace look={look} c={k} />}</Piece>;
+  const apple = { ...c, surface: "#1c1c1e", text: "#ffffff" }; // Apple's dark widget card, as catalogue-widgets.tsx draws it on a dark theme
+  return <Piece look={look} base={apple} style={{ position: "absolute", left: "50%", top: "50%", translate: "-50% -50%", border: 0, ...(wide ? { width: "64%", aspectRatio: `${w} / ${h}` } : { height: "70%", aspectRatio: `${w} / ${h}` }) }}>{look.app && <AppFace look={look} c={inks(look, apple)} />}</Piece>;
 }
 
 const stand = (c: Colours): CSSProperties => ({ position: "absolute", inset: 0, background: `radial-gradient(ellipse at 20% 15%, ${c.accent}55, transparent 55%), radial-gradient(ellipse at 85% 80%, ${c.accent}33, transparent 50%), linear-gradient(150deg, ${c.surface}, #0d1018)` });

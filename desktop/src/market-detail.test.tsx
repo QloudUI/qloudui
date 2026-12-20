@@ -50,6 +50,21 @@ describe("theme detail page", () => {
     expect(document.title).toBe("Marketplace · QloudUI");
   });
 
+  it("a widget taken off the shelf is gone for new people, and still opens for whoever has it", async () => {
+    await open("/market/theme/widget-pulse");
+    await screen.findByText("That isn't here any more");
+    cleanup();
+    const { useCatalogue } = await import("./catalogue-store"), { fixtureSource } = await import("./catalogue");
+    const entry = (await fixtureSource.list()).find((e) => e.id === "widget-pulse")!;
+    expect(entry.disabled).toBe(true);
+    const item = JSON.parse(new TextDecoder().decode(await fixtureSource.file(entry)));
+    useCatalogue.setState((x) => ({ items: { ...x.items, [entry.id]: { entry, item } } }));
+    try {
+      await open("/market/theme/widget-pulse");
+      expect(await screen.findByRole("heading", { level: 2, name: "Pulse" })).toBeTruthy();
+    } finally { useCatalogue.setState((x) => { const items = { ...x.items }; delete items[entry.id]; return { items }; }); }
+  });
+
   it("reports someone's theme, once a reason is chosen", async () => {
     await signIn({ id: "33333333-3333-4333-8333-333333333333", name: "Sam" });
     await open(`/market/theme/${ID}`);

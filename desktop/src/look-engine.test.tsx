@@ -77,7 +77,8 @@ describe("a card's picture", () => {
     expect(document.body.textContent).not.toMatch(/not available/);
     expect(SAMPLE.cpu).toBe(34);
     const names = [...document.querySelectorAll("[data-thumb]")].map((e) => e.getAttribute("data-thumb"));
-    expect(names).toContain("widget-pulse");
+    expect(names).toContain("widget-tape-graph");
+    expect(names).not.toContain("widget-pulse"); // cut from the shelf: still drawn for anyone who has it, but not offered
     expect(vi.getTimerCount()).toBe(0);
     vi.useRealTimers();
   });

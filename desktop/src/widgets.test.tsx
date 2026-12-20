@@ -32,7 +32,7 @@ describe("the Widgets page", () => {
   it("picking a look adds the widget, in a theme that still checks out, and it shows on the preview", async () => {
     const { container } = await open();
     tab("Countdown");
-    fireEvent.click(screen.getByRole("radio", { name: /^Bold/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /^Large/ }));
     expect(widgets()).toHaveLength(1);
     const w = widgets()[0];
     expect(w.type === "widget" && w.props).toMatchObject({ kind: "countdown", look: "bold", label: "Holiday" });
@@ -47,7 +47,7 @@ describe("the Widgets page", () => {
   it("settings change the widget, and Remove takes it off", async () => {
     await open();
     tab("Note");
-    fireEvent.click(screen.getByRole("radio", { name: /^Detailed/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /^Medium/ }));
     fireEvent.change(screen.getByRole("textbox", { name: "Note text" }), { target: { value: "Drink water\nstretch" } });
     const w = widgets()[0];
     expect(w.type === "widget" && w.props.kind === "note" && w.props.text).toBe("Drink water stretch");
@@ -92,7 +92,7 @@ describe("the Widgets page", () => {
       useDraft.setState({ baseId: id, draft: structuredClone(templateById(id)), past: [], future: [] });
       const had = widgets().length;
       await open();
-      for (const kind of ["Countdown", "Note"]) { tab(kind); fireEvent.click(screen.getByRole("radio", { name: /^Detailed/ })); }
+      for (const kind of ["Countdown", "Note"]) { tab(kind); fireEvent.click(screen.getByRole("radio", { name: /^Medium/ })); }
       expect(widgets(), id).toHaveLength(had + 2);
       expect(fitProblems(useDraft.getState().draft, SCREEN).map((p) => p.say), id).toEqual([]);
       cleanup();

@@ -95,8 +95,10 @@ export type Palette = z.infer<typeof Palette>;
 
 const head = { format: z.literal(ITEM_FORMAT), name: words(40) };
 /** A look for one part. */
-/** A widget may behave: a timer, a to-do card or a photo frame (shows the pictures the person kept in Tools), drawn and run by the app on top of its look (catalogue-widgets.tsx). `minutes` is a timer's focus and rest. */
-export const APPS = ["timer", "todo", "photos"] as const;
+/** A widget may behave: a timer, a to-do card, a photo frame (shows the pictures the person kept in Tools) or an analog clock, drawn and run by the app on top of its look (catalogue-widgets.tsx). `minutes` is a timer's focus and rest. */
+export const APPS = ["timer", "todo", "photos", "clock"] as const; // clock: an analog dial, as Apple's Clock widget draws one
+/** The widgets someone can tap: the desk takes the pointer over these (part-windows.tsx), so the column draws them first. */
+export const tappable = (app: string | undefined) => app === "timer" || app === "todo" || app === "photos";
 export const PartItem = z.strictObject({ ...head, kind: z.enum(PART_KINDS), look: Look, palette: Palette.optional(), app: z.enum(APPS).optional(), minutes: z.tuple([whole(1, 120), whole(1, 60)]).optional() })
   .refine((p) => p.look.box.place === undefined || p.kind === "taskbar", { path: ["look", "box", "place"], message: "only a taskbar can stand on the left" })
   .refine((p) => p.app === undefined || p.kind === "widget", { path: ["app"], message: "only a widget can be a timer or a to-do card" })

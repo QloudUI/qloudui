@@ -2,7 +2,7 @@ import "../zod-setup"; // first, so zod is set up before this file makes its sch
 import { z } from "zod";
 import { version as APP_VERSION } from "../../package.json";
 import { parseThemeBytes } from "./raw";
-import { MAX_WIDGETS, WIDGET_STYLE_GROUP, widgetComponent } from "./widgets";
+import { MAX_PICTURES, MAX_WIDGETS, WIDGET_STYLE_GROUP, widgetComponent } from "./widgets";
 import { shown } from "./text";
 
 /*
@@ -41,8 +41,12 @@ const colorValue = z.string().regex(new RegExp(`^(#[0-9a-fA-F]{6}|${link})$`), "
 const radiusValue = z.union([whole(0, 48), z.string().regex(TOKEN_LINK, "a token link like {radius.md}")]);
 
 /** The last five are format 3 and bundled with the app, so they look the same on every PC. */
-export const UiFont = z.enum(["system", "rounded", "serif", "mono", "tech", "display", "handwritten", "condensed", "modern", "geometric"]);
+export const UiFont = z.enum(["system", "rounded", "serif", "mono", "tech", "display", "handwritten", "condensed", "modern", "geometric", "inter", "poppins", "montserrat", "dmsans", "jetbrains", "bebas", "pixel"]);
 export const V3_FONTS: readonly string[] = ["display", "handwritten", "condensed", "modern", "geometric"];
+/** Format 9: six fonts people pick a lot, bundled too. */
+export const V9_FONTS: readonly string[] = ["inter", "poppins", "montserrat", "dmsans", "jetbrains", "bebas"];
+/** Format 10: a pixel font, for retro and pixel-art themes. */
+export const V10_FONTS: readonly string[] = ["pixel"];
 export type UiFont = z.infer<typeof UiFont>;
 const fontValue = z.union([UiFont, z.string().regex(TOKEN_LINK, "a token link like {typography.ui}")]);
 export const WallpaperFit = z.enum(["cover", "contain", "center", "tile"]);
@@ -90,7 +94,7 @@ export const ClockComponent = z.strictObject({
   type: z.literal("clock"),
   style: z.strictObject({ color: colorValue, font: fontValue }),
   // face (format 6): how the time is drawn. Left out, it's "digital", the look every older theme has
-  props: z.strictObject({ hour12: z.boolean(), showDate: z.boolean(), face: z.enum(["digital", "stacked", "analog", "ring"]).optional() }),
+  props: z.strictObject({ hour12: z.boolean(), showDate: z.boolean(), face: z.enum(["digital", "stacked", "analog", "ring", "lcd"]).optional() }),
 });
 /* ---------- version 2 parts: all drawn by the app itself; none touches the real Windows taskbar, Start menu or Explorer ---------- */
 const panelStyle = z.strictObject({ background: colorValue, accent: colorValue, radius: radiusValue });
@@ -277,7 +281,7 @@ const tokens = <T extends z.ZodType>(value: T) => z.record(z.string().max(32).re
 
 const Shape = z.strictObject({
   format: z.literal("crackedui.theme"),
-  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8)]),
+  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8), z.literal(9), z.literal(10)]),
   metadata: z.strictObject({
     id,
     name: label,
@@ -318,7 +322,7 @@ export type Asset = Theme["assets"][number];
 export const usesV2 = (t: Pick<Theme, "components" | "assets"> & Partial<Pick<Theme, "windows" | "cursor" | "sounds">>) =>
   t.components.some((c) => (V2_TYPES as readonly string[]).includes(c.type)) || t.assets.some((a) => a.kind !== "image") || !!(t.windows || t.cursor || t.sounds);
 /** Set schemaVersion to the lowest version the theme needs, so files stay readable by older builds whenever they can. */
-export function settleVersion(t: Theme) { t.schemaVersion = usesV8(t) ? 8 : usesV7(t) ? 7 : usesV6(t) ? 6 : usesV5(t) ? 5 : usesV4(t) ? 4 : usesV3(t) ? 3 : usesV2(t) ? 2 : 1; return t; }
+export function settleVersion(t: Theme) { t.schemaVersion = usesV10(t) ? 10 : usesV9(t) ? 9 : usesV8(t) ? 8 : usesV7(t) ? 7 : usesV6(t) ? 6 : usesV5(t) ? 5 : usesV4(t) ? 4 : usesV3(t) ? 3 : usesV2(t) ? 2 : 1; return t; }
 /** True when a theme uses any version 3 part, so it must say schemaVersion 3. */
 export const usesV3 = (t: Pick<Theme, "assets" | "components"> & Partial<Pick<Theme, "desktop" | "shortcuts" | "designTokens">>) => !!(t.desktop || t.shortcuts) || t.assets.some((a) => a.kind === "icon")
   || t.components.some((c) => c.type === "widget" || (c.type === "tray" && c.props.toggles.some((k) => V3_TOGGLES.includes(k))) || (c.type === "taskbar" && c.props.look === "pills")
@@ -337,6 +341,13 @@ export const usesV6 = (t: Pick<Theme, "components"> & Partial<Pick<Theme, "layou
 export const usesV7 = (t: Partial<Pick<Theme, "system">>) => !!t.system;
 /** True when a file carries a credit or the theme says what it's a remix of (format 8), so it must say schemaVersion 8. */
 export const usesV8 = (t: Pick<Theme, "assets" | "metadata">) => !!t.metadata.remixOf || t.assets.some((a) => a.credit);
+/** True when a part or a theme font uses one of the format 9 fonts, or a widget picks a face, so it must say schemaVersion 9. */
+export const usesV9 = (t: Pick<Theme, "components"> & Partial<Pick<Theme, "designTokens">>) => t.components.some((c) => ("font" in c.style && V9_FONTS.includes(c.style.font as string)) || (c.type === "widget" && c.style.face !== undefined))
+  || Object.values(t.designTokens?.typography ?? {}).some((f) => V9_FONTS.includes(f));
+
+/** True when a widget shows one of the theme's own pictures, the clock wears the LCD face, or a part or the theme uses the pixel font (format 10), so it must say schemaVersion 10. */
+export const usesV10 = (t: Pick<Theme, "components"> & Partial<Pick<Theme, "designTokens">>) => t.components.some((c) => (c.type === "widget" && c.props.kind === "picture") || (c.type === "clock" && c.props.face === "lcd") || ("font" in c.style && V10_FONTS.includes(c.style.font as string)))
+  || Object.values(t.designTokens?.typography ?? {}).some((f) => V10_FONTS.includes(f));
 
 const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 
@@ -361,6 +372,14 @@ function crossCheck(t: Theme, ctx: z.RefinementCtx) {
   if (t.schemaVersion < 6 && usesV6(t)) say(["schemaVersion"], "this theme uses theme format 6 parts, so schemaVersion must be 6");
   if (t.schemaVersion < 7 && usesV7(t)) say(["schemaVersion"], "this theme sets Windows' own look, a theme format 7 part, so schemaVersion must be 7");
   if (t.schemaVersion < 8 && usesV8(t)) say(["schemaVersion"], "this theme uses credit or remixOf, theme format 8 parts, so schemaVersion must be 8");
+  if (t.schemaVersion < 9 && usesV9(t)) say(["schemaVersion"], "this theme uses a theme format 9 font or widget face, so schemaVersion must be 9");
+  if (t.schemaVersion < 10 && usesV10(t)) say(["schemaVersion"], "this theme uses a picture widget, the LCD clock or the pixel font, theme format 10 parts, so schemaVersion must be 10");
+  t.components.forEach((c, i) => {
+    if (c.type !== "widget" || c.props.kind !== "picture") return;
+    const k = kindOf(c.props.asset);
+    if (!k) say(["components", i, "props", "asset"], `no asset called "${c.props.asset}"`);
+    else if (k !== "image") say(["components", i, "props", "asset"], `"${c.props.asset}" is a ${k}, not a picture`);
+  });
   for (const type of [...V2_TYPES, ...V4_TYPES, ...V6_TYPES]) {
     const n = t.components.filter((c) => c.type === type).length;
     if (n > 1) say(["components"], `a theme has at most one ${type}`);
@@ -402,7 +421,9 @@ function crossCheck(t: Theme, ctx: z.RefinementCtx) {
     if (!k) say(["shortcuts", i, "icon"], `no asset called "${c.icon}"`);
     else if (k !== "icon") say(["shortcuts", i, "icon"], `"${c.icon}" is a ${k}, not an icon`);
   });
-  if (t.components.filter((c) => c.type === "widget").length > MAX_WIDGETS) say(["components"], `at most ${MAX_WIDGETS} widgets`);
+  const isPicture = (c: Component) => c.type === "widget" && c.props.kind === "picture";
+  if (t.components.filter((c) => c.type === "widget" && !isPicture(c)).length > MAX_WIDGETS) say(["components"], `at most ${MAX_WIDGETS} widgets`);
+  if (t.components.filter(isPicture).length > MAX_PICTURES) say(["components"], `at most ${MAX_PICTURES} pictures`);
   t.components.forEach((c, i) => {
     if (!t.displays.some((d) => d.id === c.display)) say(["components", i, "display"], `no display called "${c.display}"`);
     for (const [key, value] of Object.entries(c.style)) {
@@ -415,7 +436,7 @@ function crossCheck(t: Theme, ctx: z.RefinementCtx) {
   });
 }
 export const ThemeSchema = Shape.superRefine(crossCheck);
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 10;
 
 export const newer = (a: string, b: string) => {
   const [x, y] = [a, b].map((v) => v.split(".").map(Number));

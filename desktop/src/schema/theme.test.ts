@@ -11,7 +11,7 @@ const BLAME: Record<string, string> = {
   "unknown-key": "components.0.props", "unknown-top-key": "file", "colour-not-hex": "designTokens.color.accent",
   "style-colour-not-hex": "components.0.style.accent", "wallpaper-escapes-folder": "assets.0.file", "wallpaper-full-path": "assets.0.file",
   "wallpaper-not-image": "assets.0.file", "wallpaper-device-name": "assets.0.file", "asset-bad-hash": "assets.0.sha256",
-  "asset-ref-missing": "displays.0.wallpaper.asset", "asset-duplicate-id": "assets.1.id", "schema-version-9": "schemaVersion", "macos-needs-format-5": "schemaVersion", "macos-on-format-1": "schemaVersion",
+  "asset-ref-missing": "displays.0.wallpaper.asset", "asset-duplicate-id": "assets.1.id", "schema-version-11": "schemaVersion", "macos-needs-format-5": "schemaVersion", "macos-on-format-1": "schemaVersion",
   "newer-app": "compatibility.minimumAppVersion", "wrong-format": "format", "missing-displays": "displays", "two-displays": "displays",
   "display-ref-missing": "components.0.display", "icon-size-too-big": "components.0.props.iconSize", "radius-not-whole": "designTokens.radius.md",
   "pinned-not-exe": "components.0.props.pinned.0.path", "pinned-relative-path": "components.0.props.pinned.0.path",
@@ -25,6 +25,8 @@ const BLAME: Record<string, string> = {
   "v1-with-format-2-parts": "schemaVersion", "cursor-is-a-picture": "cursor.arrow", "launcher-hotkey-not-allowed": "components.3.props.hotkey",
   "two-taskbars": "components", "sound-not-wav": "assets.3.file", "wallpaper-is-a-cursor": "displays.0.wallpaper.asset", "tray-toggle-twice": "components.5.props.toggles",
   "window-border-unknown-token": "windows.border",
+  // format 9
+  "widget-face-unknown": "components.6.style.face", "picture-asset-missing": "components.17.props.asset", "picture-shape-unknown": "components.17.props.shape", "picture-needs-format-10": "schemaVersion", "lcd-needs-format-10": "schemaVersion", "widget-zone-is-a-path": "components.13.props.zones",
   // format 3
   "shortcut-folder-runs-script": "shortcuts.1.target.value", "shortcut-folder-script-with-backslash": "shortcuts.1.target.value", "shortcut-folder-device-name": "shortcuts.1.target.value", "shortcut-app-device-name": "shortcuts.0.target.value", "shortcut-label-flips-text": "shortcuts.0.label", "shortcut-folder-script-with-space": "shortcuts.1.target.value", "shortcut-folder-script-with-dot": "shortcuts.1.target.value", "shortcut-folder-device-with-space": "shortcuts.1.target.value", "shortcut-link-hidden-character": "shortcuts.2.target.value", "shortcut-app-is-script": "shortcuts.0.target.value",
   "shortcut-link-not-https": "shortcuts.2.target.value", "shortcut-link-with-login": "shortcuts.2.target.value", "shortcut-link-javascript": "shortcuts.2.target.value",
@@ -84,7 +86,7 @@ describe("theme contract v1", () => {
   });
 
   it("explains a theme that is too new instead of listing unknown keys", () => {
-    const t = { ...structuredClone(TEMPLATES[0]), schemaVersion: 9, somethingNew: true };
+    const t = { ...structuredClone(TEMPLATES[0]), schemaVersion: 11, somethingNew: true };
     expect(checkTheme(t)).toEqual({ ok: false, problems: [expect.stringMatching(/made for a newer QloudUI/)] });
   });
 

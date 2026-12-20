@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "desk-launch",
+  "description": "The desk's Quick Launch widget: it can list the apps on this PC with their icons and open one of them, found again by the name the person picked in the widget's settings. Nothing it opens comes from a theme.",
+  "windows": [
+    "desk"
+  ],
+  "local": true,
+  "permissions": [
+    "allow-find-apps",
+    "allow-found-icon",
+    "allow-open-found"
+  ]
+}

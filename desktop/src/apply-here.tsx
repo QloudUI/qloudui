@@ -382,7 +382,7 @@ function launcherWords(t: Theme) {
 
 /** What the clock and widgets row says. */
 function deskWords(t: Theme) {
-  const clock = t.components.some((c) => c.type === "clock"), n = t.components.filter((c) => c.type === "widget").length;
+  const clock = t.components.some((c) => c.type === "clock"), n = t.components.filter((c) => c.type === "widget" && c.props.kind !== "picture").length;
   if (!clock && !n) return "This theme has none";
   const what = [clock && "the clock", n && (n === 1 ? "1 widget" : `${n} widgets`)].filter(Boolean).join(" and ");
   return `${what[0].toUpperCase()}${what.slice(1)}, on the desktop under your windows`;
@@ -576,7 +576,7 @@ export function ApplyHerePage() {
     setAsk(0); requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-apply-main]")?.focus()); // back where the question came from
     if (hide !== null) go(hide);
   };
-  const ownWidgets = !!t?.components.some((c) => c.type === "widget");
+  const ownWidgets = !!t?.components.some((c) => c.type === "widget" && c.props.kind !== "picture");
   const lock = t && lockOf(t), accent = t && accentOf(t), shown = t && app ? withApps(fixedT?.t ?? t, dockApps(t, !file, mine).apps) : t; // the dock as Apply puts it up, colours fixed
   const row = (icon: ReactNode, label: string, value: ReactNode, offer?: ReactNode) => (
     <li className="flex items-center gap-3 border-t border-line py-2.5 first:border-t-0">

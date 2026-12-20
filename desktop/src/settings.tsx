@@ -198,6 +198,13 @@ const BUILT_WITH: { name: string; licence: string; href?: string }[] = [
   { name: "Oswald, the Condensed font, by the Oswald Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/oswald-OFL.txt` },
   { name: "Space Grotesk, the Modern font, by the Space Grotesk Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/space-grotesk-OFL.txt` },
   { name: "Outfit, the Geometric font, by the Outfit Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/outfit-OFL.txt` },
+  { name: "Inter, by the Inter Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/inter-OFL.txt` },
+  { name: "Poppins, by the Poppins Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/poppins-OFL.txt` },
+  { name: "Montserrat, by the Montserrat Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/montserrat-OFL.txt` },
+  { name: "DM Sans, by the DM Sans Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/dm-sans-OFL.txt` },
+  { name: "JetBrains Mono, by the JetBrains Mono Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/jetbrains-mono-OFL.txt` },
+  { name: "Bebas Neue, by the Bebas Neue Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/bebas-neue-OFL.txt` },
+  { name: "Pixelify Sans, by the Pixelify Sans Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/pixelify-sans-OFL.txt` },
 ];
 
 /** The details a bug report needs, shown in full before they're copied. */

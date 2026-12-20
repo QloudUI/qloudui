@@ -113,7 +113,7 @@
       "type": "widget",
       "display": "main",
       "layer": "desktop",
-      "frame": { "anchor": "top-left", "x": 32, "y": 172, "width": 300, "height": 200 },
+      "frame": { "anchor": "top-left", "x": 32, "y": 172, "width": 364, "height": 170 },
       "style": { "background": "{color.surface}", "text": "{color.text}", "accent": "{color.blue}", "radius": "{radius.md}", "font": "{typography.ui}" },
       "props": { "kind": "calendar", "look": "detailed", "weekStart": "monday" }
     },
@@ -122,7 +122,7 @@
       "type": "widget",
       "display": "main",
       "layer": "desktop",
-      "frame": { "anchor": "top-left", "x": 32, "y": 388, "width": 230, "height": 86 },
+      "frame": { "anchor": "top-left", "x": 32, "y": 358, "width": 170, "height": 170 },
       "style": { "background": "{color.surface}", "text": "{color.text}", "accent": "{color.peach}", "radius": "{radius.md}", "font": "{typography.ui}" },
       "props": { "kind": "weather", "look": "small", "units": "c" }
     },
@@ -131,7 +131,7 @@
       "type": "widget",
       "display": "main",
       "layer": "desktop",
-      "frame": { "anchor": "bottom-right", "x": -32, "y": -96, "width": 230, "height": 86 },
+      "frame": { "anchor": "bottom-right", "x": -32, "y": -96, "width": 170, "height": 170 },
       "style": { "background": "{color.surface}", "text": "{color.text}", "accent": "{color.pink}", "radius": "{radius.md}", "font": "{typography.ui}" },
       "props": { "kind": "media", "look": "small" }
     },
@@ -140,7 +140,7 @@
       "type": "widget",
       "display": "main",
       "layer": "desktop",
-      "frame": { "anchor": "bottom-right", "x": -32, "y": -198, "width": 230, "height": 86 },
+      "frame": { "anchor": "bottom-right", "x": -32, "y": -282, "width": 170, "height": 170 },
       "style": { "background": "{color.surface}", "text": "{color.text}", "accent": "{color.green}", "radius": "{radius.md}", "font": "{typography.ui}" },
       "props": { "kind": "battery", "look": "small" }
     }

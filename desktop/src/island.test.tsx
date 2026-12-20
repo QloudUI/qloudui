@@ -301,7 +301,7 @@ describe("the island with the preview and with other themes", () => {
     load("catppuccin-mocha");
     const d = (await routed("/dashboard")).container;
     await screen.findByRole("heading", { level: 1, name: "Dashboard" });
-    expect(d.querySelector('[data-part="island"]')).toBeNull();
+    expect(d.querySelector('[data-part="island"]:not([data-premium] *)')).toBeNull(); // a Premium card may show its own theme's island
     expect(checkTheme(draft() as Theme)).toMatchObject({ ok: true });
   });
 });

@@ -13,7 +13,7 @@ const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
  * Text and icons are checked against what is really behind them: the wallpaper as the preview draws it, at a tenth of the size.
  * Each problem comes with one fix that changes the least it can, so one press is one undo step and the rest of the theme stays as it was.
  */
-export const FONT_NAME: Record<UiFont, string> = { system: "Segoe UI", rounded: "Nunito", serif: "Georgia", mono: "Cascadia Code", tech: "Bahnschrift", display: "Playfair Display", handwritten: "Caveat", condensed: "Oswald", modern: "Space Grotesk", geometric: "Outfit" };
+export const FONT_NAME: Record<UiFont, string> = { system: "Segoe UI", rounded: "Nunito", serif: "Georgia", mono: "Cascadia Code", tech: "Bahnschrift", display: "Playfair Display", handwritten: "Caveat", condensed: "Oswald", modern: "Space Grotesk", geometric: "Outfit", inter: "Inter", poppins: "Poppins", montserrat: "Montserrat", dmsans: "DM Sans", jetbrains: "JetBrains Mono", bebas: "Bebas Neue", pixel: "Pixelify Sans" };
 
 export type Fix = { label: string; did: string; apply: (t: Theme) => void };
 export type Finding = { id: "clock" | "dock" | "taskbar" | "widgets" | "fonts" | "accents"; ok: boolean; say: string; fix?: Fix };
@@ -151,7 +151,7 @@ export function findings(t: Theme, s: ImageData | null, room?: Room): Finding[] 
   }
 
   // widget text on the widget's own panel (drawn at 95%, so the picture barely shows through)
-  const all = t.components.filter((c) => c.type === "widget"), text = (w: Component) => resolve(t, (w.style as Record<string, string>).text), fill = (w: Component) => resolve(t, (w.style as Record<string, string>).background);
+  const all = t.components.filter((c) => c.type === "widget" && c.props.kind !== "picture"), text = (w: Component) => resolve(t, (w.style as Record<string, string>).text), fill = (w: Component) => resolve(t, (w.style as Record<string, string>).background);
   const low = all.filter((w) => isHex(text(w)) && isHex(fill(w)) && ratio(rgb(text(w)), rgb(fill(w))) < TEXT);
   const mendable = low.filter((w) => better(rgb(fill(w))).r >= TEXT); // a mid-grey panel: neither white nor black text gets to 4.5:1
   if (low.length) {

@@ -14,7 +14,7 @@ for (const kind of readdirSync(root, { withFileTypes: true }).filter((d) => d.is
     rows.push({
       id, kind, name: JSON.parse(bytes).name, line: m.line, tags: m.tags, preview: null, file, bytes: bytes.length,
       sha256: createHash("sha256").update(bytes).digest("hex"), version: "1.0.0", min_app: "0.1.0", systems: ["windows"],
-      popular: m.popular, added: m.added, disabled: false,
+      popular: m.popular, added: m.added, disabled: m.disabled ?? false, // disabled: off the shelf, still drawn for anyone who has it
     });
   }
 }

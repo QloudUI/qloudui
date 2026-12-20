@@ -11,7 +11,7 @@ const inTurn = <T,>(ask: () => Promise<T>): Promise<T> => {
 };
 
 /** An app's real icon beside its name, in a list of apps; until Windows hands it over, or when it has none, what's inside (a letter, a plain icon). */
-export function AppPic({ id, ask, size, children }: { /** The same icon is asked for once per id. */ id: string; ask: () => Promise<ArrayBuffer>; size: number; children: ReactNode }) {
+export function AppPic({ id, ask, size, children }: { /** The same icon is asked for once per id. */ id: string; ask: () => Promise<ArrayBuffer>; size: number | string; children: ReactNode }) {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let live = true;

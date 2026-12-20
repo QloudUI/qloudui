@@ -1,0 +1,506 @@
+{
+  "format": "crackedui.theme",
+  "schemaVersion": 10,
+  "metadata": {
+    "id": "ink-frame",
+    "name": "Ink Frame",
+    "description": "A crane among pines in ink on cream paper. A paper frame runs round the screen with a slim bar on the left, a dashboard drops from the top, and one red seal marks the page.",
+    "version": "2.0.0",
+    "author": "QloudUI"
+  },
+  "compatibility": {
+    "minimumAppVersion": "0.1.0",
+    "minimumRuntimeVersion": "0.1.0",
+    "platforms": [
+      "windows",
+      "macos"
+    ]
+  },
+  "designTokens": {
+    "color": {
+      "accent": "#b5372b",
+      "background": "#efe6d4",
+      "surface": "#f6efe0",
+      "text": "#2b2622"
+    },
+    "typography": {
+      "ui": "dmsans"
+    },
+    "radius": {
+      "md": 22
+    }
+  },
+  "assets": [
+    {
+      "id": "wall",
+      "kind": "image",
+      "file": "ink-frame.jpg",
+      "sha256": "7f073f4aaeb7cb0e14e16900960d60006b76bed8e94293fe7dedfd056482644c",
+      "bytes": 95520
+    },
+    {
+      "id": "cat",
+      "kind": "image",
+      "file": "ink-frame-cat.webp",
+      "sha256": "d3e792d32fed51bfebb94bcce5c9006ff07e768694dddc1fd6d56350db7d1799",
+      "bytes": 18440
+    },
+    {
+      "id": "mountains",
+      "kind": "image",
+      "file": "ink-frame-mountains.webp",
+      "sha256": "8c145b95df9272d24c6e619da5754f5c68eee806517dc938dd418437558d2982",
+      "bytes": 17384
+    },
+    {
+      "id": "bamboo",
+      "kind": "image",
+      "file": "ink-frame-bamboo.webp",
+      "sha256": "54c2f2690eac721da293840fb8ae0053f8afa09c7c10dd461c499609ed6fb125",
+      "bytes": 25292
+    },
+    {
+      "id": "maple",
+      "kind": "image",
+      "file": "ink-frame-maple.webp",
+      "sha256": "19068f814a8f197c381bdcafd946057d09f747fa827b33193092cbe5319e0124",
+      "bytes": 33274
+    },
+    {
+      "id": "crane",
+      "kind": "image",
+      "file": "ink-frame-crane.webp",
+      "sha256": "971ff554ba09f2c3c9847f7b74403c6c1877a976a0356e551ee5abc31fdd5b98",
+      "bytes": 35142
+    }
+  ],
+  "displays": [
+    {
+      "id": "main",
+      "match": "primary",
+      "wallpaper": {
+        "asset": "wall",
+        "fit": "cover"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "rail",
+      "type": "rail",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-left",
+        "x": 0,
+        "y": 0,
+        "width": 48,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "text": "{color.text}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "side": "left",
+        "width": 48,
+        "clock": true,
+        "workspaces": 5,
+        "autoHide": false
+      }
+    },
+    {
+      "id": "dashboard",
+      "type": "dashboard",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 0,
+        "width": 640,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "text": "{color.text}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "edge": "top",
+        "tabs": [
+          "overview",
+          "performance",
+          "workspaces"
+        ],
+        "hotkey": "win+shift+d"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "clock",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 120,
+        "y": 96,
+        "width": 240,
+        "height": 96
+      },
+      "style": {
+        "color": "{color.text}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hour12": false,
+        "showDate": true,
+        "face": "stacked"
+      }
+    },
+    {
+      "id": "month",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 120,
+        "y": 300,
+        "width": 144,
+        "height": 144
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "calendar",
+        "look": "small",
+        "weekStart": "monday"
+      }
+    },
+    {
+      "id": "note",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 280,
+        "y": 300,
+        "width": 144,
+        "height": 144
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "note",
+        "look": "small",
+        "text": "Rain by evening. Bring the washing in."
+      }
+    },
+    {
+      "id": "dock",
+      "type": "dock",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -16,
+        "width": "auto",
+        "height": 68
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "iconSize": 44,
+        "autoHide": false,
+        "pinned": [],
+        "magnify": 140
+      }
+    },
+    {
+      "id": "launcher",
+      "type": "launcher",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 160,
+        "width": 600,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hotkey": "alt+space",
+        "width": 600,
+        "results": 6,
+        "webSearch": false
+      }
+    },
+    {
+      "id": "start",
+      "type": "start",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -64,
+        "width": 600,
+        "height": 520
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "columns": 5,
+        "showRecent": true,
+        "pinned": []
+      }
+    },
+    {
+      "id": "tray",
+      "type": "tray",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 48,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "toggles": [
+          "wifi",
+          "bluetooth",
+          "volume",
+          "brightness",
+          "night-light",
+          "focus",
+          "power"
+        ],
+        "showMedia": false
+      }
+    },
+    {
+      "id": "notifications",
+      "type": "notifications",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 48,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "text": "{color.text}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "showCalendar": true
+      }
+    },
+    {
+      "id": "island",
+      "type": "island",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 8,
+        "width": "auto",
+        "height": 36
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "text": "{color.text}"
+      },
+      "props": {
+        "shows": [
+          "volume",
+          "battery"
+        ],
+        "expandOnHover": true
+      }
+    },
+    {
+      "id": "pic-cat",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 300,
+        "y": 92,
+        "width": 112,
+        "height": 112
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "cat",
+        "shape": "round"
+      }
+    },
+    {
+      "id": "pic-mountains",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 120,
+        "y": 470,
+        "width": 170,
+        "height": 120
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "mountains",
+        "shape": "frame"
+      }
+    },
+    {
+      "id": "pic-bamboo",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 306,
+        "y": 470,
+        "width": 120,
+        "height": 120
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "bamboo",
+        "shape": "frame"
+      }
+    },
+    {
+      "id": "pic-maple",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 424,
+        "y": 250,
+        "width": 52,
+        "height": 60
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "maple",
+        "shape": "sticker",
+        "tilt": 18
+      }
+    },
+    {
+      "id": "pic-crane",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 600,
+        "y": 150,
+        "width": 150,
+        "height": 138
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "crane",
+        "shape": "sticker",
+        "tilt": -6
+      }
+    }
+  ],
+  "edge": {
+    "thickness": 10,
+    "color": "{color.surface}",
+    "radius": 22
+  },
+  "motion": {
+    "panels": "spring",
+    "speed": "normal"
+  }
+}

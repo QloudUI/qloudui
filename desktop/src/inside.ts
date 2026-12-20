@@ -39,7 +39,7 @@ export const factsOf = (t: Theme) => ({ parts: insideParts(t) as string[], platf
 export function inside(t: Theme) {
   const parts = insideParts(t), cuts = t.shortcuts ?? [];
   // only files the theme uses count: a valid theme may list one it never uses
-  const used = new Set<string>([...t.displays.map((d) => d.wallpaper.asset), ...Object.values(t.cursor ?? {}), ...Object.values(t.sounds ?? {}), ...cuts.map((c) => c.icon), t.system?.lockScreen].filter((x): x is string => !!x));
+  const used = new Set<string>([...t.displays.map((d) => d.wallpaper.asset), ...Object.values(t.cursor ?? {}), ...Object.values(t.sounds ?? {}), ...cuts.map((c) => c.icon), t.system?.lockScreen, ...t.components.flatMap((c) => (c.type === "widget" && c.props.kind === "picture" ? [c.props.asset] : []))].filter((x): x is string => !!x));
   const unused = t.assets.filter((a) => !used.has(a.id)).length;
   const files = (["image", "cursor", "sound", "icon"] as const).flatMap((kind) => {
     const of = t.assets.filter((a) => a.kind === kind && used.has(a.id));

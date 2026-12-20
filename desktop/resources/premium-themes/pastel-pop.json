@@ -1,0 +1,587 @@
+{
+  "format": "crackedui.theme",
+  "schemaVersion": 10,
+  "metadata": {
+    "id": "pastel-pop",
+    "name": "Pastel Pop",
+    "description": "Soft clay shapes in pale blue, pink and teal. Every part is a pill in the same two colours, a small cloud keeps you company, and the bar floats.",
+    "version": "2.0.0",
+    "author": "QloudUI"
+  },
+  "compatibility": {
+    "minimumAppVersion": "0.1.0",
+    "minimumRuntimeVersion": "0.1.0",
+    "platforms": [
+      "windows",
+      "macos"
+    ]
+  },
+  "designTokens": {
+    "color": {
+      "accent": "#17525c",
+      "background": "#cfeef2",
+      "surface": "#e6f6f8",
+      "text": "#0f3b45"
+    },
+    "typography": {
+      "ui": "poppins"
+    },
+    "radius": {
+      "md": 28
+    }
+  },
+  "assets": [
+    {
+      "id": "wall",
+      "kind": "image",
+      "file": "pastel-pop.jpg",
+      "sha256": "791dcd6d5efb6ba80ab101da742a0ed2fb8047b6a4e6b70d690cbcfb3c420422",
+      "bytes": 44281
+    },
+    {
+      "id": "cloud",
+      "kind": "image",
+      "file": "pastel-pop-cloud.webp",
+      "sha256": "0087c523c84fe0b01ae89cf6773ed3a59352c7204d8fd6d6902bb9cdd9eeb247",
+      "bytes": 11924
+    },
+    {
+      "id": "sunrise",
+      "kind": "image",
+      "file": "pastel-pop-sunrise.webp",
+      "sha256": "85208ed04b9fe1a5e112cc2f53da8b8d8412515233d0245bc18a1e15127366e0",
+      "bytes": 7038
+    },
+    {
+      "id": "flowers",
+      "kind": "image",
+      "file": "pastel-pop-flowers.webp",
+      "sha256": "67408e9a7f63b5835c5610c5076932b71f95081114a9cfab5240d4b8839543e4",
+      "bytes": 21628
+    },
+    {
+      "id": "planet",
+      "kind": "image",
+      "file": "pastel-pop-planet.webp",
+      "sha256": "c4381188a321be8996967c2025ad2f559b478f4a1bc520ed61401d6d836ed97c",
+      "bytes": 7200
+    },
+    {
+      "id": "waves",
+      "kind": "image",
+      "file": "pastel-pop-waves.webp",
+      "sha256": "d2b746b7be1c194f961f1b8e6781ced7a0088ce97246143426b4ddcdc76c62c3",
+      "bytes": 17000
+    },
+    {
+      "id": "star",
+      "kind": "image",
+      "file": "pastel-pop-star.webp",
+      "sha256": "c8fb1a945573f90f3dd2e294cff7a33d7265b60bb437b0a12aca6e5bdebd3e19",
+      "bytes": 16038
+    },
+    {
+      "id": "heart",
+      "kind": "image",
+      "file": "pastel-pop-heart.webp",
+      "sha256": "08d4927a619f5346b90d3d057d79fa113c795d87e1e9bad7e1a215469ed56398",
+      "bytes": 14006
+    },
+    {
+      "id": "rainbow",
+      "kind": "image",
+      "file": "pastel-pop-rainbow.webp",
+      "sha256": "100a5c99eb6eb1f27c601356a47bf446d3e1616e78c1dd947defb346d898281f",
+      "bytes": 17972
+    }
+  ],
+  "displays": [
+    {
+      "id": "main",
+      "match": "primary",
+      "wallpaper": {
+        "asset": "wall",
+        "fit": "cover"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "taskbar",
+      "type": "taskbar",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 0,
+        "width": "auto",
+        "height": 42
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "text": "{color.text}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "position": "top",
+        "height": 42,
+        "labels": false,
+        "centered": false,
+        "autoHide": false,
+        "look": "pills",
+        "items": [
+          "start",
+          "search",
+          "apps",
+          "tray",
+          "clock"
+        ]
+      }
+    },
+    {
+      "id": "dock",
+      "type": "dock",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -14,
+        "width": "auto",
+        "height": 68
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "iconSize": 44,
+        "autoHide": false,
+        "pinned": [],
+        "magnify": 150
+      }
+    },
+    {
+      "id": "clock",
+      "type": "clock",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 150,
+        "width": 240,
+        "height": 96
+      },
+      "style": {
+        "color": "{color.text}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hour12": false,
+        "showDate": true
+      }
+    },
+    {
+      "id": "month",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 56,
+        "y": 250,
+        "width": 144,
+        "height": 144
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "calendar",
+        "look": "small",
+        "weekStart": "monday"
+      }
+    },
+    {
+      "id": "note",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 216,
+        "y": 250,
+        "width": 144,
+        "height": 144
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "note",
+        "look": "small",
+        "text": "Cloud says: drink some water."
+      }
+    },
+    {
+      "id": "cities",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -56,
+        "y": 250,
+        "width": 291,
+        "height": 136
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "worldclock",
+        "look": "detailed",
+        "zones": [
+          "Europe/Rome",
+          "Asia/Tokyo",
+          "America/New_York",
+          "Australia/Sydney"
+        ]
+      }
+    },
+    {
+      "id": "launcher",
+      "type": "launcher",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 160,
+        "width": 620,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hotkey": "alt+space",
+        "width": 620,
+        "results": 6,
+        "webSearch": false
+      }
+    },
+    {
+      "id": "start",
+      "type": "start",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -64,
+        "width": 600,
+        "height": 520
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "columns": 5,
+        "showRecent": true,
+        "pinned": []
+      }
+    },
+    {
+      "id": "tray",
+      "type": "tray",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 48,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "toggles": [
+          "wifi",
+          "bluetooth",
+          "volume",
+          "brightness",
+          "night-light",
+          "focus",
+          "power"
+        ],
+        "showMedia": false
+      }
+    },
+    {
+      "id": "notifications",
+      "type": "notifications",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 48,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "text": "{color.text}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "showCalendar": true
+      }
+    },
+    {
+      "id": "pic-cloud",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 56,
+        "width": 132,
+        "height": 85
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "cloud",
+        "shape": "sticker"
+      }
+    },
+    {
+      "id": "pic-sunrise",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 56,
+        "y": 410,
+        "width": 120,
+        "height": 120
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "sunrise",
+        "shape": "frame",
+        "tilt": -3
+      }
+    },
+    {
+      "id": "pic-flowers",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 190,
+        "y": 418,
+        "width": 120,
+        "height": 120
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "flowers",
+        "shape": "frame",
+        "tilt": 4
+      }
+    },
+    {
+      "id": "pic-planet",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -56,
+        "y": 400,
+        "width": 120,
+        "height": 120
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "planet",
+        "shape": "frame",
+        "tilt": 3
+      }
+    },
+    {
+      "id": "pic-waves",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -190,
+        "y": 408,
+        "width": 120,
+        "height": 120
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "waves",
+        "shape": "frame",
+        "tilt": -4
+      }
+    },
+    {
+      "id": "pic-star",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 26,
+        "y": 214,
+        "width": 58,
+        "height": 56
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "star",
+        "shape": "sticker",
+        "tilt": -12
+      }
+    },
+    {
+      "id": "pic-heart",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -30,
+        "y": 196,
+        "width": 46,
+        "height": 64
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "heart",
+        "shape": "sticker",
+        "tilt": 8
+      }
+    },
+    {
+      "id": "pic-rainbow",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -74,
+        "width": 128,
+        "height": 76
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "rainbow",
+        "shape": "sticker"
+      }
+    }
+  ],
+  "motion": {
+    "panels": "spring",
+    "speed": "normal"
+  }
+}

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type KeyboardEvent, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { Check, CircleAlert, CircleCheck, Maximize2, SlidersHorizontal, Timer, Undo2, Brush } from "lucide-react";
 import { useTrial } from "./trial";
 import { isFirstVisit } from "./first-visit";
@@ -99,6 +99,12 @@ function Templates({ setPeek }: { setPeek: (id: string | null) => void }) {
     addEventListener("wheel", quit, { passive: true }); addEventListener("touchstart", quit, { passive: true }); addEventListener("keydown", quit);
     return quit;
   }, [baseId]);
+  // a free template on Qloudy Verse links here (#/dashboard?template=cumulus): the page opens at that tile, with Use this ready to press
+  const asked = useSearchParams()[0].get("template");
+  useEffect(() => {
+    const tile = asked && drawn && document.querySelector(`[data-tile="${CSS.escape(asked)}"]`);
+    if (tile) (tile.querySelector<HTMLElement>("[data-use]") ?? tile.querySelector<HTMLElement>("input"))?.focus();
+  }, [asked, drawn]);
   // arrow keys only move the preview; Enter tries the focused template, Space (or a click) switches to it
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const r = [...e.currentTarget.querySelectorAll<HTMLInputElement>('input[name="dash-template"]')], i = r.indexOf(e.target as HTMLInputElement);
@@ -143,7 +149,7 @@ function Templates({ setPeek }: { setPeek: (id: string | null) => void }) {
                 className="inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-caption font-medium text-white backdrop-blur @max-[200px]:size-6 @max-[200px]:justify-center @max-[200px]:p-0">
                 <Timer size={12} aria-hidden /><span className="@max-[200px]:hidden">Try</span>{/* a narrow tile: icons only, the names stay on the buttons */}
               </button>
-              <button onClick={(e) => choose(t.metadata.id, e.currentTarget)} aria-label={`Use this: ${t.metadata.name}`}
+              <button data-use onClick={(e) => choose(t.metadata.id, e.currentTarget)} aria-label={`Use this: ${t.metadata.name}`}
                 className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-caption font-medium text-black backdrop-blur @max-[200px]:size-6 @max-[200px]:justify-center @max-[200px]:p-0">
                 <Check size={12} aria-hidden /><span className="@max-[200px]:hidden">Use this</span>
               </button>

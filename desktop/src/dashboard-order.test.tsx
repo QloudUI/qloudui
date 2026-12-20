@@ -47,6 +47,15 @@ describe("the Dashboard's order", () => {
     expect(screen.queryByRole("heading", { name: "What works today" })).toBeNull();
   });
 
+  it("a link from Qloudy Verse opens at its template, with Use this ready to press, and an address that names none does nothing", async () => {
+    await open("/dashboard?template=cumulus");
+    await vi.waitFor(() => expect(document.activeElement?.getAttribute("aria-label")).toBe("Use this: Cumulus"));
+    cleanup();
+    await open('/dashboard?template="]nope');
+    await vi.waitFor(() => expect(document.querySelectorAll("[data-tile] figure").length).toBeGreaterThan(0));
+    expect(document.activeElement?.closest("[data-tile]") ?? null).toBeNull();
+  });
+
   it("template names are never cut, and the last of an odd number of tiles sits centred in its row on two columns", async () => {
     await open("/dashboard");
     const tiles = [...document.querySelectorAll<HTMLElement>("[data-tile]")];

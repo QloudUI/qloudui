@@ -12,7 +12,7 @@ const START_ID = TEMPLATES[0].metadata.id; // a draft is always based on a templ
 import type { Looks } from "./dock-look";
 
 /** A card shows the theme as it comes: its own dock, bar and widgets, not the looks and widgets installed on this computer. */
-const AS_SHIPPED: Looks = { ...Object.fromEntries(THEME_PARTS.map((k) => [k, null])), widgets: [] };
+export const AS_SHIPPED: Looks = { ...Object.fromEntries(THEME_PARTS.map((k) => [k, null])), widgets: [] };
 
 /* Qloudy Premium's themes, on the Themes page under the templates. Until buying opens nobody takes one, Premium members included,
  * as with premium wallpapers (owned.ts): each tile says Payment required, in the same words as the Marketplace and Qloudy Verse. */

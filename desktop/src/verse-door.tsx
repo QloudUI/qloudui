@@ -9,7 +9,7 @@ import { smallOf, useWalls } from "./wall-library";
 const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 /** Qloudy Verse has a page for every section of the Marketplace (scripts/verse.mjs, PLACES; a test keeps the two the same). */
-export const VERSE_AT: Partial<Record<Entry["kind"], string>> = { theme: "themes/", dock: "docks/", taskbar: "taskbars/", island: "islands/", start: "start-panels/", launcher: "launchers/", widget: "widgets/", plugin: "plugins/", cursor: "cursors/", wallpaper: "4k-wallpapers/" };
+export const VERSE_AT: Partial<Record<Entry["kind"], string>> = { theme: "templates/", dock: "docks/", taskbar: "taskbars/", island: "islands/", start: "start-panels/", launcher: "launchers/", widget: "widgets/", plugin: "plugins/", cursor: "cursors/", wallpaper: "4k-wallpapers/" };
 const verse = () => (isTauri() ? "https://qloudui.com/verse/" : "/verse/");
 /** From a section here to its page there. */
 export const VerseLink = ({ kind, what }: { kind: Entry["kind"]; what: string }) => VERSE_AT[kind] ? <a href={`${verse()}${VERSE_AT[kind]}`} onClick={outside} className="btn btn-secondary btn-sm shrink-0" aria-label={`${what} on Qloudy Verse`}>Open on Qloudy Verse <ArrowUpRight size={14} aria-hidden /></a> : null;

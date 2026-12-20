@@ -18,6 +18,12 @@
   to = "/verse/"
   status = 301
 
+# the Themes page became Templates (20 Dec 2026)
+[[redirects]]
+  from = "/verse/themes/*"
+  to = "/verse/templates/"
+  status = 301
+
 [[redirects]]
   from = "/app"
   to = "/app/"

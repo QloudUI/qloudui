@@ -33,6 +33,14 @@ Mobbin was signed out that day, so it wasn't used.
 - Every picture has a short description in `library/about.json`. The build stops when one is missing.
 - The page's data says the pictures are made with AI, as [Google asks](https://developers.google.com/search/docs/fundamentals/using-gen-ai-content).
 
+## Templates (20 December 2026)
+`/verse/templates/` has every whole look in one place: Premium first, then Free by mood (`MOODS` in `scripts/verse.mjs`), and a page for each. Free ones are the app's own templates and the Marketplace's themes; they open in QloudUI. Premium ones say Payment required, like the Premium wallpapers. `/verse/themes/` leads here.
+
+After adding a template or theme, or changing how one looks:
+1. In `desktop`: `npx vitest run src/verse/things --update`
+2. In `desktop`: `node scripts/template-pictures.mjs <id>` (all of them without an id). It puts QloudUI's name on the wallpaper, under the widgets
+3. A free one needs a mood in `MOODS`. The build stops when a picture or a mood is missing.
+
 ## Where things are
 - `scripts/verse.mjs` makes the pages from `library/index.json` and `library/about.json`. `verse/` holds their look, script, previews and the search model.
 - `desktop/src/verse/` is the app's own code the pages load: `account.ts`, `live.ts`, `look.ts`. Built by `npm run verse` in `desktop`.

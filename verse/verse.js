@@ -114,7 +114,7 @@ if (strip) {
 
 /* ---------- a screen, a kind or a category, narrowed ---------- */
 const here = (v) => { for (const a of $$('#ways a[href*="?in="]')) if (a.pathname === location.pathname) a.toggleAttribute('aria-current', !!v && a.search === `?in=${v}`); }; // the menu's own links to a part of this page
-again(picks('in', (v) => melt(() => { for (const s of $$('.groups section')) s.hidden = !!v && s.dataset.group !== v; keep('in', v); here(v); })), 'in');
+again(picks('in', (v) => melt(() => { for (const s of $$('.groups section')) s.hidden = !!v && !s.dataset.group.split(' ').includes(v); keep('in', v); here(v); })), 'in');
 again(picks('kind', (v) => melt(() => { as = v; for (const li of tiles) li.hidden = !!v && !li.dataset.live; tidy(); keep('kind', v); })), 'kind');
 
 /* ---------- the ranking ---------- */
@@ -253,21 +253,21 @@ if (latest) app('account').then((m) => m.posts()).then((r) => { // people's post
   for (const p of r) { const li = postTile(p), day = (p.on ?? '').slice(0, 10), after = [...latest.children].find((x) => (x.dataset.added ?? '') < day); li.dataset.added = day; latest.insertBefore(li, day ? after ?? null : null); } // r is newest first
 }).catch(() => {});
 /* ---------- Premium: buying isn't open yet, so Payment required says so ---------- */
-const payNote = (name) => {
+const payNote = (name, what = 'wallpapers') => {
   const box = document.createElement('dialog'); box.className = 'gate pay-note'; box.setAttribute('aria-labelledby', 'pay-h');
   box.innerHTML = `<div class="gate-top"><h2 id="pay-h">Payments are coming soon</h2><button type="button" class="x" aria-label="Close">×</button></div>
     <p></p><p>Until then you can look at it here, and copy its link to come back to it.</p><div class="choose"><button type="button" class="btn">OK</button></div>`;
-  $('p', box).textContent = `We’re still setting up payments for Premium wallpapers, so ${name || 'this one'} can’t be bought yet.`;
+  $('p', box).textContent = `We’re still setting up payments for Premium ${what}, so ${name || 'this one'} can’t be bought yet.`;
   const shut = () => box.close();
   $('.x', box).onclick = shut; $('.choose .btn', box).onclick = shut;
   box.addEventListener('click', (e) => { if (e.target === box) shut(); });
   box.addEventListener('close', () => box.remove());
   document.body.append(box); box.showModal(); $('.choose .btn', box).focus();
 };
-const paid = $('.one.paid');
+const paid = $('.one.paid, .one.template'); // a free template has no pay button, the rest is the same
 if (paid) {
   const said = $('.said', paid);
-  $('[data-do=pay]', paid).onclick = () => payNote($('h1', paid).textContent);
+  $('[data-do=pay]', paid)?.addEventListener('click', () => payNote($('h1', paid).textContent, paid.matches('.template') ? 'templates' : undefined));
   $('[data-do=share]', paid).onclick = () => navigator.clipboard.writeText(location.href).then(() => { said.textContent = 'Link copied.'; }, () => { said.textContent = 'The link couldn’t be copied. It’s in the address bar.'; });
 }
 const posting = $('form.post');

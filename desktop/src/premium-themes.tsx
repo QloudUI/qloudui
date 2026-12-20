@@ -5,6 +5,10 @@ import { PREMIUM_TEMPLATES } from "./schema/theme";
 import { PAY_SOON } from "./premium";
 import { THEME_PARTS } from "./schema/catalogue";
 import { SampleApps } from "./sample-apps";
+import { useDraft } from "./theme-state";
+import { TEMPLATES } from "./schema/theme";
+
+const START_ID = TEMPLATES[0].metadata.id; // a draft is always based on a template: a premium theme is no template
 import type { Looks } from "./dock-look";
 
 /** A card shows the theme as it comes: its own dock, bar and widgets, not the looks and widgets installed on this computer. */
@@ -30,6 +34,8 @@ export function PremiumThemes() {
             </div>
             <h3 className="mt-1.5 px-0.5 text-body font-medium text-ink">{t.metadata.name}</h3>
             {t.metadata.description && <p className="px-0.5 text-caption leading-snug text-ink-3 line-clamp-2">{t.metadata.description}</p>}
+            {/* only in a developer's build (npm run dev, tauri dev): opens the theme as the draft, to try it on a real desktop before buying exists. Never in a shipped app. */}
+            {import.meta.env.DEV && <button type="button" data-dev-try className="btn btn-ghost btn-sm mt-2 mr-2" onClick={() => { useDraft.getState().open(START_ID, structuredClone(t)); setSaid(`${t.metadata.name} is now the theme you're editing (developer build only).`); }}>Try (dev)</button>}
             <button type="button" className="btn btn-secondary btn-sm mt-2" aria-label={`Payment required: ${t.metadata.name}`} onClick={() => setSaid(PAY_SOON(t.metadata.name, "themes"))}>
               <Crown size={13} aria-hidden className="text-[#f2c14e]" /> Payment required
             </button>

@@ -138,7 +138,7 @@ describe("the Notification panel page", () => {
   beforeEach(() => { useDraft.setState({ baseId: "catppuccin-mocha", draft: structuredClone(templateById("catppuccin-mocha")), undo: null, parkedClock: null, past: [], future: [] }); });
 
   it("is listed with a description, a guide line and a searchable setting", () => {
-    expect(MODULES.find((m) => m.id === "notifications")).toMatchObject({ name: "Notification panel", section: "Customize" });
+    expect(MODULES.find((m) => m.id === "notifications")).toMatchObject({ name: "Notification panel", section: "Every part" });
     expect(SETTINGS.some((s) => s.page === "notifications" && s.gate === "Show the notification panel")).toBe(true);
   });
 

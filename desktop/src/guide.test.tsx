@@ -32,7 +32,7 @@ describe("How to use", () => {
     const community = screen.getByRole("heading", { name: "Discover" }).closest("section")!;
     expect(within(community).queryAllByText("Coming soon")).toHaveLength(0); // Plugins, Marketplace and Profile are all built
     expect(within(community).getAllByRole("link", { name: "Marketplace" }).length).toBeGreaterThan(0);
-    const parts = screen.getByRole("heading", { name: "Customize" }).closest("section")!;
+    const parts = screen.getByRole("heading", { name: "Every part" }).closest("section")!;
     expect(within(parts).getByRole("link", { name: "Desktop shortcuts" }).getAttribute("href")).toBe("/shortcuts");
   });
 

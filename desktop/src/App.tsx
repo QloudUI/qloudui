@@ -37,9 +37,10 @@ const PHONE = "(width < 640px)";
 const watchPhone = (on: () => void) => { const mq = typeof matchMedia === "function" ? matchMedia(PHONE) : null; mq?.addEventListener("change", on); return () => mq?.removeEventListener("change", on); };
 const usePhone = () => useSyncExternalStore(watchPhone, () => typeof matchMedia === "function" && matchMedia(PHONE).matches);
 
-// sections that fold: Parts is long, Community is pages still to come. The choice is kept; Community starts folded.
-const FOLDS = ["Customize", "You"], FOLD_KEY = "nav-folded";
-const foldedAtStart = (): string[] => { try { const v = JSON.parse(localStorage.getItem(FOLD_KEY) ?? "null"); if (Array.isArray(v)) return v.filter((x) => FOLDS.includes(x)); } catch { /* unreadable */ } return ["Customize"]; };
+// sections that fold: Every part is long, You is your own things. The choice is kept; Every part starts folded.
+const FOLDS = ["Every part", "You"], FOLD_KEY = "nav-folded";
+// "Customize" was the old name of Every part, so a saved fold of it carries over
+const foldedAtStart = (): string[] => { try { const v = JSON.parse(localStorage.getItem(FOLD_KEY) ?? "null"); if (Array.isArray(v)) return v.map((x) => (x === "Customize" ? "Every part" : x)).filter((x) => FOLDS.includes(x)); } catch { /* unreadable */ } return ["Every part"]; };
 
 function Sidebar({ built, close }: { built: Set<string>; close?: () => void }) { // close: it is the phone's drawer, always full width
   const os = useOs(); // a Mac names some pages its own way (modules.ts, forOs)
@@ -61,7 +62,8 @@ function Sidebar({ built, close }: { built: Set<string>; close?: () => void }) {
   const applied = usePast((p) => p.items.length > 0); // Desktops you loved shows up once a theme reached the desktop
   // Profile isn't in the list: it has its own button at the foot, beside the light and dark switch
   const dev = useDevTools((d) => d.on), admin = useCommunity((s) => !!s.me?.admin);
-  const shown = useMemo(() => [...MODULES, ...(admin ? [ADMIN] : [])].filter((m) => m.id !== "profile" && (m.id !== "past" || applied) && (m.id !== "devtools" || dev) && m.name.toLowerCase().includes(q.trim().toLowerCase())), [q, applied, dev, admin]);
+  const here = useLocation().pathname;
+  const shown = useMemo(() => [...MODULES, ...(admin ? [ADMIN] : [])].filter((m) => m.id !== "profile" && (m.id !== "past" || applied) && (m.id !== "devtools" || dev) && (!!q.trim() || !forOs(m, os).windowsOnly || here === `/${m.id}`) && m.name.toLowerCase().includes(q.trim().toLowerCase())), [q, applied, dev, admin, os, here]); // a Windows-only page stays out of a Mac's list until searched for or open
   const off = useDraft((d) => MODULES.filter((m) => isOff(d.draft, m.id)).map((m) => m.id).join(" ")).split(" "); // joined, so a change that adds or takes no part doesn't redraw the list
   const [folded, setFolded] = useState(foldedAtStart);
   const fold = (s: string) => setFolded((f) => { const n = f.includes(s) ? f.filter((x) => x !== s) : [...f, s]; try { localStorage.setItem(FOLD_KEY, JSON.stringify(n)); } catch { /* blocked: still applies now */ } return n; });

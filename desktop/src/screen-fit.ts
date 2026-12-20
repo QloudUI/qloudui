@@ -99,6 +99,18 @@ export function freeSpot(t: Theme, w: number, h: number): { x: number; y: number
     if (!taken.some(({ r }) => overlap({ x: x - GAP, y: y - GAP, w: w + 2 * GAP, h: h + 2 * GAP }, r))) return { x, y };
   return { x: 32, y: 32 };
 }
+/** The free place nearest to where a part is wanted: clear of the clock, the dock, the bars, other widgets and `also`, with a little room around it. The wanted place itself when nothing is in the way. */
+export function nearSpot(t: Theme, want: Rect, also: Rect[] = []): { x: number; y: number } {
+  const taken = [...spots(t, SCREEN).map((x) => x.r), ...also], room = GAP / 2;
+  const free = (x: number, y: number) => !taken.some((r) => overlap({ x: x - room, y: y - room, w: want.w + 2 * room, h: want.h + 2 * room }, r));
+  if (free(want.x, want.y)) return { x: want.x, y: want.y };
+  let best = { x: want.x, y: want.y }, far = Infinity; // nothing free anywhere: it stays where it was asked for
+  for (let x = room; x + want.w <= SCREEN.w - room; x += room) for (let y = room; y + want.h <= SCREEN.h - room; y += room) {
+    const d = Math.hypot(x - want.x, y - want.y);
+    if (d < far && free(x, y)) { best = { x, y }; far = d; }
+  }
+  return best;
+}
 const involves = (c: Clash, id: string) => c.a.id === id || c.b?.id === id;
 
 /** Move a part by (dx, dy) on every screen: x and y grow right and down whichever corner the part is pinned to. */

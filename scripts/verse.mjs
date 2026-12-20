@@ -76,7 +76,7 @@ export const MOODS = [
 export const FEELS = [
   { v: 'fight', name: 'Anime fights', packs: ['final-punch', 'void-burst', 'giant-hunter', 'shadow-king', 'power-up', 'moon-blade', 'shadow-ninja', 'jade-dragon', 'mecha'] },
   { v: 'anime', name: 'Anime worlds', packs: ['magical-girl', 'spirit-fox', 'spell-circle', 'great-wave', 'sky-whale', 'star-train', 'midnight-witch', 'lantern-night'] },
-  { v: 'nature', name: 'Nature', packs: ['koi-pond', 'wildfire', 'sakura', 'butterfly', 'jellyfish', 'day-and-night', 'firefly-forest'] },
+  { v: 'nature', name: 'Nature', packs: ['koi-pond', 'wildfire', 'sakura', 'butterfly', 'jellyfish', 'day-and-night', 'firefly-forest', 'shimul'] },
   { v: 'shiny', name: 'Shiny', packs: ['liquid-chrome', 'diamond', 'holo-sticker', 'stained-glass', 'disco', 'balloon'] },
   { v: 'glowing', name: 'Glowing', packs: ['northern-lights', 'neon-glow', 'thunder', 'galaxy', 'synthwave', 'rgb-flow', 'glitch'] },
   { v: 'simple', name: 'Simple', packs: ['modern-black', 'liquid-glass', 'soft-white', 'sumi-ink', 'studio-black'] },

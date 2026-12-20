@@ -1,6 +1,6 @@
 # Cursor packs
 
-50 packs: a first eight, then 25 more, then 17 anime ones (all 20 December 2026). They're picked from what people download most, not from what is easy to draw. Numbers seen on 20 December 2026.
+51 packs: a first eight, then 25 more, then 17 anime ones and Shimul Flower (all 20 December 2026). They're picked from what people download most, not from what is easy to draw. Numbers seen on 20 December 2026.
 
 ## What people download
 | Where | What leads | Number |
@@ -85,6 +85,9 @@ Anime is the biggest shelf on the cursor sites: [Sweezy](https://sweezy-cursors.
 
 Final Punch flashes the most: twice in its 2.4 second loop. That stays under the three a second that [WCAG](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html) allows.
 
+## Shimul Flower
+Shimul is the Bangla name of the red silk-cotton tree. It flowers on bare branches at the end of winter, and later its white cotton drifts through the air. The arrow is the flower from the side, with its green cup as the tip. While it loads, a flower opens from the front and lets its cotton go. The pen is a pen tool drawing a curve, the way a designer holds one.
+
 Left out on purpose: characters from films, shows and games. They are popular, but they belong to other people.
 
 ## How each one looks and moves
@@ -106,7 +109,7 @@ Twelve of the 17 shapes move. Precision, Handwriting, Alternate, Location and Pe
 ## What was taken, and what wasn't
 Taken: which looks people want, all 17 Windows shapes in every pack, the same shapes drawn at every size, a smooth loading ring, a place to try a pack before getting it. Not taken: any artwork. Bibata, the Mac sets and Catppuccin are GPL, Posy's is non-commercial and Jepri's forbids changes, so every shape here is our own drawing (`desktop/src/cursor-art.ts` and the files it names).
 
-## Keeping a page of 50 smooth
+## Keeping a page of 51 smooth
 - `cursor-live.ts` draws one picture of every shape first, then one loop after the other, as the frames of a loop share most of their work.
 - Everything is drawn in plain memory. On the graphics card, three workers at once held the page up for 1.8 seconds while scrolling.
 - Qloudy Verse draws in workers. The app doesn't, because its security rules allow none: it draws a few milliseconds at a time, and waits while you scroll.

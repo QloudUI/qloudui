@@ -1,7 +1,7 @@
 /*
  * What every cursor pack is drawn with: the 17 shapes, time, geometry, and how a shape becomes paint. The packs themselves are in
  * cursor-art.ts (the first eight), cursor-fine.ts (materials), cursor-light.ts (light), cursor-craft.ts (made by hand), cursor-dream.ts
- * (little worlds), and the anime ones: cursor-anime.ts, cursor-fight.ts and cursor-spirit.ts.
+ * (little worlds), and the anime ones: cursor-anime.ts, cursor-fight.ts and cursor-spirit.ts, and cursor-shimul.ts.
  */
 import type { CursorItem } from "./schema/catalogue";
 

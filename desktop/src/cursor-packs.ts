@@ -1,5 +1,5 @@
 /*
- * QloudUI's cursor packs (docs/cursor-packs.md): all 17 Windows pointer shapes in 50 looks, drawn in code (cursor-art.ts) and turned into
+ * QloudUI's cursor packs (docs/cursor-packs.md): all 17 Windows pointer shapes in 51 looks, drawn in code (cursor-art.ts) and turned into
  * real .cur and .ani files on the visitor's own computer. No React and no stores, so the app, the Marketplace's cards and Qloudy Verse share it.
  */
 import { drawCursor, framesOf, hotOf, loopOf, moves, SHAPES, type CursorShape, type PackId } from "./cursor-art";
@@ -59,6 +59,7 @@ export const PACKS: Pack[] = [
   { id: "star-train", name: "Star Train", line: "A night train with lit windows runs along the edge of your pointer. Waiting, it circles a planet.", tags: ["anime", "train", "stars"], back: ["#a9b8ec", "#2a2c6e"] },
   { id: "midnight-witch", name: "Midnight Witch", line: "A velvet hat full of stars, and a broom that flies round it. Its potion changes colour while you wait.", tags: ["anime", "witch", "magic"], back: ["#f0d5ea", "#6a4a9c"] },
   { id: "lantern-night", name: "Lantern Night", line: "Paper lit from inside. Small lanterns float away, and fireworks go off when it's busy.", tags: ["anime", "festival", "warm"], back: ["#3c3470", "#120c28"] },
+  { id: "shimul", name: "Shimul Flower", line: "A red silk-cotton flower with a green cup at its tip. White cotton floats off it, and a flower opens while it loads.", tags: ["flower", "red", "spring"], back: ["#ffe4d2", "#8a2234"] },
 ];
 export const packOf = (id: PackId) => PACKS.find((p) => p.id === id)!;
 

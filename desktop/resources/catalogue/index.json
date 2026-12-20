@@ -225,7 +225,7 @@
     "systems": [
       "windows"
     ],
-    "popular": 500,
+    "popular": 510,
     "added": "2026-12-20",
     "disabled": false
   },
@@ -432,7 +432,7 @@
     "systems": [
       "windows"
     ],
-    "popular": 490,
+    "popular": 500,
     "added": "2026-12-20",
     "disabled": false
   },
@@ -847,6 +847,29 @@
       "windows"
     ],
     "popular": 300,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-shimul",
+    "kind": "cursor",
+    "name": "Shimul Flower",
+    "line": "A red silk-cotton flower with a green cup at its tip. White cotton floats off it, and a flower opens while it loads.",
+    "tags": [
+      "flower",
+      "red",
+      "spring"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-shimul/1.0.0/item.json",
+    "bytes": 85,
+    "sha256": "e2d0fc42578b7e7435bf5543b999cc3d4cb94416a03b6d129d93d98e5cff9f31",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 490,
     "added": "2026-12-20",
     "disabled": false
   },

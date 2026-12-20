@@ -1804,7 +1804,7 @@
    "water",
    "calm"
   ],
-  "popular": 490,
+  "popular": 500,
   "added": "2026-12-20"
  },
  "cursor-sakura": {
@@ -2068,7 +2068,7 @@
    "fight",
    "punch"
   ],
-  "popular": 500,
+  "popular": 510,
   "added": "2026-12-20"
  },
  "cursor-void-burst": {
@@ -2245,6 +2245,17 @@
    "warm"
   ],
   "popular": 200,
+  "added": "2026-12-20"
+ },
+ "cursor-shimul": {
+  "kind": "cursor",
+  "line": "A red silk-cotton flower with a green cup at its tip. White cotton floats off it, and a flower opens while it loads.",
+  "tags": [
+   "flower",
+   "red",
+   "spring"
+  ],
+  "popular": 490,
   "added": "2026-12-20"
  }
 }

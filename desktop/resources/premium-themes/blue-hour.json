@@ -1,0 +1,511 @@
+{
+  "format": "crackedui.theme",
+  "schemaVersion": 10,
+  "metadata": {
+    "id": "blue-hour",
+    "name": "Blue Hour",
+    "description": "A moth-winged figure under the moon, painted in deep blue. Three pale pictures hang in the dark beside it, with an analog clock and a serif note.",
+    "version": "2.0.0",
+    "author": "QloudUI"
+  },
+  "compatibility": {
+    "minimumAppVersion": "0.1.0",
+    "minimumRuntimeVersion": "0.1.0",
+    "platforms": [
+      "windows",
+      "macos"
+    ]
+  },
+  "designTokens": {
+    "color": {
+      "accent": "#9fb4e6",
+      "background": "#0a1020",
+      "surface": "#121a2e",
+      "text": "#dfe6f5"
+    },
+    "typography": {
+      "ui": "display"
+    },
+    "radius": {
+      "md": 20
+    }
+  },
+  "assets": [
+    {
+      "id": "wall",
+      "kind": "image",
+      "file": "blue-hour.jpg",
+      "sha256": "8f41bfe643cbfb236f6c8e6f28e15f5529a305b3745091776aad7f219cf5292c",
+      "bytes": 73277
+    },
+    {
+      "id": "lilies",
+      "kind": "image",
+      "file": "blue-hour-lilies.webp",
+      "sha256": "92263fe3938bd8ce803024e71426b2b71b92adce3beb8277d1ddd308ed7447fd",
+      "bytes": 19982
+    },
+    {
+      "id": "window",
+      "kind": "image",
+      "file": "blue-hour-window.webp",
+      "sha256": "b4b4acfa448be9760001fe907f093d9ccea2f89497f004927dd726ad409711de",
+      "bytes": 13888
+    },
+    {
+      "id": "hand",
+      "kind": "image",
+      "file": "blue-hour-hand.webp",
+      "sha256": "955cbdb9a86744d73cf3566300957b396bc5384d1b5af03ee17a5b8dcab7f40a",
+      "bytes": 14816
+    },
+    {
+      "id": "moth",
+      "kind": "image",
+      "file": "blue-hour-moth.webp",
+      "sha256": "0293535d238be62a9858e3e62013e35b468eff0480f5f03f60771621ea55a4a2",
+      "bytes": 18592
+    },
+    {
+      "id": "mothcut",
+      "kind": "image",
+      "file": "blue-hour-mothcut.webp",
+      "sha256": "c063a481123cc40842c0fbbe26d31548ccd4e872d90c6f07ab8fb65436e11db3",
+      "bytes": 21254
+    },
+    {
+      "id": "candle",
+      "kind": "image",
+      "file": "blue-hour-candle.webp",
+      "sha256": "d6ccce4e9a18bf5fe0d96349f1f6128f747ca685dd78cb5796c62de893ec6eab",
+      "bytes": 15786
+    },
+    {
+      "id": "stars",
+      "kind": "image",
+      "file": "blue-hour-stars.webp",
+      "sha256": "3e214e0fcf86c48f732b9ce17271bc96d24a4de5b7f680eb0172bb4c52064b38",
+      "bytes": 24024
+    }
+  ],
+  "displays": [
+    {
+      "id": "main",
+      "match": "primary",
+      "wallpaper": {
+        "asset": "wall",
+        "fit": "cover"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "clock",
+      "type": "clock",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -56,
+        "y": 48,
+        "width": 240,
+        "height": 96
+      },
+      "style": {
+        "color": "{color.text}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hour12": false,
+        "showDate": true,
+        "face": "analog"
+      }
+    },
+    {
+      "id": "month",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-left",
+        "x": 56,
+        "y": -120,
+        "width": 136,
+        "height": 136
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "calendar",
+        "look": "small",
+        "weekStart": "monday"
+      }
+    },
+    {
+      "id": "note",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-left",
+        "x": 204,
+        "y": -120,
+        "width": 136,
+        "height": 136
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "note",
+        "look": "small",
+        "text": "The moths came back tonight."
+      }
+    },
+    {
+      "id": "dock",
+      "type": "dock",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -14,
+        "width": "auto",
+        "height": 66
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "iconSize": 42,
+        "autoHide": false,
+        "pinned": [],
+        "magnify": 135
+      }
+    },
+    {
+      "id": "launcher",
+      "type": "launcher",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 160,
+        "width": 600,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hotkey": "alt+space",
+        "width": 600,
+        "results": 6,
+        "webSearch": false
+      }
+    },
+    {
+      "id": "start",
+      "type": "start",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -64,
+        "width": 600,
+        "height": 520
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "columns": 5,
+        "showRecent": true,
+        "pinned": []
+      }
+    },
+    {
+      "id": "tray",
+      "type": "tray",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 48,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "toggles": [
+          "wifi",
+          "bluetooth",
+          "volume",
+          "brightness",
+          "night-light",
+          "focus",
+          "power"
+        ],
+        "showMedia": false
+      }
+    },
+    {
+      "id": "notifications",
+      "type": "notifications",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 48,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "text": "{color.text}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "showCalendar": true
+      }
+    },
+    {
+      "id": "island",
+      "type": "island",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 8,
+        "width": "auto",
+        "height": 36
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "text": "{color.text}"
+      },
+      "props": {
+        "shows": [
+          "volume",
+          "battery"
+        ],
+        "expandOnHover": true
+      }
+    },
+    {
+      "id": "pic-lilies",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 64,
+        "y": 84,
+        "width": 150,
+        "height": 196
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "lilies",
+        "shape": "frame"
+      }
+    },
+    {
+      "id": "pic-window",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 232,
+        "y": 112,
+        "width": 128,
+        "height": 168
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "window",
+        "shape": "frame"
+      }
+    },
+    {
+      "id": "pic-hand",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 64,
+        "y": 298,
+        "width": 150,
+        "height": 150
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "hand",
+        "shape": "frame"
+      }
+    },
+    {
+      "id": "pic-moth",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 232,
+        "y": 298,
+        "width": 128,
+        "height": 128
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "moth",
+        "shape": "frame"
+      }
+    },
+    {
+      "id": "pic-mothcut",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 520,
+        "y": 250,
+        "width": 96,
+        "height": 47
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "mothcut",
+        "shape": "sticker",
+        "tilt": -12
+      }
+    },
+    {
+      "id": "pic-candle",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-left",
+        "x": 362,
+        "y": -120,
+        "width": 50,
+        "height": 92
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "candle",
+        "shape": "sticker"
+      }
+    },
+    {
+      "id": "pic-stars",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 380,
+        "y": 60,
+        "width": 64,
+        "height": 66
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "stars",
+        "shape": "sticker"
+      }
+    }
+  ],
+  "motion": {
+    "panels": "glide",
+    "speed": "calm"
+  }
+}

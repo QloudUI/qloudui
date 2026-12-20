@@ -37,6 +37,41 @@
       "file": "aero-dream.jpg",
       "sha256": "d09be6319fbfc0a7c4e42e523cb694c20d86bd878c76215fa37ad8e75cfb4ae2",
       "bytes": 144604
+    },
+    {
+      "id": "sea",
+      "kind": "image",
+      "file": "aero-dream-sea.webp",
+      "sha256": "95b65437f3a9b269088124ea8663b429f9d921877b75b993124e96251a1c650e",
+      "bytes": 12754
+    },
+    {
+      "id": "blob",
+      "kind": "image",
+      "file": "aero-dream-blob.webp",
+      "sha256": "28f65e5d36441981ae6b30b963411c851b69d29e249d4d43298a055bcee5355f",
+      "bytes": 17634
+    },
+    {
+      "id": "bubble",
+      "kind": "image",
+      "file": "aero-dream-bubble.webp",
+      "sha256": "aa14efe4ce8f6fcbd87eae7b3d763a80ba22c842a49d64424f183c4aa86a6a5d",
+      "bytes": 19406
+    },
+    {
+      "id": "clover",
+      "kind": "image",
+      "file": "aero-dream-clover.webp",
+      "sha256": "55a4accd14e29bfb9246d585653aea880e7bf9d784c649f726dbe82df0d4065a",
+      "bytes": 32218
+    },
+    {
+      "id": "star",
+      "kind": "image",
+      "file": "aero-dream-star.webp",
+      "sha256": "784ddc4de941d642ee9e81b5fb252de21c44780c8fcc05a87a217a03732ae2eb",
+      "bytes": 18474
     }
   ],
   "displays": [
@@ -255,6 +290,139 @@
       },
       "props": {
         "showCalendar": true
+      }
+    },
+    {
+      "id": "pic-sea",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -344,
+        "y": 156,
+        "width": 136,
+        "height": 136
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "sea",
+        "shape": "frame",
+        "tilt": -3
+      }
+    },
+    {
+      "id": "pic-blob",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -330,
+        "y": 40,
+        "width": 84,
+        "height": 84
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "blob",
+        "shape": "round"
+      }
+    },
+    {
+      "id": "pic-bubble",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -22,
+        "y": 276,
+        "width": 96,
+        "height": 96
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "bubble",
+        "shape": "sticker"
+      }
+    },
+    {
+      "id": "pic-clover",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -210,
+        "y": 286,
+        "width": 70,
+        "height": 70
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "clover",
+        "shape": "sticker",
+        "tilt": 10
+      }
+    },
+    {
+      "id": "pic-star",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -430,
+        "y": 30,
+        "width": 60,
+        "height": 58
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "star",
+        "shape": "sticker",
+        "tilt": -12
       }
     }
   ],

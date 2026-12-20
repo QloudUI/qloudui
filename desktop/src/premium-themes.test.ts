@@ -9,7 +9,7 @@ const pub = (f: string) => `public/wallpapers/${f}`; // tests run from desktop/
 
 describe("Qloudy Premium themes", () => {
   it("load, pass the theme check and never share an id with a template", () => {
-    expect(PREMIUM_TEMPLATES.length).toBeGreaterThanOrEqual(4);
+    expect(PREMIUM_TEMPLATES.length).toBeGreaterThanOrEqual(9);
     const ids = [...TEMPLATES, ...PREMIUM_TEMPLATES].map((t) => t.metadata.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const t of PREMIUM_TEMPLATES) expect(checkTheme(t).ok).toBe(true);
@@ -20,6 +20,19 @@ describe("Qloudy Premium themes", () => {
       expect(createHash("sha256").update(b).digest("hex"), a.file).toBe(a.sha256);
       expect(b.length).toBe(a.bytes);
       expect(existsSync(pub(`small/${a.file.replace(/\.jpg$/, ".webp")}`)), a.file).toBe(true);
+    }
+  });
+  it("ship every picture their frames and stickers show, matching its sha256, and each theme brings at least two", () => {
+    for (const t of PREMIUM_TEMPLATES) {
+      const art = t.assets.filter((a) => a.kind === "image" && a.id !== t.displays[0].wallpaper.asset);
+      expect(art.length, t.metadata.id).toBeGreaterThanOrEqual(2);
+      for (const a of art) {
+        const b = readFileSync(pub(a.file));
+        expect(createHash("sha256").update(b).digest("hex"), a.file).toBe(a.sha256);
+        expect(b.length, a.file).toBe(a.bytes);
+        expect(pictureUrl(a, {})).toMatch(new RegExp(`wallpapers/${a.file}$`));
+      }
+      expect(t.motion, t.metadata.id).toBeDefined(); // one motion idea each
     }
   });
   it("draw on their tiles but are never offered as a picture of yours", () => {

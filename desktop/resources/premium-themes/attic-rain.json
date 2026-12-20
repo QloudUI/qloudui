@@ -37,6 +37,41 @@
       "file": "attic-rain.jpg",
       "sha256": "06886d8b0e0b4424c5a58c26306717fe3c8713ed04b152f2527a4c212d80f18c",
       "bytes": 207942
+    },
+    {
+      "id": "street",
+      "kind": "image",
+      "file": "attic-rain-street.webp",
+      "sha256": "a98b97d88431232471e1ca6dc884086d80c664ac9d5979c6f2b8ab56bb09e1ca",
+      "bytes": 37778
+    },
+    {
+      "id": "catface",
+      "kind": "image",
+      "file": "attic-rain-catface.webp",
+      "sha256": "135cf379b2fe97e42bc69bd06b7694baa05644db9a6038aa39e5323d6e666fe2",
+      "bytes": 36340
+    },
+    {
+      "id": "cassette",
+      "kind": "image",
+      "file": "attic-rain-cassette.webp",
+      "sha256": "5f2c5dd707fe2e8c32c71dfc7fe930adb7d43e5f11bcf023246f4ab889a67c9e",
+      "bytes": 35720
+    },
+    {
+      "id": "mug",
+      "kind": "image",
+      "file": "attic-rain-mug.webp",
+      "sha256": "932e401d5df8bb0b492ac2a7c47d34973c5235c5be125a055359448e7493094a",
+      "bytes": 21618
+    },
+    {
+      "id": "plant",
+      "kind": "image",
+      "file": "attic-rain-plant.webp",
+      "sha256": "58794ffd69d2fc30a9144a2301932253efe116633febcbafc99bd8b8e2d2ad1d",
+      "bytes": 51702
     }
   ],
   "displays": [
@@ -269,6 +304,140 @@
           "battery"
         ],
         "expandOnHover": true
+      }
+    },
+    {
+      "id": "pic-street",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -40,
+        "y": 190,
+        "width": 110,
+        "height": 110
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "street",
+        "shape": "frame",
+        "tilt": 3
+      }
+    },
+    {
+      "id": "pic-catface",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -160,
+        "y": 196,
+        "width": 96,
+        "height": 96
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "catface",
+        "shape": "frame",
+        "tilt": -4
+      }
+    },
+    {
+      "id": "pic-cassette",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 196,
+        "y": 176,
+        "width": 110,
+        "height": 86
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "cassette",
+        "shape": "sticker",
+        "tilt": -8
+      }
+    },
+    {
+      "id": "pic-mug",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 206,
+        "y": 276,
+        "width": 70,
+        "height": 62
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "mug",
+        "shape": "sticker",
+        "tilt": 6
+      }
+    },
+    {
+      "id": "pic-plant",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -36,
+        "y": 300,
+        "width": 84,
+        "height": 82
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "plant",
+        "shape": "sticker"
       }
     }
   ],

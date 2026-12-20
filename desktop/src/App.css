@@ -249,6 +249,9 @@ body {
 }
 ::selection { background: rgba(45, 107, 243, 0.3); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* a title, line or panel that only code focuses (a new page's h1, a card's heading after a delete): Tab never lands there, so no ring.
+   Here, not with outline-none: this file is unlayered and beats Tailwind's utilities layer */
+:is(h1, h2, h3, h4, p, main, section, div:not([role]), [role="dialog"], [role="status"])[tabindex="-1"]:focus { outline: none; }
 /* text fields: a ring you can see, not only a border that changes colour. A field drawn inside a box (the sidebar search) rings the box */
 :is(input:not([type]), input[type="text"], input[type="number"], input[type="search"], textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 label:not(.palette label):has(> :is(input:not([type]), input[type="text"], input[type="search"]):focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }

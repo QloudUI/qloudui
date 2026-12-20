@@ -39,7 +39,7 @@ The installers are not signed by Microsoft or Apple yet, so Windows and macOS wa
 - Notices of illegal content or copyright: [TO DECIDE: contact and process].
 
 ## Qloudy Premium
-- Messages go to Claude, made by Anthropic, and painted wallpapers come from an image model at Cloudflare (see the privacy policy).
+- Messages go to Claude, made by Anthropic, which also makes the wallpapers (see the privacy policy).
 - Limits today: 8 messages a minute and 200 in 31 days, and 5 painted pictures a day.
 - What an AI makes can be wrong. [TO DECIDE: who owns what it makes, and wording on responsibility.]
 

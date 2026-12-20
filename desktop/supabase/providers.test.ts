@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { costOf } from "./functions/_shared/price";
 import { gemini, keyOf, openai, providerOf } from "./functions/_shared/providers";
-import { forget, qloudy, type Desk } from "./functions/_shared/qloudy";
+import { qloudy, type Desk } from "./functions/_shared/qloudy";
 
 const IMG = { type: "image", source: { type: "base64", media_type: "image/png", data: "AAAA" } };
 /** What qloudy.ts sends, in Claude's shape. */
@@ -23,11 +23,12 @@ const go = (make: typeof gemini, get: Parameters<typeof gemini>[0], params: obje
 };
 
 describe("which company answers", () => {
-  it("is Claude unless QLOUDY_PROVIDER names another, and that company's key is the one read", () => {
+  it("is the one whose key is there, Claude first, unless QLOUDY_PROVIDER names another", () => {
     const env = (o: Record<string, string>) => (k: string) => o[k];
     expect(providerOf(env({}))).toBe("anthropic");
     expect(providerOf(env({ QLOUDY_PROVIDER: " Gemini " }))).toBe("gemini");
     expect(providerOf(env({ QLOUDY_PROVIDER: "" }))).toBe("anthropic");
+    expect([{ GEMINI_API_KEY: "g" }, { OPENAI_API_KEY: "o" }, { GEMINI_API_KEY: "g", ANTHROPIC_API_KEY: "a" }, { GEMINI_API_KEY: "g", ANTHROPIC_API_KEY: " " }, { ANTHROPIC_API_KEY: "a\n" }].map((o) => keyOf(env(o)))).toEqual(["g", "o", "a", "g", "a"]); // putting in another key is enough
     expect(keyOf(env({ QLOUDY_PROVIDER: "gemni", ANTHROPIC_API_KEY: "a" }))).toBeUndefined(); // a typo switches Premium off, not onto Claude
     expect(keyOf(env({ QLOUDY_PROVIDER: "openai", OPENAI_API_KEY: "o", ANTHROPIC_API_KEY: "a" }))).toBe("o");
     expect(keyOf(env({ QLOUDY_PROVIDER: "gemini", ANTHROPIC_API_KEY: "a" }))).toBeUndefined(); // no Gemini key: Premium is off, not silently on Claude
@@ -40,7 +41,7 @@ describe("Gemini", () => {
     const { get, sent } = api(ANSWER);
     await go(gemini, get);
     const { url, init, body } = sent[0];
-    expect(url).toBe("https://generativelanguage.googleapis.com/v1beta/interactions"); expect((init.headers as Record<string, string>)["x-goog-api-key"]).toBe("k-made-up");
+    expect(url).toBe("https://generativelanguage.googleapis.com/v1beta/interactions"); expect((init.headers as Record<string, string>)["x-goog-api-key"]).toBe("k-made-up"); expect((init.headers as Record<string, string>)["api-revision"]).toBe("2026-05-20");
     expect(body).toMatchObject({ model: "gemini-4-hydrogen", store: false, system_instruction: "House rules.\n\nThe library.", generation_config: { max_output_tokens: 12_000, thinking_level: "low" } });
     expect(body.tools).toEqual([{ type: "function", name: "say", description: "Talk.", parameters: PARAMS.tools[0].input_schema }]);
     expect(body.input).toEqual([{ type: "user_input", content: [{ type: "text", text: "hi" }] }, { type: "model_output", content: [{ type: "text", text: "Hello." }] }, { type: "user_input", content: [{ type: "image", data: "AAAA", mime_type: "image/png" }, { type: "text", text: "a pokemon theme" }] }]);
@@ -61,9 +62,9 @@ describe("Gemini", () => {
   it("fails with the status, so the app hears what happened", async () => {
     await expect(go(gemini, api({ error: { message: "Resource exhausted" } }, 429).get)).rejects.toMatchObject({ status: 429, message: "Resource exhausted" });
     await expect(go(gemini, api({ error: { message: "API key not valid. Please pass a valid API key." } }, 400).get)).rejects.toMatchObject({ status: 401 }); // not "that message", and no retries
-    await expect(go(gemini, api({ ...ANSWER, usage: undefined }).get)).rejects.toMatchObject({ status: 502 }); // never free
+    for (const usage of [undefined, { prompt_tokens: 5 }]) await expect(go(gemini, api({ ...ANSWER, usage }).get)).rejects.toMatchObject({ status: 502 }); // never free, also when the counts have other names
     const failed = await go(gemini, api({ ...ANSWER, status: "failed" }).get).catch((e) => e);
-    expect(failed.status).toBe(500); expect(costOf({ model: "gemini-4-hydrogen", usage: failed.partial.usage })!.usd).toBeGreaterThan(0); // a failure that used tokens is still booked
+    expect(failed.status).toBe(500); expect(costOf({ model: "gemini-4-hydrogen", usage: failed.partial.usage })!.usd).toBeGreaterThan(0); expect(failed.partial.model).toBe("gemini-4-hydrogen"); // a failure that used tokens is still booked
     const silent = await go(gemini, api({ ...ANSWER, steps: [], usage: { total_input_tokens: 5_000, total_output_tokens: 0 } }).get);
     expect(costOf(silent.a)!.usd).toBeGreaterThan(0); // nothing written, the input still billed
   });
@@ -101,9 +102,26 @@ describe("OpenAI", () => {
   });
 });
 
+describe("the research step with each company's own web search", () => {
+  const LOOK = { ...PARAMS, model: "claude-haiku-5-5", tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 2 }] };
+  it("is Google's for Gemini and OpenAI's for GPT, and every search is counted", async () => {
+    const g = api({ status: "completed", steps: [{ type: "google_search_call", arguments: { queries: ["a"] } }, { type: "google_search_result" }, { type: "model_output", content: [{ type: "text", text: "MATCH: x" }] }], usage: { total_input_tokens: 0, total_output_tokens: 1, grounding_tool_count: [{ type: "google_search", count: 2 }] } });
+    const { a } = await go(gemini, g.get, LOOK);
+    expect(g.sent[0].body.tools).toEqual([{ type: "google_search" }]); expect(a.content).toEqual([{ type: "text", text: "MATCH: x" }]);
+    expect(costOf(a)).toMatchObject({ searches: 2, usd: expect.closeTo(0.028, 4) }); // it ran one more than it listed, and that one is billed too
+    const o = api({ status: "completed", output: [{ type: "web_search_call", status: "completed" }, { type: "message", content: [{ type: "output_text", text: "MATCH: x" }] }], usage: { input_tokens: 0, output_tokens: 1 } });
+    const b = (await go(openai, o.get, LOOK)).a;
+    expect(o.sent[0].body).toMatchObject({ tools: [{ type: "web_search", search_context_size: "low" }], max_tool_calls: 2 }); expect(b.content).toEqual([{ type: "text", text: "MATCH: x" }]);
+    expect(costOf(b)).toMatchObject({ searches: 1, usd: expect.closeTo(0.01, 4) });
+  });
+  it("takes a job with no tools at all, such as the check", async () => {
+    const { tools: _, ...none } = PARAMS, g = api({ status: "completed", steps: [], usage: { total_input_tokens: 1 } }), o = api({ status: "completed", output: [], usage: { input_tokens: 1 } });
+    await go(gemini, g.get, none); await go(openai, o.get, none); expect([...g.sent, ...o.sent].some((s) => "tools" in s.body)).toBe(false);
+  });
+});
+
 describe("Premium on another company's model", () => {
   async function send(env: Record<string, string>) {
-    forget();
     const keys: string[] = [], logged: Record<string, unknown>[] = [];
     const admin: Desk = { auth: { getUser: async () => ({ data: { user: { id: "me" } }, error: null }) }, rpc: async (name, args) => { if (name === "log_qloudy") logged.push(args); return { data: "ok:1", error: null }; } };
     const res = await qloudy(new Request("https://x", { method: "POST", headers: { authorization: "Bearer good" }, body: JSON.stringify({ history: [], builds: true, text: "hi" }) }), admin, (k) => env[k],
@@ -115,6 +133,12 @@ describe("Premium on another company's model", () => {
     const { res, keys, logged } = await send({ QLOUDY_PROVIDER: "gemini", GEMINI_API_KEY: "g-made-up", ANTHROPIC_API_KEY: "a-made-up" });
     expect(res.status).toBe(200); expect(keys).toEqual(["g-made-up"]);
     expect(logged[0]).toMatchObject({ model: "gemini-4-hydrogen" }); expect(logged[0].usd).toBeGreaterThan(0);
+  });
+  it("asks once when that company turns a message down: there is no Claude extra to leave out", async () => {
+    let asked = 0;
+    const admin: Desk = { auth: { getUser: async () => ({ data: { user: { id: "me" } }, error: null }) }, rpc: async () => ({ data: "ok:1", error: null }) };
+    const res = await qloudy(new Request("https://x", { method: "POST", headers: { authorization: "Bearer good" }, body: JSON.stringify({ history: [], builds: true, text: "hi" }) }), admin, (k) => (k === "GEMINI_API_KEY" ? "g" : undefined), async () => { asked++; throw Object.assign(new Error("Invalid value in v1beta"), { status: 400 }); });
+    expect([res.status, asked]).toEqual([502, 1]);
   });
   it("is off, not on Claude, while that company's key is missing", async () => {
     const { res, keys } = await send({ QLOUDY_PROVIDER: "openai", ANTHROPIC_API_KEY: "a-made-up" });

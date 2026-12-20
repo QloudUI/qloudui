@@ -6,14 +6,14 @@ import { Header } from "./pages";
 import { useDraft } from "./theme-state";
 import { Preview, Row, Segmented, Stage } from "./preview";
 import { EditBar } from "./edit-bar";
-import { ColourInput, FontSelect, INSPECTORS, Linkable, Num, type Edit } from "./studio";
+import { ColourInput, INSPECTORS, type Edit } from "./studio";
 import { Spot } from "./shell-parts";
 import { MAX_SCALE, MIN_SCALE, scaled, WidgetView, widgetScale, widgetSize, type WidgetPart } from "./widgets-draw";
 import { Slider } from "./scrub";
 import { MAX_WIDGETS, WIDGET_NAME, WidgetKind, WORLD_ZONES, type WidgetLook, type WidgetProps } from "./schema/widgets";
 import { MAX_PINS, useLaunchPins } from "./launch-pins";
 import { listApps } from "./native-actions";
-import { resolve, type Anchor, type Theme, type UiFont, type WidgetComponent } from "./schema/theme";
+import { resolve, type Anchor, type Theme, type WidgetComponent } from "./schema/theme";
 import { fetchWidget, readWidget, type WidgetFile } from "./widget-link";
 import { findCity, useWeather, type Place } from "./weather";
 import { freeSpot } from "./screen-fit";
@@ -248,13 +248,14 @@ export function WidgetSettings({ t, w, edit, now }: { t: Theme; w: WidgetCompone
   const style = (k: keyof WidgetComponent["style"], v: string | number) => set((x) => { (x.style as Record<string, string | number>)[k] = v; }, `${w.id}-${k}`);
   const p = w.props, name = KIND[p.kind].name;
   const colour = (k: "background" | "text" | "accent", label: string) => (
-    <Linkable of={name} label={label} group="color" t={t} value={w.style[k]} own={resolve(t, w.style[k])} onChange={(v) => style(k, v)}>
-      <ColourInput label={`${name} ${label.toLowerCase()} colour`} value={resolve(t, w.style[k])} onChange={(v) => style(k, v)} />
-    </Linkable>
+    <label className="flex flex-col items-center gap-1 text-caption text-ink-2">
+      <ColourInput label={`${name} ${label.toLowerCase()} colour`} value={resolve(t, w.style[k])} onChange={(v) => style(k, v)} />{label}
+    </label>
   );
+  const dark = darkTheme(t), stock = { background: dark ? "#1c1c1e" : "#ffffff", text: dark ? "#ffffff" : "#000000", accent: APPLE[p.kind] };
   return (
     <>
-      <Section title="Look" hint="Pick how much it shows. Your colours and place stay the same.">
+      <Section title="Look">
         <Looks t={t} kind={p.kind} now={now} current={p.look} onPick={(l) => set((x) => { const k = widgetScale(x); x.props = { ...x.props, look: l } as WidgetProps; x.frame = { ...x.frame, ...scaled(p.kind, l, k) }; })} />
       </Section>
       {p.kind === "weather" && (
@@ -284,30 +285,23 @@ export function WidgetSettings({ t, w, edit, now }: { t: Theme; w: WidgetCompone
       {p.kind === "launch" && <AppPicker />}
       {p.kind === "battery" && <Section title="Battery" hint="It shows this computer's real charge. Some browsers keep it hidden, and then the widget says so." >{null}</Section>}
       {p.kind === "media" && <Section title="Music" hint={isTauri() ? "On your desktop it shows what's playing on this computer. In the preview it says nothing is playing." : "It shows what's playing once the desktop app can read it. Until then it says nothing is playing."}>{null}</Section>}
-      <Section title="Size" hint="Bigger or smaller, type and all. You can also drag its corner in the preview.">
+      <Section title="Size">
         <Row label={`${Math.round(widgetScale(w) * 100)}%`}><Slider label={`${name} widget size, in percent`} value={Math.round(widgetScale(w) * 100)} min={MIN_SCALE * 100} max={MAX_SCALE * 100} step={5} onChange={(v) => set((x) => { x.frame = { ...x.frame, ...scaled(p.kind, p.look, v / 100) }; }, `${w.id}-size`)} /></Row>
       </Section>
-      <Section title="Place on screen" hint="Choose a spot, then nudge it in pixels.">
+      <Section title="Place on screen" hint="Pick a spot, or drag it in the preview.">
         <div className="flex items-start gap-4">
           <span id={`${w.id}-spot`} className="sr-only">Place the {name.toLowerCase()} widget</span>
           <Spot value={w.frame.anchor} labelledBy={`${w.id}-spot`} onChange={(a: Anchor) => set((x) => {
             const [v, h] = a === "center" ? ["center", "center"] : a.split("-");
             x.frame = { ...x.frame, anchor: a, x: h === "left" ? 32 : h === "right" ? -32 : 0, y: v === "top" ? 32 : v === "bottom" ? -32 : 0 };
           })} />
-          <div className="grid gap-2">
-            <label className="flex items-center justify-between gap-3 text-caption text-ink-2">Across <Num label={`Move the ${name.toLowerCase()} widget across, in px`} value={w.frame.x} min={-1200} max={1200} onChange={(n) => set((x) => { x.frame.x = n; }, `${w.id}-x`)} /></label>
-            <label className="flex items-center justify-between gap-3 text-caption text-ink-2">Down <Num label={`Move the ${name.toLowerCase()} widget down, in px`} value={w.frame.y} min={-800} max={800} onChange={(n) => set((x) => { x.frame.y = n; }, `${w.id}-y`)} /></label>
-          </div>
         </div>
       </Section>
-      <Section title="Colours, font and corners" hint="Follow the theme, so it changes with it, or pick your own.">
-        {colour("background", "Background")}{colour("text", "Text")}{colour("accent", "Accent")}
-        <Linkable of={name} label="Font" group="typography" t={t} value={w.style.font} own={resolve(t, w.style.font)} onChange={(v) => style("font", v)}>
-          <FontSelect label={`${name} font`} value={resolve(t, w.style.font) as UiFont} onChange={(v) => style("font", v)} />
-        </Linkable>
-        <Linkable of={name} label="Corners" group="radius" t={t} value={w.style.radius} own={Number(resolve(t, w.style.radius))} onChange={(v) => style("radius", v)}>
-          <Num label={`${name} corner radius in px`} value={Number(resolve(t, w.style.radius))} min={0} max={48} onChange={(v) => style("radius", v)} />
-        </Linkable>
+      <Section title="Colours">
+        <div className="flex items-end gap-5">
+          {colour("background", "Background")}{colour("text", "Text")}{colour("accent", "Accent")}
+          <button type="button" onClick={() => set((x) => { Object.assign(x.style, stock); })} className="btn btn-ghost btn-sm ml-auto text-ink-2">Reset</button>
+        </div>
       </Section>
       <div className="border-t border-line pt-3">
         <button onClick={() => edit((d) => { d.components = d.components.filter((c) => c.id !== w.id); })} className="btn btn-ghost btn-sm text-ink-2"><Trash2 size={14} aria-hidden /> Remove from desktop</button>

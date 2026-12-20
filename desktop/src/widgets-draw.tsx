@@ -75,7 +75,7 @@ const SKY_BG: Record<Sky | "night", [string, string]> = {
   clear: ["#0a4fb3", "#5b9fe8"], partly: ["#2461b0", "#78aae0"], cloudy: ["#51677a", "#8599ab"], fog: ["#5c6771", "#8e98a1"],
   drizzle: ["#41576a", "#71869a"], rain: ["#34495c", "#5f7488"], snow: ["#5f7b99", "#9db3cb"], storm: ["#2a3346", "#4d5a72"], night: ["#0b1631", "#2b3f6b"],
 };
-function Weather({ p, sample }: { p: Extract<WidgetProps, { kind: "weather" }>; sample?: boolean }) {
+function Weather({ p, sample, sky: useSky, text, accent }: { p: Extract<WidgetProps, { kind: "weather" }>; sample?: boolean; sky: boolean; text: string; accent: string }) {
   const real = useWeather();
   useEffect(() => {
     const go = () => void useWeather.getState().refresh();
@@ -87,11 +87,12 @@ function Weather({ p, sample }: { p: Extract<WidgetProps, { kind: "weather" }>; 
   const t = (c: number) => `${Math.round(p.units === "f" ? toF(c) : c)}°`;
   const now = weather ? sky(weather.now.code) : null, night = !!weather && !weather.now.day;
   const [a, b] = SKY_BG[now ? (night && (now.sky === "clear" || now.sky === "partly") ? "night" : now.sky) : "clear"];
-  const icon = (code: number, n: number, isNight = false) => { const k = sky(code).sky, I = k === "clear" && isNight ? Moon : SKY[k]; return <I aria-hidden style={i(n, k === "clear" && !isNight ? "#ffd60a" : "#fff")} fill={k === "partly" ? "none" : "currentColor"} />; }; // filled, as Apple's weather symbols are
-  const fill = <span aria-hidden style={{ position: "absolute", inset: 0, zIndex: -1, background: `linear-gradient(180deg, ${a}, ${b})` }} />;
+  const icon = (code: number, n: number, isNight = false) => { const k = sky(code).sky, I = k === "clear" && isNight ? Moon : SKY[k]; return <I aria-hidden style={i(n, k === "clear" && !isNight ? sun : "currentColor")} fill={k === "partly" ? "none" : "currentColor"} />; }; // filled, as Apple's weather symbols are
+  // a background of your own wins over the sky; on the sky the text is white unless you picked a text colour
+  const fill = useSky && <span aria-hidden style={{ position: "absolute", inset: 0, zIndex: -1, background: `linear-gradient(180deg, ${a}, ${b})` }} />, ink = useSky && STOCK_TEXT.includes(text.toLowerCase()) ? "#fff" : undefined, sun = useSky ? "#ffd60a" : accent;
   if (!city || !weather || !now) return (
-    <div className="flex h-full flex-col justify-between" style={{ color: "#fff" }}>{fill}
-      <CloudSun aria-hidden style={i(30, "#fff")} />
+    <div className="flex h-full flex-col justify-between" style={{ color: ink }}>{fill}
+      <CloudSun aria-hidden style={i(30, "currentColor")} />
       <span style={{ fontSize: px(14), fontWeight: 600, lineHeight: 1.3 }}>{city ? "Getting the weather…" : "Choose a city in the widget's settings"}</span>
     </div>
   );
@@ -107,15 +108,15 @@ function Weather({ p, sample }: { p: Extract<WidgetProps, { kind: "weather" }>; 
       ))}</span></>;
     const lo = Math.min(...weather.days.map((d) => d.low)), span = Math.max(1, Math.max(...weather.days.map((d) => d.high)) - lo);
     return <>{head}
-      <span className="flex flex-1 flex-col" style={{ marginTop: px(18) }}><span style={{ fontSize: px(12), fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.02em", ...SEC, paddingBottom: px(8), borderBottom: "1px solid rgba(255,255,255,.25)" }}>4-day forecast</span>{weather.days.slice(0, 4).map((d, n) => (
-        <span key={d.date} className="grid items-center" style={{ gridTemplateColumns: `${px(64)} ${px(28)} ${px(40)} 1fr ${px(40)}`, gap: px(8), flex: 1, fontSize: px(15), fontWeight: 600, borderBottom: n < 3 ? "1px solid rgba(255,255,255,.18)" : 0 }}>
+      <span className="flex flex-1 flex-col" style={{ marginTop: px(18) }}><span style={{ fontSize: px(12), fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.02em", ...SEC, paddingBottom: px(8), borderBottom: "1px solid color-mix(in srgb, currentColor 25%, transparent)" }}>4-day forecast</span>{weather.days.slice(0, 4).map((d, n) => (
+        <span key={d.date} className="grid items-center" style={{ gridTemplateColumns: `${px(64)} ${px(28)} ${px(40)} 1fr ${px(40)}`, gap: px(8), flex: 1, fontSize: px(15), fontWeight: 600, borderBottom: n < 3 ? "1px solid color-mix(in srgb, currentColor 18%, transparent)" : 0 }}>
           <span>{n ? dayName(d.date) : "Today"}</span>{icon(d.code, 20)}<span style={{ ...SEC, textAlign: "right", ...NUM }}>{t(d.low)}</span>
-          <span style={{ position: "relative", height: px(5), borderRadius: 99, background: "rgba(255,255,255,.22)" }}><span style={{ position: "absolute", top: 0, bottom: 0, borderRadius: 99, left: `${((d.low - lo) / span) * 100}%`, right: `${100 - ((d.high - lo) / span) * 100}%`, background: "linear-gradient(90deg, #9fd8ff, #ffd60a)" }} /></span>
+          <span style={{ position: "relative", height: px(5), borderRadius: 99, background: "color-mix(in srgb, currentColor 22%, transparent)" }}><span style={{ position: "absolute", top: 0, bottom: 0, borderRadius: 99, left: `${((d.low - lo) / span) * 100}%`, right: `${100 - ((d.high - lo) / span) * 100}%`, background: useSky ? "linear-gradient(90deg, #9fd8ff, #ffd60a)" : accent }} /></span>
           <span style={NUM}>{t(d.high)}</span>
         </span>
       ))}</span></>;
   })();
-  return <div className="flex h-full flex-col justify-between" style={{ color: "#fff" }}>{fill}{body}</div>;
+  return <div className="flex h-full flex-col justify-between" style={{ color: ink }}>{fill}{body}</div>;
 }
 
 export function Calendar({ p, accent, now, bg }: { p: Extract<WidgetProps, { kind: "calendar" }>; accent: string; now: Date; bg: string }) {
@@ -348,6 +349,9 @@ export const MIN_SCALE = 0.6, MAX_SCALE = 2;
 /** The frame size for a look at a scale, rounded to whole px. */
 export const scaled = (kind: WidgetProps["kind"], look: WidgetProps["look"], k: number) => { const b = widgetSize(kind, look); return { width: Math.round(b.width * k), height: Math.round(b.height * k) }; };
 
+/** The card colours a new widget starts with (widgets.tsx): on these, Weather draws its sky instead. */
+export const STOCK_BG = ["#1c1c1e", "#ffffff"], STOCK_TEXT = ["#000000", "#ffffff"];
+
 /** One widget, where its frame puts it, in its theme colours. */
 /** sample: the look cards on the Widgets page, which show example weather until a city is chosen. */
 export function WidgetView({ t, w, now, selected, sample }: { t: Theme; w: WidgetPart; now: Date; selected?: boolean; sample?: boolean }) {
@@ -364,7 +368,7 @@ export function WidgetView({ t, w, now, selected, sample }: { t: Theme; w: Widge
       padding: px(16), background: bg, ["--wr" as string]: px(r + 4), borderRadius: "var(--wr)", letterSpacing: "0.005em", fontOpticalSizing: "auto", boxShadow: `0 ${px(6)} ${px(20)} rgba(0,0,0,.22)`,
       ...(selected && { outline: `${px(2)} solid ${accent}`, outlineOffset: px(3) }),
     }}>
-      {p.kind === "weather" ? <Weather p={p} sample={sample} />
+      {p.kind === "weather" ? <Weather p={p} sample={sample} sky={STOCK_BG.includes(bg.toLowerCase())} text={text} accent={accent} />
         : p.kind === "calendar" ? <Calendar p={p} accent={accent} now={now} bg={bg} />
         : p.kind === "countdown" ? <Countdown p={p} accent={accent} now={now} bg={bg} />
         : p.kind === "note" ? <Note p={p} accent={accent} />

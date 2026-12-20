@@ -9,6 +9,7 @@ import { FONT, place, px, ScreenCtx, wallOf, type Frame } from "./frame";
 import { barHeight, partOf, ShellLayer, Taskbar, taskbarLift, WidgetsLayer, type Popup } from "./shell-draw";
 import { dockApps, useMyApps, usePinIcons, withApps } from "./my-apps";
 import { EdgeLayer } from "./edge-draw";
+import { SampleApps, SampleGlyph, sampleTile } from "./sample-apps";
 import { DashboardLayer } from "./dashboard-draw";
 import { ClockFace } from "./clock-faces";
 import { DesktopLayer } from "./desktop-draw";
@@ -114,6 +115,7 @@ export function Preview({ t: t1, canvas, open, layer, dashboard, os, below, dock
   }, []);
   const real = below !== undefined, sched0 = useScheduledWall(t, small ?? true), sched = real ? null : sched0; // the time-of-day picture, while that setting is on (Wallpaper page)
   const chosen = useWallUrl(t, small ?? true), url = small === null ? null : sched ? sched.url : chosen;
+  const sample = useContext(SampleApps);
   const now = useNow(), screen = useContext(ScreenCtx), own = screen.w !== 1280 || screen.h !== 720; // own: another screen than the default
   const own1 = dockOf(t), dock = own1 ?? dockOf(TEMPLATES[0]), clock = clockOf(t), wall = t.displays[0].wallpaper, color = t.designTokens.color;
   const accent = resolve(t, dock.style.accent), surface = resolve(t, dock.style.background), radius = Number(resolve(t, dock.style.radius));
@@ -167,10 +169,11 @@ export function Preview({ t: t1, canvas, open, layer, dashboard, os, below, dock
           <span
             key={i}
             title={apps[i]?.name}
-            style={{ flex: "none", width: px(icon), height: px(icon), borderRadius: px(Math.min(radius, icon / 2)), ...dockTile(!!apps[i], { accent, text: ink }), ...(mac && macIcon(icon)),
+            style={{ flex: "none", width: px(icon), height: px(icon), borderRadius: px(Math.min(radius, icon / 2)), ...dockTile(!!apps[i], { accent, text: ink }), ...(mac && macIcon(icon)), ...sampleTile(sample && !apps[i]),
               ...(yours && { display: "grid", placeItems: "center", overflow: "hidden", color: surface, fontWeight: 600, fontSize: px(icon * 0.42), lineHeight: 1 }), ...(yours && isMac() && pics[apps[i].path] && OWN_SHAPE) }}
           >
             {/* as the real dock draws an app (dock-window.tsx): its icon, or its first letter where Windows has none */}
+            {!apps[i] && <SampleGlyph i={i} color={ink} />}
             {yours && (pics[apps[i].path] ? <img src={pics[apps[i].path]} alt="" draggable={false} style={{ ...iconSize(isMac()), objectFit: "contain" }} /> : [...apps[i].name][0].toUpperCase())}
           </span>
         ))}

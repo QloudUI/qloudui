@@ -4,6 +4,7 @@ import { Preview } from "./preview";
 import { PREMIUM_TEMPLATES } from "./schema/theme";
 import { PAY_SOON } from "./premium";
 import { THEME_PARTS } from "./schema/catalogue";
+import { SampleApps } from "./sample-apps";
 import type { Looks } from "./dock-look";
 
 /** A card shows the theme as it comes: its own dock, bar and widgets, not the looks and widgets installed on this computer. */
@@ -24,7 +25,7 @@ export function PremiumThemes() {
         {PREMIUM_TEMPLATES.map((t) => (
           <li key={t.metadata.id} data-premium={t.metadata.id} className="@container">
             <div className="relative" aria-hidden>
-              <Preview t={t} looks={AS_SHIPPED} />
+              <SampleApps.Provider value><Preview t={t} looks={AS_SHIPPED} /></SampleApps.Provider>
               <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-caption font-medium text-white"><Crown size={12} className="text-[#f2c14e]" /> Premium</span>
             </div>
             <h3 className="mt-1.5 px-0.5 text-body font-medium text-ink">{t.metadata.name}</h3>

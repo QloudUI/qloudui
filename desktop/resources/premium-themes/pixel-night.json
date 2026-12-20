@@ -1,32 +1,33 @@
 {
   "format": "crackedui.theme",
-  "schemaVersion": 6,
+  "schemaVersion": 10,
   "metadata": {
     "id": "pixel-night",
     "name": "Pixel Night",
-    "description": "A pixel-art hillside town after dark: a lit train on the bridge, a glowing vending machine and a cat on the wall.",
-    "version": "1.0.0",
+    "description": "A pixel-art hillside town after dark. One amber line runs round the screen, the type is pixels, and the last train is always a little late.",
+    "version": "2.0.0",
     "author": "QloudUI"
   },
   "compatibility": {
     "minimumAppVersion": "0.1.0",
     "minimumRuntimeVersion": "0.1.0",
     "platforms": [
-      "windows"
+      "windows",
+      "macos"
     ]
   },
   "designTokens": {
     "color": {
       "accent": "#f5c95a",
-      "background": "#141c33",
-      "surface": "#1d2846",
+      "background": "#0f1630",
+      "surface": "#141c33",
       "text": "#e9eefc"
     },
     "typography": {
-      "ui": "mono"
+      "ui": "pixel"
     },
     "radius": {
-      "md": 14
+      "md": 6
     }
   },
   "assets": [
@@ -50,27 +51,36 @@
   ],
   "components": [
     {
-      "id": "dock",
-      "type": "dock",
+      "id": "taskbar",
+      "type": "taskbar",
       "display": "main",
       "layer": "above-windows",
       "frame": {
-        "anchor": "bottom-center",
+        "anchor": "top-center",
         "x": 0,
-        "y": -12,
+        "y": 0,
         "width": "auto",
-        "height": 72
+        "height": 34
       },
       "style": {
         "background": "{color.surface}",
         "accent": "{color.accent}",
+        "text": "{color.text}",
         "radius": "{radius.md}"
       },
       "props": {
-        "iconSize": 48,
+        "position": "top",
+        "height": 34,
+        "labels": false,
+        "centered": false,
         "autoHide": false,
-        "pinned": [],
-        "magnify": 150
+        "look": "bar",
+        "items": [
+          "start",
+          "apps",
+          "tray",
+          "clock"
+        ]
       }
     },
     {
@@ -81,7 +91,7 @@
       "frame": {
         "anchor": "top-center",
         "x": 0,
-        "y": 40,
+        "y": 74,
         "width": 240,
         "height": 96
       },
@@ -91,21 +101,50 @@
       },
       "props": {
         "hour12": false,
-        "showDate": true,
-        "face": "digital"
+        "showDate": true
       }
     },
     {
-      "id": "calendar",
+      "id": "cities",
       "type": "widget",
       "display": "main",
       "layer": "desktop",
       "frame": {
         "anchor": "top-right",
         "x": -40,
-        "y": 40,
-        "width": 230,
-        "height": 86
+        "y": 196,
+        "width": 291,
+        "height": 136
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "worldclock",
+        "look": "detailed",
+        "zones": [
+          "Europe/Rome",
+          "Asia/Tokyo",
+          "America/New_York",
+          "Australia/Sydney"
+        ]
+      }
+    },
+    {
+      "id": "month",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 40,
+        "y": 74,
+        "width": 136,
+        "height": 136
       },
       "style": {
         "background": "{color.surface}",
@@ -121,16 +160,16 @@
       }
     },
     {
-      "id": "music",
+      "id": "note",
       "type": "widget",
       "display": "main",
       "layer": "desktop",
       "frame": {
-        "anchor": "top-right",
-        "x": -40,
-        "y": 140,
-        "width": 230,
-        "height": 86
+        "anchor": "top-left",
+        "x": 190,
+        "y": 74,
+        "width": 136,
+        "height": 136
       },
       "style": {
         "background": "{color.surface}",
@@ -140,9 +179,143 @@
         "font": "{typography.ui}"
       },
       "props": {
-        "kind": "media",
-        "look": "small"
+        "kind": "note",
+        "look": "small",
+        "text": "The 23:10 is always late."
+      }
+    },
+    {
+      "id": "dock",
+      "type": "dock",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -14,
+        "width": "auto",
+        "height": 64
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "iconSize": 40,
+        "autoHide": false,
+        "pinned": [],
+        "magnify": 130
+      }
+    },
+    {
+      "id": "launcher",
+      "type": "launcher",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 160,
+        "width": 600,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hotkey": "alt+space",
+        "width": 600,
+        "results": 6,
+        "webSearch": false
+      }
+    },
+    {
+      "id": "start",
+      "type": "start",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -64,
+        "width": 600,
+        "height": 520
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "columns": 5,
+        "showRecent": true,
+        "pinned": []
+      }
+    },
+    {
+      "id": "tray",
+      "type": "tray",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 48,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "toggles": [
+          "wifi",
+          "bluetooth",
+          "volume",
+          "brightness",
+          "night-light",
+          "focus",
+          "power"
+        ],
+        "showMedia": false
+      }
+    },
+    {
+      "id": "notifications",
+      "type": "notifications",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 48,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "text": "{color.text}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "showCalendar": true
       }
     }
-  ]
+  ],
+  "edge": {
+    "thickness": 3,
+    "color": "{color.accent}",
+    "radius": 10
+  },
+  "motion": {
+    "panels": "glide",
+    "speed": "quick"
+  }
 }

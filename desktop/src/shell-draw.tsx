@@ -8,6 +8,7 @@ import { HideWidgets, CatalogueWidgets } from "./catalogue-widgets";
 import type { Loudness } from "./system-media";
 import type { PcStats } from "./desk-prefs";
 import { createContext, Fragment, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { SampleApps, SampleGlyph, sampleTile } from "./sample-apps";
 import { AppWindow as AppsIcon, BatteryMedium, Bell, Bluetooth, ChevronDown, ChevronRight, ChevronUp, Clock3, Focus, Globe, Languages, LayoutGrid, Minus, Moon, Pause, Power, Search, SkipBack, SkipForward, SlidersHorizontal, Square, Sun, UserRound, Volume2, VolumeX, Wifi, X } from "lucide-react";
 import { FONT, place, px } from "./frame";
 import { usePanelMotion } from "./motion";
@@ -187,6 +188,7 @@ const AppPic = ({ a, size, blank }: { a: BarApp; size: number; blank: string }) 
  */
 function Pills({ t, b, now, open, L, col }: { t: Theme; b: TaskbarComponent; now: Date; open?: Popup; L: { style: CSSProperties | undefined; layer: ReactNode }; col?: boolean }) {
   const ons = useContext(TogglesCtx), live = useContext(LiveBarCtx), o = useBarOptions();
+  const sample = useContext(SampleApps);
   const bg = resolve(t, b.style.background), accent = resolve(t, b.style.accent), text = resolve(t, b.style.text);
   const h = b.props.height, top = b.props.position === "top", tall = h - 8, size = Math.round(h * 0.36);
   const pill = (pad = tall * 0.42): CSSProperties => ({
@@ -225,7 +227,7 @@ function Pills({ t, b, now, open, L, col }: { t: Theme; b: TaskbarComponent; now
             </span>
           )) : Array.from({ length: 5 }, (_, i) => (
             <span key={i} className="flex items-center" style={{ gap: px(5) }}>
-              <span style={{ ...icon(size), borderRadius: px(size / 3), background: i === 0 ? accent : `${text}38` }} />
+              <span style={{ ...icon(size), borderRadius: px(size / 3), background: i === 0 ? accent : `${text}38`, ...sampleTile(sample) }}><SampleGlyph i={i} color={i === 0 ? bg : text} /></span>
               {b.props.labels && i === 0 && <span style={bar(px(30), 5, `${text}66`)} />}
             </span>
           ))}
@@ -276,6 +278,7 @@ function StackedClock({ now, fmt, size, style }: { now: Date; fmt: Parameters<ty
 
 export function Taskbar({ t, b: b0, now, open, flat }: { t: Theme; b: TaskbarComponent; now: Date; open?: Popup; flat?: boolean }) {
   const ons = useContext(TogglesCtx), live = useContext(LiveBarCtx), o = useBarOptions(), b = sized(b0, o);
+  const sample = useContext(SampleApps);
   const bg = resolve(t, b.style.background), accent = resolve(t, b.style.accent), text = resolve(t, b.style.text), r = Number(resolve(t, b.style.radius));
   const L = useLookLayer("taskbar", { accent, text, surface: bg }, now, hour12Of(t)); // a Catalogue taskbar, if one is on: it replaces the pills too
   const col = !flat && (L.place ?? (b.props.position as string)) === "left"; // the bar stands up along the screen's left edge (a look asks for it; not on a Mac)
@@ -317,7 +320,7 @@ export function Taskbar({ t, b: b0, now, open, flat }: { t: Theme; b: TaskbarCom
           </span>); }
         ) : Array.from({ length: 5 }, (_, i) => (
           <span key={i} className="relative flex items-center" style={cell(i === 0)}>
-            <span style={{ ...icon(size), borderRadius: px(Math.max(4, Math.min(r, size / 2))), background: i === 0 ? accent : `${text}38` }} />
+            <span style={{ ...icon(size), borderRadius: px(Math.max(4, Math.min(r, size / 2))), background: i === 0 ? accent : `${text}38`, ...sampleTile(sample) }}><SampleGlyph i={i} color={i === 0 ? bg : text} /></span>
             {b.props.labels && !col && <span style={bar(px(30 + ((i * 13) % 24)), 5, `${text}66`)} />}
             {i < 3 && (() => { const m = mark(i === 0, i === 0 ? 14 : 5); return <span className={m.className} data-mark={o.marks ?? "bar"} style={m.style} />; })()}
           </span>

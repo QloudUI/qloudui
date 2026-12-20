@@ -44,7 +44,7 @@ describe("the theme's motion style reaches every drawn part", () => {
     try {
       const mk = (t: Theme) => <Notifications t={t} n={{ id: "n", type: "notifications", display: t.displays[0].id, layer: "above-windows", frame: { anchor: "bottom-right", x: -12, y: -60, width: 360, height: "auto" }, style: { background: "#111111", accent: "#5cd2ff", text: "#ffffff", radius: 12 }, props: { showCalendar: false } } as never} now={new Date(0)} />;
       render(mk(base())); expect(calls).toHaveLength(0);
-      cleanup(); render(mk(withMotion({ panels: "spring", speed: "calm" }))); expect(calls).toHaveLength(1); expect((calls[0] as { duration: number }).duration).toBe(520);
+      cleanup(); render(mk(withMotion({ panels: "spring", speed: "calm" }))); expect(calls).toHaveLength(2); expect((calls[0] as { duration: number }).duration).toBe(520); // the slide out of its edge, and a short fade over its first third
       cleanup(); calls.length = 0; render(mk(withMotion({ panels: "still", speed: "calm" }))); expect(calls).toHaveLength(0);
       cleanup(); calm(true); render(mk(withMotion({ panels: "spring", speed: "calm" }))); expect((calls[0] as { duration: number }).duration).toBe(150); // reduced motion wins
     } finally { proto.animate = old; }

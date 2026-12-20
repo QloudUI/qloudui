@@ -11,7 +11,7 @@ import { createContext, Fragment, useContext, useEffect, useRef, useState, type 
 import { SampleApps, SampleGlyph, sampleTile } from "./sample-apps";
 import { AppWindow as AppsIcon, BatteryMedium, Bell, Bluetooth, ChevronDown, ChevronRight, ChevronUp, Clock3, Focus, Globe, Languages, LayoutGrid, Minus, Moon, Pause, Power, Search, SkipBack, SkipForward, SlidersHorizontal, Square, Sun, UserRound, Volume2, VolumeX, Wifi, X } from "lucide-react";
 import { FONT, place, px } from "./frame";
-import { barMotion, useArriving, usePanelMotion } from "./motion";
+import { barMotion, leaveMs, useArriving, usePanelMotion } from "./motion";
 import { MENU_H, TrafficLights } from "./mac-draw";
 import { trayAppsAt, useTrayApps, type Shape } from "./tray-apps";
 import { Notifications } from "./notifications-draw";
@@ -335,12 +335,12 @@ export function Taskbar({ t, b: b0, now, open, flat }: { t: Theme; b: TaskbarCom
 /** The full-size view gives the launcher a working search to draw inside its frame; everywhere else it's null and the launcher is a drawing. */
 export const LauncherPlayCtx = createContext<((t: Theme, l: LauncherComponent) => ReactNode) | null>(null);
 
-function Launcher({ t, l }: { t: Theme; l: LauncherComponent }) {
+function Launcher({ t, l, leaving }: { t: Theme; l: LauncherComponent; leaving?: boolean }) {
   const play = useContext(LauncherPlayCtx);
   const bg = resolve(t, l.style.background), accent = resolve(t, l.style.accent), r = Number(resolve(t, l.style.radius));
   const text = t.designTokens.color.text ?? "#ffffff", L = useLookLayer("launcher", { accent, text, surface: bg }, undefined, hour12Of(t));
   return (
-    <div ref={usePanelMotion(t)} data-part="launcher" style={{
+    <div ref={usePanelMotion(t, leaving)} data-part="launcher" style={{
       ...place({ ...l.frame, width: l.props.width }), textAlign: "left", fontFamily: FONT[resolve(t, l.style.font) as UiFont], color: text,
       background: `${bg}f2`, borderRadius: px(r + 6), padding: px(10), boxShadow: `inset 0 0 0 1px ${text}24, 0 ${px(24)} ${px(64)} rgba(0,0,0,.45)`, backdropFilter: "blur(18px)", ...L.style,
     }}>
@@ -379,11 +379,11 @@ export function panel(t: Theme, p: StartComponent | TrayComponent | Notification
   };
 }
 
-function Start({ t, s }: { t: Theme; s: StartComponent }) {
+function Start({ t, s, leaving }: { t: Theme; s: StartComponent; leaving?: boolean }) {
   const text = t.designTokens.color.text ?? "#ffffff", accent = resolve(t, s.style.accent), n = s.props.columns, L = useLookLayer("start", { accent, text, surface: resolve(t, s.style.background) }, undefined, hour12Of(t));
   const tile = Math.min(44, Math.floor((Number(s.frame.width === "auto" ? 620 : s.frame.width) - 36) / n) - 22);
   return (
-    <div ref={usePanelMotion(t)} data-part="start" className="flex flex-col" style={{ ...panel(t, s), gap: px(16), ...L.style }}>
+    <div ref={usePanelMotion(t, leaving)} data-part="start" className="flex flex-col" style={{ ...panel(t, s), gap: px(16), ...L.style }}>
       {L.layer}
       <div className="flex items-center" style={{ gap: px(10), height: px(36), padding: `0 ${px(12)}`, borderRadius: 99, background: `${text}0f` }}>
         <Search aria-hidden style={icon(15, accent)} /><span style={{ fontSize: px(13), opacity: 0.55 }}>Search apps and files</span>
@@ -415,10 +415,10 @@ function Start({ t, s }: { t: Theme; s: StartComponent }) {
   );
 }
 
-function Tray({ t, r }: { t: Theme; r: TrayComponent }) {
+function Tray({ t, r, leaving }: { t: Theme; r: TrayComponent; leaving?: boolean }) {
   const text = t.designTokens.color.text ?? "#ffffff", accent = resolve(t, r.style.accent), rad = Number(resolve(t, r.style.radius)), ons = useContext(TogglesCtx);
   return (
-    <div ref={usePanelMotion(t)} data-part="tray" className="flex flex-col" style={{ ...panel(t, r), gap: px(14) }}>
+    <div ref={usePanelMotion(t, leaving)} data-part="tray" className="flex flex-col" style={{ ...panel(t, r), gap: px(14) }}>
       {r.props.toggles.length > 0 && (
         <div className="grid" style={{ gap: px(10), gridTemplateColumns: `repeat(${trayColumns(r)}, 1fr)` }}>
           {r.props.toggles.map((k) => {
@@ -476,11 +476,16 @@ export const WidgetsLayer = ({ t, now }: { t: Theme; now: Date }) => (
  *  itself, in the area under the menu bar, and the bar sits under the menu bar where it can't be dragged to another edge. */
 export function ShellLayer({ t, open, now, mac }: { t: Theme; open?: Popup; now: Date; mac?: boolean }) {
   const b = partOf(t, "taskbar"), l = partOf(t, "launcher"), s = partOf(t, "start"), r = partOf(t, "tray"), isle = partOf(t, "island"), n = partOf(t, "notifications");
-  const pop = open === "launcher" && l ? <Launcher t={t} l={l} />
-    : open === "start" && s ? <Start t={t} s={s} />
-    : open === "tray" && r ? <Tray t={t} r={r} />
-    : open === "notifications" && n ? <Notifications t={t} n={n} now={now} />
-    : open === "windows" && t.windows ? <AppWindow t={t} w={t.windows} mac={mac} /> : null;
+  const panel = (which: Popup | undefined, leaving?: boolean) => which === "launcher" && l ? <Launcher t={t} l={l} leaving={leaving} />
+    : which === "start" && s ? <Start t={t} s={s} leaving={leaving} />
+    : which === "tray" && r ? <Tray t={t} r={r} leaving={leaving} />
+    : which === "notifications" && n ? <Notifications t={t} n={n} now={now} leaving={leaving} />
+    : which === "windows" && t.windows && !leaving ? <AppWindow t={t} w={t.windows} mac={mac} /> : null;
+  // a panel that was just closed stays for a moment to play its way back behind its edge (a theme with motion only; otherwise it just goes)
+  const [was, setWas] = useState(open), [gone, setGone] = useState<Popup>();
+  if (was !== open) { setWas(open); setGone(was && was !== "windows" && leaveMs(t) ? was : undefined); }
+  useEffect(() => { if (!gone) return; const id = setTimeout(() => setGone(undefined), leaveMs(t)); return () => clearTimeout(id); }, [gone]); // eslint-disable-line react-hooks/exhaustive-deps -- the theme can't change while a panel closes
+  const pop = panel(open);
   // on a Mac, QloudUI's bar sits under Apple's menu bar, and there's no Start button: the Start panel is Windows only
   const bar = b && mac ? { ...b, props: { ...b.props, position: "top" as const, items: taskbarItems(b).filter((k) => k !== "start") } } : b;
   return (
@@ -491,6 +496,7 @@ export function ShellLayer({ t, open, now, mac }: { t: Theme; open?: Popup; now:
       {/* on a Mac it sits under the menu bar, like the taskbar; the strip lets the pointer through to everything but the pill */}
       {isle && (mac ? <div className="pointer-events-none absolute inset-x-0 bottom-0" style={{ top: px(MENU_H) }}><IslandView t={t} p={isle} /></div> : <IslandView t={t} p={isle} />)}
       {pop && open !== "windows" && <div aria-hidden className="absolute inset-0 bg-black/25" />}
+      {gone && gone !== open && <Fragment key={`gone-${gone}`}>{panel(gone, true)}</Fragment>}
       {pop}
     </>
   );

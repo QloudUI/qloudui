@@ -41,6 +41,14 @@ export function motionOf(t: Theme) {
   if (reduced()) return { move: false, ms: 150, ease: "ease" };
   return m.panels === "still" ? { move: false, ms: 0, ease: "linear" } : { move: true, ms: MS[m.speed], ease: EASE[m.panels] };
 }
+/** The bar's own motion: a theme with `motion` brings its taskbar in from the edge it sits on and makes its buttons answer the pointer,
+ *  in the same style and speed as its panels (App.css, "the bar's own motion"). Without `motion` the bar gets nothing and draws as before.
+ *  Spread `attrs` on the bar and `vars` into its style. Reduced motion is handled in the CSS. */
+export function barMotion(t: Theme, from: "top" | "bottom" | "left") {
+  if (!t.motion) return { attrs: {}, vars: {} };
+  const p = t.motion.panels;
+  return { attrs: { "data-motion": p, "data-from": from }, vars: { "--m-ms": `${MS[t.motion.speed]}ms`, "--m-ease": p === "still" ? "ease" : EASE[p] } as Record<string, string> };
+}
 /** The timing for a part that already moved before themes could say how: its own `today` unless the theme picked a motion style. */
 export const partMotion = (t: Theme, today: { ms: number; ease: string }) => (t.motion || reduced() ? motionOf(t) : { move: true, ...today });
 /** A panel (Start, Quick settings, notifications) that appears in the theme's motion style. Without `motion` it just appears, as before. */

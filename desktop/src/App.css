@@ -1062,5 +1062,34 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 }
 @media (prefers-reduced-motion: reduce) { .w-press:active { transform: none; } }
 [data-lite] .w-in { animation: none; }
+
+/* the bar's own motion (a theme that sets `motion`, src/motion.ts barMotion): the bar arrives from the edge it sits on, its buttons follow
+   one after another, and a button lifts under the pointer and sinks when pressed. "still" only fades the bar in. Transform-free
+   (translate and scale), so the bar's own placement is untouched, and nothing here delays a click. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-part="taskbar"][data-motion] { --bar-from: 0 130%; animation: bar-in var(--m-ms, 360ms) var(--m-ease, ease) both; }
+  [data-part="taskbar"][data-motion][data-from="top"] { --bar-from: 0 -130%; }
+  [data-part="taskbar"][data-motion][data-from="left"] { --bar-from: -130% 0; }
+  [data-part="taskbar"][data-motion="still"] { --bar-from: 0 0; }
+  @keyframes bar-in { from { translate: var(--bar-from); opacity: 0; } }
+  /* the buttons: app tiles and the bar's own items come in a beat after the bar, each a little later than the one before */
+  [data-part="taskbar"]:is([data-motion="spring"], [data-motion="glide"]) :is([data-item="apps"] > span, [data-toggle], [data-item]:not([data-item="apps"])) {
+    animation: bar-item-in var(--m-ms, 360ms) var(--m-ease, ease) both; animation-delay: calc(var(--m-ms, 360ms) * 0.35 + var(--bar-i, 0) * 45ms);
+    transition: translate 160ms var(--m-ease, ease), scale 160ms var(--m-ease, ease);
+  }
+  [data-part="taskbar"][data-motion="spring"] :is([data-item="apps"] > span, [data-toggle], [data-item]:not([data-item="apps"])) { --bar-item-from: 0.55; }
+  @keyframes bar-item-in { from { scale: var(--bar-item-from, 0.86); opacity: 0; } }
+  [data-part="taskbar"][data-motion] [data-item="apps"] > span:nth-child(2) { --bar-i: 1; }
+  [data-part="taskbar"][data-motion] [data-item="apps"] > span:nth-child(3) { --bar-i: 2; }
+  [data-part="taskbar"][data-motion] [data-item="apps"] > span:nth-child(4) { --bar-i: 3; }
+  [data-part="taskbar"][data-motion] [data-item="apps"] > span:nth-child(5) { --bar-i: 4; }
+  [data-part="taskbar"][data-motion] [data-item="apps"] > span:nth-child(n+6) { --bar-i: 5; }
+  [data-part="taskbar"][data-motion] :is([data-toggle], [data-item="tray"], [data-item="clock"]) { --bar-i: 6; }
+  [data-part="taskbar"][data-motion="spring"] :is([data-item="apps"] > span, [data-toggle], [data-item]:not([data-item="apps"])):hover { translate: 0 -2px; scale: 1.1; }
+  [data-part="taskbar"][data-motion="spring"][data-from="top"] :is([data-item="apps"] > span, [data-toggle], [data-item]:not([data-item="apps"])):hover { translate: 0 2px; }
+  [data-part="taskbar"][data-motion="glide"] :is([data-item="apps"] > span, [data-toggle], [data-item]:not([data-item="apps"])):hover { scale: 1.05; }
+  [data-part="taskbar"]:is([data-motion="spring"], [data-motion="glide"]) :is([data-item="apps"] > span, [data-toggle], [data-item]:not([data-item="apps"])):active { scale: 0.92; translate: 0 0; }
+}
+
 /* more contrast: a defined edge, so the card never melts into a wallpaper of the same colour */
 @media (prefers-contrast: more) { .w-card { outline: 1px solid color-mix(in srgb, currentColor 50%, transparent); outline-offset: -1px; } }

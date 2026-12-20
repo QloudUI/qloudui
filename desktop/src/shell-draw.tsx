@@ -11,7 +11,7 @@ import { createContext, Fragment, useContext, useEffect, useRef, useState, type 
 import { SampleApps, SampleGlyph, sampleTile } from "./sample-apps";
 import { AppWindow as AppsIcon, BatteryMedium, Bell, Bluetooth, ChevronDown, ChevronRight, ChevronUp, Clock3, Focus, Globe, Languages, LayoutGrid, Minus, Moon, Pause, Power, Search, SkipBack, SkipForward, SlidersHorizontal, Square, Sun, UserRound, Volume2, VolumeX, Wifi, X } from "lucide-react";
 import { FONT, place, px } from "./frame";
-import { usePanelMotion } from "./motion";
+import { barMotion, usePanelMotion } from "./motion";
 import { MENU_H, TrafficLights } from "./mac-draw";
 import { trayAppsAt, useTrayApps, type Shape } from "./tray-apps";
 import { Notifications } from "./notifications-draw";
@@ -190,7 +190,7 @@ function Pills({ t, b, now, open, L, col }: { t: Theme; b: TaskbarComponent; now
   const ons = useContext(TogglesCtx), live = useContext(LiveBarCtx), o = useBarOptions();
   const sample = useContext(SampleApps);
   const bg = resolve(t, b.style.background), accent = resolve(t, b.style.accent), text = resolve(t, b.style.text);
-  const h = b.props.height, top = b.props.position === "top", tall = h - 8, size = Math.round(h * 0.36);
+  const h = b.props.height, top = b.props.position === "top", tall = h - 8, size = Math.round(h * 0.36), moves = barMotion(t, col ? "left" : top ? "top" : "bottom");
   const pill = (pad = tall * 0.42): CSSProperties => ({
     display: "flex", alignItems: "center", ...(col ? { flexDirection: "column", justifyContent: "center", width: px(tall), padding: `${px(pad)} 0` } : { height: px(tall), padding: `0 ${px(pad)}` }), gap: px(8), borderRadius: px(tall / 2), color: text,
     background: `${bg}d9`, backdropFilter: "blur(14px)", boxShadow: `inset 0 0 0 1px ${text}1f, 0 ${px(4)} ${px(14)} rgba(0,0,0,.22)`, whiteSpace: "nowrap",
@@ -211,8 +211,8 @@ function Pills({ t, b, now, open, L, col }: { t: Theme; b: TaskbarComponent; now
     : null;
   const group = (ks: TaskbarItem[], end: boolean) => <span className={col ? "flex flex-col items-center" : "flex items-center"} style={col ? { alignSelf: end ? "end" : "start", gap: px(6) } : { justifySelf: end ? "end" : "start", gap: px(6) }}>{ks.map(one)}</span>;
   return (
-    <div data-part="taskbar" data-look="pills" data-side={col ? "left" : undefined} aria-hidden={!live?.press} className={`absolute grid items-center transition-opacity ${b.props.autoHide ? "opacity-40" : ""}`}
-      style={{ ...(col ? { left: px(6), top: px(8), bottom: px(8), width: px(h), gridTemplateRows: "1fr minmax(0,auto) 1fr", justifyItems: "center" } : { left: px(8), right: px(8), [top ? "top" : "bottom"]: px(6), height: px(h), gridTemplateColumns: "1fr minmax(0,auto) 1fr" }), gap: px(8), fontSize: px(h * 0.3), fontWeight: 600, ...L.style }}>
+    <div data-part="taskbar" data-look="pills" data-side={col ? "left" : undefined} {...moves.attrs} aria-hidden={!live?.press} className={`absolute grid items-center transition-opacity ${b.props.autoHide ? "opacity-40" : ""}`}
+      style={{ ...(col ? { left: px(6), top: px(8), bottom: px(8), width: px(h), gridTemplateRows: "1fr minmax(0,auto) 1fr", justifyItems: "center" } : { left: px(8), right: px(8), [top ? "top" : "bottom"]: px(6), height: px(h), gridTemplateColumns: "1fr minmax(0,auto) 1fr" }), gap: px(8), fontSize: px(h * 0.3), fontWeight: 600, ...L.style, ...moves.vars }}>
       {L.layer}
       {group(joined ? left.slice(0, -1) : left, false)}
       {apps ? (
@@ -283,7 +283,7 @@ export function Taskbar({ t, b: b0, now, open, flat }: { t: Theme; b: TaskbarCom
   const L = useLookLayer("taskbar", { accent, text, surface: bg }, now, hour12Of(t)); // a Catalogue taskbar, if one is on: it replaces the pills too
   const col = !flat && (L.place ?? (b.props.position as string)) === "left"; // the bar stands up along the screen's left edge (a look asks for it; not on a Mac)
   if (b.props.look === "pills") return <Pills t={t} b={b} now={now} open={open} L={L} col={col} />; // a look restyles the pills bar; the date, quick settings and the rest stay
-  const h = b.props.height, top = b.props.position === "top", float = r > 0, size = Math.round(h * 0.5), edge = float ? 8 : 0;
+  const h = b.props.height, top = b.props.position === "top", float = r > 0, size = Math.round(h * 0.5), edge = float ? 8 : 0, moves = barMotion(t, col ? "left" : top ? "top" : "bottom");
   const items = taskbarItems(b), { left, apps, right } = sides(items), group: CSSProperties = { gap: px(8), fontSize: px(h * 0.26), whiteSpace: "nowrap", flexDirection: col ? "column" : undefined };
   const one = (k: TaskbarItem, i: number, ks: TaskbarItem[]) =>
     k === "start" ? <span key={k} data-item={k} {...pressable(live, "start", "Start")} className="flex"><LayoutGrid aria-hidden style={icon(size * 0.8, accent)} /></span>
@@ -299,11 +299,11 @@ export function Taskbar({ t, b: b0, now, open, flat }: { t: Theme; b: TaskbarCom
     ? { className: "absolute top-1/2 -translate-y-1/2", style: markStyle(o.marks, front, accent, text, px, true)! }
     : { className: "absolute left-1/2 -translate-x-1/2", style: { bottom: px(2), ...bar(px(long), 3, front ? accent : `${text}80`), ...markStyle(o.marks, front, accent, text, px) } };
   return (
-    <div data-part="taskbar" data-side={col ? "left" : undefined} className={`absolute flex items-center transition-opacity ${b.props.autoHide ? "opacity-40" : ""}`}
+    <div data-part="taskbar" data-side={col ? "left" : undefined} {...moves.attrs} className={`absolute flex items-center transition-opacity ${b.props.autoHide ? "opacity-40" : ""}`}
       style={{
         ...(col ? { left: px(edge), top: px(edge), bottom: px(edge), width: px(h), flexDirection: "column", padding: `${px(10)} 0` } : { left: px(edge), right: px(edge), [top ? "top" : "bottom"]: px(edge), height: px(h), padding: `0 ${px(10)}` }),
         gap: px(8), color: text,
-        background: `${bg}d9`, borderRadius: px(r), backdropFilter: "blur(14px)", boxShadow: `inset 0 0 0 1px ${text}1a`, ...L.style, ...materialStyle(o, bg, text),
+        background: `${bg}d9`, borderRadius: px(r), backdropFilter: "blur(14px)", boxShadow: `inset 0 0 0 1px ${text}1a`, ...L.style, ...materialStyle(o, bg, text), ...moves.vars,
       }}
       // scrolling over the real bar changes the volume (and clicking the clock mutes), when a recipe turns it on
       {...(live?.turn && o.scrollVolume ? { onWheel: (e: { deltaY: number }) => live.turn!(e.deltaY < 0 ? "up" : "down"), onClickCapture: (e: { target: EventTarget }) => { if ((e.target as Element).closest?.('[data-item="clock"]')) live.turn!("mute"); } } : {})}>

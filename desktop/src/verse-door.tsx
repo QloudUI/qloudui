@@ -3,9 +3,16 @@ import { ArrowUpRight } from "lucide-react";
 import { isTauri } from "@tauri-apps/api/core";
 import { spectrumOf, stripOf } from "../../scripts/spectrum.mjs";
 import { outside } from "./credits";
+import type { Entry } from "./schema/catalogue";
 import { smallOf, useWalls } from "./wall-library";
 
 const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
+/** Qloudy Verse has a page for every section of the Marketplace (scripts/verse.mjs, PLACES; a test keeps the two the same). */
+export const VERSE_AT: Partial<Record<Entry["kind"], string>> = { theme: "themes/", dock: "docks/", taskbar: "taskbars/", island: "islands/", start: "start-panels/", launcher: "launchers/", widget: "widgets/", plugin: "plugins/", cursor: "cursors/", wallpaper: "4k-wallpapers/" };
+const verse = () => (isTauri() ? "https://qloudui.com/verse/" : "/verse/");
+/** From a section here to its page there. */
+export const VerseLink = ({ kind, what }: { kind: Entry["kind"]; what: string }) => VERSE_AT[kind] ? <a href={`${verse()}${VERSE_AT[kind]}`} onClick={outside} className="btn btn-secondary btn-sm shrink-0" aria-label={`${what} on Qloudy Verse`}>Open on Qloudy Verse <ArrowUpRight size={14} aria-hidden /></a> : null;
 
 /** The Marketplace's way into Qloudy Verse (qloudui.com/verse): every wallpaper as one strip of its own colours, in rainbow order (scripts/spectrum.mjs,
  * the same band as the landing page's). One strip at a time opens to its picture: under the pointer, or on its own every few seconds while it's in view. */
@@ -27,7 +34,7 @@ export function VerseDoor() {
     io.observe(el);
     return () => { io.disconnect(); clearInterval(timer); };
   }, [list.length]);
-  const home = isTauri() ? "https://qloudui.com/verse/" : "/verse/", moving = list.filter((w) => w.live).length;
+  const home = verse(), moving = list.filter((w) => w.live).length;
   return (
     <section aria-labelledby="verse-door-h" className="verse-door">
       <div className="verse-door-words">

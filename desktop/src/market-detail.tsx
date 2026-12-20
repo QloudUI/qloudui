@@ -4,6 +4,9 @@ import { ArrowLeft, Bookmark, Eye, Flag, Link2, Store } from "lucide-react";
 import { Empty, Loading, LoadFailed } from "./pages";
 import { fetchItem, source } from "./catalogue";
 import { useCatalogue } from "./catalogue-store";
+import { CursorBoard, CursorFiles } from "./cursor-face";
+import { canWear } from "./cursor-here";
+import type { PackId } from "./cursor-packs";
 import { changesOf } from "./changes";
 import { connected, fileUrl, listThemes, mineWith, REASONS, reportTheme, setSave, themeOf, useCommunity, versionsOf, type Listed, type Reason, type Version } from "./community";
 import { madeFor, useOs } from "./computer";
@@ -195,8 +198,14 @@ function useKept(l: Listed | null, have: boolean) {
   return { mine, keep, keepNew };
 }
 
+/** Which cursor pack this is, once its file is read. */
+function usePack(t: Thing) {
+  const [pack, setPack] = useState<PackId | null>(null);
+  useEffect(() => { let here = true; if (t.kind === "cursor" && t.entry) void fetchItem(t.src, t.entry).then((v) => { if (here && v.ok && v.item.kind === "cursor") setPack(v.item.pack); }); return () => { here = false; }; }, [t]);
+  return pack;
+}
 function Body({ t }: { t: Thing }) {
-  const tr = useTryOn(), { mine, on } = useHave(t), tries = t.entry && t.kind !== "plugin" && t.kind !== "wallpaper", l = t.listed;
+  const tr = useTryOn(), { mine, on } = useHave(t), tries = t.entry && t.kind !== "plugin" && t.kind !== "wallpaper" && t.kind !== "cursor", l = t.listed, pack = usePack(t);
   const me = useCommunity((s) => s.me), ready = useCommunity((s) => s.ready), kept = useKept(l, mine), own = !!l && me?.id === l.owner, visitor = useVisitor(), social = l?.release !== undefined; // a server without saves and reviews says nothing about them
   return (
     <>
@@ -217,6 +226,7 @@ function Body({ t }: { t: Thing }) {
           <div className="flex flex-wrap items-center gap-2">
             <MainButton t={t} size="" />
             {tries && <button type="button" data-try={t.id} className="btn btn-secondary" onClick={() => void tr.tryOn(t)}><Eye size={15} aria-hidden /> Try on</button>}
+            {pack && !(mine && canWear()) && <CursorFiles t={t} pack={pack} />}
             {kept.mine && <button type="button" className="btn btn-secondary" aria-pressed={kept.mine.saved} onClick={() => void kept.keep()}><Bookmark size={15} aria-hidden fill={kept.mine.saved ? "currentColor" : "none"} /> {kept.mine.saved ? "Saved" : "Save"}</button>}
             {ready && !me && social && <button type="button" className="btn btn-ghost" onClick={() => void kept.keepNew()}><Bookmark size={15} aria-hidden /> Save</button>}
           </div>
@@ -229,6 +239,7 @@ function Body({ t }: { t: Thing }) {
         </div>
       </div>
       {tr.stage}
+      {pack && <CursorBoard pack={pack} />}
       <Changes t={t} />
       {l && social && <Reviews t={l} installed={mine || !!kept.mine?.installed} />}
       <More t={t} tryOn={tr.tryOn} trying={tr.trying} />

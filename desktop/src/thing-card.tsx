@@ -4,6 +4,7 @@ import { Check, CirclePlay, Crown, Eye, Image, Lock, QrCode } from "lucide-react
 import { QLOUDUI } from "./by-us";
 import { fileUrl, unseen, useCommunity } from "./community";
 import { Small } from "./people";
+import { CursorFace } from "./cursor-face";
 import { plainWords } from "./plugins";
 import { Preview } from "./preview";
 import { average, many, tooNew } from "./market-facts";
@@ -41,9 +42,13 @@ function PluginFace({ e, state }: { e: Entry; state: ReturnType<typeof useSeenIt
     </div>
   );
 }
+function CursorPicture({ e, state }: { e: Entry; state: ReturnType<typeof useSeenItem> }) {
+  const { ref, item } = state;
+  return <div ref={ref} data-cursor-face={e.id} className="theme-pic">{item && item !== "failed" && item.kind === "cursor" ? <CursorFace pack={item.pack} /> : item === "failed" ? <span className="text-caption text-ink-3">Couldn't load</span> : null}</div>;
+}
 function EntryPicture({ e, t }: { e: Entry; t: Thing }) {
   const state = useSeenItem(e, t.src);
-  return e.kind === "plugin" ? <PluginFace e={e} state={state} /> : <Thumb entry={e} state={state} />;
+  return e.kind === "plugin" ? <PluginFace e={e} state={state} /> : e.kind === "cursor" ? <CursorPicture e={e} state={state} /> : <Thumb entry={e} state={state} />;
 }
 /** What it looks like: drawn from the item itself, the picture its maker published, or a theme of yours as it is now. */
 export function Picture({ t, alt = "" }: { t: Thing; alt?: string }) {
@@ -68,7 +73,7 @@ export function MainButton({ t, size = "btn-sm", short }: { t: Thing; size?: "bt
 
 export type CardProps = { t: Thing; /** shows Try on */ onTry?: (t: Thing) => void; trying?: boolean; /** say what kind it is: in a mixed list */ chip?: boolean; /** more buttons, under the words */ more?: ReactNode };
 export function ThingCard({ t, onTry, trying, chip, more }: CardProps) {
-  const { mine, on } = useHave(t), me = useCommunity((s) => s.me), l = t.listed, tries = onTry && t.entry && t.kind !== "plugin" && t.kind !== "wallpaper";
+  const { mine, on } = useHave(t), me = useCommunity((s) => s.me), l = t.listed, tries = onTry && t.entry && t.kind !== "plugin" && t.kind !== "wallpaper" && t.kind !== "cursor"; // the mouse tries a cursor on, right on its picture
   const front = (turn?: () => void) => (
     <div className={`thing flex h-full flex-col overflow-hidden rounded-xl border bg-surface shadow-[var(--edge)] ${trying ? "border-accent" : "border-line"}`}>
       <div className="relative">

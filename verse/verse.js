@@ -83,7 +83,7 @@ for (const row of $$('.wall.row')) {
 /* ---------- everything: a word, a colour, or both. Kept in the address, so Back and a shared link show the same ---------- */
 const strip = $('.strip'), found = $('.found');
 if (strip) {
-  const shelves = $('.shelves'), own = $$('section:not([data-again]) li', shelves), input = $('.find input'), blocks = $$('button', strip);
+  const shelves = $('.shelves'), own = $$('section:not([data-again]) li', shelves), places = $('.places'), input = $('.find input'), blocks = $$('button', strip);
   let colour = blocks.some((b) => b.dataset.colour === q.get('colour')) ? q.get('colour') : '';
   input.value = q.get('q') ?? '';
   const show = () => {
@@ -91,9 +91,12 @@ if (strip) {
     let n = 0;
     for (const li of own) { const on = words.every((w) => ` ${li.dataset.words}`.includes(` ${w}`)) && (!colour || li.dataset.colours.split(' ').includes(colour)); li.hidden = !on; n += on; }
     for (const b of blocks) b.setAttribute('aria-pressed', String(b.dataset.colour === colour));
+    let there = 0; // the other sections, by their names and what's in them
+    for (const li of $$('li', places)) { const on = !said || (words.length > 0 && words.every((w) => ` ${li.dataset.words}`.includes(` ${w}`))); li.hidden = !on; there += on && !!said; }
+    places.classList.toggle('hit', there > 0);
     const what = [colour && `with ${colour} in them`, said && `for “${said}”`].filter(Boolean).join(' ');
     document.body.classList.toggle('finding', !!what);
-    found.textContent = !what ? '' : n ? `${n} picture${n === 1 ? '' : 's'} ${what}.` : `No pictures ${what}. Try one word, like sea or night${colour ? ', or press the colour again' : ''}.`;
+    found.textContent = !what ? '' : n ? `${n} picture${n === 1 ? '' : 's'} ${what}.` : there ? `No pictures ${what}, but there is something in ${there === 1 ? 'this section' : 'these sections'}.` : `No pictures ${what}. Try one word, like sea or night${colour ? ', or press the colour again' : ''}.`;
     const to = new URLSearchParams({ ...(said && { q: said }), ...(colour && { colour }) });
     history.replaceState(null, '', to.size ? `?${to}` : location.pathname);
   };
@@ -110,7 +113,8 @@ if (strip) {
 }
 
 /* ---------- a screen, a kind or a category, narrowed ---------- */
-again(picks('in', (v) => melt(() => { for (const s of $$('.groups section')) s.hidden = !!v && s.dataset.group !== v; keep('in', v); })), 'in');
+const here = (v) => { for (const a of $$('#ways a[href*="?in="]')) if (a.pathname === location.pathname) a.toggleAttribute('aria-current', !!v && a.search === `?in=${v}`); }; // the menu's own links to a part of this page
+again(picks('in', (v) => melt(() => { for (const s of $$('.groups section')) s.hidden = !!v && s.dataset.group !== v; keep('in', v); here(v); })), 'in');
 again(picks('kind', (v) => melt(() => { as = v; for (const li of tiles) li.hidden = !!v && !li.dataset.live; tidy(); keep('kind', v); })), 'kind');
 
 /* ---------- the ranking ---------- */
@@ -197,6 +201,36 @@ if (w) {
   // signed in, or just back from Google's or Discord's page: the large preview, and whether it's saved or liked
   else if (q.has('code')) load().then((a) => a.back()).then(() => history.replaceState(null, '', location.pathname)).catch(() => say('That didn’t load. Check your connection and reload the page.'));
   else if (signed()) load().catch(() => {});
+}
+
+/* ---------- cursors: every pack plays, and a mouse over one becomes it (desktop/src/verse/cursors.ts) ---------- */
+const packs = $$('[data-pack]');
+if (packs.length) app('cursors').then((m) => { for (const b of packs) m.liven(b, b.dataset.pack); }).catch(() => {});
+const pack = $('.pack');
+if (pack) {
+  const { id, name } = pack.dataset, get = $('[data-do=pack]'), say = (s) => { $('.said', pack).textContent = s; };
+  get.addEventListener('click', async () => {
+    const was = [...get.childNodes];
+    get.disabled = true; get.replaceChildren('One moment…'); say('');
+    let making = false;
+    try {
+      const no = await (await app('account')).take(name, `cursor-${id}`);
+      if (no) say(no);
+      else {
+        const m = await app('cursors');
+        making = true; say('Making the files. This takes a few seconds.');
+        const zip = await m.packZip(id, (part) => get.replaceChildren(`Making the files, ${Math.round(part * 100)}%`)), a = document.createElement('a');
+        a.href = URL.createObjectURL(zip); a.download = m.zipName(id); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+        say(`${name} is downloaded. Unzip it, right-click install.inf and choose Install. The steps are in the zip too.`);
+      }
+    } catch { say(making ? 'This browser couldn’t make the files. Try another browser.' : 'That didn’t work. Check your connection and try again.'); }
+    get.disabled = false; get.replaceChildren(...was);
+    if (document.activeElement === document.body) get.focus(); // a switched-off button lets go of the keyboard
+  });
+  $('[data-do=share]', pack).addEventListener('click', () => navigator.clipboard.writeText($('link[rel=canonical]').href).then(() => say('Link copied.'), () => say('The link couldn’t be copied. It’s in the address bar.')));
+  // back from Google's or Discord's page, which forgot what was pressed
+  if (q.has('error') || q.has('error_description')) { say('The sign-in didn’t go through. Press the button again to retry.'); history.replaceState(null, '', location.pathname); }
+  else if (q.has('code')) app('account').then((m) => m.wanted()).then((s) => { say(s); history.replaceState(null, '', location.pathname); }).catch(() => say('That didn’t load. Check your connection and reload the page.'));
 }
 
 /* ---------- wallpapers people post (desktop/src/verse/account.ts, posts): a tile each, their own page, and the page to post one ---------- */

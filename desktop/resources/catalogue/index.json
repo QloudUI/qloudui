@@ -1,5 +1,189 @@
 [
   {
+    "id": "cursor-cat-paw",
+    "kind": "cursor",
+    "name": "Cat Paw",
+    "line": "A cat peeks out from behind the arrow and blinks. Links are its paw, and tails sway.",
+    "tags": [
+      "cute",
+      "cat",
+      "pink"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-cat-paw/1.0.0/item.json",
+    "bytes": 80,
+    "sha256": "ad61dcb3693d62bc19190fdaa09c6ddfe732d967e7661333378e76db647bfc35",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 20,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-galaxy",
+    "kind": "cursor",
+    "name": "Galaxy",
+    "line": "A small ship with stars inside. Sparks fly off it, and a moon circles while you wait.",
+    "tags": [
+      "space",
+      "purple",
+      "stars"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-galaxy/1.0.0/item.json",
+    "bytes": 78,
+    "sha256": "285a30ace1874ec1164f89b03486c19036b0635c988b7036e7986d49f95a2816",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 30,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-modern-black",
+    "kind": "cursor",
+    "name": "Modern Black",
+    "line": "Round and black with a white edge. Light glides over it, and its arrows spring apart.",
+    "tags": [
+      "black",
+      "minimal",
+      "round"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-modern-black/1.0.0/item.json",
+    "bytes": 90,
+    "sha256": "f527ad431f6165a0e157d1a584feafbd7602a122bf9a407706709c3ef7b8075b",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 90,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-neon-glow",
+    "kind": "cursor",
+    "name": "Neon Glow",
+    "line": "A neon sign for a pointer, pink to ice blue. It hums, and flickers now and then.",
+    "tags": [
+      "neon",
+      "glow",
+      "night"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-neon-glow/1.0.0/item.json",
+    "bytes": 84,
+    "sha256": "78bddfe51179a0119a92de38a61bfec7a7b1a3f411cdb9c2b1857434996ae457",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 50,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-pixel-3d",
+    "kind": "cursor",
+    "name": "3D Pixel",
+    "line": "Chunky pixel art with a thick purple side. The hand goes down like an arcade button.",
+    "tags": [
+      "pixel",
+      "retro",
+      "3d"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-pixel-3d/1.0.0/item.json",
+    "bytes": 82,
+    "sha256": "1cd1b4998cd2bdce5092779c3958c2c2024c5665ed195a17a294c95da2305a56",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 40,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-rgb-flow",
+    "kind": "cursor",
+    "name": "RGB Flow",
+    "line": "Two black blades that open and close, with every colour running around the edge.",
+    "tags": [
+      "rgb",
+      "gaming",
+      "animated"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-rgb-flow/1.0.0/item.json",
+    "bytes": 82,
+    "sha256": "973762d6acc29f1041b30409999c895d43294be9980d8d643fa45676e722b96e",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 60,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-soft-white",
+    "kind": "cursor",
+    "name": "Soft White",
+    "line": "A white paper kite with a soft shadow. It breathes slowly and turns a little blue.",
+    "tags": [
+      "white",
+      "minimal",
+      "soft"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-soft-white/1.0.0/item.json",
+    "bytes": 86,
+    "sha256": "97663ef8caf122dcaaff1602f7f5c8cadafd08d7f096d63590baafe5ef59f871",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 80,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-studio-black",
+    "kind": "cursor",
+    "name": "Studio Black",
+    "line": "The classic black arrow, and its tail wags. A flower of colours turns while you wait.",
+    "tags": [
+      "black",
+      "classic",
+      "tail"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-studio-black/1.0.0/item.json",
+    "bytes": 90,
+    "sha256": "de8a332e198259cdec67e74879d284ec6884b515d58d7056c824b9acfb099e4f",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 70,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
     "id": "dock-ember-bar",
     "kind": "dock",
     "name": "Ember Bar",

@@ -1,7 +1,7 @@
 import { catalogueUrl, CATALOGUE_HOST, CATALOGUE_KEY } from "./community";
 import { checkItemBytes, Entry, EntryList, MAX_FILE_BYTES, THEME_PARTS, type Item, type PartItem, type PartKind } from "./schema/catalogue";
 import { APP_VERSION, newer } from "./schema/theme";
-import { barPlaceNow, drop, keep, MADE, own, rest, swap, useCatalogue, type Maker, type State } from "./catalogue-store";
+import { barPlaceNow, drop, keep, MADE, own, rest, swap, topId, useCatalogue, type Maker, type State } from "./catalogue-store";
 
 /*
  * The Catalogue client (docs/catalogue-plan.md). It asks a Source for the list and the files, and checks every file the way a
@@ -17,7 +17,7 @@ export type Source = {
 };
 
 /** The kinds this version of the app can draw for real. The rest of the table stays closed in the shelf (plan, section 5). */
-export const INSTALLABLE: readonly string[] = ["dock", "taskbar", "widget", "island", "start", "launcher", "theme", "plugin", "wallpaper"];
+export const INSTALLABLE: readonly string[] = ["dock", "taskbar", "widget", "island", "start", "launcher", "theme", "plugin", "wallpaper", "cursor"];
 
 /* ---------- the committed fixture: the same rows and files the live table will hold ---------- */
 const files = import.meta.glob<string>("../resources/catalogue/*/*/*/item.json", { query: "?raw", import: "default" });
@@ -87,11 +87,11 @@ const NOUN: Record<string, string> = { dock: "dock", taskbar: "taskbar", island:
 const installed = (e: Entry) => e.kind === "wallpaper" ? `${e.name} is in your pictures.` : e.kind === "theme" ? `${e.name} is on. Its parts replace your dock, taskbar and the rest it covers, all at once, and your theme file is as it was.`
   : e.kind === "widget" ? `${e.name} is on your desktop.` : e.kind === "plugin" ? `${e.name} is on.` : `${e.name} is your ${NOUN[e.kind]} now. Your theme is as it was.`;
 const removed = (e: Entry) => e.kind === "wallpaper" ? `${e.name} is removed from your pictures. The wallpaper your theme uses now stays until you change it (Undo does).` : e.kind === "theme" ? `${e.name} is removed. Every part it changed is as it was.`
-  : e.kind === "widget" ? `${e.name} is removed.` : e.kind === "plugin" ? `${e.name} is off. What it changed is back as it was.` : `${e.name} is removed. Your previous ${NOUN[e.kind]} is back.`;
+  : e.kind === "widget" ? `${e.name} is removed.` : e.kind === "cursor" ? `${e.name} is removed. If it was your pointer, your old one is back.` : e.kind === "plugin" ? `${e.name} is off. What it changed is back as it was.` : `${e.name} is removed. Your previous ${NOUN[e.kind]} is back.`;
 
 /** The looks a theme or part item puts on, by part: what Try on draws in the preview. */
 export function looksOf(item: Item): Partial<Record<PartKind, PartItem>> {
-  if (item.kind === "plugin" || item.kind === "wallpaper") return {};
+  if (item.kind === "plugin" || item.kind === "wallpaper" || item.kind === "cursor") return {};
   if (item.kind !== "theme") return { [item.kind]: item };
   return Object.fromEntries(THEME_PARTS.filter((p) => item.parts[p]).map((p) => [p, { format: 1, kind: p, name: item.name, look: item.parts[p]!, palette: item.palette } satisfies PartItem]));
 }
@@ -130,6 +130,12 @@ export async function installItem(e: Entry, src: Source = source): Promise<strin
     if (useWallPacks.getState().packs[e.id]) keep(e, v.item);
     return said;
   }
+  if (v.item.kind === "cursor") { // in use only once Windows has it
+    const { wear } = await import("./cursor-here"), no = await wear(v.item);
+    if (no) { own(e, v.item); return no; }
+    keep(e, v.item);
+    return `${e.name} is your Windows pointer now. Stop using brings your old one back.`;
+  }
   put(e, v.item);
   if (v.item.kind === "theme" && v.item.scenes) { // a theme with its own wallpapers: painted on this PC, the first becomes the wallpaper
     const { installWallpapers } = await import("./wallpapers");
@@ -138,8 +144,9 @@ export async function installItem(e: Entry, src: Source = source): Promise<strin
   return installed(e);
 }
 function takeOff(e: Entry, off: (id: string) => void) {
-  const was = barPlaceNow();
+  const was = barPlaceNow(), worn = e.kind === "cursor" && topId(useCatalogue.getState(), "cursor") === e.id;
   off(e.id);
+  if (worn) void import("./cursor-here").then((m) => m.follow());
   if (barPlaceNow() !== was) void refreshBar();
   if (e.kind === "widget") void refreshDesk();
   if (e.kind === "wallpaper" || e.kind === "theme") void import("./wallpapers").then((m) => m.removeWallpapers(e.id)); // a theme with no wallpapers has none to take out
@@ -152,6 +159,7 @@ export function stopItem(e: Entry): string { takeOff(e, rest); return `${e.kind 
 export function swapItems(from: State, to: State) {
   const was = barPlaceNow();
   swap(from, to);
+  if (topId(from, "cursor") !== topId(to, "cursor")) void import("./cursor-here").then((m) => m.follow());
   if (barPlaceNow() !== was) void refreshBar(); else void refreshDesk();
 }
 export { installed as installedWords, removed as removedWords };

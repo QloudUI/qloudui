@@ -1,5 +1,5 @@
 import { checkCode, client, connected, countInstall, fileUrl, lookOf, publishedFile, reportTheme, submit, takeDown, themeOf, wallFiles, REASONS, type Listed, type Reason, iLike, likeItem, myLikes, profileOf, nearestUsername, saveProfile, setPicture, setPrivacy, BIO_MAX, USERNAME, sendCode, signInWith, signOut, startCommunity, useCommunity, wallFile, listThemes, myRewards, community, type Profile } from "../community";
-import { CANCELLED, keepItem, loadOwned, mayTake, postKey, signedIn, useGate, useOwned, wallKey, WANTED } from "../owned";
+import { CANCELLED, keepItem, loadOwned, lookKey, mayTake, postKey, signedIn, useGate, useOwned, wallKey, WANTED } from "../owned";
 import { PREMIUM_POSTER } from "../../supabase/functions/_shared/submission";
 import { ALL, type Category } from "../market-facts";
 import { encode } from "uqr";
@@ -187,6 +187,15 @@ export async function original(p: Post): Promise<string> {
     void countInstall(p);
     return `Downloaded ${p.name}.`;
   } catch { return "Check your connection, then try again."; }
+}
+/** Before a cursor pack's files are made: "" when they may be, else what to say. */
+export async function take(name: string, id: string) { gate(); return mayTake(name, lookKey(id)); }
+/** Back from Google's or Discord's page on a cursor pack's page: what to say. */
+export async function wanted() {
+  gate();
+  if (!(await client().auth.getSession()).data.session) return "The sign-in didn't go through. Press the button again to retry, or use the email code.";
+  const what = sessionStorage.getItem(WANTED); sessionStorage.removeItem(WANTED);
+  return what ? `You're signed in. Now you can ${what}. Press it again.` : "You're signed in.";
 }
 /** The sign-in question on its own, from the label on a marked preview. */
 export async function join() { gate(); return signedIn("see every picture without the mark"); }

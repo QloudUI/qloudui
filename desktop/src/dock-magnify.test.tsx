@@ -70,13 +70,15 @@ async function view(magnify: number | undefined, anchor?: string) {
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
     if (this.matches('[data-part="dock"]')) return side ? rect(0, 100, 72, 400) : rect(100, 700, 400, 72);
     const i = [...(this.parentElement?.querySelectorAll(":scope > span:not([aria-hidden])") ?? [])].indexOf(this);
-    return this.parentElement?.matches('[data-part="dock"]') && i >= 0 ? (side ? rect(12, 110 + i * 58, 48, 48) : rect(110 + i * 58, 712, 48, 48)) : rect(0, 0, 0, 0);
+    const slid = +(/translate[XY]\(([-\d.]+)px\)/.exec(this.style.transform)?.[1] ?? 0); // as a browser reports it: an icon that slid along the dock is where it slid to
+    return this.parentElement?.matches('[data-part="dock"]') && i >= 0 ? (side ? rect(12, 110 + i * 58 + slid, 48, 48) : rect(110 + i * 58 + slid, 712, 48, 48)) : rect(0, 0, 0, 0);
   });
   act(() => useTrial.getState().view());
   const dialog = screen.getByRole("dialog");
   return { dialog, tiles: [...dialog.querySelectorAll<HTMLElement>('[data-part="dock"] > span:not([aria-hidden])')], stage: dialog.querySelector<HTMLElement>("[data-stage]")! };
 }
 const frame = () => act(() => new Promise((r) => requestAnimationFrame(() => r(undefined))));
+const settled = () => act(() => new Promise((r) => setTimeout(r, 500))); // the swell eases in and out: long enough for either to finish
 const scaleOf = (e: HTMLElement) => +(/scale\(([\d.]+)\)/.exec(e.style.transform)?.[1] ?? 1);
 
 describe("the full-size view", () => {
@@ -85,6 +87,8 @@ describe("the full-size view", () => {
     const buttons = within(dialog).getAllByRole("button", { name: /^Dock icon/ });
     fireEvent.pointerMove(stage, { clientX: 110 + 58 * 2 + 24, clientY: 735, pointerType: "mouse" }); // over the third icon
     await frame();
+    expect(scaleOf(tiles[2])).toBeGreaterThan(1); expect(scaleOf(tiles[2])).toBeLessThan(1.6); // it eases in: one frame after the pointer arrives it has only started
+    await settled();
     expect(scaleOf(tiles[2])).toBeCloseTo(1.7, 1);
     expect(scaleOf(tiles[1])).toBeGreaterThan(1); expect(scaleOf(tiles[1])).toBeLessThan(scaleOf(tiles[2]));
     expect(scaleOf(tiles[4]) <= 1.2).toBe(true);
@@ -93,13 +97,15 @@ describe("the full-size view", () => {
     expect(tiles[2].style.transition).toBe("none"); // follows the pointer with no easing
     fireEvent.pointerLeave(stage);
     await frame();
+    expect(scaleOf(tiles[2])).toBeGreaterThan(1); expect(scaleOf(tiles[2])).toBeLessThan(1.7); // and eases back the same way
+    await settled();
     expect(tiles[2].style.transform).toBe(""); // settled back
   });
 
   it("grows sideways from a side dock", async () => {
     const { tiles, stage } = await view(170, "center-left");
     fireEvent.pointerMove(stage, { clientX: 36, clientY: 110 + 24, pointerType: "mouse" });
-    await frame();
+    await settled();
     expect(scaleOf(tiles[0])).toBeCloseTo(1.7, 1);
     expect(tiles[0].style.transformOrigin).toBe("0% 50%");
     expect(tiles[0].style.transform).toContain("translateY");
@@ -118,10 +124,10 @@ describe("the full-size view", () => {
     vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, s: string) { return s === ":focus-visible" ? true : matches.call(this, s); }); // jsdom doesn't know a keyboard from a mouse
     await frame(); // the view moves focus to its own button first
     act(() => b.focus());
-    await frame();
+    await settled();
     expect(scaleOf(tiles[1])).toBeCloseTo(1.7, 1);
     act(() => b.blur());
-    await frame();
+    await settled();
     expect(tiles[1].style.transform).toBe("");
   });
 

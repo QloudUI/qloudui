@@ -4,7 +4,8 @@ import type { Theme } from "./schema/theme";
 
 /*
  * Dock magnification, as a Mac's dock does it: the icon under the pointer grows to `magnify` percent, its neighbours a little
- * less, and the rest stay. Only the full-size view uses it, where there is a pointer to follow. Each frame sets a transform on the
+ * less, and the rest stay. Only the full-size view uses it, where there is a pointer to follow. The swell eases in when the pointer
+ * (or the keyboard) comes to the dock and eases out when it goes, and follows 1:1 in between. Each frame sets a transform on the
  * drawn icons and on the buttons laid over them (desktop-play.tsx), the same one on both, so a click always lands on what it
  * shows. Transforms never move the layout, so nothing reflows.
  */
@@ -32,22 +33,23 @@ export function setMagnify(dock: Theme["components"][number], percent: number | 
 }
 
 const ICONS = '[data-part="dock"] > span:not([aria-hidden])', BUTTONS = 'button[aria-label^="Dock icon"]';
-/** How the icons settle back, in the theme's motion style (180 ms ease-out when it has none; a still theme snaps). */
-export const settleOf = (t: Theme) => { const m = partMotion(t, { ms: 180, ease: EASE_OUT }); return m.ms ? `transform ${m.ms}ms ${m.ease}` : "none"; };
+/** How long the icons take to settle back, at the theme's speed (180 ms when it has no motion; a still theme snaps). They swell a little quicker. */
+export const settleMs = (t: Theme) => partMotion(t, { ms: 180, ease: EASE_OUT }).ms;
 
 /** Magnifies the dock inside `stage` while the pointer moves over it or an icon's button has the keyboard. */
 export function useDockMagnify(stage: RefObject<HTMLElement | null>, t: Theme, on: boolean) {
   const dock = t.components.find((c) => c.type === "dock"), magnify = dock?.type === "dock" ? dock.props.magnify : undefined;
   const anchor = dock?.frame.anchor ?? "", side = /(left|right)$/.test(anchor);
   useEffect(() => {
-    const el = stage.current, SETTLE = settleOf(t);
+    const el = stage.current, out = settleMs(t), into = Math.min(out, 200);
     if (!on || !el || !magnify || reduced()) return; // reduced motion: no growing, the buttons keep their plain focus ring
     // icons grow out from the dock's edge: up from a bottom dock, down from a top one, sideways from a side dock
     const origin = side ? (anchor.endsWith("left") ? "0% 50%" : "100% 50%") : anchor.startsWith("top") ? "50% 0%" : "50% 100%";
     let hover: { x: number; y: number } | null = null, focus = -1, frame = 0, shifts: number[] = [];
+    let gain = 0, last = 0, where: number | undefined; // gain: how far the swell is in (0 resting, 1 full); where: the place along the dock it is centred on
     const all = (s: string) => [...el.querySelectorAll<HTMLElement>(s)];
-    const rest = (how: string) => { all(`${ICONS}, ${BUTTONS}`).forEach((e) => { e.style.transition = how; e.style.transform = ""; }); shifts = []; };
-    const apply = () => {
+    const rest = () => { all(`${ICONS}, ${BUTTONS}`).forEach((e) => { e.style.transition = "none"; e.style.transform = ""; }); shifts = []; gain = 0; last = 0; };
+    const apply = (now: number) => {
       frame = 0;
       const tiles = all(ICONS), dock = el.querySelector<HTMLElement>('[data-part="dock"]')?.getBoundingClientRect();
       if (!tiles.length || !dock) return;
@@ -57,15 +59,22 @@ export function useDockMagnify(stage: RefObject<HTMLElement | null>, t: Theme, o
       const near = !!hover && hover.x >= l && hover.x <= r && hover.y >= tp && hover.y <= b;
       // a grown icon's centre along the dock hasn't moved except by its slide, so its resting centre is known
       const centres = tiles.map((tile, i) => { const q = tile.getBoundingClientRect(); return (side ? q.top + q.height / 2 : q.left + q.width / 2) - (shifts[i] ?? 0); });
-      const at = near ? (side ? hover!.y : hover!.x) : centres[focus];
-      if (at === undefined) return rest(SETTLE);
-      const scales = centres.map((c) => dockScale(c - at, magnify, icon)), buttons = all(BUTTONS);
+      const at = near ? (side ? hover!.y : hover!.x) : centres[focus], goal = at === undefined ? 0 : 1, ms = goal ? into : out;
+      if (at !== undefined) where = at;
+      // towards the goal by the same share of what is left each millisecond, so it is as smooth at 60 frames a second as at 144 and a
+      // pointer that comes back half way through carries on from where the icons are
+      gain = ms ? gain + (goal - gain) * (1 - Math.exp(-(last ? now - last : 16) / (ms / 4))) : goal;
+      if (Math.abs(goal - gain) < 0.004) gain = goal;
+      last = gain === goal ? 0 : now; // at rest the frames stop: the next move starts a fresh step, not one as long as the wait was
+      if (!gain || where === undefined) return rest();
+      const scales = centres.map((c) => 1 + (dockScale(c - where!, magnify, icon) - 1) * gain), buttons = all(BUTTONS);
       shifts = dockShifts(scales, icon);
-      tiles.forEach((tile, i) => [tile, buttons[i]].forEach((e) => { // 1:1 with the pointer: no transition while it follows
+      tiles.forEach((tile, i) => [tile, buttons[i]].forEach((e) => { // set every frame: no transition, the easing is in `gain`
         if (!e) return;
         e.style.transition = "none"; e.style.transformOrigin = origin;
         e.style.transform = `translate${side ? "Y" : "X"}(${shifts[i].toFixed(2)}px) scale(${scales[i].toFixed(4)})`;
       }));
+      if (gain !== goal) ask();
     };
     const ask = () => { frame ||= requestAnimationFrame(apply); };
     const move = (e: PointerEvent) => { if (e.pointerType !== "touch") { hover = { x: e.clientX, y: e.clientY }; ask(); } };
@@ -81,7 +90,7 @@ export function useDockMagnify(stage: RefObject<HTMLElement | null>, t: Theme, o
       cancelAnimationFrame(frame);
       el.removeEventListener("pointermove", move); el.removeEventListener("pointerleave", leave);
       el.removeEventListener("focusin", focused); el.removeEventListener("focusout", focused);
-      rest("none");
+      rest();
     };
   }, [stage, on, magnify, side, anchor, t.motion?.panels, t.motion?.speed]); // eslint-disable-line react-hooks/exhaustive-deps -- t itself changes on every edit
 }

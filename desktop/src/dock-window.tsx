@@ -7,7 +7,7 @@ import { DOCK_KEY, dockApps, keepApps, readMyApps, savedDock, usePinIcons, withA
 import { dockTile, iconSize, OWN_SHAPE } from "./preview";
 import { DockLook, plateStyle, useDockClock, useDockReadings } from "./dock-look";
 import { useDockAway } from "./dock-hide";
-import { EASE_OUT, partMotion } from "./motion";
+import { canAnimate, EASE_OUT, hop, partMotion, rise, sink } from "./motion";
 import { useActiveDock } from "./catalogue-store";
 import { usePluginEffects } from "./plugins";
 import { resolve, type DockComponent, type Theme } from "./schema/theme";
@@ -96,6 +96,17 @@ export function DockWindow() {
   const look = useActiveDock(), readings = useDockReadings(look, useDockClock(look)); // a Catalogue dock, if one is installed: it draws behind the icons
   useEffect(() => () => clearTimeout(timer.current), []);
   const away = useDockAway(stage, !!t && dockOf(t).props.autoHide);
+  // The dock waits for its apps' icons (a moment at most) and then comes up from its edge in the theme's motion style. Shown at once it
+  // popped in as a row of first letters that turned into icons a frame later.
+  const nav = useRef<HTMLElement>(null), [waited, setWaited] = useState(false);
+  const ready = waited || !t || dockOf(t).props.pinned.every((p) => pics[p.path]);
+  useEffect(() => { const id = setTimeout(() => setWaited(true), 400); return () => clearTimeout(id); }, []);
+  useEffect(() => {
+    const el = nav.current;
+    if (!ready || !t || !canAnimate(el)) return;
+    const m = partMotion(t, { ms: 200, ease: EASE_OUT });
+    if (m.ms) el.animate(m.move ? [{ transform: OUT[dockEdge(t, savedArea()).edge], opacity: 0 }, { transform: "none", opacity: 1 }] : [{ opacity: 0 }, { opacity: 1 }], { duration: m.ms, easing: m.ease });
+  }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps -- once, when it first shows
   if (!t) return null;
   const area = savedArea(), w = onWindows(t);
   const d = dockOf(t), r = dockRect(w, area, 1), { icon, slots, side } = dockIcons(w, area, 1), a = d.frame.anchor;
@@ -112,7 +123,7 @@ export function DockWindow() {
   return (
     <div ref={stage} data-stage style={{ position: "fixed", inset: 0, overflow: "hidden" }}>
       <p role="status" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)" }}>{failed ? `${d.props.pinned[failed.i]?.name} couldn't be opened: ${failed.why}` : ""}</p>
-      <nav data-part="dock" aria-label="Dock" inert={away}
+      <nav ref={nav} data-part="dock" aria-label="Dock" inert={away}
         // scrolling over the dock changes the volume, one step at a time, when a recipe turns it on
         onWheel={wheel ? (e) => { if (busy.current) return; busy.current = true; invoke("volume_act", { action: e.deltaY < 0 ? "up" : "down" }).catch(() => {}).finally(() => { busy.current = false; }); } : undefined}
         style={{
@@ -120,7 +131,7 @@ export function DockWindow() {
         alignItems: "center", justifyContent: "center", gap: 10, padding: 10, borderRadius: radius + 8, background: `${surface}ee`, border: `1px solid ${text}22`,
         fontFamily: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif', ...plateStyle(look, colours),
         // sliding away: transform and opacity only, towards the edge the dock sits on (the stage clips it)
-        transform: away && m.move ? OUT[edge] : undefined, opacity: away ? 0 : 1, transition: m.ms ? `transform ${m.ms}ms ${m.ease}, opacity ${m.ms}ms ${m.ease}` : "none",
+        transform: away && m.move ? OUT[edge] : undefined, opacity: away || !ready ? 0 : 1, pointerEvents: ready ? undefined : "none", transition: m.ms ? `transform ${m.ms}ms ${m.ease}, opacity ${m.ms}ms ${m.ease}` : "none",
       }}>
         {look && <DockLook item={look} colours={colours} readings={readings} />}
         {Array.from({ length: slots }, (_, i) => {
@@ -128,7 +139,8 @@ export function DockWindow() {
           const tile: CSSProperties = { flex: "none", width: icon, height: icon, borderRadius: Math.min(radius, icon / 2), ...dockTile(!!app, { accent, text }), ...(app && isMac() && pics[app.path] && OWN_SHAPE) };
           return app ? (
             <span key={i} role="button" tabIndex={0} aria-label={`Open ${app.name}`} title={failed?.i === i ? `${app.name} couldn't be opened: ${failed.why}` : app.name}
-              onClick={() => open(i)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(i); } }}
+              onPointerDown={(e) => sink(e.currentTarget, t)} onPointerUp={(e) => rise(e.currentTarget)} onPointerLeave={(e) => rise(e.currentTarget)} onPointerCancel={(e) => rise(e.currentTarget)}
+              onClick={(e) => { hop(e.currentTarget, t, edge); open(i); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(i); } }}
               style={{ ...tile, position: "relative", display: "grid", placeItems: "center", cursor: "pointer", color: surface, fontWeight: 600, fontSize: Math.round(icon * 0.42),
                 outline: failed?.i === i ? "2px solid #ff6b6b" : undefined, outlineOffset: 2 }}>
               {/* the window is only as big as the dock, so a click that opened nothing is marked on the app itself; the reason is in its tooltip */}

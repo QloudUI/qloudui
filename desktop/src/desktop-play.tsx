@@ -4,6 +4,7 @@ import { HOTKEY, partOf, taskbarItems, TOGGLE, TogglesCtx, type Popup, type Togg
 import type { Theme } from "./schema/theme";
 import { useOs } from "./computer";
 import { announceVolume } from "./island-draw";
+import { hop, rise, sink } from "./motion";
 
 /*
  * The full-size desktop (View full size and the 15-second trial) answers like a real one: Start opens the Start panel, the
@@ -37,6 +38,15 @@ export const withWindow = (t: Theme, pop?: Popup): Theme => (pop === "windows" &
 export const VOLUME_START = 50, VOLUME_STEP = 2, FLYOUT_MS = 1500;
 const NOTCH = 100; // the deltaY of one mouse wheel notch; a touchpad's small deltas add up to it
 const clampVol = (n: number) => Math.min(100, Math.max(0, n));
+const TILES = '[data-part="dock"] > span:not([aria-hidden]), [data-part="taskbar"] [data-item="apps"] > span';
+/** The icon under a press answers (motion.ts hop), away from the edge of the desktop it sits by. A press from the keyboard has no place, so nothing moves. */
+const tileAt = (x: number, y: number) => document.elementsFromPoint?.(x, y).find((e) => e.matches(TILES));
+function hopAt(t: Theme, x: number, y: number) {
+  const tile = tileAt(x, y), f = tile?.closest("figure")?.getBoundingClientRect();
+  if (!tile || !f) return;
+  const r = tile.getBoundingClientRect(), d = { bottom: f.bottom - r.bottom, top: r.top - f.top, left: r.left - f.left, right: f.right - r.right };
+  hop(tile, t, (Object.keys(d) as (keyof typeof d)[]).sort((a, b) => d[a] - d[b])[0]);
+}
 const VOLUME_KEYS: Record<string, (v: number) => number> = {
   ArrowUp: (v) => v + VOLUME_STEP, ArrowRight: (v) => v + VOLUME_STEP, ArrowDown: (v) => v - VOLUME_STEP, ArrowLeft: (v) => v - VOLUME_STEP,
   PageUp: (v) => v + 10, PageDown: (v) => v - 10, Home: () => 0, End: () => 100,
@@ -91,7 +101,8 @@ function VolumeFlyout({ vol, muted, near, below, width }: { vol: number; muted: 
 /** Real buttons over the drawn Start, tray, search, apps and window close, each at least 24 px. */
 export function Spots({ t, pop, onPick, onToggle }: { t: Theme; pop?: Popup; onPick: (act: Act, from: HTMLElement) => void; onToggle?: (k: Toggle, on?: boolean) => void }) {
   const mac = useOs() === "mac";
-  const [spots, setSpots] = useState<Spot[]>([]), [win, setWin] = useState<string>(), mark = useRef<HTMLSpanElement>(null); // win: the app that opened the window
+  const [spots, setSpots] = useState<Spot[]>([]), [win, setWin] = useState<string>(), mark = useRef<HTMLSpanElement>(null), down = useRef<Element | undefined>(undefined); // win: the app that opened the window; down: the icon the pointer holds
+  useEffect(() => () => rise(down.current), []); // the view closed while an icon was held: it must not stay sunk
   const ons = useContext(TogglesCtx), muted = !ons.has("volume"), canToggle = !!onToggle;
   // the sound is set on, not flipped, when a scroll unmutes: two quick notches mustn't mute it again
   const [stageW, setStageW] = useState(0), volume = useVolume(muted, () => onToggle?.("volume", true)), tray = !mac && !!partOf(t, "tray"), below = partOf(t, "taskbar")?.props.position === "top";
@@ -99,6 +110,7 @@ export function Spots({ t, pop, onPick, onToggle }: { t: Theme; pop?: Popup; onP
     const el = mark.current?.parentElement; // the box around the preview: its ref would only be set after this runs
     if (!el) return;
     const find = () => {
+      if (el.querySelector("[data-moving]")) return; // a panel or window on its way in (motion.ts): its buttons were measured before it set off, and it says when it has arrived
       const o = el.getBoundingClientRect(), all = (s: string) => [...el.querySelectorAll(s)], out: Spot[] = [];
       const box = (els: Element[]): CSSProperties => { // around all of them, grown to 24 px from its centre
         const r = els.map((e) => e.getBoundingClientRect()), l = Math.min(...r.map((b) => b.left)), tp = Math.min(...r.map((b) => b.top));
@@ -117,7 +129,7 @@ export function Spots({ t, pop, onPick, onToggle }: { t: Theme; pop?: Popup; onP
       add('[data-part="taskbar"] [data-item="tray"]', "tray", "Quick settings", "tray", !mac && !!partOf(t, "tray"));
       add('[data-part="taskbar"] [data-toggle="volume"]', "volume", "Volume", "tray", !mac); // after the tray, so it sits on top of it in the bar look
       add('[data-part="taskbar"] [data-tray-chevron]', "overflow", "Show hidden icons", "overflow"); // after the tray and volume, so it sits on top; on a Mac too, other apps' icons aren't Windows only
-      add('[data-part="window"] [data-item="close"]', "close", "Close window", "close");
+      add('[data-part="window"]:not([data-leaving]) [data-item="close"]', "close", "Close window", "close");
       if (pop === "tray" && canToggle) all('[data-part="tray"] [data-switch]').forEach((e) => { // last, so they sit on top
         const k = e.getAttribute("data-switch") as Toggle;
         out.push({ key: `switch-${k}`, label: TOGGLE[k].label, act: "tray", toggle: k, box: box([e]) });
@@ -129,7 +141,7 @@ export function Spots({ t, pop, onPick, onToggle }: { t: Theme; pop?: Popup; onP
     const ro = typeof ResizeObserver === "function" ? new ResizeObserver(find) : null;
     [el, ...el.querySelectorAll('[data-part="taskbar"] > *, [data-part="dock"]')].forEach((e) => ro?.observe(e));
     document.fonts?.ready.then(find);
-    // a theme with motion slides its bar in (App.css, "the bar's own motion"): translate and scale don't tell the observer, so measure again when it has arrived
+    // a theme with motion slides its bar in (App.css, "the bar's own motion"), and panels and windows travel too: translate and scale don't tell the observer, so measure again when each has arrived
     el.addEventListener("animationend", find, true);
     return () => { ro?.disconnect(); el.removeEventListener("animationend", find, true); };
   }, [t, pop, mac, canToggle]);
@@ -147,7 +159,8 @@ export function Spots({ t, pop, onPick, onToggle }: { t: Theme; pop?: Popup; onP
       className="absolute cursor-pointer rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white focus-visible:shadow-[inset_0_0_0_4px_rgb(0_0_0/0.75)] forced-colors:focus-visible:outline-[Highlight]" style={s.box} />
     ) : (
     <button key={s.key} type="button" aria-label={s.label} aria-expanded={s.act === "start" || s.act === "tray" || s.act === "launcher" || s.act === "overflow" || s.act === "notifications" ? pop === s.act : s.act === "windows" ? pop === "windows" && win === s.key : undefined}
-      onClick={(e) => { e.stopPropagation(); if (s.act === "windows") setWin(s.key); onPick(s.act, e.currentTarget); }}
+      {...(s.act === "windows" && { onPointerDown: (e) => { const tile = tileAt(e.clientX, e.clientY); down.current = tile; sink(tile, t); }, onPointerUp: () => rise(down.current), onPointerLeave: () => rise(down.current), onPointerCancel: () => rise(down.current) })}
+      onClick={(e) => { e.stopPropagation(); if (s.act === "windows") { setWin(s.key); if (pop !== "windows" && e.detail > 0) hopAt(t, e.clientX, e.clientY); } onPick(s.act, e.currentTarget); }}
       className="absolute cursor-pointer rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white focus-visible:shadow-[inset_0_0_0_4px_rgb(0_0_0/0.75)] forced-colors:focus-visible:outline-[Highlight]" style={s.box} />
     ))}
     {volume.shown && !partOf(t, "island")?.props.shows.includes("volume") /* the island is the flyout then */ && spots.some((s) => s.key === "volume") && <VolumeFlyout vol={volume.vol} muted={muted} near={spots.find((s) => s.key === "volume")!.box} below={below} width={stageW} />}

@@ -77,6 +77,16 @@ describe("the dock window's page", () => {
     expect(tauri.calls).toContainEqual(["pin_icon", { i: 0, size: 64 }]); // its own icon, asked for once
   });
 
+  it("stays out of sight until its icons are in, or a moment has passed, so it never shows as a row of first letters turning into icons", async () => {
+    localStorage.setItem("crackedui.dock", JSON.stringify(withDock((d) => { d.props.pinned = [pin]; })));
+    const { DockWindow } = await import("./dock-window");
+    render(<DockWindow />);
+    const dock = document.querySelector<HTMLElement>('[data-part="dock"]')!;
+    expect(dock.style.opacity).toBe("0"); expect(dock.style.pointerEvents).toBe("none"); // this app has no icon here: only the wait brings it up
+    await waitFor(() => expect(dock.style.opacity).toBe("1"));
+    expect(dock.style.pointerEvents).toBe("");
+  });
+
   it("draws an installed Catalogue dock behind the tiles, and hears when the main window installs or removes one", async () => {
     localStorage.setItem("crackedui.dock", JSON.stringify(withDock((d) => { d.props.pinned = [pin]; })));
     const { DockWindow } = await import("./dock-window"), { useCatalogue, KEY } = await import("./catalogue-store"), { installItem, fixtureSource } = await import("./catalogue");

@@ -11,7 +11,7 @@ import { createContext, Fragment, useContext, useEffect, useRef, useState, type 
 import { SampleApps, SampleGlyph, sampleTile } from "./sample-apps";
 import { AppWindow as AppsIcon, BatteryMedium, Bell, Bluetooth, ChevronDown, ChevronRight, ChevronUp, Clock3, Focus, Globe, Languages, LayoutGrid, Minus, Moon, Pause, Power, Search, SkipBack, SkipForward, SlidersHorizontal, Square, Sun, UserRound, Volume2, VolumeX, Wifi, X } from "lucide-react";
 import { FONT, place, px } from "./frame";
-import { barMotion, leaveMs, useArriving, usePanelMotion } from "./motion";
+import { barMotion, leaveMs, useArriving, usePanelMotion, useWindowMotion, windowLeaveMs } from "./motion";
 import { MENU_H, TrafficLights } from "./mac-draw";
 import { trayAppsAt, useTrayApps, type Shape } from "./tray-apps";
 import { Notifications } from "./notifications-draw";
@@ -446,10 +446,11 @@ function Tray({ t, r, leaving }: { t: Theme; r: TrayComponent; leaving?: boolean
 }
 
 /** One of the app's own windows, with the theme's border colour and corners. Other apps' windows stay as Windows draws them. */
-function AppWindow({ t, w, mac }: { t: Theme; w: NonNullable<Theme["windows"]>; mac?: boolean }) {
+function AppWindow({ t, w, mac, leaving }: { t: Theme; w: NonNullable<Theme["windows"]>; mac?: boolean; leaving?: boolean }) {
+  const ref = useWindowMotion(t, leaving);
   const c = t.designTokens.color, text = c.text ?? "#ffffff", r = mac && w.corners === "default" ? 10 : CORNER[w.corners].px; // macOS rounds its windows a little more
   return (
-    <div data-part="window" className="absolute left-1/2 top-[44%] flex -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden"
+    <div ref={ref} data-part="window" data-leaving={leaving || undefined} className="absolute left-1/2 top-[44%] flex -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden"
       style={{ width: px(600), height: px(360), color: text, background: c.surface ?? "#1b1b1b", borderRadius: px(r), boxShadow: `0 0 0 1px ${resolve(t, w.border)}, 0 ${px(20)} ${px(60)} rgba(0,0,0,.5)` }}>
       <div className="flex items-center" style={{ height: px(34), padding: `0 0 0 ${px(14)}`, fontSize: px(12), background: `${text}0a` }}>
         {mac ? <><TrafficLights /><span className="flex-1 text-center" style={{ opacity: 0.8, paddingRight: px(66) }}>QloudUI</span></> : <>
@@ -476,15 +477,19 @@ export const WidgetsLayer = ({ t, now }: { t: Theme; now: Date }) => (
  *  itself, in the area under the menu bar, and the bar sits under the menu bar where it can't be dragged to another edge. */
 export function ShellLayer({ t, open, now, mac }: { t: Theme; open?: Popup; now: Date; mac?: boolean }) {
   const b = partOf(t, "taskbar"), l = partOf(t, "launcher"), s = partOf(t, "start"), r = partOf(t, "tray"), isle = partOf(t, "island"), n = partOf(t, "notifications");
+  // the full-size view lends a theme without a window style a plain one only while its window is open (withWindow): the closing one keeps it
+  const lastWin = useRef(t.windows);
+  if (t.windows) lastWin.current = t.windows;
+  const stay = (p?: Popup) => (p === "windows" ? windowLeaveMs(t) : leaveMs(t));
   const panel = (which: Popup | undefined, leaving?: boolean) => which === "launcher" && l ? <Launcher t={t} l={l} leaving={leaving} />
     : which === "start" && s ? <Start t={t} s={s} leaving={leaving} />
     : which === "tray" && r ? <Tray t={t} r={r} leaving={leaving} />
     : which === "notifications" && n ? <Notifications t={t} n={n} now={now} leaving={leaving} />
-    : which === "windows" && t.windows && !leaving ? <AppWindow t={t} w={t.windows} mac={mac} /> : null;
+    : which === "windows" && (t.windows ?? (leaving ? lastWin.current : undefined)) ? <AppWindow t={t} w={(t.windows ?? lastWin.current)!} mac={mac} leaving={leaving} /> : null;
   // a panel that was just closed stays for a moment to play its way back behind its edge (a theme with motion only; otherwise it just goes)
   const [was, setWas] = useState(open), [gone, setGone] = useState<Popup>();
-  if (was !== open) { setWas(open); setGone(was && was !== "windows" && leaveMs(t) ? was : undefined); }
-  useEffect(() => { if (!gone) return; const id = setTimeout(() => setGone(undefined), leaveMs(t)); return () => clearTimeout(id); }, [gone]); // eslint-disable-line react-hooks/exhaustive-deps -- the theme can't change while a panel closes
+  if (was !== open) { setWas(open); setGone(was && stay(was) ? was : undefined); }
+  useEffect(() => { if (!gone) return; const id = setTimeout(() => setGone(undefined), stay(gone)); return () => clearTimeout(id); }, [gone]); // eslint-disable-line react-hooks/exhaustive-deps -- the theme can't change while a panel closes
   const pop = panel(open);
   // on a Mac, QloudUI's bar sits under Apple's menu bar, and there's no Start button: the Start panel is Windows only
   const bar = b && mac ? { ...b, props: { ...b.props, position: "top" as const, items: taskbarItems(b).filter((k) => k !== "start") } } : b;

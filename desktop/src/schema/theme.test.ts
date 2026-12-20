@@ -26,7 +26,7 @@ const BLAME: Record<string, string> = {
   "two-taskbars": "components", "sound-not-wav": "assets.3.file", "wallpaper-is-a-cursor": "displays.0.wallpaper.asset", "tray-toggle-twice": "components.5.props.toggles",
   "window-border-unknown-token": "windows.border",
   // format 9
-  "widget-face-unknown": "components.6.style.face", "picture-asset-missing": "components.17.props.asset", "picture-shape-unknown": "components.17.props.shape", "picture-needs-format-10": "schemaVersion", "widget-zone-is-a-path": "components.13.props.zones",
+  "widget-face-unknown": "components.6.style.face", "picture-asset-missing": "components.17.props.asset", "picture-shape-unknown": "components.17.props.shape", "picture-needs-format-10": "schemaVersion", "lcd-needs-format-10": "schemaVersion", "widget-zone-is-a-path": "components.13.props.zones",
   // format 3
   "shortcut-folder-runs-script": "shortcuts.1.target.value", "shortcut-folder-script-with-backslash": "shortcuts.1.target.value", "shortcut-folder-device-name": "shortcuts.1.target.value", "shortcut-app-device-name": "shortcuts.0.target.value", "shortcut-label-flips-text": "shortcuts.0.label", "shortcut-folder-script-with-space": "shortcuts.1.target.value", "shortcut-folder-script-with-dot": "shortcuts.1.target.value", "shortcut-folder-device-with-space": "shortcuts.1.target.value", "shortcut-link-hidden-character": "shortcuts.2.target.value", "shortcut-app-is-script": "shortcuts.0.target.value",
   "shortcut-link-not-https": "shortcuts.2.target.value", "shortcut-link-with-login": "shortcuts.2.target.value", "shortcut-link-javascript": "shortcuts.2.target.value",

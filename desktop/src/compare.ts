@@ -18,7 +18,7 @@ const WORD: Record<string, string> = {
   color: "colour", font: "font", border: "border", corners: "corners", height: "height", width: "width",
 };
 const PX = new Set(["radius", "iconSize", "height", "width"]);
-const FONT: Record<UiFont, string> = { system: "Segoe UI", rounded: "Rounded", serif: "Serif", mono: "Cascadia Code", tech: "Bahnschrift", display: "Display", handwritten: "Handwritten", condensed: "Condensed", modern: "Modern", geometric: "Geometric", inter: "Inter", poppins: "Poppins", montserrat: "Montserrat", dmsans: "DM Sans", jetbrains: "JetBrains Mono", bebas: "Bebas Neue" };
+const FONT: Record<UiFont, string> = { system: "Segoe UI", rounded: "Rounded", serif: "Serif", mono: "Cascadia Code", tech: "Bahnschrift", display: "Display", handwritten: "Handwritten", condensed: "Condensed", modern: "Modern", geometric: "Geometric", inter: "Inter", poppins: "Poppins", montserrat: "Montserrat", dmsans: "DM Sans", jetbrains: "JetBrains Mono", bebas: "Bebas Neue", pixel: "Pixelify Sans" };
 const TOKEN = /^\{(color|typography|radius)\.(.+)\}$/;
 const words = (k: string) => WORD[k] ?? k.replace(/([A-Z])/g, " $1").replace(/-/g, " ").toLowerCase();
 const anchor = (a: string) => a.replace("-", " ").replace("center", "centre");

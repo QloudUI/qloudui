@@ -41,10 +41,12 @@ const colorValue = z.string().regex(new RegExp(`^(#[0-9a-fA-F]{6}|${link})$`), "
 const radiusValue = z.union([whole(0, 48), z.string().regex(TOKEN_LINK, "a token link like {radius.md}")]);
 
 /** The last five are format 3 and bundled with the app, so they look the same on every PC. */
-export const UiFont = z.enum(["system", "rounded", "serif", "mono", "tech", "display", "handwritten", "condensed", "modern", "geometric", "inter", "poppins", "montserrat", "dmsans", "jetbrains", "bebas"]);
+export const UiFont = z.enum(["system", "rounded", "serif", "mono", "tech", "display", "handwritten", "condensed", "modern", "geometric", "inter", "poppins", "montserrat", "dmsans", "jetbrains", "bebas", "pixel"]);
 export const V3_FONTS: readonly string[] = ["display", "handwritten", "condensed", "modern", "geometric"];
 /** Format 9: six fonts people pick a lot, bundled too. */
 export const V9_FONTS: readonly string[] = ["inter", "poppins", "montserrat", "dmsans", "jetbrains", "bebas"];
+/** Format 10: a pixel font, for retro and pixel-art themes. */
+export const V10_FONTS: readonly string[] = ["pixel"];
 export type UiFont = z.infer<typeof UiFont>;
 const fontValue = z.union([UiFont, z.string().regex(TOKEN_LINK, "a token link like {typography.ui}")]);
 export const WallpaperFit = z.enum(["cover", "contain", "center", "tile"]);
@@ -92,7 +94,7 @@ export const ClockComponent = z.strictObject({
   type: z.literal("clock"),
   style: z.strictObject({ color: colorValue, font: fontValue }),
   // face (format 6): how the time is drawn. Left out, it's "digital", the look every older theme has
-  props: z.strictObject({ hour12: z.boolean(), showDate: z.boolean(), face: z.enum(["digital", "stacked", "analog", "ring"]).optional() }),
+  props: z.strictObject({ hour12: z.boolean(), showDate: z.boolean(), face: z.enum(["digital", "stacked", "analog", "ring", "lcd"]).optional() }),
 });
 /* ---------- version 2 parts: all drawn by the app itself; none touches the real Windows taskbar, Start menu or Explorer ---------- */
 const panelStyle = z.strictObject({ background: colorValue, accent: colorValue, radius: radiusValue });
@@ -343,8 +345,9 @@ export const usesV8 = (t: Pick<Theme, "assets" | "metadata">) => !!t.metadata.re
 export const usesV9 = (t: Pick<Theme, "components"> & Partial<Pick<Theme, "designTokens">>) => t.components.some((c) => ("font" in c.style && V9_FONTS.includes(c.style.font as string)) || (c.type === "widget" && c.style.face !== undefined))
   || Object.values(t.designTokens?.typography ?? {}).some((f) => V9_FONTS.includes(f));
 
-/** True when a widget shows one of the theme's own pictures (format 10), so it must say schemaVersion 10. */
-export const usesV10 = (t: Pick<Theme, "components">) => t.components.some((c) => c.type === "widget" && c.props.kind === "picture");
+/** True when a widget shows one of the theme's own pictures, the clock wears the LCD face, or a part or the theme uses the pixel font (format 10), so it must say schemaVersion 10. */
+export const usesV10 = (t: Pick<Theme, "components"> & Partial<Pick<Theme, "designTokens">>) => t.components.some((c) => (c.type === "widget" && c.props.kind === "picture") || (c.type === "clock" && c.props.face === "lcd") || ("font" in c.style && V10_FONTS.includes(c.style.font as string)))
+  || Object.values(t.designTokens?.typography ?? {}).some((f) => V10_FONTS.includes(f));
 
 const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 
@@ -370,7 +373,7 @@ function crossCheck(t: Theme, ctx: z.RefinementCtx) {
   if (t.schemaVersion < 7 && usesV7(t)) say(["schemaVersion"], "this theme sets Windows' own look, a theme format 7 part, so schemaVersion must be 7");
   if (t.schemaVersion < 8 && usesV8(t)) say(["schemaVersion"], "this theme uses credit or remixOf, theme format 8 parts, so schemaVersion must be 8");
   if (t.schemaVersion < 9 && usesV9(t)) say(["schemaVersion"], "this theme uses a theme format 9 font or widget face, so schemaVersion must be 9");
-  if (t.schemaVersion < 10 && usesV10(t)) say(["schemaVersion"], "this theme shows a picture in a widget, a theme format 10 part, so schemaVersion must be 10");
+  if (t.schemaVersion < 10 && usesV10(t)) say(["schemaVersion"], "this theme uses a picture widget, the LCD clock or the pixel font, theme format 10 parts, so schemaVersion must be 10");
   t.components.forEach((c, i) => {
     if (c.type !== "widget" || c.props.kind !== "picture") return;
     const k = kindOf(c.props.asset);

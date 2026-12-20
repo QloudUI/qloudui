@@ -27,7 +27,7 @@ const many = (...options: string[]) => ({ type: "array", items: one(...options) 
 const text = (description: string) => ({ type: "string", description });
 const list = (properties: Fields, required: string[], description?: string) => ({ type: "array", ...(description && { description }), items: { type: "object", additionalProperties: false, required, properties } });
 const colour = text("A 6-digit hex, or accent, background, surface or text to follow the theme's own colour");
-const FONTS = one("system", "rounded", "serif", "mono", "tech", "display", "handwritten", "condensed", "modern", "geometric", "inter", "poppins", "montserrat", "dmsans", "jetbrains", "bebas");
+const FONTS = one("system", "rounded", "serif", "mono", "tech", "display", "handwritten", "condensed", "modern", "geometric", "inter", "poppins", "montserrat", "dmsans", "jetbrains", "bebas", "pixel");
 const BUTTONS = many("wifi", "bluetooth", "volume", "brightness", "night-light", "focus", "battery", "notifications", "language", "power");
 const panel = { background: colour, accent: colour, corners: num(0, 48) };
 const look = {
@@ -47,7 +47,7 @@ const BUILDERS = [
   part("set_colours", "The theme's shared colours. Every part follows them unless it has its own. The accent is set_accent.", { background: text("hex"), surface: text("hex: the dock, taskbar and panels"), text: text("hex: must read well on the surface") }),
   part("set_style", "The font and corners used everywhere, and the theme's name and description.", { font: FONTS, corners: num(0, 48, "0 is square"), name: text("Up to 40 characters"), description: text("One sentence") }),
   part("style_dock", "More of the dock's look.", { magnify: num(100, 200, "How big the icon under the pointer grows, in percent. 100 turns it off"), ...panel }),
-  part("style_clock", "The desktop clock's look (turns it on if it is off).", { face: one("digital", "stacked", "analog", "ring"), show_date: yes(), colour, font: FONTS }),
+  part("style_clock", "The desktop clock's look (turns it on if it is off).", { face: one("digital", "stacked", "analog", "ring", "lcd"), show_date: yes(), colour, font: FONTS }),
   part("set_taskbar", "QloudUI's own taskbar.", { show: yes(), position: one("bottom", "top"), height: num(32, 64), look: one("bar", "pills"), centred: yes(), labels: yes("Show app names"), auto_hide: yes(), items: { ...many("start", "search", "apps", "tray", "clock"), description: "What it holds, left to right" }, icons: BUTTONS, text: colour, ...panel }),
   part("set_launcher", "The search box that opens with a shortcut key.", { show: yes(), width: num(480, 900), results: num(4, 12), web_search: yes(), font: FONTS, ...panel }),
   part("set_start", "The Start panel.", { show: yes(), columns: num(3, 8), show_recent: yes(), ...panel }),

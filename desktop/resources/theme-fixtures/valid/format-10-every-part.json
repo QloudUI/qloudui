@@ -27,7 +27,7 @@
       "text": "#f2f4f8"
     },
     "typography": {
-      "ui": "inter"
+      "ui": "pixel"
     },
     "radius": {
       "md": 14
@@ -149,7 +149,7 @@
       "props": {
         "hour12": false,
         "showDate": true,
-        "face": "analog"
+        "face": "lcd"
       }
     },
     {

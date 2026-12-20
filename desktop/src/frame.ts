@@ -21,6 +21,8 @@ export const FONT: Record<UiFont, string> = {
   dmsans: '"DM Sans Variable", "Segoe UI", sans-serif',
   jetbrains: '"JetBrains Mono Variable", "Cascadia Code", monospace',
   bebas: '"Bebas Neue", Bahnschrift, sans-serif',
+  // format 10, bundled as well
+  pixel: '"Pixelify Sans Variable", "Cascadia Code", monospace',
 };
 export type Frame = Component["frame"];
 

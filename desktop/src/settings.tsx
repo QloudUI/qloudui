@@ -204,6 +204,7 @@ const BUILT_WITH: { name: string; licence: string; href?: string }[] = [
   { name: "DM Sans, by the DM Sans Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/dm-sans-OFL.txt` },
   { name: "JetBrains Mono, by the JetBrains Mono Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/jetbrains-mono-OFL.txt` },
   { name: "Bebas Neue, by the Bebas Neue Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/bebas-neue-OFL.txt` },
+  { name: "Pixelify Sans, by the Pixelify Sans Project Authors", licence: "SIL Open Font License 1.1", href: `${import.meta.env.BASE_URL}licenses/pixelify-sans-OFL.txt` },
 ];
 
 /** The details a bug report needs, shown in full before they're copied. */

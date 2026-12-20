@@ -316,10 +316,12 @@ pub struct Appearance {
 
 /* ---------- the allowed values, the same lists as theme.ts and widgets.ts ---------- */
 
-const UI_FONTS: &[&str] = &["system", "rounded", "serif", "mono", "tech", "display", "handwritten", "condensed", "modern", "geometric", "inter", "poppins", "montserrat", "dmsans", "jetbrains", "bebas"];
+const UI_FONTS: &[&str] = &["system", "rounded", "serif", "mono", "tech", "display", "handwritten", "condensed", "modern", "geometric", "inter", "poppins", "montserrat", "dmsans", "jetbrains", "bebas", "pixel"];
 const V3_FONTS: &[&str] = &["display", "handwritten", "condensed", "modern", "geometric"];
 /// Format 9: six more bundled fonts.
 const V9_FONTS: &[&str] = &["inter", "poppins", "montserrat", "dmsans", "jetbrains", "bebas"];
+/// Format 10: a pixel font.
+const V10_FONTS: &[&str] = &["pixel"];
 const ANCHORS: &[&str] = &["top-left", "top-center", "top-right", "center-left", "center", "center-right", "bottom-left", "bottom-center", "bottom-right"];
 const TRAY: &[&str] = &["wifi", "bluetooth", "volume", "brightness", "night-light", "focus", "battery", "notifications", "language", "power"];
 const V3_TOGGLES: &[&str] = &["notifications", "language", "power"];
@@ -535,7 +537,7 @@ pub fn needed_version(t: &Theme) -> i64 {
     let any = |f: &dyn Fn(&Component) -> bool| t.components.iter().any(f);
     let font_in = |list: &[&str]| any(&|c| matches!(c.style.get("font"), Some(NumOrText::Text(f)) if list.contains(&f.as_str())))
         || t.design_tokens.typography.values().any(|f| list.contains(&f.as_str()));
-    let v10 = any(&|c| c.kind == "widget" && c.props.kind.as_deref() == Some("picture"));
+    let v10 = font_in(V10_FONTS) || any(&|c| (c.kind == "widget" && c.props.kind.as_deref() == Some("picture")) || (c.kind == "clock" && c.props.face.as_deref() == Some("lcd")));
     let v9 = font_in(V9_FONTS) || any(&|c| c.kind == "widget" && c.style.contains_key("face"));
     let v8 = x.metadata.remix_of.is_some() || x.assets.iter().any(|a| a.credit.is_some());
     let v7 = x.system.is_some();
@@ -739,7 +741,7 @@ pub fn check(t: &Theme) -> Vec<String> {
         for (field, ok) in [
             ("iconSize", num(pr.icon_size, 32, 80)),
             ("magnify", num(pr.magnify, 110, 200)),
-            ("face", pick(&pr.face, &["digital", "stacked", "analog", "ring"])),
+            ("face", pick(&pr.face, &["digital", "stacked", "analog", "ring", "lcd"])),
             ("position", pick(&pr.position, &["bottom", "top"])),
             ("height", num(pr.height, 32, 64)),
             ("look", pick(&pr.look, looks)),

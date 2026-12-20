@@ -65,7 +65,7 @@ const ANCHOR: Record<Anchor, string> = {
   "center-left": "Centre left", center: "Centre", "center-right": "Centre right",
   "bottom-left": "Bottom left", "bottom-center": "Bottom centre", "bottom-right": "Bottom right",
 };
-const FONT_NAME: Record<UiFont, string> = { system: "Segoe UI", rounded: "Rounded", serif: "Serif", mono: "Mono", tech: "Bahnschrift", display: "Display", handwritten: "Handwritten", condensed: "Condensed", modern: "Modern", geometric: "Geometric", inter: "Inter", poppins: "Poppins", montserrat: "Montserrat", dmsans: "DM Sans", jetbrains: "JetBrains Mono", bebas: "Bebas Neue" };
+const FONT_NAME: Record<UiFont, string> = { system: "Segoe UI", rounded: "Rounded", serif: "Serif", mono: "Mono", tech: "Bahnschrift", display: "Display", handwritten: "Handwritten", condensed: "Condensed", modern: "Modern", geometric: "Geometric", inter: "Inter", poppins: "Poppins", montserrat: "Montserrat", dmsans: "DM Sans", jetbrains: "JetBrains Mono", bebas: "Bebas Neue", pixel: "Pixelify Sans" };
 // the gap from the screen's edges when a clock is snapped to an anchor; the bottom row leaves room for a dock
 const anchorXY = (a: Anchor) => {
   const [v, h] = a === "center" ? ["center", "center"] : a.split("-");

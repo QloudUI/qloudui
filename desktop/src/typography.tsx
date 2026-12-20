@@ -30,12 +30,13 @@ const NAME: Record<UiFont, { name: string; note: string }> = {
   dmsans: { name: "DM Sans", note: "Bundled. Small, soft and tidy. Good for widgets and busy desktops." },
   jetbrains: { name: "JetBrains Mono", note: "Bundled. A coder's favourite: even digits, clear letters." },
   bebas: { name: "Bebas Neue", note: "Bundled. Tall capitals only. Made for a bold clock, not for long text." },
+  pixel: { name: "Pixelify Sans", note: "Bundled. Square pixel letters, like an old game. For retro and pixel-art themes." },
 };
 /** The system font has another name on a Mac: the stack falls through to San Francisco there, since a Mac has no Segoe UI. */
 const MAC_SYSTEM = { name: "San Francisco", note: "The Mac system font. On Windows the same choice shows as Segoe UI." };
 const MAC_SYSTEM_HERE = { name: "San Francisco", note: "The Mac system font. This computer has none, so the sample uses Segoe UI in its place." };
 
-const BUNDLED = ['"Nunito Variable"', '"Playfair Display Variable"', '"Caveat Variable"', '"Oswald Variable"', '"Space Grotesk Variable"', '"Outfit Variable"', '"Inter Variable"', 'Poppins', '"Montserrat Variable"', '"DM Sans Variable"', '"JetBrains Mono Variable"', '"Bebas Neue"'];
+const BUNDLED = ['"Nunito Variable"', '"Playfair Display Variable"', '"Caveat Variable"', '"Oswald Variable"', '"Space Grotesk Variable"', '"Outfit Variable"', '"Inter Variable"', 'Poppins', '"Montserrat Variable"', '"DM Sans Variable"', '"JetBrains Mono Variable"', '"Bebas Neue"', '"Pixelify Sans Variable"'];
 /** Is the font a stack asks for installed, or will it fall back to Segoe UI? Text drawn in a real font differs from the
  *  plain fallbacks. Generic names like ui-rounded are skipped: Chromium on Windows doesn't map them. Null when it can't tell. */
 function installed(stack: string): boolean | null {

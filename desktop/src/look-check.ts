@@ -13,7 +13,7 @@ const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
  * Text and icons are checked against what is really behind them: the wallpaper as the preview draws it, at a tenth of the size.
  * Each problem comes with one fix that changes the least it can, so one press is one undo step and the rest of the theme stays as it was.
  */
-export const FONT_NAME: Record<UiFont, string> = { system: "Segoe UI", rounded: "Nunito", serif: "Georgia", mono: "Cascadia Code", tech: "Bahnschrift", display: "Playfair Display", handwritten: "Caveat", condensed: "Oswald", modern: "Space Grotesk", geometric: "Outfit", inter: "Inter", poppins: "Poppins", montserrat: "Montserrat", dmsans: "DM Sans", jetbrains: "JetBrains Mono", bebas: "Bebas Neue" };
+export const FONT_NAME: Record<UiFont, string> = { system: "Segoe UI", rounded: "Nunito", serif: "Georgia", mono: "Cascadia Code", tech: "Bahnschrift", display: "Playfair Display", handwritten: "Caveat", condensed: "Oswald", modern: "Space Grotesk", geometric: "Outfit", inter: "Inter", poppins: "Poppins", montserrat: "Montserrat", dmsans: "DM Sans", jetbrains: "JetBrains Mono", bebas: "Bebas Neue", pixel: "Pixelify Sans" };
 
 export type Fix = { label: string; did: string; apply: (t: Theme) => void };
 export type Finding = { id: "clock" | "dock" | "taskbar" | "widgets" | "fonts" | "accents"; ok: boolean; say: string; fix?: Fix };

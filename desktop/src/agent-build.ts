@@ -187,7 +187,7 @@ const PARTS: Record<string, (d: Theme, i: Input, got: Made, q: string) => boolea
   style_clock(d, i) {
     const c = clockOf(d) as ClockComponent;
     set(c.style, { color: colour(d, i.colour), font: one(i.font, UiFont.options) });
-    set(c.props, { showDate: yes(i.show_date), face: one(i.face, ["digital", "stacked", "analog", "ring"]) });
+    set(c.props, { showDate: yes(i.show_date), face: one(i.face, ["digital", "stacked", "analog", "ring", "lcd"]) });
   },
   set_taskbar(d, i) {
     const b = shell(d, "taskbar", i);

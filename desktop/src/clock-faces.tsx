@@ -9,6 +9,7 @@ export const FACES = [
   { v: "stacked", label: "Stacked" },
   { v: "analog", label: "Analog" },
   { v: "ring", label: "Ring" },
+  { v: "lcd", label: "LCD" },
 ] as const;
 export type Face = NonNullable<ClockComponent["props"]["face"]>;
 
@@ -17,6 +18,13 @@ function parts(now: Date, hour12: boolean) {
   const p = Object.fromEntries(new Intl.DateTimeFormat([], { hour: "2-digit", minute: "2-digit", hour12 }).formatToParts(now).map((x) => [x.type, x.value]));
   return { hh: p.hour ?? "", mm: p.minute ?? "", period: hour12 ? (p.dayPeriod ?? "") : "" };
 }
+
+/** The four digits an LCD shows, hour then minute. */
+export const lcdDigits = (hh: string, mm: string) => [...hh.padStart(2, "0").slice(-2), ...mm.padStart(2, "0").slice(-2)];
+/** Which of a digit's seven bars are lit: top, top right, bottom right, bottom, bottom left, top left, middle. */
+const LIT: Record<string, string> = { 0: "abcdef", 1: "bc", 2: "abdeg", 3: "abcdg", 4: "bcfg", 5: "acdfg", 6: "acdefg", 7: "abc", 8: "abcdefg", 9: "abcdfg" };
+/** Each bar as a line inside a 20 by 36 box. */
+const BAR: Record<string, [number, number, number, number]> = { a: [5, 2, 15, 2], b: [18, 5, 18, 15], c: [18, 21, 18, 31], d: [5, 34, 15, 34], e: [2, 21, 2, 31], f: [2, 5, 2, 15], g: [5, 18, 15, 18] };
 
 export function ClockFace({ face, now, hour12, size }: { face: Face | undefined; now: Date; hour12: boolean; size: number }) {
   const { hh, mm, period } = parts(now, hour12);
@@ -56,6 +64,24 @@ export function ClockFace({ face, now, hour12, size }: { face: Face | undefined;
           <div>{hh}:{mm}</div>
           {period && <div style={{ fontSize: "0.4em", fontWeight: 500, opacity: 0.85, marginTop: "0.15em" }}>{period}</div>}
         </div>
+      </div>
+    );
+  }
+  if (face === "lcd") {
+    // a small glass panel with a frame, the unlit bars showing faintly behind the lit ones, as on a real LCD
+    const x = [8, 32, 64, 88], w = 116 + (period ? 22 : 0);
+    return (
+      <div style={{ lineHeight: 0 }}>
+        <svg data-face="lcd" viewBox={`0 0 ${w} 52`} style={{ display: "inline-block", height: px(size * 1.3), width: px(size * 1.3 * (w / 52)), overflow: "visible" }}>
+          <rect x="1.5" y="1.5" width={w - 3} height="49" rx="9" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="3" />
+          {lcdDigits(hh, mm).map((d, i) => (
+            <g key={i} data-digit={d} transform={`translate(${x[i]} 8)`}>
+              {Object.entries(BAR).map(([k, [x1, y1, x2, y2]]) => { const on = (LIT[d] ?? "").includes(k); return <line key={k} data-seg={k} data-on={on ? "1" : "0"} x1={x1} y1={y1} x2={x2} y2={y2} stroke="currentColor" strokeOpacity={on ? 1 : 0.13} strokeWidth="3.6" strokeLinecap="round" />; })}
+            </g>
+          ))}
+          <circle cx="58" cy="20" r="2.2" fill="currentColor" /><circle cx="58" cy="32" r="2.2" fill="currentColor" />
+          {period && <text x={w - 9} y="42" textAnchor="end" fontSize="9" fontWeight="700" fill="currentColor">{period}</text>}
+        </svg>
       </div>
     );
   }

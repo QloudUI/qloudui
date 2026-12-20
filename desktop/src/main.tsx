@@ -15,6 +15,7 @@ import "@fontsource/poppins/latin-500.css";
 import "@fontsource/poppins/latin-600.css";
 import "@fontsource/poppins/latin-700.css";
 import "@fontsource/bebas-neue/latin-400.css";
+import "@fontsource-variable/pixelify-sans"; // the format 10 font
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";

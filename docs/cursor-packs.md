@@ -1,6 +1,6 @@
 # Cursor packs
 
-Eight packs, picked from what people download most, not from what is easy to draw. Numbers seen on 20 December 2026.
+33 packs: a first eight, then 25 more (both 20 December 2026). They're picked from what people download most, not from what is easy to draw. Numbers seen on 20 December 2026.
 
 ## What people download
 | Where | What leads | Number |
@@ -9,13 +9,15 @@ Eight packs, picked from what people download most, not from what is easy to dra
 | same | Purple Space, Northern Lights | 7.0 and 6.7 million |
 | same | Cold Gradient, black with a glowing edge | 6.2 million |
 | same | Modern Black | 6.0 million |
+| same | Stain of Paint, CMYK Lightning Bolt | 7.45 and 6.4 million |
+| same | Fire, Water | 6.25 and 6.07 million |
 | [Bibata on GitHub](https://github.com/ful1e5/Bibata_Cursor) | round black, round white | 4,406 stars, 1.7 million release downloads |
 | [macOS cursors for Windows](https://github.com/antiden/macOS-cursors-for-Windows) and [apple_cursor](https://github.com/ful1e5/apple_cursor) | black arrow with a tail | 2,417 and 2,127 stars |
 | [VSThemes, neon](https://vsthemes.org/en/cursors/neon/) | DIM v3.2, Chroma RGB | 509,200 and 378,400 views |
 | [Jepri Creations](https://jepricreations.com/) | W11 Cursor Concept, black and white | 20,301 free downloads, 2,183 of the paid one |
 | [Cursor Helper, all-time list](https://cursor-helper.com/tops) | Pixel, then a cat | first and second |
 
-## The eight
+## The first eight
 | Pack | Answers |
 |---|---|
 | Modern Black | Bibata Classic, W11 Concept dark, Modern Black |
@@ -27,10 +29,41 @@ Eight packs, picked from what people download most, not from what is easy to dra
 | Galaxy | Purple Space, Northern Lights |
 | Cat Paw | the cat and cute shelves, without anyone's character |
 
+## The other 25
+Each is made of a material or is a little world of its own. They're shaded pixel by pixel (`cursor-stuff.ts`), where the first eight are flat shapes.
+
+| Pack | What it is | What moves | Waiting |
+|---|---|---|---|
+| Liquid Chrome | molten metal under a moving sky | drops pull off and melt back in | drops that meet and part |
+| Koi Pond | clear water | a koi swims round the arrow | two koi in a pond |
+| Sakura | one cherry petal | small petals blow off | a blossom opens |
+| Wildfire | cracked black stone | flames climb, sparks fly | a ring of fire |
+| Diamond | a cut gem | the light goes round, facets flash | a brilliant turns |
+| Sumi Ink | brush strokes, a red seal | a drop falls from the tip | a circle paints itself |
+| Liquid Glass | thick clear glass | light goes round the rim | lenses slide over each other |
+| Northern Lights | a window on a winter night | curtains of light wave and spill out | the same sky in a globe |
+| Thunder | a storm cloud | lightning strikes twice a loop | a plasma ball |
+| Glitch | a dark screen full of code | colours slip apart, the signal breaks | a broken screen |
+| Synthwave | a sunset behind a grid | the grid runs toward you | the sun goes down |
+| Firefly Forest | moss and leaves | fireflies, each at its own pace | a glowing mushroom |
+| Paint Splash | wet paint in five colours | the colours flow, drops fall | a blob of paint |
+| Stained Glass | panes set in lead | the sun walks past behind | a rose window turns |
+| Embroidery | satin stitch on felt | a needle sews the edge | a daisy in a hoop |
+| Clockwork | brass plates and gears | one tooth at a time | gears that mesh |
+| Holo Sticker | rainbow foil, white cut edge | it tilts in the light | a disc spins |
+| Pop Art | ink, dots, flat colour | it's drawn again and again | a comic burst |
+| Balloon | a tight balloon on a string | it wobbles | balloons float up and pop |
+| Disco | hundreds of mirrors | each mirror flashes by itself | a mirror ball |
+| Jellyfish | a lit, see-through body | light runs through, arms trail | a jellyfish swims |
+| Butterfly | a blue wing | the blue shifts as it turns | a butterfly opens its wings |
+| Day and Night | a soft cloud | noon, dusk and midnight pass | the sun and moon go round |
+| Boba | milk tea with pearls | it jiggles, pearls drift | the cup fills, then empties |
+| Snow Globe | clear ice with snow on top | snow falls | a cabin in the snow |
+
 Left out on purpose: characters from films and games. They are popular, but they belong to other people.
 
 ## How each one looks and moves
-No two packs share an outline for any shape, and no two move the same way (Shimul, 20 December 2026). `cursor-packs.test.ts` checks the outlines.
+No two packs share an outline for any shape, and no two move the same way. `cursor-packs.test.ts` checks the outlines. These are the first eight:
 
 | Pack | Arrow | Motion | Waiting |
 |---|---|---|---|
@@ -46,10 +79,15 @@ No two packs share an outline for any shape, and no two move the same way (Shimu
 Twelve of the 17 shapes move. Precision, Handwriting, Alternate, Location and Person hold still, because you aim or write with them.
 
 ## What was taken, and what wasn't
-Taken: which looks people want, all 17 Windows shapes in every pack, the same shapes drawn at every size, a smooth loading ring, a place to try a pack before getting it. Not taken: any artwork. Bibata, the Mac sets and Catppuccin are GPL, Posy's is non-commercial and Jepri's forbids changes, so every shape here is our own drawing (`desktop/src/cursor-art.ts`).
+Taken: which looks people want, all 17 Windows shapes in every pack, the same shapes drawn at every size, a smooth loading ring, a place to try a pack before getting it. Not taken: any artwork. Bibata, the Mac sets and Catppuccin are GPL, Posy's is non-commercial and Jepri's forbids changes, so every shape here is our own drawing (`desktop/src/cursor-art.ts` and the files it names).
+
+## Keeping a page of 33 smooth
+- `cursor-live.ts` draws one picture of every shape first, then one loop after the other, as the frames of a loop share most of their work.
+- Everything is drawn in plain memory. On the graphics card, three workers at once held the page up for 1.8 seconds while scrolling.
+- Qloudy Verse draws in workers. The app doesn't, because its security rules allow none: it draws a few milliseconds at a time, and waits while you scroll.
 
 ## Windows facts the files follow
 - Windows picks one exact size from the file and blurs when it is missing. [Measured sizes](https://github.com/hervad/capitaine-cursors-w11-hidpi/blob/main/TECHNICAL.md): 32, 48, 64, 80, 96 at 100%, and 48, 72, 96, 120, 144 at 150%.
-- Our still pointers carry every size above. The moving ones leave out 80, 120 and 144 to keep a pack under 20 MB, so those three sizes are scaled.
+- Our still pointers carry every size above. The moving ones leave out 80, 120 and 144 to keep a pack small, so those three sizes are scaled. The heaviest pack is 25 MB (Northern Lights), and its heaviest file 2.6 MB.
 - In an animated cursor, an image that starts past byte 65,535 of its frame is refused (same source).
 - A Mac has no setting for a whole cursor set, only for size and colour. There the packs can be looked at and tried on the page.

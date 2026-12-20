@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 // @ts-ignore no @types/node in this project; vitest runs in Node, so fs is there
 import { readFileSync } from "node:fs";
-import { aniFile, curFile, formOf, FRAMES, hotOf, installInf, loopOf, MOVING, moves, PACKS, SHAPES, STILL } from "./cursor-packs";
+import { aniFile, curFile, formOf, framesOf, hotOf, installInf, loopOf, MOVING, moves, PACKS, SHAPES, STILL } from "./cursor-packs";
 import { CURSOR_PACKS } from "./schema/catalogue";
 import { crc32, writeZip } from "./zip";
 import { isZip } from "./open-bundle";
@@ -25,7 +25,7 @@ describe("the packs", () => {
   });
   it("move, but hold still where you aim, write or pick a place", () => {
     expect(SHAPES.map(([s]) => s).filter((s) => !moves(s))).toEqual(["precision", "pen", "up", "pin", "person"]);
-    for (const p of PACKS) expect(loopOf(p.id)).toBeGreaterThan(0.5);
+    for (const p of PACKS) { expect(loopOf(p.id)).toBeGreaterThan(0.5); const rate = (loopOf(p.id) * 60) / framesOf(p.id); expect(rate, `${p.id}: a file counts in whole sixtieths of a second, so it would play at another speed than the page`).toBeCloseTo(Math.round(rate), 6); }
   });
   it("use the same shapes and Windows names as the app's native side", () => {
     const rust = [...(readFileSync("src-tauri/src/cursors.rs", "utf8") as string).matchAll(/\("([a-z0-9-]+)", "([A-Za-z]+)"\)/g)].slice(0, 17).map((m) => [m[1], m[2]]);
@@ -47,10 +47,10 @@ describe("a .cur file", () => {
 describe("an .ani file", () => {
   const frame = curFile([{ px: 32, hot: [0, 0], png: png(9) }]); // 31 bytes: odd, so it's padded
   it("is a RIFF of whole .cur frames, each shown as long as it says", () => {
-    const b = aniFile(Array.from({ length: FRAMES }, () => frame), 4), v = view(b);
+    const b = aniFile(Array.from({ length: 24 }, () => frame), 4), v = view(b);
     expect([word(b, 0), word(b, 8), word(b, 12), word(b, 56), word(b, 64), word(b, 68)]).toEqual(["RIFF", "ACON", "anih", "LIST", "fram", "icon"]);
-    expect([v.getUint32(4, true), v.getUint32(16, true), v.getUint32(20, true), v.getUint32(24, true), v.getUint32(48, true), v.getUint32(52, true)]).toEqual([b.length - 8, 36, 36, FRAMES, 4, 1]);
-    expect(b.length).toBe(68 + FRAMES * (8 + 32));
+    expect([v.getUint32(4, true), v.getUint32(16, true), v.getUint32(20, true), v.getUint32(24, true), v.getUint32(48, true), v.getUint32(52, true)]).toEqual([b.length - 8, 36, 36, 24, 4, 1]);
+    expect(b.length).toBe(68 + 24 * (8 + 32));
     expect([...b.slice(76, 76 + frame.length)]).toEqual([...frame]);
   });
   it("says no to a frame Windows would refuse", () => {

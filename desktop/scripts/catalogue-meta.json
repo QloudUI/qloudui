@@ -1689,7 +1689,7 @@
    "minimal",
    "round"
   ],
-  "popular": 90,
+  "popular": 310,
   "added": "2026-12-20"
  },
  "cursor-soft-white": {
@@ -1700,7 +1700,7 @@
    "minimal",
    "soft"
   ],
-  "popular": 80,
+  "popular": 170,
   "added": "2026-12-20"
  },
  "cursor-studio-black": {
@@ -1711,7 +1711,7 @@
    "classic",
    "tail"
   ],
-  "popular": 70,
+  "popular": 50,
   "added": "2026-12-20"
  },
  "cursor-rgb-flow": {
@@ -1722,7 +1722,7 @@
    "gaming",
    "animated"
   ],
-  "popular": 60,
+  "popular": 130,
   "added": "2026-12-20"
  },
  "cursor-neon-glow": {
@@ -1733,7 +1733,7 @@
    "glow",
    "night"
   ],
-  "popular": 50,
+  "popular": 250,
   "added": "2026-12-20"
  },
  "cursor-pixel-3d": {
@@ -1744,7 +1744,7 @@
    "retro",
    "3d"
   ],
-  "popular": 40,
+  "popular": 230,
   "added": "2026-12-20"
  },
  "cursor-galaxy": {
@@ -1755,7 +1755,7 @@
    "purple",
    "stars"
   ],
-  "popular": 30,
+  "popular": 210,
   "added": "2026-12-20"
  },
  "cursor-cat-paw": {
@@ -1766,7 +1766,282 @@
    "cat",
    "pink"
   ],
+  "popular": 190,
+  "added": "2026-12-20"
+ },
+ "cursor-liquid-chrome": {
+  "kind": "cursor",
+  "line": "Molten metal that mirrors a moving sky. Drops pull off it, hang there and melt back in.",
+  "tags": [
+   "chrome",
+   "y2k",
+   "metal"
+  ],
+  "popular": 320,
+  "added": "2026-12-20"
+ },
+ "cursor-koi-pond": {
+  "kind": "cursor",
+  "line": "An arrow of clear water with a koi swimming round it. Two more circle while you wait.",
+  "tags": [
+   "koi",
+   "water",
+   "calm"
+  ],
+  "popular": 330,
+  "added": "2026-12-20"
+ },
+ "cursor-sakura": {
+  "kind": "cursor",
+  "line": "The arrow is one big cherry petal, and small ones blow off it. A blossom opens while you wait.",
+  "tags": [
+   "sakura",
+   "pink",
+   "flowers"
+  ],
+  "popular": 280,
+  "added": "2026-12-20"
+ },
+ "cursor-wildfire": {
+  "kind": "cursor",
+  "line": "Black stone, cracked and burning. Flames climb off the edge and sparks fly up.",
+  "tags": [
+   "fire",
+   "dark",
+   "gaming"
+  ],
+  "popular": 290,
+  "added": "2026-12-20"
+ },
+ "cursor-diamond": {
+  "kind": "cursor",
+  "line": "Cut like a real gem. The light goes round, and every facet flashes its own colours.",
+  "tags": [
+   "diamond",
+   "crystal",
+   "luxury"
+  ],
+  "popular": 260,
+  "added": "2026-12-20"
+ },
+ "cursor-sumi-ink": {
+  "kind": "cursor",
+  "line": "Brush strokes with a red seal. A drop falls from the tip, and a circle paints itself.",
+  "tags": [
+   "ink",
+   "japanese",
+   "minimal"
+  ],
+  "popular": 110,
+  "added": "2026-12-20"
+ },
+ "cursor-liquid-glass": {
+  "kind": "cursor",
+  "line": "Thick clear glass with light going round its rim. Lenses slide over each other while you wait.",
+  "tags": [
+   "glass",
+   "clear",
+   "modern"
+  ],
+  "popular": 270,
+  "added": "2026-12-20"
+ },
+ "cursor-northern-lights": {
+  "kind": "cursor",
+  "line": "A window on a winter night. Green and violet curtains wave across it and spill out.",
+  "tags": [
+   "aurora",
+   "night",
+   "nature"
+  ],
+  "popular": 300,
+  "added": "2026-12-20"
+ },
+ "cursor-thunder": {
+  "kind": "cursor",
+  "line": "A storm cloud with lightning crawling over it. It strikes twice a loop, and waiting is a plasma ball.",
+  "tags": [
+   "lightning",
+   "storm",
+   "gaming"
+  ],
+  "popular": 220,
+  "added": "2026-12-20"
+ },
+ "cursor-glitch": {
+  "kind": "cursor",
+  "line": "Code runs down it, its colours slip apart, and now and then the whole signal breaks.",
+  "tags": [
+   "glitch",
+   "hacker",
+   "cyberpunk"
+  ],
+  "popular": 100,
+  "added": "2026-12-20"
+ },
+ "cursor-synthwave": {
+  "kind": "cursor",
+  "line": "The sun goes down behind a grid that never ends. All of it fits inside your pointer.",
+  "tags": [
+   "retro",
+   "80s",
+   "neon"
+  ],
+  "popular": 180,
+  "added": "2026-12-20"
+ },
+ "cursor-firefly-forest": {
+  "kind": "cursor",
+  "line": "Moss and leaves around a glowing mushroom. Fireflies go round, each at its own pace.",
+  "tags": [
+   "forest",
+   "nature",
+   "cozy"
+  ],
+  "popular": 80,
+  "added": "2026-12-20"
+ },
+ "cursor-paint-splash": {
+  "kind": "cursor",
+  "line": "Wet, shiny paint in five colours that flow round each other. It drips off your pointer.",
+  "tags": [
+   "paint",
+   "colourful",
+   "artist"
+  ],
+  "popular": 60,
+  "added": "2026-12-20"
+ },
+ "cursor-stained-glass": {
+  "kind": "cursor",
+  "line": "Coloured panes set in lead, with the sun walking past behind them. Waiting is a rose window.",
+  "tags": [
+   "glass",
+   "gothic",
+   "colourful"
+  ],
+  "popular": 150,
+  "added": "2026-12-20"
+ },
+ "cursor-embroidery": {
+  "kind": "cursor",
+  "line": "Satin stitch on felt. A needle sews the edge, then a daisy in a wooden hoop.",
+  "tags": [
+   "craft",
+   "cozy",
+   "thread"
+  ],
+  "popular": 10,
+  "added": "2026-12-20"
+ },
+ "cursor-clockwork": {
+  "kind": "cursor",
+  "line": "Brass plates and gears that mesh. Everything moves one tooth at a time.",
+  "tags": [
+   "steampunk",
+   "gold",
+   "gears"
+  ],
+  "popular": 30,
+  "added": "2026-12-20"
+ },
+ "cursor-holo-sticker": {
+  "kind": "cursor",
+  "line": "Rainbow foil with a white cut edge. It tilts in the light, and a disc spins while you wait.",
+  "tags": [
+   "holographic",
+   "y2k",
+   "cute"
+  ],
+  "popular": 240,
+  "added": "2026-12-20"
+ },
+ "cursor-pop-art": {
+  "kind": "cursor",
+  "line": "Thick ink, dots and flat colour, drawn again and again so the lines never sit still.",
+  "tags": [
+   "comic",
+   "retro",
+   "bold"
+  ],
+  "popular": 40,
+  "added": "2026-12-20"
+ },
+ "cursor-balloon": {
+  "kind": "cursor",
+  "line": "Blown up tight and shiny, on a string. It wobbles, and others float up and pop.",
+  "tags": [
+   "balloon",
+   "3d",
+   "fun"
+  ],
   "popular": 20,
+  "added": "2026-12-20"
+ },
+ "cursor-disco": {
+  "kind": "cursor",
+  "line": "Hundreds of little mirrors, each with its own flash. The ball turns and lights cross the room.",
+  "tags": [
+   "disco",
+   "party",
+   "silver"
+  ],
+  "popular": 90,
+  "added": "2026-12-20"
+ },
+ "cursor-jellyfish": {
+  "kind": "cursor",
+  "line": "See-through and lit from inside. Light runs through it and its arms trail behind.",
+  "tags": [
+   "ocean",
+   "glow",
+   "dreamy"
+  ],
+  "popular": 160,
+  "added": "2026-12-20"
+ },
+ "cursor-butterfly": {
+  "kind": "cursor",
+  "line": "Your pointer is a blue wing that changes colour as it turns. Small ones come to land on it.",
+  "tags": [
+   "butterfly",
+   "nature",
+   "blue"
+  ],
+  "popular": 200,
+  "added": "2026-12-20"
+ },
+ "cursor-day-and-night": {
+  "kind": "cursor",
+  "line": "A soft cloud that goes from noon to dusk to midnight, with the sun and the moon going round it.",
+  "tags": [
+   "sky",
+   "cloud",
+   "cozy"
+  ],
+  "popular": 120,
+  "added": "2026-12-20"
+ },
+ "cursor-boba": {
+  "kind": "cursor",
+  "line": "Milk tea that jiggles, with brown sugar and pearls inside. The cup fills up, then someone drinks it.",
+  "tags": [
+   "boba",
+   "cute",
+   "food"
+  ],
+  "popular": 140,
+  "added": "2026-12-20"
+ },
+ "cursor-snow-globe": {
+  "kind": "cursor",
+  "line": "Clear ice with fresh snow on top. While you wait, a cabin sits in the falling snow.",
+  "tags": [
+   "snow",
+   "winter",
+   "cozy"
+  ],
+  "popular": 70,
   "added": "2026-12-20"
  }
 }

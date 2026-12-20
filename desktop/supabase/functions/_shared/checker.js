@@ -8215,16 +8215,7 @@ var Uu = 5242880, Wu = L().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 	...cd,
 	kind: U("wallpaper"),
 	scenes: B(dd).min(6).max(12)
-}), wd = [
-	"modern-black",
-	"soft-white",
-	"studio-black",
-	"rgb-flow",
-	"neon-glow",
-	"pixel-3d",
-	"galaxy",
-	"cat-paw"
-], Td = Ks("kind", [
+}), wd = /* @__PURE__ */ "modern-black.soft-white.studio-black.rgb-flow.neon-glow.pixel-3d.galaxy.cat-paw.liquid-chrome.koi-pond.sakura.wildfire.diamond.sumi-ink.liquid-glass.northern-lights.thunder.glitch.synthwave.firefly-forest.paint-splash.stained-glass.embroidery.clockwork.holo-sticker.pop-art.balloon.disco.jellyfish.butterfly.day-and-night.boba.snow-globe".split("."), Td = Ks("kind", [
 	ud,
 	fd,
 	Sd,

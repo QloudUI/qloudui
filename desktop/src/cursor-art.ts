@@ -1,66 +1,22 @@
 /*
- * The drawing side of the cursor packs (cursor-packs.ts): eight hands at work. Every pack has its own outline for all 17 shapes and its own
+ * The drawing side of the cursor packs (cursor-packs.ts), and the first eight of them. The fine packs, made of a material or a little world, are in
+ * cursor-fine.ts, cursor-light.ts, cursor-craft.ts and cursor-dream.ts. Every pack has its own outline for all 17 shapes and its own
  * way of moving (cursor-packs.test.ts checks that no two share an outline). A shape is a list of strokes and fills on a 32 by 32 grid, worked out
  * for a moment `t` of its loop, 0 up to 1. It's painted twice, wider for the edge and then the body, so a whole pack has the same edge.
  * Twelve shapes move. The five you aim, write or pick a place with stay still, and the point that clicks never leaves its place.
  */
-import type { CursorItem } from "./schema/catalogue";
+import { FINE as MADE } from "./cursor-fine";
+import { CRAFT } from "./cursor-craft";
+import { DREAM } from "./cursor-dream";
+import { LIGHT } from "./cursor-light";
+import { BADGE, paintFine, type Fine } from "./cursor-stuff";
+import { about, arc, both, dot, fill, four, lay, line, lit, moves, n2, near, poly, put, REST, sheet, spring, stamp, star, tap, TAU, tick, TIP, turn, wave } from "./cursor-kit";
+import type { CursorShape, Form, G, Go, Kit, PackId, Paint, Part, Spin } from "./cursor-kit";
+export { moves, SHAPES, type CursorShape, type PackId } from "./cursor-kit";
 
-export type PackId = CursorItem["pack"];
 
-/** In the order a Windows cursor scheme lists them: our name, Windows' registry name, what people call it, and the CSS cursor it stands in for. */
-export const SHAPES = [
-  ["arrow", "Arrow", "Normal select", "default"], ["help", "Help", "Help", "help"], ["working", "AppStarting", "Working", "progress"], ["busy", "Wait", "Busy", "wait"],
-  ["precision", "Crosshair", "Precision", "crosshair"], ["text", "IBeam", "Text", "text"], ["pen", "NWPen", "Handwriting", "default"], ["unavailable", "No", "Unavailable", "not-allowed"],
-  ["resize-vertical", "SizeNS", "Resize up and down", "ns-resize"], ["resize-horizontal", "SizeWE", "Resize left and right", "ew-resize"],
-  ["resize-diagonal-1", "SizeNWSE", "Resize corner", "nwse-resize"], ["resize-diagonal-2", "SizeNESW", "Resize other corner", "nesw-resize"],
-  ["move", "SizeAll", "Move", "move"], ["up", "UpArrow", "Alternate", "default"], ["link", "Hand", "Link", "pointer"], ["pin", "Pin", "Location", "pointer"], ["person", "Person", "Person", "pointer"],
-] as const;
-export type CursorShape = (typeof SHAPES)[number][0];
-
-type G = CanvasRenderingContext2D;
-type Paint = string | ((g: G, t: number) => string | CanvasGradient);
-/** Where a part goes: along, down, then turned and sized around a point. */
-type Go = [dx: number, dy: number, deg?: number, x?: number, y?: number, size?: number];
-/** d: an SVG path. w: how thick its line is; left out, the shape is filled. */
-type Part = { d: string; w?: number; go?: Go[] };
-export type Form = { parts: Part[]; /** drawn on top of the body: the lines between fingers, a cat's face */ ink?: Part[]; /** a small sign in front, with its own edge, and a hole in it */ over?: Part[]; hole?: Part[] };
-
-/* ---------- time ---------- */
-const TAU = Math.PI * 2;
-/** There and back, softly. */
-const wave = (t: number) => 0.5 - 0.5 * Math.cos(TAU * t);
-/** A quick press, n times a loop. */
-const tap = (t: number, n = 1) => Math.max(0, Math.sin(TAU * t * n)) ** 4;
-/** Out fast, a little back, then still. */
-const spring = (t: number) => 1.55 * Math.exp(-4.5 * t) * Math.sin(2 * TAU * t);
-/** Round in n steps, like a clock's hand. */
-const tick = (t: number, n: number) => (Math.floor(t * n) + Math.min(1, ((t * n) % 1) * 3)) / n;
-/** 1 at moment b, falling to 0 within `wide` of it. */
-const near = (a: number, b: number, wide: number) => Math.max(0, 1 - Math.abs(((a - b + 1.5) % 1) - 0.5) / wide);
-
-/* ---------- geometry ---------- */
-const n2 = (x: number) => Math.round(x * 100) / 100;
-const dot = (x: number, y: number, r: number) => `M${n2(x - r)} ${n2(y)} A${n2(r)} ${n2(r)} 0 1 1 ${n2(x + r)} ${n2(y)} A${n2(r)} ${n2(r)} 0 1 1 ${n2(x - r)} ${n2(y)} Z`;
-const poly = (n: number, x: number, y: number, r: number, deg = 0) => `M${Array.from({ length: n }, (_, i) => { const a = (deg / 360 + i / n) * TAU - Math.PI / 2; return `${n2(x + r * Math.cos(a))} ${n2(y + r * Math.sin(a))}`; }).join(" L")} Z`;
-/** A four-pointed star. */
-const star = (x: number, y: number, r: number, waist = 0.14) => {
-  const q = r * waist, p = (dx: number, dy: number) => `${n2(x + dx)} ${n2(y + dy)}`;
-  return `M${p(0, -r)} Q${p(q, -q)} ${p(r, 0)} Q${p(q, q)} ${p(0, r)} Q${p(-q, q)} ${p(-r, 0)} Q${p(-q, -q)} ${p(0, -r)} Z`;
-};
-const line = (d: string, w: number): Part => ({ d, w }), fill = (d: string): Part => ({ d });
-const put = (parts: Part[], ...go: Go[]): Part[] => parts.map((p) => ({ ...p, go: [...(p.go ?? []), ...go] }));
-const turn = (parts: Part[], deg: number) => put(parts, [0, 0, deg, 16, 16]);
-const about = (parts: Part[], x: number, y: number, size: number) => put(parts, [0, 0, 0, x, y, size]);
-const both = (half: Part[]) => [...half, ...turn(half, 180)], four = (one: Part[]) => [0, 90, 180, 270].flatMap((d) => turn(one, d));
-const TIP = [6.5, 4.5] as const;
-
-/** What one hand draws. `half` is the upper half of a resize arrow, `arm` one of the four arms of Move. */
-type Kit = {
-  arrow: (t: number) => Part[]; /** the arrow with something next to it, when it isn't just the arrow */ small?: (t: number) => Part[]; hand: (t: number) => Form; finger: [number, number]; half: (t: number) => Part[]; mid?: (t: number) => Part[]; halfInk?: (t: number) => Part[];
-  arm: (t: number) => Part[]; hub?: (t: number) => Part[]; hubInk?: (t: number) => Part[]; text: (t: number) => Part[]; aim: Part[]; no: (t: number) => Form; pen: Form; up: Part[];
-  ask: (t: number) => Part[]; place: Part[]; hole?: Part[]; who: Part[];
-};
+/** Every pack made of a material. */
+const FINE = { ...MADE, ...LIGHT, ...CRAFT, ...DREAM };
 
 /* ---------- 1. Modern Black: round and calm. Light glides over it, and arrows spring apart ---------- */
 const FIST = [line("M16.8 13.2 V18", 3.9), line("M20.3 13.9 V18.5", 3.7), line("M23.6 15.4 V19.6", 3.4), line("M8 17 L12.4 22.6", 3.7), fill("M11.2 17 H25.3 V20.4 C25.3 24.8 22.6 27.2 18.8 27.2 H17.4 C14.6 27.2 12.9 26.2 11.6 24 L10.4 21 Z")];
@@ -191,9 +147,6 @@ const cat: Kit = {
   who: put(CAT, [1.6, 0], [0, 0, 0, 25, 24, 0.76]),
 };
 
-/** The shapes you aim, write or pick a place with: they hold still in every pack. */
-export const REST: readonly CursorShape[] = ["precision", "pen", "up", "pin", "person"];
-
 /* ---------- 3D Pixel: blocks on a 16 by 16 grid. It moves in hard steps, and its hand goes down like an arcade button ---------- */
 /** # the face, + a dark line in it, . nothing. The edge and the thick side are added around it. */
 const PIXELS: Record<CursorShape, { at: [number, number]; hot: [number, number]; rows: string[] }[]> = (() => {
@@ -245,28 +198,9 @@ function pixels(g: G, shape: CursorShape, px: number, t: number) {
 }
 
 /* ---------- painting ---------- */
-const path = (p: Part) => {
-  const one = new Path2D(p.d);
-  if (!p.go?.length) return one;
-  const m = new DOMMatrix(), all = new Path2D();
-  for (const [dx, dy, deg = 0, x = 0, y = 0, size = 1] of [...p.go].reverse()) m.translateSelf(dx + x, dy + y).rotateSelf(deg).scaleSelf(size).translateSelf(-x, -y);
-  all.addPath(one, m); return all;
-};
-/** Every part at once as one flat shape, `grow` wider all round. */
-function stamp(g: G, parts: Part[], round: number, grow: number, sharp = false) {
-  g.lineJoin = sharp ? "miter" : "round"; g.lineCap = sharp ? "square" : "round"; g.miterLimit = 3;
-  for (const p of parts) {
-    const at = path(p), size = (p.go ?? []).reduce((s, x) => s * (x[5] ?? 1), 1), w = (p.w === undefined ? round : p.w * size) + grow * 2;
-    if (p.w === undefined) g.fill(at);
-    if (w > 0) { g.lineWidth = w; g.stroke(at); }
-  }
-}
-const sheet = (px: number) => { const c = document.createElement("canvas"); c.width = c.height = px; const g = c.getContext("2d")!; g.scale(px / 32, px / 32); return g; };
-const lay = (g: G, c: HTMLCanvasElement) => g.drawImage(c, 0, 0, 32, 32);
 const down = (...stops: string[]): Paint => (g) => { const l = g.createLinearGradient(6, 4, 18, 28); stops.forEach((c, i) => l.addColorStop(i / (stops.length - 1), c)); return l; };
 /** The whole rainbow, sliding along the shape once per loop. */
 const flow: Paint = (g, t) => { const x = g.createLinearGradient(4, 2, 24, 30); for (let i = 0; i <= 12; i++) x.addColorStop(i / 12, `hsl(${(30 * i + 360 * t) % 360} 100% 60%)`); return x; };
-const arc = (g: G, x: number, y: number, r: number, from: number, to: number, w: number, colour: string | CanvasGradient) => { g.beginPath(); g.arc(x, y, r, from, to); g.lineCap = "round"; g.lineWidth = w; g.strokeStyle = colour; g.stroke(); };
 /** A band of light that crosses the shape in the first half of the loop, then leaves it alone. */
 const sheen = (g: G, t: number) => {
   const x = -8 + 66 * Math.min(1, t / 0.6), l = g.createLinearGradient(x - 7, 0, x + 3, 5);
@@ -286,7 +220,6 @@ function peek(g: G, t: number) {
 }
 
 /* ---------- waiting ---------- */
-type Spin = (g: G, x: number, y: number, r: number, t: number) => void;
 /** A ring with a bright arc that stretches and catches up with itself, one smooth loop. */
 const ring: Spin = (g, x, y, r, t) => {
   const w = r * 0.36, head = TAU * (2 * t) - Math.PI / 2, long = TAU * (0.34 + 0.2 * Math.sin(TAU * t)), from = "rgba(76,194,255,0)", to = "#4cc2ff";
@@ -294,8 +227,6 @@ const ring: Spin = (g, x, y, r, t) => {
   const c = g.createConicGradient(head - long, x, y); c.addColorStop(0, from); c.addColorStop(long / TAU, to); c.addColorStop(Math.min(1, long / TAU + 0.08), to); c.addColorStop(1, from);
   arc(g, x, y, r, head - long, head, w, c);
 };
-/** How lit the i-th of n things in a circle is, as the light goes round. */
-const lit = (t: number, i: number, n: number) => 1 - ((((t * n - i) % n) + n) % n) / n;
 /** Dots in a circle, each lighting up in turn. */
 const dots: Spin = (g, x, y, r, t) => {
   for (let i = 0; i < 8; i++) {
@@ -355,25 +286,30 @@ type Look = {
   /** what is drawn inside the body */ inside?: (g: G, t: number) => void; /** what is drawn behind the arrow */ behind?: (g: G, t: number) => void; shadow?: string;
   /** a tube of light: the edge glows and the middle is nearly empty */ glow?: boolean; /** a loop, in seconds */ loop: number;
 };
-const RED = down("#ff7b7b", "#e5243f"), LOOKS: Record<PackId, Look | null> = {
-  "modern-black": { kit: modern, round: 2, edge: 1.35, body: down("#2a2c33", "#050507"), rim: "#ffffff", ink: "rgba(255,255,255,.75)", spin: ring, no: RED, inside: sheen, shadow: "rgba(0,0,0,.35)", loop: 2.2 },
+const RED = down("#ff7b7b", "#e5243f"), LOOKS: Record<Exclude<PackId, keyof typeof FINE>, Look | null> = {
+  "modern-black": { kit: modern, round: 2, edge: 1.35, body: down("#2a2c33", "#050507"), rim: "#ffffff", ink: "rgba(255,255,255,.75)", spin: ring, no: RED, inside: sheen, shadow: "rgba(0,0,0,.35)", loop: 2.4 },
   "soft-white": {
     kit: soft, round: 2.2, edge: 0.4, rim: "rgba(38,52,82,.5)", ink: "rgba(70,90,130,.5)", spin: dots, no: RED, shadow: "rgba(10,22,52,.6)", loop: 2.8,
     body: (g, t) => { const l = g.createLinearGradient(6, 4, 20, 28), w = wave(t); l.addColorStop(0, "#ffffff"); l.addColorStop(1, `rgb(${Math.round(227 - 80 * w)} ${Math.round(233 - 38 * w)} ${Math.round(243 + 12 * w)})`); return l; }, // blue comes into it as it breathes in
   },
   "studio-black": { kit: studio, round: 0.5, edge: 1.2, body: "#000000", rim: "#ffffff", ink: "#ffffff", spin: petals, shadow: "rgba(0,0,0,.4)", loop: 1.2 },
   "rgb-flow": { kit: rgb, round: 0, edge: 1.3, sharp: true, body: down("#1b1c24", "#050508"), rim: flow, ink: "rgba(255,255,255,.55)", spin: bars, shadow: "rgba(0,0,0,.5)", loop: 2.4 },
-  "neon-glow": { kit: neon, round: 1.4, edge: 1.35, body: "rgba(12,8,30,.55)", rim: (g) => { const l = g.createLinearGradient(5, 3, 22, 28); l.addColorStop(0, "#ff5cf4"); l.addColorStop(0.5, "#b26bff"); l.addColorStop(1, "#2be8ff"); return l; }, ink: "#b79bff", spin: tubes, glow: true, loop: 3 },
+  "neon-glow": { kit: neon, round: 1.4, edge: 1.35, body: "rgba(12,8,30,.55)", rim: (g) => { const l = g.createLinearGradient(5, 3, 22, 28); l.addColorStop(0, "#ff5cf4"); l.addColorStop(0.5, "#b26bff"); l.addColorStop(1, "#2be8ff"); return l; }, ink: "#b79bff", spin: tubes, glow: true, loop: 3.2 },
   "pixel-3d": null,
-  galaxy: { kit: galaxy, round: 1.2, edge: 1.1, body: (g) => { const l = g.createLinearGradient(5, 3, 23, 27); l.addColorStop(0, "#ff8bd8"); l.addColorStop(0.3, "#8a3ffc"); l.addColorStop(0.62, "#3a1c9c"); l.addColorStop(1, "#0f5fb8"); return l; }, rim: "#f3eaff", ink: "rgba(255,255,255,.9)", spin: planet, inside: stars, shadow: "rgba(20,4,60,.55)", loop: 2.6 },
+  galaxy: { kit: galaxy, round: 1.2, edge: 1.1, body: (g) => { const l = g.createLinearGradient(5, 3, 23, 27); l.addColorStop(0, "#ff8bd8"); l.addColorStop(0.3, "#8a3ffc"); l.addColorStop(0.62, "#3a1c9c"); l.addColorStop(1, "#0f5fb8"); return l; }, rim: "#f3eaff", ink: "rgba(255,255,255,.9)", spin: planet, inside: stars, shadow: "rgba(20,4,60,.55)", loop: 2.8 },
   "cat-paw": { kit: cat, round: 2, edge: 1.2, body: down("#ffffff", "#ffe3ea"), rim: FUR, ink: PINK, spin: paw, no: down("#ffc2cd", "#ff8ca4"), noInk: FUR, behind: peek, shadow: "rgba(90,40,60,.3)", loop: 2.4 },
 };
-export const moves = (shape: CursorShape) => !REST.includes(shape);
-export const loopOf = (id: PackId) => LOOKS[id]?.loop ?? 1.6;
+/** A pack made of a material, if it is one (cursor-fine.ts). */
+const fineOf = (id: PackId): Fine | null => (id in FINE ? FINE[id as keyof typeof FINE] : null);
+const lookOf = (id: PackId): Look | null => LOOKS[id as keyof typeof LOOKS] ?? null;
+const kitOf = (id: PackId) => (fineOf(id) ?? lookOf(id))?.kit;
+export const loopOf = (id: PackId) => (fineOf(id) ?? lookOf(id))?.loop ?? 1.6;
+/** How many pictures a loop has. The fine packs have more, as more of them moves. */
+export const framesOf = (id: PackId) => (fineOf(id) ? 36 : 24);
 
 /** One shape of a pack at a moment of its loop. Null for the pack made of blocks, which has its own way (pixels). */
 export function formOf(id: PackId, shape: CursorShape, t = 0): Form | null {
-  const k = LOOKS[id]?.kit;
+  const k = kitOf(id), badge = (parts: Part[]) => (fineOf(id) ? put(parts, BADGE) : parts);
   if (!k) return null;
   const small = () => about((k.small ?? k.arrow)(t), ...TIP, 0.74), resize = (deg: number): Form => ({ parts: turn([...(k.mid?.(t) ?? []), ...both(k.half(t))], deg), ink: k.halfInk && turn(both(k.halfInk(t)), deg) });
   switch (shape) {
@@ -392,13 +328,13 @@ export function formOf(id: PackId, shape: CursorShape, t = 0): Form | null {
     case "move": return { parts: [...four(k.arm(t)), ...(k.hub?.(t) ?? [])], ink: k.hubInk?.(t) };
     case "up": return { parts: k.up };
     case "link": return k.hand(t);
-    case "pin": return { ...k.hand(0), over: k.place, hole: k.hole };
-    case "person": return { ...k.hand(0), over: k.who };
+    case "pin": return { ...k.hand(0), over: badge(k.place), hole: k.hole && badge(k.hole) };
+    case "person": return { ...k.hand(0), over: badge(k.who) };
   }
 }
 /** The point that clicks, on the 32 grid. */
 export function hotOf(id: PackId, shape: CursorShape): [number, number] {
-  const k = LOOKS[id]?.kit;
+  const k = kitOf(id);
   if (!k) { const [x, y] = PIXELS[shape][0].hot; return [x * 2, y * 2]; }
   switch (shape) {
     case "arrow": case "help": case "working": return [6, 4];
@@ -409,10 +345,19 @@ export function hotOf(id: PackId, shape: CursorShape): [number, number] {
   }
 }
 
-/** Draw one shape of a pack, `px` pixels large, at a moment of its loop (0 up to 1). */
-export function drawCursor(g: G, id: PackId, shape: CursorShape, px: number, t = 0) {
-  const l = LOOKS[id], form = formOf(id, shape, t);
+/** The last fine picture, as a file asks for each of its small sizes in turn and they all come from one. */
+let last: { key: string; pic: HTMLCanvasElement } | null = null;
+function master(f: Fine, id: PackId, shape: CursorShape, form: Form, t: number, n: number) {
+  const key = `${id} ${shape} ${t} ${n}`;
+  if (last?.key !== key) last = { key, pic: paintFine(f, shape, form, t, n) };
+  return last.pic;
+}
+
+/** Draw one shape of a pack, `px` pixels large, at a moment of its loop (0 up to 1). A fine pack is worked out at `n` pixels and taken down from there. */
+export function drawCursor(g: G, id: PackId, shape: CursorShape, px: number, t = 0, n = Math.max(128, px)) {
+  const l = lookOf(id), form = formOf(id, shape, t), fine = fineOf(id);
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, px, px); g.imageSmoothingEnabled = true;
+  if (fine && form) { g.imageSmoothingQuality = "high"; g.drawImage(master(fine, id, shape, form, t, n), 0, 0, px, px); return; }
   if (!l || !form) return pixels(g, shape, px, t);
   const k = px / 32, no = shape === "unavailable", still = !moves(shape), inside = no || (still && l.inside === sheen) ? undefined : l.inside;
   /** A flat shape on its own sheet, filled with a paint, and with what belongs inside it kept within its lines. */

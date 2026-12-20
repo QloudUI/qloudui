@@ -1,11 +1,12 @@
 /*
- * QloudUI's cursor packs (docs/cursor-packs.md): all 17 Windows pointer shapes in eight looks, drawn in code (cursor-art.ts) and turned into
+ * QloudUI's cursor packs (docs/cursor-packs.md): all 17 Windows pointer shapes in 33 looks, drawn in code (cursor-art.ts) and turned into
  * real .cur and .ani files on the visitor's own computer. No React and no stores, so the app, the Marketplace's cards and Qloudy Verse share it.
  */
-import { drawCursor, hotOf, loopOf, moves, SHAPES, type CursorShape, type PackId } from "./cursor-art";
+import { drawCursor, framesOf, hotOf, loopOf, moves, SHAPES, type CursorShape, type PackId } from "./cursor-art";
+import { MEMORY } from "./cursor-kit";
 import { writeZip } from "./zip";
 
-export { drawCursor, formOf, hotOf, loopOf, moves, SHAPES, type CursorShape, type PackId } from "./cursor-art";
+export { drawCursor, formOf, framesOf, hotOf, loopOf, moves, SHAPES, type CursorShape, type PackId } from "./cursor-art";
 export type Pack = { id: PackId; name: string; line: string; tags: string[]; /** behind its picture, light to dark, so a pack shows on both */ back: [string, string] };
 export const PACKS: Pack[] = [
   { id: "modern-black", name: "Modern Black", line: "Round and black with a white edge. Light glides over it, and its arrows spring apart.", tags: ["black", "minimal", "round"], back: ["#dfe8f7", "#5f7fb8"] },
@@ -16,12 +17,37 @@ export const PACKS: Pack[] = [
   { id: "pixel-3d", name: "3D Pixel", line: "Chunky pixel art with a thick purple side. The hand goes down like an arcade button.", tags: ["pixel", "retro", "3d"], back: ["#ffe3f4", "#9a6bd6"] },
   { id: "galaxy", name: "Galaxy", line: "A small ship with stars inside. Sparks fly off it, and a moon circles while you wait.", tags: ["space", "purple", "stars"], back: ["#3a2a78", "#0c0a24"] },
   { id: "cat-paw", name: "Cat Paw", line: "A cat peeks out from behind the arrow and blinks. Links are its paw, and tails sway.", tags: ["cute", "cat", "pink"], back: ["#ffe9ef", "#f3a9bd"] },
+  { id: "liquid-chrome", name: "Liquid Chrome", line: "Molten metal that mirrors a moving sky. Drops pull off it, hang there and melt back in.", tags: ["chrome", "y2k", "metal"], back: ["#e9e6f5", "#6f6a94"] },
+  { id: "koi-pond", name: "Koi Pond", line: "An arrow of clear water with a koi swimming round it. Two more circle while you wait.", tags: ["koi", "water", "calm"], back: ["#d8f0ea", "#1d5c6e"] },
+  { id: "sakura", name: "Sakura", line: "The arrow is one big cherry petal, and small ones blow off it. A blossom opens while you wait.", tags: ["sakura", "pink", "flowers"], back: ["#fdeef3", "#8f5f86"] },
+  { id: "wildfire", name: "Wildfire", line: "Black stone, cracked and burning. Flames climb off the edge and sparks fly up.", tags: ["fire", "dark", "gaming"], back: ["#4a3230", "#120a0c"] },
+  { id: "diamond", name: "Diamond", line: "Cut like a real gem. The light goes round, and every facet flashes its own colours.", tags: ["diamond", "crystal", "luxury"], back: ["#d9e6fb", "#1c2a5e"] },
+  { id: "sumi-ink", name: "Sumi Ink", line: "Brush strokes with a red seal. A drop falls from the tip, and a circle paints itself.", tags: ["ink", "japanese", "minimal"], back: ["#f3ecdd", "#a39a86"] },
+  { id: "liquid-glass", name: "Liquid Glass", line: "Thick clear glass with light going round its rim. Lenses slide over each other while you wait.", tags: ["glass", "clear", "modern"], back: ["#ffbfdc", "#4f63ee"] },
+  { id: "northern-lights", name: "Northern Lights", line: "A window on a winter night. Green and violet curtains wave across it and spill out.", tags: ["aurora", "night", "nature"], back: ["#2c4a6e", "#071326"] },
+  { id: "thunder", name: "Thunder", line: "A storm cloud with lightning crawling over it. It strikes twice a loop, and waiting is a plasma ball.", tags: ["lightning", "storm", "gaming"], back: ["#3c3a63", "#0d0b1e"] },
+  { id: "glitch", name: "Glitch", line: "Code runs down it, its colours slip apart, and now and then the whole signal breaks.", tags: ["glitch", "hacker", "cyberpunk"], back: ["#23303a", "#07090d"] },
+  { id: "synthwave", name: "Synthwave", line: "The sun goes down behind a grid that never ends. All of it fits inside your pointer.", tags: ["retro", "80s", "neon"], back: ["#4a1f6e", "#12062e"] },
+  { id: "firefly-forest", name: "Firefly Forest", line: "Moss and leaves around a glowing mushroom. Fireflies go round, each at its own pace.", tags: ["forest", "nature", "cozy"], back: ["#3a5a44", "#0c1f18"] },
+  { id: "paint-splash", name: "Paint Splash", line: "Wet, shiny paint in five colours that flow round each other. It drips off your pointer.", tags: ["paint", "colourful", "artist"], back: ["#f4efe6", "#b9a9d6"] },
+  { id: "stained-glass", name: "Stained Glass", line: "Coloured panes set in lead, with the sun walking past behind them. Waiting is a rose window.", tags: ["glass", "gothic", "colourful"], back: ["#e8dcc6", "#5a4668"] },
+  { id: "embroidery", name: "Embroidery", line: "Satin stitch on felt. A needle sews the edge, then a daisy in a wooden hoop.", tags: ["craft", "cozy", "thread"], back: ["#cfe0dc", "#3f6f70"] },
+  { id: "clockwork", name: "Clockwork", line: "Brass plates and gears that mesh. Everything moves one tooth at a time.", tags: ["steampunk", "gold", "gears"], back: ["#d9c6a5", "#4a3524"] },
+  { id: "holo-sticker", name: "Holo Sticker", line: "Rainbow foil with a white cut edge. It tilts in the light, and a disc spins while you wait.", tags: ["holographic", "y2k", "cute"], back: ["#d8d4f2", "#6f66a8"] },
+  { id: "pop-art", name: "Pop Art", line: "Thick ink, dots and flat colour, drawn again and again so the lines never sit still.", tags: ["comic", "retro", "bold"], back: ["#ffd6dc", "#3c6fd1"] },
+  { id: "balloon", name: "Balloon", line: "Blown up tight and shiny, on a string. It wobbles, and others float up and pop.", tags: ["balloon", "3d", "fun"], back: ["#d4efff", "#5aa2dc"] },
+  { id: "disco", name: "Disco", line: "Hundreds of little mirrors, each with its own flash. The ball turns and lights cross the room.", tags: ["disco", "party", "silver"], back: ["#4b2a6e", "#140a26"] },
+  { id: "jellyfish", name: "Jellyfish", line: "See-through and lit from inside. Light runs through it and its arms trail behind.", tags: ["ocean", "glow", "dreamy"], back: ["#2a6aa8", "#071634"] },
+  { id: "butterfly", name: "Butterfly", line: "Your pointer is a blue wing that changes colour as it turns. Small ones come to land on it.", tags: ["butterfly", "nature", "blue"], back: ["#e9f0d8", "#7fa98a"] },
+  { id: "day-and-night", name: "Day and Night", line: "A soft cloud that goes from noon to dusk to midnight, with the sun and the moon going round it.", tags: ["sky", "cloud", "cozy"], back: ["#bfe0ff", "#3b4a8c"] },
+  { id: "boba", name: "Boba", line: "Milk tea that jiggles, with brown sugar and pearls inside. The cup fills up, then someone drinks it.", tags: ["boba", "cute", "food"], back: ["#ffe9d6", "#e0a9a0"] },
+  { id: "snow-globe", name: "Snow Globe", line: "Clear ice with fresh snow on top. While you wait, a cabin sits in the falling snow.", tags: ["snow", "winter", "cozy"], back: ["#d9ecfb", "#3f6ea8"] },
 ];
 export const packOf = (id: PackId) => PACKS.find((p) => p.id === id)!;
 
 /* ---------- files ---------- */
 /** The sizes Windows asks for (docs/cursor-packs.md). A moving cursor carries fewer: each size is drawn again for every frame. */
-export const STILL = [32, 48, 64, 72, 80, 96, 120, 128, 144, 192, 256], MOVING = [32, 48, 64, 72, 96, 128], FRAMES = 24;
+export const STILL = [32, 48, 64, 72, 80, 96, 120, 128, 144, 192, 256], MOVING = [32, 48, 64, 72, 96, 128];
 type Bytes = Uint8Array<ArrayBuffer>;
 type Pic = { px: number; hot: [number, number]; png: Bytes };
 /** A .cur file: one PNG per size, each with the point that clicks. */
@@ -55,19 +81,19 @@ export type CursorFile = { shape: CursorShape; name: string; bytes: Bytes };
 export async function makePack(id: PackId, tell?: (part: number) => void): Promise<CursorFile[] | null> {
   if (!document.createElement("canvas").getContext("2d")) return null;
   const png = async (shape: CursorShape, px: number, t: number): Promise<Pic> => { // a canvas each, so the browser packs several pictures at once
-    const c = document.createElement("canvas"); c.width = c.height = px; drawCursor(c.getContext("2d")!, id, shape, px, t);
+    const c = document.createElement("canvas"); c.width = c.height = px; drawCursor(c.getContext("2d", MEMORY) as CanvasRenderingContext2D, id, shape, px, t);
     const b = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/png"));
     if (!b) throw new Error("the cursor couldn't be drawn");
     return { px, hot: hotOf(id, shape), png: new Uint8Array(await b.arrayBuffer()) };
   };
-  const out: CursorFile[] = [], work = SHAPES.map(([s]) => (moves(s) ? FRAMES * MOVING.length : STILL.length)), all = work.reduce((a, b) => a + b, 0);
+  const N = framesOf(id), out: CursorFile[] = [], work = SHAPES.map(([s]) => (moves(s) ? N * MOVING.length : STILL.length)), all = work.reduce((a, b) => a + b, 0);
   let done = 0;
   for (const [shape] of SHAPES) {
     const one = async (sizes: number[], t: number) => { const pics = await Promise.all(sizes.map((px) => png(shape, px, t))); tell?.((done += sizes.length) / all); return curFile(pics); };
     if (!moves(shape)) { out.push({ shape, name: `${shape}.cur`, bytes: await one(STILL, 0) }); continue; }
     const frames: Bytes[] = [];
-    for (let i = 0; i < FRAMES; i += 4) frames.push(...(await Promise.all([0, 1, 2, 3].map((n) => one(MOVING, (i + n) / FRAMES)))));
-    out.push({ shape, name: `${shape}.ani`, bytes: aniFile(frames, Math.max(1, Math.round((loopOf(id) * 60) / FRAMES))) });
+    for (let i = 0; i < N; i += 4) frames.push(...(await Promise.all([0, 1, 2, 3].map((n) => one(MOVING, (i + n) / N)))));
+    out.push({ shape, name: `${shape}.ani`, bytes: aniFile(frames, Math.max(1, Math.round((loopOf(id) * 60) / N))) });
   }
   return out;
 }

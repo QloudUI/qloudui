@@ -1,5 +1,74 @@
 [
   {
+    "id": "cursor-balloon",
+    "kind": "cursor",
+    "name": "Balloon",
+    "line": "Blown up tight and shiny, on a string. It wobbles, and others float up and pop.",
+    "tags": [
+      "balloon",
+      "3d",
+      "fun"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-balloon/1.0.0/item.json",
+    "bytes": 80,
+    "sha256": "bd5177cd43225206f039c43c9b4215be9e8f72e904f6b8d27069f2324f247fa4",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 20,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-boba",
+    "kind": "cursor",
+    "name": "Boba",
+    "line": "Milk tea that jiggles, with brown sugar and pearls inside. The cup fills up, then someone drinks it.",
+    "tags": [
+      "boba",
+      "cute",
+      "food"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-boba/1.0.0/item.json",
+    "bytes": 74,
+    "sha256": "bfbb7ff36fffb470a1a60930cf3b075019f241b9dadbd925132ace5d1d29ecdd",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 140,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-butterfly",
+    "kind": "cursor",
+    "name": "Butterfly",
+    "line": "Your pointer is a blue wing that changes colour as it turns. Small ones come to land on it.",
+    "tags": [
+      "butterfly",
+      "nature",
+      "blue"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-butterfly/1.0.0/item.json",
+    "bytes": 84,
+    "sha256": "55fcb0ee3ea88f761ffdd18235a68b7caf1b23f1df87ca225c512dac74ccd992",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 200,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
     "id": "cursor-cat-paw",
     "kind": "cursor",
     "name": "Cat Paw",
@@ -18,7 +87,145 @@
     "systems": [
       "windows"
     ],
-    "popular": 20,
+    "popular": 190,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-clockwork",
+    "kind": "cursor",
+    "name": "Clockwork",
+    "line": "Brass plates and gears that mesh. Everything moves one tooth at a time.",
+    "tags": [
+      "steampunk",
+      "gold",
+      "gears"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-clockwork/1.0.0/item.json",
+    "bytes": 84,
+    "sha256": "4586fc3b65a334206b0bb490655d4e316f277c6ec1db8d968267ed65aee99edc",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 30,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-day-and-night",
+    "kind": "cursor",
+    "name": "Day and Night",
+    "line": "A soft cloud that goes from noon to dusk to midnight, with the sun and the moon going round it.",
+    "tags": [
+      "sky",
+      "cloud",
+      "cozy"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-day-and-night/1.0.0/item.json",
+    "bytes": 92,
+    "sha256": "69c723d710b6bb44894debe814b8f4447963f72953a4398e531213dd2ba72333",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 120,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-diamond",
+    "kind": "cursor",
+    "name": "Diamond",
+    "line": "Cut like a real gem. The light goes round, and every facet flashes its own colours.",
+    "tags": [
+      "diamond",
+      "crystal",
+      "luxury"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-diamond/1.0.0/item.json",
+    "bytes": 80,
+    "sha256": "44872807a57cd29f11bc481bccfb2b5b5bfef90c4723ecd59feabeab49784c08",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 260,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-disco",
+    "kind": "cursor",
+    "name": "Disco",
+    "line": "Hundreds of little mirrors, each with its own flash. The ball turns and lights cross the room.",
+    "tags": [
+      "disco",
+      "party",
+      "silver"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-disco/1.0.0/item.json",
+    "bytes": 76,
+    "sha256": "86393c8d77ecb6ba5c850bfb8adf131e404e2b4eb0ded4e89513707550d38638",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 90,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-embroidery",
+    "kind": "cursor",
+    "name": "Embroidery",
+    "line": "Satin stitch on felt. A needle sews the edge, then a daisy in a wooden hoop.",
+    "tags": [
+      "craft",
+      "cozy",
+      "thread"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-embroidery/1.0.0/item.json",
+    "bytes": 86,
+    "sha256": "2f63ac187bcd6548e496222621dac44d2f0bce4e9d7ac27d20971f8c7a061816",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 10,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-firefly-forest",
+    "kind": "cursor",
+    "name": "Firefly Forest",
+    "line": "Moss and leaves around a glowing mushroom. Fireflies go round, each at its own pace.",
+    "tags": [
+      "forest",
+      "nature",
+      "cozy"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-firefly-forest/1.0.0/item.json",
+    "bytes": 94,
+    "sha256": "4969241f18c9bfde5e048a038459fe2aa26edaf339568177e98cbd32b5980811",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 80,
     "added": "2026-12-20",
     "disabled": false
   },
@@ -41,7 +248,145 @@
     "systems": [
       "windows"
     ],
-    "popular": 30,
+    "popular": 210,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-glitch",
+    "kind": "cursor",
+    "name": "Glitch",
+    "line": "Code runs down it, its colours slip apart, and now and then the whole signal breaks.",
+    "tags": [
+      "glitch",
+      "hacker",
+      "cyberpunk"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-glitch/1.0.0/item.json",
+    "bytes": 78,
+    "sha256": "8d241de4ef045979c24f23f94c3db01c8d2cb715027640bb0fec549815b74322",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 100,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-holo-sticker",
+    "kind": "cursor",
+    "name": "Holo Sticker",
+    "line": "Rainbow foil with a white cut edge. It tilts in the light, and a disc spins while you wait.",
+    "tags": [
+      "holographic",
+      "y2k",
+      "cute"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-holo-sticker/1.0.0/item.json",
+    "bytes": 90,
+    "sha256": "1e8678f7c82407b3e131c8d2092d780b5a07c3b489bea643b00793da0d90d432",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 240,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-jellyfish",
+    "kind": "cursor",
+    "name": "Jellyfish",
+    "line": "See-through and lit from inside. Light runs through it and its arms trail behind.",
+    "tags": [
+      "ocean",
+      "glow",
+      "dreamy"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-jellyfish/1.0.0/item.json",
+    "bytes": 84,
+    "sha256": "a2bdfd47c7b5e31daafca835476961136137ec5ac5a0920ad199d0e5af89b2cb",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 160,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-koi-pond",
+    "kind": "cursor",
+    "name": "Koi Pond",
+    "line": "An arrow of clear water with a koi swimming round it. Two more circle while you wait.",
+    "tags": [
+      "koi",
+      "water",
+      "calm"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-koi-pond/1.0.0/item.json",
+    "bytes": 82,
+    "sha256": "cdd84932b00cdd5a40fab41da7c379ace7895c72e2213868b37833f09f6a5b10",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 330,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-liquid-chrome",
+    "kind": "cursor",
+    "name": "Liquid Chrome",
+    "line": "Molten metal that mirrors a moving sky. Drops pull off it, hang there and melt back in.",
+    "tags": [
+      "chrome",
+      "y2k",
+      "metal"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-liquid-chrome/1.0.0/item.json",
+    "bytes": 92,
+    "sha256": "d2320d5a57b1d90830aebfbdb246ba59d1db246ba181b8ce158d3ccf66afec37",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 320,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-liquid-glass",
+    "kind": "cursor",
+    "name": "Liquid Glass",
+    "line": "Thick clear glass with light going round its rim. Lenses slide over each other while you wait.",
+    "tags": [
+      "glass",
+      "clear",
+      "modern"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-liquid-glass/1.0.0/item.json",
+    "bytes": 90,
+    "sha256": "fdca419e2375676533939c248fade24e31d6ef9a1b84e7f5801519e7d8c2809c",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 270,
     "added": "2026-12-20",
     "disabled": false
   },
@@ -64,7 +409,7 @@
     "systems": [
       "windows"
     ],
-    "popular": 90,
+    "popular": 310,
     "added": "2026-12-20",
     "disabled": false
   },
@@ -87,7 +432,53 @@
     "systems": [
       "windows"
     ],
-    "popular": 50,
+    "popular": 250,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-northern-lights",
+    "kind": "cursor",
+    "name": "Northern Lights",
+    "line": "A window on a winter night. Green and violet curtains wave across it and spill out.",
+    "tags": [
+      "aurora",
+      "night",
+      "nature"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-northern-lights/1.0.0/item.json",
+    "bytes": 96,
+    "sha256": "8214afbb99f6bada7b03197ce5fd4f17db8d8fcdf38991e92dcf8891f603e6b9",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 300,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-paint-splash",
+    "kind": "cursor",
+    "name": "Paint Splash",
+    "line": "Wet, shiny paint in five colours that flow round each other. It drips off your pointer.",
+    "tags": [
+      "paint",
+      "colourful",
+      "artist"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-paint-splash/1.0.0/item.json",
+    "bytes": 90,
+    "sha256": "434fc756a2ce500b12df8eda364544a38d049a877647b6087e063df51bc6080a",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 60,
     "added": "2026-12-20",
     "disabled": false
   },
@@ -105,6 +496,29 @@
     "file": "cursor/cursor-pixel-3d/1.0.0/item.json",
     "bytes": 82,
     "sha256": "1cd1b4998cd2bdce5092779c3958c2c2024c5665ed195a17a294c95da2305a56",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 230,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-pop-art",
+    "kind": "cursor",
+    "name": "Pop Art",
+    "line": "Thick ink, dots and flat colour, drawn again and again so the lines never sit still.",
+    "tags": [
+      "comic",
+      "retro",
+      "bold"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-pop-art/1.0.0/item.json",
+    "bytes": 80,
+    "sha256": "b354556cf4e42c3d415574663abb398a96702510a945782c090a2c88316b3705",
     "version": "1.0.0",
     "min_app": "0.1.0",
     "systems": [
@@ -133,7 +547,53 @@
     "systems": [
       "windows"
     ],
-    "popular": 60,
+    "popular": 130,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-sakura",
+    "kind": "cursor",
+    "name": "Sakura",
+    "line": "The arrow is one big cherry petal, and small ones blow off it. A blossom opens while you wait.",
+    "tags": [
+      "sakura",
+      "pink",
+      "flowers"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-sakura/1.0.0/item.json",
+    "bytes": 78,
+    "sha256": "cec197c81349fce3f7fcb6df9563652624c1217ce016f8cd3e6792d13f2708c4",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 280,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-snow-globe",
+    "kind": "cursor",
+    "name": "Snow Globe",
+    "line": "Clear ice with fresh snow on top. While you wait, a cabin sits in the falling snow.",
+    "tags": [
+      "snow",
+      "winter",
+      "cozy"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-snow-globe/1.0.0/item.json",
+    "bytes": 86,
+    "sha256": "9ebc46cad68261b022927c809c1935018a6b6817be7ed2e3eb6f471e5e8b609a",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 70,
     "added": "2026-12-20",
     "disabled": false
   },
@@ -156,7 +616,30 @@
     "systems": [
       "windows"
     ],
-    "popular": 80,
+    "popular": 170,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-stained-glass",
+    "kind": "cursor",
+    "name": "Stained Glass",
+    "line": "Coloured panes set in lead, with the sun walking past behind them. Waiting is a rose window.",
+    "tags": [
+      "glass",
+      "gothic",
+      "colourful"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-stained-glass/1.0.0/item.json",
+    "bytes": 92,
+    "sha256": "464def26263a9057cf5e23fba0416aa4ec00cd916fcadae38d646a4770464cd4",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 150,
     "added": "2026-12-20",
     "disabled": false
   },
@@ -179,7 +662,99 @@
     "systems": [
       "windows"
     ],
-    "popular": 70,
+    "popular": 50,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-sumi-ink",
+    "kind": "cursor",
+    "name": "Sumi Ink",
+    "line": "Brush strokes with a red seal. A drop falls from the tip, and a circle paints itself.",
+    "tags": [
+      "ink",
+      "japanese",
+      "minimal"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-sumi-ink/1.0.0/item.json",
+    "bytes": 82,
+    "sha256": "7133c32ba9c1c666102d6fafcce5db92473df866c8ab75fadf854e4109041b09",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 110,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-synthwave",
+    "kind": "cursor",
+    "name": "Synthwave",
+    "line": "The sun goes down behind a grid that never ends. All of it fits inside your pointer.",
+    "tags": [
+      "retro",
+      "80s",
+      "neon"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-synthwave/1.0.0/item.json",
+    "bytes": 84,
+    "sha256": "bcb537a0e14b47424ba947312573a340a992b2289a533fe92c46ad44da55aac2",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 180,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-thunder",
+    "kind": "cursor",
+    "name": "Thunder",
+    "line": "A storm cloud with lightning crawling over it. It strikes twice a loop, and waiting is a plasma ball.",
+    "tags": [
+      "lightning",
+      "storm",
+      "gaming"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-thunder/1.0.0/item.json",
+    "bytes": 80,
+    "sha256": "a110b3f9f1794ef65127d947dc5c6004ea7c94e67d42c39c22688e7716cfd87f",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 220,
+    "added": "2026-12-20",
+    "disabled": false
+  },
+  {
+    "id": "cursor-wildfire",
+    "kind": "cursor",
+    "name": "Wildfire",
+    "line": "Black stone, cracked and burning. Flames climb off the edge and sparks fly up.",
+    "tags": [
+      "fire",
+      "dark",
+      "gaming"
+    ],
+    "preview": null,
+    "file": "cursor/cursor-wildfire/1.0.0/item.json",
+    "bytes": 82,
+    "sha256": "023dc18c70acd8080f7cc18ec36b8d33279b3f11bad2c16cd88d5c63f4835b31",
+    "version": "1.0.0",
+    "min_app": "0.1.0",
+    "systems": [
+      "windows"
+    ],
+    "popular": 290,
     "added": "2026-12-20",
     "disabled": false
   },

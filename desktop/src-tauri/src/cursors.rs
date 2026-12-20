@@ -14,7 +14,7 @@ const SHAPES: [(&str, &str); 17] = [
     ("unavailable", "No"), ("resize-vertical", "SizeNS"), ("resize-horizontal", "SizeWE"), ("resize-diagonal-1", "SizeNWSE"), ("resize-diagonal-2", "SizeNESW"),
     ("move", "SizeAll"), ("up", "UpArrow"), ("link", "Hand"), ("pin", "Pin"), ("person", "Person"),
 ];
-const MAX_FILE: usize = 4_000_000; // the heaviest one the app makes is 1.7 MB
+const MAX_FILE: usize = 4_000_000; // the heaviest one the app makes is 2.6 MB
 const SAVE: &str = "before.json";
 
 /// What Windows had before the first pack. A value that wasn't there is None, and is taken out again on the way back.

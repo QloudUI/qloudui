@@ -66,7 +66,13 @@ export function wrongWith(w, about, taken) {
 /** One page each, in the menu's order. The app links to them (desktop/src/verse-door.tsx, VERSE_AT; a test keeps the two the same). */
 export const PLACES = [['cursor', 'cursors/'], ['theme', 'themes/'], ['dock', 'docks/'], ['taskbar', 'taskbars/'], ['island', 'islands/'], ['start', 'start-panels/'], ['launcher', 'launchers/'], ['widget', 'widgets/'], ['plugin', 'plugins/']].map(([kind, at]) => ({ kind, at }));
 /** The cursor packs by how they feel. Every pack is in one of them. */
-export const FEELS = [{ v: 'simple', name: 'Simple', packs: ['modern-black', 'soft-white', 'studio-black'] }, { v: 'colourful', name: 'Colourful', packs: ['rgb-flow', 'neon-glow', 'galaxy'] }, { v: 'playful', name: 'Playful', packs: ['cat-paw', 'pixel-3d'] }];
+export const FEELS = [
+  { v: 'nature', name: 'Nature', packs: ['koi-pond', 'wildfire', 'sakura', 'butterfly', 'jellyfish', 'day-and-night', 'firefly-forest'] },
+  { v: 'shiny', name: 'Shiny', packs: ['liquid-chrome', 'diamond', 'holo-sticker', 'stained-glass', 'disco', 'balloon'] },
+  { v: 'glowing', name: 'Glowing', packs: ['northern-lights', 'neon-glow', 'thunder', 'galaxy', 'synthwave', 'rgb-flow', 'glitch'] },
+  { v: 'simple', name: 'Simple', packs: ['modern-black', 'liquid-glass', 'soft-white', 'sumi-ink', 'studio-black'] },
+  { v: 'playful', name: 'Playful', packs: ['pixel-3d', 'cat-paw', 'boba', 'snow-globe', 'paint-splash', 'pop-art', 'clockwork', 'embroidery'] },
+];
 
 /* ---------- pieces ---------- */
 const smallUrl = (w) => `/library/small/${w.id}.webp`, cutUrl = (w, v) => `${AT}${v}/${w.id}.webp`;
@@ -240,7 +246,7 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
 <div class="bar">${pick('Which kind', 'in', [{ v: '', name: 'All', n: cursors.own.length }, ...feels.map((f) => ({ v: f.v, name: f.name, n: f.own.length }))], '')}</div>
 <div class="groups">${feels.map((f) => `<section data-group="${f.v}"><h2 id="${f.v}">${esc(f.name)}</h2>${packs(f.own)}</section>`).join('')}</div>` });
   for (const e of cursors.own) {
-    const { pack, board } = things[e.id], more = cursors.own.filter((x) => x !== e), tick = '<svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const { pack, board } = things[e.id], feel = feels.find((f) => f.own.includes(e)), tick = '<svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     await put(packAt(e), { title: `${e.name}: animated cursors for Windows, free | ${NAME}`, about: e.line, image: SHOWN, foot, rail: rail(cursors.at).replace('aria-current="page"', 'aria-current="true"'), data: [crumbs([NAME, AT], [cursors.name, `${AT}${cursors.at}`], [e.name, `${AT}${packAt(e)}`])],
       body: `<article class="one pack" data-id="${pack}" data-name="${esc(e.name)}">
   <div class="show">${face(e, cursors)}</div>
@@ -257,7 +263,7 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
   </div>
 </article>
 <div class="boarded" data-pack="${pack}">${board}</div>
-<div class="groups"><section><h2>More cursors</h2>${packs(more)}</section></div>` });
+<div class="groups"><section><h2>More like this</h2>${packs(feel.own.filter((x) => x !== e))}<p class="found"><a href="${AT}${cursors.at}">All ${cursors.own.length} cursor packs</a></p></section></div>` });
   }
 
   // your profile: filled in on this computer once you're signed in (verse.js, desktop/src/verse/account.ts you), so it isn't in the sitemap

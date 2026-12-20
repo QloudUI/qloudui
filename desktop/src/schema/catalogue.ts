@@ -190,7 +190,10 @@ export const WallpaperItem = z.strictObject({ ...head, kind: z.literal("wallpape
 export type WallpaperItem = z.infer<typeof WallpaperItem>;
 
 /** A cursor pack says only which one it is: the app draws all 17 shapes itself (cursor-packs.ts), so the file can't bring a picture or a program. */
-export const CURSOR_PACKS = ["modern-black", "soft-white", "studio-black", "rgb-flow", "neon-glow", "pixel-3d", "galaxy", "cat-paw"] as const;
+export const CURSOR_PACKS = ["modern-black", "soft-white", "studio-black", "rgb-flow", "neon-glow", "pixel-3d", "galaxy", "cat-paw", "liquid-chrome", "koi-pond", "sakura", "wildfire", "diamond", "sumi-ink",
+  "liquid-glass", "northern-lights", "thunder", "glitch", "synthwave", "firefly-forest",
+  "paint-splash", "stained-glass", "embroidery", "clockwork", "holo-sticker", "pop-art", "balloon", "disco",
+  "jellyfish", "butterfly", "day-and-night", "boba", "snow-globe"] as const;
 export const CursorItem = z.strictObject({ ...head, kind: z.literal("cursor"), pack: z.enum(CURSOR_PACKS) });
 export type CursorItem = z.infer<typeof CursorItem>;
 

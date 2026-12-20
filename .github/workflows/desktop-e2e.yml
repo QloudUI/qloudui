@@ -52,6 +52,14 @@ jobs:
           }
           Expand-Archive "$dir/d.zip" $dir -Force
           "NATIVE_DRIVER=$dir\msedgedriver.exe" >> $env:GITHUB_ENV
+      # the runner is an administrator, and since WebView2 150 an app run as one ignores the environment variable msedgedriver asks for its
+      # debugging port with. Microsoft's way round it is this machine policy (MicrosoftEdge/WebView2Feedback#5640), set for our exe only.
+      - name: Let the driver reach the app's WebView2
+        shell: pwsh
+        run: |
+          $key = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item -Force $key | Out-Null
+          New-ItemProperty $key -Name 'crackedui-desktop.exe' -Value '--remote-debugging-port=0' | Out-Null
       - name: Run the app and drive it
         run: node e2e/apply.e2e.mjs
         env:

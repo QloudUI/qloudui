@@ -38,7 +38,7 @@ describe("every item in the fixture", () => {
     const list = await all(), seen = new Set<string>();
     for (const s of SHELVES) {
       const of = list.filter((e) => e.kind === s.kind);
-      expect(of.length, s.kind).toBeGreaterThanOrEqual(s.kind === "wallpaper" || s.kind === "widget" ? 6 : 10);
+      expect(of.length, s.kind).toBeGreaterThanOrEqual(s.kind === "wallpaper" || s.kind === "widget" ? 6 : s.kind === "cursor" ? 8 : 10);
       expect(new Set(of.map((e) => e.name)).size).toBe(of.length);
       for (const e of of) {
         const body = new TextDecoder().decode(await fixtureSource.file(e)).replace(/"name": "[^"]*"/, ""), key = `${e.kind}:${body}`;
@@ -166,14 +166,14 @@ describe("the shelves", () => {
   it("are tabs in the set order, each with the same heading and cards", async () => {
     render(<Catalogue />);
     const tabs = await screen.findAllByRole("tab"), bare = (e: HTMLElement) => e.textContent!.replace(/ ?\d+$/, "");
-    expect(tabs.map(bare)).toEqual(["All", "Themes", "Parts", "Widgets", "Plugins", "Wallpapers"]);
+    expect(tabs.map(bare)).toEqual(["All", "Themes", "Parts", "Widgets", "Plugins", "Cursors", "Wallpapers"]);
     fireEvent.click(tabs[2]);
     expect(within(await screen.findByRole("radiogroup", { name: "Kind of part" })).getAllByRole("radio").map((r) => bare(r.closest("label") ?? r))).toEqual(["All parts", "Docks", "Taskbars", "Islands", "Start panels", "Launchers"]);
     for (const s of SHELVES) {
       const tab = tabs.find((t) => bare(t) === s.tab);
       if (tab) fireEvent.click(tab); else { fireEvent.click(tabs[2]); fireEvent.click(await screen.findByRole("radio", { name: new RegExp(`^${s.tab}`) })); }
       expect(await screen.findByRole("heading", { level: 2, name: s.tab })).toBeTruthy();
-      expect((await screen.findAllByRole("heading", { level: 3 })).length).toBeGreaterThanOrEqual(s.kind === "wallpaper" || s.kind === "widget" ? 6 : 10);
+      expect((await screen.findAllByRole("heading", { level: 3 })).length).toBeGreaterThanOrEqual(s.kind === "wallpaper" || s.kind === "widget" ? 6 : s.kind === "cursor" ? 8 : 10);
     }
   });
   it("move with the arrow keys, Home and End", async () => {

@@ -269,7 +269,7 @@ pub fn restore(s: &Saved) -> Result<Option<String>, String> {
 }
 
 #[cfg(windows)]
-mod win {
+pub(crate) mod win {
     use std::ffi::c_void;
     use std::ptr::null_mut;
     use windows_sys::Win32::Foundation::ERROR_SUCCESS;
@@ -301,6 +301,15 @@ mod win {
             ERROR_FILE_NOT_FOUND => Ok(None),
             _ => Err(format!("Windows didn't let the app read {name} (error {r})")),
         }
+    }
+
+    /// As get_sz, but a value that couldn't be read is an error: for a save that takes out what wasn't there.
+    pub fn get_text(key: &str, name: &str) -> Result<Option<String>, String> {
+        let (k, n) = (wide(key), wide(name));
+        let mut buf = vec![0u16; 4096];
+        let mut len = (buf.len() * 2) as u32;
+        let r = unsafe { RegGetValueW(HKEY_CURRENT_USER, k.as_ptr(), n.as_ptr(), RRF_RT_REG_SZ, null_mut(), buf.as_mut_ptr() as *mut c_void, &mut len) };
+        found(r, name, || String::from_utf16_lossy(&buf[..(len as usize / 2).saturating_sub(1)]))
     }
 
     pub fn get_dword(key: &str, name: &str) -> Result<Option<u32>, String> {

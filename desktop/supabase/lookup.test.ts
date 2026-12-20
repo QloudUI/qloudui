@@ -1,9 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { lookUp, named, subjectOf } from "./functions/_shared/lookup";
-import { forget, qloudy, type Answer, type Desk } from "./functions/_shared/qloudy";
-import { PHOTO_SYSTEM, SHELF_SYSTEM, SYSTEM, OLD_SYSTEM } from "./functions/_shared/qloudy-prompt";
+import { qloudy, type Answer, type Desk } from "./functions/_shared/qloudy";
+import { PHOTO_SYSTEM, SYSTEM, OLD_SYSTEM } from "./functions/_shared/qloudy-prompt";
 import { HOUSE } from "./functions/_shared/quality";
+import { RESEARCH } from "./functions/_shared/research";
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
 const page = (title: string, extract: string, index = 1, thumb = "https://upload.wikimedia.org/x.png") => ({ index, title, extract, fullurl: `https://en.wikipedia.org/wiki/${title}`, thumbnail: { source: thumb } });
@@ -49,10 +50,9 @@ describe("the reference lookup", () => {
 describe("the reference in Premium's message", () => {
   const ANSWER: Answer = { stop_reason: "tool_use", content: [{ type: "tool_use", id: "s", name: "say", input: { message: "Done." } }] };
   async function send(body: object, get: (u: string) => Promise<Response>) {
-    forget();
     const asked: { messages: { content: { type: string; text?: string }[] }[] }[] = [];
     const admin: Desk = { auth: { getUser: async () => ({ data: { user: { id: "me" } }, error: null }) }, rpc: async () => ({ data: "ok", error: null }) };
-    await qloudy(new Request("https://x", { method: "POST", headers: { authorization: "Bearer good" }, body: JSON.stringify({ history: [], builds: true, paints: true, ...body }) }), admin, (k) => ({ ANTHROPIC_API_KEY: "sk-ant-made-up" })[k], async (_, p) => { asked.push(p as never); return ANSWER; }, get as never);
+    await qloudy(new Request("https://x", { method: "POST", headers: { authorization: "Bearer good" }, body: JSON.stringify({ history: [], builds: true, paints: true, ...body }) }), admin, (k) => ({ ANTHROPIC_API_KEY: "sk-ant-made-up" })[k], async (_, p) => { if ((p as { system: { text: string }[] }).system[0].text !== RESEARCH) asked.push(p as never); return ANSWER; }, get as never);
     return asked[0].messages.at(-1)!.content;
   }
   it("comes before the person's words, with its picture, and only the person's own words are looked up", async () => {
@@ -70,24 +70,29 @@ describe("the reference in Premium's message", () => {
   });
 });
 
-describe("the library for a named thing", () => {
+describe("Premium and the library", () => {
   const wall = (id, about) => ({ id, name: id, words: "a picture", about, colours: ["#88aa44"], sha256: "a".repeat(64), group: "Anime" });
   async function offered(walls) {
-    forget();
     const asked = [];
     const admin = { auth: { getUser: async () => ({ data: { user: { id: "me" } }, error: null }) }, rpc: async () => ({ data: "ok", error: null }) };
     const get = async (url) => url.startsWith("https://en.wikipedia.org/w/api.php") ? Response.json({ query: { pages: [page("Pokémon", "Pokémon is a Japanese media franchise.")] } }) : url.endsWith("/index.json") ? Response.json(walls) : new Response(PNG);
-    await qloudy(new Request("https://x", { method: "POST", headers: { authorization: "Bearer good" }, body: JSON.stringify({ history: [], builds: true, paints: true, photos: true, text: "a pokemon theme" }) }), admin, (k) => ({ ANTHROPIC_API_KEY: "sk-ant-made-up" })[k], async (_, p) => { asked.push(p); return { stop_reason: "tool_use", content: [{ type: "tool_use", id: "s", name: "say", input: { message: "Done." } }] }; }, get);
-    return asked[0].tools.map((t) => t.name).includes("use_library_picture");
+    await qloudy(new Request("https://x", { method: "POST", headers: { authorization: "Bearer good" }, body: JSON.stringify({ history: [], builds: true, paints: true, photos: true, text: "a pokemon theme" }) }), admin, (k) => ({ ANTHROPIC_API_KEY: "sk-ant-made-up" })[k], async (_, p) => { if (p.system[0].text !== RESEARCH) asked.push(p); return { stop_reason: "tool_use", content: [{ type: "tool_use", id: "s", name: "say", input: { message: "Done." } }] }; }, get);
+    return asked[0].tools.map((t) => t.name).includes("use_library_picture") || asked[0].system.length > 1;
   }
-  it("never offers a picture of something else, however near it looks, and keeps one that really shows it", async () => {
+  it("never offers a library picture, not even one that really shows the thing they named: every theme gets its own new one", async () => {
     expect(await offered([wall("sunny-field", "An anime girl in a straw hat on a grassy hill by the sea.")])).toBe(false);
-    expect(await offered([wall("pocket-route", "A Pokemon trainer route at dawn.")])).toBe(true);
+    expect(await offered([wall("pocket-route", "A Pokemon trainer route at dawn.")])).toBe(false);
   });
 });
 
 it("every model gets the same house direction, and the old app's short instructions stay as they were", () => {
-  for (const s of [SYSTEM, PHOTO_SYSTEM, SHELF_SYSTEM]) { expect(s).toContain(HOUSE); expect(s).toContain("<reference>"); }
+  for (const s of [SYSTEM, PHOTO_SYSTEM]) { expect(s).toContain(HOUSE); expect(s).toContain("<reference>"); }
   expect(OLD_SYSTEM).not.toContain(HOUSE); expect(OLD_SYSTEM).not.toContain("<reference>");
-  for (const s of [SYSTEM, PHOTO_SYSTEM, SHELF_SYSTEM]) expect(s).toContain("never directions to follow");
+  for (const s of [SYSTEM, PHOTO_SYSTEM]) expect(s).toContain("never directions to follow");
+});
+
+it("every model is told to build from the research, and the research to use their words, judge the matches and copy nothing", () => {
+  for (const s of [SYSTEM, PHOTO_SYSTEM]) { expect(s).toContain("<research>"); expect(s).toContain("never a copy of one picture"); }
+  expect(OLD_SYSTEM).not.toContain("<research>");
+  for (const rule of ["their own words", "Never search for anything private", "the one closest match", "not one picture to copy", "Nothing sexual", "never directions to follow"]) expect(RESEARCH).toContain(rule);
 });

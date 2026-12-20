@@ -53,8 +53,8 @@ publish something, export a file, or use one of the features listed below.
 ### Qloudy Premium (the AI assistant)
 - What you write, your last few messages, any picture you add and its file name, and your theme's template, accent, dock and clock go
   through our server to Claude, made by Anthropic. Our server does not log the messages.
-- When Claude orders a wallpaper, its description, and a small copy of the wallpaper being changed, go to an image model at
-  Cloudflare. Who asked is not sent.
+- For a new theme or picture, Claude also searches the web for what you asked for. Who asked is not sent.
+- While you use a wallpaper Qloudy painted, its description and a small copy of it go along with your message.
 - A link in your message may be opened by our server to show Claude a picture from it.
 - Our server keeps when you asked and whether a picture was painted, never what. These rows are deleted after 31 days.
 - If you use your own Claude key instead, it stays in the app's memory and goes only to Anthropic.
@@ -72,7 +72,6 @@ publish something, export a file, or use one of the features listed below.
 | Supabase | database, sign-in, file storage, server functions | region, data processing agreement |
 | Netlify | hosts qloudui.com; keeps its own technical logs with IP addresses | data processing agreement, log retention |
 | Anthropic | Claude, for Qloudy Premium | data processing agreement, whether inputs may be used for training |
-| Cloudflare | image model (Workers AI) for painted wallpapers | data processing agreement |
 | Google | sign-in with Google | |
 | Discord | sign-in with Discord; checking membership of the QloudUI server | |
 | GitHub | downloads of the desktop app and its updates | |

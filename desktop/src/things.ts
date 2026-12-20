@@ -60,7 +60,7 @@ const libThing = (s: Saved): Thing => ({ id: s.from!.id, kind: "theme", name: s.
 /** Everything you downloaded, and what Qloudy made for you, oldest first. */
 export const downloads = (items: Record<string, Stored>, themes: Saved[]): Thing[] => [...themes.filter((s) => s.from).map(libThing), ...Object.values(items).map(ownThing)];
 export const useDownloadCount = () => { const n = useCatalogue((s) => Object.keys(s.items).length), m = useLibrary((s) => s.items.filter((x) => x.from).length); return n + m; };
-const NOUNS: Partial<Record<Kind, string>> = { start: "Start panel", wallpaper: "wallpaper pack" };
+const NOUNS: Partial<Record<Kind, string>> = { start: "Start panel", wallpaper: "wallpaper pack", cursor: "cursor pack" };
 export const noun = (k: Kind) => NOUNS[k] ?? k;
 /** How many of this kind are on this computer: "4 docks". */
 export function owned(kind: Kind): string {

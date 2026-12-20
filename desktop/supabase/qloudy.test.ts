@@ -136,13 +136,13 @@ describe("Qloudy Premium's chat on the server", () => {
     expect(await tries(no("Could not process image"))).toEqual([[true, true], [false, true]]);
     expect(await tries(no("Could not process image"), no("Web search is not enabled"))).toEqual([[true, true], [false, true], [false, false]]);
     const always = await send(good, { claude: async () => { throw no("something else"); } });
-    expect([always.status, always.asked.length]).toEqual([502, 3]); // and then it stops
+    expect([always.status, always.asked.length]).toEqual([502, 2]); // and then it stops
     expect((await send(good, { claude: async () => { throw Object.assign(new Error("busy"), { status: 529 }); } })).asked).toHaveLength(1); // only for a 400
     log.mockRestore();
   });
 
   it("gives an app that can paint the new tools and instructions, and an older one those it was made for", async () => {
-    const told = async (body: object) => { const p = (await send({ ...good, ...body })).asked[0].params; return [(p.tools as { name: string }[]).some((t) => t.name === "design"), (p.system as { text: string }[])[0].text.includes("The paint box"), (p.system as { cache_control: unknown }[])[0].cache_control]; };
+    const told = async (body: object) => { const p = (await send({ ...good, ...body })).asked.at(-1)!.params; return [(p.tools as { name: string }[]).some((t) => t.name === "design"), (p.system as { text: string }[])[0].text.includes("The paint box"), (p.system as { cache_control: unknown }[])[0].cache_control]; };
     const hour = { type: "ephemeral", ttl: "1h" };
     expect([await told({ builds: true, paints: true }), await told({ builds: true }), await told({})]).toEqual([[true, true, hour], [false, false, hour], [false, false, hour]]);
   });
@@ -197,11 +197,12 @@ describe("Qloudy Premium's chat on the server", () => {
   });
 
   /** A streamed message with its own pretend database, for the failures that happen while Claude is writing. */
-  const streamed = async (claude: Parameters<typeof qloudy>[3], o: { body?: object; env?: Record<string, string>; get?: Parameters<typeof qloudy>[4]; cancel?: boolean } = {}) => {
+  const streamed = async (claude: Parameters<typeof qloudy>[3], o: { body?: object; env?: Record<string, string>; get?: Parameters<typeof qloudy>[4]; cancel?: boolean; cancelAfter?: number } = {}) => {
     const rpcs: { name: string; args: Record<string, unknown> }[] = [];
     const admin: Desk = { auth: { getUser: async () => ({ data: { user: { id: ME } }, error: null }) }, rpc: async (name, a) => { rpcs.push({ name, args: a }); return { data: name === "ask_qloudy" ? (a.back ? "ok" : "ok:77") : name === "paint_qloudy" ? true : null, error: null }; } };
     const res = await qloudy(new Request("https://x/functions/v1/qloudy", { method: "POST", headers: { authorization: "Bearer good" }, body: JSON.stringify({ ...good, stream: true, ...o.body }) }), admin, (k) => ({ ANTHROPIC_API_KEY: "sk-ant-made-up", ...o.env })[k], claude, o.get);
-    if (o.cancel) await res.body!.cancel(); else await res.text();
+    if (o.cancelAfter) await new Promise((r) => setTimeout(r, o.cancelAfter));
+    if (o.cancel || o.cancelAfter) await res.body!.cancel(); else await res.text();
     await new Promise((r) => setTimeout(r, 20));
     return rpcs;
   };
@@ -213,6 +214,9 @@ describe("Qloudy Premium's chat on the server", () => {
     const gone = await streamed((_k, _p, signal) => new Promise((_, no) => signal.addEventListener("abort", () => no(new Error("stopped")))), { cancel: true });
     expect(gone.map((c) => c.name)).toEqual(["ask_qloudy", "log_qloudy"]); // stopping never makes a message cheaper, and it doesn't age out
     expect(gone[1].args).toMatchObject({ reservation: 77, usd: 0.5 });
+    let calls = 0; // stopped during the research: settled the same, and the answer is never begun
+    const early = await streamed((_k, _p, signal) => { calls++; return new Promise((_, no) => signal.addEventListener("abort", () => no(new Error("stopped")))); }, { body: { paints: true }, get: async () => new Response(null, { status: 404 }), cancelAfter: 20 });
+    expect([calls, early.map((c) => c.name), early[1]?.args.usd]).toEqual([1, ["ask_qloudy", "log_qloudy"], 0.5]);
     const used = { model: "claude-sonnet-5-5", usage: { input_tokens: 1000, output_tokens: 100 } }, turns = [{ stop_reason: "pause_turn", content: [], ...used }];
     const later = await streamed((_k, _p, signal) => turns.length ? Promise.resolve(turns.shift() as Answer) : new Promise((_, no) => signal.aborted ? no(new Error("stopped")) : signal.addEventListener("abort", () => no(new Error("stopped")))), { cancel: true });
     expect(later.find((c) => c.name === "log_qloudy")!.args).toMatchObject({ usd: 0.5 }); // a first round was counted, but the cut-off one wasn't: settled at the reservation, not lower
@@ -221,9 +225,9 @@ describe("Qloudy Premium's chat on the server", () => {
   it("books a picture that was ordered when Claude then fails, and never gives the message back", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const order = { type: "tool_use", id: "p", name: "paint_wallpaper", input: { name: "Bay", prompt: "A bay at dusk" } };
-    const get = async (url: string) => (url.endsWith("/index.json") ? new Response("", { status: 404 }) : Response.json({ result: { image: btoa("\xff\xd8\xff\xe0 a made-up picture") } }));
-    const rpcs = await streamed(async (_k, _p, _s, watch) => { watch!("end", order); throw Object.assign(new Error("x"), { status: 529 }); }, { body: { builds: true, paints: true, photos: true }, env: { CLOUDFLARE_ACCOUNT_ID: "acc", CLOUDFLARE_AI_TOKEN: "t" }, get });
-    expect(rpcs.find((c) => c.name === "log_qloudy")!.args).toMatchObject({ reservation: 77, usd: expect.closeTo(0.0034, 6) });
+    const get = async (url: string) => (url.endsWith("/index.json") ? new Response("", { status: 404 }) : Response.json({ steps: [{ type: "model_output", content: [{ type: "image", data: btoa("\xff\xd8\xff\xe0 a made-up picture") }] }], usage: {} }));
+    const rpcs = await streamed(async (_k, _p, _s, watch) => { watch!("end", order); throw Object.assign(new Error("x"), { status: 529 }); }, { body: { builds: true, paints: true, photos: true }, env: { GEMINI_API_KEY: "g" }, get });
+    expect(rpcs.find((c) => c.name === "log_qloudy")!.args).toMatchObject({ reservation: 77, usd: expect.closeTo(0.0504, 6) });
     expect(rpcs.some((c) => c.name === "ask_qloudy" && c.args.back)).toBe(false);
     log.mockRestore();
   });

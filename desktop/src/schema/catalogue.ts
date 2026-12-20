@@ -191,7 +191,12 @@ export type PluginItem = z.infer<typeof PluginItem>;
 export const WallpaperItem = z.strictObject({ ...head, kind: z.literal("wallpaper"), scenes: z.array(Scene).min(6).max(12) });
 export type WallpaperItem = z.infer<typeof WallpaperItem>;
 
-export const ItemFile = z.discriminatedUnion("kind", [PartItem, ThemeItem, PluginItem, WallpaperItem]);
+/** A cursor pack says only which one it is: the app draws all 17 shapes itself (cursor-packs.ts), so the file can't bring a picture or a program. */
+export const CURSOR_PACKS = ["modern-black", "soft-white", "studio-black", "rgb-flow", "neon-glow", "pixel-3d", "galaxy", "cat-paw"] as const;
+export const CursorItem = z.strictObject({ ...head, kind: z.literal("cursor"), pack: z.enum(CURSOR_PACKS) });
+export type CursorItem = z.infer<typeof CursorItem>;
+
+export const ItemFile = z.discriminatedUnion("kind", [PartItem, ThemeItem, PluginItem, WallpaperItem, CursorItem]);
 export type Item = z.infer<typeof ItemFile>;
 
 const path = z.string().max(120).regex(/^[a-z]+\/[a-z0-9]+(-[a-z0-9]+)*\/\d+\.\d+\.\d+\/(item\.json|preview\.webp)$/, "a path like dock/dock-harbor/1.0.0/item.json");

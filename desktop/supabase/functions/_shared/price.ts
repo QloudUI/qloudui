@@ -8,7 +8,7 @@ const PRICES: Record<string, [read: number, wrote: number, again: number]> = {
   // other companies' models (providers.ts), from their price lists of 19 Dec 2026
   "gemini-4-hydrogen": [1.5, 7.5, 0.075], "gemini-3.5-flash-lite": [0.3, 2.5, 0.03], "gpt-6.2-sol": [2, 10, 0.1], "gpt-6-luna": [0.1, 0.5, 0.01],
 };
-const SEARCH = 0.01; // a web search; reading a page costs only its tokens
+const SEARCH = 0.01, GOOGLE = 0.014; // a web search; reading a page costs only its tokens
 
 /** read and wrote are tokens. */
 export type Spent = { read: number; wrote: number; searches: number; usd: number };
@@ -20,7 +20,7 @@ export type Usage = Count & { iterations?: Try[] | null; server_tool_use?: { web
 export function costOf({ model, usage: u }: { model?: string; usage?: Usage }): Spent | undefined {
   if (!u) return undefined;
   const all: Try[] = u.iterations?.length ? u.iterations : [u], tries = all.filter((t) => t.output_tokens > 0); // declined before writing anything is, with few exceptions, not billed
-  const searches = u.server_tool_use?.web_search_requests ?? 0, sum: Spent = { read: 0, wrote: 0, searches, usd: searches * SEARCH };
+  const searches = u.server_tool_use?.web_search_requests ?? 0, sum: Spent = { read: 0, wrote: 0, searches, usd: searches * (model?.startsWith("gemini") ? GOOGLE : SEARCH) };
   for (const t of tries) {
     const p = PRICES[t.model ?? model ?? ""], again = t.cache_read_input_tokens ?? 0, kept = t.cache_creation_input_tokens ?? 0, hour = Math.min(kept, t.cache_creation?.ephemeral_1h_input_tokens ?? 0);
     if (!p) return undefined;

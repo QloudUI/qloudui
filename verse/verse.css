@@ -43,6 +43,18 @@ svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; s
 .rail nav a[aria-current] { background: #e6efff; color: var(--blue); font-weight: 650; }
 .rail nav a[aria-current] svg { color: inherit; }
 .rail .mine { padding-top: 14px; border-top: 1px solid var(--line); }
+/* a section, with what's inside it folded under it */
+.sec { position: relative; }
+.rail .sec > a, .rail [aria-label="Discover"] a:has(small) { padding-right: 42px; } /* every count in one line, next to the arrows */
+.sec summary { position: absolute; right: 0; top: 0; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; list-style: none; cursor: pointer; color: var(--ink-2); }
+.sec summary::-webkit-details-marker { display: none; }
+.sec summary:hover { background: var(--sky); color: var(--ink); }
+.sec summary svg { width: 16px; height: 16px; transition: rotate 160ms; }
+.sec [open] > summary svg { rotate: 90deg; }
+.sub { display: grid; margin: 2px 0 10px 20px; padding-left: 8px; border-left: 1px solid var(--line); }
+.sub b { padding: 10px 10px 3px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.sub b:first-child { padding-top: 4px; }
+.rail .sub a { min-height: 34px; font-size: 14.5px; }
 
 .find { position: relative; margin-top: 12px; }
 .find input { width: 100%; height: 44px; padding: 0 50px 0 16px; border: 1px solid #cfd8e8; border-radius: 12px; background: #fff; font-size: 15px; transition: border-color 120ms, box-shadow 120ms; }
@@ -191,6 +203,38 @@ svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; s
 .facts .more-ways { font-size: 15px; }
 .more-ways a, footer a { text-underline-offset: 4px; padding-block: 4px; } /* 24 px or more to press on a phone */
 
+/* the sections that aren't wallpapers: a picture as the Marketplace draws it, its name and what it is */
+.things, .places ul { list-style: none; margin: 0; padding: 14px var(--side) 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 28px 18px; }
+.things a, .places a { display: block; text-decoration: none; border-radius: var(--round); }
+.things a { height: 100%; }
+.things a:focus-visible, .places a:focus-visible { outline-offset: 4px; }
+.things a:hover .name, .places a:hover .name { color: var(--blue); }
+.things .name { font-weight: 650; }
+.things .line { display: block; margin-top: 3px; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
+.things .go { display: block; margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--blue); }
+.things a:hover .go { text-decoration: underline; text-underline-offset: 4px; }
+.things.words { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.words a { display: flex; flex-direction: column; padding: 16px 18px; border: 1px solid var(--line); }
+.words a:hover { border-color: #b9c8e6; background: #fbfcff; }
+.words .name { margin-top: 0; }
+.words .go { margin-top: auto; padding-top: 10px; }
+.pic { border-radius: var(--round); overflow: hidden; }
+.theme-pic { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: #1c2230; color: #fff; font-size: 14px; line-height: 1.4; }
+.pic.sign { display: grid; place-items: center; aspect-ratio: 16 / 10; background: linear-gradient(150deg, #dbe8ff, #b7cefb); color: #2c57b8; }
+.pic.sign svg { width: 34%; height: auto; stroke-width: 1.2; }
+.places { margin-top: 36px; }
+.places h2 { padding: 0 var(--side); }
+.places ul { grid-template-columns: repeat(auto-fill, minmax(min(46%, 168px), 1fr)); gap: 20px 14px; }
+.finding .places:not(.hit) { display: none; }
+.note { display: none; margin: 0 var(--side) 14px; padding: 12px 16px; border-radius: 12px; background: #eef4ff; color: var(--ink); font-size: 15px; max-width: 70ch; }
+.facts .note { margin: 16px 0 0; color: var(--ink); }
+[data-os="mac"] .note { display: block; }
+/* one cursor pack */
+[data-for] .pack .show { min-height: 0; padding: 0; background: none; border-radius: 0; }
+.pack .show .pic { width: 100%; border-radius: 18px; box-shadow: 0 24px 60px -28px rgba(12, 24, 48, 0.45); }
+.boarded { padding: 40px var(--side) 0; }
+.boarded p { margin: 4px 0 14px; color: var(--ink-2); }
+
 /* searching with a picture */
 .look { display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); gap: 24px var(--side); padding: 30px var(--side) 0; align-items: start; }
 .look-in { position: sticky; top: 24px; }
@@ -253,8 +297,10 @@ footer a { display: inline-block; padding: 8px 18px 8px 0; }
   .browse[aria-expanded="true"] { background: var(--ink); color: #fff; }
   #ways { grid-column: 1 / -1; padding: 0 calc(var(--side) - 10px); }
   .js .browse[aria-expanded="false"] ~ #ways { display: none; }
-  .rail nav { grid-template-columns: 1fr 1fr; gap: 0 8px; margin-top: 14px; }
-  .rail nav > b { grid-column: 1 / -1; }
+  .rail nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; margin-top: 14px; }
+  .rail nav > b, .sec:has(details), .sub b { grid-column: 1 / -1; }
+  .rail nav a:not(.sec:has(details) > a) { padding-right: 10px; } /* two in a row: no room kept for an arrow that isn't there */
+  .sub { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; }
   .rail nav a { min-height: 44px; }
   .strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 8px; }
   .strip .slices { height: 40px; }
@@ -273,14 +319,14 @@ footer a { display: inline-block; padding: 8px 18px 8px 0; }
   .top { padding-top: 22px; }
 }
 /* touch: every target at least 44 px */
-@media (pointer: coarse) { .pick button, .rail nav a { min-height: 44px; } }
+@media (pointer: coarse) { .pick button, .rail nav a, .rail .sub a { min-height: 44px; } .sec summary { width: 44px; height: 44px; } }
 /* asked for more contrast: grey text goes to ink, hairlines get darker */
 @media (prefers-contrast: more) { :root { --ink-2: var(--ink); --line: #8a97b0; } .pick button, .btn.quiet, .find input, .scroll button { border-color: var(--ink); } }
 /* Windows high contrast: what's picked can't rest on a background colour alone */
 @media (forced-colors: active) {
   .pick button[aria-pressed="true"], .strip [aria-pressed="true"] .slices, .btn.quiet[aria-pressed="true"] { outline: 3px solid Highlight; outline-offset: 2px; }
   .rail nav a[aria-current] { outline: 2px solid Highlight; }
-  .slices, .own > *, .frame { forced-color-adjust: none; }
+  .slices, .own > *, .frame, .pic, .cursor-board { forced-color-adjust: none; }
   .badge { border: 1px solid CanvasText; }
 }
 @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }

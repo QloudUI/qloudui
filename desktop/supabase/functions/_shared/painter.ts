@@ -1,39 +1,63 @@
 import { kind, type Picture } from "./links.ts";
+import { GOOGLE_API, providerOf, PROVIDERS } from "./providers.ts";
 
 /*
- * A real picture for the wallpaper, from FLUX.2 [klein] on Cloudflare Workers AI: Claude writes what should be in it (paint_wallpaper in
- * qloudy-prompt.ts) and this has it painted. It needs two secrets, CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_TOKEN. Without them, or when
- * the day's free amount is used up, Qloudy draws the wallpaper itself as before. Only the words of the picture go out, and a small copy
- * of the one being changed; never who asked. An error is logged by its status alone.
+ * A real picture for the wallpaper: the model that answers writes what should be in it (paint_wallpaper in qloudy-prompt.ts) and this has
+ * it painted by the image model of the same company, with the same key. Claude makes no pictures, so on Claude a GEMINI_API_KEY or
+ * OPENAI_API_KEY beside its own paints them, and without one Claude draws the wallpaper. Only the words of the picture go out, and a small
+ * copy of the one being changed; never who asked. An error is logged by its status alone.
  */
-const MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
-const REST = 10 * 60_000, SLOW = 60_000;
-/** One picture: 12 tiles of 512 x 512 at $0.000287 (Cloudflare's price list, December 2026). The first 10,000 neurons of a day, about 30 pictures, are free. */
-export const PICTURE_USD = 0.0034;
-export const MAX_SMALL = 150_000; // the copy of the picture to change, base64. Cloudflare takes it under 512 x 512
+const REST = 10 * 60_000, SLOW = 70_000;
+export const MAX_SMALL = 150_000; // the copy of the picture to change, base64
 let rested = 0; // after a refusal the next messages don't wait for another one
 export const wake = () => { rested = 0; };
 
 type Env = (k: string) => string | undefined;
-export const canPaint = (env: Env) => !!env("CLOUDFLARE_ACCOUNT_ID") && !!env("CLOUDFLARE_AI_TOKEN") && Date.now() > rested;
+type Get = (url: string, init: RequestInit) => Promise<Response>;
+type Painted = { data: unknown; usd: number };
+/** One picture from each company, and what it cost (price lists of 20 Dec 2026). */
+const MAKERS = {
+  // Nano Banana 2.1, 2K: $0.0504 a picture, and its words and thinking
+  gemini: async (post: (url: string, body: object) => Promise<any>, prompt: string, small?: string): Promise<Painted> => {
+    const r = await post("https://generativelanguage.googleapis.com/v1beta/interactions", {
+      model: "gemini-nano-banana-2.1", store: false, response_format: { type: "image", mime_type: "image/jpeg", aspect_ratio: "16:9", image_size: "2K" },
+      input: [{ type: "text", text: prompt }, ...(small ? [{ type: "image", mime_type: "image/jpeg", data: small }] : [])],
+    });
+    const u = r.usage ?? {};
+    return { data: (r.steps ?? []).flatMap((s: { type: string; content?: object[] }) => (s.type === "model_output" ? s.content ?? [] : [])).findLast((c: { type: string }) => c.type === "image")?.data, usd: 0.0504 + ((u.total_input_tokens ?? 0) * 1.5 + (u.total_thought_tokens ?? 0) * 7.5) / 1e6 };
+  },
+  // GPT-Image-2.6 Flare, billed by the token. Without a count it is booked at a dime, above what one this size should cost
+  openai: async (post: (url: string, body: object) => Promise<any>, prompt: string, small?: string): Promise<Painted> => {
+    const r = await post(`https://api.openai.com/v1/images/${small ? "edits" : "generations"}`, {
+      model: "gpt-image-2.6-flare", prompt, size: "1920x1088", quality: "medium", output_format: "jpeg", // in steps of 16; the theme's "cover" takes the 8 extra lines off
+      ...(small && { images: [{ image_url: `data:image/jpeg;base64,${small}` }], store: false }),
+    });
+    const u = r.usage;
+    return { data: r.data?.[0]?.b64_json, usd: u ? ((u.input_tokens ?? 0) * 8 + (u.output_tokens ?? 0) * 30) / 1e6 : 0.1 };
+  },
+};
+/** Whose image model paints: the company that answers when it has one, else another whose key is there. */
+const makerOf = (env: Env) => ([providerOf(env), "gemini", "openai"] as const).find((p): p is keyof typeof MAKERS => !!p && p in MAKERS && !!env(PROVIDERS[p])?.trim());
+export const canPaint = (env: Env) => !!makerOf(env) && Date.now() > rested;
 
-/** The picture, or null. Never throws. */
-export async function paint(prompt: string, small: string | undefined, env: Env, get: (url: string, init: RequestInit) => Promise<Response>, signal: AbortSignal): Promise<Picture | null> {
-  const form = new FormData();
-  form.append("prompt", prompt);
-  form.append("width", "1920"); form.append("height", "1088"); // in steps of 16; the theme's "cover" takes the 8 extra lines off
+/** The picture and its price, or null. Never throws. */
+export async function paint(prompt: string, small: string | undefined, env: Env, get: Get, signal: AbortSignal): Promise<{ picture: Picture | null; usd: number }> {
+  let usd = 0;
   try {
-    if (small) form.append("input_image_0", new Blob([Uint8Array.from(atob(small), (c) => c.charCodeAt(0))], { type: "image/jpeg" }), "now.jpg");
-    const r = await get(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env("CLOUDFLARE_ACCOUNT_ID")!.trim())}/ai/run/${MODEL}`, { method: "POST", headers: { authorization: `Bearer ${env("CLOUDFLARE_AI_TOKEN")!.trim()}` }, body: form, signal: AbortSignal.any([signal, AbortSignal.timeout(SLOW)]) });
-    if (!r.ok) {
-      console.error("picture", r.status);
-      if ([401, 403, 429].includes(r.status)) rested = Date.now() + REST; // a wrong key, or the day's free amount is used up
+    const who = makerOf(env)!, key = env(PROVIDERS[who])!.trim();
+    const r = await MAKERS[who](async (url, body) => {
+      const r = await get(url, { method: "POST", headers: { "content-type": "application/json", ...(who === "gemini" ? { "x-goog-api-key": key, "api-revision": GOOGLE_API } : { authorization: `Bearer ${key}` }) }, body: JSON.stringify(body), signal: AbortSignal.any([signal, AbortSignal.timeout(SLOW)]) });
+      if (r.ok) return r.json();
+      if ([401, 403, 429].includes(r.status)) rested = Date.now() + REST; // a wrong key, or the account's limit is reached
       await r.body?.cancel();
-      return null;
-    }
-    const data = (await r.json())?.result?.image;
-    if (typeof data !== "string") return null;
-    const type = kind(Uint8Array.from(atob(data.slice(0, 64)), (c) => c.charCodeAt(0))); // only the start: the whole is megabytes, and the app checks it before keeping it
-    return type && type !== "image/gif" ? { media_type: type, data } : null;
-  } catch { console.error("picture", "no answer"); return null; }
+      throw r.status;
+    }, prompt, small);
+    if (typeof r.data !== "string") return { picture: null, usd };
+    usd = r.usd; // it came, so it is billed, whether it can be used or not
+    const type = kind(Uint8Array.from(atob(r.data.slice(0, 64)), (c) => c.charCodeAt(0))); // only the start: the whole is megabytes, and the app checks it before keeping it
+    return { picture: type && type !== "image/gif" ? { media_type: type, data: r.data } : null, usd };
+  } catch (e) {
+    console.error("picture", typeof e === "number" ? e : "no answer");
+    return { picture: null, usd: typeof e !== "number" && /Timeout|Abort/.test((e as Error)?.name) ? 0.1 : usd }; // given up on, it may still be painted and billed
+  }
 }

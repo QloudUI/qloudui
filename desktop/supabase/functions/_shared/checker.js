@@ -11005,32 +11005,25 @@ function bu(e) {
 		say: vu(i.problems)
 	};
 }
-// src/open-bundle.ts
-var xu = 5e7, Su = {
-	cursor: 1e6,
-	sound: 2e6,
-	icon: 512e3
-}, Cu = "setup.json", wu = hu.map((e) => ({
-	name: e.metadata.name,
-	asset: e.assets.find((t) => t.id === e.displays[0].wallpaper.asset)
-})), Tu = 64e6, Eu = 66, Du = /^[a-z0-9-]+\.[a-z0-9]+$/, Ou = (e) => e.kind === "image" ? xu : Su[e.kind], ku = new Set(wu.map((e) => e.asset.sha256)), Au = (e) => e.assets.filter((e) => !ku.has(e.sha256)), ju = Uint32Array.from({ length: 256 }, (e, t) => {
+// src/limits.ts
+var xu = 5e7, Su = Uint32Array.from({ length: 256 }, (e, t) => {
 	let n = t;
 	for (let e = 0; e < 8; e++) n = n & 1 ? 0xedb88320 ^ n >>> 1 : n >>> 1;
 	return n >>> 0;
 });
-function Mu(e) {
+function Cu(e) {
 	let t = 0xffffffff;
-	for (let n = 0; n < e.length; n++) t = ju[(t ^ e[n]) & 255] ^ t >>> 8;
+	for (let n = 0; n < e.length; n++) t = Su[(t ^ e[n]) & 255] ^ t >>> 8;
 	return (t ^ 0xffffffff) >>> 0;
 }
-var Nu = 33;
-function Pu(e) {
+var wu = 33;
+function Tu(e) {
 	let t = new TextEncoder(), n = [], r = [], i = 0;
 	for (let a of e) {
-		let e = t.encode(a.name), o = Mu(a.data), s = new Uint8Array(30 + e.length), c = new DataView(s.buffer);
-		c.setUint32(0, 67324752, !0), c.setUint16(4, 20, !0), c.setUint16(12, Nu, !0), c.setUint32(14, o, !0), c.setUint32(18, a.data.length, !0), c.setUint32(22, a.data.length, !0), c.setUint16(26, e.length, !0), s.set(e, 30);
+		let e = t.encode(a.name), o = Cu(a.data), s = new Uint8Array(30 + e.length), c = new DataView(s.buffer);
+		c.setUint32(0, 67324752, !0), c.setUint16(4, 20, !0), c.setUint16(12, wu, !0), c.setUint32(14, o, !0), c.setUint32(18, a.data.length, !0), c.setUint32(22, a.data.length, !0), c.setUint16(26, e.length, !0), s.set(e, 30);
 		let l = new Uint8Array(46 + e.length), u = new DataView(l.buffer);
-		u.setUint32(0, 33639248, !0), u.setUint16(4, 20, !0), u.setUint16(6, 20, !0), u.setUint16(14, Nu, !0), u.setUint32(16, o, !0), u.setUint32(20, a.data.length, !0), u.setUint32(24, a.data.length, !0), u.setUint16(28, e.length, !0), u.setUint32(42, i, !0), l.set(e, 46), n.push(s, a.data), r.push(l), i += s.length + a.data.length;
+		u.setUint32(0, 33639248, !0), u.setUint16(4, 20, !0), u.setUint16(6, 20, !0), u.setUint16(14, wu, !0), u.setUint32(16, o, !0), u.setUint32(20, a.data.length, !0), u.setUint32(24, a.data.length, !0), u.setUint16(28, e.length, !0), u.setUint32(42, i, !0), l.set(e, 46), n.push(s, a.data), r.push(l), i += s.length + a.data.length;
 	}
 	let a = r.reduce((e, t) => e + t.length, 0), o = /* @__PURE__ */ new Uint8Array(22), s = new DataView(o.buffer);
 	s.setUint32(0, 0x6054b50, !0), s.setUint16(8, e.length, !0), s.setUint16(10, e.length, !0), s.setUint32(12, a, !0), s.setUint32(16, i, !0);
@@ -11042,7 +11035,16 @@ function Pu(e) {
 	]) c.set(e, l), l += e.length;
 	return c;
 }
-function Fu(e) {
+// src/open-bundle.ts
+var Eu = xu, Du = {
+	cursor: 1e6,
+	sound: 2e6,
+	icon: 512e3
+}, Ou = "setup.json", ku = hu.map((e) => ({
+	name: e.metadata.name,
+	asset: e.assets.find((t) => t.id === e.displays[0].wallpaper.asset)
+})), Au = 64e6, ju = 66, Mu = /^[a-z0-9-]+\.[a-z0-9]+$/, Nu = (e) => e.kind === "image" ? Eu : Du[e.kind], Pu = new Set(ku.map((e) => e.asset.sha256)), Fu = (e) => e.assets.filter((e) => !Pu.has(e.sha256));
+function Iu(e) {
 	let t = new DataView(e.buffer, e.byteOffset, e.byteLength), n = -1;
 	for (let r = e.length - 22; r >= Math.max(0, e.length - 22 - 65535); r--) if (t.getUint32(r, !0) === 0x6054b50) {
 		n = r;
@@ -11050,7 +11052,7 @@ function Fu(e) {
 	}
 	if (n < 0) return "damaged";
 	let r = t.getUint16(n + 10, !0), i = t.getUint32(n + 12, !0), a = t.getUint32(n + 16, !0);
-	if (r > Eu) return `has ${r} files inside. A theme carries at most 64`;
+	if (r > ju) return `has ${r} files inside. A theme carries at most 64`;
 	if (a + i > n) return "damaged";
 	let o = [], s = new TextDecoder("utf-8", { fatal: !0 });
 	for (let i = 0, c = a; i < r; i++) {
@@ -11062,7 +11064,7 @@ function Fu(e) {
 			return "damaged";
 		}
 		if (r & 1) return `has a locked (encrypted) file inside, ${g}`;
-		if (!Du.test(g)) return `has a file named "${[...g].slice(0, 60).join("")}" inside. A theme's files have plain names and no folders`;
+		if (!Mu.test(g)) return `has a file named "${[...g].slice(0, 60).join("")}" inside. A theme's files have plain names and no folders`;
 		if (i !== 0 && i !== 8) return `packs ${g} in a way this app can't read`;
 		if (o.some((e) => e.name === g)) return `has ${g} inside twice`;
 		if (h + 30 > e.length || t.getUint32(h, !0) !== 67324752) return "damaged";
@@ -11078,8 +11080,8 @@ function Fu(e) {
 	}
 	return o;
 }
-async function Iu(e) {
-	if (e.method === 0) return e.data.length === e.size && Mu(e.data) === e.crc ? e.data : null;
+async function Lu(e) {
+	if (e.method === 0) return e.data.length === e.size && Cu(e.data) === e.crc ? e.data : null;
 	let t = 0, n = new ReadableStream({ pull(n) {
 		t >= e.data.length ? n.close() : n.enqueue(e.data.subarray(t, t += 16384));
 	} }).pipeThrough(new DecompressionStream("deflate-raw")).getReader(), r = [], i = 0;
@@ -11096,15 +11098,15 @@ async function Iu(e) {
 	if (i !== e.size) return null;
 	let a = new Uint8Array(i), o = 0;
 	for (let e of r) a.set(e, o), o += e.length;
-	return Mu(a) === e.crc ? a : null;
+	return Cu(a) === e.crc ? a : null;
 }
-var Lu = (e) => [...new Uint8Array(e)].map((e) => e.toString(16).padStart(2, "0")).join(""), Ru = (e) => e >= 1e6 ? `${(e / 1e6).toFixed(1).replace(/\.0$/, "")} MB` : `${Math.max(1, Math.round(e / 1e3))} KB`;
-async function zu(e, t, n) {
+var Ru = (e) => [...new Uint8Array(e)].map((e) => e.toString(16).padStart(2, "0")).join(""), zu = (e) => e >= 1e6 ? `${(e / 1e6).toFixed(1).replace(/\.0$/, "")} MB` : `${Math.max(1, Math.round(e / 1e3))} KB`;
+async function Bu(e, t, n) {
 	if (e.length > 64e6) return {
 		ok: !1,
-		say: `is ${Ru(e.length)}. A theme with its files can be up to ${Ru(Tu)}`
+		say: `is ${zu(e.length)}. A theme with its files can be up to ${zu(Au)}`
 	};
-	let r = Fu(e);
+	let r = Iu(e);
 	if (typeof r == "string") return {
 		ok: !1,
 		say: r === "damaged" ? "is damaged, or isn't a QloudUI theme" : r
@@ -11116,7 +11118,7 @@ async function zu(e, t, n) {
 	};
 	if (i > a) return {
 		ok: !1,
-		say: `would unpack to ${Ru(i)}. A theme with its files can be up to ${Ru(a)}`
+		say: `would unpack to ${zu(i)}. A theme with its files can be up to ${zu(a)}`
 	};
 	let o = r.find((e) => e.name === "theme.json");
 	if (!o) return {
@@ -11127,7 +11129,7 @@ async function zu(e, t, n) {
 		ok: !1,
 		say: "has a theme.json larger than 256 KB"
 	};
-	let s = await Iu(o);
+	let s = await Lu(o);
 	if (!s) return {
 		ok: !1,
 		say: "has a damaged theme.json"
@@ -11137,14 +11139,14 @@ async function zu(e, t, n) {
 		ok: !1,
 		say: `has a theme inside with a problem. ${c.say.replace(/\.$/, "")}`
 	};
-	let l = new Map(Au(c.theme).map((e) => [e.file, e])), u = [], d;
+	let l = new Map(Fu(c.theme).map((e) => [e.file, e])), u = [], d;
 	for (let e of r) {
 		if (e === o) continue;
 		if (t && e.name === "setup.json") {
-			let n = e.size <= 5e6 ? await Iu(e) : null, r = n && t(n);
+			let n = e.size <= 5e6 ? await Lu(e) : null, r = n && t(n);
 			if (!r) return {
 				ok: !1,
-				say: `has a damaged ${Cu} inside`
+				say: `has a damaged ${Ou} inside`
 			};
 			d = r;
 			continue;
@@ -11154,16 +11156,16 @@ async function zu(e, t, n) {
 			ok: !1,
 			say: `has ${e.name} inside, which the theme doesn't use`
 		};
-		if (e.size > Ou(n)) return {
+		if (e.size > Nu(n)) return {
 			ok: !1,
-			say: `has ${e.name} inside at ${Ru(e.size)}. ${{
+			say: `has ${e.name} inside at ${zu(e.size)}. ${{
 				image: "Pictures",
 				cursor: "Cursors",
 				sound: "Sounds",
 				icon: "Icons"
-			}[n.kind]} can be up to ${Ru(Ou(n))}`
+			}[n.kind]} can be up to ${zu(Nu(n))}`
 		};
-		let r = await Iu(e), i = {
+		let r = await Lu(e), i = {
 			ok: !1,
 			say: `has ${e.name} inside, which was changed after the theme was made, so nothing was added`
 		};
@@ -11171,7 +11173,7 @@ async function zu(e, t, n) {
 			ok: !1,
 			say: `has a damaged ${e.name} inside`
 		};
-		if (Lu(await crypto.subtle.digest("SHA-256", r)) !== n.sha256) return i;
+		if (Ru(await crypto.subtle.digest("SHA-256", r)) !== n.sha256) return i;
 		u.push({
 			asset: n,
 			bytes: r
@@ -11187,7 +11189,7 @@ async function zu(e, t, n) {
 	};
 }
 // src/inside.ts
-var Bu = {
+var Vu = {
 	wallpaper: "Wallpaper",
 	dock: "Dock",
 	clock: "Clock",
@@ -11210,16 +11212,16 @@ var Bu = {
 	layout: "Window layout",
 	system: "Windows look"
 };
-function Vu(e) {
+function Hu(e) {
 	let t = /* @__PURE__ */ new Set(["wallpaper", ...e.components.map((e) => e.type)]);
-	return e.windows && t.add("windows"), e.cursor && Object.values(e.cursor).some(Boolean) && t.add("cursor"), e.sounds && Object.values(e.sounds).some(Boolean) && t.add("sounds"), e.desktop && t.add("desktop"), e.edge && t.add("edge"), e.motion && t.add("motion"), e.layout && t.add("layout"), e.system && t.add("system"), e.shortcuts?.length && t.add("shortcuts"), Object.keys(Bu).filter((e) => t.has(e));
+	return e.windows && t.add("windows"), e.cursor && Object.values(e.cursor).some(Boolean) && t.add("cursor"), e.sounds && Object.values(e.sounds).some(Boolean) && t.add("sounds"), e.desktop && t.add("desktop"), e.edge && t.add("edge"), e.motion && t.add("motion"), e.layout && t.add("layout"), e.system && t.add("system"), e.shortcuts?.length && t.add("shortcuts"), Object.keys(Vu).filter((e) => t.has(e));
 }
-var Hu = (e) => ({
-	parts: Vu(e),
+var Uu = (e) => ({
+	parts: Hu(e),
 	platforms: e.compatibility.platforms,
 	version: /^(\d{1,5}\.){2}\d{1,5}$/.test(e.metadata.version) ? e.metadata.version : null,
 	format: e.schemaVersion
-}), Uu = {
+}), Wu = {
 	IHDR: 13,
 	PLTE: 768,
 	tRNS: 256,
@@ -11228,7 +11230,7 @@ var Hu = (e) => ({
 	sRGB: 1,
 	sBIT: 4,
 	cICP: 4
-}, Wu = {
+}, Gu = {
 	WEBP: {
 		is: "webp",
 		most: {
@@ -11255,7 +11257,7 @@ var Hu = (e) => ({
 			LIST: 1e400
 		}
 	}
-}, Gu = [
+}, Ku = [
 	219,
 	192,
 	193,
@@ -11263,12 +11265,12 @@ var Hu = (e) => ({
 	196,
 	218,
 	221
-], Ku = 2e4;
-function qu(e) {
+], qu = 2e4;
+function Ju(e) {
 	let t = new DataView(e.buffer, e.byteOffset, e.byteLength), n = (t, n) => String.fromCharCode(...e.subarray(t, t + n)), r = [], i = /* @__PURE__ */ new Set(), a = (e, t, n) => n <= (e[t] ?? -1) && !i.has(t) && !!i.add(t), o = 0;
 	try {
 		if (e[0] === 255 && e[1] === 216 && e[2] === 255) for (let e = 2;;) {
-			if (t.getUint8(e) !== 255 || ++o > Ku) return null;
+			if (t.getUint8(e) !== 255 || ++o > qu) return null;
 			let s = t.getUint8(e + 1);
 			if (s === 255) {
 				e++;
@@ -11285,14 +11287,14 @@ function qu(e) {
 				if (c !== 10 + 3 * t.getUint8(e + 9) || i.has("size")) return null;
 				i.add("size");
 			}
-			if (Gu.includes(s) || s === 224 && n(e + 4, 5) === "JFIF\0" && a({ JFIF: 18 }, "JFIF", c) || s === 238 && n(e + 4, 5) === "Adobe" && a({ Adobe: 16 }, "Adobe", c) || r.push([e, e + c]), s === 218 && c !== 8 + 2 * t.getUint8(e + 4)) return null;
+			if (Ku.includes(s) || s === 224 && n(e + 4, 5) === "JFIF\0" && a({ JFIF: 18 }, "JFIF", c) || s === 238 && n(e + 4, 5) === "Adobe" && a({ Adobe: 16 }, "Adobe", c) || r.push([e, e + c]), s === 218 && c !== 8 + 2 * t.getUint8(e + 4)) return null;
 			if (e += c, s === 218) for (i.add("scan"); t.getUint8(e) !== 255 || t.getUint8(e + 1) === 0 || t.getUint8(e + 1) >= 208 && t.getUint8(e + 1) <= 215;) e++;
 		}
 		if (n(0, 8) === "PNG\r\n\n") {
 			if (n(12, 4) !== "IHDR" || t.getUint32(8) !== 13) return null;
 			for (let s = 8;;) {
 				let c = t.getUint32(s), l = n(s + 4, 4), u = s;
-				if (++o > Ku) return null;
+				if (++o > qu) return null;
 				if (s += 12 + c, t.getUint8(s - 1), l === "IEND") return i.has("IDAT") && c === 0 ? {
 					is: "png",
 					end: s,
@@ -11301,19 +11303,19 @@ function qu(e) {
 				if (l === "IDAT") {
 					if (!i.has(l) && ((e[u + 8] & 15) != 8 || t.getUint16(u + 8) % 31)) return null;
 					i.add(l);
-				} else a(Uu, l, c) || r.push([u, s]);
+				} else a(Wu, l, c) || r.push([u, s]);
 			}
 		}
 		if (n(0, 4) === "RIFF") {
-			let s = Wu[n(8, 4)], c = t.getUint32(4, !0), l = 8 + c + (c % 2 && e.length > 8 + c ? 1 : 0);
+			let s = Gu[n(8, 4)], c = t.getUint32(4, !0), l = 8 + c + (c % 2 && e.length > 8 + c ? 1 : 0);
 			if (!s || l > e.length) return null;
 			for (let i = 12; i < 8 + c;) {
 				let c = n(i, 4), u = t.getUint32(i + 4, !0), d = Math.min(i + 8 + u + u % 2, l);
-				if (i + 8 + u > l || ++o > Ku) return null;
+				if (i + 8 + u > l || ++o > qu) return null;
 				if (c === "LIST" && n(i + 8, 4) !== "fram" || !a(s.most, c, u)) r.push([i, d]), i = d;
 				else {
 					if (c === "LIST") for (let r = i + 12; r < i + 8 + u;) {
-						let a = t.getUint32(r + 4, !0), o = n(r, 4) === "icon" && r + 8 + a <= i + 8 + u ? qu(e.subarray(r + 8, r + 8 + a)) : null;
+						let a = t.getUint32(r + 4, !0), o = n(r, 4) === "icon" && r + 8 + a <= i + 8 + u ? Ju(e.subarray(r + 8, r + 8 + a)) : null;
 						if (!o || o.is !== "cur" && o.is !== "ico" || o.end !== a || o.extra.length) return null;
 						r += 8 + a + a % 2;
 					}
@@ -11333,9 +11335,9 @@ function qu(e) {
 			for (let [r, a] of n) {
 				if (r !== i || (i += a) > e.length) return null;
 				if (t.getUint32(r) === 0x89504e47) {
-					let t = qu(e.subarray(r, i));
+					let t = Ju(e.subarray(r, i));
 					if (!t || t.end !== a || t.extra.length) return null;
-				} else if (t.getUint32(r, !0) !== 40 || a < Ju(t, r)) return null;
+				} else if (t.getUint32(r, !0) !== 40 || a < Yu(t, r)) return null;
 			}
 			return {
 				is: s === 1 ? "ico" : "cur",
@@ -11346,14 +11348,14 @@ function qu(e) {
 	} catch {}
 	return null;
 }
-function Ju(e, t) {
+function Yu(e, t) {
 	let n = e.getInt32(t + 4, !0), r = Math.abs(e.getInt32(t + 8, !0)) / 2, i = e.getUint16(t + 14, !0);
 	return n > 0 && r >= 1 && i > 0 ? 40 + Math.ceil(n * i / 32) * 4 * r : 1e400;
 }
-var Yu = 5242880, Xu = I().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase words joined by dashes"), Zu = I().regex(/^\d+\.\d+\.\d+$/, "a version like 1.0.0"), Z = (e, t) => Is().min(e).max(t), Qu = "no hidden or right-to-left control characters", $u = (e) => I().min(1).max(e).regex(/^[^\u0000-\u001f]*$/, "no control characters").refine(U, Qu).refine((e) => !/:\/\/|\\|\.\.\//.test(e), "no web addresses or paths"), ed = I().regex(/^[0-9a-f]{64}$/, "64 lowercase hex characters"), td = (e) => {
+var Xu = 5242880, Zu = I().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase words joined by dashes"), Qu = I().regex(/^\d+\.\d+\.\d+$/, "a version like 1.0.0"), Z = (e, t) => Is().min(e).max(t), $u = "no hidden or right-to-left control characters", ed = (e) => I().min(1).max(e).regex(/^[^\u0000-\u001f]*$/, "no control characters").refine(U, $u).refine((e) => !/:\/\/|\\|\.\.\//.test(e), "no web addresses or paths"), td = I().regex(/^[0-9a-f]{64}$/, "64 lowercase hex characters"), nd = (e) => {
 	let [t, n, r] = e.split("-").map(Number), i = new Date(Date.UTC(t, n - 1, r));
 	return i.getUTCMonth() === n - 1 && i.getUTCDate() === r;
-}, nd = V([
+}, rd = V([
 	"theme",
 	"dock",
 	"taskbar",
@@ -11367,33 +11369,33 @@ var Yu = 5242880, Xu = I().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 	"sound",
 	"motion",
 	"wallpaper"
-]), rd = [
+]), id = [
 	"cpu",
 	"memory",
 	"network",
 	"battery",
 	"volume",
 	"disk"
-], id = V([
+], ad = V([
 	"time",
 	"date",
 	"media",
 	"weather",
 	"calendar",
 	"countdown",
-	...rd
-]), ad = V(rd), od = Gs([V([
+	...id
+]), od = V(id), sd = Gs([V([
 	"accent",
 	"text",
 	"surface",
 	"muted"
-]), I().regex(/^#[0-9a-f]{6}$/i, "a colour like #5fe3cf")]), sd = [
+]), I().regex(/^#[0-9a-f]{6}$/i, "a colour like #5fe3cf")]), cd = [
 	"dot",
 	"bolt",
 	"wave",
 	"star",
 	"chevron"
-], cd = [
+], ld = [
 	"grain",
 	"lines",
 	"dots",
@@ -11403,7 +11405,7 @@ var Yu = 5242880, Xu = I().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 	"rings",
 	"waves",
 	"checks"
-], ld = [
+], ud = [
 	"circle",
 	"square",
 	"diamond",
@@ -11417,7 +11419,7 @@ var Yu = 5242880, Xu = I().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 		Z(1, 2e3),
 		Z(1, 2e3)
 	]),
-	color: od.optional(),
+	color: sd.optional(),
 	opacity: Z(10, 100).optional(),
 	motion: V([
 		"pulse",
@@ -11432,12 +11434,12 @@ var Yu = 5242880, Xu = I().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 		"md",
 		"pill"
 	]).optional()
-}, ud = qs("block", [
+}, dd = qs("block", [
 	B({
 		block: H("text"),
 		...Q,
-		reading: id.optional(),
-		text: $u(24).optional(),
+		reading: ad.optional(),
+		text: ed(24).optional(),
 		size: V([
 			"sm",
 			"md",
@@ -11447,22 +11449,22 @@ var Yu = 5242880, Xu = I().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 	B({
 		block: H("icon"),
 		...Q,
-		icon: V(sd)
+		icon: V(cd)
 	}),
 	B({
 		block: H("ring"),
 		...Q,
-		reading: ad.optional()
+		reading: od.optional()
 	}),
 	B({
 		block: H("bar"),
 		...Q,
-		reading: ad.optional()
+		reading: od.optional()
 	}),
 	B({
 		block: H("graph"),
 		...Q,
-		reading: ad
+		reading: od
 	}),
 	B({
 		block: H("waveform"),
@@ -11472,31 +11474,31 @@ var Yu = 5242880, Xu = I().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 	B({
 		block: H("picture"),
 		...Q,
-		art: V(cd)
+		art: V(ld)
 	}),
 	B({
 		block: H("list"),
 		...Q,
-		rows: z(id).min(1).max(4)
+		rows: z(ad).min(1).max(4)
 	}),
 	B({
 		block: H("button"),
 		...Q,
-		label: $u(16)
+		label: ed(16)
 	}),
 	B({
 		block: H("shape"),
 		...Q,
-		shape: V(ld),
+		shape: V(ud),
 		outline: R().optional()
 	}),
 	B({
 		block: H("gradient"),
 		...Q,
-		to: od,
+		to: sd,
 		angle: Z(0, 359)
 	})
-]), dd = B({
+]), fd = B({
 	box: B({
 		w: Z(40, 2e3),
 		h: Z(20, 2e3),
@@ -11520,7 +11522,7 @@ var Yu = 5242880, Xu = I().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 		]).optional(),
 		border: B({
 			w: Z(1, 3),
-			color: od
+			color: sd
 		}).optional(),
 		shadow: V([
 			"none",
@@ -11530,7 +11532,7 @@ var Yu = 5242880, Xu = I().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 		]).optional(),
 		place: V(["left"]).optional()
 	}),
-	blocks: z(ud).max(24)
+	blocks: z(dd).max(24)
 }).superRefine((e, t) => e.blocks.forEach((n, r) => {
 	let [i, a, o, s] = n.at;
 	(i + o > e.box.w || a + s > e.box.h) && t.addIssue({
@@ -11542,31 +11544,31 @@ var Yu = 5242880, Xu = I().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 		],
 		message: "this block reaches outside the box"
 	});
-})), fd = [
+})), pd = [
 	"dock",
 	"taskbar",
 	"widget",
 	"island",
 	"start",
 	"launcher"
-], $ = I().regex(/^#[0-9a-f]{6}$/i, "a colour like #5fe3cf"), pd = B({
+], $ = I().regex(/^#[0-9a-f]{6}$/i, "a colour like #5fe3cf"), md = B({
 	accent: $,
 	text: $,
 	surface: $
-}), md = {
+}), hd = {
 	format: H(1),
-	name: $u(40)
-}, hd = [
+	name: ed(40)
+}, gd = [
 	"timer",
 	"todo",
 	"photos",
 	"clock"
-], gd = B({
-	...md,
-	kind: V(fd),
-	look: dd,
-	palette: pd.optional(),
-	app: V(hd).optional(),
+], _d = B({
+	...hd,
+	kind: V(pd),
+	look: fd,
+	palette: md.optional(),
+	app: V(gd).optional(),
 	minutes: Zs([Z(1, 120), Z(1, 60)]).optional()
 }).refine((e) => e.look.box.place === void 0 || e.kind === "taskbar", {
 	path: [
@@ -11581,7 +11583,7 @@ var Yu = 5242880, Xu = I().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 }).refine((e) => e.minutes === void 0 || e.app === "timer", {
 	path: ["minutes"],
 	message: "minutes are for a timer"
-}), _d = B({
+}), vd = B({
 	angle: Z(0, 359),
 	stops: z(B({
 		at: Z(0, 100),
@@ -11640,29 +11642,29 @@ var Yu = 5242880, Xu = I().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 		color: $,
 		opacity: Z(10, 100)
 	}).optional()
-}), vd = B({
-	...md,
+}), yd = B({
+	...hd,
 	kind: H("theme"),
-	palette: pd,
+	palette: md,
 	parts: B({
-		dock: dd.optional(),
-		taskbar: dd.optional(),
-		island: dd.optional(),
-		start: dd.optional(),
-		launcher: dd.optional()
+		dock: fd.optional(),
+		taskbar: fd.optional(),
+		island: fd.optional(),
+		start: fd.optional(),
+		launcher: fd.optional()
 	}),
-	scenes: z(_d).min(6).max(12).optional()
+	scenes: z(vd).min(6).max(12).optional()
 }).refine((e) => Object.keys(e.parts).length >= 2, {
 	path: ["parts"],
 	message: "a theme gives looks to at least two parts"
 }).refine((e) => Object.keys(e.parts).every((t) => t === "taskbar" || e.parts[t]?.box.place === void 0), {
 	path: ["parts"],
 	message: "only a taskbar can stand on the left"
-}), yd = I().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "a time like 07:30"), bd = qs("type", [
+}), bd = I().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "a time like 07:30"), xd = qs("type", [
 	B({
 		type: H("time"),
-		from: yd,
-		to: yd,
+		from: bd,
+		to: bd,
 		days: z(Is().min(0).max(6)).min(1).max(7).optional()
 	}).refine((e) => e.from !== e.to, { message: "from and to are different times" }).refine((e) => !e.days || new Set(e.days).size === e.days.length, { message: "each day once" }),
 	B({ type: H("switch") }),
@@ -11689,7 +11691,7 @@ var Yu = 5242880, Xu = I().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 			"ctrl+alt+9"
 		])
 	})
-]), xd = [
+]), Sd = [
 	"24h",
 	"seconds",
 	"week",
@@ -11698,7 +11700,7 @@ var Yu = 5242880, Xu = I().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 	"new-york",
 	"tokyo",
 	"sydney"
-], Sd = Gs([R(), H("toggle")]), Cd = V(["light", "dark"]), wd = qs("do", [
+], Cd = Gs([R(), H("toggle")]), wd = V(["light", "dark"]), Td = qs("do", [
 	B({
 		do: H("scheme"),
 		then: V([
@@ -11706,7 +11708,7 @@ var Yu = 5242880, Xu = I().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 			"dark",
 			"toggle"
 		]),
-		otherwise: Cd.optional()
+		otherwise: wd.optional()
 	}),
 	B({
 		do: H("wallpaper-timetable"),
@@ -11715,7 +11717,7 @@ var Yu = 5242880, Xu = I().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 	}),
 	B({
 		do: H("hide-widgets"),
-		then: Sd,
+		then: Cd,
 		otherwise: R().optional()
 	}),
 	B({
@@ -11745,8 +11747,8 @@ var Yu = 5242880, Xu = I().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 	}),
 	B({
 		do: H("bar-clock"),
-		then: V(xd),
-		otherwise: V(xd).optional()
+		then: V(Sd),
+		otherwise: V(Sd).optional()
 	}),
 	B({
 		do: H("bar-material"),
@@ -11790,7 +11792,7 @@ var Yu = 5242880, Xu = I().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 	}),
 	B({
 		do: H("keep-awake"),
-		then: Sd,
+		then: Cd,
 		otherwise: R().optional()
 	}),
 	B({
@@ -11815,69 +11817,83 @@ var Yu = 5242880, Xu = I().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 	}),
 	B({
 		do: H("mute"),
-		then: Sd,
+		then: Cd,
 		otherwise: R().optional()
 	}),
 	B({
 		do: H("open-app"),
 		then: Z(1, 3)
 	})
-]), Td = [
+]), Ed = [
 	"volume",
 	"mute",
 	"open-app"
-], Ed = (e) => Td.includes(e), Dd = [
+], Dd = (e) => Ed.includes(e), Od = [
 	"scheme",
 	"hide-widgets",
 	"keep-awake",
 	"mute",
 	"volume",
 	"open-app"
-], Od = qs("kind", [
-	gd,
-	vd,
+], kd = B({
+	...hd,
+	kind: H("plugin"),
+	when: xd,
+	do: z(Td).min(1).max(4)
+}).refine((e) => new Set(e.do.map((e) => e.do)).size === e.do.length, {
+	path: ["do"],
+	message: "each thing is done once"
+}).refine((e) => e.when.type === "time" || e.when.type === "sun" || e.when.type === "battery" || e.when.type === "fullscreen" || e.do.every((e) => !("otherwise" in e) || e.otherwise === void 0), {
+	path: ["do"],
+	message: "only a trigger with an outside has an otherwise"
+}).refine((e) => e.when.type === "hotkey" || e.do.every((e) => e.then !== "toggle"), {
+	path: ["do"],
+	message: "toggle is for a hotkey"
+}).refine((e) => e.when.type !== "hotkey" || e.do.every((e) => Od.includes(e.do)), {
+	path: ["do"],
+	message: "a hotkey can do one thing: switch the look, widgets, keep awake, mute, volume or open an app"
+}).refine((e) => e.when.type !== "switch" || e.do.every((e) => !Dd(e.do)), {
+	path: ["do"],
+	message: "a switch holds things; volume, mute and open-app happen once"
+}), Ad = B({
+	...hd,
+	kind: H("wallpaper"),
+	scenes: z(vd).min(6).max(12)
+}), jd = [
+	"modern-black",
+	"soft-white",
+	"studio-black",
+	"rgb-flow",
+	"neon-glow",
+	"pixel-3d",
+	"galaxy",
+	"cat-paw"
+], Md = qs("kind", [
+	_d,
+	yd,
+	kd,
+	Ad,
 	B({
-		...md,
-		kind: H("plugin"),
-		when: bd,
-		do: z(wd).min(1).max(4)
-	}).refine((e) => new Set(e.do.map((e) => e.do)).size === e.do.length, {
-		path: ["do"],
-		message: "each thing is done once"
-	}).refine((e) => e.when.type === "time" || e.when.type === "sun" || e.when.type === "battery" || e.when.type === "fullscreen" || e.do.every((e) => !("otherwise" in e) || e.otherwise === void 0), {
-		path: ["do"],
-		message: "only a trigger with an outside has an otherwise"
-	}).refine((e) => e.when.type === "hotkey" || e.do.every((e) => e.then !== "toggle"), {
-		path: ["do"],
-		message: "toggle is for a hotkey"
-	}).refine((e) => e.when.type !== "hotkey" || e.do.every((e) => Dd.includes(e.do)), {
-		path: ["do"],
-		message: "a hotkey can do one thing: switch the look, widgets, keep awake, mute, volume or open an app"
-	}).refine((e) => e.when.type !== "switch" || e.do.every((e) => !Ed(e.do)), {
-		path: ["do"],
-		message: "a switch holds things; volume, mute and open-app happen once"
-	}),
-	B({
-		...md,
-		kind: H("wallpaper"),
-		scenes: z(_d).min(6).max(12)
+		...hd,
+		kind: H("cursor"),
+		pack: V(jd)
 	})
-]), kd = I().max(120).regex(/^[a-z]+\/[a-z0-9]+(-[a-z0-9]+)*\/\d+\.\d+\.\d+\/(item\.json|preview\.webp)$/, "a path like dock/dock-harbor/1.0.0/item.json");
+]), Nd = I().max(120).regex(/^[a-z]+\/[a-z0-9]+(-[a-z0-9]+)*\/\d+\.\d+\.\d+\/(item\.json|preview\.webp)$/, "a path like dock/dock-harbor/1.0.0/item.json");
 z(B({
-	id: Xu,
-	kind: nd,
-	name: $u(40),
-	line: $u(120),
+	id: Zu,
+	kind: rd,
+	name: ed(40),
+	line: ed(120),
 	tags: z(I().max(24).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase words")).max(8),
-	preview: kd.nullable(),
-	file: kd,
-	bytes: Z(1, Yu),
-	sha256: ed,
-	version: Zu,
-	min_app: Zu,
+	preview: Nd.nullable(),
+	file: Nd,
+	bytes: Z(1, Xu),
+	sha256: td,
+	version: Qu,
+	min_app: Qu,
 	systems: z(V(["windows", "mac"])).min(1).max(2),
 	popular: Z(0, 1e9),
-	added: I().regex(/^\d{4}-\d{2}-\d{2}$/).refine(td, "a day on the calendar"),
+	added: I().regex(/^\d{4}-\d{2}-\d{2}$/).refine(nd, "a day on the calendar"),
 	disabled: R()
 }).superRefine((e, t) => {
 	e.file !== `${e.kind}/${e.id}/${e.version}/item.json` && t.addIssue({
@@ -11890,14 +11906,14 @@ z(B({
 		message: "the preview must sit at <kind>/<id>/<version>/preview.webp"
 	});
 })).max(500);
-function Ad(e) {
+function Pd(e) {
 	if (e.length > 20480) return {
 		ok: !1,
 		problems: ["file: larger than 20 KB"]
 	};
 	let t = Dc(e);
 	if (!t.ok) return t;
-	let n = Od.safeParse(t.json);
+	let n = Md.safeParse(t.json);
 	return n.success ? {
 		ok: !0,
 		item: n.data
@@ -11907,11 +11923,11 @@ function Ad(e) {
 	};
 }
 // src/picture-size.ts
-function jd(e) {
+function Fd(e) {
 	let t = (t, n) => String.fromCharCode(...e.subarray(t, n));
 	return e[0] === 255 && e[1] === 216 && e[2] === 255 ? "image/jpeg" : t(0, 8) === "PNG\r\n\n" ? "image/png" : t(0, 4) === "RIFF" && t(8, 12) === "WEBP" ? "image/webp" : null;
 }
-function Md(e, t) {
+function Id(e, t) {
 	let n = (t) => e[t] ?? 0, r = (e) => n(e) << 8 | n(e + 1), i = (t, n) => String.fromCharCode(...e.subarray(t, n));
 	if (t === "image/png") return i(12, 16) === "IHDR" ? {
 		width: (r(16) << 16 | r(18)) >>> 0,
@@ -11946,7 +11962,7 @@ function Md(e, t) {
 	return null;
 }
 // src/submission-check.ts
-var Nd = [
+var Ld = [
 	"theme",
 	"dock",
 	"taskbar",
@@ -11956,14 +11972,14 @@ var Nd = [
 	"launcher",
 	"plugin",
 	"wallpaper"
-], Pd = 1e6, Fd = 300, Id = 21e6, Ld = [
+], Rd = 1e6, zd = 300, Bd = 21e6, Vd = [
 	[/[^\s@]{1,64}@[^\s@.]{1,63}\.[^\s@]{1,63}|(?:^|[\s(:])@[a-z0-9_.]{3,}/i, (e) => `“${e}” is a contact or an account name. Your own name is shown next to it already.`],
 	[/* @__PURE__ */ RegExp("\\b(?:https?|ftp):\\S*|\\bwww\\.\\S+|\\b[a-z0-9-]{2,}(?:\\.[a-z0-9-]{2,})*\\.(?:com|net|org|info|biz|io|gg|shop|store|xyz|site|online|app|dev|link|live|club|top|art|design|studio|tv|co|uk|de|fr|es|eu|ru|cn|bd|ly|ee|ai|cc|gl|page|website|tech|su|vip)\\b(?:/\\S*)?|\\b[a-z0-9-]+\\.[a-z]{2,}/\\S+", "i"), (e) => `“${e}” is a web address. Links aren't allowed.`],
 	[/\+\d[\d\s().-]{7,}\d|\b(?:insta(?:gram)?|snap(?:chat)?|tik ?tok|discord|twitter|e-?mail|phone)\s*[:=]\s*\S+|\b[a-z][\w.]+#\d{4}\b/i, (e) => `“${e}” is a way to reach someone. Your own name is shown next to it already.`],
 	[/\b(?:us\$|usd|eur|gbp|btc)\s?\d[\d.,]*|[$€£¥₹₿]\s?\d[\d.,]*|\b\d[\d.,]*\s?(?:[$€£¥₹₿]|(?:usd|eur|euros?|dollars?|gbp|btc)\b)/i, (e) => `“${e}” is a price. Everything on the Marketplace is free.`],
 	[/\b(?:for sale|buy (?:now|it|my|me|this|the)|shop now|order now|purchase|discount|coupon|promo(?: ?code)?|\d+ ?% off|paid version|full version|pro version|premium version|unlock(?:s)? (?:the )?(?:full|pro|premium)|subscription|affiliate)\b/i, (e) => `“${e}” sounds like something for sale. Everything on the Marketplace is free.`],
 	[/\b(?:donat(?:e|ions?)|patreon|ko-?fi|buymeacoffee|paypal|cash ?app|venmo|onlyfans|telegram|whatsapp|subscribe|sponsor(?:ed)?|giveaway|advert(?:isement)?|follow (?:me|us)|dm (?:me|us)|check out my|join (?:my|our)|visit (?:my|our))\b/i, (e) => `“${e}” sounds like an advert. Nothing on the Marketplace may promote something else.`]
-], Rd = /<\s*script|<\?php|javascript:|\bpowershell\b|\bcmd(?:\.exe)?\s*\/c|\bwscript\b|\bcreateobject\s*\(|\binvoke-(?:expression|webrequest)\b|\brundll32\b|\bmshta\b|#!\s*\/(?:usr\/)?bin\/|eicar-standard-antivirus-test-file/i, zd = (e) => e.normalize("NFKD").replace(/[\p{Default_Ignorable_Code_Point}\p{M}\p{Cf}]|(?!\s)\p{Cc}/gu, "").replace(/\s+/g, " "), Bd = {
+], Hd = /<\s*script|<\?php|javascript:|\bpowershell\b|\bcmd(?:\.exe)?\s*\/c|\bwscript\b|\bcreateobject\s*\(|\binvoke-(?:expression|webrequest)\b|\brundll32\b|\bmshta\b|#!\s*\/(?:usr\/)?bin\/|eicar-standard-antivirus-test-file/i, Ud = (e) => e.normalize("NFKD").replace(/[\p{Default_Ignorable_Code_Point}\p{M}\p{Cf}]|(?!\s)\p{Cc}/gu, "").replace(/\s+/g, " "), Wd = {
 	ԛ: "q",
 	ӏ: "l",
 	і: "i",
@@ -11979,36 +11995,36 @@ var Nd = [
 	е: "e",
 	к: "k",
 	κ: "k"
-}, Vd = (e) => {
-	let t = [...zd(e).toLowerCase()].map((e) => Bd[e] ?? e).join("");
+}, Gd = (e) => {
+	let t = [...Ud(e).toLowerCase()].map((e) => Wd[e] ?? e).join("");
 	return /\bofficial\b/.test(t) || /q[li1][o0]ud|cloudui|crackedui/.test(t.replace(/[^a-z0-9]/g, ""));
 };
-function Hd(e, t) {
+function Kd(e, t) {
 	if (!U(e)) return `${t} has hidden characters in it. Type it again.`;
-	let n = zd(e);
-	if (Rd.test(n)) return `${t} has text that looks like code (“${n.match(Rd)[0].trim().slice(0, 40)}”). Take it out.`;
-	for (let [e, r] of Ld) {
+	let n = Ud(e);
+	if (Hd.test(n)) return `${t} has text that looks like code (“${n.match(Hd)[0].trim().slice(0, 40)}”). Take it out.`;
+	for (let [e, r] of Vd) {
 		let i = n.match(e);
 		if (i) return `${t}: ${r(i[0].trim().slice(0, 40))}`;
 	}
 	return null;
 }
-var Ud = (e) => "licence" in e && e.licence !== "own-work", Wd = (e, t = "") => typeof e == "string" ? [e] : e && typeof e == "object" ? Object.entries(e).flatMap(([n, r]) => t === "credit" && n === "source" && Ud(e) ? [] : Wd(r, n)) : [];
-function Gd(e, t, n, r) {
+var qd = (e) => "licence" in e && e.licence !== "own-work", Jd = (e, t = "") => typeof e == "string" ? [e] : e && typeof e == "object" ? Object.entries(e).flatMap(([n, r]) => t === "credit" && n === "source" && qd(e) ? [] : Jd(r, n)) : [];
+function Yd(e, t, n, r) {
 	let i = [
-		Hd(e, "Its name"),
-		Vd(e) ? "Its name sounds like it's from QloudUI. Give it a name of its own." : null,
-		Hd(t, "The line about it"),
-		Hd(n, "What's new")
+		Kd(e, "Its name"),
+		Gd(e) ? "Its name sounds like it's from QloudUI. Give it a name of its own." : null,
+		Kd(t, "The line about it"),
+		Kd(n, "What's new")
 	], a = /* @__PURE__ */ new Set([e]);
-	for (let e of Wd(r)) if (!a.has(e)) {
+	for (let e of Jd(r)) if (!a.has(e)) {
 		a.add(e);
-		let t = Hd(e, "A text inside it");
+		let t = Kd(e, "A text inside it");
 		t && i.push(t);
 	}
 	return i.filter((e) => e !== null);
 }
-var Kd = {
+var Xd = {
 	image: [
 		"jpg",
 		"png",
@@ -12021,12 +12037,12 @@ var Kd = {
 		"webp",
 		"ico"
 	]
-}, qd = {
+}, Zd = {
 	image: "a picture",
 	cursor: "a cursor",
 	sound: "a sound",
 	icon: "an icon"
-}, Jd = [
+}, Qd = [
 	"elf",
 	"elf",
 	"Ïúíþ\x07\0\0",
@@ -12036,7 +12052,7 @@ var Kd = {
 	"pk-\0",
 	"this program cannot be run",
 	"this program must be run"
-], Yd = [
+], $d = [
 	"<script",
 	"<?php",
 	"javascript:",
@@ -12051,22 +12067,22 @@ var Kd = {
 	"#!/bin/",
 	"#!/usr/bin/",
 	"eicar-standard-antivirus-test-file"
-], Xd = [];
-for (let [e, t] of [["program", Jd], ["script", Yd]]) for (let n of t) {
+], ef = [];
+for (let [e, t] of [["program", Qd], ["script", $d]]) for (let n of t) {
 	let t = [...n].map((e) => e.charCodeAt(0)), r = t[0];
-	for (let n of /* @__PURE__ */ new Set([r, r >= 97 && r <= 122 ? r - 32 : r])) (Xd[n] ??= []).push({
+	for (let n of /* @__PURE__ */ new Set([r, r >= 97 && r <= 122 ? r - 32 : r])) (ef[n] ??= []).push({
 		bytes: t,
 		is: e
 	});
 }
-var Zd = (e) => e >= 65 && e <= 90 ? e + 32 : e;
-function Qd(e) {
+var tf = (e) => e >= 65 && e <= 90 ? e + 32 : e;
+function nf(e) {
 	let t = new DataView(e.buffer, e.byteOffset, e.byteLength);
 	for (let n = 0; n < e.length; n++) {
-		let r = e[n], i = Xd[r];
+		let r = e[n], i = ef[r];
 		if (i) for (let { bytes: t, is: r } of i) {
 			let i = 1;
-			for (; i < t.length && Zd(e[n + i]) === t[i];) i++;
+			for (; i < t.length && tf(e[n + i]) === t[i];) i++;
 			if (i === t.length) return r;
 		}
 		if (r === 77 && e[n + 1] === 90 && n + 64 <= e.length) {
@@ -12076,51 +12092,51 @@ function Qd(e) {
 	}
 	return null;
 }
-function $d(e, t, n) {
-	let r = qu(n);
-	if (!r || !Kd[t].includes(r.is)) return `${e} isn't really ${qd[t]}.`;
+function rf(e, t, n) {
+	let r = Ju(n);
+	if (!r || !Xd[t].includes(r.is)) return `${e} isn't really ${Zd[t]}.`;
 	if (r.end !== n.length) return `${e} has something hidden after its end. Save it again in any picture or sound editor.`;
-	if (r.extra.length) return `${e} carries something besides ${qd[t]}. Submit it from the app, which takes that out.`;
-	let i = Qd(n);
+	if (r.extra.length) return `${e} carries something besides ${Zd[t]}. Submit it from the app, which takes that out.`;
+	let i = nf(n);
 	return i && `${e} has a ${i} hidden inside.`;
 }
-function ef(e) {
+function af(e) {
 	let t = e.components.reduce((e, t) => e + (t.type === "dock" || t.type === "start" ? t.props.pinned.length : 0), 0), n = (e.shortcuts ?? []).filter((e) => e.target.kind !== "page").length;
 	return [t && "It pins apps. A shared theme can't start programs on someone's computer.", n && "It has shortcuts to an app, a folder or a web page. A shared theme can't open those on someone's computer."].filter((e) => typeof e == "string");
 }
-var tf = async (e) => Lu(await crypto.subtle.digest("SHA-256", e)), nf = new TextEncoder();
-function rf(e, t) {
-	let n = Md(e, "image/jpeg");
+var of = async (e) => Ru(await crypto.subtle.digest("SHA-256", e)), sf = new TextEncoder();
+function cf(e, t) {
+	let n = Id(e, "image/jpeg");
 	return !n || !t ? "Its preview picture can't be read." : Math.max(n.width, n.height) > 1920 ? "Its preview picture is bigger than Full HD." : Math.abs(n.width / n.height - t.width / t.height) > .01 * (t.width / t.height) ? "Its preview picture isn't the same shape as the picture." : null;
 }
-async function af(e) {
+async function lf(e) {
 	let t = (...e) => ({
 		ok: !1,
 		problems: [...new Set(e)].slice(0, 8)
 	});
-	if (!Nd.includes(e.kind)) return t("This kind of thing can't be published yet.");
+	if (!Ld.includes(e.kind)) return t("This kind of thing can't be published yet.");
 	if ([...e.about].length > 300 || !U(e.about)) return t("The line about it can be up to 300 characters, with no hidden ones.");
 	let n = e.note ?? "";
 	if ([...n].length > 300 || !U(n)) return t("What's new can be up to 300 characters, with no hidden ones.");
-	let r = e.maker.trim(), i = Hd(r, "Your profile name") ?? (Vd(r) ? "Your profile name sounds like it's from QloudUI. Change it on your Profile first." : null);
+	let r = e.maker.trim(), i = Kd(r, "Your profile name") ?? (Gd(r) ? "Your profile name sounds like it's from QloudUI. Change it on your Profile first." : null);
 	if (i) return t(i);
-	let a = e.picture && (e.picture.length > 1e6 ? "Its preview picture is too big." : $d("Its preview picture", "image", e.picture) ?? (qu(e.picture).is === "jpg" ? null : "Its preview picture isn't a JPEG."));
+	let a = e.picture && (e.picture.length > 1e6 ? "Its preview picture is too big." : rf("Its preview picture", "image", e.picture) ?? (Ju(e.picture).is === "jpg" ? null : "Its preview picture isn't a JPEG."));
 	if (e.kind === "wallpaper") {
-		let r = jd(e.file), i = r && Md(e.file, r), o = (e.name ?? "").trim(), s = $d("The picture", "image", e.file), c = [
+		let r = Fd(e.file), i = r && Id(e.file, r), o = (e.name ?? "").trim(), s = rf("The picture", "image", e.file), c = [
 			s,
 			!s && (!i || Math.min(i.width, i.height) < 1080 || Math.max(i.width, i.height) < 1920) ? "The picture is smaller than Full HD (1920 x 1080). A wallpaper needs at least that." : null,
 			i && (i.width > 16384 || i.height > 16384 || i.width * i.height > 1e8) ? "The picture is too big to open on most computers." : null,
 			o ? null : "Give it a name.",
-			...Gd(o, e.about, n, null),
-			e.picture ? a ?? rf(e.picture, i) : "It needs its preview picture.",
-			e.look ? e.look.length > 1e6 || qu(e.look)?.is !== "jpg" ? "Its clean preview isn't a JPEG of 1 MB or less." : $d("Its clean preview", "image", e.look) ?? rf(e.look, i) : null
+			...Yd(o, e.about, n, null),
+			e.picture ? a ?? cf(e.picture, i) : "It needs its preview picture.",
+			e.look ? e.look.length > 1e6 || Ju(e.look)?.is !== "jpg" ? "Its clean preview isn't a JPEG of 1 MB or less." : rf("Its clean preview", "image", e.look) ?? cf(e.look, i) : null
 		].filter((e) => typeof e == "string");
 		return c.length ? t(...c) : {
 			ok: !0,
 			name: o,
 			file: e.file,
-			ext: qu(e.file).is,
-			sha256: await tf(e.file),
+			ext: Ju(e.file).is,
+			sha256: await of(e.file),
 			facts: {
 				parts: ["wallpaper"],
 				platforms: ["windows", "macos"],
@@ -12130,18 +12146,18 @@ async function af(e) {
 		};
 	}
 	if (e.kind !== "theme") {
-		let r = Ad(e.file);
+		let r = Pd(e.file);
 		if (!r.ok) return t("The file has settings QloudUI doesn't know, so it can't be published. Make it again with Qloudy or in the app.");
 		if (r.item.kind !== e.kind) return t("The file isn't the kind you picked.");
-		let i = [...Gd(r.item.name, e.about, n, r.item), a].filter((e) => typeof e == "string");
+		let i = [...Yd(r.item.name, e.about, n, r.item), a].filter((e) => typeof e == "string");
 		if (i.length) return t(...i);
-		let o = nf.encode(JSON.stringify(r.item));
+		let o = sf.encode(JSON.stringify(r.item));
 		return {
 			ok: !0,
 			name: r.item.name,
 			file: o,
 			ext: "json",
-			sha256: await tf(o),
+			sha256: await of(o),
 			facts: {
 				parts: r.item.kind === "plugin" ? [] : [r.item.kind],
 				platforms: ["windows"],
@@ -12150,14 +12166,14 @@ async function af(e) {
 			}
 		};
 	}
-	let o = await zu(e.file, void 0, Id);
+	let o = await Bu(e.file, void 0, Bd);
 	if (!o.ok) return t(`The theme ${o.say}.`);
-	let s = o.theme, c = new Set(o.files.map((e) => e.asset)), l = Au(s).filter((e) => !c.has(e)).map((e) => `It uses ${e.file}, which isn't in the file.`), u = hu.some((e) => e.metadata.name.toLowerCase() === zd(s.metadata.name).trim().toLowerCase()) ? `${s.metadata.name} is the name of a theme QloudUI made. Save yours under a name of its own first.` : null, d = [...l, ...ef(s)];
+	let s = o.theme, c = new Set(o.files.map((e) => e.asset)), l = Fu(s).filter((e) => !c.has(e)).map((e) => `It uses ${e.file}, which isn't in the file.`), u = hu.some((e) => e.metadata.name.toLowerCase() === Ud(s.metadata.name).trim().toLowerCase()) ? `${s.metadata.name} is the name of a theme QloudUI made. Save yours under a name of its own first.` : null, d = [...l, ...af(s)];
 	if (d.length) return t(...d);
 	let f = [
 		u,
-		...Gd(s.metadata.name, e.about, n, s),
-		...o.files.map((e) => $d(e.asset.file, e.asset.kind, e.bytes)),
+		...Yd(s.metadata.name, e.about, n, s),
+		...o.files.map((e) => rf(e.asset.file, e.asset.kind, e.bytes)),
 		a
 	].filter((e) => typeof e == "string");
 	if (f.length) return t(...f);
@@ -12169,9 +12185,9 @@ async function af(e) {
 		}
 	});
 	if (!p.ok) return t("Your profile name can't go into the theme. Change it on your Profile first.");
-	let m = p.theme, h = Pu([{
+	let m = p.theme, h = Tu([{
 		name: "theme.json",
-		data: nf.encode(JSON.stringify(m))
+		data: sf.encode(JSON.stringify(m))
 	}, ...o.files.map((e) => ({
 		name: e.asset.file,
 		data: e.bytes
@@ -12181,8 +12197,8 @@ async function af(e) {
 		name: s.metadata.name,
 		file: h,
 		ext: "crackedui",
-		sha256: await tf(h),
-		facts: Hu(m)
+		sha256: await of(h),
+		facts: Uu(m)
 	};
 }
-export { Nd as KINDS, Fd as MAX_ABOUT, Pd as MAX_COVER, Id as MAX_HELD, af as checkSubmission, Hd as wordsProblem };
+export { Ld as KINDS, zd as MAX_ABOUT, Rd as MAX_COVER, Bd as MAX_HELD, lf as checkSubmission, Kd as wordsProblem };

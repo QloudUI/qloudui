@@ -58,11 +58,11 @@ export function fitIn(x: Stored, items: State["items"]): Stored {
 export function addCatalogue(got: State) {
   const s = useCatalogue.getState(), items = { ...s.items }, on: Stacks = { ...s.on }, ids: Record<string, string> = {};
   for (const [id, x] of Object.entries(got.items)) {
-    if (x.item.kind === "plugin" || x.item.kind === "wallpaper") continue;
+    if (x.item.kind === "plugin" || x.item.kind === "wallpaper" || x.item.kind === "cursor") continue; // a pointer is put on by hand
     const y = fitIn(x, items);
     ids[id] = y.entry.id; items[y.entry.id] ??= y;
   }
-  for (const [kind, list] of Object.entries(got.on)) { const mine = list!.flatMap((id) => ids[id] ?? []); if (mine.length) on[kind] = [...(on[kind] ?? []).filter((id) => !mine.includes(id)), ...mine]; }
+  for (const [kind, list] of Object.entries(got.on)) { if (kind === "cursor") continue; const mine = list!.flatMap((id) => ids[id] ?? []); if (mine.length) on[kind] = [...(on[kind] ?? []).filter((id) => !mine.includes(id)), ...mine]; }
   useCatalogue.setState({ items, on });
 }
 // a part's own window is another page: when this one installs or removes, that one hears it
@@ -71,7 +71,7 @@ if (typeof window !== "undefined") window.addEventListener("storage", (e) => { i
 /** What `kind` looks like as a part item: the item itself, or the theme's look for it. Cached so the same object comes back each time. */
 const pieces = new WeakMap<object, Partial<Record<PartKind, PartItem>>>();
 function pieceOf(item: Item, kind: PartKind): PartItem | null {
-  if (item.kind === "plugin" || item.kind === "wallpaper") return null;
+  if (item.kind === "plugin" || item.kind === "wallpaper" || item.kind === "cursor") return null;
   if (item.kind !== "theme") return item.kind === kind ? item : null;
   const look = (item.parts as Partial<Record<PartKind, PartItem["look"]>>)[kind];
   if (!look) return null;
@@ -110,7 +110,7 @@ export const pluginsOn = (s: State): PluginItem[] => (s.on.plugin ?? []).map((id
 export function keep(entry: Entry, item: Item) {
   useCatalogue.setState((s) => {
     const on = { ...s.on };
-    for (const k of stacksOf(item)) on[k] = [...(on[k] ?? []).filter((d) => d !== entry.id), entry.id];
+    for (const k of stacksOf(item)) on[k] = [...(k === "cursor" ? [] : on[k] ?? []).filter((d) => d !== entry.id), entry.id]; // Windows has one pointer, and Stop using goes back to the one from before any pack
     return { items: { ...s.items, [entry.id]: { ...s.items[entry.id], entry, item } }, on };
   });
 }

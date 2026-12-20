@@ -1,13 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import index from "../../../library/index.json";
 import about from "../../../library/about.json";
 import kept from "../../../verse/eye.json";
 // @ts-ignore plain JavaScript: the website's build runs it as it is
-import { across, COLOURS, coloursOf, kindsOf, SCREENS, screensOf, sizesOf, topicsOf, wrongWith } from "../../../scripts/verse.mjs";
+import { across, COLOURS, coloursOf, FEELS, kindsOf, PLACES, SCREENS, screensOf, sizesOf, topicsOf, wrongWith } from "../../../scripts/verse.mjs";
 import { acrossFor, gifSize, SHAPES } from "../wall-library";
 import { videoSize } from "../wall-video";
 import { nearest, paletteOf, readEye, sameColours } from "./look";
 import type { Wall } from "../wall-library";
+import { SHELVES } from "../shelf";
+import { CURSOR_PACKS } from "../schema/catalogue";
+import { VERSE_AT } from "../verse-door";
+
+vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });
 
 type Page = { at: string; own: Wall[] };
 const walls = (index as Wall[]).filter((w) => !w.paid), pages: Page[] = [...screensOf(walls), ...kindsOf(walls), ...topicsOf(walls)], texts = about as Record<string, string>;
@@ -37,6 +42,16 @@ describe("the pages of Qloudy Verse", () => {
     expect(coloursOf({ colours: ["#2563eb", "#040404", "#e0403a", "#5a3a20"] })).toEqual(["blue", "red", "brown"]);
     for (const w of walls) for (const c of coloursOf(w)) expect(COLOURS).toContain(c);
   });
+});
+
+describe("the other sections", () => {
+  const places = PLACES as { kind: string; at: string }[];
+  it("every section of the Marketplace links to a page that is there", () => {
+    expect(Object.keys(VERSE_AT).sort()).toEqual(SHELVES.map((s) => s.kind).sort());
+    expect(VERSE_AT).toEqual({ ...Object.fromEntries(places.map((p) => [p.kind, p.at])), wallpaper: `${pages.find((p) => p.at === "4k-wallpapers")!.at}/` });
+  });
+  it("no picture can take a section's address", () => { for (const p of places) expect([...pages.map((x) => x.at), ...walls.map((w) => w.id)]).not.toContain(p.at.replace("/", "")); });
+  it("every cursor pack is in one group", () => expect((FEELS as { packs: string[] }[]).flatMap((f) => f.packs).sort()).toEqual([...CURSOR_PACKS].sort()));
 });
 
 describe("searching with a picture", () => {

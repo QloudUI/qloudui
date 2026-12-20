@@ -8,6 +8,7 @@
     const ua = navigator.userAgent, here = /macintosh/i.test(ua) ? 'mac' : 'windows';
     page.dataset.for = ok.test(q) ? q : ok.test(kept) ? kept : here;
   }
+  if (/macintosh/i.test(navigator.userAgent)) page.dataset.os = 'mac'; // what only works on Windows says so there
   addEventListener('pageswap', (e) => {
     const to = e.viewTransition && e.activation?.entry?.url, path = to && new URL(to).pathname;
     const tile = path && [...document.querySelectorAll('.wall a')].find((a) => { const r = a.getBoundingClientRect(); return a.pathname === path && r.height && r.bottom > 0 && r.top < innerHeight; });

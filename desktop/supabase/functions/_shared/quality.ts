@@ -1,6 +1,6 @@
 /*
  * Qloudy Premium's house rules for pictures. They live on the server, so they hold whatever AI model writes the answer:
- * - A wallpaper is painted by the image model or taken from our library, never hand-drawn as code by a new app's model (qloudy.ts picks the tools).
+ * - A wallpaper is made new for each request, never taken from our library (that is the person's own): painted when there is a key whose company makes pictures (painter.ts), else drawn (qloudy.ts picks the tools).
  * - Every new picture order ends with the same finish, so a short or plain order still comes out detailed and clean.
  * - Names of characters, worlds and brands someone owns never reach the image model, whatever the model wrote.
  */

@@ -35,7 +35,7 @@ function useMine(): Pick[] {
     return of && !of.changed ? [] : [{ id: t.metadata.id, name: t.metadata.name, kind: "theme", what: t, remix: of?.name, thing: { id: t.metadata.id, kind: "theme", name: t.metadata.name, line: "", tags: [], by: null, entry: null, src: source, listed: null, saved: { id: t.metadata.id, baseId: "", savedAt: 0, theme: t, versions: [] } } }];
   };
   return [...theme(draft), ...saved.filter((s) => s.id !== draft.metadata.id).flatMap((s) => theme(s.theme)),
-    ...Object.values(items).flatMap(({ entry, item }): Pick[] => (isMade(entry) && item.kind !== "theme" && item.kind !== "wallpaper" ? [{ id: entry.id, name: item.name, kind: item.kind, what: item, thing: official(entry) }] : []))];
+    ...Object.values(items).flatMap(({ entry, item }): Pick[] => (isMade(entry) && item.kind !== "theme" && item.kind !== "wallpaper" && item.kind !== "cursor" ? [{ id: entry.id, name: item.name, kind: item.kind, what: item, thing: official(entry) }] : []))];
 }
 
 function Said({ r }: { r: Outcome }) {

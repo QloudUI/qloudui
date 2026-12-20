@@ -1696,5 +1696,93 @@
   ],
   "popular": 40,
   "added": "2026-12-15"
+ },
+ "cursor-modern-black": {
+  "kind": "cursor",
+  "line": "Round and black with a white edge. Light glides over it, and its arrows spring apart.",
+  "tags": [
+   "black",
+   "minimal",
+   "round"
+  ],
+  "popular": 90,
+  "added": "2026-12-20"
+ },
+ "cursor-soft-white": {
+  "kind": "cursor",
+  "line": "A white paper kite with a soft shadow. It breathes slowly and turns a little blue.",
+  "tags": [
+   "white",
+   "minimal",
+   "soft"
+  ],
+  "popular": 80,
+  "added": "2026-12-20"
+ },
+ "cursor-studio-black": {
+  "kind": "cursor",
+  "line": "The classic black arrow, and its tail wags. A flower of colours turns while you wait.",
+  "tags": [
+   "black",
+   "classic",
+   "tail"
+  ],
+  "popular": 70,
+  "added": "2026-12-20"
+ },
+ "cursor-rgb-flow": {
+  "kind": "cursor",
+  "line": "Two black blades that open and close, with every colour running around the edge.",
+  "tags": [
+   "rgb",
+   "gaming",
+   "animated"
+  ],
+  "popular": 60,
+  "added": "2026-12-20"
+ },
+ "cursor-neon-glow": {
+  "kind": "cursor",
+  "line": "A neon sign for a pointer, pink to ice blue. It hums, and flickers now and then.",
+  "tags": [
+   "neon",
+   "glow",
+   "night"
+  ],
+  "popular": 50,
+  "added": "2026-12-20"
+ },
+ "cursor-pixel-3d": {
+  "kind": "cursor",
+  "line": "Chunky pixel art with a thick purple side. The hand goes down like an arcade button.",
+  "tags": [
+   "pixel",
+   "retro",
+   "3d"
+  ],
+  "popular": 40,
+  "added": "2026-12-20"
+ },
+ "cursor-galaxy": {
+  "kind": "cursor",
+  "line": "A small ship with stars inside. Sparks fly off it, and a moon circles while you wait.",
+  "tags": [
+   "space",
+   "purple",
+   "stars"
+  ],
+  "popular": 30,
+  "added": "2026-12-20"
+ },
+ "cursor-cat-paw": {
+  "kind": "cursor",
+  "line": "A cat peeks out from behind the arrow and blinks. Links are its paw, and tails sway.",
+  "tags": [
+   "cute",
+   "cat",
+   "pink"
+  ],
+  "popular": 20,
+  "added": "2026-12-20"
  }
 }

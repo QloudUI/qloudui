@@ -29,7 +29,7 @@ const YOURS = ["theme-library", "applied-themes", "crackedui.template-chosen", "
 export const untouched = () => { try { return isFirstVisit() && !Object.keys(setupNow()).length && !YOURS.some((k) => localStorage.getItem(k) !== null); } catch { return false; } };
 
 /** The names of the looks and widgets a setup puts on, to say before they're added. What was only downloaded comes along without a word: it changes nothing. */
-export const namesIn = (s: Setup) => { const { items, on } = read(s[CATALOGUE] ?? null), used = new Set(Object.values(on).flat()); return Object.values(items).filter((x) => used.has(x.entry.id) && x.item.kind !== "plugin").map((x) => x.item.name); };
+export const namesIn = (s: Setup) => { const { items, on } = read(s[CATALOGUE] ?? null), used = new Set(Object.values(on).flat()); return Object.values(items).filter((x) => used.has(x.entry.id) && x.item.kind !== "plugin" && x.item.kind !== "cursor").map((x) => x.item.name); };
 
 // the automations that came with a design and aren't on yet, kept so a restart doesn't lose them
 const WAITING = "qloudui.waiting";

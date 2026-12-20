@@ -17,7 +17,7 @@ const enc = (s: string) => new TextEncoder().encode(s);
 describe("the fixture, behind the same interface as the live table", () => {
   it("lists at least ten items of every kind that is open, each file matching its size and fingerprint", async () => {
     const list = await entries();
-    for (const k of INSTALLABLE) expect(list.filter((e) => e.kind === k).length, k).toBeGreaterThanOrEqual(k === "wallpaper" ? 6 : 10); // fewer, richer wallpaper packs
+    for (const k of INSTALLABLE) expect(list.filter((e) => e.kind === k).length, k).toBeGreaterThanOrEqual(k === "wallpaper" ? 6 : k === "cursor" ? 8 : 10); // fewer, richer wallpaper and cursor packs
     expect(new Set(list.map((e) => e.id)).size).toBe(list.length);
     expect(list.filter((e) => e.kind === "dock").map((e) => e.name)).toEqual(expect.arrayContaining(["Harbor", "Pebble", "Ribbon"]));
     for (const e of list) { const b = await fixtureSource.file(e); expect([b.length, await sha(b)]).toEqual([e.bytes, e.sha256]); }
@@ -59,8 +59,8 @@ describe("checking a file before it is used", () => {
     const { e, bytes } = await harbor();
     const taskbar = enc(new TextDecoder().decode(bytes).replace('"dock"', '"taskbar"'));
     expect((await fetchItem(serving(taskbar), { ...e, bytes: taskbar.length, sha256: await sha(taskbar) })).ok).toBe(false);
-    expect(await fetchItem(serving(bytes), { ...e, kind: "cursor", file: "cursor/dock-harbor/1.0.0/item.json" })).toEqual({ ok: false, say: "This kind isn't open yet." });
-    expect(INSTALLABLE).toEqual(["dock", "taskbar", "widget", "island", "start", "launcher", "theme", "plugin", "wallpaper"]);
+    expect(await fetchItem(serving(bytes), { ...e, kind: "icons", file: "icons/dock-harbor/1.0.0/item.json" })).toEqual({ ok: false, say: "This kind isn't open yet." });
+    expect(INSTALLABLE).toEqual(["dock", "taskbar", "widget", "island", "start", "launcher", "theme", "plugin", "wallpaper", "cursor"]);
     expect(await fetchItem(serving(bytes), { ...e, min_app: "99.0.0" })).toEqual({ ok: false, say: "It needs QloudUI 99.0.0 or newer. Update QloudUI to use it." });
   });
 
@@ -110,7 +110,7 @@ describe("install and remove", () => {
 
 describe("working offline: what is installed is kept on this computer", () => {
   it("comes back after a restart with no server at all", async () => {
-    await installItem((await entries())[0]);
+    await installItem((await harbor()).e);
     const saved = localStorage.getItem(KEY)!;
     vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new Error("offline"))));
     useCatalogue.setState({ items: {}, on: {} }, true);
@@ -121,7 +121,7 @@ describe("working offline: what is installed is kept on this computer", () => {
   });
 
   it("checks what it reads back, so a damaged or hand-edited entry is dropped, never drawn", async () => {
-    await installItem((await entries())[0]);
+    await installItem((await harbor()).e);
     const kept = JSON.parse(localStorage.getItem(KEY)!), id = Object.keys(kept.items)[0];
     kept.items[id].item.look.blocks.push({ block: "text", text: "https://x.example", at: [0, 0, 5, 5] });
     localStorage.setItem(KEY, JSON.stringify(kept));

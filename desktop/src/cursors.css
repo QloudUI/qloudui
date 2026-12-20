@@ -1,0 +1,15 @@
+/* A cursor pack (cursor-face.tsx), in the app and on Qloudy Verse (scripts/verse.mjs adds this file to verse.css).
+   The picture is five shapes spread like things on a table, the arrow in front */
+.cursor-face { position: absolute; inset: 0; cursor: default; }
+.cursor-face > canvas { position: absolute; aspect-ratio: 1; width: 17%; translate: -50% -50%; }
+.cursor-face > :nth-child(1) { width: 40%; left: 33%; top: 50%; }
+.cursor-face > :nth-child(2) { width: 24%; left: 65%; top: 30%; }
+.cursor-face > :nth-child(3) { width: 19%; left: 60%; top: 72%; }
+.cursor-face > :nth-child(4) { left: 86%; top: 33%; }
+.cursor-face > :nth-child(5) { left: 82%; top: 72%; }
+.cursor-board { border-radius: var(--radius-xl, 18px); padding: 14px; }
+.cursor-board ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.cursor-board li { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px 10px; border-radius: 14px; background: rgb(255 255 255 / 0.16); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); }
+.cursor-board canvas { width: 64px; height: 64px; }
+/* the words sit on their own dark plate, so they read on a pale pack and a dark one */
+.cursor-board span { padding: 2px 8px; border-radius: 99px; background: rgb(8 11 24 / 0.74); color: #fff; font-size: 11px; font-weight: 500; line-height: 1.35; text-align: center; }

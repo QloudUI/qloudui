@@ -13,7 +13,7 @@ import { maySee } from "./owned";
 import { found, haveIt, note, official, owned, use, type Thing } from "./things";
 import { findWalls, useWalls } from "./wall-library";
 import { WallLibrary, type Only } from "./wall-library-ui";
-import { VerseDoor } from "./verse-door";
+import { VerseDoor, VerseLink } from "./verse-door";
 import type { Entry, Item } from "./schema/catalogue";
 import type { Theme } from "./schema/theme";
 
@@ -33,6 +33,7 @@ export const SHELVES: ShelfKind[] = [
   { kind: "start", tab: "Start panels", noun: "Start panel", about: "The panel the Start button opens, with every app on this PC." },
   { kind: "launcher", tab: "Launchers", noun: "launcher", about: "The search box a keystroke away." },
   { kind: "plugin", tab: "Plugins", noun: "plugin", about: "Recipes: when something happens, QloudUI does something. Each one says what it does before you turn it on." },
+  { kind: "cursor", tab: "Cursors", noun: "cursor pack", about: "Mouse pointers for Windows, all 17 shapes in one style. Move your mouse over one to try it." },
   { kind: "wallpaper", tab: "Wallpapers", noun: "wallpaper pack", about: "Sets of painted wallpapers that go together. They're painted on your PC when you use them, and kept with your own pictures." },
 ];
 const PAGE = 12, ROW = 4;
@@ -44,7 +45,7 @@ type Tab = "all" | "community" | "part" | Entry["kind"];
 const PARTS = SHELVES.filter((s) => ["dock", "taskbar", "island", "start", "launcher"].includes(s.kind)), isPart = (v: string) => PARTS.some((s) => s.kind === v);
 /** The tab a kind sits under. */
 const tabOf = (v: Tab): Tab => (isPart(v) ? "part" : v);
-const TABS: { v: Tab; label: string }[] = [{ v: "all", label: "All" }, { v: "theme", label: "Themes" }, { v: "part", label: "Parts" }, { v: "widget", label: "Widgets" }, { v: "plugin", label: "Plugins" }, { v: "wallpaper", label: "Wallpapers" }];
+const TABS: { v: Tab; label: string }[] = [{ v: "all", label: "All" }, { v: "theme", label: "Themes" }, { v: "part", label: "Parts" }, { v: "widget", label: "Widgets" }, { v: "plugin", label: "Plugins" }, { v: "cursor", label: "Cursors" }, { v: "wallpaper", label: "Wallpapers" }];
 const when = (t: Thing) => t.listed?.published_at ?? t.entry?.added ?? "";
 /** Picks: QloudUI's order, then the community's, newest first. New: everything by date. */
 const inOrder = (list: Thing[], by: Order) => [...list].sort((a, b) => (by === "popular" ? Number(!!a.by) - Number(!!b.by) || (b.entry?.popular ?? 0) - (a.entry?.popular ?? 0) : 0) || when(b).localeCompare(when(a)) || a.name.localeCompare(b.name));
@@ -124,6 +125,7 @@ function Grid({ list, what, chip, ...tr }: Try & { list: Thing[]; what: string; 
   );
 }
 
+const MAC_CURSORS = <p className="text-body text-ink-2">A Mac lets you change its pointer's size and colours, not its design. You can try these here, and they work on Windows.</p>;
 const MAC_DOCKS = <p className="text-body text-ink-2">These docks replace the dock QloudUI draws on Windows. A Mac keeps Apple's own Dock, so to see one here, pick Windows on the Dashboard.</p>;
 
 /** Parts: a row of each, or what matches your search, all together. */
@@ -144,14 +146,14 @@ function Parts({ things, q, by, go, more, ...tr }: Try & { things: Thing[]; q: s
 
 /** Everything of one kind. */
 function Shelf({ s, things, q, by, plain, more, ...tr }: Try & { s: ShelfKind; things: Thing[]; q: string; by: Order; plain?: boolean; more?: ReactNode }) {
-  const mac = useOs() === "mac" && s.kind === "dock", [group, setGroup] = useState(""); // a Mac keeps Apple's own Dock: the preview draws none of these there
+  const mac = useOs() === "mac" && (s.kind === "dock" || s.kind === "cursor"), [group, setGroup] = useState(""); // a Mac keeps Apple's own Dock: the preview draws none of these there
   useCatalogue((x) => x.items); useLibrary((x) => x.items); // the count below
   const list = useMemo(() => inOrder(things.filter((t) => t.kind === s.kind && found(t, q) && (!group || t.tags[0] === group)), by), [things, s.kind, q, by, group]), have = owned(s.kind);
   return (
     <section aria-labelledby={`${s.kind}-h`} className="space-y-4">
-      {plain ? <h2 id={`${s.kind}-h`} className="sr-only">All {s.tab.toLowerCase()}</h2> : <div><h2 id={`${s.kind}-h`} className="text-heading font-semibold text-ink">{s.tab}</h2><p className="mt-0.5 max-w-[70ch] text-body text-ink-2">{s.about}{!have.startsWith("0 ") && ` You have ${have}.`}</p></div>}
+      {plain ? <h2 id={`${s.kind}-h`} className="sr-only">All {s.tab.toLowerCase()}</h2> : <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 id={`${s.kind}-h`} className="text-heading font-semibold text-ink">{s.tab}</h2><p className="mt-0.5 max-w-[70ch] text-body text-ink-2">{s.about}{!have.startsWith("0 ") && ` You have ${have}.`}</p></div><VerseLink kind={s.kind} what={s.tab} /></div>}
       {s.kind === "plugin" && <div className="-m-1 overflow-x-auto p-1" style={{ scrollbarWidth: "thin" }}><div className="w-max"><Segmented name="Kind of plugin" value={group} options={GROUPS} onChange={setGroup} /></div></div>}
-      {mac && MAC_DOCKS}
+      {mac && (s.kind === "dock" ? MAC_DOCKS : MAC_CURSORS)}
       {list.length ? <Grid key={`${q} ${by} ${group}`} list={list} what={s.tab.toLowerCase()} {...tr} />
         : <Empty icon={Search} title={q ? `No ${s.noun} matches` : `No ${s.tab.toLowerCase()} yet`}>{q ? "Try another word, or look in All." : `${s.tab} show up here as they are added.`}</Empty>}
       {more}
@@ -168,6 +170,7 @@ export function Catalogue({ src = source, only, community, start, onMove, walls:
   const [at, setAt] = useState<Tab>(only ?? (start?.kind === "community" || start?.kind === "part" || SHELVES.some((s) => s.kind === start?.kind) ? start!.kind as Tab : "all"));
   useEffect(() => onMove?.(at, q), [at, q]); // eslint-disable-line react-hooks/exhaustive-deps -- says where you are, when that changes
   const load = () => { setGot(null); void Promise.all(SHELVES.map((s) => listItems(src, s.kind))).then((r) => setGot(r.find((x): x is string => typeof x === "string") ?? r.flat() as Entry[])); };
+  useEffect(() => { void import("./cursor-here").then((m) => m.check()); }, []);
   useEffect(load, [src]); // eslint-disable-line react-hooks/exhaustive-deps -- load only reads src
   const theirs = community?.things, things = useMemo(() => [...(Array.isArray(got) ? got.map((e) => official(e, src)) : []), ...(theirs ?? [])], [got, theirs, src]);
   const every = useWalls((x) => x.walls), walls = just?.paid === undefined ? every : every?.filter((w) => !!w.paid === just.paid), loadWalls = useWalls((x) => x.load);

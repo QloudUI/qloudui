@@ -371,7 +371,7 @@
     "id": "cursor-jade-dragon",
     "kind": "cursor",
     "name": "Jade Dragon",
-    "line": "Scales of green stone with a long dragon winding round them. It chases a pearl while you wait.",
+    "line": "Scales of green stone with a long dragon winding round them. While it loads, it chases a pearl round and round.",
     "tags": [
       "anime",
       "dragon",
@@ -440,7 +440,7 @@
     "id": "cursor-lantern-night",
     "kind": "cursor",
     "name": "Lantern Night",
-    "line": "Paper lit from inside. Small lanterns float away, and fireworks open while you wait.",
+    "line": "Paper lit from inside. Small lanterns float away, and fireworks go off when it's busy.",
     "tags": [
       "anime",
       "festival",
@@ -509,7 +509,7 @@
     "id": "cursor-magical-girl",
     "kind": "cursor",
     "name": "Magical Girl",
-    "line": "A heart cut like a gem, with gold, wings and ribbons. It transforms while you wait.",
+    "line": "A heart cut like a gem, with a gold rim and pink ribbons. While it loads, it flies on white wings.",
     "tags": [
       "anime",
       "cute",
@@ -532,7 +532,7 @@
     "id": "cursor-mecha",
     "kind": "cursor",
     "name": "Mecha",
-    "line": "Armour plates unlock, light shows in the gaps and the engines fire.",
+    "line": "White armour plates slide open, and the engines fire.",
     "tags": [
       "anime",
       "robot",
@@ -601,7 +601,7 @@
     "id": "cursor-moon-blade",
     "kind": "cursor",
     "name": "Moon Blade",
-    "line": "A sword that catches the moonlight and cuts the air. Waiting, it cuts the moon in two.",
+    "line": "A sword that catches the moonlight and cuts the air. When it's busy, it cuts the moon in two.",
     "tags": [
       "anime",
       "sword",
@@ -946,7 +946,7 @@
     "id": "cursor-spirit-fox",
     "kind": "cursor",
     "name": "Spirit Fox",
-    "line": "A white tail with a red tip, and blue fox fire that follows it. Nine tails open while you wait.",
+    "line": "A white tail with a red tip, and blue fox fire that follows it. When it's busy, a fox mask opens nine tails.",
     "tags": [
       "anime",
       "fox",
@@ -1107,7 +1107,7 @@
     "id": "cursor-void-burst",
     "kind": "cursor",
     "name": "Void Burst",
-    "line": "Red and blue energy circle each other, crash, and tear a violet hole.",
+    "line": "Red and blue energy circle each other until they crash into a violet hole.",
     "tags": [
       "anime",
       "fight",

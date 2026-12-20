@@ -1,4 +1,4 @@
-//! The theme contract, theme formats 1 to 9 (the header of `src/schema/theme.ts` says where each was approved).
+//! The theme contract, theme formats 1 to 10 (the header of `src/schema/theme.ts` says where each was approved).
 //! Mirrors `src/schema/theme.ts` and `src/schema/widgets.ts` rule for rule. Both are tested against the same files in
 //! `resources/default-themes` and `resources/theme-fixtures`, and `src/schema/parity.test.ts` compares their verdicts.
 //!
@@ -17,7 +17,7 @@ use std::collections::{BTreeMap, HashSet};
 /// Must equal "version" in package.json; a test checks it.
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The newest theme format this reader knows.
-pub const SCHEMA_VERSION: i64 = 9;
+pub const SCHEMA_VERSION: i64 = 10;
 
 /* ---------- value types ---------- */
 
@@ -233,6 +233,7 @@ optional_fields!(
         show_calendar: bool,
         shows: Vec<String>, expand_on_hover: bool,
         kind: String, units: String, week_start: String, label: String, date: String, text: String, zones: Vec<String>,
+        asset: String, shape: String, tilt: Whole,
     }
 );
 
@@ -328,8 +329,10 @@ const SHORTCUT_KEYS: &[&str] = &["ctrl+alt+shift+1", "ctrl+alt+shift+2", "ctrl+a
 const CURSOR_ROLES: &[&str] = &["arrow", "help", "working", "busy", "precision", "text", "unavailable", "resize-vertical", "resize-horizontal", "resize-diagonal-1", "resize-diagonal-2", "move", "link"];
 const SOUND_EVENTS: &[&str] = &["click", "open", "close", "notify"];
 const LAYOUT_IDS: &[&str] = &["side", "main-notes", "stack", "three", "wide-centre", "grid", "focus"];
-const WIDGET_KINDS: &[&str] = &["weather", "calendar", "countdown", "note", "battery", "media", "worldclock", "launch"];
+const WIDGET_KINDS: &[&str] = &["weather", "calendar", "countdown", "note", "battery", "media", "worldclock", "launch", "picture"];
 const MAX_WIDGETS: usize = 8;
+/// Format 10: pictures are counted on their own.
+const MAX_PICTURES: usize = 12;
 const LICENCES: &[&str] = &["own-work", "cc0", "public-domain", "cc-by-4.0", "cc-by-sa-4.0", "cc-by-nc-4.0", "site-licence", "permission", "unknown"];
 /// File types Windows runs rather than opens: a "folder" ending in one of these could start a program.
 const RUNS: &[&str] = &["appinstaller", "application", "appref-ms", "appx", "appxbundle", "bat", "chm", "cmd", "com", "cpl", "diagcab", "dll", "exe", "gadget", "hta", "inf", "iso", "jar", "jnlp", "js", "jse", "library-ms", "lnk", "msc", "msi", "msix", "msixbundle", "msp", "pif", "ps1", "psc1", "psm1", "reg", "scf", "scr", "sct", "search-ms", "settingcontent-ms", "theme", "themepack", "url", "vbe", "vbs", "vhd", "vhdx", "ws", "wsc", "wsf", "wsh", "xll"];
@@ -532,6 +535,7 @@ pub fn needed_version(t: &Theme) -> i64 {
     let any = |f: &dyn Fn(&Component) -> bool| t.components.iter().any(f);
     let font_in = |list: &[&str]| any(&|c| matches!(c.style.get("font"), Some(NumOrText::Text(f)) if list.contains(&f.as_str())))
         || t.design_tokens.typography.values().any(|f| list.contains(&f.as_str()));
+    let v10 = any(&|c| c.kind == "widget" && c.props.kind.as_deref() == Some("picture"));
     let v9 = font_in(V9_FONTS) || any(&|c| c.kind == "widget" && c.style.contains_key("face"));
     let v8 = x.metadata.remix_of.is_some() || x.assets.iter().any(|a| a.credit.is_some());
     let v7 = x.system.is_some();
@@ -547,7 +551,7 @@ pub fn needed_version(t: &Theme) -> i64 {
         || t.design_tokens.typography.values().any(|f| V3_FONTS.contains(&f.as_str()));
     let v2 = ["taskbar", "launcher", "start", "tray"].iter().any(|&k| has(k)) || t.assets.iter().any(|a| a.kind != "image")
         || x.windows.is_some() || x.cursor.is_some() || x.sounds.is_some();
-    [v9, v8, v7, v6, v5, v4, v3, v2].iter().position(|on| *on).map_or(1, |i| 9 - i as i64)
+    [v10, v9, v8, v7, v6, v5, v4, v3, v2].iter().position(|on| *on).map_or(1, |i| 10 - i as i64)
 }
 
 /// Every rule the shape can't carry. Problems name the field, like "components.0.props.iconSize: 32 to 80".
@@ -575,7 +579,7 @@ pub fn check(t: &Theme) -> Vec<String> {
     };
 
     need(t.format == "crackedui.theme", "format", "expected \"crackedui.theme\"");
-    need((1..=SCHEMA_VERSION).contains(&t.schema_version.0), "schemaVersion", "1 to 9");
+    need((1..=SCHEMA_VERSION).contains(&t.schema_version.0), "schemaVersion", "1 to 10");
     let v = needed_version(t);
     need(t.schema_version.0 >= v, "schemaVersion", &format!("this theme uses theme format {v} parts, so schemaVersion must be at least {v}"));
 
@@ -656,7 +660,9 @@ pub fn check(t: &Theme) -> Vec<String> {
     for k in ONE_EACH {
         need(t.components.iter().filter(|c| c.kind == *k).count() <= 1, "components", &format!("a theme has at most one {k}"));
     }
-    need(t.components.iter().filter(|c| c.kind == "widget").count() <= MAX_WIDGETS, "components", "at most 8 widgets");
+    let is_picture = |c: &&Component| c.kind == "widget" && c.props.kind.as_deref() == Some("picture");
+    need(t.components.iter().filter(|c| c.kind == "widget" && !is_picture(c)).count() <= MAX_WIDGETS, "components", "at most 8 widgets");
+    need(t.components.iter().filter(is_picture).count() <= MAX_PICTURES, "components", "at most 12 pictures");
     for (i, comp) in t.components.iter().enumerate() {
         let at = |f: &str| format!("components.{i}.{f}");
         let Some(kind) = KINDS.iter().find(|k| k.name == comp.kind) else {
@@ -709,10 +715,13 @@ pub fn check(t: &Theme) -> Vec<String> {
             Some("countdown") => &["label", "date"],
             Some("note") => &["text"],
             Some("worldclock") => &["zones"],
+            Some("picture") => &["asset", "shape"],
             _ => &[],
         };
+        // a picture may also say how far it is tilted (format 10)
+        let widget_may: &[&str] = if comp.props.kind.as_deref() == Some("picture") { &["tilt"] } else { &[] };
         let (need_all, may): (Vec<&str>, &[&str]) =
-            if comp.kind == "widget" { ([kind.need, widget_extra].concat(), &[]) } else { (kind.need.to_vec(), kind.may) };
+            if comp.kind == "widget" { ([kind.need, widget_extra].concat(), widget_may) } else { (kind.need.to_vec(), kind.may) };
         need(need_all.iter().all(|f| have.contains(*f)) && have.iter().all(|f| need_all.contains(&f.as_str()) || may.contains(&f.as_str())), &at("props"), "the props this component has");
         let pr = &comp.props;
         let num = |v: Option<Whole>, lo: i64, hi: i64| v.is_none_or(|n| (lo..=hi).contains(&n.0));
@@ -754,8 +763,14 @@ pub fn check(t: &Theme) -> Vec<String> {
             ("date", pr.date.as_ref().is_none_or(|s| day(s))),
             ("text", pr.text.as_ref().is_none_or(|s| utf16(s) <= 200 && !control(s) && shown(s))),
             ("zones", pr.zones.as_ref().is_none_or(|z| (1..=4).contains(&z.len()) && z.iter().all(|s| zone(s)))),
+            ("shape", pick(&pr.shape, &["frame", "round", "sticker"])),
+            ("tilt", num(pr.tilt, -20, 20)),
         ] {
             need(ok, &at(&format!("props.{field}")), NOT_ALLOWED);
+        }
+        // a picture widget names one of the theme's own image files
+        if let Some(a) = pr.asset.as_ref() {
+            picture(&mut need, &at("props.asset"), a);
         }
         for (j, a) in pr.pinned.iter().flatten().enumerate() {
             need(label(&a.name) && shown(&a.name), &at(&format!("props.pinned.{j}.name")), LABEL);
@@ -993,7 +1008,7 @@ mod tests {
     #[test]
     fn explains_a_theme_that_is_too_new() {
         let mut v: Value = serde_json::from_slice(&files("default-themes")[0].1).unwrap();
-        v["schemaVersion"] = 10.into();
+        v["schemaVersion"] = 11.into();
         v["somethingNew"] = true.into();
         let p = check_value(v).unwrap_err();
         assert_eq!(p.len(), 1);

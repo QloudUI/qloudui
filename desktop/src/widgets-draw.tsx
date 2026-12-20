@@ -9,6 +9,7 @@ import { isLive, press, useNowPlaying, type MediaAction } from "./system-media";
 import { useLaunchPins } from "./launch-pins";
 import { listApps } from "./native-actions";
 import { AppPic } from "./app-pic";
+import { pictureUrl, usePictures } from "./pictures";
 
 /*
  * How each widget looks on the desktop, in its three looks. Drawn by the app; nothing here runs code from a theme.
@@ -369,10 +370,32 @@ export const scaled = (kind: WidgetProps["kind"], look: WidgetProps["look"], k: 
 /** The card colours a new widget starts with (widgets.tsx): on these, Weather draws its sky instead. */
 export const STOCK_BG = ["#1c1c1e", "#ffffff"], STOCK_TEXT = ["#000000", "#ffffff"];
 
+/** A picture the theme brought (format 10), at exactly the size its frame says: a card with the theme's corners, a circle, or a cut-out sticker
+ *  with nothing behind it. A file that isn't on this computer leaves the card empty, and a sticker draws nothing. */
+function PictureView({ t, w, selected }: { t: Theme; w: WidgetPart; selected?: boolean }) {
+  const p = w.props as Extract<WidgetProps, { kind: "picture" }>;
+  const asset = t.assets.find((a) => a.id === p.asset), url = usePictures((s) => pictureUrl(asset, s.urls));
+  const bg = resolve(t, w.style.background), accent = resolve(t, w.style.accent), r = Number(resolve(t, w.style.radius));
+  const sticker = p.shape === "sticker", round = p.shape === "round", corner = round ? "50%" : px(r + 4);
+  return (
+    <div data-part="widget" data-widget="picture" data-id={w.id} className="w-in" style={place(w.frame)}>
+      <div data-picture={p.shape} style={{
+        width: "100%", height: "100%", boxSizing: "border-box", ...(p.tilt && { transform: `rotate(${p.tilt}deg)` }),
+        // a sticker is only its own outline, lifted by a shadow that follows the cut-out; a frame or a portrait sits on a thin mat in the card colour
+        ...(sticker ? { filter: `drop-shadow(0 ${px(4)} ${px(8)} rgba(0,0,0,.3))` } : { background: bg, padding: px(4), borderRadius: corner, overflow: "hidden", boxShadow: `0 ${px(6)} ${px(20)} rgba(0,0,0,.22)` }),
+        ...(selected && { outline: `${px(2)} solid ${accent}`, outlineOffset: px(3) }),
+      }}>
+        {url && <img src={url} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%", objectFit: sticker ? "contain" : "cover", borderRadius: sticker ? 0 : round ? "50%" : px(r) }} />}
+      </div>
+    </div>
+  );
+}
+
 /** One widget, where its frame puts it, in its theme colours. */
 /** sample: the look cards on the Widgets page, which show example weather until a city is chosen. */
 export function WidgetView({ t, w, now, selected, sample }: { t: Theme; w: WidgetPart; now: Date; selected?: boolean; sample?: boolean }) {
   const bg = resolve(t, w.style.background), text = resolve(t, w.style.text), accent = resolve(t, w.style.accent), r = Number(resolve(t, w.style.radius));
+  if (w.props.kind === "picture") return <PictureView t={t} w={w} selected={selected} />;
   const p = w.props, k = widgetScale(w), base = widgetSize(p.kind, p.look), pop = w.style.face === "pop";
   // ponytail: the height always follows the look's own shape, so a widget saved at an older size still draws in Apple's proportions; its saved height is ignored until it's resized
   return (

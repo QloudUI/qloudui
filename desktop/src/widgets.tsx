@@ -1,6 +1,6 @@
 import { isTauri } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { BatteryMedium, CalendarDays, Clock3, CloudSun, Globe, Hourglass, LayoutGrid, Link2, Music2, StickyNote, Trash2, X, type LucideIcon } from "lucide-react";
+import { BatteryMedium, CalendarDays, Clock3, CloudSun, Globe, Hourglass, Image as ImageIcon, LayoutGrid, Link2, Music2, StickyNote, Trash2, X, type LucideIcon } from "lucide-react";
 import { byId } from "./modules";
 import { Header } from "./pages";
 import { useDraft } from "./theme-state";
@@ -27,7 +27,7 @@ const clean = (v: string) => v.replace(/[\u0000-\u0009\u000b-\u001f]/g, "").repl
  * Every setting sits under the widget it changes, with a line saying what it does, so nobody needs to know anything first.
  * A widget someone shared comes in from a link or a file, settings only.
  */
-type Kind = WidgetKind;
+type Kind = WidgetProps["kind"]; // every kind a theme can hold; the tabs offer only the ones you can add yourself (WidgetKind)
 type Tab = "clock" | Kind | "link";
 export const KIND: Record<Tab, { name: string; icon: LucideIcon; about: string }> = {
   clock: { name: WIDGET_NAME.clock, icon: Clock3, about: "The time and date, big or small." },
@@ -39,6 +39,7 @@ export const KIND: Record<Tab, { name: string; icon: LucideIcon; about: string }
   media: { name: WIDGET_NAME.media, icon: Music2, about: "What's playing, with play and skip buttons." },
   worldclock: { name: WIDGET_NAME.worldclock, icon: Globe, about: "The time in up to four cities around the world." },
   launch: { name: WIDGET_NAME.launch, icon: LayoutGrid, about: "Your favourite apps, one click away." },
+  picture: { name: WIDGET_NAME.picture, icon: ImageIcon, about: "A picture this theme brought with it." },
   link: { name: "From a link", icon: Link2, about: "Add a widget someone shared, from a link or a file." },
 };
 const TABS: Tab[] = ["clock", ...WidgetKind.options, "link"];
@@ -62,11 +63,12 @@ function defaults(kind: Kind, look: WidgetLook): WidgetProps {
   }
 }
 const link = (t: Theme, group: "color" | "typography", name: string, own: string) => (name in t.designTokens[group] ? `{${group}.${name}}` : own);
-const widgets = (t: Theme) => t.components.filter((c): c is WidgetComponent => c.type === "widget");
+// pictures a theme brought are not widgets you add or count here: they have their own limit and no tab
+const widgets = (t: Theme) => t.components.filter((c): c is WidgetComponent => c.type === "widget" && c.props.kind !== "picture");
 const widgetOf = (t: Theme, kind: Kind) => widgets(t).find((w) => w.props.kind === kind);
 
 /** Each kind's colour, Apple's system colours as its own apps use them: Calendar red, Clock's timer orange, Notes yellow, Batteries green, Music pink. */
-const APPLE: Record<Kind, string> = { weather: "#007aff", calendar: "#ff3b30", countdown: "#ff9500", note: "#ffcc00", battery: "#34c759", media: "#ff2d55", worldclock: "#ff9500", launch: "#5856d6" };
+const APPLE: Record<Kind, string> = { weather: "#007aff", calendar: "#ff3b30", countdown: "#ff9500", note: "#ffcc00", battery: "#34c759", media: "#ff2d55", worldclock: "#ff9500", launch: "#5856d6", picture: "#8e8e93" };
 /** Light text means a dark theme: its widgets are Apple's dark cards, otherwise Apple's white ones. */
 const darkTheme = (t: Theme) => { const h = String(resolve(t, link(t, "color", "text", "#ffffff"))).replace("#", ""); const n = parseInt(h.length === 3 ? [...h].map((c) => c + c).join("") : h.slice(0, 6), 16); return Number.isNaN(n) || 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 140; };
 
@@ -139,13 +141,13 @@ function Looks({ t, kind, now, current, onPick }: { t: Theme; kind: Kind; now: D
 
 /** Adds a widget from the Studio: a kind the desktop doesn't have yet, then one of its looks. The Widgets page does this with its tabs. */
 export function AddWidget({ t, edit, now, onAdded }: { t: Theme; edit: Edit; now: Date; onAdded: (id: string) => void }) {
-  const left = WidgetKind.options.filter((k) => !widgetOf(t, k)), [pick, setPick] = useState<Kind>(left[0] ?? "weather");
+  const left = WidgetKind.options.filter((k) => !widgetOf(t, k)), [pick, setPick] = useState<WidgetKind>(left[0] ?? "weather");
   const kind = left.includes(pick) ? pick : left[0];
   if (!kind) return null; // one of every kind already
   if (widgets(t).length >= MAX_WIDGETS) return <Section title="Add a widget"><p className="text-caption text-ink-3">The desktop has {MAX_WIDGETS} widgets, the most a theme can hold. Remove one to add another.</p></Section>;
   return (
     <Section title="Add a widget" hint="Pick a kind, then a look to put it on the desktop. You can change the look, colours and place afterwards.">
-      <select aria-label="Kind of widget to add" value={kind} onChange={(e) => setPick(e.target.value as Kind)} className="mb-2 rounded-md border border-control bg-bg px-2 py-1 text-body text-ink">
+      <select aria-label="Kind of widget to add" value={kind} onChange={(e) => setPick(e.target.value as WidgetKind)} className="mb-2 rounded-md border border-control bg-bg px-2 py-1 text-body text-ink">
         {left.map((k) => <option key={k} value={k}>{KIND[k].name}</option>)}
       </select>
       <Looks t={t} kind={kind} now={now} onPick={(l) => { let id = ""; edit((d) => { const w = fresh(d, defaults(kind, l)); d.components.push(w); id = w.id; }); onAdded(id); }} />

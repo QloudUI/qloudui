@@ -10,7 +10,7 @@ import { shown } from "./text";
  * file imports nothing from theme.ts, so there is no import loop.
  */
 /** Each kind's name, as people see it ("media" is shown as Music). */
-export const WIDGET_NAME = { clock: "Clock", weather: "Weather", calendar: "Calendar", countdown: "Countdown", note: "Note", battery: "Battery", media: "Music", worldclock: "World Clock", launch: "Quick Launch" } as const;
+export const WIDGET_NAME = { clock: "Clock", weather: "Weather", calendar: "Calendar", countdown: "Countdown", note: "Note", battery: "Battery", media: "Music", worldclock: "World Clock", launch: "Quick Launch", picture: "Picture" } as const;
 export const WidgetKind = z.enum(["weather", "calendar", "countdown", "note", "battery", "media", "worldclock", "launch"]);
 export type WidgetKind = z.infer<typeof WidgetKind>;
 /** The three templates every widget comes in. */
@@ -30,6 +30,10 @@ const zone = z.string().max(40).regex(/^[A-Za-z][A-Za-z_]*(\/[A-Za-z0-9_+-]+){0,
 /** The World Clock's cities until someone picks their own: four, around the world. */
 export const WORLD_ZONES = ["America/New_York", "Europe/London", "Asia/Tokyo", "Australia/Sydney"];
 
+/** How a picture widget is cut (format 10). */
+export const PictureShape = z.enum(["frame", "round", "sticker"]);
+export type PictureShape = z.infer<typeof PictureShape>;
+
 export const WidgetProps = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("weather"), look: WidgetLook, units: z.enum(["c", "f"]) }),
   z.strictObject({ kind: z.literal("calendar"), look: WidgetLook, weekStart: z.enum(["monday", "sunday"]) }),
@@ -40,6 +44,9 @@ export const WidgetProps = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("worldclock"), look: WidgetLook, zones: z.array(zone).min(1).max(4) }),
   // the apps it opens are kept on this computer (src/launch-pins.ts), never in the theme: a theme names no app on anyone's PC
   z.strictObject({ kind: z.literal("launch"), look: WidgetLook }),
+  // a picture the theme brings (format 10): `asset` names one of the theme's own image files, never a path or an address.
+  // frame: the picture fills a card with the theme's corners; round: a circle, for a portrait; sticker: a cut-out with no card, tilted up to 20 degrees
+  z.strictObject({ kind: z.literal("picture"), look: WidgetLook, asset: z.string().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase words joined by dashes"), shape: PictureShape, tilt: z.number().int().min(-20).max(20).optional() }),
 ]);
 export type WidgetProps = z.infer<typeof WidgetProps>;
 
@@ -60,3 +67,5 @@ export function widgetComponent<B extends z.ZodRawShape, C extends z.ZodType, R 
 /** Which token group each widget style field may link to. */
 export const WIDGET_STYLE_GROUP = { background: "color", text: "color", accent: "color", radius: "radius", font: "typography" } as const;
 export const MAX_WIDGETS = 8;
+/** Pictures are counted on their own (format 10): a collage of frames and stickers leaves room for the widgets that do something. */
+export const MAX_PICTURES = 12;

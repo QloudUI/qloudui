@@ -314,9 +314,9 @@
       "frame": {
         "anchor": "top-right",
         "x": -40,
-        "y": 190,
-        "width": 110,
-        "height": 110
+        "y": 196,
+        "width": 104,
+        "height": 104
       },
       "style": {
         "background": "{color.surface}",
@@ -340,10 +340,10 @@
       "layer": "desktop",
       "frame": {
         "anchor": "top-right",
-        "x": -160,
-        "y": 196,
-        "width": 96,
-        "height": 96
+        "x": -40,
+        "y": 312,
+        "width": 104,
+        "height": 104
       },
       "style": {
         "background": "{color.surface}",
@@ -357,7 +357,7 @@
         "look": "small",
         "asset": "catface",
         "shape": "frame",
-        "tilt": -4
+        "tilt": -3
       }
     },
     {
@@ -367,10 +367,10 @@
       "layer": "desktop",
       "frame": {
         "anchor": "top-left",
-        "x": 196,
-        "y": 176,
-        "width": 110,
-        "height": 86
+        "x": 190,
+        "y": 172,
+        "width": 104,
+        "height": 81
       },
       "style": {
         "background": "{color.surface}",
@@ -393,11 +393,11 @@
       "display": "main",
       "layer": "desktop",
       "frame": {
-        "anchor": "top-left",
-        "x": 206,
-        "y": 276,
-        "width": 70,
-        "height": 62
+        "anchor": "top-right",
+        "x": -150,
+        "y": 150,
+        "width": 60,
+        "height": 53
       },
       "style": {
         "background": "{color.surface}",
@@ -421,10 +421,10 @@
       "layer": "desktop",
       "frame": {
         "anchor": "top-right",
-        "x": -36,
+        "x": -156,
         "y": 300,
-        "width": 84,
-        "height": 82
+        "width": 70,
+        "height": 68
       },
       "style": {
         "background": "{color.surface}",

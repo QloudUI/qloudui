@@ -35,8 +35,8 @@
       "id": "wall",
       "kind": "image",
       "file": "garden-day.jpg",
-      "sha256": "b8cb35dac680f92a5f82fb8651f8e75eb869c4b3cecbcda770b0fd34f1656dfb",
-      "bytes": 219203
+      "sha256": "f694b8b7d878e22f31825ac390e72ad0ffba96c6358b78f97679d6b329413cf3",
+      "bytes": 246640
     },
     {
       "id": "lilies",
@@ -184,7 +184,7 @@
       "display": "main",
       "layer": "above-windows",
       "frame": {
-        "anchor": "bottom-center",
+        "anchor": "top-center",
         "x": 0,
         "y": 0,
         "width": "auto",
@@ -197,7 +197,7 @@
         "radius": "{radius.md}"
       },
       "props": {
-        "position": "bottom",
+        "position": "top",
         "height": 40,
         "labels": false,
         "centered": true,
@@ -208,6 +208,30 @@
           "apps",
           "clock"
         ]
+      }
+    },
+    {
+      "id": "dock",
+      "type": "dock",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -14,
+        "width": "auto",
+        "height": 66
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "iconSize": 42,
+        "autoHide": false,
+        "pinned": [],
+        "magnify": 135
       }
     },
     {

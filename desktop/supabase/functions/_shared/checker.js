@@ -1272,7 +1272,7 @@ var e = {
 			display: "main",
 			layer: "above-windows",
 			frame: {
-				anchor: "bottom-center",
+				anchor: "top-center",
 				x: 0,
 				y: 0,
 				width: "auto",
@@ -1285,7 +1285,7 @@ var e = {
 				radius: "{radius.md}"
 			},
 			props: {
-				position: "bottom",
+				position: "top",
 				height: 40,
 				labels: !1,
 				centered: !1,
@@ -1301,19 +1301,43 @@ var e = {
 			}
 		},
 		{
+			id: "dock",
+			type: "dock",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "bottom-center",
+				x: 0,
+				y: -14,
+				width: "auto",
+				height: 68
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				iconSize: 44,
+				autoHide: !1,
+				pinned: [],
+				magnify: 150
+			}
+		},
+		{
 			id: "clock",
 			type: "clock",
 			display: "main",
 			layer: "desktop",
 			frame: {
-				anchor: "top-right",
-				x: -48,
-				y: 40,
+				anchor: "bottom-right",
+				x: -56,
+				y: -150,
 				width: 240,
 				height: 96
 			},
 			style: {
-				color: "{color.surface}",
+				color: "{color.text}",
 				font: "pixel"
 			},
 			props: {
@@ -1329,7 +1353,7 @@ var e = {
 			frame: {
 				anchor: "top-right",
 				x: -48,
-				y: 156,
+				y: 110,
 				width: 136,
 				height: 136
 			},
@@ -1355,7 +1379,7 @@ var e = {
 			frame: {
 				anchor: "top-right",
 				x: -196,
-				y: 156,
+				y: 110,
 				width: 136,
 				height: 136
 			},
@@ -1370,7 +1394,7 @@ var e = {
 			props: {
 				kind: "note",
 				look: "small",
-				text: "Be kind to the sea today :)"
+				text: "Low tide at four. Bring the kite."
 			}
 		},
 		{
@@ -1477,9 +1501,9 @@ var e = {
 			display: "main",
 			layer: "desktop",
 			frame: {
-				anchor: "top-right",
-				x: -344,
-				y: 156,
+				anchor: "bottom-right",
+				x: -330,
+				y: -110,
 				width: 136,
 				height: 136
 			},
@@ -1504,9 +1528,9 @@ var e = {
 			display: "main",
 			layer: "desktop",
 			frame: {
-				anchor: "top-right",
-				x: -330,
-				y: 40,
+				anchor: "bottom-right",
+				x: -480,
+				y: -120,
 				width: 84,
 				height: 84
 			},
@@ -1532,7 +1556,7 @@ var e = {
 			frame: {
 				anchor: "top-right",
 				x: -22,
-				y: 276,
+				y: 232,
 				width: 96,
 				height: 96
 			},
@@ -1558,7 +1582,7 @@ var e = {
 			frame: {
 				anchor: "top-right",
 				x: -210,
-				y: 286,
+				y: 240,
 				width: 70,
 				height: 70
 			},
@@ -1583,9 +1607,9 @@ var e = {
 			display: "main",
 			layer: "desktop",
 			frame: {
-				anchor: "top-right",
-				x: -430,
-				y: 30,
+				anchor: "bottom-right",
+				x: -30,
+				y: -250,
 				width: 60,
 				height: 58
 			},
@@ -1911,9 +1935,9 @@ var e = {
 			frame: {
 				anchor: "top-right",
 				x: -40,
-				y: 190,
-				width: 110,
-				height: 110
+				y: 196,
+				width: 104,
+				height: 104
 			},
 			style: {
 				background: "{color.surface}",
@@ -1937,10 +1961,10 @@ var e = {
 			layer: "desktop",
 			frame: {
 				anchor: "top-right",
-				x: -160,
-				y: 196,
-				width: 96,
-				height: 96
+				x: -40,
+				y: 312,
+				width: 104,
+				height: 104
 			},
 			style: {
 				background: "{color.surface}",
@@ -1954,7 +1978,7 @@ var e = {
 				look: "small",
 				asset: "catface",
 				shape: "frame",
-				tilt: -4
+				tilt: -3
 			}
 		},
 		{
@@ -1964,10 +1988,10 @@ var e = {
 			layer: "desktop",
 			frame: {
 				anchor: "top-left",
-				x: 196,
-				y: 176,
-				width: 110,
-				height: 86
+				x: 190,
+				y: 172,
+				width: 104,
+				height: 81
 			},
 			style: {
 				background: "{color.surface}",
@@ -1990,11 +2014,11 @@ var e = {
 			display: "main",
 			layer: "desktop",
 			frame: {
-				anchor: "top-left",
-				x: 206,
-				y: 276,
-				width: 70,
-				height: 62
+				anchor: "top-right",
+				x: -150,
+				y: 150,
+				width: 60,
+				height: 53
 			},
 			style: {
 				background: "{color.surface}",
@@ -2018,10 +2042,10 @@ var e = {
 			layer: "desktop",
 			frame: {
 				anchor: "top-right",
-				x: -36,
+				x: -156,
 				y: 300,
-				width: 84,
-				height: 82
+				width: 70,
+				height: 68
 			},
 			style: {
 				background: "{color.surface}",
@@ -2573,11 +2597,11 @@ var e = {
 			bytes: 261588
 		},
 		{
-			id: "map",
+			id: "eye",
 			kind: "image",
-			file: "cobalt-console-map.webp",
-			sha256: "452dfe848a71d66f668e2e3d6f3f7efed4ec012d6413933a36c7168d24733fcd",
-			bytes: 101698
+			file: "cobalt-console-eye.webp",
+			sha256: "19aa4c8f1844574558d7e2479b9ce309a39b6acf8ea18ab56cd37dd87c4626bd",
+			bytes: 107046
 		},
 		{
 			id: "peak",
@@ -2585,13 +2609,6 @@ var e = {
 			file: "cobalt-console-peak.webp",
 			sha256: "0185087ab10889b49c8e23ad39f879525c43013c2b12601e64dc97e21428a3e4",
 			bytes: 66960
-		},
-		{
-			id: "eye",
-			kind: "image",
-			file: "cobalt-console-eye.webp",
-			sha256: "19aa4c8f1844574558d7e2479b9ce309a39b6acf8ea18ab56cd37dd87c4626bd",
-			bytes: 107046
 		},
 		{
 			id: "marks",
@@ -2760,6 +2777,30 @@ var e = {
 			}
 		},
 		{
+			id: "dock",
+			type: "dock",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "bottom-center",
+				x: 452,
+				y: -76,
+				width: "auto",
+				height: 64
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				iconSize: 40,
+				autoHide: !1,
+				pinned: [],
+				magnify: 120
+			}
+		},
+		{
 			id: "launcher",
 			type: "launcher",
 			display: "main",
@@ -2858,7 +2899,7 @@ var e = {
 			props: { showCalendar: !0 }
 		},
 		{
-			id: "pic-map",
+			id: "pic-eye",
 			type: "widget",
 			display: "main",
 			layer: "desktop",
@@ -2879,7 +2920,7 @@ var e = {
 			props: {
 				kind: "picture",
 				look: "small",
-				asset: "map",
+				asset: "eye",
 				shape: "frame"
 			}
 		},
@@ -2889,11 +2930,11 @@ var e = {
 			display: "main",
 			layer: "desktop",
 			frame: {
-				anchor: "bottom-left",
-				x: 966,
-				y: -40,
-				width: 126,
-				height: 136
+				anchor: "top-right",
+				x: -110,
+				y: 64,
+				width: 104,
+				height: 104
 			},
 			style: {
 				background: "{color.surface}",
@@ -2906,32 +2947,6 @@ var e = {
 				kind: "picture",
 				look: "small",
 				asset: "peak",
-				shape: "frame"
-			}
-		},
-		{
-			id: "pic-eye",
-			type: "widget",
-			display: "main",
-			layer: "desktop",
-			frame: {
-				anchor: "bottom-left",
-				x: 1108,
-				y: -40,
-				width: 126,
-				height: 136
-			},
-			style: {
-				background: "{color.surface}",
-				text: "{color.text}",
-				accent: "{color.accent}",
-				radius: "{radius.md}",
-				font: "{typography.ui}"
-			},
-			props: {
-				kind: "picture",
-				look: "small",
-				asset: "eye",
 				shape: "frame"
 			}
 		},
@@ -3593,8 +3608,8 @@ var e = {
 			id: "wall",
 			kind: "image",
 			file: "garden-day.jpg",
-			sha256: "b8cb35dac680f92a5f82fb8651f8e75eb869c4b3cecbcda770b0fd34f1656dfb",
-			bytes: 219203
+			sha256: "f694b8b7d878e22f31825ac390e72ad0ffba96c6358b78f97679d6b329413cf3",
+			bytes: 246640
 		},
 		{
 			id: "lilies",
@@ -3740,7 +3755,7 @@ var e = {
 			display: "main",
 			layer: "above-windows",
 			frame: {
-				anchor: "bottom-center",
+				anchor: "top-center",
 				x: 0,
 				y: 0,
 				width: "auto",
@@ -3753,7 +3768,7 @@ var e = {
 				radius: "{radius.md}"
 			},
 			props: {
-				position: "bottom",
+				position: "top",
 				height: 40,
 				labels: !1,
 				centered: !0,
@@ -3764,6 +3779,30 @@ var e = {
 					"apps",
 					"clock"
 				]
+			}
+		},
+		{
+			id: "dock",
+			type: "dock",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "bottom-center",
+				x: 0,
+				y: -14,
+				width: "auto",
+				height: 66
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				iconSize: 42,
+				autoHide: !1,
+				pinned: [],
+				magnify: 135
 			}
 		},
 		{
@@ -4136,13 +4175,6 @@ var e = {
 			bytes: 25292
 		},
 		{
-			id: "enso",
-			kind: "image",
-			file: "ink-frame-enso.webp",
-			sha256: "8d00abebf0a098d7df4f8f2e2a37d748f5ab29f6c67134e9ffe05a38a6a1e104",
-			bytes: 27182
-		},
-		{
 			id: "maple",
 			kind: "image",
 			file: "ink-frame-maple.webp",
@@ -4291,6 +4323,30 @@ var e = {
 				kind: "note",
 				look: "small",
 				text: "Rain by evening. Bring the washing in."
+			}
+		},
+		{
+			id: "dock",
+			type: "dock",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "bottom-center",
+				x: 0,
+				y: -16,
+				width: "auto",
+				height: 68
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				iconSize: 44,
+				autoHide: !1,
+				pinned: [],
+				magnify: 140
 			}
 		},
 		{
@@ -4492,32 +4548,6 @@ var e = {
 			}
 		},
 		{
-			id: "pic-enso",
-			type: "widget",
-			display: "main",
-			layer: "desktop",
-			frame: {
-				anchor: "top-left",
-				x: 470,
-				y: 300,
-				width: 96,
-				height: 95
-			},
-			style: {
-				background: "{color.surface}",
-				text: "{color.text}",
-				accent: "{color.accent}",
-				radius: "{radius.md}",
-				font: "{typography.ui}"
-			},
-			props: {
-				kind: "picture",
-				look: "small",
-				asset: "enso",
-				shape: "sticker"
-			}
-		},
-		{
 			id: "pic-maple",
 			type: "widget",
 			display: "main",
@@ -4686,7 +4716,7 @@ var e = {
 			display: "main",
 			layer: "above-windows",
 			frame: {
-				anchor: "bottom-center",
+				anchor: "top-center",
 				x: 0,
 				y: 0,
 				width: "auto",
@@ -4699,7 +4729,7 @@ var e = {
 				radius: "{radius.md}"
 			},
 			props: {
-				position: "bottom",
+				position: "top",
 				height: 42,
 				labels: !1,
 				centered: !1,
@@ -4712,6 +4742,30 @@ var e = {
 					"tray",
 					"clock"
 				]
+			}
+		},
+		{
+			id: "dock",
+			type: "dock",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "bottom-center",
+				x: 0,
+				y: -14,
+				width: "auto",
+				height: 68
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				iconSize: 44,
+				autoHide: !1,
+				pinned: [],
+				magnify: 150
 			}
 		},
 		{

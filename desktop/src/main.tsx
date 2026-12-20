@@ -47,6 +47,8 @@ if (label === "dock" || label === "island" || label === "desk" || label === "lau
   if (isTauri()) {
     // a theme file Windows opened the app with goes straight to Apply to this PC; the dock, island, clock and widgets you applied last come back
     import("./apply-here").then((m) => m.goIfOpened()).catch(() => {});
+    // a developer's build started with VITE_DEV_APPLY=<premium theme>: apply it on launch (src/dev-apply.ts)
+    if (import.meta.env.DEV && import.meta.env.VITE_DEV_APPLY) import("./dev-apply").then((m) => m.devApply(String(import.meta.env.VITE_DEV_APPLY))).catch(() => {});
     import("./my-apps").then((m) => m.readMyApps()).catch(() => {}); // your apps, for the docks the previews draw
     import("./desk-prefs").then((m) => m.tellAside()).catch(() => {});
     // the taskbar first: the dock and the other parts measure the room it leaves

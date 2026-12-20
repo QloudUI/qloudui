@@ -112,7 +112,7 @@
       "display": "main",
       "layer": "above-windows",
       "frame": {
-        "anchor": "bottom-center",
+        "anchor": "top-center",
         "x": 0,
         "y": 0,
         "width": "auto",
@@ -125,7 +125,7 @@
         "radius": "{radius.md}"
       },
       "props": {
-        "position": "bottom",
+        "position": "top",
         "height": 42,
         "labels": false,
         "centered": false,
@@ -138,6 +138,30 @@
           "tray",
           "clock"
         ]
+      }
+    },
+    {
+      "id": "dock",
+      "type": "dock",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -14,
+        "width": "auto",
+        "height": 68
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "iconSize": 44,
+        "autoHide": false,
+        "pinned": [],
+        "magnify": 150
       }
     },
     {

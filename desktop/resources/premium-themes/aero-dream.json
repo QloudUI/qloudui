@@ -91,7 +91,7 @@
       "display": "main",
       "layer": "above-windows",
       "frame": {
-        "anchor": "bottom-center",
+        "anchor": "top-center",
         "x": 0,
         "y": 0,
         "width": "auto",
@@ -104,7 +104,7 @@
         "radius": "{radius.md}"
       },
       "props": {
-        "position": "bottom",
+        "position": "top",
         "height": 40,
         "labels": false,
         "centered": false,
@@ -120,19 +120,43 @@
       }
     },
     {
+      "id": "dock",
+      "type": "dock",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -14,
+        "width": "auto",
+        "height": 68
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "iconSize": 44,
+        "autoHide": false,
+        "pinned": [],
+        "magnify": 150
+      }
+    },
+    {
       "id": "clock",
       "type": "clock",
       "display": "main",
       "layer": "desktop",
       "frame": {
-        "anchor": "top-right",
-        "x": -48,
-        "y": 40,
+        "anchor": "bottom-right",
+        "x": -56,
+        "y": -150,
         "width": 240,
         "height": 96
       },
       "style": {
-        "color": "{color.surface}",
+        "color": "{color.text}",
         "font": "pixel"
       },
       "props": {
@@ -148,7 +172,7 @@
       "frame": {
         "anchor": "top-right",
         "x": -48,
-        "y": 156,
+        "y": 110,
         "width": 136,
         "height": 136
       },
@@ -174,7 +198,7 @@
       "frame": {
         "anchor": "top-right",
         "x": -196,
-        "y": 156,
+        "y": 110,
         "width": 136,
         "height": 136
       },
@@ -189,7 +213,7 @@
       "props": {
         "kind": "note",
         "look": "small",
-        "text": "Be kind to the sea today :)"
+        "text": "Low tide at four. Bring the kite."
       }
     },
     {
@@ -298,9 +322,9 @@
       "display": "main",
       "layer": "desktop",
       "frame": {
-        "anchor": "top-right",
-        "x": -344,
-        "y": 156,
+        "anchor": "bottom-right",
+        "x": -330,
+        "y": -110,
         "width": 136,
         "height": 136
       },
@@ -325,9 +349,9 @@
       "display": "main",
       "layer": "desktop",
       "frame": {
-        "anchor": "top-right",
-        "x": -330,
-        "y": 40,
+        "anchor": "bottom-right",
+        "x": -480,
+        "y": -120,
         "width": 84,
         "height": 84
       },
@@ -353,7 +377,7 @@
       "frame": {
         "anchor": "top-right",
         "x": -22,
-        "y": 276,
+        "y": 232,
         "width": 96,
         "height": 96
       },
@@ -379,7 +403,7 @@
       "frame": {
         "anchor": "top-right",
         "x": -210,
-        "y": 286,
+        "y": 240,
         "width": 70,
         "height": 70
       },
@@ -404,9 +428,9 @@
       "display": "main",
       "layer": "desktop",
       "frame": {
-        "anchor": "top-right",
-        "x": -430,
-        "y": 30,
+        "anchor": "bottom-right",
+        "x": -30,
+        "y": -250,
         "width": 60,
         "height": 58
       },

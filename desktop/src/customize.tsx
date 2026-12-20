@@ -1,19 +1,31 @@
 import { isTauri } from "@tauri-apps/api/core";
 import { isMac } from "./keys";
-import { useEffect, useState } from "react";
-import { ClipboardCopy, RotateCcw, Undo2 } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { ClipboardCopy, MonitorUp, RotateCcw, Undo2 } from "lucide-react";
+import { Link } from "react-router";
 import { setWallpaperTo } from "./pictures";
 import { Card } from "./pages";
 import { templateById, useDraft } from "./theme-state";
 import { checkTheme, type Theme } from "./schema/theme";
 import { EditBar } from "./edit-bar";
 import { FaceSelect, setFace } from "./clock-faces";
-import { EdgeShellCard } from "./edge-shell-card";
-import { MotionCard } from "./motion-card";
 import { Slider } from "./scrub";
 import { Swatches } from "./swatches";
 import { CLOCK, type ClockAt, type DockAt, Pictures, Preview, Row, Segmented, Stage, Switch, WallpaperPicker, clockOf, dockAt, dockOf, moveDock, placeClock, setDock } from "./preview";
 
+
+/** A numbered step, so the page reads top to bottom: pick a look, make it yours, put it on. */
+function Step({ n, title, hint, children }: { n: number; title: string; hint: string; children?: ReactNode }) {
+  return (
+    <section aria-label={`Step ${n}: ${title}`} className={children ? "rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]" : "px-1 pt-2"}>
+      <h2 className="flex items-center gap-2.5 text-body font-semibold text-ink">
+        <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-accent text-caption font-bold text-on-accent">{n}</span>{title}
+      </h2>
+      <p className="mt-1 mb-3 pl-[34px] text-caption text-ink-3">{hint}</p>
+      {children}
+    </section>
+  );
+}
 
 /* ---------- the page ---------- */
 export function QuickCustomize() {
@@ -59,7 +71,8 @@ export function QuickCustomize() {
         </div>
 
         <div className="space-y-4">
-          <Card title="Start from"><Pictures compact name="Template" value={base.metadata.id} onChange={pickTemplate} /></Card>{/* small: the theme is usually picked on the Dashboard already, so the colours come first on screen */}
+          <Step n={1} title="Pick a look" hint="A template sets everything at once. You can change any of it next."><Pictures compact name="Template" value={base.metadata.id} onChange={pickTemplate} /></Step>{/* small: the theme is usually picked on the Dashboard already, so the colours come first on screen */}
+          <Step n={2} title="Make it yours" hint="Colour, wallpaper, dock and clock. The preview changes as you go, and Undo takes any step back." />
           <Card title="Colour and wallpaper">
             <Row label="Accent" hint="The dock's open-app mark and highlights">
               <div className="flex items-center gap-2">
@@ -83,8 +96,6 @@ export function QuickCustomize() {
             <Row label="Hide until pointed at" hint={isTauri() ? "On your desktop the dock also slides away over app windows: Settings, On your desktop" : undefined}><Switch label="Hide until pointed at (dock)" checked={dock.props.autoHide} onChange={(v) => edit((d) => { dockOf(d).props.autoHide = v; })} /></Row>
             <p className="pt-3 text-caption text-ink-3">{isTauri() ? `Your dock opens the apps ${isMac() ? "in your Mac's Dock" : "pinned to your Windows taskbar"}. Add more in Studio, under Dock.` : "You can pin apps in the desktop app. Here the dock stays empty."}</p>
           </Card>
-          <EdgeShellCard t={t} edit={edit} />
-          <MotionCard t={t} edit={edit} />
           <Card title="Clock">
             <Row label="Show the clock"><Switch label="Show the clock" checked={!!clock} onChange={setClock} /></Row>
             <Row label="Position">
@@ -96,6 +107,12 @@ export function QuickCustomize() {
             <Row label="Clock face"><FaceSelect face={(clock ?? parkedClock)?.props.face} disabled={!clock} onChange={(f) => edit((d) => { const c = clockOf(d); if (c) setFace(c, f); })} /></Row>
             <Row label="Time format"><Segmented name="Time format" disabled={!clock} value={(clock ?? parkedClock)?.props.hour12 ? "12" : "24"} options={[{ v: "24", label: "24-hour" }, { v: "12", label: "12-hour" }]} onChange={(v) => edit((d) => { const c = clockOf(d); if (c) c.props.hour12 = v === "12"; })} /></Row>
           </Card>
+          <Step n={3} title={`Put it on your ${isMac() ? "Mac" : "PC"}`} hint="Nothing changes on your screen until you do. You can go back to how it was at any time.">
+            <div className="flex flex-wrap items-center gap-3">
+              <Link to="/apply" className="btn btn-primary"><MonitorUp size={14} aria-hidden /> Apply to my {isMac() ? "Mac" : "PC"}</Link>
+              <Link to="/studio?mode=full" className="text-body text-ink-2 underline underline-offset-2 hover:text-ink">Change more parts</Link>
+            </div>
+          </Step>
         </div>
       </div></div>
     </>

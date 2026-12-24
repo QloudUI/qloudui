@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { create } from "zustand";
-import { useGate } from "./me";
+import { GET_PREMIUM, useGate } from "./me";
 import { connected, myLibrary, ownItem, pricesNow, saveItem, useCommunity, type Kept } from "./community";
-import { PAY_SOON, PAYMENTS_READY } from "./premium";
+import { loadPlan, PAY_SOON, usePlan } from "./premium";
 
 /*
  * Looking at the Marketplace needs no account. Downloading does, a free one: this asks for it, then asks the server whether the thing is
@@ -29,24 +29,25 @@ export async function loadOwned() {
 /** On a page that shows prices or your library: read them, and again for whoever signs in. */
 export function useOwnedHere() {
   const id = useCommunity((s) => s.me?.id), ready = useCommunity((s) => s.ready);
-  useEffect(() => { if (ready) void loadOwned(); }, [id, ready]);
+  useEffect(() => { if (ready) { void loadOwned(); void loadPlan(); } }, [id, ready]);
 }
 
 /** free: costs nothing. owned: yours. member: has a price, free for you while you have Premium. paid: has a price. */
 export type Offer = { is: "free" | "owned" | "member" | "paid"; cents: number };
 export const offerOf = (s: Pick<Owned, "kept" | "prices">, key: string, premium: boolean, paid = false): Offer => {
   const cents = s.prices[key] ?? 0, got = s.kept[key]?.got;
-  return { cents, is: got && (got !== "free" || !(cents || paid)) ? "owned" : cents || paid ? (premium && PAYMENTS_READY ? "member" : "paid") : "free" }; // until buying opens, Premium members wait too (Shimul, 18 Dec 2026)
+  return { cents, is: got && (got !== "free" || !(cents || paid)) ? "owned" : cents || paid ? (premium && usePlan.getState().plan ? "member" : "paid") : "free" }; // until buying opens, Premium members wait too (Shimul, 18 Dec 2026)
 };
 /** `paid`: the thing says itself that it costs money, for when the prices couldn't be read. */
 export const useOffer = (key: string, paid?: boolean) => {
   const kept = useOwned((s) => s.kept), prices = useOwned((s) => s.prices), premium = useCommunity((s) => !!s.me?.premium);
+  usePlan((s) => s.plan); // offerOf reads it
   return offerOf({ kept, prices }, key, premium, paid);
 };
 export const euros = (cents: number) => `€${(cents / 100).toFixed(2)}`;
 
 /* ---------- asking to sign in (signin-gate.tsx shows it) ---------- */
-export { useGate };
+export { GET_PREMIUM, useGate };
 /** Nobody signed in, where one could: they see small pictures only, as anything large on a screen can be copied with a screenshot. */
 export const useVisitor = () => useCommunity((s) => !s.me) && connected();
 /** Back from Google's or Discord's page, which forgot what was pressed: hands it over once, such as "download Fox girl". */
@@ -75,7 +76,8 @@ export async function mayTake(name: string, key: string | null, paid = false, ve
   if (!connected()) return paid ? "This one isn't reachable from this copy of QloudUI." : "";
   if (!(await signedIn(`${verb} ${name}`))) return CANCELLED;
   if (!key) return "";
-  if (paid && !PAYMENTS_READY && offerOf(useOwned.getState(), key, false, true).is !== "owned") return PAY_SOON(name); // one taken before stays yours
+  if (paid) await loadPlan();
+  if (paid && !usePlan.getState().plan && offerOf(useOwned.getState(), key, false, true).is !== "owned") return PAY_SOON(name); // one taken before stays yours
   const who = useCommunity.getState().me?.id, r = await ownItem(key);
   if ("no" in r) return r.no === "other" && key.startsWith("look:") ? "" : r.say; // those files are open, so they don't wait for the server's list
   if ("off" in r) return paid ? "Paid wallpapers aren't switched on yet on QloudUI's server." : "";

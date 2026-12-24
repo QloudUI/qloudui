@@ -1,4 +1,5 @@
-import { connected, useCommunity } from "./community";
+import { create } from "zustand";
+import { connected, planNow, useCommunity, type Plan } from "./community";
 
 /*
  * Qloudy Premium. Everything the app does on this computer stays free and needs no account. Making new things with AI
@@ -12,9 +13,16 @@ export type Standing = "guest" | "free" | "premium";
 export const standingOf = (me: ReturnType<typeof useCommunity.getState>["me"]): Standing => (!me ? "guest" : me.premium ? "premium" : "free");
 export const useStanding = () => useCommunity((s) => standingOf(s.me));
 
-// shortcut: no payment provider chosen yet (Shimul and Manuel decide; it's paid infrastructure). When one is: this turns true,
-// the Subscribe step gets a button that opens its checkout, and the server's webhook writes the premium row the app reads.
-export const PAYMENTS_READY = false;
+/** What Premium costs. Null while buying isn't open: the server opens it by having its Stripe keys (supabase/README.md, Payments), so nothing here changes that day. */
+export const usePlan = create<{ plan: Plan | null }>(() => ({ plan: null }));
+let asked = -Infinity, asking: Promise<void> = Promise.resolve();
+/** Reads it, once. While it isn't open, again after a minute at the earliest. */
+export function loadPlan(): Promise<void> {
+  if (connected() && !usePlan.getState().plan && performance.now() - asked > 60_000) { asked = performance.now(); asking = planNow().then((plan) => usePlan.setState({ plan })); }
+  return asking;
+}
+/** "€6.99 a month" */
+export const perMonth = (p: Plan) => `${new Intl.NumberFormat("en-IE", { style: "currency", currency: p.currency }).format(p.cents / 100)} a ${p.every}`;
 /** What Payment required says while buying isn't open: the same words as on Qloudy Verse (verse/verse.js, payNote). */
 export const PAY_SOON = (name: string, what = "wallpapers") => `Payments are coming soon. We're still setting up payments for Premium ${what}, so ${name} can't be bought yet.`;
 // The Premium chat builds through the server (agent.ts, agent-build.ts, supabase/functions/qloudy): themes, drawn wallpapers, cursors,
@@ -35,10 +43,10 @@ export function wantsMaking(text: string): "sure" | "maybe" | null {
   return SURE.test(t) ? "sure" : MAYBE.test(t) ? "maybe" : null;
 }
 
-/** What Qloudy says when someone asks for a premium thing, for where they stand. It never suggests you can pay today. */
+/** What Qloudy says when someone asks for a premium thing, for where they stand. Without a plan it never suggests you can pay today. */
 export function premiumAnswer(s: Standing = standingOf(useCommunity.getState().me)): string {
-  const what = "Making new pictures, icons and themes with AI will be Qloudy Premium";
+  const what = "Making new pictures, icons and themes with AI", plan = usePlan.getState().plan;
   if (s === "premium") return "You have Qloudy Premium. Choose Premium above the chat and describe the desktop you want, and I'll build it.";
-  if (!connected() || !PAYMENTS_READY) return `${what}, and it isn't open yet.${s === "free" ? " You're already signed in, so you're ready for it." : connected() ? " A free account now gets you ready for it." : ""} Everything else here works without an account.`;
-  return s === "guest" ? `${what}. It takes a free account, then a subscription.` : `${what}. You're signed in, so a subscription is the last step.`;
+  if (!plan) return `${what} will be Qloudy Premium, and it isn't open yet.${s === "free" ? " You're already signed in, so you're ready for it." : connected() ? " A free account now gets you ready for it." : ""} Everything else here works without an account.`;
+  return `${what} is Qloudy Premium, ${perMonth(plan)}. ${s === "guest" ? "It takes a free account, then a subscription." : "You're signed in, so a subscription is the last step."} Everything else here is free.`;
 }

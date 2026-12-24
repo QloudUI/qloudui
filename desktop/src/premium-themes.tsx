@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Crown } from "lucide-react";
+import { useCommunity } from "./community";
+import { PayButton, usePlanHere } from "./subscribe";
 import { Preview } from "./preview";
 import { PREMIUM_TEMPLATES } from "./schema/theme";
-import { PAY_SOON } from "./premium";
+import { perMonth } from "./premium";
 import { THEME_PARTS } from "./schema/catalogue";
 import { SampleApps } from "./sample-apps";
 import { useDraft } from "./theme-state";
@@ -14,19 +16,22 @@ import type { Looks } from "./dock-look";
 /** A card shows the theme as it comes: its own dock, bar and widgets, not the looks and widgets installed on this computer. */
 export const AS_SHIPPED: Looks = { ...Object.fromEntries(THEME_PARTS.map((k) => [k, null])), widgets: [] };
 
-/* Qloudy Premium's themes, on the Themes page under the templates. Until buying opens nobody takes one, Premium members included,
- * as with premium wallpapers (owned.ts): each tile says Payment required, in the same words as the Marketplace and Qloudy Verse. */
+/* Qloudy Premium's themes, on the Dashboard under the templates. A member opens one as their theme. Until buying opens nobody takes one,
+ * members included, as with premium wallpapers (owned.ts): each tile says Payment required, in the same words as the Marketplace and Qloudy Verse. */
 export function PremiumThemes() {
-  const [said, setSaid] = useState("");
+  const [said, setSaid] = useState({ id: "", text: "" }), plan = usePlanHere(), member = useCommunity((s) => !!s.me?.premium) && !!plan;
+  // a member comes here from the theme's page on Qloudy Verse (#/dashboard?template=aero-dream): at that theme, with Use this ready to press
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => { const asked = new URLSearchParams(location.hash.split("?")[1]).get("template"); if (member && asked) list.current?.querySelector<HTMLElement>(`[data-premium="${CSS.escape(asked)}"] [data-use]`)?.focus(); }, [member]);
   if (!PREMIUM_TEMPLATES.length) return null;
   return (
     <section aria-labelledby="prem-h" className="rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)]">
       <div className="mb-4">
         <h2 id="prem-h" className="flex items-center gap-2 font-display text-[19px] font-semibold tracking-tight text-ink"><Crown size={18} aria-hidden className="text-[#f2c14e]" /> Qloudy Premium themes</h2>
-        <p className="mt-0.5 text-caption text-ink-3">Whole looks with wallpapers made for QloudUI. Payments are coming soon.</p>
+        <p className="mt-0.5 text-caption text-ink-3">Whole looks with wallpapers made for QloudUI. {member ? "They come with your Premium." : plan ? `They come with Premium, ${perMonth(plan)}.` : "Payments are coming soon."}</p>
       </div>
-      <ul className="grid grid-cols-2 gap-3 @3xl:grid-cols-3">
-        {PREMIUM_TEMPLATES.map((t) => (
+      <ul ref={list} className="grid grid-cols-2 gap-3 @3xl:grid-cols-3">
+        {PREMIUM_TEMPLATES.map((t) => { const say = (text: string) => setSaid({ id: t.metadata.id, text }), here = said.id === t.metadata.id && said.text; return (
           <li key={t.metadata.id} data-premium={t.metadata.id} className="@container">
             <div className="relative" aria-hidden>
               <SampleApps.Provider value><Preview t={t} looks={AS_SHIPPED} /></SampleApps.Provider>
@@ -35,14 +40,13 @@ export function PremiumThemes() {
             <h3 className="mt-1.5 px-0.5 text-body font-medium text-ink">{t.metadata.name}</h3>
             {t.metadata.description && <p className="px-0.5 text-caption leading-snug text-ink-3 line-clamp-2">{t.metadata.description}</p>}
             {/* only in a developer's build (npm run dev, tauri dev): opens the theme as the draft, to try it on a real desktop before buying exists. Never in a shipped app. */}
-            {import.meta.env.DEV && <button type="button" data-dev-try className="btn btn-ghost btn-sm mt-2 mr-2" onClick={() => { useDraft.getState().open(START_ID, structuredClone(t)); setSaid(`${t.metadata.name} is now the theme you're editing (developer build only).`); }}>Try (dev)</button>}
-            <button type="button" className="btn btn-secondary btn-sm mt-2" aria-label={`Payment required: ${t.metadata.name}`} onClick={() => setSaid(PAY_SOON(t.metadata.name, "themes"))}>
-              <Crown size={13} aria-hidden className="text-[#f2c14e]" /> Payment required
-            </button>
+            {import.meta.env.DEV && <button type="button" data-dev-try className="btn btn-ghost btn-sm mt-2 mr-2" onClick={() => { useDraft.getState().open(START_ID, structuredClone(t)); say(`${t.metadata.name} is now the theme you're editing (developer build only).`); }}>Try (dev)</button>}
+            {member ? <button type="button" data-use className="btn btn-primary btn-sm mt-2" aria-label={`Use this: ${t.metadata.name}`} onClick={() => { useDraft.getState().open(START_ID, structuredClone(t)); say(`${t.metadata.name} is your theme now. Undo brings the last one back.`); }}>Use this</button>
+              : <PayButton name={t.metadata.name} what="themes" say={say} className="btn-secondary btn-sm mt-2" />}
+            <p role="status" className={here ? "mt-1.5 px-0.5 text-caption text-ink-2" : "sr-only"}>{here}</p>
           </li>
-        ))}
+        ); })}
       </ul>
-      <p role="status" className={said ? "mt-3 text-body text-ink-2" : "sr-only"}>{said}</p>
     </section>
   );
 }

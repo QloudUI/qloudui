@@ -259,12 +259,12 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
   await put(looks.at, { title: `Desktop templates for Windows, Premium and free | ${NAME}`, about: `${many(looks.own.length, 'template')} for your whole desktop, ${gratis.length} of them free. Each brings a wallpaper, dock, bar and panels that match.`, image: `${AT}templates/${gold[0].id}.webp`, foot, data: [crumbs([NAME, AT], [looks.name, `${AT}${looks.at}`])],
     body: `${head(looks.name, looks.about)}
 <div class="bar">${pick('Which templates', 'in', [{ v: '', name: 'All', n: looks.own.length }, { v: 'premium', name: 'Premium', n: gold.length }, { v: 'free', name: 'Free', n: gratis.length }, ...moods.map((m) => ({ v: m.v, name: m.name, n: m.own.length }))], '')}</div>
-<div class="groups"><section data-group="premium"><h2 id="premium">Premium</h2><p>Every one has its own artwork and widgets. You can look at all of them now. Buying opens later.</p>${cards(gold)}</section>
+<div class="groups"><section data-group="premium"><h2 id="premium">Premium</h2><p>Every one has its own artwork and widgets. You can look at all of them here. They come with Qloudy Premium, and each page says whether it can be bought now.</p>${cards(gold)}</section>
 <section data-group="free ${moods.map((m) => m.v).join(' ')}"><h2 id="free">Free</h2><p>All of these are free to use in QloudUI.</p>${moods.map((m) => `<section data-group="free ${m.v}"><h3 id="${m.v}">${esc(m.name)}</h3>${cards(m.own)}</section>`).join('')}</section></div>` });
   for (const t of looks.own) {
     const mood = moods.find((m) => m.own.includes(t)), more = [...(mood?.own ?? gold), ...(mood ? gratis : [])].filter((x, i, all) => x !== t && all.indexOf(x) === i).slice(0, 3), path = `${AT}${templateAt(t)}`;
     await put(templateAt(t), { title: `${t.name}: ${t.premium ? 'Premium' : 'free'} desktop template for Windows | ${NAME}`, about: t.line, image: `${AT}templates/${t.id}.webp`, foot, rail: rail(`${looks.at}?in=${mood?.v ?? 'premium'}`).replace('aria-current="page"', 'aria-current="true"'), data: [crumbs([NAME, AT], [looks.name, `${AT}${looks.at}`], [t.name, path])],
-      body: `<article class="one template${t.premium ? ' paid' : ''}">
+      body: `<article class="one template${t.premium ? ' paid' : ''}" data-template="${t.id}">
   <div class="show"><div class="pic"><img src="${AT}templates/${t.id}.webp" alt="A desktop with the ${esc(t.name)} template on it" width="1280" height="720" fetchpriority="high">${t.premium ? `<span class="badge gold">${CROWN}Premium</span>` : ''}</div></div>
   <div class="facts">
     <h1>${esc(t.name)}</h1>
@@ -396,8 +396,8 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
     body: `${head('Latest', 'The newest posts first, from QloudUI and from the community, with the day each one went up.')}
 <p class="found" role="status"></p>
 <div class="groups latest">${wall(fresh, '', 'Live', true)}</div>` });
-  if (premium.length) await put('premium/', { title: `Premium wallpapers | ${NAME}`, about: 'Premium 4K wallpapers by QloudUI on Qloudy Verse. Look at every one now; buying them opens soon.', data: [crumbs([NAME, AT], ['Premium', `${AT}premium/`])],
-    body: `${head('Premium', 'Wallpapers QloudUI made to sell, in 4K. You can look at every one now. Buying them isn’t open yet.', `<p><a href="${AT}${looks.at}?in=premium">See the ${gold.length} Premium templates too</a></p>`)}
+  if (premium.length) await put('premium/', { title: `Premium wallpapers | ${NAME}`, about: 'Premium 4K wallpapers by QloudUI on Qloudy Verse. Look at every one here. They come with Qloudy Premium.', data: [crumbs([NAME, AT], ['Premium', `${AT}premium/`])],
+    body: `${head('Premium', 'Wallpapers QloudUI made to sell, in 4K. You can look at every one here. They come with Qloudy Premium, and each page says whether it can be bought now.', `<p><a href="${AT}${looks.at}?in=premium">See the ${gold.length} Premium templates too</a></p>`)}
 <p class="found" role="status"></p>
 <div class="groups premium-all">${wall(premium.toSorted((a, b) => (b.added ?? '').localeCompare(a.added ?? '')), '', 'Live', true)}</div>` });
 
@@ -462,12 +462,13 @@ ${more.length ? `<div class="shelves"><section><h2>More ${esc(t.title[0].toLower
     <a class="by" href="${AT}you/?id=${QLOUDUI}"><img src="${icon}" alt="" width="28" height="28"><span>Posted by <b>QloudUI</b></span></a>
     <p>${esc(text)}</p>
     <button type="button" class="btn get pay" data-do="pay">${CROWN}Payment required</button>
-    <ul class="free" aria-label="What you get when you buy it"><li>${CROWN.replace('width="13" height="13"', 'width="16" height="16"')}The original in 4K, without the QloudUI mark</li><li>${CROWN.replace('width="13" height="13"', 'width="16" height="16"')}For Windows, Mac, phones and profile pictures${w.live ? ', and it moves' : ''}</li></ul>
+    <ul class="free" aria-label="What you get with Premium"><li>${CROWN.replace('width="13" height="13"', 'width="16" height="16"')}The original in 4K, without the QloudUI mark</li><li>${CROWN.replace('width="13" height="13"', 'width="16" height="16"')}For Windows, Mac, phones and profile pictures${w.live ? ', and it moves' : ''}</li></ul>
     <div class="do"><button type="button" class="btn quiet" data-do="share">Copy link</button></div>
     <p class="said" role="status"></p>
     <div class="own" role="group" aria-label="Its colours">${w.colours.map((c) => `<span style="background:${c}"></span>`).join('')}</div>
   </div>
 </article>
+<script type="application/json" id="premium-picture">${json(w)}</script>
 ${more.length ? `<div class="shelves"><section><h2>More Premium</h2><a class="all" href="${AT}premium/">All ${premium.length}</a>${wall(more, ' row')}</section></div>` : ''}` });
   }
   await writeFile(`${dist}${AT}verse.css`, `${await readFile('verse/verse.css', 'utf8')}\n${await readFile('desktop/src/cursors.css', 'utf8')}`); // a cursor pack looks the same here as in the app

@@ -80,7 +80,7 @@ describe("How to use", () => {
     expect(within(card).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["No account", "Free account", "Qloudy Premium"]);
     expect(card.textContent).toContain("Accounts, the Marketplace and Profile open when the QloudUI server is switched on");
     expect(within(card).queryByText("You")).toBeNull(); // no server: no one is anywhere yet
-    expect(within(card).getByText(/it isn't open yet/)).toBeTruthy(); // Premium never sounds open
+    expect(within(card).getByText(/It isn't open yet/)).toBeTruthy(); // Premium never sounds open
     cleanup();
     vi.stubEnv("VITE_SUPABASE_URL", "https://abcdefghijklmnopqrst.supabase.co");
     vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");

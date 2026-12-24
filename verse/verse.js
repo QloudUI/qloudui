@@ -252,22 +252,53 @@ if (latest) app('account').then((m) => m.posts()).then((r) => { // people's post
   if (typeof r === 'string') return;
   for (const p of r) { const li = postTile(p), day = (p.on ?? '').slice(0, 10), after = [...latest.children].find((x) => (x.dataset.added ?? '') < day); li.dataset.added = day; latest.insertBefore(li, day ? after ?? null : null); } // r is newest first
 }).catch(() => {});
-/* ---------- Premium: buying isn't open yet, so Payment required says so ---------- */
-const payNote = (name, what = 'wallpapers') => {
+/* ---------- Premium: what it costs and the way to it, or, while buying isn't open, that it isn't ---------- */
+/** `price`: "" while buying isn't open. `buy`: goes to Stripe's page, or gives back what to say. */
+const payNote = (name, what = 'wallpapers', price = '', buy = null) => {
   const box = document.createElement('dialog'); box.className = 'gate pay-note'; box.setAttribute('aria-labelledby', 'pay-h');
-  box.innerHTML = `<div class="gate-top"><h2 id="pay-h">Payments are coming soon</h2><button type="button" class="x" aria-label="Close">×</button></div>
-    <p></p><p>Until then you can look at it here, and copy its link to come back to it.</p><div class="choose"><button type="button" class="btn">OK</button></div>`;
-  $('p', box).textContent = `We’re still setting up payments for Premium ${what}, so ${name || 'this one'} can’t be bought yet.`;
+  box.innerHTML = `<div class="gate-top"><h2 id="pay-h">${price ? 'Get Qloudy Premium' : 'Payments are coming soon'}</h2><button type="button" class="x" aria-label="Close">×</button></div>
+    <p></p><p>${price ? 'You also get up to 200 messages a month to Qloudy, who makes wallpapers, icons and themes from a description in the QloudUI app, and up to 30 Premium wallpapers. You pay on Stripe’s page. QloudUI never sees your card.' : 'Until then you can look at it here, and copy its link to come back to it.'}</p>
+    <p class="said" role="status"></p><div class="choose">${price ? '<button type="button" class="btn quiet">Not now</button><button type="button" class="btn go">Subscribe</button>' : '<button type="button" class="btn">OK</button>'}</div>`;
+  $('p', box).textContent = price ? `${name || 'This one'} comes with Premium: ${price}. It renews by itself until you cancel, which you can do any time on your Profile page in QloudUI.` : `We’re still setting up payments for Premium ${what}, so ${name || 'this one'} can’t be bought yet.`;
+  const go = $('.go', box), told = $('.said', box);
+  if (go) go.onclick = async () => { go.disabled = true; told.textContent = ''; told.textContent = await buy().catch(() => 'That didn’t load. Check your connection and try again.'); go.disabled = false; go.focus(); };
   const shut = () => box.close();
   $('.x', box).onclick = shut; $('.choose .btn', box).onclick = shut;
   box.addEventListener('click', (e) => { if (e.target === box) shut(); });
   box.addEventListener('close', () => box.remove());
-  document.body.append(box); box.showModal(); $('.choose .btn', box).focus();
+  document.body.append(box); box.showModal(); (go ?? $('.choose .btn', box)).focus();
+};
+/** The button of a thing that comes with Premium. `mine` changes it into the download, for a member, and gives back what to press now. Also: back from Stripe's page, and from Google's or Discord's. */
+const premiumOne = (button, name, what, say, mine) => {
+  let m = null, now = null, given = null;
+  const open = () => { button.innerHTML = `${CROWN}Get Premium`; };
+  const look = async () => { m = await app('account'); now = await m.premium(); if (now.member) given ??= mine(m); else if (now.price) open(); };
+  button.onclick = async () => {
+    button.disabled = true; await look().catch(() => {}); button.disabled = false; (given ?? button).focus(); // a switched-off button lets go of the keyboard, and the dialog gives it back to what had it
+    if (!given) payNote(name, what, now?.price, async () => { const told = await m.buy(name, what); await look(); return told; });
+  };
+  const oops = () => say('That didn’t load. Check your connection and reload the page.');
+  if (q.get('paid') === '1') {
+    keep('paid', ''); say('Thank you. Stripe is confirming your payment, and Premium switches on in a few seconds.');
+    look().then(() => m.premiumOn(2)).then(async (on) => { if (on) await look(); say(on ? 'Qloudy Premium is on. Thank you.' : 'Stripe hasn’t confirmed a payment yet. If you were charged and Premium isn’t on in an hour, tell us in the Discord.'); }).catch(oops);
+  } else if (q.has('error') || q.has('error_description')) { say('The sign-in didn’t go through. Press the button again to retry.'); for (const k of ['error', 'error_code', 'error_description']) keep(k, ''); }
+  else if (q.has('code')) look().then(() => m.wanted()).then((s) => { say(s); keep('code', ''); }).catch(oops);
+  else if (signed()) look().catch(() => {});
+  else if (SERVER.url) fetch(`${SERVER.url}/functions/v1/pay`, { method: 'POST', headers: { apikey: SERVER.key, 'content-type': 'application/json' }, body: '{"job":"plan"}' }).then((r) => r.json()).then((r) => { if (r.plan && !m) open(); }).catch(() => {}); // a visitor: only whether buying is open, without the account part
 };
 const paid = $('.one.paid, .one.template'); // a free template has no pay button, the rest is the same
 if (paid) {
   const said = $('.said', paid);
-  $('[data-do=pay]', paid)?.addEventListener('click', () => payNote($('h1', paid).textContent, paid.matches('.template') ? 'templates' : undefined));
+  const say = (t) => { said.textContent = t; }, get = $('[data-do=pay]', paid), theme = paid.dataset.template;
+  if (get) premiumOne(get, $('h1', paid).textContent, theme ? 'templates' : undefined, say, (m) => {
+    if (theme) { const a = document.createElement('a'); a.className = 'btn get'; a.href = `/app/#/dashboard?template=${theme}`; a.textContent = 'Open in QloudUI'; get.replaceWith(a); return a; }
+    const w = JSON.parse($('#premium-picture').textContent), gif = document.createElement('button');
+    const take = (b, still) => { b.onclick = async () => { b.disabled = true; say('Preparing your download.'); say(await m.takePremium(w, page.dataset.for ?? 'windows', still).catch(() => 'That didn’t load. Check your connection and try again.')); b.disabled = false; b.focus(); }; };
+    get.classList.remove('pay'); get.textContent = 'Download original'; take(get, true);
+    m.clear(w.id).then((url) => { if (url) { $('.whole img', paid).src = url; $('.frame.big', paid).classList.add('large'); } });
+    if (w.live) { gif.type = 'button'; gif.className = 'btn quiet'; gif.textContent = 'Download GIF'; take(gif, false); $('.do', paid).prepend(gif); }
+    return get;
+  });
   $('[data-do=share]', paid).onclick = () => navigator.clipboard.writeText(location.href).then(() => { said.textContent = 'Link copied.'; }, () => { said.textContent = 'The link couldn’t be copied. It’s in the address bar.'; });
 }
 const posting = $('form.post');
@@ -288,7 +319,7 @@ if (one) {
     document.title = `${p.name} | Qloudy Verse`;
     $('.frame img', one).src = p.preview; $('.frame img', one).alt = `${p.name}, a wallpaper`; $('.frame img', one).dataset.look = p.look;
     $('h1', one).textContent = p.name; $('.about', one).textContent = p.about; $('.about', one).hidden = !p.about;
-    if (p.paid) { $('.badge.gold', one).hidden = false; $('.who span', one).textContent = 'The original, once buying opens'; }
+    if (p.paid) { $('.badge.gold', one).hidden = false; $('.who span', one).textContent = 'The original, with Qloudy Premium'; }
     const by = $('.by', one); by.href = `/verse/you/?id=${p.owner}`; $('b', by).textContent = p.by || 'Someone';
     if (p.face) { $('img', by).src = p.face; $('img', by).hidden = false; }
     const pre = $('a.preview', one); pre.href = p.preview;
@@ -299,7 +330,7 @@ if (one) {
     };
     const get = $('[data-do=original]', one);
     get.onclick = async (e) => { const b = e.currentTarget; b.disabled = true; say(await m.original(p)); b.disabled = false; };
-    if (p.paid) void m.mine(p).then((yes) => { if (yes) return; get.innerHTML = `${CROWN}Payment required`; get.classList.add('pay'); get.onclick = () => payNote(p.name); }); // its poster still downloads it
+    if (p.paid) void m.mine(p).then((yes) => { if (yes) return; const was = get.innerHTML, take = get.onclick; get.innerHTML = `${CROWN}Payment required`; get.classList.add('pay'); premiumOne(get, p.name, undefined, say, () => { get.innerHTML = was; get.classList.remove('pay'); get.onclick = take; return get; }); }); // its poster still downloads it
     $('[data-do=report]', one).onclick = () => m.report(p, say);
     const del = $('[data-do=delete]', one);
     void m.mine(p).then((yes) => { del.hidden = !yes; });

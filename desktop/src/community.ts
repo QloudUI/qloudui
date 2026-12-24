@@ -798,11 +798,53 @@ export async function reportReview(review: string): Promise<string> {
   } catch { return OFFLINE; }
 }
 
+/* ---------- paying for Qloudy Premium: pay.ts here, supabase/functions/_shared/pay.ts on the server ---------- */
+/** What the server says went wrong, in its own words. "" when it gave none. */
+async function saidBy(error: unknown): Promise<string> {
+  const said = error instanceof FunctionsHttpError ? ((await (error.context as Response).json().catch(() => null)) as { error?: unknown } | null)?.error : null;
+  return typeof said === "string" ? said.slice(0, 200) : "";
+}
+/** What Premium costs, in hundredths of `currency`. test: Stripe's play money. */
+export type Plan = { cents: number; currency: string; every: string; vat: boolean; test: boolean };
+/** Null while buying isn't open. shortcut: no answer counts as not open, as a browser can't tell a function that isn't deployed from no connection. premium.ts asks again a minute later. */
+export async function planNow(): Promise<Plan | null> {
+  try {
+    const plan = ((await client().functions.invoke("pay", { body: { job: "plan" } })).data as { plan?: Plan | null } | null)?.plan;
+    return plan && plan.cents > 0 && /^[a-z]{3}$/.test(plan.currency) ? plan : null;
+  } catch { return null; }
+}
+/** The address of Stripe's page to pay on, or to change or cancel, or what to say instead. Only Stripe's own pages, whatever the server answers. */
+export async function payPage(job: "start" | "manage", back?: string): Promise<{ url: string } | { say: string }> {
+  try {
+    const { data, error } = await client().functions.invoke("pay", { body: { job, back } }), url = (data as { url?: unknown } | null)?.url;
+    if (error) return { say: (await saidBy(error)) || (error instanceof FunctionsHttpError ? "Stripe's page couldn't be opened. Nothing was charged. Try again." : OFFLINE) };
+    return typeof url === "string" && /^https:\/\/[a-z]+\.stripe\.com\//.test(url) ? { url } : { say: "Stripe's page couldn't be opened. Nothing was charged. Try again." };
+  } catch { return { say: OFFLINE }; }
+}
+/** paid_to: the end of the month that's paid. status: in Stripe's words. */
+export type Subscription = { status: string; paid_to: string; renews: boolean };
+/** Your newest one. Null when there's none, or it can't be read. */
+export async function mySubscription(): Promise<Subscription | null> {
+  try { return (await client().from("subscriptions").select("status, paid_to, renews").order("paid_to", { ascending: false }).limit(1).maybeSingle()).data as Subscription | null; } catch { return null; }
+}
+/** What you used of Premium in the last month: messages (of 200) and paid wallpapers (of 30). Null when it can't be read. */
+export async function premiumUsed(): Promise<{ messages: number; wallpapers: number } | null> {
+  try {
+    const u = (await client().rpc("premium_used")).data as { messages?: unknown; wallpapers?: unknown } | null;
+    return typeof u?.messages === "number" && typeof u.wallpapers === "number" ? { messages: u.messages, wallpapers: u.wallpapers } : null;
+  } catch { return null; }
+}
+/** Asks the server again who you are, such as whether Premium is on by now. */
+export async function readMe() {
+  const user = (await client().auth.getSession()).data.session?.user;
+  if (user) await load(user);
+}
+
 /** Delete the account and everything published with it, on the server. Your themes on this computer stay. */
 export async function deleteAccount(): Promise<string> {
   try {
     const { error } = await client().functions.invoke("delete-account", { method: "POST" });
-    if (error) return "Your account couldn't be deleted. Try again.";
+    if (error) return /^Your subscription/.test(await saidBy(error)) ? "Your Premium subscription couldn't be cancelled, so nothing was deleted. Try again in a moment." : "Your account couldn't be deleted. Try again.";
   } catch { return OFFLINE; }
   await client().auth.signOut({ scope: "local" }).catch(() => {});
   const note = "Your account and everything you published are deleted. Your themes on this computer are still here.";

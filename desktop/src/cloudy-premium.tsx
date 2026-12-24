@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef } from "react";
 import { Link } from "react-router";
-import { Check, Lock } from "lucide-react";
+import { Check } from "lucide-react";
 import { PremiumCloud } from "./cloud";
 import { connected, useCommunity } from "./community";
 import { byId } from "./modules";
 import { MAKING_READY, useStanding } from "./premium";
+import { Subscribe } from "./subscribe";
 
 /* What Premium makes, as small drawn symbols in the Premium cloud's colours. Symbols on purpose, not samples: nothing has been made yet. */
 const CORAL = "#ff7d92", GOLD = "#ffc04d", SKY = "#7cc0ff", BLUE = "#3a7bff";
@@ -49,9 +50,8 @@ export function PremiumSheet({ focus }: { focus?: boolean }) {
             : s === "guest" ? <>Sign in with a code sent to your email, no password.<Link to="/profile" className="btn btn-primary mt-2.5 flex w-fit">Create an account or sign in</Link></>
             : `Signed in as ${me?.name || me?.email}.`}
         </Step>
-        {/* shortcut: no Subscribe button until a payment provider is chosen (PAYMENTS_READY in premium.ts) */}
         <Step n={2} done={false} now={s === "free"} title="Subscribe">
-          <span className="inline-flex items-center gap-1.5"><Lock size={12} aria-hidden className="shrink-0" />Subscriptions aren't open yet.</span>
+          <Subscribe ready={s === "free"} />
         </Step>
         <Step n={3} done={false} now={false} title="Ask for it in the chat">
           Like “generate a calm forest wallpaper”.

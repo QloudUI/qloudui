@@ -9,7 +9,8 @@ import { TEMPLATES } from "./schema/theme";
 import { shippedWall } from "./pictures";
 import { wallOf } from "./preview";
 import { Cloud, PremiumCloud } from "./cloud";
-import { useStanding, type Standing } from "./premium";
+import { perMonth, useStanding, type Standing } from "./premium";
+import { usePlanHere } from "./subscribe";
 import { connected } from "./community";
 import { Key } from "./shortcuts";
 
@@ -21,7 +22,7 @@ import { Key } from "./shortcuts";
 export const HOW: Record<string, string> = {
   dashboard: "Shows the theme you're working on and the templates to start from. On the template grid, the arrow keys preview a template, Enter tries it full size for 15 seconds and Space or a click switches to it. What's inside lists everything the theme holds.",
   studio: "The wallpaper, dock, clock, colours and fonts on one canvas. Click a part in the preview to select it, change it in the inspector, and drag it or move it with the arrow keys. The other parts have their own pages. The switch at the top picks Simple (the main choices), Full or Mix (each part from a different template). In Mix: pick a template for each row: wallpaper, colours, font, dock and clock. The preview shows the mix as you go. Use this mix makes it your theme; Surprise me picks for you.",
-  ai: "Chat with the cloud to change your theme or find a page, in short phrases like \"dock on the left\" or \"make it pink\". Out of the box it runs on this computer and needs no account. Making new wallpapers, icons and themes with AI will come with Qloudy Premium.",
+  ai: "Chat with the cloud to change your theme or find a page, in short phrases like \"dock on the left\" or \"make it pink\". Out of the box it runs on this computer and needs no account. Making new wallpapers, icons and themes with AI takes Qloudy Premium, and its side of the chat says whether that's open.",
   desktop: "Turn on the icon grid, then pick the corner it starts from, the icon size and spacing, the label colour and a tint over the wallpaper.",
   shortcuts: "Add a shortcut with a name and where it goes: an app, a folder, a web page or a page of QloudUI. Give it an icon and a Ctrl+Alt+Shift hotkey if you want. For now they show in the preview, and opening them " + LATER + ". App, folder and web page shortcuts in a theme someone sends you arrive switched off.",
   taskbar: "A taskbar the app draws: its edge, height, icons and colours. While it's on your screen, the Windows taskbar hides itself until you point at the bottom edge.",
@@ -253,11 +254,11 @@ function AskTheCloud() {
 const TIERS: { id: Standing; title: string; text: string }[] = [
   { id: "guest", title: "No account", text: "Looking around the Marketplace, and everything you make yourself: templates, the Studio, every part page, the chat, and saving and sharing theme files. Your themes stay on this computer." },
   { id: "free", title: "Free account", text: "Download from the Marketplace and keep it in your library, publish your own things, and join the community under a name you pick. You sign in on your Profile with Google, Discord or a code sent to your email." },
-  { id: "premium", title: "Qloudy Premium", text: "AI that makes new wallpapers, icons and whole themes for you. It needs a free account first, then a subscription, and it isn't open yet." },
+  { id: "premium", title: "Qloudy Premium", text: "AI that makes new wallpapers, icons and whole themes for you. It needs a free account first, then a subscription." },
 ];
 
 function Accounts() {
-  const standing = useStanding(), online = connected();
+  const standing = useStanding(), online = connected(), plan = usePlanHere();
   return (
     <Card title="What needs an account">
       <p className="mb-3 max-w-[68ch] text-body text-ink-2">{online ? "Looking around the Marketplace never needs one. Downloading from it takes a free one." : "Accounts, the Marketplace and Profile open when the QloudUI server is switched on. Everything else works without an account."}</p>
@@ -271,7 +272,7 @@ function Accounts() {
                 <h3 className="text-label font-semibold text-ink">{t.title}</h3>
                 {here && <span className="ml-auto rounded-full bg-accent-fill px-2 py-0.5 text-caption font-medium text-white">You<span className="sr-only">, where your account is now</span></span>}
               </div>
-              <p className="mt-1.5 text-body leading-relaxed text-ink-2">{t.text}</p>
+              <p className="mt-1.5 text-body leading-relaxed text-ink-2">{t.text}{t.id === "premium" && (plan ? ` It costs ${perMonth(plan)}.` : " It isn't open yet.")}</p>
               {t.id === "free" && <Link to="/profile" className={`${pageLink} mt-3`}>Profile</Link>}
             </li>
           );

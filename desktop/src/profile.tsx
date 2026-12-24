@@ -24,6 +24,7 @@ import { Catalogue } from "./shelf";
 import { WallLibrary } from "./wall-library-ui";
 import { useWalls } from "./wall-library";
 import { Face, FollowButton, FollowSaid, PeopleSky, Puff, Small, usePeople } from "./people";
+import { MyPremium, PaidNote } from "./subscribe";
 
 /*
  * A Profile is a patch of sky: tinted with the accent of the theme you're making (or your own cover), with that theme's desktop
@@ -483,16 +484,16 @@ function Account() {
       <h2 id="acct-h" className="text-title font-semibold text-ink">Account</h2>
       <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-body">
         <dt className="text-ink-3">Email</dt><dd className="text-ink [overflow-wrap:anywhere]">{me.email} <span className="text-ink-3">(only you see this)</span></dd>
-        <dt className="text-ink-3">Premium</dt><dd className="text-ink">{me.premium ? "Yes, Qloudy Premium is on." : "No. Qloudy Premium will add AI that makes wallpapers, icons and themes. It isn't open yet."}</dd>
+        <dt className="text-ink-3">Premium</dt><dd className="text-ink"><MyPremium /></dd>
       </dl>
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => run(downloadMyData)}>Download my data</button>
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => void signOut().then(say)}>Sign out</button>
       </div>
-      <p className="mt-3 text-caption text-ink-3">QloudUI's server holds your email, your profile (name, username, photo, cover, bio and links), what you've published, the words of what you handed in for the check and what came of it, who you follow and who follows you, what you saved, downloaded, own and reviewed on the Marketplace, your rewards, whether you have premium, when you sent Qloudy Premium a message, and, if you link it, your Discord and when you joined our server. Your themes, pictures, settings and Premium chats stay on this computer, also after you sign out.</p>
+      <p className="mt-3 text-caption text-ink-3">QloudUI's server holds your email, your profile (name, username, photo, cover, bio and links), what you've published, the words of what you handed in for the check and what came of it, who you follow and who follows you, what you saved, downloaded, own and reviewed on the Marketplace, your rewards, whether you have Premium and, if you pay for it, your subscription's number at Stripe, its state and dates (your card and receipts are with Stripe, never here), when you sent Qloudy Premium a message, and, if you link it, your Discord and when you joined our server. Your themes, pictures, settings and Premium chats stay on this computer, also after you sign out.</p>
       <details className="profile-danger mt-4">
         <summary className="cursor-pointer text-body font-medium text-ink-2">Delete my account</summary>
-        <p className="mt-2 text-caption text-ink-3">Removes your account, your profile, your follows and followers, your rewards and everything you published. People who downloaded it keep their copies. Your Premium chats are deleted from this computer. To confirm, type your email.</p>
+        <p className="mt-2 text-caption text-ink-3">Removes your account, your profile, your follows and followers, your rewards and everything you published. People who downloaded it keep their copies. Your Premium chats are deleted from this computer. A Premium subscription is cancelled right away, so the rest of a month you paid for ends too. To confirm, type your email.</p>
         <div className="mt-2 flex flex-wrap gap-2">
           <input aria-label="Type your email to confirm" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} className={`${field} min-w-0 flex-1`} />
           <button type="button" className="btn btn-secondary" disabled={busy || typed.trim().toLowerCase() !== me.email.toLowerCase()} onClick={() => run(async () => { const id = me.id, said = await deleteAccount(); const left = !useCommunity.getState().me && !(await wipeChats(id)); return left ? `${said} Your Premium chats couldn't be deleted from this computer.` : said; })}>Delete my account</button>
@@ -614,9 +615,10 @@ function Someone({ id, mine }: { id: string; mine?: boolean }) {
 }
 
 export function ProfilePage() {
-  const m = byId("profile")!, [q] = useSearchParams(), id = q.get("id"), asOthers = q.get("as") === "visitor", me = useCommunity((s) => s.me), ready = useCommunity((s) => s.ready);
+  const m = byId("profile")!, [q, setQ] = useSearchParams(), [paid] = useState(q.get("paid") === "1"), id = q.get("id"), asOthers = q.get("as") === "visitor", me = useCommunity((s) => s.me), ready = useCommunity((s) => s.ready);
   const showing = `${id} ${asOthers}`, view = useRef(showing); // the link you pressed leaves with its view: the title takes the keyboard, as on a new page
   useEffect(() => { if (view.current !== showing) { view.current = showing; document.querySelector<HTMLElement>("main h1")?.focus(); } }, [showing]);
+  useEffect(() => { if (q.has("paid")) setQ((was) => { was.delete("paid"); return was; }, { replace: true }); }, [q, setQ]); // a reload or a shared link doesn't thank you again
   const next = q.get("next"); // who you wanted to follow before signing in
   const body = !connected() ? <NotConnected />
     : me && next === "publish" ? <Navigate replace to="/market/publish" />
@@ -627,7 +629,7 @@ export function ProfilePage() {
   return (
     <>
       <Header m={m} />
-      <div className="max-w-6xl px-8 py-6">{body}</div>
+      <div className="max-w-6xl px-8 py-6">{paid && connected() && <PaidNote />}{body}</div>
     </>
   );
 }

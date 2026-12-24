@@ -18,4 +18,6 @@ export type Discord = { name: string; handle: string; since: string };
 /** note: said once the account section is gone, after deleting the account */
 export const useCommunity = create<{ me: Me | null; ready: boolean; note: string }>(() => ({ me: null, ready: false, note: "" }));
 /** The question to sign in before a download (signin-gate.tsx). what: what they wanted to do. done: who waits for the answer. */
+/** What asks to sign in before paying: the question then says what costs money and what doesn't. */
+export const GET_PREMIUM = "get Qloudy Premium";
 export const useGate = create<{ what: string; done: ((ok: boolean) => void) | null }>(() => ({ what: "", done: null }));

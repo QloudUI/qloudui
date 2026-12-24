@@ -1,5 +1,7 @@
 import { checkCode, client, connected, countInstall, fileUrl, lookOf, publishedFile, reportTheme, submit, takeDown, themeOf, wallFiles, REASONS, type Listed, type Reason, iLike, likeItem, myLikes, profileOf, nearestUsername, saveProfile, setPicture, setPrivacy, BIO_MAX, USERNAME, sendCode, signInWith, signOut, startCommunity, useCommunity, wallFile, listThemes, myRewards, community, type Profile } from "../community";
-import { CANCELLED, keepItem, loadOwned, lookKey, mayTake, postKey, signedIn, useGate, useOwned, wallKey, WANTED } from "../owned";
+import { getPremium, premiumOn } from "../pay";
+import { loadPlan, perMonth, usePlan } from "../premium";
+import { CANCELLED, GET_PREMIUM, keepItem, loadOwned, lookKey, mayTake, postKey, signedIn, useGate, useOwned, wallKey, WANTED } from "../owned";
 import { PREMIUM_POSTER } from "../../supabase/functions/_shared/submission";
 import { ALL, type Category } from "../market-facts";
 import { encode } from "uqr";
@@ -21,7 +23,7 @@ function ask(what: string) {
     <form><label for="gate-mail">Or get a 6-digit code by email</label><div><input id="gate-mail" type="email" required autocomplete="email" maxlength="254" placeholder="you@example.com"><button class="btn">Send code</button></div></form>
     <p class="said" role="status"></p><p class="fine">Your email is only for signing in, and nobody else sees it.</p>`;
   const $ = <T extends HTMLElement>(s: string) => d.querySelector<T>(s)!, say = (s: string) => { $(".said").textContent = s; }, form = $<HTMLFormElement>("form"), input = $<HTMLInputElement>("input"), go = $<HTMLButtonElement>("form .btn");
-  $("p").textContent = `To ${what}, sign in or create your QloudUI account. Membership is free, with no payment details. Members see every picture without the mark, and originals download at full resolution and stay in your library on Qloudy Verse and in the QloudUI app.`;
+  $("p").textContent = what === GET_PREMIUM ? "Premium goes on your QloudUI account. The account is free. Paying comes after, on Stripe's page." : `To ${what}, sign in or create your QloudUI account. Membership is free, with no payment details. Members see every picture without the mark, and originals download at full resolution and stay in your library on Qloudy Verse and in the QloudUI app.`;
   let mail = "";
   form.onsubmit = async (e) => {
     e.preventDefault(); go.disabled = true; say("");
@@ -35,7 +37,8 @@ function ask(what: string) {
   for (const b of d.querySelectorAll<HTMLButtonElement>("[data-by]")) b.onclick = async () => { b.disabled = true; say(await signInWith(b.dataset.by as "google")); b.disabled = false; };
   $(".x").onclick = () => d.close();
   d.onclick = (e) => { if (e.target === d) d.close(); };
-  d.onclose = () => { d.remove(); if (box === d) { box = null; const { done } = useGate.getState(); useGate.setState({ what: "", done: null }); done?.(!!useCommunity.getState().me); } };
+  const stop = useCommunity.subscribe((s) => { if (s.me) d.close(); }); // signed in: what was pressed goes on
+  d.onclose = () => { stop(); d.remove(); if (box === d) { box = null; const { done } = useGate.getState(); useGate.setState({ what: "", done: null }); done?.(!!useCommunity.getState().me); } };
   document.body.append(d); d.showModal();
 }
 
@@ -55,7 +58,6 @@ export function open(w: Wall, { say, save, like, count, large }: Page) {
   };
   const here = () => {
     if (!useCommunity.getState().me) return;
-    box?.close();
     const back = !useGate.getState().done && sessionStorage.getItem(WANTED); // back from Google's page, which forgot what was pressed
     if (back) { sessionStorage.removeItem(WANTED); say(`You're signed in. Now you can ${back}. Press it again.`); }
     void loadOwned();
@@ -197,6 +199,21 @@ export async function wanted() {
   const what = sessionStorage.getItem(WANTED); sessionStorage.removeItem(WANTED);
   return what ? `You're signed in. Now you can ${what}. Press it again.` : "You're signed in.";
 }
+/* ---------- Qloudy Premium (../pay.ts) ---------- */
+export { premiumOn };
+/** price: "" while buying isn't open. member: what comes with Premium is theirs to take now. */
+export async function premium(): Promise<{ price: string; member: boolean }> {
+  gate(); startCommunity();
+  await Promise.all([ready(), loadPlan()]);
+  const { plan } = usePlan.getState();
+  return { price: plan ? `${perMonth(plan)}, ${plan.vat ? "VAT included" : "plus VAT"}${plan.test ? " (a test: no real money moves)" : ""}` : "", member: !!plan && !!useCommunity.getState().me?.premium };
+}
+/** Subscribe, and come back to this page. Returns what to say. */
+export async function buy(name: string, what?: string) { gate(); return getPremium(name, what, location.pathname + location.search); }
+/** The large preview without the mark, for who has an account. */
+export const clear = (id: string) => cleanOf(id, () => wallFile(id, "mid"));
+/** A Premium wallpaper, for a member: the original, or its GIF. */
+export async function takePremium(w: Wall, shape: Shape, still: boolean) { gate(); return saveWall(w, shape, undefined, still); }
 /** The sign-in question on its own, from the label on a marked preview. */
 export async function join() { gate(); return signedIn("see every picture without the mark"); }
 /** Is this one yours? Then its page offers to delete it. */

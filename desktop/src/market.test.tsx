@@ -112,7 +112,7 @@ describe("Marketplace and Profile", () => {
     await edit();
     expect((screen.getByRole("textbox", { name: "Your name on the Marketplace" }) as HTMLInputElement).value).toBe("Sam");
     expect(screen.getByText("(only you see this)")).toBeTruthy();
-    expect(screen.getByText("No. Qloudy Premium will add AI that makes wallpapers, icons and themes. It isn't open yet.")).toBeTruthy();
+    expect(screen.getByText("No. Qloudy Premium adds AI that makes wallpapers, icons and themes.")).toBeTruthy(); expect(screen.getByText("It isn't open yet.")).toBeTruthy();
   });
 
   it("shows your badges: First light from the day you joined, the rest with how to earn them", async () => {
@@ -255,6 +255,7 @@ describe("Marketplace and Profile", () => {
 
   it("opens the form with what the server has now, and sends back only what you changed", async () => {
     const sent: unknown[] = []; let row: object = { bio: "Old.", links: {} };
+    const typed = () => sent.filter((x) => !("sky" in (x as object))); // the sky is saved by itself after a pause, in between on a slow computer
     await asSam(sent, () => row);
     await at("/profile", "Profile");
     expect(await screen.findByText("Old.")).toBeTruthy();
@@ -265,11 +266,11 @@ describe("Marketplace and Profile", () => {
     fireEvent.change(bio, { target: { value: "Mine." } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Saved.")).toBeTruthy();
-    expect(sent).toEqual([{ name: "Sam" }, { bio: "Mine." }]);
+    expect(typed()).toEqual([{ name: "Sam" }, { bio: "Mine." }]);
     await edit();
     fireEvent.click(screen.getByRole("button", { name: "Take off GitHub" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await vi.waitFor(() => expect(sent[sent.length - 1]).toEqual({ links: { newsite: "sam" } })); // a site only a newer version knows stays
+    await vi.waitFor(() => expect(typed().pop()).toEqual({ links: { newsite: "sam" } })); // a site only a newer version knows stays
   });
 
   it("doesn't open the form when your profile can't be read, so it can't save over it", async () => {
@@ -731,6 +732,7 @@ describe("Qloudy Premium and the account", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
   };
   it("the chat works without an account; asking it to make something leads to an account, then a subscription", async () => {
+    await (await import("./premium")).loadPlan(); await vi.waitFor(async () => expect((await import("./community")).useCommunity.getState().ready).toBe(true)); // asking for the price connects, and that first says nobody is signed in
     await ready(null);
     await at("/ai", "Qloudy Agent");
     send("dock on the left");

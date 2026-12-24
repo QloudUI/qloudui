@@ -9,7 +9,10 @@
 ## The service
 QloudUI is a desktop app for Windows and macOS, the website qloudui.com with the web app and Qloudy Verse, and the Marketplace where
 people share themes, docks, widgets, plugins and wallpapers. The app and every template are free while the app is in preview.
-[TO DECIDE: what changes when Premium is sold, and its price, billing, cancellation and refunds. No payment is taken in the code today.]
+Qloudy Premium is a monthly subscription, paid on Stripe's page. It renews until it is cancelled, which a member can do any time on the
+Profile page; the month that is paid stays. After a refused card, Premium stays three days. A full refund or a disputed payment ends it.
+Deleting the account cancels it at once. Buying opens when the owners add the Stripe keys. [TO DECIDE: price, refunds, the 14-day right
+to withdraw, and who the seller is.]
 
 The installers are not signed by Microsoft or Apple yet, so Windows and macOS warn before the first start. [TO DECIDE whether to say this here.]
 

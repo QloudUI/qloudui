@@ -16,6 +16,7 @@ import type { Attachment } from "./attach";
 import { forgetKey, MODELS, modelName, saveKey, think, useAgent, type ModelId } from "./agent";
 import { PremiumSheet, ReplyActions } from "./cloudy-premium";
 import { useStanding } from "./premium";
+import { usePlanHere } from "./subscribe";
 import { ChatSides, ChatSky, CloudSays, Ideas, keepSide, lastSide, PREMIUM_NOTE, snapNow, Starters, takeBack, UndoReply, Used, UsedSoFar, Working, type ChatSide, type Snap } from "./chat-parts";
 import type { Theme } from "./schema/theme";
 
@@ -94,6 +95,7 @@ export function AiPage() {
   const m = byId("ai")!, t = useDraft((s) => s.draft), key = useAgent((s) => s.key), model = useAgent((s) => s.model);
   useCatalogue((s) => s.items); // a made widget added or removed changes which build is the one on your desktop
   const { chats, current, trouble } = useChats(), chat = chats.find((c) => c.id === current);
+  usePlanHere(); // so the free chat knows the price when it's asked (premiumAnswer)
   const member = useStanding() === "premium", [picked, pickSide] = useState<ChatSide | null>(null);
   const side = picked ?? (member && lastSide() === "premium" ? "premium" : "chat"), setSide = (s: ChatSide) => { pickSide(s); keepSide(s); };
   const asks = side === "premium" && member, sheet = side === "premium" && !member; // with Premium, its side is this chat answered by Claude; without, the way to get it

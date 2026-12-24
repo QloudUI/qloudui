@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { useCommunity } from "./community";
-import { useGate } from "./owned";
+import { GET_PREMIUM, useGate } from "./owned";
 import { SignIn } from "./profile";
 
 /** Asked when someone without an account wants to download or save (owned.ts, signedIn). Once they're signed in, what they pressed goes on by itself; after Google's or Discord's own page they're told to press it again (useWanted). */
@@ -16,7 +16,7 @@ export function SignInGate() {
       <div className="mb-4 flex items-start justify-between gap-4">
         <div>
           <h2 id="gate-h" className="text-title font-semibold text-ink">A free account first</h2>
-          <p className="mt-1 text-body text-ink-2 [overflow-wrap:anywhere]">Anyone can look around. To {what}, sign in or make an account. It's free, and what you download stays in your library.</p>
+          <p className="mt-1 text-body text-ink-2 [overflow-wrap:anywhere]">{what === GET_PREMIUM ? "Premium goes on your QloudUI account. The account is free. Paying comes after, on Stripe's page." : `Anyone can look around. To ${what}, sign in or make an account. It's free, and what you download stays in your library.`}</p>
         </div>
         <button type="button" aria-label="Close" className="btn btn-ghost btn-sm btn-icon shrink-0" onClick={() => box.current?.close()}><X size={15} aria-hidden /></button>
       </div>

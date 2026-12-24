@@ -9,7 +9,7 @@ import { Cloud } from "./cloud";
 import { lite } from "./prefs";
 import { oneStep, useDraft } from "./theme-state";
 import { modelName, think, useAgent } from "./agent";
-import { useStanding } from "./premium";
+import { loadPlan, useStanding } from "./premium";
 import { PremiumSheet, ReplyActions } from "./cloudy-premium";
 import type { Spent } from "../supabase/functions/_shared/price.ts";
 import { ChatSides, ChatSky, CloudSays, Ideas, keepSide, PREMIUM_NOTE, snapNow, takeBack, UndoReply, Working, Used, UsedSoFar, type ChatSide, type Snap } from "./chat-parts";
@@ -31,6 +31,7 @@ export function Assistant() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [typing, setTyping] = useState(false);
   const [side, setSide] = useState<ChatSide>("chat"), fromReply = useRef(false);
+  useEffect(() => { if (open) void loadPlan(); }, [open]); // so the free chat knows the price when it's asked (premiumAnswer)
   const member = useStanding() === "premium", asks = side === "premium" && member, premium = side === "premium" && !member; // premium: the way to get it takes the place of the messages; asks: you have it, and Claude answers here
   const button = useRef<HTMLButtonElement>(null), body = useRef<HTMLSpanElement>(null);
   const input = useRef<HTMLTextAreaElement>(null), log = useRef<HTMLOListElement>(null);

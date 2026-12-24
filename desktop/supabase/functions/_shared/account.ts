@@ -21,7 +21,8 @@ export type Admin = {
 const reply = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify(body, null, 2), { status, headers: { ...CORS, "content-type": "application/json", ...extra } });
 
-export async function handle(req: Request, admin: Admin, job: "delete" | "export"): Promise<Response> {
+/** `stop`: ends what the account still pays for, before anything is deleted (pay.ts, stopPaying). */
+export async function handle(req: Request, admin: Admin, job: "delete" | "export", stop?: (account: string) => Promise<boolean>): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method !== "POST") return reply({ error: "POST only" }, 405);
   const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
@@ -45,7 +46,7 @@ export async function handle(req: Request, admin: Admin, job: "delete" | "export
   if (!pictures || !shared || !waiting) return reply({ error: "Couldn't read your files." }, 500);
 
   if (job === "export") {
-    const [profile, themes, premium, rewards, followers, following, discord, asks, reports, saves, installs, reviews, reviewReports, versions, submissions, library, likes] = await Promise.all([
+    const [profile, themes, premium, rewards, followers, following, discord, asks, reports, saves, installs, reviews, reviewReports, versions, submissions, library, likes, subscriptions] = await Promise.all([
       admin.from("profiles").select("name, username, open, listed, show_themes, show_followers, show_following, show_discord, show_badges, created_at, bio, avatar, cover, links").eq("id", me.id).maybeSingle(),
       admin.from("themes").select("id, kind, name, about, file, picture, bytes, published_at, hidden, parts, platforms, category, version, format, note, release, updated_at, saves, installs, reviews, stars").eq("owner", me.id),
       admin.from("premium").select("until").eq("id", me.id).maybeSingle(),
@@ -64,18 +65,20 @@ export async function handle(req: Request, admin: Admin, job: "delete" | "export
       admin.from("submissions").select("id, kind, name, about, note, category, over, state, problems, created_at, checked_at").eq("owner", me.id),
       admin.from("library").select("item, saved, got, got_at, created_at").eq("account", me.id),
       admin.from("likes").select("item, created_at").eq("account", me.id),
+      admin.from("subscriptions").select("id, customer, status, paid_to, until, renews, created_at").eq("account", me.id),
     ]);
-    if (profile.error || themes.error || premium.error || rewards.error || followers.error || following.error || discord.error || asks.error || reports.error || saves.error || installs.error || reviews.error || reviewReports.error || versions.error || submissions.error || library.error || likes.error) return reply({ error: "Couldn't read your data." }, 500);
+    if (profile.error || themes.error || premium.error || rewards.error || followers.error || following.error || discord.error || asks.error || reports.error || saves.error || installs.error || reviews.error || reviewReports.error || versions.error || submissions.error || library.error || likes.error || subscriptions.error) return reply({ error: "Couldn't read your data." }, 500);
     return reply({
       about: "Everything QloudUI's server holds about your account. Your themes, pictures and settings stay on your own computer and aren't here.",
       exported_at: new Date().toISOString(),
       account: { id: me.id, email: me.email ?? null, created_at: me.created_at ?? null, last_sign_in_at: me.last_sign_in_at ?? null, metadata: me.user_metadata ?? {},
         // a linked Discord account's name and ID are held too, so they're in here
         sign_in_methods: (me.identities ?? []).map((i) => ({ provider: i.provider, created_at: i.created_at ?? null, ...(i.provider === "email" ? {} : { details: i.identity_data ?? {} }) })) },
-      profile: profile.data, published_themes: themes.data, premium: premium.data, rewards: rewards.data, followers: followers.data, following: following.data, discord_server: discord.data, premium_messages: asks.data, reports_sent: reports.data, saved_themes: saves.data, installed_themes: installs.data, reviews_written: reviews.data, review_reports_sent: reviewReports.data, earlier_versions: versions.data, submissions: submissions.data, library: library.data, likes: likes.data, files: [...pictures, ...shared], files_waiting_for_a_check: waiting,
+      profile: profile.data, published_themes: themes.data, premium: premium.data, rewards: rewards.data, followers: followers.data, following: following.data, discord_server: discord.data, premium_messages: asks.data, reports_sent: reports.data, saved_themes: saves.data, installed_themes: installs.data, reviews_written: reviews.data, review_reports_sent: reviewReports.data, earlier_versions: versions.data, submissions: submissions.data, library: library.data, likes: likes.data, subscriptions: subscriptions.data, files: [...pictures, ...shared], files_waiting_for_a_check: waiting,
     }, 200, { "content-disposition": 'attachment; filename="crackedui-my-data.json"' });
   }
 
+  if (stop && !(await stop(me.id))) return reply({ error: "Your subscription couldn't be cancelled, so nothing was deleted." }, 500);
   // listings first, so nothing listed points at a file that's gone; then the files; the account last, so if this stops halfway
   // the person can still sign in and try again
   const rows = await admin.from("themes").delete().eq("owner", me.id);

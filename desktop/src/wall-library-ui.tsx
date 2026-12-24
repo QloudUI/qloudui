@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
-import { Bookmark, Check, Crown, Search, X } from "lucide-react";
+import { Bookmark, Check, Search, X } from "lucide-react";
 import { ByUs } from "./by-us";
 import { fxOf, fxWords } from "./live-fx";
 import { LiveWall, useStillReason } from "./live-wall";
@@ -7,7 +7,8 @@ import { connected, useCommunity } from "./community";
 import { OfferTag, offerWords } from "./offer-tag";
 import { keepItem, offerOf, maySee, useOffer, useOwned, useOwnedHere, useWanted, wallKey } from "./owned";
 import { LoadFailed, Loading } from "./pages";
-import { PAY_SOON, PAYMENTS_READY } from "./premium";
+import { perMonth } from "./premium";
+import { PayButton, usePlanHere } from "./subscribe";
 import { setWallpaperTo, usePictures } from "./pictures";
 import { Segmented, wallOf } from "./preview";
 import { useDraft } from "./theme-state";
@@ -101,7 +102,7 @@ export function WallLibrary({ inCard, market, paid, dated }: { inCard?: boolean;
         <span className="mt-1 block truncate text-caption text-ink-2 group-hover:text-ink">{w.name}</span>
         {dated && w.added && <time dateTime={w.added} className="block text-caption text-ink-3">Posted {new Date(`${w.added}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</time>}
       </button>
-      {market !== undefined && <><p className="truncate text-caption text-ink-3"><ByUs /></p><div className="mt-1.5 flex flex-wrap gap-1.5"><Two small w={w} shape={shape} closed={offer(w).is === "paid"} pay={() => tell(PAY_SOON(w.name))} inUse={w.sha256 === now} busy={busy === w.id} use={() => void use(w)} saving={saving.includes(w.id)} save={() => void save(w)} /></div></>}
+      {market !== undefined && <><p className="truncate text-caption text-ink-3"><ByUs /></p><div className="mt-1.5 flex flex-wrap gap-1.5"><Two small w={w} shape={shape} closed={offer(w).is === "paid"} say={tell} inUse={w.sha256 === now} busy={busy === w.id} use={() => void use(w)} saving={saving.includes(w.id)} save={() => void save(w)} /></div></>}
     </li>
   );
   return (
@@ -159,7 +160,7 @@ function Cut({ shape, across, children }: { shape: Shape; across: number; childr
 
 /** One picture, as large as the window allows and moving: use it, or download it. A phone's or a profile's cut can be moved first. */
 function Large({ w, inUse, busy, said, use, close, shape, saving, save, say }: { w: Wall; inUse: boolean; busy: boolean; said: string; say: (s: string) => void; use: () => void; close: () => void; shape: Shape; saving: boolean; save: (across: number, still?: boolean) => void }) {
-  const box = useRef<HTMLDialogElement>(null), draft = useDraft((s) => s.draft), [sharp, setSharp] = useState(false), [across, setAcross] = useState(acrossFor(w, shape)), big = useLarge(w), key = wallKey(w.id), offer = useOffer(key, w.paid), kept = useOwned((s) => !!s.kept[key]?.saved), closed = offer.is === "paid", fx = fxOf(w.live), ratio = shapeOf(shape).ratio, narrow = ratio <= 1;
+  const box = useRef<HTMLDialogElement>(null), draft = useDraft((s) => s.draft), [sharp, setSharp] = useState(false), [across, setAcross] = useState(acrossFor(w, shape)), big = useLarge(w), key = wallKey(w.id), offer = useOffer(key, w.paid), kept = useOwned((s) => !!s.kept[key]?.saved), closed = offer.is === "paid", fx = fxOf(w.live), plan = usePlanHere(), ratio = shapeOf(shape).ratio, narrow = ratio <= 1;
   useEffect(() => { const d = box.current; if (d && !d.open) d.showModal?.(); }, []);
   return (
     <dialog ref={box} aria-labelledby="wall-large" onClose={close} onClick={(e) => { if (e.target === box.current) box.current.close(); }}
@@ -180,13 +181,13 @@ function Large({ w, inUse, busy, said, use, close, shape, saving, save, say }: {
           <p className="text-body text-ink-2">{[w.group, is4K(w) && shape === "windows" ? "4K" : "", fx ? fxWords(fx) : "Still picture."].filter(Boolean).join(". ").replace(/\.\./g, ".")}</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             <OfferTag o={offer} />
-            <p className="text-caption text-ink-3">{offer.is === "owned" ? "Yours for good." : offer.is === "member" ? "Download it while you have Premium, and it stays yours after." : closed ? (PAYMENTS_READY ? "Free with Qloudy Premium." : "Buying Premium wallpapers opens soon. Save it for later.") : "Free to download in full. This is a smaller preview."}</p>
+            <p className="text-caption text-ink-3">{offer.is === "owned" ? "Yours for good." : offer.is === "member" ? "Download it while you have Premium, and it stays yours after." : closed ? (plan ? `Comes with Qloudy Premium, ${perMonth(plan)}.` : "Buying Premium wallpapers opens soon. Save it for later.") : "Free to download in full. This is a smaller preview."}</p>
           </div>
           {w.live && <p className="text-caption text-ink-3">The GIF is {gifSize(shape).join(" × ")} pixels and loops.{is4K(w) && shape === "windows" ? " Use now and the still picture are the full 4K." : ""}</p>}
           <p role="status" className={`mt-1 text-caption text-ink ${said ? "" : "sr-only"}`}>{said}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Two w={w} shape={shape} closed={closed} pay={() => say(PAY_SOON(w.name))} inUse={inUse} busy={busy} use={use} saving={saving} save={() => save(across)} />
+          <Two w={w} shape={shape} closed={closed} say={say} inUse={inUse} busy={busy} use={use} saving={saving} save={() => save(across)} />
           {w.live && !closed && <button type="button" className="btn btn-ghost" aria-disabled={saving || undefined} onClick={() => save(across, true)}>Download as a still picture</button>}
           <button type="button" className="btn btn-ghost" aria-pressed={kept} onClick={() => void keepItem(w.name, key, !kept).then(say)}><Bookmark size={15} aria-hidden fill={kept ? "currentColor" : "none"} /> {kept ? "Saved in library" : "Save to library"}</button>
         </div>
@@ -196,9 +197,9 @@ function Large({ w, inUse, busy, said, use, close, shape, saving, save, say }: {
 }
 
 /** The two things to do with any wallpaper: put it on your theme now, or keep the file. While one is on its way it's only aria-disabled, so the keyboard keeps its place. On a Windows PC using it comes first; elsewhere, the file. */
-function Two({ w, shape, closed, pay, inUse, busy, use, saving, save, small }: { w: Wall; shape: Shape; /** it has a price you haven't paid */ closed: boolean; pay: () => void; inUse: boolean; busy: boolean; use: () => void; saving: boolean; save: () => void; small?: boolean }) {
+function Two({ w, shape, closed, say, inUse, busy, use, saving, save, small }: { w: Wall; shape: Shape; /** it has a price you haven't paid */ closed: boolean; say: (s: string) => void; inUse: boolean; busy: boolean; use: () => void; saving: boolean; save: () => void; small?: boolean }) {
   const size = small ? "btn-sm min-w-fit flex-1" : "", first = shape === "windows";
-  if (closed) return <button type="button" className={`btn btn-primary ${size}`} aria-label={`Payment required: ${w.name}`} onClick={pay}><Crown size={15} aria-hidden className="text-[#f2c14e]" /> Payment required</button>; // as on Qloudy Verse
+  if (closed) return <PayButton name={w.name} say={say} className={`btn-primary ${size}`} />;
   return (
     <>
       <button type="button" className={`btn ${size} ${first ? "btn-primary" : "btn-secondary"}`} disabled={closed} aria-disabled={busy || inUse || undefined} aria-label={`${busy ? "Loading" : inUse ? "In use" : "Use now"}: ${w.name}`} onClick={() => { if (!busy && !inUse) use(); }}>{busy ? "Loading…" : inUse ? "In use" : "Use now"}</button>

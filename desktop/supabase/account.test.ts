@@ -52,6 +52,16 @@ describe("Delete my account", () => {
     expect(gone).toBeGreaterThan(-1); expect(gone).toBeLessThan(log.indexOf(`delete account ${ME}`));
   });
 
+  it("stops what the account pays first, and deletes nothing when that fails", async () => {
+    const log: Log = [], stop = (ok: boolean) => async (id: string) => { log.push(`stop paying ${id}`); return ok; };
+    const no = await handle(post("good"), fake(log), "delete", stop(false));
+    expect([no.status, (await no.json()).error]).toEqual([500, "Your subscription couldn't be cancelled, so nothing was deleted."]); // the app reads these words (community.ts, deleteAccount)
+    expect(log).toEqual([`list themes ${ME}`, `list published ${ME}`, `stop paying ${ME}`]); // looked, and took nothing down
+    expect((await handle(post("good"), fake(log), "delete", stop(true))).status).toBe(200);
+    expect((await handle(post("forged"), fake(log), "delete", stop(true))).status).toBe(401);
+    expect(log.filter((l) => l.startsWith("stop"))).toHaveLength(2);
+  });
+
   it("finds every file, however many there are", async () => {
     const log: Log = [];
     await handle(post("good"), fake(log, {}, Array.from({ length: 1230 }, (_, i) => `s${i}.bin`)), "delete");
@@ -91,7 +101,7 @@ describe("Download my data", () => {
     expect(log).toContain("columns profiles: name, username, open, listed, show_themes, show_followers, show_following, show_discord, show_badges, created_at, bio, avatar, cover, links"); // everything a person put on their profile
     expect([body.library, body.likes]).toEqual([[{ item: "wall:fox", got: "free" }], [{ item: "wall:cat" }]]);
     expect(body.files).toEqual([`${ME}/a.jpg`, `${ME}/a.crackedui`]);
-    expect(log.filter((l) => l.startsWith("read"))).toEqual([`read profiles where id=${ME}`, `read themes where owner=${ME}`, `read premium where id=${ME}`, `read rewards where account=${ME}`, `read follows where followed=${ME}`, `read follows where follower=${ME}`, `read discord_members where account=${ME}`, `read qloudy_asks where account=${ME}`, `read reports where reporter=${ME}`, `read saves where account=${ME}`, `read installs where account=${ME}`, `read reviews where account=${ME}`, `read review_reports where reporter=${ME}`, `read theme_versions where themes.owner=${ME}`, `read submissions where owner=${ME}`, `read library where account=${ME}`, `read likes where account=${ME}`]);
+    expect(log.filter((l) => l.startsWith("read"))).toEqual([`read profiles where id=${ME}`, `read themes where owner=${ME}`, `read premium where id=${ME}`, `read rewards where account=${ME}`, `read follows where followed=${ME}`, `read follows where follower=${ME}`, `read discord_members where account=${ME}`, `read qloudy_asks where account=${ME}`, `read reports where reporter=${ME}`, `read saves where account=${ME}`, `read installs where account=${ME}`, `read reviews where account=${ME}`, `read review_reports where reporter=${ME}`, `read theme_versions where themes.owner=${ME}`, `read submissions where owner=${ME}`, `read library where account=${ME}`, `read likes where account=${ME}`, `read subscriptions where account=${ME}`]);
     expect(log.some((l) => l.startsWith("remove") || l.startsWith("delete"))).toBe(false); // looking changes nothing
   });
 });

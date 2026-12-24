@@ -86,7 +86,7 @@ The app sends a Premium member's message to the `qloudy` function, which asks Cl
 
 - Limits: 8 messages a minute and 200 in any 31 days for each member, in `ask_qloudy()`. A message holds 100,000 characters (`LONGEST` in `src/chat-input.tsx`), and up to 12 earlier messages of 12,000 (`MEMORY` in `_shared/qloudy-prompt.ts`) go along, so the longest costs about 9 cents to read on Sonnet 5.5; the function takes 120,000 (`MAX_TEXT` in `_shared/qloudy.ts`), as the theme goes with it. Raising the limit: deploy the function first, then the app. A message counts once it's sent to Claude, also when the answer fails.
 - To switch the chat off for everyone, remove the AI keys (`ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENAI_API_KEY`).
-- **Payments, later:** the payment provider's webhook writes the same `premium` row (`until` = the end of the paid month) and `PAYMENTS_READY` in `src/premium.ts` turns true. Nothing in the chat changes.
+- Paying for it: see Payments below.
 - Links: the function opens up to three web addresses from the chat, finds the picture each page shares (`_shared/links.ts`: https and public names only, checked at every redirect) and shows it to Claude, which can also search the web and read a page, twice each per message. A search costs about 1 cent. If web search is switched off in the Claude Console, the answer comes without it (a little later, after a second try) and the log says so.
 - Each answer comes back with what it used: tokens read and written, web searches, and the price in dollars (`_shared/price.ts`, from the counts Anthropic sends and its price list; change the prices there when Anthropic does). The chat shows it under the answer, only to the accounts in the secret `COST_VIEWERS` (their ids from Authentication > Users, with commas between them). Without that secret nobody gets it. Nothing about it is stored on the server, and an answer stopped halfway is billed but not shown.
 - Claude can change every part of a theme, use a picture someone attaches, and make new things: drawn wallpapers, cursors, shortcut icons, widgets, looks and automations. The tools and the community rules are in `_shared/qloudy-prompt.ts`; the app checks and runs each call (`src/agent.ts`, `src/agent-build.ts`). Changing the prompt or the tools means deploying `qloudy` again; an app from before the builder doesn't send `builds`, so it only gets the first ten tools, and one from before the paint box doesn't send `paints`, so it gets the shorter instructions (`OLD_SYSTEM`).
@@ -103,6 +103,36 @@ The app sends a Premium member's message to the `qloudy` function, which asks Cl
   3. Upload the new files in `library-full/free` and `library-full/mid` to the same folders of the closed `walls` bucket. Then push to main: the website's build publishes the list and the small pictures. The other way round, new ones are shown that nobody can download. When many people use the library, move it to a Cloudflare Pages project (no traffic limit): make the project first, then change the address in `_shared/library.ts`, `src-tauri/tauri.conf.json` and `netlify.toml`.
   4. More ideas go in `library/ideas.json`: id, name, search words, what the picture shows, its shelf, and what moves in it (`rain`, `stars:.2 water:.6`; the list is in `src/live-fx.ts`). Set what moves after you have seen the picture: the numbers are places in it, 0 at the top left and 1 at the bottom right. Never use an id again for another picture.
 - The app asks with `stream: true` and gets what Claude is doing as it happens; without it the answer is one JSON, as before. Closing the chat stops Claude.
+
+## Payments (subscribing to Qloudy Premium)
+
+Built on 24 Dec 2026, not switched on: buying opens by itself once the three secrets below are set. To close it again, remove only `STRIPE_PRICE_ID`: people who pay can still cancel, delete their account and renew, which needs the other two. While it's closed the app says subscriptions aren't open yet.
+
+Stripe takes the money, through Checkout with its [Managed Payments](https://docs.stripe.com/payments/managed-payments): Stripe is the seller on the receipt and handles the VAT, disputes and questions about payments. No card detail reaches us. The `pay` function (`_shared/pay.ts`) does two jobs: it gives the app the price and Stripe's pages, and it listens to Stripe. On each message it asks Stripe how the subscription stands and writes that to `subscriptions` and `premium.until`, so a message that comes twice, late or out of order changes nothing.
+
+1. In the SQL editor, run `migrations/20261229000000_subscriptions.sql`.
+2. In Stripe, in a sandbox first: switch on Managed Payments (it asks what you sell; the account's owner does this, with their business details). Make the product Qloudy Premium with a product category marked "Eligible for Managed Payments" (without one, checkout can fail) and one monthly price in euro, tax behaviour **inclusive**, so people pay the price they see. In Settings, set Checkout to one subscription per customer, switch on the customer portal with cancelling at the end of the month and changing the card, and leave its login link on (one subscription per customer needs it). For failed payments, choose to cancel the subscription when all retries fail.
+3. In Stripe, under Webhooks, add `https://<project>.supabase.co/functions/v1/pay` with these events: `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `charge.refunded`, `charge.dispute.created`.
+4. In Stripe, make a restricted key named `qloudui-premium-payments`: write for Checkout Sessions, Customer portal, Subscriptions and Charges (sending money back is part of Charges), read for Prices and Invoices. When the function's log says `Stripe 403`, the key misses a permission, and the request log in Stripe names it.
+5. Deploy `pay` with "Verify JWT" off (it checks the sign-in, or Stripe's signature, itself), then `delete-account` and `export-data` again. Both read the new table: deployed before step 1, deleting an account and Download my data stop working.
+6. In Supabase, under Edge Functions, then Secrets, add `PAY_TESTERS` first: the account ids that may try it, with commas between them. With a sandbox key only they see a price and can pay, because play money switches on real Premium. Then add `STRIPE_SECRET_KEY` (that key), `STRIPE_WEBHOOK_SECRET` (from the webhook's page, starts with `whsec_`) and `STRIPE_PRICE_ID` (starts with `price_`). Keep them out of git and out of chats. Last, because they open buying.
+7. Sign in with a test account, reload the page, and try it with Stripe's test card 4242 4242 4242 4242: subscribe, see Premium come on, cancel, start again, refund. Pay from two tabs with two emails: the second one has to be refunded and cancelled. Download one Premium wallpaper with that account. The app writes "This is a test" while the price is a sandbox one.
+8. For real money, first remove `STRIPE_PRICE_ID`, cancel the test subscriptions in the sandbox and delete its webhook, so nothing of it is written again. Then clear what the test left behind, in the SQL editor (it takes Premium away only from accounts that got it by a test payment):
+   ```sql
+   begin;
+   delete from public.premium p using public.subscriptions s where s.account = p.id and s.until = p.until;
+   delete from public.subscriptions;
+   commit;
+   ```
+   Then repeat steps 2, 3, 4 and 6 in the live account. A price, key and webhook secret from the sandbox don't work there. Never run this SQL after the first real payment.
+
+- Before opening, decide the price together with `QLOUDY_MEMBER_USD`. At €6.99 about €4.90 is left after VAT and fees, and today's cap lets one member cost up to $15 in 31 days.
+- Before opening, the terms and the privacy page need their open points settled (`docs/legal`): refunds, the 14-day right to withdraw, and who the seller is.
+- How long Premium lasts: a paid month and one day, so a slow renewal locks nobody out. After a refused card, three days from the renewal. A cancelled one runs to the end of the paid month. A full refund of the running month or a disputed payment cancels it at once.
+- Premium given by hand stays when it lasts longer than what's paid, and someone who has it isn't asked to pay.
+- Someone who pays twice, from two tabs for example, keeps the first subscription. The second is refunded and cancelled by itself, and so is a payment for an account that was deleted meanwhile. When the payment can't be found or Stripe refuses the refund, the second is still cancelled, and the function's log says to look in Stripe, with the subscription's number. A payment page works for 35 minutes.
+- Deleting an account cancels its subscription first. If Stripe doesn't answer, nothing is deleted.
+- Stripe gets the account's id and nothing else from us; the person types their email on Stripe's page. An account can read its own subscription's state and dates, and how much of the month it has used (`supabase/pay.test.ts`).
 
 ## Reports (a theme's page in the Marketplace)
 
@@ -253,7 +283,7 @@ Anyone can look at the Marketplace. Downloading takes a free account, and what s
 insert into paid_items (item, cents) values ('wall:<id>', 99);
 ```
 
-A file in `paid` opens only for who took it with Premium or bought it, also when its price is missing. Premium members get paid ones free, up to 30 in 30 days, and keep what they took when Premium ends. Nobody can buy one yet: that needs payments, and then a server function that writes `got = 'bought'`.
+A file in `paid` opens only for who took it with Premium or bought it, also when its price is missing. Premium members get paid ones free, up to 30 in 30 days, and keep what they took when Premium ends. A single one can't be bought: `got = 'bought'` is there for the day it can.
 
 Nothing can stop a screenshot. So a visitor only gets small pictures, someone signed in gets a 1280 px one, and the 4K file comes with the download. The pictures makers put on what they publish are in the public `themes` bucket, 640 px wide at most and with QloudUI's name on them. There are no paid themes yet: any account can download a published file.
 
@@ -298,7 +328,7 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 - No account can hide a theme or put a hidden one back. A hidden theme is listed for no one but its maker, with the reason.
 - Rewards from the Discord are readable only by their own account, and only the secret key can give one (`give_reward`).
 - Premium is readable only by its own account and, with the username, by admins on the admin page. No account can write it. Grant it from the dashboard or with the secret key on a server.
-- Premium messages are counted by account and time, never what they said. Only the secret key can read or add to that count.
+- Premium messages are counted by account and time, never what they said. Only the secret key can add to that count, and an account can read only how many it sent itself (`premium_used()`).
 - Admins see numbers, usernames with Premium and its end date. Never an email address. No account can reach the counts or `admin_numbers()` directly, admin or not. `admin.test.ts` checks this.
 - Delete my account takes down the account's themes, then removes its files, then the account. Everything tied to the account goes with it. `account.test.ts` checks both functions.
 
@@ -309,6 +339,7 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 - The Discord bot that calls `give_reward()`, and the QloudUI Discord server itself.
 
 - Handing in a wallpaper pack. Themes, docks, taskbars, widgets, islands, Start panels, launchers and plugins can be.
-- Paying for premium, and buying a single paid wallpaper.
+- Buying a single paid wallpaper: at €0.99 the card fees would take about a third.
+- Looking for a message from Stripe that never came. Stripe sends each one again for three days; after that, open the event in its dashboard and press Resend.
 - Blocking someone. You can take a follower off, and they can follow you again, whoever can see you. One account can follow 200 profiles a day (`20261226000000_security_fixes.sql`).
 - Someone with many accounts could still fill the free plan's 1 GB of storage. Supabase limits how many sign-in emails go out, but watch storage use on the dashboard.

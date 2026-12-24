@@ -194,8 +194,8 @@
     [data-theme="light"] .btn-secondary:not(:disabled, [aria-disabled="true"]):hover { background: #fff; box-shadow: inset 0 1px 0 #fff, 0 1px 3px rgba(15, 23, 42, 0.1); }
     .btn-ghost:not(:disabled, [aria-disabled="true"]):hover { background: var(--surface-2); }
   }
-  .welcome ~ section .btn-primary { background: var(--surface-2); border-color: var(--btn-edge); color: var(--text-2); font-weight: 500; box-shadow: none; }
-  @media (hover: hover) and (pointer: fine) { .welcome ~ section .btn-primary:hover { color: var(--text); filter: none; } }
+  .welcome ~ section .btn-primary:not(dialog *) { background: var(--surface-2); border-color: var(--btn-edge); color: var(--text-2); font-weight: 500; box-shadow: none; }
+  @media (hover: hover) and (pointer: fine) { .welcome ~ section .btn-primary:not(dialog *):hover { color: var(--text); filter: none; } }
 }
 
 /* Small answers to a press, felt more than seen. A button dips on pointer-down and springs back when let go. A switch's
@@ -563,7 +563,7 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 [data-theme="light"] .cloud-button > span { filter: drop-shadow(0 8px 16px rgba(37, 99, 235, 0.28)) drop-shadow(0 1px 2px rgba(11, 27, 58, 0.12)); }
 [data-lite][data-theme="light"] .cloud-button > span { filter: drop-shadow(0 2px 4px rgba(37, 99, 235, 0.35)); }
 /* the muted primary on the welcome screen stays muted in light too: no lit rim, glow or text shadow */
-[data-theme="light"] .welcome ~ section .btn-primary, [data-theme="light"] .welcome ~ section .btn-primary:hover { text-shadow: none; box-shadow: none; background: var(--surface-2); filter: none; }
+[data-theme="light"] .welcome ~ section .btn-primary:not(dialog *), [data-theme="light"] .welcome ~ section .btn-primary:not(dialog *):hover { text-shadow: none; box-shadow: none; background: var(--surface-2); filter: none; }
 
 /* Qloudy Premium's row: a hint of its coral and gold cloud, quieter than a button */
 .premium-entry { background: linear-gradient(100deg, color-mix(in oklab, #ff8f9c 14%, var(--color-surface-2)), color-mix(in oklab, #ffc75e 12%, var(--color-surface-2)));

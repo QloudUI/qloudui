@@ -58,6 +58,8 @@ publish something, export a file, or use one of the features listed below.
 - A link in your message may be opened by our server to show Claude a picture from it.
 - Our server keeps when you asked and whether a picture was painted, never what. These rows are deleted after 31 days.
 - If you use your own Claude key instead, it stays in the app's memory and goes only to Anthropic.
+- Paying happens on Stripe's page, which takes your email, card and country. We send Stripe your account's id and nothing else about you.
+  Our server keeps Stripe's numbers for you and your subscription, its state, and the dates it runs to.
 
 ### Features that contact other services from your device
 - Weather widget: the city you type goes to Open-Meteo.
@@ -72,6 +74,7 @@ publish something, export a file, or use one of the features listed below.
 | Supabase | database, sign-in, file storage, server functions | region, data processing agreement |
 | Netlify | hosts qloudui.com; keeps its own technical logs with IP addresses | data processing agreement, log retention |
 | Anthropic | Claude, for Qloudy Premium | data processing agreement, whether inputs may be used for training |
+| Stripe | payment for Qloudy Premium; with Managed Payments it is the seller and handles VAT, receipts and disputes | [TO DECIDE: Stripe's role, data processing agreement] |
 | Google | sign-in with Google | |
 | Discord | sign-in with Discord; checking membership of the QloudUI server | |
 | GitHub | downloads of the desktop app and its updates | |

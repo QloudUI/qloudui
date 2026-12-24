@@ -4,24 +4,26 @@ import { MemoryRouter } from "react-router";
 
 vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never;
   HTMLDialogElement.prototype.close ||= function (this: HTMLDialogElement) { this.dispatchEvent(new Event("close")); }; }); // jsdom has no close()
-const s = vi.hoisted(() => ({ rows: [] as object[] | "off" | null, prices: {} as Record<string, number>, own: null as unknown, asked: [] as string[], saves: [] as [string, boolean][], saved: "", got: [] as string[], file: null as Blob | null }));
+const s = vi.hoisted(() => ({ rows: [] as object[] | "off" | null, prices: {} as Record<string, number>, own: null as unknown, asked: [] as string[], saves: [] as [string, boolean][], saved: "", got: [] as string[], file: null as Blob | null, plan: null as object | null }));
 vi.mock("./community", async (orig) => ({ ...(await orig<typeof import("./community")>()), connected: () => true, pricesNow: async () => s.prices, myLibrary: async () => s.rows, communityOf: async () => [],
-  ownItem: async (k: string) => { s.asked.push(k); return s.own; }, saveItem: async (k: string, on: boolean) => { s.saves.push([k, on]); return s.saved; }, wallFile: async (id: string, of: string) => { s.got.push(`${of}/${id}`); return s.file; } }));
+  planNow: async () => s.plan, ownItem: async (k: string) => { s.asked.push(k); return s.own; }, saveItem: async (k: string, on: boolean) => { s.saves.push([k, on]); return s.saved; }, wallFile: async (id: string, of: string) => { s.got.push(`${of}/${id}`); return s.file; } }));
 import { useCommunity } from "./community";
 import { MarketBar } from "./market-bar";
 import { MyLibrary } from "./my-library";
 import { CANCELLED, keepItem, loadOwned, mayTake, offerOf, useGate, useOwned } from "./owned";
+import { usePlan } from "./premium";
 import { SignInGate } from "./signin-gate";
 import { takeWall, useWalls, type Wall } from "./wall-library";
 import { useNote } from "./things";
 import { WallLibrary } from "./wall-library-ui";
 
 const wall = (id: string, x: Partial<Wall> = {}): Wall => ({ id, name: `The ${id}`, words: "calm", about: "x", colours: ["#102030"], sha256: "a".repeat(64), group: "Nature", live: "", wide: 3840, focus: .5, ...x });
+const PLAN = { cents: 699, currency: "eur", every: "month", vat: true, test: false };
 const FOX = wall("fox"), GOLD = wall("gold", { paid: true, words: "shapes 3d", sha256: "b".repeat(64) });
 const sam = (premium = false, id = "sam") => act(() => useCommunity.setState({ ready: true, me: { id, name: "Sam", email: "", premium } as never }));
 let fetched: string[] = [];
 beforeEach(() => {
-  Object.assign(s, { rows: [], prices: { "wall:gold": 99 }, own: { how: "free" }, asked: [], saves: [], saved: "", got: [], file: null }); fetched = [];
+  Object.assign(s, { rows: [], prices: { "wall:gold": 99 }, own: { how: "free" }, asked: [], saves: [], saved: "", got: [], file: null, plan: null }); fetched = []; usePlan.setState({ plan: null });
   useOwned.setState({ who: null, kept: {}, prices: {}, state: "idle" }); useGate.setState({ what: "", done: null });
   useCommunity.setState({ me: null, ready: true }); useWalls.setState({ walls: [FOX, GOLD], failed: false });
   vi.stubGlobal("fetch", vi.fn(async (u: string) => { fetched.push(u); return new Response("not a picture"); }));
@@ -42,12 +44,16 @@ describe("looking and downloading", () => {
   it("Download on a card asks a visitor first too, and fetches from the closed bucket after", async () => {
     await open(/^Download: The fox/); await waitFor(() => expect(useGate.getState().what).toBe("download The fox")); expect(s.got).toEqual([]);
     sam(); act(() => useGate.getState().done!(true)); await waitFor(() => expect(s.got).toEqual(["free/fox"])); expect(s.asked).toEqual(["wall:fox"]);
-    fireEvent.click(screen.getByRole("button", { name: "Payment required: The gold" })); expect(useNote.getState().title).toMatch(/so The gold can't be bought yet/); // in the bar at the bottom expect(s.got).toEqual(["free/fox"]); // it has a price, and buying isn't open
+    fireEvent.click(screen.getByRole("button", { name: "Payment required: The gold" })); await waitFor(() => expect(useNote.getState().title).toMatch(/so The gold can't be bought yet/)); /* in the bar at the bottom */ expect(s.got).toEqual(["free/fox"]); // it has a price, and buying isn't open
   });
   it("what was pressed goes on once someone signs in, and closing the question stops it", async () => {
     render(<SignInGate />); const a = mayTake("Fox", "wall:fox"); await waitFor(() => expect(useGate.getState().done).toBeTruthy()); sam(); expect(await a).toBe(""); expect(s.asked).toEqual(["wall:fox"]);
     expect(useOwned.getState().who).toBe("sam"); expect(sessionStorage.getItem("qd-wanted")).toBeNull();
     useCommunity.setState({ me: null }); const b = mayTake("Fox", "wall:fox"); await waitFor(() => expect(useGate.getState().done).toBeTruthy()); fireEvent.click(screen.getByRole("button", { name: "Close", hidden: true })); expect(await b).toBe(CANCELLED);
+  });
+  it("once buying is open, a member takes a paid one, and the server still decides", async () => {
+    usePlan.setState({ plan: PLAN }); sam(true); s.own = { how: "premium" }; s.file = new Blob(["not it"]); await takeWall(GOLD); expect([s.asked, s.got]).toEqual([["wall:gold"], ["paid/gold"]]);
+    s.own = { no: "price", say: "This one is paid." }; expect(await takeWall(GOLD)).toBe("This one is paid."); expect(s.got).toHaveLength(1);
   });
   it("a paid one the server refuses is never fetched", async () => {
     sam(true); expect(await takeWall(GOLD)).toMatch(/^Payments are coming soon/); expect(s.asked).toEqual([]); expect(fetched).toEqual([]); // not even Premium, until buying opens
@@ -60,7 +66,8 @@ describe("looking and downloading", () => {
 describe("what it costs you", () => {
   const of = (got: string | null, premium: boolean, cents = 99, paid = true) => offerOf({ kept: got ? { k: { item: "k", saved: false, got, got_at: "" } as never } : {}, prices: cents ? { k: cents } : {} }, "k", premium, paid).is;
   it("a price, free with Premium while it lasts, and owned for good", () => {
-    expect([of(null, false), of(null, true), of("premium", true), of("premium", false), of("bought", false)]).toEqual(["paid", "paid", "owned", "owned", "owned"]); // "member" only once PAYMENTS_READY
+    expect([of(null, false), of(null, true), of("premium", true), of("premium", false), of("bought", false)]).toEqual(["paid", "paid", "owned", "owned", "owned"]); // nobody is a member while buying isn't open
+    usePlan.setState({ plan: PLAN }); expect([of(null, false), of(null, true), of("premium", false)]).toEqual(["paid", "member", "owned"]);
     expect([of(null, false, 0, false), of("free", false, 0, false), of("free", false), of(null, false, 0)]).toEqual(["free", "owned", "paid", "paid"]);
   });
   it("shows its price on the picture, to a member too while buying isn't open, and Owned once taken", async () => {
@@ -112,7 +119,7 @@ describe("your library", () => {
     sam(); s.rows = [{ item: "wall:fox", saved: false, got: "free", got_at: "2026-12-17" }, { item: "wall:gold", saved: true, got: null, got_at: null }];
     render(<MemoryRouter><MyLibrary n={0} uploaded={<p>my uploads</p>} /></MemoryRouter>);
     expect(await screen.findByRole("radio", { name: "Owned 1" })).toBeTruthy(); expect(screen.getByRole("heading", { name: "The fox" })).toBeTruthy(); expect(screen.queryByRole("heading", { name: "The gold" })).toBeNull();
-    fireEvent.click(screen.getByRole("radio", { name: "Saved 1" })); const card = screen.getByRole("heading", { name: "The gold" }).closest("li")!; expect(within(card).getByRole<HTMLButtonElement>("button", { name: "Use The gold" }).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: "Saved 1" })); const card = screen.getByRole("heading", { name: "The gold" }).closest("li")!; expect(within(card).queryByRole("button", { name: /^(Use|Download) The gold/ })).toBeNull(); expect(within(card).getByRole("button", { name: "Payment required: The gold" })).toBeTruthy();
     fireEvent.click(within(card).getByRole("button", { name: "Take The gold off Saved" })); expect(await screen.findByText("Nothing saved yet")).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "Uploaded 0" })); expect(screen.getByText("my uploads")).toBeTruthy();
   });

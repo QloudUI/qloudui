@@ -77,7 +77,8 @@ async function view(magnify: number | undefined, anchor?: string) {
   const dialog = screen.getByRole("dialog");
   return { dialog, tiles: [...dialog.querySelectorAll<HTMLElement>('[data-part="dock"] > span:not([aria-hidden])')], stage: dialog.querySelector<HTMLElement>("[data-stage]")! };
 }
-const frame = () => act(() => new Promise((r) => requestAnimationFrame(() => r(undefined))));
+/** After the next frame. `look` sees that very frame, however busy the computer is and however many more come before the test goes on. */
+const frame = <T,>(look?: () => T) => act(() => new Promise<T | undefined>((r) => requestAnimationFrame(() => r(look?.()))));
 const settled = () => act(() => new Promise((r) => setTimeout(r, 500))); // the swell eases in and out: long enough for either to finish
 const scaleOf = (e: HTMLElement) => +(/scale\(([\d.]+)\)/.exec(e.style.transform)?.[1] ?? 1);
 
@@ -86,8 +87,8 @@ describe("the full-size view", () => {
     const { dialog, tiles, stage } = await view(170);
     const buttons = within(dialog).getAllByRole("button", { name: /^Dock icon/ });
     fireEvent.pointerMove(stage, { clientX: 110 + 58 * 2 + 24, clientY: 735, pointerType: "mouse" }); // over the third icon
-    await frame();
-    expect(scaleOf(tiles[2])).toBeGreaterThan(1); expect(scaleOf(tiles[2])).toBeLessThan(1.6); // it eases in: one frame after the pointer arrives it has only started
+    const first = await frame(() => scaleOf(tiles[2]));
+    expect(first).toBeGreaterThan(1); expect(first).toBeLessThan(1.6); // it eases in: one frame after the pointer arrives it has only started
     await settled();
     expect(scaleOf(tiles[2])).toBeCloseTo(1.7, 1);
     expect(scaleOf(tiles[1])).toBeGreaterThan(1); expect(scaleOf(tiles[1])).toBeLessThan(scaleOf(tiles[2]));
@@ -96,8 +97,8 @@ describe("the full-size view", () => {
     expect(buttons[2].style.transform).toBe(tiles[2].style.transform); // the button moves exactly as its icon does
     expect(tiles[2].style.transition).toBe("none"); // follows the pointer with no easing
     fireEvent.pointerLeave(stage);
-    await frame();
-    expect(scaleOf(tiles[2])).toBeGreaterThan(1); expect(scaleOf(tiles[2])).toBeLessThan(1.7); // and eases back the same way
+    const back = await frame(() => scaleOf(tiles[2]));
+    expect(back).toBeGreaterThan(1); expect(back).toBeLessThan(1.7); // and eases back the same way
     await settled();
     expect(tiles[2].style.transform).toBe(""); // settled back
   });

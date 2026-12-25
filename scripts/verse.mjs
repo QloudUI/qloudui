@@ -132,6 +132,7 @@ const strip = (walls) => `<div class="strip" role="group" aria-label="Find a pic
 const pick = (label, name, options, now) => `<div class="pick" role="group" aria-label="${label}">${options.map((o) => `<button type="button" data-${name}="${o.v}" title="${esc(o.name)}" aria-pressed="${o.v === now}">${ICON[o.v] ?? ''}<span>${esc(o.name)}</span>${o.n === undefined ? '' : ` <small>${o.n}</small>`}</button>`).join('')}</div>`;
 const crumbs = (...steps) => ({ '@type': 'BreadcrumbList', itemListElement: steps.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `${SITE}${path}` })) });
 
+let law = ''; // the privacy and terms links, once those pages exist (legal.mjs)
 function page({ path, title, about, image, data = [], body, icon, home, rail, screen, hide, foot = `${NAME} is made by QloudUI, and its pictures are made with AI. Looking is open to everyone. Originals, saves and likes come with a free QloudUI account. Previews carry the QloudUI mark, originals don't.` }) {
   const url = `${SITE}${path}`;
   return `<!doctype html>
@@ -171,7 +172,7 @@ ${data.map((d) => `<script type="application/ld+json">${json({ '@context': 'http
 ${body}
 <footer>
   <p>${foot}</p>
-  <p><a href="/">QloudUI</a><a href="/app/#/market">Marketplace</a><a href="/resources">How to use</a></p>
+  <p><a href="/">QloudUI</a><a href="/app/#/market">Marketplace</a><a href="/resources">How to use</a>${law}</p>
 </footer>
 </main>
 </body>
@@ -183,7 +184,8 @@ ${body}
 const QLOUDUI = 'a93c3e37-bf06-412a-ba90-d86da94a398f';
 
 /** Writes all pages into dist and returns their addresses, for the sitemap. */
-export async function verse(dist = 'dist', server = { url: '', key: '' }) {
+export async function verse(dist = 'dist', server = { url: '', key: '' }, links = '') {
+  law = links;
   const index = JSON.parse(await readFile('library/index.json', 'utf8')).toReversed(), walls = index.filter((w) => !w.paid), premium = index.filter((w) => w.paid), about = JSON.parse(await readFile('library/about.json', 'utf8')); // the newest first, as in the app
   const screens = screensOf(walls), kinds = kindsOf(walls), topics = topicsOf(walls), icon = `${AT}qloudui.svg`; // the app's own cloud (desktop/src/cloud.tsx)
   // everything else: the Marketplace's list, with its own words and pictures (desktop/src/verse/things.test.tsx keeps things.json the same as the app)

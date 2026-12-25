@@ -93,7 +93,7 @@ The app sends a Premium member's message to the `qloudy` function, which asks Cl
 - What keeps the price down: the instructions are cached for an hour, shared by everyone (reading them back costs a twentieth of sending them fresh); `<paint>` elements, where Claude names a skyline or a forest and the app draws it (`src/paint-box.ts`); retouching the last drawing instead of drawing it again (`src/drawings.ts` keeps the last ten on the person's computer); and Claude Haiku 5.5 for tiny changes such as "dock on the left" (`src/quick.ts` decides; when Haiku does nothing with it, Sonnet gets it).
 - After a build with a new wallpaper, the app sends the painted picture back once, so Claude can fix what looks wrong before it lands. That counts as a second message of the 200.
 - **The same steps whatever AI key is set** (`_shared/research.ts`, `_shared/qloudy.ts`): for a new theme or picture a small model searches the web with the member's own words, judges the matches and writes a short brief on the closest one; the big model builds from that; the result is checked, and a picture that missed is painted once more. The instructions are the same for every company.
-- **Which AI answers** (`_shared/providers.ts`): the first key that is there, in this order: `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENAI_API_KEY`. The secret `QLOUDY_PROVIDER` (anthropic, gemini or openai) picks one when there are several. Before another company answers or paints for members, name it in the privacy texts: `landing.html` ("Who sees my Premium messages?"), `src/settings.tsx` and `docs/legal`. Google's terms also ask apps that use its search to show its search suggestions, which the app doesn't do yet.
+- **Which AI answers** (`_shared/providers.ts`): the first key that is there, in this order: `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENAI_API_KEY`. The secret `QLOUDY_PROVIDER` (anthropic, gemini or openai) picks one when there are several. Before another company answers or paints for members, name it in the privacy texts: `landing.html` ("Who sees my Premium messages?"), `src/settings.tsx` and `../legal/privacy.html`. Google's terms also ask apps that use its search to show its search suggestions, which the app doesn't do yet.
 - **Wallpapers** (`_shared/painter.ts`): made new for each request, never taken from our library. Claude makes no pictures, so with only an Anthropic key it draws them as SVG. With a Gemini or OpenAI key, also next to Anthropic's, that company's image model paints them: Nano Banana 2.1 at 2K (about 5 cents a picture) or GPT-Image-2.6 Flare at 1920 x 1088 (billed by the token). After a 401, 403 or 429 the next ten minutes go straight to drawing. An app that doesn't send `photos` always gets the drawing. Cloudflare is only for painting the library below.
 - Cost ledger and caps: run `migrations/20261227000000_qloudy_ledger.sql` (not run yet) before deploying `qloudy` and `admin`. Env vars (all optional): `QLOUDY_DAY_USD` (all members, per Italian day, default 10), `QLOUDY_MEMBER_DAY` (messages per 24 h, default 60), `QLOUDY_MEMBER_USD` (estimated dollars per member in 31 days, default 15), `QLOUDY_FALLBACK=off` (drops the fallback beta). At the day cap the chat answers "Premium is resting for today". The admin page shows the total; nothing is emailed. A failed answer (429, 5xx, no connection) is given back.
 - Each member gets 5 painted pictures in 24 hours, in `paint_qloudy()`. Run `migrations/20261218000000_qloudy_pictures.sql` first, then deploy `qloudy` and `export-data`: without it nothing is painted, and Download my data stops working.
@@ -111,7 +111,7 @@ Built on 24 Dec 2026, not switched on: buying opens by itself once the three sec
 Stripe takes the money, through Checkout with its [Managed Payments](https://docs.stripe.com/payments/managed-payments): Stripe is the seller on the receipt and handles the VAT, disputes and questions about payments. No card detail reaches us. The `pay` function (`_shared/pay.ts`) does two jobs: it gives the app the price and Stripe's pages, and it listens to Stripe. On each message it asks Stripe how the subscription stands and writes that to `subscriptions` and `premium.until`, so a message that comes twice, late or out of order changes nothing.
 
 1. In the SQL editor, run `migrations/20261229000000_subscriptions.sql`.
-2. In Stripe, in a sandbox first: switch on Managed Payments (it asks what you sell; the account's owner does this, with their business details). Make the product Qloudy Premium with a product category marked "Eligible for Managed Payments" (without one, checkout can fail) and one monthly price in euro, tax behaviour **inclusive**, so people pay the price they see. In Settings, set Checkout to one subscription per customer, switch on the customer portal with cancelling at the end of the month and changing the card, and leave its login link on (one subscription per customer needs it). For failed payments, choose to cancel the subscription when all retries fail.
+2. In Stripe, in a sandbox first: switch on Managed Payments (it asks what you sell; the account's owner does this, with their business details). Make the product Qloudy Premium with a product category marked "Eligible for Managed Payments" (without one, checkout can fail) and one monthly price in US dollars. On that same price add euro ("Add a price by currency") with a round amount of its own. Set the tax behaviour to **inclusive** for both currencies, so people pay the price they see: without it Stripe adds the tax on top. Euro countries then pay the euro price, the US pays dollars, and Stripe turns the dollar price into the buyer's own currency everywhere else. Don't add more currencies by hand: we would pay the conversion on each of them. In Settings, set Checkout to one subscription per customer, switch on the customer portal with cancelling at the end of the month and changing the card, and leave its login link on (one subscription per customer needs it). For failed payments, choose to cancel the subscription when all retries fail.
 3. In Stripe, under Webhooks, add `https://<project>.supabase.co/functions/v1/pay` with these events: `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `charge.refunded`, `charge.dispute.created`.
 4. In Stripe, make a restricted key named `qloudui-premium-payments`: write for Checkout Sessions, Customer portal, Subscriptions and Charges (sending money back is part of Charges), read for Prices and Invoices. When the function's log says `Stripe 403`, the key misses a permission, and the request log in Stripe names it.
 5. Deploy `pay` with "Verify JWT" off (it checks the sign-in, or Stripe's signature, itself), then `delete-account` and `export-data` again. Both read the new table: deployed before step 1, deleting an account and Download my data stop working.
@@ -126,15 +126,28 @@ Stripe takes the money, through Checkout with its [Managed Payments](https://doc
    ```
    Then repeat steps 2, 3, 4 and 6 in the live account. A price, key and webhook secret from the sandbox don't work there. Never run this SQL after the first real payment.
 
-- Before opening, decide the price together with `QLOUDY_MEMBER_USD`. At €6.99 about €4.90 is left after VAT and fees, and today's cap lets one member cost up to $15 in 31 days.
-- Before opening, the terms and the privacy page need their open points settled (`docs/legal`): refunds, the 14-day right to withdraw, and who the seller is.
+- Before opening, decide the price together with `QLOUDY_MEMBER_USD`. At €6.99 about €5.10 is left after 22% VAT and fees (card from the EEA), and at $6.99 about $5.50 to $6.10 (US card, with 8.875% sales tax or none, and Stripe's 2% to turn dollars into euros). Today's cap lets one member cost up to $15 in 31 days. Seen 24 Dec 2026, at $1.0695 for a euro.
+- Before opening, the terms and the privacy page need to be online (`legal`, `scripts/legal.mjs`), read by a lawyer first: refunds, the 14-day right to withdraw, and who the seller is.
 - How long Premium lasts: a paid month and one day, so a slow renewal locks nobody out. After a refused card, three days from the renewal. A cancelled one runs to the end of the paid month. A full refund of the running month or a disputed payment cancels it at once.
 - Premium given by hand stays when it lasts longer than what's paid, and someone who has it isn't asked to pay.
 - Someone who pays twice, from two tabs for example, keeps the first subscription. The second is refunded and cancelled by itself, and so is a payment for an account that was deleted meanwhile. When the payment can't be found or Stripe refuses the refund, the second is still cancelled, and the function's log says to look in Stripe, with the subscription's number. A payment page works for 35 minutes.
 - Deleting an account cancels its subscription first. If Stripe doesn't answer, nothing is deleted.
 - Stripe gets the account's id and nothing else from us; the person types their email on Stripe's page. An account can read its own subscription's state and dates, and how much of the month it has used (`supabase/pay.test.ts`).
 
-## Reports (a theme's page in the Marketplace)
+## Reports
+
+Four things can be reported: a theme, a review, a profile and an answer from Qloudy. Admins read them all on the admin page, where they can take down a theme, a profile photo or a cover. Hiding a review still takes the SQL below.
+
+For reports of profiles and answers, and for reading any of them on the page, in this order:
+
+1. Run `migrations/20261229000000_subscriptions.sql` if it hasn't been (Payments, step 1; it doesn't open payments), then `migrations/20261230000000_flags.sql`, once each in the SQL editor. It also deletes the notes about what each Premium answer cost after 31 days, as the privacy policy says.
+2. Deploy `admin` and `export-data`. Before both files have run, Download my data fails.
+
+Until step 1, sending such a report says it isn't switched on yet. A report and what it quotes is deleted after 90 days. To take one off the list sooner, find it in the SQL editor with `select id, created_at, person, left(answer, 80), reason from flags order by created_at desc;` and run `delete from flags where id = '…';`.
+
+After step 1, `select jobname from cron.job;` has to list `prune-flags` and `prune-qloudy-spend`.
+
+### Reports of a theme
 
 In the SQL editor, run `migrations/20261216000000_reports.sql`, then deploy `export-data` again: it reads the new table and column, so deploying it before the file breaks Download my data. Run the file before the website with the Report button goes live; until then, sending a report says it isn't switched on yet.
 
@@ -335,7 +348,8 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 ## Not built yet
 
 - Telling people who installed a theme that it has an update.
-- A page for reading reports, of themes and of reviews, and a message when one arrives. Reporting needs an account; people without one have no way to report yet.
+- A message when a report arrives. Look at the admin page. People without an account write to the address in the terms (`legal/terms.html`).
+- A button for hiding a review on the admin page.
 - The Discord bot that calls `give_reward()`, and the QloudUI Discord server itself.
 
 - Handing in a wallpaper pack. Themes, docks, taskbars, widgets, islands, Start panels, launchers and plugins can be.

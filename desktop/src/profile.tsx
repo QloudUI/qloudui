@@ -23,6 +23,8 @@ import { NotConnected, ThemeGrid } from "./market";
 import { Catalogue } from "./shelf";
 import { WallLibrary } from "./wall-library-ui";
 import { useWalls } from "./wall-library";
+import { ReportPerson } from "./report";
+import { LEGAL, LegalLink } from "./legal";
 import { Face, FollowButton, FollowSaid, PeopleSky, Puff, Small, usePeople } from "./people";
 import { MyPremium, PaidNote } from "./subscribe";
 
@@ -174,6 +176,7 @@ export function SignIn() {
         </form>
       )}
       <Said s={said} />
+      {LEGAL && <p className="mt-3 text-caption text-ink-3">By signing in you agree to the <LegalLink to="terms" /> and say you're at least 16. The <LegalLink to="privacy" /> says what we keep.</p>}
     </section>
   );
 }
@@ -610,6 +613,7 @@ function Someone({ id, mine }: { id: string; mine?: boolean }) {
           <p className="mt-1 text-body text-ink-2">Their themes and links show up here if they make it public.{follow && " You can still follow them."}</p>
         </section>
       )}
+      {!mine && id !== me?.id && id !== QLOUDUI && <ReportPerson id={id} name={p.name} />}
     </div>
   );
 }

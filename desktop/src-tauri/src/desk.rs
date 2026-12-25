@@ -299,20 +299,23 @@ mod agent {
 
 /// Whether Windows starts QloudUI when you sign in, read from Windows' own list, with what you switched off in Task Manager. On a
 /// Mac, whether it opens at login.
-#[tauri::command]
+#[tauri::command(async)] // Windows may take a moment to answer for the Store copy
 pub fn starts_with_windows() -> bool {
     #[cfg(windows)]
-    return run_key::has(NAME);
+    return if crate::store::here() { crate::store::starts() } else { run_key::has(NAME) };
     #[cfg(target_os = "macos")]
     return agent::here().is_some_and(|(file, exe)| agent::has(&file, &exe));
     #[cfg(not(any(windows, target_os = "macos")))]
     false
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn start_with_windows(on: bool) -> Result<(), String> {
     #[cfg(windows)]
     {
+        if crate::store::here() {
+            return crate::store::start(on);
+        }
         if !on && !run_key::has(NAME) {
             return Ok(());
         }

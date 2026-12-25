@@ -1,3 +1,5 @@
+> **Replaced on 24 Dec 2026 by `legal/terms.html`**, which the website build publishes once the owners' details are set (`scripts/legal.mjs`).
+>
 > **Draft, needs legal review, not published.** Written on 18 Dec 2026 from what the code does (audit B-02). It makes no claim
 > about which laws apply. Every [TO DECIDE] needs an answer from the owners and a lawyer first.
 

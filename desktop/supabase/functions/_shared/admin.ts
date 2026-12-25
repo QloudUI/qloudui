@@ -20,13 +20,15 @@ export type Numbers = { today: string; accounts: number; joined: Record<string, 
   /** What Qloudy Premium cost (an estimate from token counts) today and in 31 days, who cost most, and the caps. Missing until migrations/20261227000000_qloudy_ledger.sql has run. */
   ai?: { today: number; messages_today: number; month: number; top: { name: string; usd: number; messages: number }[]; cap: { day: number; memberDay: number; memberMonth: number } };
   /** Themes that were reported and are still on the Marketplace, most reports first. Missing until the same migration has run. */
-  reports?: { theme: string; name: string; reports: number; reasons: string[]; last: string; note: string | null }[] };
+  reports?: { theme: string; name: string; reports: number; reasons: string[]; last: string; note: string | null }[];
+  /** Reported people, reviews and answers of Qloudy's, newest first. at: the profile or theme it can be seen on. Missing until migrations/20261230000000_flags.sql has run. */
+  flags?: { kind: "person" | "answer" | "review"; id: string; at: string | null; title: string | null; text: string | null; reports: number; reasons: string[]; last: string; note: string | null }[] };
 
 type Res<T> = Promise<{ data: T; error: unknown }>;
 export type Keeper = {
   auth: { getUser(jwt: string): Res<{ user: { app_metadata?: { role?: unknown } } | null }> };
   rpc(name: "admin_numbers", args: { fresh: (Count & { name: Social; typed: boolean })[] }): PromiseLike<{ data: unknown; error: unknown }>;
-  rpc(name: "admin_ai" | "admin_reports"): PromiseLike<{ data: unknown; error: unknown }>;
+  rpc(name: "admin_ai" | "admin_reports" | "admin_flags"): PromiseLike<{ data: unknown; error: unknown }>;
   rpc(name: "take_down", args: { what: string; why: string }): PromiseLike<{ data: unknown; error: unknown }>;
   rpc(name: "clear_picture", args: { who: string; part: "avatar" | "cover" }): PromiseLike<{ data: unknown; error: unknown }>;
   storage: { from(bucket: string): { remove(paths: string[]): PromiseLike<{ error: unknown }> } };
@@ -82,7 +84,7 @@ async function takeDown(asked: { takeDown?: unknown; clearPicture?: unknown }, d
   if (data === null) return reply({ error: t ? "That theme isn't there." : "That account has no such picture." }, 404);
   const files = (Array.isArray(data) ? data : [data]).filter((x): x is string => typeof x === "string" && /^[0-9a-f-]{36}\/[^/]+$/.test(x)); // only files in someone's own folder
   const gone = !files.length || !(await db.storage.from("themes").remove(files)).error;
-  return reply({ done: true, files: files.length, ...(gone ? {} : { error: "It's hidden, but its public pictures couldn't be deleted. Ask again to retry." }) }, gone ? 200 : 500);
+  return reply({ done: true, files: files.length, ...(gone ? {} : { error: t ? "It's hidden, but its public pictures couldn't be deleted. Ask again to retry." : `It's off the profile, but the file couldn't be deleted. Delete ${files[0]} in Supabase, Storage, themes.` }) }, gone ? 200 : 500);
 }
 
 /** The body is empty to read everything, { typed: { name, people, posts } } to keep one account's numbers first, or a Takedown. */
@@ -110,8 +112,8 @@ export async function admin(req: Request, db: Keeper, env: Env, ask: typeof fetc
   }
   const { data, error } = await db.rpc("admin_numbers", { fresh: Object.entries(found).map(([name, c]) => ({ name: name as Social, ...c, typed: !!typed })) });
   if (error || !data) { console.error("admin: the numbers couldn't be read:", (error as { message?: string } | null)?.message); return reply({ error: "The numbers couldn't be read." }, 500); }
-  // read only, and left out when the ledger migration hasn't run
-  const [ai, reports] = await Promise.all((["admin_ai", "admin_reports"] as const).map(async (name) => { const r = await Promise.resolve(db.rpc(name)).catch(() => null); return r && !r.error ? r.data : undefined; }));
+  // read only, and left out when their migration hasn't run
+  const [ai, reports, flags] = await Promise.all((["admin_ai", "admin_reports", "admin_flags"] as const).map(async (name) => { const r = await Promise.resolve(db.rpc(name)).catch(() => null); return r && !r.error ? r.data : undefined; }));
   const cap = limitsOf(env);
-  return reply({ ...(data as object), live, silent: typed ? [] : live.filter((s) => !found[s]), ...(ai ? { ai: { ...(ai as object), cap: { day: cap.day, memberDay: cap.memberDay, memberMonth: cap.memberMonth } } } : {}), ...(Array.isArray(reports) ? { reports } : {}) });
+  return reply({ ...(data as object), live, silent: typed ? [] : live.filter((s) => !found[s]), ...(ai ? { ai: { ...(ai as object), cap: { day: cap.day, memberDay: cap.memberDay, memberMonth: cap.memberMonth } } } : {}), ...(Array.isArray(reports) ? { reports } : {}), ...(Array.isArray(flags) ? { flags } : {}) });
 }

@@ -21,8 +21,8 @@ export function loadPlan(): Promise<void> {
   if (connected() && !usePlan.getState().plan && performance.now() - asked > 60_000) { asked = performance.now(); asking = planNow().then((plan) => usePlan.setState({ plan })); }
   return asking;
 }
-/** "€6.99 a month" */
-export const perMonth = (p: Plan) => `${new Intl.NumberFormat("en-IE", { style: "currency", currency: p.currency }).format(p.cents / 100)} a ${p.every}`;
+/** "$6.99 a month" */
+export const perMonth = (p: Plan) => `${new Intl.NumberFormat("en-US", { style: "currency", currency: p.currency }).format(p.cents / 100)} a ${p.every}`;
 /** What Payment required says while buying isn't open: the same words as on Qloudy Verse (verse/verse.js, payNote). */
 export const PAY_SOON = (name: string, what = "wallpapers") => `Payments are coming soon. We're still setting up payments for Premium ${what}, so ${name} can't be bought yet.`;
 // The Premium chat builds through the server (agent.ts, agent-build.ts, supabase/functions/qloudy): themes, drawn wallpapers, cursors,

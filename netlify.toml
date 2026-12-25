@@ -18,6 +18,16 @@
   to = "/verse/"
   status = 301
 
+[[redirects]]
+  from = "/privacy"
+  to = "/privacy/"
+  status = 301
+
+[[redirects]]
+  from = "/terms"
+  to = "/terms/"
+  status = 301
+
 # the Themes page became Templates (20 Dec 2026)
 [[redirects]]
   from = "/verse/themes/*"
@@ -111,6 +121,17 @@
   for = "/404.html"
   [headers.values]
     Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://pvwsalwfgjkfrplmyhwi.supabase.co; font-src 'self'; connect-src 'self' blob: https://pvwsalwfgjkfrplmyhwi.supabase.co https://*.googleusercontent.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+# The privacy policy and the terms (scripts/legal.mjs): words and one picture
+[[headers]]
+  for = "/privacy/"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
+[[headers]]
+  for = "/terms/"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
 # The landing page: no inline script. The one other origin is QloudUI's own server, which counts the visit (landing.js).
 [[headers]]

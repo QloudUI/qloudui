@@ -10,6 +10,7 @@ import { useLibrary } from "./library";
 import { putBack, useChats, wipeChats } from "./chats";
 import { ShortcutList } from "./shortcuts";
 import { diagnostics } from "./diagnostics";
+import { LEGAL, LegalLink } from "./legal";
 import { version } from "../package.json"; // named, so only the version string is bundled
 import { hereOs } from "./computer";
 import { useClicks } from "./click-sounds";
@@ -114,6 +115,7 @@ function OnYourDesktop() {
         <div><p className="text-ink">Dock: hide when an app overlaps it</p><p id="dockhide-d" className="mt-0.5 text-caption text-ink-3">The dock slides away while an app window is over it, and comes back when you point at the screen edge it sits on. Off keeps it always in view.</p></div>
         <Switch label="Dock: hide when an app overlaps it" describedBy="dockhide-d" checked={hide.on} onChange={hide.set} />
       </div></>}
+      <p className="border-t border-line pt-4 text-caption text-ink-3">Before you uninstall QloudUI, press Put my old look back on <Link to="/apply" className="text-accent underline underline-offset-2">Apply to my PC</Link>{mac ? "" : ", and Stop using on a cursor pack that is on"}. {mac ? "Otherwise macOS keeps the theme's wallpaper when the app is gone." : "Otherwise Windows can keep the theme's wallpaper, colours and pointer when the app is gone, with your desktop icons and its own taskbar still hidden."}</p>
     </div>
   );
 }
@@ -268,6 +270,7 @@ export function SettingsPage() {
             <Card title="Click sounds"><ClickSounds /></Card>
             {isTauri() && <Card title="On your desktop"><OnYourDesktop /></Card>}
             <Card title="Your data"><YourData /></Card>
+            {LEGAL && <Card title="Privacy and rules"><p className="text-body text-ink-2">The <LegalLink to="privacy" /> says what QloudUI knows about you. The <LegalLink to="terms" /> hold the rules for what people may publish.</p></Card>}
             <Card title="About QloudUI"><About /></Card>
             <Card title="For developers"><ForDevelopers /></Card>
           </div>

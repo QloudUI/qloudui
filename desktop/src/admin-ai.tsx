@@ -1,9 +1,12 @@
+import { Fragment, useState } from "react";
 import { Link } from "react-router";
 import { fullDay, italianDay, num, type Numbers } from "./admin-data";
+import { adminTakeDown } from "./community";
+import type { Takedown } from "../supabase/functions/_shared/admin.ts";
 
 /*
- * Two read-only panels on the admin page: what Qloudy Premium cost (an estimate from token counts, not Anthropic's invoice) and the themes
- * that were reported and are still on the Marketplace. Taking one down is not here: it's done on the server, by whatever the admin RPC allows.
+ * What Qloudy Premium cost (an estimate from token counts, not Anthropic's invoice), and what people reported: the themes still on the
+ * Marketplace, which can be taken down here, and the profiles, reviews and answers. A review is hidden in the SQL editor (supabase/README.md).
  */
 const panel = "rounded-xl border border-line bg-surface shadow-[var(--edge)]";
 const h2 = "font-display text-[17px] font-semibold tracking-[-0.01em] text-ink";
@@ -29,23 +32,62 @@ export function AiCost({ n }: { n: Numbers }) {
   );
 }
 
-export function OpenReports({ n }: { n: Numbers }) {
-  const list = n.reports;
+type Run = (what: Takedown) => Promise<void>;
+/** One take down at a time: what the server said about the last one stands under the panel's title. */
+function useTakeDown(again: () => void): [run: Run, busy: boolean, said: string] {
+  const [busy, setBusy] = useState(false), [said, setSaid] = useState("");
+  return [async (what) => { if (busy) return; setBusy(true); setSaid(""); setSaid(await adminTakeDown(what)); setBusy(false); again(); }, busy, said];
+}
+
+export function OpenReports({ n, again }: { n: Numbers; again: () => void }) {
+  const list = n.reports, [run, busy, said] = useTakeDown(again), [at, setAt] = useState(""), [why, setWhy] = useState("");
   return (
     <section aria-labelledby="rep-h" className={`${panel} overflow-hidden`}>
       <h2 id="rep-h" className={`${h2} px-5 pt-5 pb-3 max-sm:px-4`}>Open reports</h2>
+      <p role="status" className={said ? "px-5 pb-3 text-body text-ink max-sm:px-4" : "sr-only"}>{said}</p>
       {!list ? <p className="px-5 pb-5 text-body text-ink-2 max-sm:px-4">Not shown yet: run the ledger migration and deploy the admin function.</p>
         : list.length ? <table className="admin-table">
-          <thead><tr><th scope="col">Theme</th><th scope="col">Why</th><th scope="col" className="text-right">Reports</th><th scope="col" className="text-right">Last</th></tr></thead>
-          <tbody>{list.map((r) => (
-            <tr key={r.theme}>
-              <th scope="row" className="max-w-0 truncate text-ink"><Link to={`/market/theme/${r.theme}`} className="underline-offset-2 hover:underline">{r.name}</Link></th>
+          <thead><tr><th scope="col">Theme</th><th scope="col">Why</th><th scope="col" className="text-right">Reports</th><th scope="col" className="text-right max-sm:hidden">Last</th><th scope="col"><span className="sr-only">Take down</span></th></tr></thead>
+          <tbody>{list.map((r) => (<Fragment key={r.theme}>
+            <tr>
+              <th scope="row" className="min-w-28 whitespace-normal text-ink [overflow-wrap:anywhere]"><Link to={`/market/theme/${r.theme}`} className="underline-offset-2 hover:underline">{r.name}</Link></th>
               <td title={r.note ?? undefined}>{r.reasons.map((x) => REASON[x] ?? x).join(", ")}</td>
               <td className="text-right text-ink">{num(r.reports)}</td>
-              <td className="text-right">{fullDay(italianDay(r.last))}</td>
+              <td className="text-right max-sm:hidden">{fullDay(italianDay(r.last))}</td>
+              <td className="text-right"><button type="button" className="btn btn-ghost btn-sm" aria-label={`Take down ${r.name}`} aria-expanded={at === r.theme} onClick={() => { setAt(at === r.theme ? "" : r.theme); setWhy(""); }}>Take down</button></td>
             </tr>
-          ))}</tbody>
+            {at === r.theme && <tr><td colSpan={5}>
+              <form className="flex flex-wrap items-end gap-2 whitespace-normal" onSubmit={(e) => { e.preventDefault(); void run({ takeDown: { theme: r.theme, why: why.trim() } }).then(() => setAt("")); }}>
+                <div className="min-w-[200px] flex-1 text-caption text-ink-2"><label htmlFor="why-down">Why, in words its maker reads</label>
+                  <input id="why-down" required autoFocus maxLength={300} value={why} onChange={(e) => setWhy(e.target.value)} className="mt-1 block h-9 w-full rounded-md border border-control bg-bg px-2.5 text-body text-ink outline-none focus:border-accent" /></div>
+                <button type="submit" className="btn btn-secondary btn-sm" aria-disabled={busy || !why.trim()}>{busy ? "Taking it down…" : "Take it down"}</button>
+              </form></td></tr>}
+          </Fragment>))}</tbody>
         </table> : <p className="px-5 pb-5 text-body text-ink-2 max-sm:px-4">No open reports. A theme that was reported and taken down is not listed.</p>}
+    </section>
+  );
+}
+
+const KIND = { person: "Profile", answer: "Qloudy's answer", review: "Review" } as const;
+/** Reported profiles, reviews and answers, newest first. A report goes by itself after 90 days (migrations/20261230000000_flags.sql); a review's stays while the review does. */
+export function OtherReports({ n, again }: { n: Numbers; again: () => void }) {
+  const [run, busy, said] = useTakeDown(again);
+  const clear = (who: string, name: string, part: "avatar" | "cover") => { if (confirm(`Remove ${name}'s ${part === "avatar" ? "photo" : "cover picture"}? They can put up another one.`)) void run({ clearPicture: { who, part } }); };
+  return (
+    <section aria-labelledby="flags-h" className={panel}>
+      <h2 id="flags-h" className={`${h2} px-5 pt-5 pb-3 max-sm:px-4`}>Reported people, reviews and answers</h2>
+      <p role="status" className={said ? "px-5 pb-3 text-body text-ink max-sm:px-4" : "sr-only"}>{said}</p>
+      {!n.flags ? <p className="px-5 pb-5 text-body text-ink-2 max-sm:px-4">Not shown yet: run the flags migration and deploy the admin function.</p>
+        : n.flags.length ? <ul>{n.flags.map((f) => (
+          <li key={f.kind + f.id} className="space-y-1.5 border-t border-line px-5 py-3 text-body text-ink-2 [overflow-wrap:anywhere] max-sm:px-4">
+            <p className="flex flex-wrap items-baseline gap-x-3"><span className="font-medium text-ink">{KIND[f.kind]}{f.kind !== "answer" && f.title && <>: <Link to={f.kind === "person" ? `/profile?id=${f.at}` : `/market/theme/${f.at}`} className="underline underline-offset-2">{f.title}</Link></>}</span>
+              <span className="text-caption text-ink-3">{[f.reasons.map((x) => REASON[x] ?? x).join(", "), f.reports > 1 && `${num(f.reports)} reports`, fullDay(italianDay(f.last))].filter(Boolean).join(" · ")}</span></p>
+            {f.kind === "answer" && f.title && <p>Asked: {f.title}</p>}
+            {f.text && <p tabIndex={0} role="group" aria-label="What was reported" className="max-h-48 overflow-y-auto whitespace-pre-line">{f.text}</p>}
+            {f.note && <p className="text-ink">Note: {f.note}</p>}
+            {f.kind === "person" && <p className="flex flex-wrap gap-2"><button type="button" className="btn btn-secondary btn-sm" aria-label={`Remove photo of ${f.title}`} aria-disabled={busy} onClick={() => clear(f.id, f.title ?? "this person", "avatar")}>Remove photo</button><button type="button" className="btn btn-secondary btn-sm" aria-label={`Remove cover of ${f.title}`} aria-disabled={busy} onClick={() => clear(f.id, f.title ?? "this person", "cover")}>Remove cover</button></p>}
+          </li>))}</ul>
+        : <p className="px-5 pb-5 text-body text-ink-2 max-sm:px-4">Nothing here.</p>}
     </section>
   );
 }

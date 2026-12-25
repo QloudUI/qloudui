@@ -119,10 +119,10 @@ pub fn check_picture(p: &Path) -> Result<(), String> {
     Ok(())
 }
 
-const DESKTOP: &str = r"Control Panel\Desktop";
-const PERSONALIZE: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
-const ACCENT: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\Accent";
-const DWM: &str = r"Software\Microsoft\Windows\DWM";
+pub(crate) const DESKTOP: &str = r"Control Panel\Desktop";
+pub(crate) const PERSONALIZE: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+pub(crate) const ACCENT: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\Accent";
+pub(crate) const DWM: &str = r"Software\Microsoft\Windows\DWM";
 /// Where Settings notes the kind of background. Not documented by Microsoft: only read, only to word a note on undo, never written.
 const WALLPAPERS: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers";
 const SPOTLIGHT: u32 = 3;

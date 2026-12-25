@@ -1,3 +1,5 @@
+> **Replaced on 24 Dec 2026 by `legal/privacy.html`**, which the website build publishes once the owners' details are set (`scripts/legal.mjs`).
+>
 > **Draft, needs legal review, not published.** Written on 18 Dec 2026 from what the code does (audit B-02). It makes no claim
 > about which laws apply or whether QloudUI complies with them. Every [TO DECIDE] needs an answer from the owners and a lawyer before
 > this goes on any page. Check each fact again against the code on the day it is published: the code changes.

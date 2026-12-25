@@ -112,12 +112,12 @@ pub async fn restore_cursors(app: tauri::AppHandle) -> Result<(), String> {
 }
 
 #[cfg(windows)]
-mod win {
+pub(crate) mod win {
     use super::{Before, SHAPES};
     use crate::look::win::{delete, get_dword, get_text, set_dword, set_sz};
     use windows_sys::Win32::UI::WindowsAndMessaging::{SystemParametersInfoW, SPIF_SENDCHANGE, SPI_SETCURSORS};
 
-    const KEY: &str = r"Control Panel\Cursors";
+    pub const KEY: &str = r"Control Panel\Cursors";
     pub fn now() -> Result<Before, String> {
         let shapes = SHAPES.iter().map(|(s, v)| Ok(((*s).to_string(), get_text(KEY, v)?))).collect::<Result<_, String>>()?;
         Ok(Before { scheme: get_text(KEY, "")?, source: get_dword(KEY, "Scheme Source")?, shapes })

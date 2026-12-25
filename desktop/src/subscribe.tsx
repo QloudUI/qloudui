@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Crown, Lock, X } from "lucide-react";
+import { LEGAL, LegalLink } from "./legal";
 import { INVITE, mySubscription, premiumUsed, useCommunity, type Subscription } from "./community";
 import { outside } from "./credits";
 import { keepSide } from "./chat-parts";
@@ -49,11 +50,11 @@ export function Subscribe({ ready }: { ready: boolean }) {
   if (!plan) return <span className="inline-flex items-center gap-1.5"><Lock size={12} aria-hidden className="shrink-0" />Subscriptions aren't open yet.</span>;
   return (
     <>
-      <p><b className="font-semibold text-ink">{perMonth(plan)}</b>, {plan.vat ? "VAT included" : "plus VAT"}. It renews by itself until you cancel, which you can do any time on your Profile page. A month holds up to 200 messages to Qloudy and 30 Premium wallpapers.</p>
+      <p><b className="font-semibold text-ink">{perMonth(plan)}</b>, {plan.vat ? "tax included" : "plus tax"}. It renews by itself until you cancel, which you can do any time on your Profile page. A month holds up to 200 messages to Qloudy and 30 Premium wallpapers. Long messages and pictures can use it up sooner.</p>
       {plan.test && <p className="mt-1 font-medium text-ink">This is a test: no real money moves.</p>}
       {ready && <>
         <button type="button" className="btn btn-primary mt-2.5" aria-disabled={busy || undefined} onClick={() => go(() => getPremium("Qloudy Premium"))}>{busy ? "One moment…" : "Subscribe"}</button>
-        <p className="mt-1.5">You pay on Stripe's page. QloudUI never sees your card.</p>
+        <p className="mt-1.5">You pay on Stripe's page, where the price can be in your own currency. QloudUI never sees your card.{LEGAL && <> By subscribing you agree to the <LegalLink to="terms" />. You can <LegalLink to="terms" at="#withdraw">change your mind within 14 days</LegalLink>.</>}</p>
       </>}
       <Say>{said}</Say>
     </>
@@ -103,6 +104,7 @@ export function MyPremium() {
       {sub.status === "past_due" ? "Your last payment didn't go through. Update your card to keep Premium." : sub.renews ? `On. It renews on ${day}.` : `On until ${day}. Then it stops, and nothing more is charged.`}
       <div className="mt-2"><button type="button" className="btn btn-secondary btn-sm" aria-disabled={busy || undefined} onClick={() => go(managePremium)}>{busy ? "One moment…" : sub.status === "past_due" ? "Update my card" : sub.renews ? "Change or cancel" : "Manage or start again"}</button></div>
       <Say>{said}</Say>
+      {LEGAL && <p className="mt-2 text-caption text-ink-3">Changed your mind in the first 14 days? <LegalLink to="terms" at="#withdraw">Withdraw and get your money back</LegalLink>.</p>}
       {on && <Used />}
     </>
   );

@@ -18,6 +18,8 @@ mod lock;
 mod media;
 mod open_apps;
 mod preview;
+#[cfg(windows)]
+mod store;
 mod taskbar;
 mod update;
 pub mod look;
@@ -124,6 +126,7 @@ pub fn run() {
     taskbar::on_panic();
     let updated = std::env::args().any(|a| a == update::UPDATED);
     let restoring = std::env::args().any(|a| a == taskbar::RESTORE);
+    let quiet = std::env::args().any(|a| a == desk::QUIET);
     tauri::Builder::default()
         // first: a theme file opened while the app runs goes to this window instead of starting a second app
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
@@ -183,9 +186,11 @@ pub fn run() {
             if let Some(w) = app.get_webview_window("main") {
                 let _ = w.set_decorations(false);
             }
+            #[cfg(windows)]
+            let quiet = quiet || store::at_sign_in();
             let icon = tray(app); // without its icon the app still works: closing the window quits, as below
             // started by Windows: only the parts come up, and the window waits behind the icon. Without an icon there'd be no way to it.
-            if update::just_updated(app.handle()) || icon.is_err() || updated || !std::env::args().any(|a| a == desk::QUIET) {
+            if update::just_updated(app.handle()) || icon.is_err() || updated || !quiet {
                 open_main(app.handle());
             }
             desk::watch_full_screen(app.handle().clone());

@@ -46,8 +46,8 @@ export async function handle(req: Request, admin: Admin, job: "delete" | "export
   if (!pictures || !shared || !waiting) return reply({ error: "Couldn't read your files." }, 500);
 
   if (job === "export") {
-    const [profile, themes, premium, rewards, followers, following, discord, asks, reports, saves, installs, reviews, reviewReports, versions, submissions, library, likes, subscriptions] = await Promise.all([
-      admin.from("profiles").select("name, username, open, listed, show_themes, show_followers, show_following, show_discord, show_badges, created_at, bio, avatar, cover, links").eq("id", me.id).maybeSingle(),
+    const [profile, themes, premium, rewards, followers, following, discord, asks, reports, saves, installs, reviews, reviewReports, versions, submissions, library, likes, subscriptions, flags, spend] = await Promise.all([
+      admin.from("profiles").select("name, username, open, listed, show_themes, show_followers, show_following, show_discord, show_badges, created_at, bio, avatar, cover, sky, links").eq("id", me.id).maybeSingle(),
       admin.from("themes").select("id, kind, name, about, file, picture, bytes, published_at, hidden, parts, platforms, category, version, format, note, release, updated_at, saves, installs, reviews, stars").eq("owner", me.id),
       admin.from("premium").select("until").eq("id", me.id).maybeSingle(),
       admin.from("rewards").select("id, title, about, given_at").eq("account", me.id),
@@ -66,15 +66,17 @@ export async function handle(req: Request, admin: Admin, job: "delete" | "export
       admin.from("library").select("item, saved, got, got_at, created_at").eq("account", me.id),
       admin.from("likes").select("item, created_at").eq("account", me.id),
       admin.from("subscriptions").select("id, customer, status, paid_to, until, renews, created_at").eq("account", me.id),
+      admin.from("flags").select("person, answer, asked, reason, note, created_at").eq("reporter", me.id),
+      admin.from("qloudy_spend").select("model, tokens_in, tokens_out, usd, created_at").eq("account", me.id),
     ]);
-    if (profile.error || themes.error || premium.error || rewards.error || followers.error || following.error || discord.error || asks.error || reports.error || saves.error || installs.error || reviews.error || reviewReports.error || versions.error || submissions.error || library.error || likes.error || subscriptions.error) return reply({ error: "Couldn't read your data." }, 500);
+    if (profile.error || themes.error || premium.error || rewards.error || followers.error || following.error || discord.error || asks.error || reports.error || saves.error || installs.error || reviews.error || reviewReports.error || versions.error || submissions.error || library.error || likes.error || subscriptions.error || flags.error || spend.error) return reply({ error: "Couldn't read your data." }, 500);
     return reply({
       about: "Everything QloudUI's server holds about your account. Your themes, pictures and settings stay on your own computer and aren't here.",
       exported_at: new Date().toISOString(),
       account: { id: me.id, email: me.email ?? null, created_at: me.created_at ?? null, last_sign_in_at: me.last_sign_in_at ?? null, metadata: me.user_metadata ?? {},
         // a linked Discord account's name and ID are held too, so they're in here
         sign_in_methods: (me.identities ?? []).map((i) => ({ provider: i.provider, created_at: i.created_at ?? null, ...(i.provider === "email" ? {} : { details: i.identity_data ?? {} }) })) },
-      profile: profile.data, published_themes: themes.data, premium: premium.data, rewards: rewards.data, followers: followers.data, following: following.data, discord_server: discord.data, premium_messages: asks.data, reports_sent: reports.data, saved_themes: saves.data, installed_themes: installs.data, reviews_written: reviews.data, review_reports_sent: reviewReports.data, earlier_versions: versions.data, submissions: submissions.data, library: library.data, likes: likes.data, subscriptions: subscriptions.data, files: [...pictures, ...shared], files_waiting_for_a_check: waiting,
+      profile: profile.data, published_themes: themes.data, premium: premium.data, rewards: rewards.data, followers: followers.data, following: following.data, discord_server: discord.data, premium_messages: asks.data, premium_answers_cost: spend.data, reports_sent: reports.data, saved_themes: saves.data, installed_themes: installs.data, reviews_written: reviews.data, review_reports_sent: reviewReports.data, earlier_versions: versions.data, submissions: submissions.data, library: library.data, likes: likes.data, subscriptions: subscriptions.data, profiles_and_answers_reported: flags.data, files: [...pictures, ...shared], files_waiting_for_a_check: waiting,
     }, 200, { "content-disposition": 'attachment; filename="crackedui-my-data.json"' });
   }
 

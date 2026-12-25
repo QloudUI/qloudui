@@ -3,7 +3,8 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import type { Numbers } from "./admin-data";
 
 const asked = vi.hoisted(() => { window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener: () => {}, removeEventListener: () => {} })) as never; return vi.fn(); });
-vi.mock("./community", async (real) => ({ ...(await real<object>()), startCommunity: () => {}, adminNumbers: asked }));
+const took = vi.hoisted(() => vi.fn(async (_what: object) => "Taken down."));
+vi.mock("./community", async (real) => ({ ...(await real<object>()), startCommunity: () => {}, adminNumbers: asked, adminTakeDown: took }));
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { routes } from "./App";
 import { byId, MODULES } from "./modules";
@@ -179,6 +180,38 @@ describe("the admin page", () => {
     cleanup(); asked.mockResolvedValue(N);
     await admin();
     expect(screen.getByText(/Not counted yet: run the Premium ledger migration/)).toBeTruthy();
+  });
+
+  it("takes a reported theme down with the reason its maker reads, then reads the numbers again", async () => {
+    took.mockClear();
+    asked.mockResolvedValue({ ...N, reports: [{ theme: "t-1", name: "Sunset", reports: 1, reasons: ["copied"], last: "2026-12-16T09:00:00Z", note: null }] });
+    await admin();
+    const panel = within(screen.getByRole("region", { name: "Open reports" }));
+    fireEvent.click(panel.getByRole("button", { name: "Take down Sunset" }));
+    const go = panel.getByRole("button", { name: "Take it down" });
+    fireEvent.change(panel.getByLabelText("Why, in words its maker reads"), { target: { value: "  It copies a game's artwork. " } });
+    const before = asked.mock.calls.length;
+    await act(async () => { fireEvent.submit(go.closest("form")!); });
+    expect(took.mock.calls).toEqual([[{ takeDown: { theme: "t-1", why: "It copies a game's artwork." } }]]);
+    expect(panel.getByText("Taken down.")).toBeTruthy();
+    expect(asked.mock.calls.length).toBe(before + 1);
+  });
+
+  it("shows reported people, reviews and answers as text, and removes a photo only after a yes", async () => {
+    took.mockClear();
+    const flag = { at: null, reports: 1, reasons: ["harmful"], last: "2026-12-16T09:00:00Z", note: null };
+    asked.mockResolvedValue({ ...N, flags: [{ ...flag, kind: "answer", id: "a", title: "Make it <b>red</b>", text: "Something nasty." }, { ...flag, kind: "person", id: "p", at: "p", title: "Mara", text: "Hi", note: "Not Mara" }, { ...flag, kind: "review", id: "r", at: "t-1", title: "Sunset", text: "Rude words." }] });
+    await admin();
+    const panel = within(screen.getByRole("region", { name: "Reported people, reviews and answers" }));
+    expect(panel.getByText("Asked: Make it <b>red</b>")).toBeTruthy(); // what people typed is never read as a page
+    expect(panel.getByRole("link", { name: "Mara" }).getAttribute("href")).toMatch(/\/profile\?id=p$/);
+    expect(panel.getByRole("link", { name: "Sunset" }).getAttribute("href")).toMatch(/\/market\/theme\/t-1$/);
+    const yes = vi.fn(() => false); vi.stubGlobal("confirm", yes);
+    fireEvent.click(panel.getByRole("button", { name: "Remove photo of Mara" }));
+    expect(took).not.toHaveBeenCalled();
+    yes.mockReturnValue(true);
+    await act(async () => { fireEvent.click(panel.getByRole("button", { name: "Remove photo of Mara" })); });
+    expect(took).toHaveBeenCalledWith({ clearPicture: { who: "p", part: "avatar" } });
   });
 
   it("takes typed numbers for an account that can't be read, and only whole ones", async () => {

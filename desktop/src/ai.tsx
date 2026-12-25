@@ -15,6 +15,7 @@ import { useCatalogue } from "./catalogue-store";
 import type { Attachment } from "./attach";
 import { forgetKey, MODELS, modelName, saveKey, think, useAgent, type ModelId } from "./agent";
 import { PremiumSheet, ReplyActions } from "./cloudy-premium";
+import { ReportAnswer } from "./report";
 import { useStanding } from "./premium";
 import { usePlanHere } from "./subscribe";
 import { ChatSides, ChatSky, CloudSays, Ideas, keepSide, lastSide, PREMIUM_NOTE, snapNow, Starters, takeBack, UndoReply, Used, UsedSoFar, Working, type ChatSide, type Snap } from "./chat-parts";
@@ -207,7 +208,7 @@ export function AiPage() {
                     </div>
                   )}
                   <ol ref={list} aria-label="Chat with the cloud" className="flex flex-col gap-5 py-2 text-label leading-[22px] empty:hidden">
-                    {log.map((l) => l.who === "me"
+                    {log.map((l, i) => l.who === "me"
                       ? <li key={l.id} id={`line-${l.id}`} className="msg max-w-[85%] self-end rounded-[20px] rounded-br-[6px] bg-accent-fill px-4 py-2.5 text-on-accent [overflow-wrap:anywhere]"><span className="sr-only">You: </span><SentFiles files={l.files} /><LongText text={l.text} /></li>
                       : <li key={l.id} id={`line-${l.id}`} className="msg flex gap-3">
                           <CloudSays newest={l === last && !busy && !lost} seat>
@@ -217,6 +218,7 @@ export function AiPage() {
                             {l.build && asks
                               ? <BuildCard build={l.build} on={!l.undone && isNow(l.build)} onOpen={() => openBuild(l.build!)} onSave={() => tell(saveBuild(l.build!, chat!.title))}><UndoReply inline can={around.current.get(l.id)?.after === t} undone={l.undone} onUndo={() => undo(l)} /></BuildCard>
                               : <UndoReply can={around.current.get(l.id)?.after === t} undone={l.undone} onUndo={() => undo(l)} />}
+                            {(asks || l.spent) && <ReportAnswer asked={log.slice(0, i).filter((x) => x.who === "me").pop()?.text} answer={l.build ? `${l.text}\n\nIt changed the desktop: ${l.build.did}` : l.text} />}
                           </CloudSays>
                         </li>)}
                     {waiting && <li aria-label="Thinking" className="msg flex gap-3"><CloudSays newest seat><Working /></CloudSays></li>}

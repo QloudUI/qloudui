@@ -29,10 +29,11 @@ tauri-plugin-updater = "2"
 
 [target.'cfg(windows)'.dependencies]
 # Windows' own settings for layer 1 (src/look.rs): the wallpaper, light or dark
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Security", "Win32_Security_Credentials", "Win32_System_Registry", "Win32_System_Power", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Security", "Win32_Security_Credentials", "Win32_Storage_Packaging_Appx", "Win32_System_Registry", "Win32_System_Power", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 # the lock screen picture (src/lock.rs), a WinRT call
+# the Store copy's start-up entry (src/store.rs), WinRT too
 # and what's playing and how loud (src/media.rs): the media controls are WinRT, the volume is Core Audio
-windows = { version = "0.58", features = ["implement", "Foundation", "Storage", "Storage_Streams", "System_UserProfile", "Media_Control", "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant"] }
+windows = { version = "0.58", features = ["implement", "ApplicationModel", "ApplicationModel_Activation", "Foundation", "Storage", "Storage_Streams", "System_UserProfile", "Media_Control", "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant"] }
 # the volume watcher's callback (src/media.rs, watch): Windows' own `implement` macro names this crate, already in the build through `windows`
 windows-core = "0.58"
 

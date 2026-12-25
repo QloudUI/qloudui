@@ -1,6 +1,7 @@
 // Netlify build: copy only the public landing files into dist/, so server.mjs, docs and node_modules stay off the site.
 // The older browser prototype (index.html, app.js, device.html ...) is not shipped: nothing live links to it (see docs/transformation/stage-1-audit.md, item 7).
 import { cp, rm, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { legal } from './legal.mjs';
 import { spectrum, verse } from './verse.mjs';
 
 const FILES = ['landing.html', 'landing.css', 'landing.js', 'templates.js', 'robots.txt', 'sitemap.xml'];
@@ -11,10 +12,14 @@ const minCss = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, ' 
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist/assets', { recursive: true });
 for (const f of FILES) await cp(f, `dist/${f}`);
+// the privacy policy and the terms, once the owners' details are set
+const law = await legal('dist', process.env);
+console.log(law.links ? 'privacy policy and terms written' : 'no privacy policy or terms yet: VITE_LEGAL_DATE is not set (scripts/legal.mjs)');
 // Qloudy Verse's band on the landing page, and its two numbers, from the library itself
 const walls = JSON.parse(await readFile('library/index.json', 'utf8')).filter((w) => !w.paid), landing = await readFile('landing.html', 'utf8');
 if (!landing.includes('<!--verse-spectrum-->')) throw new Error("landing.html: the place for Qloudy Verse's band is gone");
-await writeFile('dist/landing.html', landing.replace('<!--verse-spectrum-->', () => spectrum(walls)).replaceAll('{{verse-all}}', walls.length).replaceAll('{{verse-live}}', walls.filter((w) => w.live).length));
+if (!landing.includes('<!--legal-links-->')) throw new Error('landing.html: the place for the privacy and terms links is gone');
+await writeFile('dist/landing.html', landing.replace('<!--verse-spectrum-->', () => spectrum(walls)).replace('<!--legal-links-->', law.links).replaceAll('{{verse-all}}', walls.length).replaceAll('{{verse-live}}', walls.filter((w) => w.live).length));
 // the visitor counter's address and public key, the same two the web app is built with
 const NONE = "{ url: '', key: '' }", js = await readFile('landing.js', 'utf8'), { VITE_SUPABASE_URL: url = '', VITE_SUPABASE_PUBLISHABLE_KEY: key = '' } = process.env;
 if (!js.includes(NONE)) throw new Error('landing.js: the place for the counter is gone');
@@ -28,7 +33,7 @@ for (const f of await readdir('assets')) if (/^[a-z0-9-]+\.(png|svg|jpg|webp)$/.
 // the wallpaper list, its small pictures (desktop/src/wall-library.ts), Verse's marked Full HD previews and the landing band's small crops, and nothing else: the originals take an account
 await cp('library', 'dist/library', { recursive: true, filter: (f) => /^library([\\/](index\.json|(small|preview|strip)([\\/].*)?))?$/.test(f) });
 // Qloudy Verse, qloudui.com/verse: the same library as plain pages that search engines can read, and their addresses in the sitemap
-const pages = await verse('dist', { url, key }), map = await readFile('sitemap.xml', 'utf8');
-await writeFile('dist/sitemap.xml', map.replace('</urlset>', () => `${pages.map((p) => `  <url><loc>${p}</loc></url>\n`).join('')}</urlset>`));
+const pages = await verse('dist', { url, key }, law.links), map = await readFile('sitemap.xml', 'utf8');
+await writeFile('dist/sitemap.xml', map.replace('</urlset>', () => `${[...law.pages, ...pages].map((p) => `  <url><loc>${p}</loc></url>\n`).join('')}</urlset>`));
 console.log(`${pages.length} Qloudy Verse pages`);
 console.log(`dist/ ready: ${FILES.length} files + ${n} assets`);

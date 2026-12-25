@@ -21,7 +21,7 @@ function ask(what: string) {
   d.innerHTML = `<div class="gate-top"><h2 id="gate-h">Sign in to continue</h2><button type="button" class="x" aria-label="Close">×</button></div>
     <p></p><button type="button" class="btn quiet wide" data-by="google">${GOOGLE} Continue with Google</button><button type="button" class="btn quiet wide" data-by="discord">Continue with Discord</button>
     <form><label for="gate-mail">Or get a 6-digit code by email</label><div><input id="gate-mail" type="email" required autocomplete="email" maxlength="254" placeholder="you@example.com"><button class="btn">Send code</button></div></form>
-    <p class="said" role="status"></p><p class="fine">Your email is only for signing in, and nobody else sees it.</p>`;
+    <p class="said" role="status"></p><p class="fine">Your email is only for signing in, and nobody else sees it.${import.meta.env.VITE_LEGAL_DATE ? ` By signing in you agree to the <a href="/terms/" target="_blank">terms of use</a> and say you're at least 16. The <a href="/privacy/" target="_blank">privacy policy</a> says what we keep.` : ""}</p>`;
   const $ = <T extends HTMLElement>(s: string) => d.querySelector<T>(s)!, say = (s: string) => { $(".said").textContent = s; }, form = $<HTMLFormElement>("form"), input = $<HTMLInputElement>("input"), go = $<HTMLButtonElement>("form .btn");
   $("p").textContent = what === GET_PREMIUM ? "Premium goes on your QloudUI account. The account is free. Paying comes after, on Stripe's page." : `To ${what}, sign in or create your QloudUI account. Membership is free, with no payment details. Members see every picture without the mark, and originals download at full resolution and stay in your library on Qloudy Verse and in the QloudUI app.`;
   let mail = "";
@@ -206,7 +206,7 @@ export async function premium(): Promise<{ price: string; member: boolean }> {
   gate(); startCommunity();
   await Promise.all([ready(), loadPlan()]);
   const { plan } = usePlan.getState();
-  return { price: plan ? `${perMonth(plan)}, ${plan.vat ? "VAT included" : "plus VAT"}${plan.test ? " (a test: no real money moves)" : ""}` : "", member: !!plan && !!useCommunity.getState().me?.premium };
+  return { price: plan ? `${perMonth(plan)}, ${plan.vat ? "tax included" : "plus tax"}${plan.test ? " (a test: no real money moves)" : ""}` : "", member: !!plan && !!useCommunity.getState().me?.premium };
 }
 /** Subscribe, and come back to this page. Returns what to say. */
 export async function buy(name: string, what?: string) { gate(); return getPremium(name, what, location.pathname + location.search); }

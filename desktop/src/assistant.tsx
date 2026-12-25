@@ -11,6 +11,7 @@ import { oneStep, useDraft } from "./theme-state";
 import { modelName, think, useAgent } from "./agent";
 import { loadPlan, useStanding } from "./premium";
 import { PremiumSheet, ReplyActions } from "./cloudy-premium";
+import { ReportAnswer } from "./report";
 import type { Spent } from "../supabase/functions/_shared/price.ts";
 import { ChatSides, ChatSky, CloudSays, Ideas, keepSide, PREMIUM_NOTE, snapNow, takeBack, UndoReply, Working, Used, UsedSoFar, type ChatSide, type Snap } from "./chat-parts";
 
@@ -213,6 +214,7 @@ export function Assistant() {
                   {m.text}<Used spent={m.spent} />
                   <ReplyActions go={m.go} premium={m.premium} onPremium={() => { fromReply.current = true; setSide("premium"); }} />
                   <UndoReply can={!!m.undo && m.after === current} undone={m.undone} onUndo={() => undo(m)} />
+                  {m.spent && <ReportAnswer asked={msgs.slice(0, i).filter((x) => x.who === "me").pop()?.text} answer={m.text} />}
                 </CloudSays>
               </li>)}
           {typing && <li aria-hidden className="msg flex gap-2"><CloudSays newest><Working /></CloudSays></li>}

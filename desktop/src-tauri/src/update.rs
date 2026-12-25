@@ -20,7 +20,8 @@ fn icon(app: &AppHandle, on: bool) {
 #[tauri::command]
 pub async fn find_update(app: AppHandle, found: State<'_, Found>) -> Result<Option<String>, String> {
     // the Microsoft Store updates its own copy (docs/release-options.md); ours would install a second app beside it
-    if std::env::current_exe().is_ok_and(|p| p.components().any(|c| c.as_os_str() == "WindowsApps")) {
+    #[cfg(windows)]
+    if crate::store::here() {
         return Ok(None);
     }
     let a = app.clone();

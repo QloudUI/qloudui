@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
-import { ArrowLeft, Bookmark, Eye, Flag, Link2, Store } from "lucide-react";
+import { ArrowLeft, Bookmark, Eye, Link2, Store } from "lucide-react";
 import { Empty, Loading, LoadFailed } from "./pages";
 import { fetchItem, source } from "./catalogue";
 import { useCatalogue } from "./catalogue-store";
@@ -8,13 +8,14 @@ import { CursorBoard, CursorFiles } from "./cursor-face";
 import { canWear } from "./cursor-here";
 import type { PackId } from "./cursor-packs";
 import { changesOf } from "./changes";
-import { connected, fileUrl, listThemes, mineWith, REASONS, reportTheme, setSave, themeOf, useCommunity, versionsOf, type Listed, type Reason, type Version } from "./community";
+import { connected, fileUrl, listThemes, mineWith, REASONS, reportTheme, setSave, themeOf, useCommunity, versionsOf, type Listed, type Version } from "./community";
 import { madeFor, useOs } from "./computer";
 import { MarketBar } from "./market-bar";
 import { MarketFrame, place } from "./market";
 import { CATEGORIES, many, partsOn, tooNew } from "./market-facts";
 import { FollowButton, FollowSaid, Small, usePeople } from "./people";
 import { useEffects } from "./prefs";
+import { ReportForm } from "./report";
 import { Reviews } from "./reviews";
 import { shareUrl } from "./share";
 import { Row, useTryOn } from "./shelf";
@@ -110,36 +111,8 @@ function Changes({ t }: { t: Thing }) {
 
 /** Tell QloudUI something is wrong with what someone else published. */
 function Report({ t }: { t: Listed }) {
-  const me = useCommunity((s) => s.me), [open, setOpen] = useState(false), [reason, setReason] = useState<Reason | "">(""), [note, setNote] = useState(""), [busy, setBusy] = useState(false), [sent, setSent] = useState(false), [said, setSaid] = useState({ text: "", n: 0 }), told = useRef<HTMLParagraphElement>(null);
-  if (me?.id === t.owner) return null;
-  const send = async () => {
-    if (!reason || busy) return;
-    setBusy(true); const r = await reportTheme(t.id, reason, note); setBusy(false);
-    setSent(r.ok); setSaid((x) => ({ text: r.say, n: x.n + 1 }));
-    if (r.ok) told.current?.focus(); // the form goes: the keyboard stays here, not back at the top
-  };
-  const field = "mt-1 block w-full rounded-md border border-control bg-bg px-2.5 text-body text-ink outline-none focus:border-accent";
-  return (
-    <div>
-      {!sent && <button type="button" className="btn btn-ghost btn-sm -ml-2" aria-expanded={open} onClick={() => setOpen(!open)}><Flag size={14} aria-hidden /> Report it</button>}
-      {open && !sent && (!me?.name
-        ? <p className="mt-1 text-body text-ink-2">To report it, first <Link to="/profile" className="text-accent underline">{me ? "pick a name on your Profile" : "sign in on your Profile"}</Link>. The maker isn't told who reported it.</p>
-        : <form className="mt-2 space-y-3 rounded-xl border border-line bg-surface p-4" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-            <label className="block text-caption text-ink-2">What's wrong with it?
-              <select required value={reason} onChange={(e) => setReason(e.target.value as Reason)} className={`${field} h-10`}>
-                <option value="" disabled>Choose one</option>
-                {Object.entries(REASONS).map(([k, say]) => <option key={k} value={k}>{say}</option>)}
-              </select>
-            </label>
-            <label className="block text-caption text-ink-2">Anything that helps us check, such as a link to the original
-              <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={3} className={`${field} resize-y py-1.5`} />
-            </label>
-            <p className="text-caption text-ink-3">The maker isn't told who reported it.</p>
-            <button type="submit" className="btn btn-secondary btn-sm" aria-disabled={busy}>{busy ? "Sending…" : "Send report"}</button>
-          </form>)}
-      <p ref={told} tabIndex={-1} role="status" className={`text-body text-ink outline-none ${said.text ? "mt-2" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
-    </div>
-  );
+  if (useCommunity((s) => s.me)?.id === t.owner) return null;
+  return <ReportForm label="Report it" why={REASONS} hint="Anything that helps us check, such as a link to the original" fine="The maker isn't told who reported it." named send={(reason, note) => reportTheme(t.id, reason, note)} />;
 }
 
 /** Who built it, with Follow, and a way to their profile. */

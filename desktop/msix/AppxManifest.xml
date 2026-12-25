@@ -1,22 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Microsoft Store package. Name and Publisher are test values until the Store account exists: the Store gives the real ones. -->
+<!-- The Microsoft Store package. pack.ps1 puts in the version, and the name and publisher that Partner Center gives; these are test values. -->
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
-  IgnorableNamespaces="uap rescap desktop6">
-  <Identity Name="CrackedUI.Desktop" Publisher="CN=CrackedUI Test" Version="$VERSION$" ProcessorArchitecture="x64" />
+  xmlns:virtualization="http://schemas.microsoft.com/appx/manifest/virtualization/windows10"
+  IgnorableNamespaces="uap uap5 rescap virtualization">
+  <Identity Name="CrackedUI.Desktop" Publisher="CN=CrackedUI Test" Version="1.0.0.0" ProcessorArchitecture="x64" />
   <Properties>
     <DisplayName>QloudUI</DisplayName>
     <PublisherDisplayName>QloudUI</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
-    <!-- the app sets the real wallpaper, light or dark and accent, so it writes to the user's real settings and files, not a private copy -->
-    <desktop6:RegistryWriteVirtualization>disabled</desktop6:RegistryWriteVirtualization>
-    <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>
+    <!-- Windows keeps a Store app's settings and files in a private copy that nothing else sees. The wallpaper, light or dark, the accent
+         and the pointer are Windows' own settings, so exactly the keys the app writes, and the two folders with the pictures and pointers
+         those settings name, are the real ones. Everything else stays private and goes with the app. Microsoft asks for this list to be
+         exact (docs/store/microsoft-store.md); src-tauri/src/store.rs checks it against the code. Only Windows 11 can read such a list. -->
+    <virtualization:RegistryWriteVirtualization>
+      <virtualization:ExcludedKeys>
+        <virtualization:ExcludedKey>HKEY_CURRENT_USER\Control Panel\Cursors</virtualization:ExcludedKey>
+        <virtualization:ExcludedKey>HKEY_CURRENT_USER\Control Panel\Desktop</virtualization:ExcludedKey>
+        <virtualization:ExcludedKey>HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Accent</virtualization:ExcludedKey>
+        <virtualization:ExcludedKey>HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize</virtualization:ExcludedKey>
+        <virtualization:ExcludedKey>HKEY_CURRENT_USER\Software\Microsoft\Windows\DWM</virtualization:ExcludedKey>
+      </virtualization:ExcludedKeys>
+    </virtualization:RegistryWriteVirtualization>
+    <virtualization:FileSystemWriteVirtualization>
+      <virtualization:ExcludedDirectories>
+        <virtualization:ExcludedDirectory>$(KnownFolder:LocalAppData)\dev.crackedui.desktop\applied</virtualization:ExcludedDirectory>
+        <virtualization:ExcludedDirectory>$(KnownFolder:LocalAppData)\dev.crackedui.desktop\cursors</virtualization:ExcludedDirectory>
+      </virtualization:ExcludedDirectories>
+    </virtualization:FileSystemWriteVirtualization>
   </Properties>
   <Dependencies>
-    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26100.0" />
   </Dependencies>
   <Resources>
     <Resource Language="en-us" />
@@ -32,6 +49,10 @@
             <uap:SupportedFileTypes><uap:FileType>.crackedui</uap:FileType></uap:SupportedFileTypes>
           </uap:FileTypeAssociation>
         </uap:Extension>
+        <!-- Start with Windows, off until the person switches it on in Settings (src-tauri/src/store.rs) -->
+        <uap5:Extension Category="windows.startupTask" Executable="crackedui-desktop.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap5:StartupTask TaskId="QloudUI" Enabled="false" DisplayName="QloudUI" />
+        </uap5:Extension>
       </Extensions>
     </Application>
   </Applications>

@@ -1,0 +1,110 @@
+<p>QloudUI is a desktop app for Windows and Mac that changes how your desktop looks. It comes with the website qloudui.com, a version of the app that runs in the browser, the picture site Qloudy Verse, and a Marketplace. This page says what each of them knows about you, why, and what you can do about it.</p>
+
+<h2>The main points</h2>
+<ul>
+  <li>Your themes, settings and Premium chats are saved on your computer. We get a theme only when you share it.</li>
+  <li>You can use the app without an account. An account holds your email address and what you put on your profile.</li>
+  <li>We show no adverts, set no tracking cookies and sell nothing about you.</li>
+  <li>What you write to Qloudy Premium goes to Claude, an AI model made by Anthropic, to get an answer. Our server doesn't keep it, unless you report an answer.</li>
+  <li>You can download your data or delete your account on your Profile page.</li>
+</ul>
+
+<h2>Who is responsible</h2>
+<p>{{who}}. For anything about your data, write to <a href="mailto:{{email}}">{{email}}</a>.</p>
+
+<h2>What stays on your computer</h2>
+<p>The themes you make, your settings and your Premium chats are kept by the app on your computer, or by your browser when you use the web version.</p>
+<p>To draw your dock, taskbar and widgets, the desktop app reads things from Windows or macOS: which apps are installed and open, their icons and window titles, the music that is playing, the battery, the network, the volume, your wallpaper and your colours. All of that stays on your computer. The app saves your old look there too, so it can put it back.</p>
+<p>In the desktop app, your sign-in is kept in the Windows Credential Manager or the Mac keychain.</p>
+<p>On the website, your browser keeps what the site needs to work: your language, the screen you chose, your themes, settings and chats, and the city for the weather. Your sign-in is kept until you close the tab. None of it is used to follow you. You can clear it in your browser's settings.</p>
+
+<h2>What our server holds</h2>
+<h3>When you visit the website</h3>
+<p>We count visits without cookies. Your IP address and browser are turned into a code with a random value that changes every day. With it we keep your country, the kind of device, the hour, the site that sent you, and whether you opened the app, signed in or made an account. After the day ends the codes are deleted and only totals stay.</p>
+
+<h3>When you have an account</h3>
+<ul>
+  <li>Your email address, when you made the account and last signed in, whether you use an emailed code, Google or Discord, and the IP address and browser of each sign-in while it lasts.</li>
+  <li>With Google, the name and picture address Google sends. With Discord, your Discord ID and name. Your first profile name and username are made from that name, or from the part of your email before the @. A Google photo is copied to our server as your first profile photo. You can change all of these. Which Discord account you linked shows only if you switch that on.</li>
+  <li>Your profile: name, username, bio, links, photo, cover picture, privacy choices, and the main colour of the theme you are making. A new profile starts hidden: no list names you, but anyone with its link sees your photo, name, username, bio and the day you joined. Profile photos, covers and preview pictures can be opened by anyone who has their web address.</li>
+  <li>Who you follow and who follows you, rewards you got, whether you are in our Discord server and since when, and whether you have Premium.</li>
+</ul>
+
+<h3>When you use the Marketplace or Qloudy Verse</h3>
+<ul>
+  <li>What you publish: the file, its preview pictures, your words about it, and its earlier versions.</li>
+  <li>What you hand in for a check. If it is refused, the file is deleted. Its name, your words and the reason stay on your account.</li>
+  <li>What you save, download, install, like and review.</li>
+  <li>What you report. We never tell the other person who reported them.</li>
+</ul>
+
+<h3>When you report something</h3>
+<p>We keep the reason and your note. A report about an answer from Qloudy also holds that answer and your message before it, so that a person can read them. Reports about people and answers are deleted after 90 days. Reports about a theme or a review stay as long as the theme or review does.</p>
+
+<h3>When you use Qloudy Premium</h3>
+<ul>
+  <li>Your message, the last few messages before it and any picture you add, with its file name, go through our server to Anthropic, which runs Claude. So does a description of your current theme: its name, colours, font, bars, clock and widgets, what you wrote in a note or countdown widget, and the names of the shortcuts on it. The apps you pinned and where your files are stay out of it. If you wear a wallpaper Qloudy made, its description and a small copy go along.</li>
+  <li>To get things right, our server may look up a few words of your message on Wikipedia, and Claude may search the web with them. Neither is told who asked, so leave private details out of your message. If your message holds a link, our server may open it to show Claude a picture from the page.</li>
+  <li>Our server keeps when you asked, how much it cost us and whether a picture was made. It doesn't keep what you wrote. These notes are deleted after 31 days.</li>
+  <li>Anthropic's terms for businesses say it may not train its models on what we send. It can keep messages for a limited time under those terms, to check for misuse.</li>
+  <li>If you use your own Claude key instead, your messages go from your device straight to Anthropic. The app forgets the key when you close it.</li>
+</ul>
+
+<h3>When you pay</h3>
+<p>You pay on a page run by Stripe, which sells the subscription through its Link service. Stripe asks for your email, payment details and country, and uses them under its own privacy policy. We never see your card. We send Stripe your account's ID, and keep Stripe's numbers for you and your subscription, its state and its dates.</p>
+
+<h2>Services that see something</h2>
+<table>
+  <thead><tr><th scope="col">Service</th><th scope="col">What it does for us</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Supabase</th><td>Holds accounts, the database and published files, in Frankfurt, Germany. It sees the IP address and browser of everyone who uses our server</td></tr>
+    <tr><th scope="row">Netlify</th><td>Hosts qloudui.com. It sees the IP address of everyone who opens the site</td></tr>
+    <tr><th scope="row">Anthropic</th><td>Runs Claude for Qloudy Premium</td></tr>
+    <tr><th scope="row">Stripe</th><td>Sells the subscription, takes the payment and handles the tax</td></tr>
+    <tr><th scope="row">Google, Discord</th><td>Sign you in, if you choose them. Our bot asks Discord whether you are in our server</td></tr>
+    <tr><th scope="row">GitHub</th><td>Holds the app's downloads and updates. The app asks it for a new version</td></tr>
+    <tr><th scope="row">Microsoft</th><td>Installs and updates the app, if you got it from the Microsoft Store</td></tr>
+    <tr><th scope="row">Open-Meteo</th><td>Gets the city you type in the weather widget and sends the forecast</td></tr>
+    <tr><th scope="row">Wikipedia</th><td>Gets a few words of a message to Qloudy Premium, without who wrote it</td></tr>
+  </tbody>
+</table>
+<p>If you add a widget from a link, the app downloads that address, so the site behind it sees your IP address. If you type with your voice in the web version, your browser's own speech service hears it: in Chrome that is Google's. If your theme's launcher searches the web, it opens Bing in your browser with the words you typed.</p>
+<p>We also hand over data when the law makes us.</p>
+<p>Some of these companies are in the United States or use servers there. When your data leaves the European Economic Area, it is covered by the European Commission's decision on the EU-US Data Privacy Framework for companies that joined it, or by the Commission's standard contractual clauses. Write to us for a copy of them.</p>
+
+<h2>Why we may use it</h2>
+<ul>
+  <li>To give you what you asked for: your account, the Marketplace, Premium and payments. This is our agreement with you.</li>
+  <li>To keep the service safe and working, to handle reports, and to count visits. This is our legitimate interest, and you can object to it.</li>
+  <li>To meet duties the law gives us, such as keeping records of payments.</li>
+</ul>
+<p>You don't have to give us any of this. Without an email address or a Google or Discord account we can't make an account for you, and the rest of the app still works.</p>
+
+<h2>How long we keep it</h2>
+<ul>
+  <li>Visit codes: until the day is closed, shortly after midnight Italian time.</li>
+  <li>Notes about Premium messages: 31 days.</li>
+  <li>Reports about people and answers: 90 days.</li>
+  <li>Your account and everything tied to it: until you delete it.</li>
+</ul>
+<p>Supabase keeps technical logs with IP addresses for up to 7 days. Netlify keeps them for 30 days, and up to 13 months in an archive. Stripe keeps records of payments for as long as the law tells it to.</p>
+
+<h2>How it is protected</h2>
+<p>Everything travels over an encrypted connection. The database checks for every request which account is asking, so an account reaches only its own data and what others made public. Themes and originals are in closed storage that takes an account. Secret keys stay on the server.</p>
+
+<h2>Your rights</h2>
+<ul>
+  <li>See and take your data: Profile, then Download my data.</li>
+  <li>Correct it: edit your profile at any time.</li>
+  <li>Delete it: Profile, then Delete my account. Your listings, files, profile, reviews and likes go with it.</li>
+  <li>Object to a use, or ask us to limit it: write to <a href="mailto:{{email}}">{{email}}</a>. We answer within a month.</li>
+</ul>
+<p>No account? Write to us and we do the same by email. If someone reported you, you can ask what we hold about it. We don't say who reported you.</p>
+<p>You can also complain to the data protection authority of the country where you live. In Italy that is the <a href="https://www.garanteprivacy.it">Garante per la protezione dei dati personali</a>.</p>
+<p>No decision with legal effect for you is made by a computer alone. The automatic check before something is published looks at the file and the words that go with it, and you can ask a person to look again.</p>
+
+<h2>Age</h2>
+<p>You must be at least 16 to make an account. If you think someone younger has one, write to us and we will delete it.</p>
+
+<h2>Changes</h2>
+<p>When this page changes in a way that matters to you, we email you before it takes effect if you have an account, and say so at the top of this page. The date at the top is the day of the last change.</p>

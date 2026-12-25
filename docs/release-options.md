@@ -1,5 +1,7 @@
 # How to release the CrackedUI desktop app (checked 10 Dec 2026)
 
+> Newer: [launch-checklist.md](launch-checklist.md) has the order of the launch, and [store/microsoft-store.md](store/microsoft-store.md) everything for the Store (24 Dec 2026). Since then the Store package lists the exact settings it needs, Start with Windows works in it, the privacy policy is written, and the server is live.
+
 Why the test build failed: Windows' Smart App Control blocks apps that have no signature and that Microsoft doesn't already know. Microsoft's FAQ says a valid signature lets an app run. [confirmed] https://support.microsoft.com/kb/5008908
 
 ## Windows routes
@@ -13,7 +15,7 @@ Why the test build failed: Windows' Smart App Control blocks apps that have no s
 | A normal paid certificate (OV) | a few hundred € a year | Yes | Most expensive option. New certificates still start with SmartScreen warnings |
 
 ## Where we are
-- GitHub now builds a Store package (MSIX) on every push to `shimul/desktop-app-and-landing`. The recipe is in `desktop/msix/`, and the build steps are in `.github/workflows/desktop-native.yml`.
+- GitHub now builds a Store package (MSIX) on every push to `main` that touches the app. The recipe is in `desktop/msix/`, and the build steps are in `.github/workflows/desktop-native.yml`.
 - That package is signed with a throwaway test certificate. The Store signs the real upload itself.
 - Name and Publisher in `desktop/msix/AppxManifest.xml` are test values. The Store account gives the real ones.
 - Open questions for Manuel: which route we take, and whether the repo gets an open-source licence (needed for route 2).

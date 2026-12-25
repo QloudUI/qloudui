@@ -661,19 +661,25 @@ export async function takeDown(t: Listed): Promise<string> {
 /** Why a theme can be reported, as the server keeps it and as people read it. */
 export const REASONS = { copied: "It copies someone's work", harmful: "It looks harmful or tries to trick people", sexual: "It has sexual content", hateful: "It's hateful or bullies someone", misleading: "It isn't what it says it is", other: "Something else" } as const;
 export type Reason = keyof typeof REASONS;
-/** Tell QloudUI about someone's theme. Its maker never learns who did. */
-export async function reportTheme(id: string, reason: Reason, note: string): Promise<{ ok: boolean; say: string }> {
+export type Told = { ok: boolean; say: string };
+async function sendReport(table: "reports" | "flags", row: Record<string, unknown>, sent: string, thing: string): Promise<Told> {
   const no = (say: string) => ({ ok: false, say });
-  if (!useCommunity.getState().me?.name) return no("Pick a name on your Profile first.");
   try {
-    const { error } = await client().from("reports").insert({ theme: id, reason, note: note.trim().slice(0, 500) });
-    if (!error) return { ok: true, say: "Reported. QloudUI will look at it. The maker isn't told who reported it." };
-    if (error.code === "23505") return { ok: true, say: "You've already reported this theme." };
+    const { error } = await client().from(table).insert(row);
+    if (!error) return { ok: true, say: `Reported. QloudUI will look at it.${sent && ` ${sent}`}` };
+    if (error.code === "23505") return { ok: true, say: `You've already reported this ${thing}.` };
     if (/^(PGRST205|42P01)$/.test(error.code)) return no("Reporting isn't switched on yet on QloudUI's server.");
-    if (/^(42501|23503)$/.test(error.code)) return no("This theme isn't there any more.");
+    if (/^(42501|23503)$/.test(error.code)) return no(`This ${thing} isn't there any more.`);
     return no(/report limit/.test(error.message) ? "You've sent 20 reports today. Try again tomorrow." : "The report couldn't be sent. Try again.");
   } catch { return no(OFFLINE); }
 }
+const NAMELESS = { ok: false, say: "Pick a name on your Profile first." };
+/** Tell QloudUI about someone's theme. Its maker never learns who did. */
+export const reportTheme = async (id: string, reason: Reason, note: string): Promise<Told> => (useCommunity.getState().me?.name ? sendReport("reports", { theme: id, reason, note: note.trim().slice(0, 500) }, "The maker isn't told who reported it.", "theme") : NAMELESS);
+/** The same for a person's profile (migrations/20261230000000_flags.sql). */
+export const reportProfile = async (id: string, reason: Reason, note: string): Promise<Told> => (useCommunity.getState().me?.name ? sendReport("flags", { person: id, reason, note: note.trim().slice(0, 500) }, "They aren't told who reported them.", "profile") : NAMELESS);
+/** An answer Qloudy gave, with the message before it: the server keeps no chats, so the report has to carry both. */
+export const reportAnswer = (answer: string, asked: string | undefined, reason: Reason, note: string): Promise<Told> => sendReport("flags", { answer: answer.trim().slice(0, 4000) || "(no words, only a change)", asked: asked?.trim().slice(0, 2000) || null, reason, note: note.trim().slice(0, 500) }, "", "answer");
 
 /* ---------- saves, installs and reviews ---------- */
 export const NOT_YET = "This isn't switched on yet on QloudUI's server.";

@@ -1,9 +1,17 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import index from "../../../library/index.json";
 import about from "../../../library/about.json";
 import kept from "../../../verse/eye.json";
 // @ts-ignore plain JavaScript: the website's build runs it as it is
-import { across, COLOURS, coloursOf, FEELS, kindsOf, MOODS, PLACES, SCREENS, screensOf, sizesOf, slug, topicsOf, wrongWith } from "../../../scripts/verse.mjs";
+import { across, COLOURS, coloursOf, FEELS, kindsOf, MOODS, PLACES, premiumAbout, SCREENS, screensOf, sitemap, sizesOf, slug, topicsOf, verse, wrongWith } from "../../../scripts/verse.mjs";
+// @ts-ignore the same
+import { daily, randomOf, START, today } from "../../../verse/daily.js";
+// @ts-ignore no @types/node here
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+// @ts-ignore
+import { tmpdir } from "node:os";
+// @ts-ignore
+import process from "node:process";
 import { acrossFor, gifSize, SHAPES } from "../wall-library";
 import { videoSize } from "../wall-video";
 import { nearest, paletteOf, readEye, sameColours } from "./look";
@@ -75,5 +83,73 @@ describe("searching with a picture", () => {
     const red = new Uint8Array([...Array(64)].flatMap((_, i) => (i < 48 ? [200, 40, 40, 255] : [250, 250, 250, 255])));
     expect(paletteOf(red)).toEqual([[200, 40, 40], [250, 250, 250]]);
     expect(sameColours([{ id: "sea", colours: ["#1040a0", "#80c0e0"] }, { id: "rose", colours: ["#c03030", "#ffffff"] }], paletteOf(red))[0]).toBe("rose");
+  });
+});
+
+describe("the picture of the day", () => {
+  const library = walls.map((w) => [w.id, w.added] as [string, string | undefined]), later = (n: number) => today(new Date(Date.parse(`${START}T12:00:00Z`) + n * 864e5));
+  type Days = [string, string][];
+  it("is the same for the same UTC day, and in any order of the list", () => {
+    expect(today(new Date("2027-01-02T23:59:59-03:00"))).toBe("2027-01-03");
+    expect(daily(library, later(40))).toEqual(daily([...library].reverse(), later(40)));
+    expect((daily(library, later(3)) as Days).map(([d]) => d)).toEqual([later(3), later(2), later(1), START]);
+    expect(daily(library, "2020-01-01")).toHaveLength(1); // a clock that's behind still gets a picture
+  });
+  it("shows every picture once before any comes back", () => {
+    const ids = (daily(library, later(2 * library.length - 1)) as Days).map(([, id]) => id).reverse();
+    for (const round of [ids.slice(0, library.length), ids.slice(library.length)]) expect(new Set(round).size).toBe(library.length);
+  });
+  it("adding a picture changes no day that has passed, nor today, and it gets its turn", () => {
+    for (let n = 0; n < 100; n++) {
+      const more = [...library, [`${n}-new`, later(10)] as [string, string]];
+      expect(daily(more, later(10))).toEqual(daily(library, later(10)));
+      expect((daily(more, later(library.length + 1)) as Days).map(([, id]) => id)).toContain(`${n}-new`);
+    }
+  });
+});
+
+describe("Random", () => {
+  const ids = ["a", "b", "c", "d"];
+  it("gives none again until all were seen, and never the one you're on", () => {
+    let seen: string[] = [], here = "a"; const got: string[] = [];
+    for (let i = 0; i < 4; i++) ({ id: here, seen } = randomOf(ids, seen, here, 0)), got.push(here);
+    expect([...got].sort()).toEqual(ids);
+    const next = randomOf(ids, seen, here, 0.99);
+    expect(next.seen).toEqual([next.id]); expect(next.id).not.toBe(here);
+  });
+  it("takes whatever was kept on the computer", () => {
+    for (const kept of [null, "junk", 7, { a: 1 }, ["gone"]]) expect(randomOf(ids, kept, "", 0)).toEqual({ id: "a", seen: ["a"] });
+    expect(randomOf([], null, "", 0).id).toBeUndefined();
+  });
+});
+
+describe("what a search engine is told", () => {
+  let out = "", pages: { loc: string; image?: string }[] = [];
+  const all = index as (Wall & { words: string })[], html = (at: string) => readFile(`${out}/verse/${at}index.html`, "utf8") as Promise<string>;
+  beforeAll(async () => {
+    const back = process.cwd(); out = await mkdtemp(`${tmpdir()}/verse-`);
+    process.chdir(".."); try { pages = await verse(out); } finally { process.chdir(back); }
+    return () => rm(out, { recursive: true, force: true });
+  }, 60000);
+  it("the sitemap names each wallpaper page's picture, and no other page's", () => {
+    expect(pages.filter((p) => p.image)).toHaveLength(all.length);
+    const xml = sitemap('<?xml version="1.0"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n</urlset>\n', pages);
+    const doc = new DOMParser().parseFromString(xml, "application/xml"), IMAGE = "http://www.google.com/schemas/sitemap-image/1.1";
+    expect(doc.querySelector("parsererror")).toBeNull();
+    expect(doc.getElementsByTagName("url")).toHaveLength(pages.length);
+    const shown = [...doc.getElementsByTagNameNS(IMAGE, "loc")].map((l) => [l.closest("url")!.querySelector("loc")!.textContent, l.textContent]);
+    expect(shown.sort()).toEqual(all.map((w) => [`https://qloudui.com/verse/${w.id}/`, `https://qloudui.com/library/small/${w.id}.webp`]).sort());
+  });
+  it("every wallpaper page, Premium too, says whose picture it is and where its licence is", async () => {
+    const licence = "https://qloudui.com/verse/licence/";
+    expect(pages.map((p) => p.loc)).toEqual(expect.arrayContaining([licence, "https://qloudui.com/verse/daily/"]));
+    for (const w of all) {
+      const page = await html(`${w.id}/`), data = [...page.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1])).find((d) => d["@type"] === "ImageObject");
+      expect(data, w.id).toMatchObject({ contentUrl: `https://qloudui.com/library/small/${w.id}.webp`, license: licence, acquireLicensePage: licence, creditText: "QloudUI", creator: { "@type": "Organization", name: "QloudUI" } });
+      expect(page, w.id).toContain('<meta property="og:image:width"'); expect(page, w.id).toContain('<meta property="og:image:alt"'); expect(page, w.id).toContain('href="/verse/licence/"');
+    }
+  }, 60000);
+  it("a Premium page's description is made from what the library knows", () => {
+    expect(premiumAbout({ name: "Obsidian glass", words: "dark glass dark", colours: ["#040303", "#1550cc"], live: "glow:.3" })).toBe("Obsidian glass: a moving Premium wallpaper in 4K, with blue in it. Tags: dark, glass.");
   });
 });

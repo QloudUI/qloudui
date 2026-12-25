@@ -71,7 +71,7 @@ export function cleanName(s: string, max = 40) {
   return out.trim();
 }
 // the patch number as text, so a huge one from someone's file still counts up instead of turning into 1e+21
-const bump = (v: string) => { const [a, b, c] = v.split("."); return `${a}.${b}.${(BigInt(c) + 1n).toString()}`; };
+const bump = (v: string) => { const [a, b, c] = v.split("."); const next = `${a}.${b}.${(BigInt(c) + 1n).toString()}`; return next.length > 20 ? "1.0.0" : next; }; // 20: the most a version may have (schema/theme.ts)
 /** Ids in use: the library's, and the draft's, so a new entry never takes over the theme being worked on. */
 const takenIds = (items: Saved[]) => [...items.map((s) => s.id), useDraft.getState().draft.metadata.id];
 

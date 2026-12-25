@@ -12,6 +12,7 @@ import { FaceSelect, setFace } from "./clock-faces";
 import { Slider } from "./scrub";
 import { Swatches } from "./swatches";
 import { CLOCK, type ClockAt, type DockAt, Pictures, Preview, Row, Segmented, Stage, Switch, WallpaperPicker, clockOf, dockAt, dockOf, moveDock, placeClock, setDock } from "./preview";
+import { ShareLook } from "./look";
 
 
 /** A numbered step, so the page reads top to bottom: pick a look, make it yours, put it on. */
@@ -58,6 +59,7 @@ export function QuickCustomize() {
               ? <button onClick={() => { restore(); setCopied(""); setHexText(useDraft.getState().draft.designTokens.color.accent); }} className="btn btn-secondary"><Undo2 size={14} aria-hidden /> Undo reset</button>
               : <button onClick={() => pickTemplate(base.metadata.id)} disabled={!changed} className="btn btn-secondary disabled:cursor-not-allowed disabled:opacity-50"><RotateCcw size={14} aria-hidden /> Reset to {base.metadata.name}</button>}
             <button onClick={copy} className="btn btn-secondary"><ClipboardCopy size={14} aria-hidden /> Copy as text</button>
+            <ShareLook t={t} base={baseId} />
             <span role="status" className="text-caption text-ink-3">{copied}</span>
           </div>
           <details className="rounded-md border border-line bg-surface">

@@ -14,151 +14,19 @@ const SPRING = CSS.supports('transition-timing-function', 'linear(0, 1)') ? { ea
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 
-const IT = {
-  // static page
-  'Skip to content': 'Vai al contenuto', 'Main': 'Principale', 'QloudUI home': 'Home di QloudUI',
-  'Features': 'Funzioni', 'Templates': 'Modelli', 'Wallpapers': 'Sfondi', 'AI agent': 'Agente IA', 'Open the app': "Apri l'app",
-  // Qloudy Verse (#verse); scripts/build.mjs puts the two numbers in, here and in the page
-  'Pick a wallpaper by its colour.': 'Scegli uno sfondo dal suo colore.',
-  "Each line below is one of our {{verse-all}} wallpapers, painted in its own colours. Pick one to see it, then open it in Qloudy Verse to download it. They're all in 4K, {{verse-live}} of them move, and they're free with an account.": "Ogni linea qui sotto è uno dei nostri {{verse-all}} sfondi, dipinta con i suoi colori. Scegline una per vederla, poi aprila in Qloudy Verse per scaricarla. Sono tutti in 4K, {{verse-live}} si muovono, e sono gratis con un account.",
-  'Open Qloudy Verse': 'Apri Qloudy Verse', 'Profile pictures': 'Foto profilo', 'Search with a picture': 'Cerca con una foto',
-  'Chat with the agent': "Chatta con l'agente", 'Agent chat': "Chat con l'agente", 'Close chat': 'Chiudi la chat',
-  'From the FAQ': 'Dalle FAQ', 'Message': 'Messaggio',
-  'Ask about templates, the agent…': "Chiedi dei modelli, dell'agente…", 'Send': 'Invia',
-  'Your dream desktop,': 'Il desktop dei tuoi sogni,', 'minus the hours of tweaking.': 'senza ore passate a configurare.',
-  'Pick a free modern template, or describe what you want and the AI agent builds it for you.': "Scegli un modello moderno e gratuito, oppure descrivi cosa vuoi e l'agente IA lo costruisce per te.",
-  'See how it works': 'Scopri come funziona', 'Midnight City template': 'Modello Midnight City',
-  '“cozy rainy night, coding”': '“notte di pioggia, a programmare”', 'Free, no setup': 'Gratis, senza configurare',
-  'Two ways to a desktop you love.': 'Due strade per un desktop che ti piace.',
-  'Free modern templates': 'Modelli moderni e gratuiti',
-  'Finished setups with their own wallpaper and widgets, applied in one click. Eight to start, all free.': 'Configurazioni già pronte, con sfondo e widget propri, da applicare con un clic. Otto per cominciare, tutte gratuite.',
-  'Browse the templates': 'Sfoglia i modelli',
-  'cozy rainy night, set up for coding': 'notte di pioggia, pronto per programmare',
-  'Done: theme “Rainy Night”, terminal in front.': 'Fatto: tema “Notte di pioggia”, terminale in primo piano.',
-  'An AI agent that builds it for you': 'Un agente IA che lo costruisce per te',
-  'Write what you want, like a cozy rainy night set up for coding. The agent sets the theme and arranges the windows around it.': "Scrivi cosa vuoi, per esempio una notte di pioggia pronta per programmare. L'agente imposta il tema e sistema le finestre di conseguenza.",
-  'Talk to the agent': "Parla con l'agente",
-  'From stock to yours in three steps.': 'Da desktop qualunque a tuo, in tre passi.',
-  'Start with the desktop you have': 'Parti dal desktop che hai',
-  'Open <span data-brand></span> in your browser. A clean desktop loads, with windows that tile themselves.': 'Apri <span data-brand></span> nel browser. Si carica un desktop pulito, con finestre che si dispongono da sole.',
-  'Doing it by hand usually means': 'Farlo a mano di solito vuol dire',
-  'Hunting for a wallpaper that fits': 'Cercare uno sfondo adatto', 'Matching colours across every app': 'Abbinare i colori in ogni app', 'Menu': 'Menu',
-  'Tuning blur and transparency': 'Regolare sfocatura e trasparenza', 'Dragging windows into place, again': 'Trascinare di nuovo le finestre al loro posto',
-  'The next two steps skip all of it.': 'I prossimi due passi saltano tutto questo.',
-  'Pick a free template': 'Scegli un modello gratuito',
-  'Each template is a complete desktop with its own wallpaper, bar and widgets, built for one way of working. Click one and the preview changes.': "Ogni modello è un desktop completo, con sfondo, barra e widget propri, pensato per un modo di lavorare. Cliccane uno e l'anteprima cambia.",
-  'Template': 'Modello', 'Or tell the agent what you want': "Oppure dillo all'agente",
-  'Describe the mood or the layout you are after. The agent turns your words into a full setup, and in the app you can undo any change.': "Descrivi l'atmosfera o la disposizione che cerchi. L'agente trasforma le tue parole in una configurazione completa, e nell'app puoi annullare ogni modifica.",
-  'AI agent chat demo': "Demo della chat con l'agente IA", 'Describe a desktop…': 'Descrivi un desktop…',
-  'This chat is a demo with scripted replies. It changes the desktop preview.': "Questa chat è una demo con risposte scritte in anticipo. Cambia l'anteprima del desktop.",
-  'Preview of the desktop': 'Anteprima del desktop', 'Terminal': 'Terminale', 'Notes': 'Note', 'Music': 'Musica',
-  'ask cozy rainy night': 'chiedi notte di pioggia', 'theme set, 3 windows tiled': 'tema impostato, 3 finestre affiancate',
-  'Stock': 'Base', 'Agent': 'Agente',
-  'Everything a desktop needs, in one tab.': 'Tutto ciò che serve a un desktop, in una scheda.',
-  'Windows that tile themselves': 'Finestre che si dispongono da sole',
-  'Open an app and it finds its place. Drag a title bar to swap two windows, double-click to float one.': 'Apri un\'app e trova da sola il suo posto. Trascina una barra del titolo per scambiare due finestre, fai doppio clic per renderne una libera.',
-  'Quick settings': 'Impostazioni rapide', 'Switch layouts and wallpapers from one panel in the top bar.': 'Cambia disposizioni e sfondi da un unico pannello nella barra in alto.',
-  'Search or describe': 'Cerca o descrivi', 'Option Space opens one box for apps, actions and requests to the agent.': "Opzione Spazio apre un unico campo per app, azioni e richieste all'agente.",
-  'Workspaces in the top bar': 'Spazi di lavoro nella barra in alto', 'Jump between four workspaces without losing your windows.': 'Passa tra quattro spazi di lavoro senza perdere le finestre.',
-  'A dock that stays out of the way': 'Un dock che non dà fastidio', 'Your apps one click away, with a dot under the ones already open.': 'Le tue app a un clic, con un puntino sotto quelle già aperte.',
-  'Terminal and Notes windows tiled side by side in QloudUI': 'Le finestre Terminale e Note affiancate in QloudUI',
-  'The quick settings panel with layout and wallpaper options': 'Il pannello delle impostazioni rapide con le opzioni di disposizione e sfondo',
-  'The launcher with the prompt: search, or describe the desktop you want': 'Il lanciatore con il messaggio: cerca, oppure descrivi il desktop che vuoi',
-  'The top bar with four workspaces and the clock': "La barra in alto con quattro spazi di lavoro e l'orologio",
-  'The dock with app icons': 'Il dock con le icone delle app',
-  'Windows and macOS': 'Windows e macOS', 'One look on every screen.': 'Lo stesso aspetto su ogni schermo.',
-  '<span data-brand></span> has an app for Windows and one for Mac. The Windows app puts up the wallpaper, dock, taskbar and widgets. The Mac app puts up the wallpaper, dock, launcher and widgets.': "<span data-brand></span> ha un'app per Windows e una per Mac. L'app per Windows mette sfondo, dock, barra delle applicazioni e widget. Quella per Mac mette sfondo, dock, launcher e widget.",
-  'Show a template on every device': 'Mostra un modello su ogni dispositivo',
-  'Concept: the template on a Windows PC and a Mac': 'Immagine di concetto: il modello su un PC Windows e un Mac',
-  'Concept mockups. You can try every template in your browser first.': 'Immagini di concetto. Puoi provare prima ogni modello nel browser.',
-  'Get <span data-brand></span>.': 'Ottieni <span data-brand></span>.', 'Web app': 'App web',
-  'Runs in your browser, tested in Chrome so far. Your templates and notes stay on this device.': 'Funziona nel browser, finora provata su Chrome. I tuoi modelli e le tue note restano su questo dispositivo.',
-  'Windows app': 'App per Windows', "Puts your theme on your real desktop: wallpaper, dock, taskbar and widgets. It isn't signed yet, so Windows asks before it runs, and a PC with Smart App Control on won't run it.": "Mette il tema sul tuo vero desktop: sfondo, dock, barra delle applicazioni e widget. Non è ancora firmata, quindi Windows chiede conferma prima di avviarla, e un PC con Smart App Control attivo non la avvia.",
-  'Mac app': 'App per Mac', "Puts your theme on your real desktop: wallpaper, dock, launcher and widgets. The music and battery widgets don't work on a Mac yet, and it has been tested less than the Windows app. It isn't signed yet, so your Mac asks you to allow it in System Settings.": "Mette il tema sulla tua scrivania vera: sfondo, dock, launcher e widget. I widget di musica e batteria non funzionano ancora su Mac, ed è stata provata meno dell'app per Windows. Non è ancora firmata, quindi il Mac ti chiede di consentirla in Impostazioni di Sistema.",
-  'Download for Windows': 'Scarica per Windows', 'Download for Mac': 'Scarica per Mac',
-  'Join the Discord': 'Entra nel Discord', 'Questions': 'Domande', 'Still wondering?': 'Hai ancora dubbi?',
-  'Ask in the Discord and the team will answer.': 'Chiedi nel Discord e il team ti risponde.',
-  'Are the templates free?': 'I modelli sono gratuiti?', 'The templates on this page are, and so is the app while it is in preview. Qloudy Premium has more themes of its own. The app says whether you can subscribe now.': "Quelli di questa pagina sì, e lo è anche l'app finché è in anteprima. Qloudy Premium ha altri temi, tutti suoi. L'app dice se oggi ci si può abbonare.",
-  'Does it replace my operating system?': 'Sostituisce il mio sistema operativo?', 'No. It changes how Windows or macOS looks, and you can put your old look back. Try it in your browser first, then download the app to put it on your real desktop.': "No. Cambia l'aspetto di Windows o macOS, e puoi rimettere quello di prima. Provalo prima nel browser, poi scarica l'app per metterlo sul tuo vero desktop.",
-  'Is the agent real?': "L'agente è vero?", 'The chat on this page is a demo with scripted replies. In the app, the agent runs on a built-in planner by default, and a Claude-powered mode is in testing.': "La chat di questa pagina è una demo con risposte scritte in anticipo. Nell'app l'agente usa di base un pianificatore integrato, e una modalità basata su Claude è in prova.",
-  'Who sees my Premium messages?': 'Chi vede i miei messaggi Premium?', 'If you have Qloudy Premium, each message you send it, with any picture attached, goes to Anthropic, which runs Claude, to get an answer. When you ask for a new theme or picture, Claude also searches the web for it. We keep a count of messages and an estimate of what each cost, not what you wrote. Paying happens on Stripe\'s page: we keep your subscription\'s number, state and dates, never your card.': "Se hai Qloudy Premium, ogni messaggio che gli scrivi, con l'eventuale immagine allegata, va ad Anthropic, che gestisce Claude, per ottenere la risposta. Quando chiedi un nuovo tema o una nuova immagine, Claude cerca anche sul web. Teniamo il conteggio dei messaggi e una stima di quanto è costato ciascuno, non quello che hai scritto. Il pagamento avviene sulla pagina di Stripe: noi teniamo il numero, lo stato e le date del tuo abbonamento, mai la tua carta.",
-  'Where is my data?': 'Dove sono i miei dati?', 'In your browser, unless you sign in, publish a theme or use Qloudy Premium. We count visits without cookies. Your IP address and browser become scrambled codes, stored with your country, type of device, the hour, the website that sent you here, and whether you opened the app, signed in or made an account. We delete all of that shortly after midnight in Italy, and only totals stay. The services that host this site keep their own technical logs, with IP addresses.': 'Nel tuo browser, a meno che tu non faccia l\'accesso, pubblichi un tema o usi Qloudy Premium. Contiamo le visite senza usare cookie. Il tuo indirizzo IP e il tuo browser diventano codici illeggibili, salvati insieme al tuo Paese, al tipo di dispositivo, all\'ora, al sito da cui arrivi e al fatto che tu abbia aperto l\'app, fatto l\'accesso o creato un account. Cancelliamo tutto poco dopo la mezzanotte italiana e restano solo i totali. I servizi che ospitano questo sito tengono i propri registri tecnici, che contengono gli indirizzi IP.',
-  'How do I give feedback?': 'Come posso dire la mia?', 'Come to the Discord. Tell us what you would build with it.': 'Passa dal Discord e raccontaci cosa costruiresti.',
-  'Your desktop is one sentence away.': 'Il tuo desktop è a una frase di distanza.',
-  'Preview build': 'Versione di anteprima', 'Terms': 'Termini', 'Language': 'Lingua',
-  'QloudUI: your dream desktop, minus the hours of tweaking': 'QloudUI: il desktop dei tuoi sogni, senza ore passate a configurare',
-  'Pick a free modern template, or type a short request, like dock on the left, and the built-in agent makes the change.': "Scegli un modello moderno e gratuito, oppure scrivi una richiesta breve, come dock a sinistra, e l'agente integrato fa la modifica.",
-  // set from script
-  'Opens in your browser on your Windows PC': 'Si apre nel browser del tuo PC Windows', 'Opens in your browser on your Mac': 'Si apre nel browser del tuo Mac',
-  'Opens in your browser on your iPhone or iPad': 'Si apre nel browser del tuo iPhone o iPad', 'Opens in your browser on your Android phone': 'Si apre nel browser del tuo telefono Android',
-  'Your device': 'Il tuo dispositivo',
-  'The Discord invite is coming soon.': "L'invito al Discord arriverà presto.",
-  'For coding': 'Per programmare', 'For writing': 'Per scrivere', 'For music and chill': 'Per musica e relax', 'For deep focus': 'Per la massima concentrazione',
-  'For studying': 'Per studiare', 'For gaming': 'Per giocare', 'For coding after dark': 'Per programmare di sera', 'For slow mornings': 'Per mattine lente', 'Free': 'Gratis', 'Paper': 'Carta',
-  'Rainy Night': 'Notte di pioggia', 'Deep Ocean': 'Oceano profondo', 'Golden Hour': "Ora d'oro", 'Forest': 'Foresta', 'Neon Grid': 'Griglia neon', 'Late Café': 'Caffè serale', 'Nebula': 'Nebulosa',
-  'rain 14°': 'pioggia 14°', 'Sunday 6 December': 'domenica 6 dicembre',
-  'Hi. Describe the desktop you want and I will build it in the preview.': "Ciao. Descrivi il desktop che vuoi e lo costruisco nell'anteprima.",
-  'Cozy rainy night': 'Notte di pioggia', 'Bright and minimal': 'Chiaro e minimale', 'Neon city in columns': 'Città neon in colonne', 'Forest, focus on music': 'Foresta, musica in primo piano',
-  'Warm sunset in columns, music in front': 'Tramonto caldo in colonne, musica in primo piano',
-  'I can change the look, the layout or which app is in front. Try “warm sunset, columns”.': "Posso cambiare l'aspetto, la disposizione o l'app in primo piano. Prova con “tramonto caldo, colonne”.",
-  'theme “{name}”': 'tema “{name}”', '{x} layout': 'disposizione {x}', '{x} in front': '{x} in primo piano',
-  'columns': 'a colonne', 'monocle': 'a schermo singolo', 'float': 'a finestre libere', 'dwindle': 'a mosaico', 'terminal': 'terminale', 'notes': 'note', 'music': 'musica',
-  'Done: {list}. Look at the preview.': "Fatto: {list}. Guarda l'anteprima.", ' and ': ' e ', 'Demo reply, scripted': 'Risposta di prova, scritta in anticipo', 'Typing…': 'Sto scrivendo…',
-  'Hi. Ask me about the templates, the agent, or where your data lives.': "Ciao. Chiedimi dei modelli, dell'agente o di dove stanno i tuoi dati.",
-  'I answer from the FAQ on this page. In the app, the agent runs on a built-in planner by default, and a Claude-powered mode is in testing.': "Rispondo in base alle FAQ di questa pagina. Nell'app l'agente usa di base un pianificatore integrato, e una modalità basata su Claude è in prova.",
-  'There are {n}: {names}. {a}': 'Sono {n}: {names}. {a}',
-  'Open the app at <a href="/app/">/app</a>, click the cloud in the corner and describe the desktop you want.': 'Apri l\'app su <a href="/app/">/app</a>, clicca la nuvola nell\'angolo e descrivi il desktop che vuoi.',
-  "I don't know that one yet. Try asking about templates, the agent, your data or the price. For anything else, the team answers in the Discord.": 'Questa ancora non la so. Prova a chiedere dei modelli, dell\'agente, dei tuoi dati o del prezzo. Per tutto il resto risponde il team nel Discord.',
-  "Hi, I'm the {brand} cloud. Ask me anything about the app.": "Ciao, sono la nuvola di {brand}. Chiedimi pure qualsiasi cosa sull'app.",
-  'Hi! Ask me anything': 'Ciao! Chiedimi pure',
-  'Concept: {name} on a Windows PC and a Mac': 'Immagine di concetto: {name} su un PC Windows e un Mac',
-  'Mix and match': 'Combina i modelli', 'Take the wallpaper from one template, the colours from another and the dock from a third. Or start from a mood.': 'Prendi lo sfondo da un modello, i colori da un altro e il dock da un terzo. Oppure parti da un\'atmosfera.',
-  'Mix and match: the Late night mood picked, with the desktop preview beside the moods and wallpapers': 'Combina i modelli: l\'atmosfera Late night è scelta, con l\'anteprima del desktop accanto alle atmosfere e agli sfondi',
-  'Keep everything readable': 'Tutto resta leggibile', 'QloudUI measures your wallpaper and fixes a clock, dock or taskbar that would be hard to read on it.': 'QloudUI misura il tuo sfondo e corregge l\'orologio, il dock o la barra delle applicazioni quando si leggerebbero male.',
-  'A pale ink wallpaper with a dark clock, and the note: made the clock easier to read, measured on this wallpaper': 'Uno sfondo chiaro a inchiostro con un orologio scuro e la nota: orologio reso più leggibile, misurato su questo sfondo',
-  'Try it for 15 seconds': 'Provalo per 15 secondi', 'See a theme at full size first. Press Keep it, or let your old look come back on its own.': 'Guarda prima un tema a schermo intero. Premi Keep it per tenerlo, oppure lascia che torni da solo l\'aspetto di prima.',
-  'A green neon theme on trial, with a 14 second countdown and buttons to stop the countdown, keep it or go back': 'Un tema verde neon in prova, con un conto alla rovescia di 14 secondi e i pulsanti per fermarlo, tenere il tema o tornare indietro',
-  'Desktops you loved': 'I desktop che hai amato', 'The themes you applied stay listed. Switch back to any of your last three in one click.': 'I temi che hai applicato restano in elenco. Torna a uno degli ultimi tre con un clic.',
-  'Three earlier themes, Cloud Nine, Ink and Paper and Midnight City, each with a Switch back button': 'Tre temi precedenti, Cloud Nine, Ink and Paper e Midnight City, ognuno con un pulsante per tornarci',
-  'Add to the taskbar': 'Aggiungi alla barra delle applicazioni', 'Put the date, battery level, network speed and processor use beside the clock. The network and processor numbers in this picture are examples.': 'Metti accanto all\'orologio la data, la batteria, la velocità della rete e l\'uso del processore. I numeri di rete e processore in questa immagine sono esempi.',
-  'The taskbar with example network and processor numbers, the battery level and the date beside the clock': 'La barra delle applicazioni con numeri di esempio per rete e processore, il livello della batteria e la data accanto all\'orologio',
-  'Inside the app.': 'Dentro l\'app.',
-  'Real screens from the <span data-brand></span> app. Pick a page to see what it does.': 'Schermate vere dell\'app <span data-brand></span>. Scegli una pagina per vedere cosa fa.',
-  'App pages': 'Pagine dell\'app',
-  'Quick edit': 'Modifica rapida',
-  'Qloudy Agent': 'Qloudy Agent',
-  'Apply to my PC': 'Applica al mio PC',
-  'Choose whether the theme is for Windows or a Mac, see the theme you are working on, and start from a template.': 'Scegli se il tema è per Windows o per un Mac, guarda il tema su cui stai lavorando e parti da un modello.',
-  'Change the accent, wallpaper, dock and clock, and watch the preview follow.': 'Cambia colore principale, sfondo, dock e orologio, e guarda l\'anteprima seguirti.',
-  'Click any part of the desktop and edit it in the inspector. Every change can be undone.': 'Clicca qualsiasi parte del desktop e modificala nell\'ispettore. Ogni modifica si può annullare.',
-  'Type a short request such as "dock on the left" and the cloud makes the change. Out of the box it runs on your computer.': 'Scrivi una richiesta breve come "dock on the left" e la nuvola fa la modifica. Di base funziona sul tuo computer.',
-  'See what will change on your computer before you press Apply.': 'Guarda cosa cambierà sul tuo computer prima di premere Applica.',
-  'The Dashboard: a Windows and a Mac preview of the Midnight City theme': 'La Dashboard: anteprima Windows e Mac del tema Midnight City',
-  'Quick edit: the desktop preview next to the template, accent and wallpaper settings': 'Modifica rapida: l\'anteprima del desktop accanto alle impostazioni di modello, colore e sfondo',
-  'Studio: the dock is selected on the preview and its settings are open on the right': 'Studio: il dock è selezionato nell\'anteprima e le sue impostazioni sono aperte a destra',
-  'Qloudy Agent: the chat box and mood buttons next to the desktop preview': 'Qloudy Agent: la chat e i pulsanti d\'umore accanto all\'anteprima del desktop',
-  'Apply to my PC: the wallpaper preview and a list of what changes on this PC': 'Applica al mio PC: l\'anteprima dello sfondo e l\'elenco di cosa cambia su questo PC',
-  'A desktop in the Midnight City template': 'Un desktop con il modello Midnight City', 'A desktop in the {name} template': 'Un desktop con il modello {name}',
-  '8 templates': '8 modelli', 'All free': 'Tutti gratis', 'Try it in your browser': 'Provalo nel browser', 'Nothing to install': 'Niente da installare',
-  'Undo built in': 'Annullamento incluso', 'Every change can be undone': 'Ogni modifica si può annullare', 'Windows and Mac': 'Windows e Mac', 'An app for each': "Un'app per ciascuno",
-  'You look at your': 'Guardi il tuo', 'all day.': 'tutto il giorno.', 'Make it beautiful.': 'Rendilo bello.',
-  'Pick one of eight free templates, or type what you want, like “dock on the left”, and the whole desktop follows.': 'Scegli uno degli otto modelli gratuiti, o scrivi cosa vuoi, come “dock a sinistra”, e tutto il desktop si adegua.',
-  'Try a template': 'Prova un modello',
-  'cozy rainy night, coding': 'notte di pioggia, a programmare', 'pink clouds, time to write': 'nuvole rosa, si scrive', 'warm room, lo-fi playing': 'stanza calda, lo-fi in sottofondo',
-  'ink painting, deep focus': 'pittura a inchiostro, concentrazione', 'quiet dawn, exam week': 'alba tranquilla, settimana di esami', 'neon green, game night': 'verde neon, serata di gioco', 'one tall cloud, clear sky': 'una nuvola alta, cielo sereno', 'soft mocha, late-night code': 'moka morbido, codice a notte fonda', 'Free, no account needed.': 'Gratis, senza account.',
-  'Describe your desktop. Watch it change.': 'Descrivi il tuo desktop. Guardalo cambiare.',
-  'Start from one of eight free templates, or type what you want, like “dock on the left”, and the preview follows.': 'Parti da uno degli otto modelli gratuiti, oppure scrivi cosa vuoi, per esempio “dock on the left”, e l\'anteprima ti segue.',
-  '{name} on every device': '{name} su ogni dispositivo',
-};
-
 /* ---------- language and device: detected, never asked ----------
-   Language: first of navigator.languages we support (English, Italian), else English; the EN/IT switch in the footer overrides it
-   and is remembered. Device: same rules as /onboard.js detect(); ?device=windows|macos|ios|android|none forces one for testing. */
-const LANGS = ['en', 'it'];
-let stored = null; try { stored = localStorage.getItem('crackedui-lang'); } catch { /* private mode: detection only */ }
-const LANG = LANGS.includes(stored) ? stored
-  : (navigator.languages?.length ? navigator.languages : [navigator.language || 'en']).map((l) => String(l).slice(0, 2).toLowerCase()).find((l) => LANGS.includes(l)) || 'en';
-const T = (en, vars = {}) => (LANG === 'it' && IT[en] || en).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+   Language: landing-boot.js picks it (the page's own, or on "/" the footer's remembered choice, else the browser's). English is the
+   text in the HTML; landing-lang/<id>.json holds the others, built into each translated page. Device: same rules as /onboard.js
+   detect(); ?device=windows|macos|ios|android|none forces one for testing. */
+const inline = $('#lang-dict');
+const words = inline ? JSON.parse(inline.textContent) : await window.SITE_WORDS;
+const LANG = (words && window.SITE_LANG) || 'en';
+const DICT = words || {};
+const LOCALE = { pt: 'pt-BR', zh: 'zh-Hans' }[LANG] || LANG;
+// the hero, the thumbnails and the device screens show today
+const TODAY = new Date().toLocaleDateString(LANG === 'en' ? 'en-GB' : LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+$('.hs-clock small').textContent = TODAY;
+const T = (en, vars = {}) => (DICT[en] || en).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
 function detectDevice() {
   const forced = new URLSearchParams(location.search).get('device');
   if (forced) return ['windows', 'macos', 'ios', 'android'].includes(forced) ? forced : null;
@@ -170,23 +38,32 @@ function detectDevice() {
   return null; // Linux, ChromeOS and the rest: the neutral page
 }
 const DEVICE = detectDevice();
-document.documentElement.lang = LANG;
+document.documentElement.lang = LOCALE;
 if (DEVICE) document.documentElement.dataset.os = DEVICE;
-if (LANG === 'it') { // English stays exactly as written in the HTML; Italian is looked up by the English text
-  const tr = (v) => IT[v.trim()] ? v.replace(v.trim(), IT[v.trim()]) : v;
+if (LANG !== 'en' && !inline) { // "/" only: a translated page arrives translated (scripts/lang.mjs does the same there)
+  const tr = (v) => DICT[v.trim()] ? v.replace(v.trim(), DICT[v.trim()]) : v;
   const brandOnly = (el) => [...el.children].every((c) => c.hasAttribute('data-brand'));
   $$('body *').forEach((el) => {
     if (!el.children.length || !el.querySelector('[data-brand]') || !brandOnly(el)) return;
     const key = el.innerHTML.replace(/data-brand=""/g, 'data-brand').trim(); // the browser writes the empty attribute as data-brand=""
-    if (IT[key]) { el.innerHTML = el.innerHTML.replace(/data-brand=""/g, 'data-brand').replace(key, IT[key]); el.dataset.tr = ''; }
+    if (DICT[key]) { el.innerHTML = el.innerHTML.replace(/data-brand=""/g, 'data-brand').replace(key, DICT[key]); el.dataset.tr = ''; }
   });
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  for (let n = walk.nextNode(); n; n = walk.nextNode()) if (!n.parentElement.closest('[data-tr],script') && IT[n.nodeValue.trim()]) n.nodeValue = tr(n.nodeValue);
-  $$('[aria-label],[placeholder],[alt]').forEach((el) => ['aria-label', 'placeholder', 'alt'].forEach((a) => { const v = el.getAttribute(a); if (v && IT[v]) el.setAttribute(a, IT[v]); }));
-  document.title = IT[document.title] || document.title;
-  const md = $('meta[name="description"]'); if (md && IT[md.content]) md.content = IT[md.content];
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) if (!n.parentElement.closest('[data-tr],script') && DICT[n.nodeValue.trim()]) n.nodeValue = tr(n.nodeValue);
+  $$('[aria-label],[placeholder],[alt]').forEach((el) => ['aria-label', 'placeholder', 'alt'].forEach((a) => { const v = el.getAttribute(a); if (v && DICT[v]) el.setAttribute(a, DICT[v]); }));
+  document.title = DICT[document.title] || document.title;
+  const md = $('meta[name="description"]'); if (md && DICT[md.content]) md.content = DICT[md.content];
 }
-$$('.lang button').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)); b.addEventListener('click', () => { try { localStorage.setItem('crackedui-lang', b.dataset.lang); } catch { /* keep going */ } location.reload(); }); });
+document.documentElement.classList.remove('translating');
+// the footer's language menu: real links, so it works without this; this marks the current one and remembers a choice
+{ const menu = $('details.lang'), head = $('summary', menu);
+  $$('a', menu).forEach((a) => {
+    if (a.dataset.lang === LANG) { a.setAttribute('aria-current', 'page'); $('.lang-now', menu).textContent = a.textContent; } else a.removeAttribute('aria-current');
+    a.addEventListener('click', () => { try { localStorage.setItem('crackedui-lang', a.dataset.lang); } catch { if (a.dataset.lang === 'en') a.href = '/?lang=en'; } });
+  });
+  menu.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.open) { menu.open = false; head.focus(); } });
+  document.addEventListener('click', (e) => { if (!menu.contains(e.target)) menu.open = false; });
+}
 // the Windows PC has no Option key
 if (DEVICE === 'windows') $$('.cell p').forEach((p) => { p.textContent = p.textContent.replace('Option Space', 'Ctrl Space').replace('Opzione Spazio', 'Ctrl Spazio'); });
 // a short line under the main call to action names the visitor's device
@@ -377,7 +254,7 @@ const thumb = (t, img = t.mid) => { // img: 640 px for cards (all of them sit in
   const wins = rects.map((r, i) => { const app = (t.order || ['terminal', 'notes', 'music'])[i];
     return `<span class="w app-${app}${i === 0 ? ' w1' : ''}" style="left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%">${APP_BODY[app]}</span>`; }).join('');
   const bg = img ? `url(${img}) center / cover` : swatch(t);
-  const widget = { clock: `<span class="wg wg-clock">21:40<small>${T('Sunday 6 December')}</small></span>`, thin: '<span class="wg wg-thin">21:40</span>',
+  const widget = { clock: `<span class="wg wg-clock">21:40<small>${TODAY}</small></span>`, thin: '<span class="wg wg-thin">21:40</span>',
     music: '<span class="wg wg-music"><span class="art-sq"></span><span class="bars"><b></b><b></b><b></b><b></b><b></b><b></b></span></span>', stats: '<span class="wg wg-stats">cpu 12% · rain 14°</span>' }[t.widget] || '';
   return `<span class="sw${t.light ? ' light' : ''}" data-bar="${t.bar || 'full'}" style="background:${bg};--win:${t.win};--acc:${t.accent};--txt:${t.text}">
   <span class="tb"><b></b><b></b><b></b></span>${widget}${wins}
@@ -407,9 +284,8 @@ function applyTheme(t, label) { // theme colours live on the preview only; the p
   preview.dataset.bar = t.bar || 'full';
   preview.style.setProperty('--wall', t.wall ? `url(${t.wall})` : 'none');
   const wg = $('.pv-widgets'), time = new Date().toLocaleTimeString(LANG, { hour: '2-digit', minute: '2-digit' });
-  const day = new Date().toLocaleDateString(LANG, { weekday: 'long', day: 'numeric', month: 'long' });
   wg.dataset.kind = t.widget || '';
-  wg.innerHTML = { clock: `<div class="w-clock">${time}<small>${day}</small></div>`, thin: `<div class="w-thin">${time}<small>${day}</small></div>`,
+  wg.innerHTML = { clock: `<div class="w-clock">${time}<small>${TODAY}</small></div>`, thin: `<div class="w-thin">${time}<small>${TODAY}</small></div>`,
     music: '<div class="w-music"><span class="art-sq"></span><span><b>Golden Hour</b><small>lo-fi radio</small></span><span class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>',
     stats: `<div class="w-stats"><span>cpu 12%</span><span>ram 41%</span><span>${T('rain 14°')}</span></div>` }[t.widget] || '';
   $('#pv-chip').textContent = label || (t.use ? `${t.name}, ${t.use.toLowerCase()}` : t.name);
@@ -537,7 +413,7 @@ function addMsg(role, html) {
 }
 const TYPING = `<i></i><i></i><i></i><span class="sr">${T('Typing…')}</span>`;
 let busy = false;
-function send(text) {
+function send(text, meant = text) { // meant: the English behind a translated suggestion, which the word lists below know
   text = text.trim().slice(0, 200);
   if (!text || busy) return;
   busy = true;
@@ -545,16 +421,16 @@ function send(text) {
   const typing = addMsg('ai typing', TYPING);
   setTimeout(() => {
     typing.remove();
-    const r = plan(text);
+    const r = plan(meant === text ? text : meant);
     addMsg('ai', `${esc(r.text)}${r.done.length ? `<small>${T('Demo reply, scripted')}</small>` : ''}`);
     busy = false;
     if (story.step && story.step !== 'agent') { const s = story.step; story.step = null; showStep(s); } // reader moved on: keep the preview on their step
   }, RM() ? 150 : 750);
 }
 addMsg('ai', T('Hi. Describe the desktop you want and I will build it in the preview.'));
-const CHIPS = ['Cozy rainy night', 'Bright and minimal', 'Neon city in columns', 'Forest, focus on music'].map((c) => T(c));
-$('#chips').innerHTML = CHIPS.map((c) => `<button type="button">${c}</button>`).join('');
-$('#chips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { story.touched.agent = true; send(b.textContent); } });
+const CHIPS = ['Cozy rainy night', 'Bright and minimal', 'Neon city in columns', 'Forest, focus on music'];
+$('#chips').innerHTML = CHIPS.map((c) => `<button type="button" data-say="${c}">${T(c)}</button>`).join('');
+$('#chips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { story.touched.agent = true; send(b.textContent, b.dataset.say); } });
 $('#chat-form').addEventListener('submit', (e) => { e.preventDefault(); const i = $('#chat-input'); story.touched.agent = true; send(i.value); i.value = ''; });
 
 /* ---------- story: each step sets the pinned preview (stock, template, agent) ---------- */
@@ -571,7 +447,7 @@ function showStep(name) {
   if (name === 'agent') {
     if (agentLook) { applyTheme(agentLook.theme); layout = agentLook.layout; order = [...agentLook.order]; placeWindows(); syncRadios(Object.keys(THEMES).find((k) => THEMES[k] === agentLook.theme) || null); }
     else if (!story.touched.agent) { // first visit: show the agent at work once, if the reader stays on this step
-      setTimeout(() => { if (story.step === 'agent' && !story.touched.agent && !agentLook) { story.touched.agent = true; send(T('Warm sunset in columns, music in front')); } }, 600);
+      setTimeout(() => { if (story.step === 'agent' && !story.touched.agent && !agentLook) { story.touched.agent = true; send(T('Warm sunset in columns, music in front'), 'Warm sunset in columns, music in front'); } }, 600);
     }
   }
 }
@@ -676,7 +552,7 @@ const agentChat = (() => {
   if (!panel || !dock) return null;
   const add = (role, html) => { const li = document.createElement('li'); li.className = `msg ${role}`; li.innerHTML = html; alog.append(li); alog.scrollTop = alog.scrollHeight; return li; };
   const STOP = new Set('the and you your are for with can how what does this that have about from will just its into there them they who why when which che come cosa con dei del della delle gli per sono una uno non più sul sulla nel nella tuo tuoi tua mio miei mia alla dal dalla'.split(' '));
-  const keys = (s) => (s.toLowerCase().match(/[a-zà-ù]{3,}/g) || []).filter((w) => !STOP.has(w)).map((w) => w.slice(0, 5)); // 5-letter stems: "templates" meets "template"
+  const keys = (s) => (s.toLowerCase().match(/\p{L}{3,}/gu) || []).filter((w) => !STOP.has(w)).map((w) => w.slice(0, 5)); // 5-letter stems: "templates" meets "template"
   const faq = $$('.faq-list details').map((d) => { const q = $('summary', d).textContent, a = $('p', d).textContent; return { q, a, kq: new Set(keys(q)), ka: new Set(keys(a)) }; });
   const faqA = (i) => esc((faq[i]?.a || '').replace(/^(Yes|Sì)\.\s*/, '')); // answers that open with "Yes." read oddly out of their question
   const names = Object.values(THEMES).map((t) => t.name);
@@ -690,6 +566,7 @@ const agentChat = (() => {
   ];
   function answer(text) {
     for (const [re, fn] of INTENTS) if (re.test(text)) return fn();
+    const same = faq.find((f) => f.q === text); if (same) return esc(same.a); // a suggestion in any language
     const k = keys(text); let best = null, top = 0;
     for (const f of faq) { const s = k.reduce((n, w) => n + (f.kq.has(w) ? 2 : f.ka.has(w) ? 1 : 0), 0); if (s > top) { top = s; best = f; } }
     return top >= 2 ? esc(best.a) : T("I don't know that one yet. Try asking about templates, the agent, your data or the price. For anything else, the team answers in the Discord.");
@@ -930,7 +807,8 @@ const agentChat = (() => {
   if (tile) tile.style.backgroundImage = thumb(at);
   pills[at].setAttribute('aria-pressed', 'true'); load(at);
   // the other wallpapers wait for the page to finish loading, so they never slow the first paint
-  addEventListener('load', () => ids.forEach((_, k) => load(k)), { once: true });
+  const rest = () => ids.forEach((_, k) => load(k)); // "/" may have waited for its words past the load event
+  if (document.readyState === 'complete') rest(); else addEventListener('load', rest, { once: true });
   if (RM()) { paint(at); return; } // reduced motion: the finished desktop, no typing; the pills still work
   const next = () => { if (!chosen && !held && !document.hidden) paint((at + 1) % ids.length); };
   // the slideshow waits while someone is pointing at or tabbing through the pills (WCAG 2.2.2)
@@ -975,9 +853,9 @@ const agentChat = (() => {
   if (LEAD) { box.dataset.lead = LEAD[0]; LEAD.forEach((k) => box.append($(`.dev-${k}`, box))); }
   if (DEVICE === 'windows' || DEVICE === 'macos') { const cap = $('.dev:first-of-type figcaption', box) || $('.dev figcaption', box); cap.append(` (${T('Your device').toLowerCase()})`); }
   const screens = $$('.screen', box), ids = Object.keys(THEMES);
-  const day = () => T('Sunday 6 December'), time = () => '21:40'; // same moment as the desktop thumbnails
+  const time = () => '21:40'; // same moment as the desktop thumbnails
   const phone = (t, os) => `<span class="ph" data-os="${os || ''}" style="background-image:url(${t.mid});--win:${t.win};--acc:${t.accent};--txt:${t.text}">
-    <span class="ph-st">${time()}<span><i></i><i></i></span></span><span class="ph-wg">${time()}<small>${day()}</small></span>
+    <span class="ph-st">${time()}<span><i></i><i></i></span></span><span class="ph-wg">${time()}<small>${TODAY}</small></span>
     <span class="ph-grid">${'<b></b>'.repeat(8)}</span><span class="ph-dock">${'<b></b>'.repeat(4)}</span><i class="ph-home"></i></span>`;
   const layer = (sc, t) => { const l = document.createElement('div'); l.className = 'lay'; l.innerHTML = sc.dataset.kind === 'phone' ? phone(t, sc.dataset.os) : thumb(t, t.wall); sc.append(l); return l; };
 

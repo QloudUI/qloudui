@@ -61,7 +61,8 @@ mod tests {
     #[test]
     #[ignore = "only inside the installed Store package"]
     fn the_switch_works_in_the_store_copy() {
-        assert!(here() && !starts(), "in the package, and off until someone switches it on");
+        assert!(here(), "this test has to run inside the package");
+        assert!(!starts(), "off until someone switches it on");
         start(true).unwrap();
         assert!(starts());
         start(false).unwrap();

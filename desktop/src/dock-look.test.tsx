@@ -4,6 +4,7 @@ import { act, cleanup, render, renderHook } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { DockLook, plateStyle, useDockClock, useDockReadings, usedReadings, type Readings } from "./dock-look";
 import { Preview } from "./preview";
+import { SampleApps } from "./sample-apps";
 import { templateById } from "./theme-state";
 import { useCatalogue } from "./catalogue-store";
 import { installItem, fixtureSource } from "./catalogue";
@@ -21,7 +22,7 @@ describe("the preview's dock", () => {
   it("draws empty spots in the theme's text colour, as the real dock does, whatever colour the clock has", () => {
     const t = structuredClone(templateById("cumulus"));
     t.components.find((c) => c.type === "clock")!.style.color = "#ffffff";
-    const { container } = render(<Preview t={t} />);
+    const { container } = render(<SampleApps.Provider value={false}><Preview t={t} /></SampleApps.Provider>); // as in the installed app
     const spot = container.querySelector<HTMLElement>("[data-part='dock'] > span")!;
     expect(spot.getAttribute("style")).toMatch(/rgba\(19, 31, 51/); // #131f33
   });

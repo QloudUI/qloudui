@@ -31,6 +31,13 @@ describe("theme detail page", () => {
     expect(installed).toHaveBeenCalledWith(listed);
   });
 
+  it("says that nothing in it can run a program, and what a plugin can do instead", async () => {
+    await open(`/market/theme/${ID}`);
+    expect((await screen.findByText("No program inside")).closest("details")!.textContent).toMatch(/refuses a file with a program or a script in it, and a shortcut to an app, a folder or a website stays off .* checked again when it reaches your computer\.$/);
+    cleanup(); await open("/market/theme/plugin-app-one-key");
+    expect((await screen.findByText("No program inside")).closest("details")!.textContent).toMatch(/The only apps it can open are ones you pinned yourself\.$/);
+  });
+
   it("lets you follow who made it, or sends you to sign in first", async () => {
     people = { yours: false, followers: { n: 12, list: [] }, following: { n: 0, list: [] } };
     await open(`/market/theme/${ID}`);

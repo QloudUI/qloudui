@@ -1,6 +1,8 @@
 // Qloudy Verse (scripts/verse.mjs): searching, colours, screens and kinds, the ranking, and the buttons on a picture's page. Accounts,
 // moving pictures and picture search are the app's own code (desktop/src/verse) and load only when they're needed.
+import { daily, day, randomOf, today } from './daily.js';
 const SERVER = { url: '', key: '' }; // filled in by the build
+const WALLS = []; // the free pictures as [id, day added, name], filled in by the build
 const $ = (s, at = document) => at.querySelector(s), $$ = (s, at = document) => [...at.querySelectorAll(s)];
 const page = document.documentElement, q = new URLSearchParams(location.search), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const app = (name) => import(`/verse/app/${name}.js`);
@@ -26,6 +28,30 @@ const again = (buttons, name) => buttons.find((b) => b.dataset[name] && b.datase
 const browse = $('.browse'); // on a phone everything in the rail is behind this button
 browse.addEventListener('click', () => browse.setAttribute('aria-expanded', String(browse.getAttribute('aria-expanded') !== 'true')));
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && browse.getAttribute('aria-expanded') === 'true') { browse.setAttribute('aria-expanded', 'false'); browse.focus(); } });
+
+/* ---------- the picture of the day: the pages are built rarely, so today's is picked here ---------- */
+const dailyAt = $('[data-daily]');
+if (dailyAt && WALLS.length) {
+  const days = daily(WALLS, today()), dated = (at, d) => { const t = $('time', at) ?? $('a', at).appendChild(document.createElement('time')); t.dateTime = d; t.textContent = day(d); };
+  if (dailyAt.dataset.daily === 'one') {
+    const [d, id] = days[0], name = WALLS.find((w) => w[0] === id)[2], a = $('.one-day', dailyAt), img = $('img', a);
+    a.href = `/verse/${id}/`; img.src = `/library/small/${id}.webp`; img.alt = `${name}, a wallpaper`; $('b', a).textContent = name; dated(dailyAt, d);
+  } else {
+    const list = $('ul', dailyAt), all = new Map($$('li', list).map((li) => [li.dataset.id, li]));
+    for (const li of all.values()) li.hidden = true;
+    for (const [d, id] of days.slice(0, 30)) { const li = all.get(id); if (li) { li.hidden = false; dated(li, d); list.append(li); } }
+  }
+}
+
+/* ---------- Random: a picture you haven't been given yet. What you have is kept on this computer ---------- */
+for (const a of $$('a[data-random]')) a.addEventListener('click', () => {
+  let seen = [];
+  try { seen = JSON.parse(localStorage.getItem('verse.seen')); } catch { /* blocked or broken: any picture will do */ }
+  const next = randomOf(WALLS.map((w) => w[0]), seen, location.pathname.split('/')[2]);
+  if (!next.id) return; // the link still leads to all of them
+  try { localStorage.setItem('verse.seen', JSON.stringify(next.seen)); } catch { /* blocked: it may repeat */ }
+  a.href = `/verse/${next.id}/`;
+});
 
 /* ---------- tiles: which screen they're cut for, what they open as, and moving under the pointer ---------- */
 const tiles = $$('.wall li');

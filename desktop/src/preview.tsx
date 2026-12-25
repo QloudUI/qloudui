@@ -9,7 +9,7 @@ import { FONT, place, px, ScreenCtx, wallOf, type Frame } from "./frame";
 import { barHeight, partOf, ShellLayer, Taskbar, taskbarLift, WidgetsLayer, type Popup } from "./shell-draw";
 import { dockApps, useMyApps, usePinIcons, withApps } from "./my-apps";
 import { EdgeLayer } from "./edge-draw";
-import { SampleApps, SampleGlyph, sampleTile } from "./sample-apps";
+import { SampleIcon, useSamples } from "./sample-apps";
 import { DashboardLayer } from "./dashboard-draw";
 import { ClockFace } from "./clock-faces";
 import { DesktopLayer } from "./desktop-draw";
@@ -80,7 +80,7 @@ export function useNow() {
 /** The Studio's hooks into the preview: which part is selected, and a pointer press on a part. */
 export type Canvas = { selected: string; grab: (part: "wallpaper" | "dock" | "clock", e: PointerEvent<HTMLElement>) => void };
 export const ring = (on: boolean) => (on ? { outline: "2px solid var(--color-accent-fill)", outlineOffset: 3 } : {});
-/** How a dock slot looks: a pinned app in the accent, an empty slot a soft tile of the theme's text colour. Kept in one place so a
+/** How a dock slot looks: an app in the accent, an empty slot a soft tile of the theme's text colour. Kept in one place so a
  *  per-theme icon style can plug in here later (docs/research/theme-icons.md in the crackedui repo). Colours are #rrggbb. */
 export const dockTile = (pinned: boolean, c: { accent: string; text: string }): CSSProperties => pinned
   ? { background: c.accent }
@@ -115,7 +115,7 @@ export function Preview({ t: t1, canvas, open, layer, dashboard, os, below, dock
   }, []);
   const real = below !== undefined, sched0 = useScheduledWall(t, small ?? true), sched = real ? null : sched0; // the time-of-day picture, while that setting is on (Wallpaper page)
   const chosen = useWallUrl(t, small ?? true), url = small === null ? null : sched ? sched.url : chosen;
-  const sample = useContext(SampleApps);
+  const samples = useSamples();
   const now = useNow(), screen = useContext(ScreenCtx), own = screen.w !== 1280 || screen.h !== 720; // own: another screen than the default
   const own1 = dockOf(t), dock = own1 ?? dockOf(TEMPLATES[0]), clock = clockOf(t), wall = t.displays[0].wallpaper, color = t.designTokens.color;
   const accent = resolve(t, dock.style.accent), surface = resolve(t, dock.style.background), radius = Number(resolve(t, dock.style.radius));
@@ -128,7 +128,7 @@ export function Preview({ t: t1, canvas, open, layer, dashboard, os, below, dock
   const strip = real && bar ? barHeight(t, bar) : 0, west = (bar?.props.position as string | undefined) === "left" ? strip : 0, above = strip && bar!.props.position === "top" ? strip : 0, under = real ? below + (west ? 0 : strip) - above : 0;
   const tv = (mac || real) && bar ? { ...t, components: t.components.filter((c) => c !== bar) } : t, area = { w: screen.w - west, h: screen.h - (mac ? inset : above + under) };
   // in the app, the dock holds your own apps, as Apply puts it up, and no empty slots (my-apps.ts)
-  const mine = useMyApps(), apps = real || mac ? dock.props.pinned : dockApps(t, true, mine).apps, yours = !mac && apps.length > 0 && (real || mine.bar.length > 0 || mine.kept.length > 0);
+  const mine = useMyApps(), apps = real || mac ? dock.props.pinned : dockApps(t, true, mine).apps, yours = !mac && apps.length > 0 && (real || mine.bar.length > 0 || mine.kept.length > 0), sample = samples && !apps.length;
   const pics = usePinIcons(yours ? apps.map((p) => p.path) : []);
   const { side, icon, slots, shift } = dockIcons(own1 ? withApps(tv, apps) : { ...tv, components: [...tv.components, dock] }, area, yours ? 1 : 5); // a side dock's icons shrink to fit the screen's height, clear of a taskbar
   const lift = dock.frame.anchor.startsWith("bottom") ? taskbarLift(tv) : 0; // a bottom dock sits above a bottom taskbar (a Mac's bar is at the top)
@@ -169,11 +169,11 @@ export function Preview({ t: t1, canvas, open, layer, dashboard, os, below, dock
           <span
             key={i}
             title={apps[i]?.name}
-            style={{ flex: "none", width: px(icon), height: px(icon), borderRadius: px(Math.min(radius, icon / 2)), ...dockTile(!!apps[i], { accent, text: ink }), ...(mac && macIcon(icon)), ...sampleTile(sample && !apps[i]),
+            style={{ flex: "none", width: px(icon), height: px(icon), borderRadius: px(Math.min(radius, icon / 2)), ...dockTile(!!apps[i] || sample, { accent, text: ink }), ...(mac && macIcon(icon)), ...(sample && { display: "grid", placeItems: "center", ...(mac && OWN_SHAPE) }),
               ...(yours && { display: "grid", placeItems: "center", overflow: "hidden", color: surface, fontWeight: 600, fontSize: px(icon * 0.42), lineHeight: 1 }), ...(yours && isMac() && pics[apps[i].path] && OWN_SHAPE) }}
           >
             {/* as the real dock draws an app (dock-window.tsx): its icon, or its first letter where Windows has none */}
-            {!apps[i] && <SampleGlyph i={i} color={ink} />}
+            {sample && <SampleIcon i={i} style={mac ? undefined : iconSize(false)} />}
             {yours && (pics[apps[i].path] ? <img src={pics[apps[i].path]} alt="" draggable={false} style={{ ...iconSize(isMac()), objectFit: "contain" }} /> : [...apps[i].name][0].toUpperCase())}
           </span>
         ))}

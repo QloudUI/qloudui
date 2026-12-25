@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
-import { ArrowLeft, Bookmark, Eye, Link2, Store } from "lucide-react";
+import { ArrowLeft, Bookmark, Eye, Link2, ShieldCheck, Store } from "lucide-react";
 import { Empty, Loading, LoadFailed } from "./pages";
 import { fetchItem, source } from "./catalogue";
 import { useCatalogue } from "./catalogue-store";
@@ -109,6 +109,18 @@ function Changes({ t }: { t: Thing }) {
   );
 }
 
+/** Why nothing here can do harm. True of the format itself: a file with anything else in it is refused (schema/catalogue.ts, open-bundle.ts). */
+function Safe({ t }: { t: Thing }) {
+  return (
+    <details data-safe className="rounded-xl border border-line bg-surface text-body text-ink-2">
+      <summary className="flex cursor-pointer items-center gap-2 px-4 py-3 font-semibold text-ink"><ShieldCheck size={16} aria-hidden className="shrink-0 text-ok" /> No program inside</summary>
+      <p className="px-4 pb-4">{t.kind === "plugin" ? "A plugin picks from actions that are built into QloudUI. The only apps it can open are ones you pinned yourself."
+        : t.entry ? "It holds settings and drawings, nothing else. QloudUI refuses a file with a program or a script in it."
+        : "A theme holds settings, pictures, pointers and sounds. QloudUI refuses a file with a program or a script in it, and a shortcut to an app, a folder or a website stays off until you say yes to it."}{t.listed ? " It was checked before it was published, and it's checked again when it reaches your computer." : ""}</p>
+    </details>
+  );
+}
+
 /** Tell QloudUI something is wrong with what someone else published. */
 function Report({ t }: { t: Listed }) {
   if (useCommunity((s) => s.me)?.id === t.owner) return null;
@@ -207,6 +219,7 @@ function Body({ t }: { t: Thing }) {
           {!mine && tooNew(l?.format) && <p className="text-body text-ink">It was made with a newer QloudUI. Update QloudUI, then get it.</p>}
           {own && social && <p className="text-body text-ink-2">To change it, <Link to={`/market/publish?over=${l.id}`} className="text-accent underline">publish an update</Link>. Its link, reviews and numbers stay.</p>}
           {l && <Maker t={l} />}
+          <Safe t={t} />
           <ShareLink id={t.id} />
           {l && <Report t={l} />}
         </div>

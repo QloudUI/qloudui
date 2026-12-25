@@ -125,12 +125,16 @@ describe("the review's findings", () => {
   });
 
   it("counts a huge version number up instead of breaking it", () => {
-    const t = structuredClone(templateById("arena")); t.metadata.version = "1.0.1000000000000000000000";
+    const t = structuredClone(templateById("arena")); t.metadata.version = "1.0.999999999999999";
     L().importBytes(bytes(t), "big.json");
     const id = L().items[0].id;
     const d = structuredClone(L().items[0].theme); d.designTokens.color.accent = "#123456";
     expect(L().save(d, "arena")).toMatchObject({ ok: true });
-    expect(L().items.find((s) => s.id === id)!.theme.metadata.version).toBe("1.0.1000000000000000000001");
+    expect(L().items.find((s) => s.id === id)!.theme.metadata.version).toBe("1.0.1000000000000000");
+    const e = structuredClone(L().items[0].theme); e.metadata.version = "1.0.9999999999999999"; e.metadata.id = "full"; L().importBytes(bytes(e), "full.json"); // no room for one more digit: it starts again
+    const f = structuredClone(L().items.find((s) => s.id === "full")!.theme); f.designTokens.color.accent = "#654321";
+    expect(L().save(f, "arena")).toMatchObject({ ok: true });
+    expect(L().items.find((s) => s.id === "full")!.theme.metadata.version).toBe("1.0.0");
   });
 
   it("never gives an import the id of the theme being worked on", () => {

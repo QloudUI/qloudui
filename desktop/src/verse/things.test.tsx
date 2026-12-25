@@ -6,10 +6,14 @@ import { plainWords } from "../plugins";
 import { insideParts, PART_NAME } from "../inside";
 import { THEME_PARTS } from "../schema/catalogue";
 import { PREMIUM_TEMPLATES, TEMPLATES } from "../schema/theme";
+import { EXAMPLES } from "../sample-apps";
 import { SHELVES } from "../shelf";
 import { Thumb } from "../shelf-thumb";
 
 vi.hoisted(() => { window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never; });
+
+/** An example app's icon: on Verse it's the shared file (scripts/build.mjs puts them there), not the drawing itself each time. */
+const ICON = /<img src="data:[^"]*"([^>]*data-sample-app="(\d+)")/g;
 
 /* Qloudy Verse's words and pictures for everything that isn't a wallpaper (scripts/verse.mjs): the Marketplace's own sections and cards, as plain HTML, and the
  * templates: the app's, Qloudy Premium's and the Marketplace's themes (their pictures: scripts/template-pictures.mjs). The website's
@@ -27,7 +31,7 @@ it("Qloudy Verse shows every thing as the Marketplace draws it", async () => {
     }
     things[e.id] = item.kind === "plugin" ? { does: plainWords(item) }
       : item.kind === "cursor" ? { pack: item.pack, pic: html(<CursorFace pack={item.pack} />, e.id), board: html(<CursorBoard pack={item.pack} />, e.id) }
-      : { pic: html(<Thumb entry={e} state={{ ref: { current: null }, seen: true, url: null, item }} />, e.id) };
+      : { pic: html(<Thumb entry={e} state={{ ref: { current: null }, seen: true, url: null, item }} />, e.id).replace(ICON, (_, rest, i) => `<img src="/assets/apps/${EXAMPLES[+i][0].toLowerCase()}.svg"${rest}`) };
   }
   const sections = Object.fromEntries(SHELVES.map((s) => [s.kind, { name: s.tab, about: s.about }]));
   await expect(`${JSON.stringify({ sections, things, templates }, null, 1)}\n`).toMatchFileSnapshot("../../../verse/things.json");

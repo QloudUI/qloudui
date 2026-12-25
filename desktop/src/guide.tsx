@@ -102,10 +102,10 @@ function StepArt({ step }: { step: number }) {
 }
 
 const STEPS: { title: string; text: string; links: string[] }[] = [
-  { title: "Pick a starting point", text: "Look through the templates on the Dashboard. Try one for 15 seconds to see it full size, then keep it or go back.", links: ["dashboard"] },
+  { title: "Pick a starting point", text: "Look through the templates on the Dashboard. Try one for 15 seconds to see it full size, then keep it or go back. Or choose a photo of your own there and get three desktops in its colours.", links: ["dashboard"] },
   { title: "Make it yours", text: "The Studio has three modes: Simple for the main things, Full for every detail, and Mix to take each part from a different template. The part pages reach the same settings. Or describe the change in a few words.", links: ["studio", "ai"] },
   { title: "Save it", text: "Save to library gives it a name. Saving again adds a version, and the last 10 are kept.", links: ["themes"] },
-  { title: "Share it", text: "Export it from Themes. A theme that uses files you added becomes a .crackedui file that carries them. One without becomes a small theme file. A file someone sends you opens there too, with its pinned apps left out and its app, folder and web page shortcuts switched off.", links: ["themes"] },
+  { title: "Share it", text: "Share a link, on the Dashboard and in the Studio, copies a link that shows your desktop to anyone and lets them make it theirs. To send your own pictures, cursors and sounds too, export it from Themes. A theme that uses files you added becomes a .crackedui file that carries them. One without becomes a small theme file. A file someone sends you opens there too, with its pinned apps left out and its app, folder and web page shortcuts switched off.", links: ["themes"] },
 ];
 
 // the guide's own words for the reach labels: what each will do once the desktop app applies a theme, since nothing does yet

@@ -24,7 +24,7 @@ export function DockPins({ t, edit }: { t: Theme; edit: Edit }) {
   const [gone, setGone] = useState<StartApp[]>([]), [apps, setApps] = useState<StartApp[] | "loading" | null>(null);
   const [q, setQ] = useState(""), [err, setErr] = useState(""), [said, setSaid] = useState({ text: "", n: 0 }), search = useRef<HTMLInputElement>(null);
   const known = [...pinned, ...gone.filter((g) => !pinned.some((p) => p.path === g.path))], pics = usePinIcons(isTauri() ? known.map((a) => a.path) : []);
-  if (!isTauri()) return <p className="border-t border-line pt-3 text-caption text-ink-3">Pinning apps needs the QloudUI desktop app, which reads your {isMac() ? "apps" : "Start menu"}. Here the dock shows empty slots.</p>;
+  if (!isTauri()) return <p className="border-t border-line pt-3 text-caption text-ink-3">Pinning apps needs the QloudUI desktop app, which reads your {isMac() ? "apps" : "Start menu"}. Here the dock shows example apps.</p>;
 
   const byPath = Object.fromEntries(known.map((a) => [a.path, a]));
   const names = Object.fromEntries(known.map((a) => [a.path, { label: a.name, icon: AppWindow, pic: pics[a.path] }]));

@@ -15,7 +15,7 @@ const BLAME: Record<string, string> = {
   "newer-app": "compatibility.minimumAppVersion", "wrong-format": "format", "missing-displays": "displays", "two-displays": "displays",
   "display-ref-missing": "components.0.display", "icon-size-too-big": "components.0.props.iconSize", "radius-not-whole": "designTokens.radius.md",
   "pinned-not-exe": "components.0.props.pinned.0.path", "pinned-relative-path": "components.0.props.pinned.0.path",
-  "pinned-no-file-name": "components.0.props.pinned.0.path", "pinned-mac-not-an-app": "components.0.props.pinned.0.path", "pinned-mac-dotdot": "components.0.props.pinned.0.path", "pinned-mac-app-inside-app": "components.0.props.pinned.0.path", "pinned-file-stream": "components.0.props.pinned.0.path", "empty-name": "metadata.name", "name-control-char": "metadata.name",
+  "pinned-no-file-name": "components.0.props.pinned.0.path", "pinned-mac-not-an-app": "components.0.props.pinned.0.path", "pinned-mac-dotdot": "components.0.props.pinned.0.path", "pinned-mac-app-inside-app": "components.0.props.pinned.0.path", "pinned-file-stream": "components.0.props.pinned.0.path", "empty-name": "metadata.name", "version-too-long": "metadata.version", "name-control-char": "metadata.name",
   "name-space-at-end": "metadata.name", "id-with-spaces": "metadata.id", "token-link-missing": "components.0.style.accent",
   "token-link-wrong-group": "components.0.style.radius", "token-link-proto": "components.0.style.accent",
   "token-link-constructor": "components.0.style.accent", "token-name-bad": "designTokens.color", "unknown-component-type": "components.0",

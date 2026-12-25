@@ -433,6 +433,7 @@ export const routes = [
       { path: "market", ...page(() => import("./market").then((m) => m.MarketPage)) },
       { path: "market/downloaded", ...page(() => import("./market").then((m) => m.DownloadedPage)) },
       { path: "market/publish", ...page(() => import("./publish").then((m) => m.PublishPage)) },
+      { path: "look", ...page(() => import("./look").then((m) => m.LookPage)) }, // a desktop someone sent as a link
       { path: "market/theme/:id", ...page(() => import("./market-detail").then((m) => m.ThemeDetail)) },
       { path: "plugins", ...page(() => import("./market").then((m) => m.PluginsPage)) },
       { path: "profile", ...page(() => import("./profile").then((m) => m.ProfilePage)) },

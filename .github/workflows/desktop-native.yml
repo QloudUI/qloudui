@@ -96,11 +96,12 @@ jobs:
           if (-not $run) { throw 'the Store copy did not start, or closed within 20 seconds' }
           "Running from $($run[0].Path)"
           $run | Stop-Process -Force
-          # the switch only works with the package's identity, so its test runs inside the package (src-tauri/src/store.rs)
+          # the switch only works with the package's identity, so its test runs inside the package (src-tauri/src/store.rs);
+          # without -PreventBreakaway Windows starts what cmd starts outside of it
           $test = Get-ChildItem src-tauri/target/debug -Recurse -Filter crackedui_desktop_lib-*.exe | Sort-Object LastWriteTime | Select-Object -Last 1
           if (-not $test) { throw 'the test program was not found' }
           $said = "$env:RUNNER_TEMP\store-switch.txt"
-          Invoke-CommandInDesktopPackage -PackageFamilyName $p.PackageFamilyName -AppId CrackedUI -Command cmd.exe -Args "/c `"`"$($test.FullName)`" --ignored --exact store::tests::the_switch_works_in_the_store_copy > `"$said`" 2>&1`""
+          Invoke-CommandInDesktopPackage -PackageFamilyName $p.PackageFamilyName -AppId CrackedUI -PreventBreakaway -Command cmd.exe -Args "/c `"`"$($test.FullName)`" --ignored --exact store::tests::the_switch_works_in_the_store_copy > `"$said`" 2>&1`""
           for ($i = 0; $i -lt 30 -and -not ((Test-Path $said) -and (Select-String 'test result' $said -Quiet)); $i++) { Start-Sleep 1 }
           Get-Content $said
           if (-not (Select-String 'test result: ok. 1 passed' $said -Quiet)) { throw 'the start-up switch does not work in the Store copy' }

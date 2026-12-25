@@ -1,14 +1,23 @@
 import { createContext, useContext, type CSSProperties } from "react";
-import { Folder, Globe, Mail, Music2, Settings2 } from "lucide-react";
+import { isTauri } from "@tauri-apps/api/core";
+import files from "./example-apps/files.svg";
+import browser from "./example-apps/browser.svg";
+import music from "./example-apps/music.svg";
+import mail from "./example-apps/mail.svg";
+import photos from "./example-apps/photos.svg";
+import chat from "./example-apps/chat.svg";
+import notes from "./example-apps/notes.svg";
+import settings from "./example-apps/settings.svg";
+import calendar from "./example-apps/calendar.svg";
+import maps from "./example-apps/maps.svg";
+import code from "./example-apps/code.svg";
+import calculator from "./example-apps/calculator.svg";
 
-/** On a shop card there is no computer to read apps from, so the dock and the bar would show empty tiles. Inside this, they show
- *  five sample apps instead: plain glyphs in the theme's own colour, never a real app's icon or name. */
-export const SampleApps = createContext(false);
-const GLYPHS = [Folder, Globe, Music2, Mail, Settings2];
-/** What a tile needs so the glyph sits in its middle. Empty when samples are off, so every other preview draws as before. */
-export const sampleTile = (on: boolean): CSSProperties => (on ? { display: "grid", placeItems: "center" } : {});
-export function SampleGlyph({ i, color }: { i: number; color: string }) {
-  if (!useContext(SampleApps)) return null;
-  const G = GLYPHS[i % GLYPHS.length];
-  return <G aria-hidden data-sample-app={i} strokeWidth={2} style={{ width: "56%", height: "56%", color }} />;
-}
+/** Where there is no computer to read apps from (the website, a shop card), docks and bars show these example apps instead of empty
+ *  tiles. All drawn by us: never a real app's icon or name. */
+export const EXAMPLES: [name: string, src: string][] = [["Files", files], ["Browser", browser], ["Music", music], ["Mail", mail], ["Photos", photos], ["Chat", chat], ["Notes", notes], ["Settings", settings], ["Calendar", calendar], ["Maps", maps], ["Code", code], ["Calculator", calculator]];
+/** Unset: on for the website, off in the app, where your own apps are what a preview shows. */
+export const SampleApps = createContext<boolean | null>(null);
+export const useSamples = () => useContext(SampleApps) ?? !isTauri();
+/** An example app's icon, drawn at the size the real one would have. */
+export const SampleIcon = ({ i, style }: { i: number; style?: CSSProperties }) => <img src={EXAMPLES[i % EXAMPLES.length][1]} alt="" draggable={false} data-sample-app={i} style={{ width: "100%", height: "100%", objectFit: "contain", ...style }} />;

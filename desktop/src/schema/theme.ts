@@ -26,7 +26,7 @@ const hex = z.string().regex(/^#[0-9a-f]{6}$/i, "a colour like #5fe3cf");
 // a label: no control characters, no space at either end. Plain rules, so crates/theme can match them exactly.
 const label = z.string().min(1).max(40).regex(/^[^\u0000-\u001f ]([^\u0000-\u001f]*[^\u0000-\u001f ])?$/, "1 to 40 characters, no control characters, no space at either end");
 const id = z.string().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase words joined by dashes");
-const semver = z.string().regex(/^\d+\.\d+\.\d+$/, "a version like 1.0.0");
+const semver = z.string().max(20).regex(/^\d+\.\d+\.\d+$/, "a version like 1.0.0");
 const whole = (min: number, max: number) => z.int().min(min).max(max);
 // Windows treats these names as devices whatever the extension, and drops trailing spaces first: "nul .jpg" is not a file
 const notDevice = (s: string) => !/^(con|prn|aux|nul|com[1-9\u00b9\u00b2\u00b3]|lpt[1-9\u00b9\u00b2\u00b3]|conin\$|conout\$)$/i.test(s.split(".")[0].trimEnd());

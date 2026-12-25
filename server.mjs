@@ -138,9 +138,11 @@ async function handleAI(req, res) {
 }
 
 const DASHBOARD = process.env.DASHBOARD_URL || 'http://localhost:5181/'; // the desktop app's dev server (desktop: npx vite --port 5181)
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.md': 'text/plain; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.md': 'text/plain; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.json': 'application/json; charset=utf-8' };
 const ASSET = /^assets\/[a-z0-9-]+\.(png|svg|jpg|webp)$/; // landing screenshots; strict names, no path traversal
-const PUBLIC = new Set(['index.html', 'device.html', 'styles.css', 'app.js', 'ai.js', 'landing.html', 'landing.css', 'landing.js', 'templates.js', 'onboard.js', 'onboard.css', 'studio.js', 'studio.css', 'live-wall.js', 'desk.js', 'desk.css', 'packs.js', 'hub.js', 'hub.css', 'community.js', 'community.css', 'phone.js', 'phone.css']);
+// the landing page's words, and its example app icons, which the built site serves as /assets/apps/ (scripts/build.mjs)
+const EXTRA = /^(landing-lang\/[a-z]{2}\.json|assets\/apps\/[a-z]+\.svg)$/;
+const PUBLIC = new Set(['index.html', 'device.html', 'styles.css', 'app.js', 'ai.js', 'landing.html', 'landing.css', 'landing.js', 'landing-boot.js', 'templates.js', 'onboard.js', 'onboard.css', 'studio.js', 'studio.css', 'live-wall.js', 'desk.js', 'desk.css', 'packs.js', 'hub.js', 'hub.css', 'community.js', 'community.css', 'phone.js', 'phone.css']);
 
 function send(res, status, obj) {
   res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
@@ -154,9 +156,9 @@ http.createServer(async (req, res) => {
   // Like the live site: /app is the dashboard (here its dev server), /prototype the older browser prototype.
   if (url.pathname === '/app' || url.pathname.startsWith('/app/')) { res.writeHead(302, { location: DASHBOARD }); return res.end(); }
   const name = url.pathname === '/' ? 'landing.html' : url.pathname === '/prototype' ? 'index.html' : url.pathname.slice(1);
-  if (!PUBLIC.has(name) && !ASSET.test(name)) { res.writeHead(404); return res.end('Not found'); }
+  if (!PUBLIC.has(name) && !ASSET.test(name) && !EXTRA.test(name)) { res.writeHead(404); return res.end('Not found'); }
   let file;
-  try { file = await readFile(path.join(ROOT, name)); } catch { res.writeHead(404); return res.end('Not found'); }
+  try { file = await readFile(path.join(ROOT, name.replace(/^assets\/apps\//, 'desktop/src/example-apps/'))); } catch { res.writeHead(404); return res.end('Not found'); }
   res.writeHead(200, { 'content-type': TYPES[path.extname(name)], 'cache-control': 'no-store' });
   res.end(file);
 }).listen(PORT, '127.0.0.1', () => {

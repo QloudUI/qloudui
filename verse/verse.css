@@ -80,6 +80,7 @@ svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; s
 
 .top { padding: 30px var(--side) 20px; }
 .top p { margin: 10px 0 0; max-width: 62ch; font-size: 17px; color: var(--ink-2); text-wrap: pretty; }
+.top h2 { margin-top: 30px; } /* the licence page (scripts/verse.mjs) */
 .home { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px 48px; padding-top: 40px; padding-bottom: 30px; }
 .home h1 { max-width: 12em; font-size: clamp(36px, 4.2vw, 58px); line-height: 1.02; }
 
@@ -299,6 +300,16 @@ footer a { display: inline-block; padding: 8px 18px 8px 0; }
   .things.templates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 620px) { .things.templates { grid-template-columns: minmax(0, 1fr); } }
+/* the picture of the day (verse.js): a box of its own shape, so another day's picture moves nothing */
+.today { position: relative; margin-top: 34px; padding: 0 var(--side); }
+.today h2 { padding: 0 140px 0 0; }
+.today .all { position: absolute; right: var(--side); top: -10px; display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; font-size: 15px; font-weight: 600; color: var(--blue); text-decoration: none; }
+.today .all:hover { background: var(--sky); }
+.one-day { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; width: fit-content; max-width: 100%; margin-top: 16px; border-radius: var(--round); text-decoration: none; }
+.one-day img { width: 420px; max-width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--round); }
+.one-day b { display: block; font: 800 19px/1.3 var(--display); }
+.one-day time { display: block; font-size: 14px; color: var(--ink-2); }
+.one-day:hover b { color: var(--blue); }
 /* a phone or a small tablet: the rail becomes rows you swipe */
 @media (max-width: 900px) {
   body { display: block; }

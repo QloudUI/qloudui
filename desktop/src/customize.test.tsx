@@ -5,6 +5,7 @@ import { act } from "react";
 import { checkTheme } from "./schema/theme";
 import { templateById, useDraft } from "./theme-state";
 import { useLibrary } from "./library";
+import { SampleApps } from "./sample-apps";
 
 beforeAll(() => {
   window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never;
@@ -85,7 +86,7 @@ describe("the preview", () => {
   it("draws empty dock slots as soft tiles, never dashed, and sizes the date from the clock", async () => {
     const { Preview } = await import("./preview");
     const t = templateById("midnight-city"), clock = t.components.find((c) => c.type === "clock")!;
-    const { container, rerender } = render(<Preview t={t} />);
+    const { container, rerender } = render(<SampleApps.Provider value={false}><Preview t={t} /></SampleApps.Provider>); // as in the app: no example apps
     const slots = [...container.querySelectorAll<HTMLElement>('[data-part="dock"] > span:not([aria-hidden])')];
     expect(slots.length).toBe(5);
     for (const s of slots) { expect(s.getAttribute("style")).not.toMatch(/dashed/); expect(s.getAttribute("style")).toMatch(/box-shadow/); }
@@ -96,7 +97,7 @@ describe("the preview", () => {
     // a long date runs on past the clock's box, as on the real desktop, never cut to "Saturday, Decemb…"
     expect(style()).not.toMatch(/ellipsis/);
     expect(style()).toMatch(/overflow(-x)?: visible/); // jsdom writes the pair as "overflow: visible clip"
-    rerender(<Preview t={{ ...t, components: t.components.map((c) => c === clock ? { ...c, frame: { ...c.frame, height: h * 2 } } : c) } as typeof t} />);
+    rerender(<SampleApps.Provider value={false}><Preview t={{ ...t, components: t.components.map((c) => c === clock ? { ...c, frame: { ...c.frame, height: h * 2 } } : c) } as typeof t} /></SampleApps.Provider>);
     expect(style()).toContain(`99900cqw - ${at(h * 2) * 999}px`); // a bigger clock keeps its date in smaller previews
   });
 });

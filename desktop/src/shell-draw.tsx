@@ -8,7 +8,7 @@ import { HideWidgets, CatalogueWidgets } from "./catalogue-widgets";
 import type { Loudness } from "./system-media";
 import type { PcStats } from "./desk-prefs";
 import { createContext, Fragment, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { SampleApps, SampleGlyph, sampleTile } from "./sample-apps";
+import { EXAMPLES, SampleIcon, useSamples } from "./sample-apps";
 import { AppWindow as AppsIcon, BatteryMedium, Bell, Bluetooth, ChevronDown, ChevronRight, ChevronUp, Clock3, Focus, Globe, Languages, LayoutGrid, Minus, Moon, Pause, Power, Search, SkipBack, SkipForward, SlidersHorizontal, Square, Sun, UserRound, Volume2, VolumeX, Wifi, X } from "lucide-react";
 import { FONT, place, px } from "./frame";
 import { barMotion, leaveMs, useArriving, usePanelMotion, useWindowMotion, windowLeaveMs } from "./motion";
@@ -19,7 +19,8 @@ import { resolve, type Component, type LauncherComponent, type NotificationsComp
 
 /*
  * How the format 2 parts look in a preview. All of them are drawn by the app itself; none of this touches the real
- * Windows taskbar or Start menu. Placeholder apps are plain shapes, never invented app names or icons.
+ * Windows taskbar or Start menu. Placeholder apps are plain shapes in the app and our own example apps
+ * on the website (sample-apps.tsx), never a real app's name or icon.
  */
 export type Popup = "launcher" | "start" | "tray" | "notifications" | "windows" | "overflow";
 type Of<T extends Component["type"]> = Extract<Component, { type: T }>;
@@ -188,7 +189,7 @@ const AppPic = ({ a, size, blank }: { a: BarApp; size: number; blank: string }) 
  */
 function Pills({ t, b, now, open, L, col }: { t: Theme; b: TaskbarComponent; now: Date; open?: Popup; L: { style: CSSProperties | undefined; layer: ReactNode }; col?: boolean }) {
   const ons = useContext(TogglesCtx), live = useContext(LiveBarCtx), o = useBarOptions();
-  const sample = useContext(SampleApps), arriving = useArriving();
+  const sample = useSamples(), arriving = useArriving();
   const bg = resolve(t, b.style.background), accent = resolve(t, b.style.accent), text = resolve(t, b.style.text);
   const h = b.props.height, top = b.props.position === "top", tall = h - 8, size = Math.round(h * 0.36), moves = barMotion(t, col ? "left" : top ? "top" : "bottom", arriving);
   const pill = (pad = tall * 0.42): CSSProperties => ({
@@ -227,7 +228,7 @@ function Pills({ t, b, now, open, L, col }: { t: Theme; b: TaskbarComponent; now
             </span>
           )) : Array.from({ length: 5 }, (_, i) => (
             <span key={i} className="flex items-center" style={{ gap: px(5) }}>
-              <span style={{ ...icon(size), borderRadius: px(size / 3), background: i === 0 ? accent : `${text}38`, ...sampleTile(sample) }}><SampleGlyph i={i} color={i === 0 ? bg : text} /></span>
+              {sample ? <SampleIcon i={i} style={icon(size * 1.3)} /> : <span style={{ ...icon(size), borderRadius: px(size / 3), background: i === 0 ? accent : `${text}38` }} />}
               {b.props.labels && i === 0 && <span style={bar(px(30), 5, `${text}66`)} />}
             </span>
           ))}
@@ -278,7 +279,7 @@ function StackedClock({ now, fmt, size, style }: { now: Date; fmt: Parameters<ty
 
 export function Taskbar({ t, b: b0, now, open, flat }: { t: Theme; b: TaskbarComponent; now: Date; open?: Popup; flat?: boolean }) {
   const ons = useContext(TogglesCtx), live = useContext(LiveBarCtx), o = useBarOptions(), b = sized(b0, o);
-  const sample = useContext(SampleApps), arriving = useArriving();
+  const sample = useSamples(), arriving = useArriving();
   const bg = resolve(t, b.style.background), accent = resolve(t, b.style.accent), text = resolve(t, b.style.text), r = Number(resolve(t, b.style.radius));
   const L = useLookLayer("taskbar", { accent, text, surface: bg }, now, hour12Of(t)); // a Catalogue taskbar, if one is on: it replaces the pills too
   const col = !flat && (L.place ?? (b.props.position as string)) === "left"; // the bar stands up along the screen's left edge (a look asks for it; not on a Mac)
@@ -320,7 +321,7 @@ export function Taskbar({ t, b: b0, now, open, flat }: { t: Theme; b: TaskbarCom
           </span>); }
         ) : Array.from({ length: 5 }, (_, i) => (
           <span key={i} className="relative flex items-center" style={cell(i === 0)}>
-            <span style={{ ...icon(size), borderRadius: px(Math.max(4, Math.min(r, size / 2))), background: i === 0 ? accent : `${text}38`, ...sampleTile(sample) }}><SampleGlyph i={i} color={i === 0 ? bg : text} /></span>
+            {sample ? <SampleIcon i={i} style={icon(size)} /> : <span style={{ ...icon(size), borderRadius: px(Math.max(4, Math.min(r, size / 2))), background: i === 0 ? accent : `${text}38` }} />}
             {b.props.labels && !col && <span style={bar(px(30 + ((i * 13) % 24)), 5, `${text}66`)} />}
             {i < 3 && (() => { const m = mark(i === 0, i === 0 ? 14 : 5); return <span className={m.className} data-mark={o.marks ?? "bar"} style={m.style} />; })()}
           </span>
@@ -338,7 +339,7 @@ export const LauncherPlayCtx = createContext<((t: Theme, l: LauncherComponent) =
 function Launcher({ t, l, leaving }: { t: Theme; l: LauncherComponent; leaving?: boolean }) {
   const play = useContext(LauncherPlayCtx);
   const bg = resolve(t, l.style.background), accent = resolve(t, l.style.accent), r = Number(resolve(t, l.style.radius));
-  const text = t.designTokens.color.text ?? "#ffffff", L = useLookLayer("launcher", { accent, text, surface: bg }, undefined, hour12Of(t));
+  const text = t.designTokens.color.text ?? "#ffffff", sample = useSamples(), L = useLookLayer("launcher", { accent, text, surface: bg }, undefined, hour12Of(t));
   return (
     <div ref={usePanelMotion(t, leaving)} data-part="launcher" style={{
       ...place({ ...l.frame, width: l.props.width }), textAlign: "left", fontFamily: FONT[resolve(t, l.style.font) as UiFont], color: text,
@@ -354,8 +355,8 @@ function Launcher({ t, l, leaving }: { t: Theme; l: LauncherComponent; leaving?:
       <div style={{ marginTop: px(8) }}>
         {Array.from({ length: l.props.results }, (_, i) => (
           <div key={i} className="flex items-center" style={{ gap: px(12), height: px(40), padding: `0 ${px(10)}`, borderRadius: px(Math.max(4, r - 4)), background: i === 0 ? `${accent}2e` : undefined }}>
-            <span style={{ ...icon(24), borderRadius: px(6), background: i === 0 ? accent : `${text}2e` }} />
-            <span style={bar(`${38 + ((i * 23) % 40)}%`, 7, `${text}${i === 0 ? "99" : "4d"}`)} />
+            {sample ? <><SampleIcon i={i} style={icon(24)} /><span style={{ fontSize: px(14) }}>{EXAMPLES[i % EXAMPLES.length][0]}</span></>
+              : <><span style={{ ...icon(24), borderRadius: px(6), background: i === 0 ? accent : `${text}2e` }} /><span style={bar(`${38 + ((i * 23) % 40)}%`, 7, `${text}${i === 0 ? "99" : "4d"}`)} /></>}
           </div>
         ))}
         {l.props.webSearch && (
@@ -380,7 +381,7 @@ export function panel(t: Theme, p: StartComponent | TrayComponent | Notification
 }
 
 function Start({ t, s, leaving }: { t: Theme; s: StartComponent; leaving?: boolean }) {
-  const text = t.designTokens.color.text ?? "#ffffff", accent = resolve(t, s.style.accent), n = s.props.columns, L = useLookLayer("start", { accent, text, surface: resolve(t, s.style.background) }, undefined, hour12Of(t));
+  const text = t.designTokens.color.text ?? "#ffffff", accent = resolve(t, s.style.accent), n = s.props.columns, sample = useSamples(), L = useLookLayer("start", { accent, text, surface: resolve(t, s.style.background) }, undefined, hour12Of(t));
   const tile = Math.min(44, Math.floor((Number(s.frame.width === "auto" ? 620 : s.frame.width) - 36) / n) - 22);
   return (
     <div ref={usePanelMotion(t, leaving)} data-part="start" className="flex flex-col" style={{ ...panel(t, s), gap: px(16), ...L.style }}>
@@ -390,10 +391,10 @@ function Start({ t, s, leaving }: { t: Theme; s: StartComponent; leaving?: boole
       </div>
       <div style={{ fontSize: px(13), fontWeight: 600, opacity: 0.8 }}>Pinned</div>
       <div className="grid" style={{ gridTemplateColumns: `repeat(${n}, 1fr)`, rowGap: px(16) }}>
-        {Array.from({ length: n * 3 }, (_, i) => (
+        {Array.from({ length: sample ? Math.min(n * 3, EXAMPLES.length - (EXAMPLES.length % n)) : n * 3 }, (_, i) => (
           <div key={i} className="flex flex-col items-center" style={{ gap: px(8) }}>
-            <span style={{ ...icon(tile), borderRadius: px(Math.min(12, tile / 3)), background: i === 0 ? accent : `${text}${i % 3 ? "2e" : "40"}` }} />
-            <span style={bar(px(tile * 0.9), 4, `${text}4d`)} />
+            {sample ? <><SampleIcon i={i} style={icon(tile)} /><span style={{ fontSize: px(11), opacity: 0.85 }}>{EXAMPLES[i][0]}</span></>
+              : <><span style={{ ...icon(tile), borderRadius: px(Math.min(12, tile / 3)), background: i === 0 ? accent : `${text}${i % 3 ? "2e" : "40"}` }} /><span style={bar(px(tile * 0.9), 4, `${text}4d`)} /></>}
           </div>
         ))}
       </div>

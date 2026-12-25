@@ -204,7 +204,7 @@ export function StartInspector({ t, edit }: { t: Theme; edit: Edit }) {
       {colour("background", "Background", "Start panel")}
       {colour("accent", "Accent", "Start panel")}
       {corners("Start panel", 32)}
-      <p className="pt-3 text-caption text-ink-3">The grid shows plain shapes here. On your PC it lists your dock's apps first, then every app you have.</p>
+      <p className="pt-3 text-caption text-ink-3">{isTauri() ? "The grid shows plain shapes here." : "These are example apps."} On your PC it lists your dock's apps first, then every app you have.</p>
     </>
   );
 }
@@ -343,7 +343,7 @@ export const TaskbarPage = () => (
 
 export const LauncherPage = () => (
   <PartPage id="launcher" title="Launcher" add={(e) => show(e, "launcher", true)} Inspector={LauncherInspector} open="launcher" about="A search box that opens on a hotkey: its key, size, number of results and colours."
-    notes={[isTauri() ? "The preview shows it open, with shapes for results. After Apply to my PC, its key opens it and it finds the apps in your Start menu." : "The preview shows it open. Searching apps and files comes with the desktop app. Until then, the shapes stand in for results."]}
+    notes={[isTauri() ? "The preview shows it open, with shapes for results. After Apply to my PC, its key opens it and it finds the apps in your Start menu." : "The preview shows it open. Searching apps and files comes with the desktop app. Until then, example apps stand in for results."]}
     onMac={{ notes: ["The preview shows it open, with shapes for results. After Apply to my Mac, its key opens it and it finds the apps on your Mac. Spotlight stays as it is."] }} />
 );
 

@@ -16,6 +16,8 @@ import { WhatsInside } from "./whats-inside";
 import { PART_NAME } from "./inside";
 import { loneTile } from "./lone-tile";
 import { ComputerPicker } from "./computer-picker";
+import { PhotoStart } from "./photo-start";
+import { ShareLook } from "./look";
 import { RecentChanges, TodaysDesktop } from "./dash-extras";
 import { useOs } from "./computer";
 import { PremiumThemes } from "./premium-themes";
@@ -230,6 +232,7 @@ export function Dashboard() {
       <div ref={page} className="@container space-y-4 px-8 pt-6">
         {/* the computer first (Shimul, 9 Dec 2026): the quiz's previews are then drawn for the right system from the start */}
         <ComputerPicker t={t} />
+        <PhotoStart />
         {Welcome && <Welcome />}
         {/* wide: the preview and What's inside on the left, the details on the right, so neither column leaves a hole */}
         <section aria-labelledby="theme-h" className="grid gap-6 rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] @4xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] @4xl:grid-rows-[auto_1fr]">
@@ -246,6 +249,7 @@ export function Dashboard() {
               <Link to="/studio?mode=simple" className="btn btn-primary"><SlidersHorizontal size={14} aria-hidden /> Quick edit</Link>
               <Link to="/studio?mode=full" className="btn btn-secondary"><Brush size={14} aria-hidden /> Open in Studio</Link>
               <button onClick={() => useTrial.getState().view()} aria-describedby="apply-why" className="btn btn-secondary"><Maximize2 size={14} aria-hidden /> View full size</button>
+              <ShareLook t={draft} base={baseId} />
             </div>
             </>}
           </div>

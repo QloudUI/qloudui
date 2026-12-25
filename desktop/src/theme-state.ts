@@ -60,7 +60,7 @@ type DraftState = Snapshot & {
   restore: () => void;
   setClock: (on: boolean) => void;
 };
-const isEdited = (s: Snapshot) => JSON.stringify(s.draft) !== JSON.stringify(templateById(s.baseId));
+export const isEdited = (s: Pick<Snapshot, "draft" | "baseId">) => JSON.stringify(s.draft) !== JSON.stringify(templateById(s.baseId));
 const clockIn = (t: Theme) => t.components.find((c): c is ClockComponent => c.type === "clock");
 const HISTORY = 100;
 let last = { key: "", at: 0 }, edits = 0;

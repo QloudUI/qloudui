@@ -28,6 +28,47 @@
   to = "/terms/"
   status = 301
 
+# the landing page in other languages (scripts/lang.mjs): real folders, one per language
+[[redirects]]
+  from = "/it"
+  to = "/it/"
+  status = 301
+
+[[redirects]]
+  from = "/es"
+  to = "/es/"
+  status = 301
+
+[[redirects]]
+  from = "/pt"
+  to = "/pt/"
+  status = 301
+
+[[redirects]]
+  from = "/de"
+  to = "/de/"
+  status = 301
+
+[[redirects]]
+  from = "/fr"
+  to = "/fr/"
+  status = 301
+
+[[redirects]]
+  from = "/ja"
+  to = "/ja/"
+  status = 301
+
+[[redirects]]
+  from = "/zh"
+  to = "/zh/"
+  status = 301
+
+[[redirects]]
+  from = "/ru"
+  to = "/ru/"
+  status = 301
+
 # the Themes page became Templates (20 Dec 2026)
 [[redirects]]
   from = "/verse/themes/*"
@@ -133,7 +174,7 @@
   [headers.values]
     Content-Security-Policy = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
-# The landing page: no inline script. The one other origin is QloudUI's own server, which counts the visit (landing.js).
+# The landing page: no inline script (the JSON blocks in it never run). The one other origin is QloudUI's own server, which counts the visit (landing.js).
 [[headers]]
   for = "/"
   [headers.values]
@@ -141,5 +182,46 @@
 
 [[headers]]
   for = "/landing.html"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://pvwsalwfgjkfrplmyhwi.supabase.co/rest/v1/rpc/count_visit; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+# the same page in other languages, the same policy ('self' covers its scripts and dictionaries)
+[[headers]]
+  for = "/it/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://pvwsalwfgjkfrplmyhwi.supabase.co/rest/v1/rpc/count_visit; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+[[headers]]
+  for = "/es/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://pvwsalwfgjkfrplmyhwi.supabase.co/rest/v1/rpc/count_visit; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+[[headers]]
+  for = "/pt/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://pvwsalwfgjkfrplmyhwi.supabase.co/rest/v1/rpc/count_visit; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+[[headers]]
+  for = "/de/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://pvwsalwfgjkfrplmyhwi.supabase.co/rest/v1/rpc/count_visit; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+[[headers]]
+  for = "/fr/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://pvwsalwfgjkfrplmyhwi.supabase.co/rest/v1/rpc/count_visit; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+[[headers]]
+  for = "/ja/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://pvwsalwfgjkfrplmyhwi.supabase.co/rest/v1/rpc/count_visit; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+[[headers]]
+  for = "/zh/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://pvwsalwfgjkfrplmyhwi.supabase.co/rest/v1/rpc/count_visit; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+[[headers]]
+  for = "/ru/*"
   [headers.values]
     Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://pvwsalwfgjkfrplmyhwi.supabase.co/rest/v1/rpc/count_visit; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"

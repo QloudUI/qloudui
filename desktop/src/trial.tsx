@@ -11,8 +11,6 @@ import { LauncherPlayCtx, partOf, TOGGLES_ON, TogglesCtx, type Popup, type Toggl
 import { launcherKeys, playHint, Spots, withWindow, type Act } from "./desktop-play";
 import { useOs } from "./computer";
 import { useDockMagnify } from "./dock-magnify";
-import { isTauri } from "@tauri-apps/api/core";
-import { SampleApps } from "./sample-apps";
 
 export { TRIAL_MS, useTrial } from "./trial-state";
 import { focusBefore, TRIAL_MS, useTrial, type Open } from "./trial-state";
@@ -119,8 +117,7 @@ export function TrialLayer() {
       {open && <div role="dialog" aria-modal="true" aria-label={open.mode === "trial" ? `Trying ${open.name}` : `${open.name} at full size`} aria-describedby="trial-what" className="trial fixed inset-0 z-50 grid place-items-center overflow-hidden bg-black">
         {/* the whole 16:9 desktop, as big as the window allows: cropping it would hide the dock or the clock */}
         <div ref={stage} data-stage onClick={desk} className="relative w-[min(100vw,calc(100vh*16/9))]"><TogglesCtx.Provider value={ons}>
-          {/* on the website there are no apps of yours to show, so the dock and the bar get the sample ones the shop cards use, not empty tiles */}
-          <LauncherPlayCtx.Provider value={mac ? null : search}><SampleApps.Provider value={!isTauri()}><Preview t={withWindow(t, pop)} open={pop} /></SampleApps.Provider></LauncherPlayCtx.Provider>
+          <LauncherPlayCtx.Provider value={mac ? null : search}><Preview t={withWindow(t, pop)} open={pop} /></LauncherPlayCtx.Provider>
           {/* Night light warms the whole screen, open panels too, as Windows does; the bar here isn't part of the desktop */}
           <div aria-hidden data-night-light={ons.has("night-light") || undefined} className={`pointer-events-none absolute inset-0 z-20 bg-[#ffb070] mix-blend-multiply transition-opacity duration-500 motion-reduce:transition-none ${ons.has("night-light") ? "opacity-60" : "opacity-0"}`} />
           <Spots t={t} pop={pop} onPick={pick} onToggle={flip} />

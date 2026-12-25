@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { PartLook, SAMPLE, SampleCtx, inks, plateStyle, type Colours } from "./dock-look";
 import { fetchItem, looksOf, type Source } from "./catalogue";
+import { SampleIcon } from "./sample-apps";
 import { sceneCss } from "./wallpapers";
 import { THEME_PARTS, type Entry, type Item, type PartItem, type PartKind } from "./schema/catalogue";
 
 /*
  * A card's picture: the item drawn by the same engine that draws it on the desktop, on a plain stand-in for the part it is for
- * (a row of app tiles for a dock, a clock for a taskbar, and so on). Nothing is fetched, parsed or drawn until the card scrolls into
- * view, and a card that is out of view holds no timer. The item is data; the stand-ins are plain shapes, never real app names.
+ * (a row of example apps for a dock, a clock for a taskbar, and so on). Nothing is fetched, parsed or drawn until the card scrolls into
+ * view, and a card that is out of view holds no timer. The item is data; the stand-ins are plain shapes and our own example apps, never a real app's name or icon.
  */
 const COLOURS: Colours = { accent: "#5cd2ff", text: "#ffffff", surface: "#1c2230" };
 const tile = (c: Colours, on: boolean, size: string): CSSProperties => ({ flex: "none", width: size, aspectRatio: "1", borderRadius: "28%", background: on ? c.accent : `${c.text}33` });
@@ -25,13 +26,15 @@ function Piece({ look, base, style, children }: { look: PartItem; base: Colours;
   );
 }
 
+/** Example apps in a row: on the accent tile a dock puts behind each one, or bare as a taskbar shows them. */
+const Apps = ({ c, n, size, dock }: { c: Colours; n: number; size: string; dock?: boolean }) => <>{Array.from({ length: n }, (_, i) => <span key={i} style={{ ...tile(c, true, size), display: "grid", placeItems: "center", ...(!dock && { background: "none" }) }}><SampleIcon i={i} style={dock ? { width: "72%", height: "72%" } : undefined} /></span>)}</>;
 const Tiles = ({ c, n, size, on = 3 }: { c: Colours; n: number; size: string; on?: number }) => <>{Array.from({ length: n }, (_, i) => <span key={i} style={tile(c, i < on, size)} />)}</>;
 
 /** A taskbar that stands up on the left: its app tiles in a column, the stacked time at the foot. */
 function Rail({ look, c, k, scene }: { look: PartItem; c: Colours; k: Colours; scene?: boolean }) {
   return (
     <Piece look={look} base={c} style={{ position: "absolute", left: scene ? "2.5%" : "5%", bottom: scene ? "6%" : "8%", height: scene ? "88%" : "84%", width: scene ? "7.5%" : "11%", flexDirection: "column", justifyContent: "flex-start", padding: "6% 0", gap: "4%" }}>
-      <Tiles c={k} n={4} size="52%" on={1} />
+      <Apps c={k} n={4} size="58%" />
       <span data-rail-clock style={{ marginTop: "auto", display: "flex", flexDirection: "column", alignItems: "center", fontSize: "7px", lineHeight: 1.1, fontVariantNumeric: "tabular-nums", opacity: 0.85 }}><span>10</span><span>24</span></span>
     </Piece>
   );
@@ -91,16 +94,16 @@ function AppFace({ look, c }: { look: PartItem; c: Colours }) {
 /** `scene`: part of a theme's small desktop. At most one panel, never over the dock or the bar. */
 function Mock({ kind, look, c, scene }: { kind: PartKind; look: PartItem; c: Colours; scene?: boolean }) {
   const k = inks(look, c), { w, h } = look.look.box;
-  if (scene && kind === "dock") return <Piece look={look} base={c} style={{ position: "absolute", left: "24%", width: "52%", bottom: "17%", height: "14%", padding: "0 3%" }}><Tiles c={k} n={5} size="14%" /></Piece>;
+  if (scene && kind === "dock") return <Piece look={look} base={c} style={{ position: "absolute", left: "24%", width: "52%", bottom: "17%", height: "14%", padding: "0 3%" }}><Apps c={k} n={5} size="14%" dock /></Piece>;
   if (kind === "taskbar" && look.look.box.place === "left") return <Rail look={look} c={c} k={k} scene={scene} />;
-  if (scene && kind === "taskbar") return <Piece look={look} base={c} style={{ position: "absolute", left: "3%", right: "3%", bottom: "3.5%", height: "10%", padding: "0 3%", justifyContent: "flex-start" }}><Tiles c={k} n={4} size="5%" on={1} /><span style={{ marginLeft: "auto", fontSize: "7px", opacity: 0.85 }}>10:24</span></Piece>;
+  if (scene && kind === "taskbar") return <Piece look={look} base={c} style={{ position: "absolute", left: "3%", right: "3%", bottom: "3.5%", height: "10%", padding: "0 3%", justifyContent: "flex-start" }}><Apps c={k} n={4} size="5.5%" /><span style={{ marginLeft: "auto", fontSize: "7px", opacity: 0.85 }}>10:24</span></Piece>;
   if (scene && kind === "island") return <Piece look={look} base={c} style={{ position: "absolute", top: "5%", left: "50%", translate: "-50% 0", width: "28%", aspectRatio: "5", padding: "0 5%" }}><Tiles c={k} n={2} size="12%" on={1} /></Piece>;
-  if (scene && kind === "start") return <Piece look={look} base={c} style={{ position: "absolute", left: "31%", top: "17%", width: "38%", height: "44%", flexDirection: "column", alignItems: "stretch", justifyContent: "flex-start", padding: "4% 5%", gap: "4%" }}><span style={{ height: "10%", borderRadius: 99, background: `${k.text}1f` }} /><span style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "8%", alignContent: "start" }}>{Array.from({ length: 8 }, (_, i) => <span key={i} style={tile(k, i < 2, "100%")} />)}</span></Piece>;
+  if (scene && kind === "start") return <Piece look={look} base={c} style={{ position: "absolute", left: "31%", top: "17%", width: "38%", height: "44%", flexDirection: "column", alignItems: "stretch", justifyContent: "flex-start", padding: "4% 5%", gap: "4%" }}><span style={{ height: "10%", borderRadius: 99, background: `${k.text}1f` }} /><span style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "8%", alignContent: "start" }}><Apps c={k} n={8} size="100%" /></span></Piece>;
   if (scene && kind === "launcher") return <Piece look={look} base={c} style={{ position: "absolute", left: "27%", top: "20%", width: "46%", height: "34%", flexDirection: "column", alignItems: "stretch", justifyContent: "flex-start", padding: "4% 5%", gap: "7%" }}><span style={{ height: "24%", borderRadius: 99, background: `${k.text}1f` }} />{[0, 1].map((i) => <span key={i} style={{ height: "14%", width: `${60 - i * 14}%`, borderRadius: 99, background: `${k.text}${i ? "44" : "88"}` }} />)}</Piece>;
-  if (kind === "dock") return <Piece look={look} base={c} style={{ position: "absolute", left: "19%", width: "62%", bottom: "14%", height: "28%", padding: "0 3%" }}><Tiles c={k} n={5} size="15%" /></Piece>;
+  if (kind === "dock") return <Piece look={look} base={c} style={{ position: "absolute", left: "19%", width: "62%", bottom: "14%", height: "28%", padding: "0 3%" }}><Apps c={k} n={5} size="15%" dock /></Piece>;
   if (kind === "taskbar") return (
     <Piece look={look} base={c} style={{ position: "absolute", left: "4%", right: "4%", bottom: "10%", height: "17%", padding: "0 3%", justifyContent: "flex-start" }}>
-      <Tiles c={k} n={4} size="6%" on={1} /><span style={{ marginLeft: "auto", fontSize: "9px", fontVariantNumeric: "tabular-nums", opacity: 0.85 }}>12:30</span>
+      <Apps c={k} n={4} size="6.5%" /><span style={{ marginLeft: "auto", fontSize: "9px", fontVariantNumeric: "tabular-nums", opacity: 0.85 }}>12:30</span>
     </Piece>
   );
   if (kind === "island") return (
@@ -111,13 +114,13 @@ function Mock({ kind, look, c, scene }: { kind: PartKind; look: PartItem; c: Col
   if (kind === "start") return (
     <Piece look={look} base={c} style={{ position: "absolute", left: "26%", top: "8%", width: "48%", height: "84%", flexDirection: "column", alignItems: "stretch", justifyContent: "flex-start", padding: "6% 7%", gap: "5%" }}>
       <span style={{ height: "9%", borderRadius: 99, background: `${k.text}1f` }} />
-      <span style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "9%", alignContent: "start" }}>{Array.from({ length: 12 }, (_, i) => <span key={i} style={tile(k, i < 2, "100%")} />)}</span>
+      <span style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "9%", alignContent: "start" }}><Apps c={k} n={12} size="100%" /></span>
     </Piece>
   );
   if (kind === "launcher") return (
     <Piece look={look} base={c} style={{ position: "absolute", left: "17%", top: "18%", width: "66%", height: "64%", flexDirection: "column", alignItems: "stretch", justifyContent: "flex-start", padding: "5% 6%", gap: "6%" }}>
       <span style={{ height: "20%", borderRadius: 99, background: `${k.text}1f` }} />
-      {[0, 1, 2].map((i) => <span key={i} style={{ display: "flex", alignItems: "center", gap: "5%", height: "14%" }}><span style={{ ...tile(k, i === 0, "auto"), height: "100%" }} /><span style={{ height: "30%", width: `${55 - i * 12}%`, borderRadius: 99, background: `${k.text}${i === 0 ? "88" : "44"}` }} /></span>)}
+      {[0, 1, 2].map((i) => <span key={i} style={{ display: "flex", alignItems: "center", gap: "5%", height: "14%" }}><SampleIcon i={i} style={{ width: "auto", height: "100%", aspectRatio: "1" }} /><span style={{ height: "30%", width: `${55 - i * 12}%`, borderRadius: 99, background: `${k.text}${i === 0 ? "88" : "44"}` }} /></span>)}
     </Piece>
   );
   // a widget stands alone, as large as its own shape lets it be

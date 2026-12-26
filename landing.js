@@ -25,7 +25,6 @@ const DICT = words || {};
 const LOCALE = { pt: 'pt-BR', zh: 'zh-Hans' }[LANG] || LANG;
 // the hero, the thumbnails and the device screens show today
 const TODAY = new Date().toLocaleDateString(LANG === 'en' ? 'en-GB' : LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
-$('.hs-clock small').textContent = TODAY;
 const T = (en, vars = {}) => (DICT[en] || en).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
 function detectDevice() {
   const forced = new URLSearchParams(location.search).get('device');
@@ -64,9 +63,13 @@ document.documentElement.classList.remove('translating');
   menu.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.open) { menu.open = false; head.focus(); } });
   document.addEventListener('click', (e) => { if (!menu.contains(e.target)) menu.open = false; });
 }
-// a short line under the main call to action names the visitor's device
-{ const line = { windows: 'Opens in your browser on your Windows PC', macos: 'Opens in your browser on your Mac', ios: 'Opens in your browser on your iPhone or iPad', android: 'Opens in your browser on your Android phone' }[DEVICE];
-  const row = $('.hero .cta-row'); if (line && row) { const p = document.createElement('p'); p.className = 'os-line'; p.textContent = `${T('Free, no account needed.')} ${T(line)}`; row.after(p); } }
+// the main buttons (the opening and the last section) offer the app for the visitor's own computer; a phone gets the browser version first
+{ const FILES = 'https://github.com/QloudUI/qloudui/releases/latest/download/', os = { windows: ['Windows.exe', T('Download for Windows'), T("It isn't signed yet, so Windows asks before it runs.")], macos: ['Mac.dmg', T('Download for Mac'), T("It isn't signed yet, so your Mac asks you to allow it.")] }[DEVICE];
+  $$('.cta-row').forEach((row) => { const get = $('.get', row), go = $('.try', row); if (!get) return;
+    if (os) { get.href = `${FILES}QloudUI-${os[0]}`; get.textContent = os[1]; } else if (DEVICE) { row.prepend(go); go.classList.remove('btn-ghost'); get.classList.add('btn-ghost'); } });
+  const mine = os && $(`#download a[href$="${os[0]}"]`); // their own system comes first in the download list, with the one blue button
+  if (mine) { $('#download .btn:not(.btn-ghost)').classList.add('btn-ghost'); mine.classList.remove('btn-ghost'); $('.dl-rows').prepend(mine.closest('.dl-row')); }
+  if (os) { const a = document.createElement('a'); a.href = '#download'; a.textContent = T('What to expect'); $('.os-line span').append(` ${os[2]} `, a); } }
 
 /* ---------- brand + Discord ---------- */
 $$('[data-brand]').forEach((el) => { el.textContent = BRAND; });
@@ -634,8 +637,8 @@ const agentChat = (() => {
 
   // which home the scroll position asks for; the gaps between the in/out lines stop it ping-ponging at an edge
   function want() {
-    const y = scrollY, out = hero.offsetHeight * 0.28;
-    let w = mode === 'hero' ? (y > out ? 'dock' : 'hero') : (y < out * 0.6 ? 'hero' : 'dock');
+    const y = scrollY, out = hero.offsetHeight - innerHeight * 0.75; // he stays with the opening until its screen leaves
+    let w = mode === 'hero' ? (y > out ? 'dock' : 'hero') : (y < out - innerHeight * 0.2 ? 'hero' : 'dock');
     if (w === 'dock' && fin && !agentChat?.isOpen()) {
       const top = fin.getBoundingClientRect().top;
       if (mode === 'final' ? top < innerHeight * 0.8 : top < innerHeight * 0.62) w = 'final';
@@ -651,88 +654,133 @@ const agentChat = (() => {
   dock.addEventListener('click', () => agentChat?.toggle());
 })();
 
-/* ---------- hero stage: the cloud types a request and the stock desktop builds itself; pills repaint it from where you tap ---------- */
+/* ---------- the opening: Qloudy repaints the page ----------
+   The first screen is a full-size desktop. Everything on it, the headline's lettering included, belongs to a template, and each template
+   is a layer of its own. A slanted seam uncovers the next layer and the cloud rides on that seam. First he does it once by himself (from a
+   plain desktop), then your scrolling moves him, and at the end the page shrinks into a screen you can dress yourself. */
 (() => {
-  const screen = $('.hs-screen'), walls = $('.hs-walls'), name = $('.hs-name'), tile = $('.h1-tile'), picker = $('.hs-picker'), say = $('.c2-text'), ask = $('.hs-ask-text');
-  const ids = Object.keys(THEMES); if (!screen || !walls || !ids.length) return;
-  const ASK = { 'midnight-city': 'cozy rainy night, coding', 'cloud-nine': 'pink clouds, time to write', 'lofi-room': 'warm room, lo-fi playing',
-    'ink-paper': 'ink painting, deep focus', 'study-os': 'quiet dawn, exam week', arena: 'neon green, game night', 'catppuccin-mocha': 'soft mocha, late-night code', cumulus: 'one tall cloud, clear sky' };
-  const SPRING = CSS.supports('transition-timing-function', 'linear(0, 1)') ? 'linear(0, 0.036, 0.127, 0.251, 0.388, 0.527, 0.656, 0.771, 0.866, 0.943, 1, 1.041, 1.066, 1.08, 1.084, 1.081, 1.073, 1.063, 1.051, 1.04, 1.029, 1.019, 1.011, 1.005, 1, 0.997, 0.995, 0.993, 0.993, 0.994, 0.996, 0.998, 1)' : 'cubic-bezier(0.34, 1.4, 0.64, 1)'; // older Safari has no linear(): a plain overshoot instead
-  const OUT = 'cubic-bezier(0.2, 0.75, 0.1, 1)';
-  let at = Math.max(0, ids.indexOf('midnight-city')), z = 0, run = 0, timer = 0, chosen = false, built = false, held = false;
-  const thumb = (i) => `url("${THEMES[ids[i]].wall.replace('/wall-', '/thumb-')}")`; // 240 px thumbnails for the tile and the pills
-  const imgs = ids.map((id, i) => {
-    const im = document.createElement('img'); im.alt = ''; im.decoding = 'async';
-    if (i === at) { im.fetchPriority = 'high'; im.src = THEMES[id].wall; }
-    walls.append(im); return im;
-  });
-  const pills = ids.map((id, i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'hs-pick';
-    b.innerHTML = '<i></i>'; b.append(THEMES[id].name); b.style.setProperty('--acc', THEMES[id].accent);
-    b.addEventListener('click', () => { // their pick stays: the slideshow stops, and the new world spreads from the button they tapped
-      chosen = true; clearInterval(timer);
-      const s = screen.getBoundingClientRect(), p = b.getBoundingClientRect();
-      paint(i, `${Math.min(100, Math.max(0, ((p.left + p.width / 2 - s.left) / s.width) * 100)).toFixed(1)}% 100%`);
-    });
-    picker?.append(b); return b;
-  });
-  const load = (i) => { if (!imgs[i].src) imgs[i].src = THEMES[ids[i]].wall; pills[i].firstChild.style.backgroundImage = thumb(i); };
-  const ready = (i) => { load(i); return imgs[i].decode().catch(() => {}); };
-  const set = (i) => {
-    const t = THEMES[ids[i]]; at = i;
-    pills.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
-    name.textContent = t.name; if (tile) tile.style.backgroundImage = thumb(i);
-    screen.style.setProperty('--hs-acc', t.accent); screen.style.setProperty('--hs-win', t.win); screen.style.setProperty('--hs-text', t.text);
-    screen.setAttribute('aria-label', T('A desktop in the {name} template', { name: t.name }));
-    const im = imgs[i]; im.style.zIndex = ++z; im.classList.add('seen'); return im;
-  };
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  // the request is typed into the desktop's own command bar (and the cloud's bubble, while it is on screen)
-  const type = async (text, id) => {
-    const full = T(text), out = [ask, say?.offsetParent && say].filter(Boolean);
-    screen.classList.add('asking'); out.forEach((o) => { o.classList.add('typing'); o.textContent = ''; });
-    for (const ch of full) { if (id !== run) return; out.forEach((o) => (o.textContent += ch)); await sleep(34); }
-    await sleep(260); out.forEach((o) => o.classList.remove('typing'));
-    if (say) say.textContent = `“${full}”`;
-  };
-  const fx = (el, frames, o) => el.animate(frames, { fill: 'backwards', ...o });
-  async function paint(i, origin = '94% 0%') {
-    const id = ++run;
-    screen.getAnimations({ subtree: true }).forEach((a) => a.cancel()); // anything mid-flight jumps to where it was going
-    screen.classList.remove('asking'); [ask, say].forEach((o) => o?.classList.remove('typing'));
-    if (RM()) { set(i); screen.classList.add('built'); built = true; if (say) say.textContent = `“${T(ASK[ids[i]])}”`; return; }
-    await Promise.all([Promise.race([ready(i), sleep(2500)]), type(ASK[ids[i]], id)]); // a stalled wallpaper never leaves the desktop half built
-    if (id !== run) return;
-    const first = !built; built = true; screen.classList.remove('asking');
-    fx(set(i), [{ clipPath: `circle(0% at ${origin})` }, { clipPath: `circle(150% at ${origin})` }], { duration: first ? 1100 : 950, easing: OUT });
-    const dock = $$('.hs-dock i', screen);
-    if (first) { // the first time, every piece of the desktop arrives in turn
-      screen.classList.add('built');
-      fx($('.hs-clock', screen), [{ opacity: 0, transform: 'translateY(14px)', filter: 'blur(8px)' }, {}], { duration: 700, delay: 320, easing: OUT });
-      fx($('.hs-term', screen), [{ opacity: 0, transform: 'translate(16%, 12%) scale(0.5)' }, {}], { duration: 850, delay: 460, easing: SPRING });
-      fx($('.hs-note', screen), [{ opacity: 0, transform: 'translate(-18%, 14%) scale(0.5)' }, {}], { duration: 850, delay: 600, easing: SPRING });
-      dock.forEach((d, k) => fx(d, [{ transform: 'scale(0)' }, {}], { duration: 700, delay: 760 + k * 70, easing: SPRING }));
-      fx(name, [{ opacity: 0, transform: 'translateY(8px)' }], { duration: 500, delay: 1150, easing: OUT });
-    } else { // a repaint: the windows take the new colours and the dock hops in a wave
-      $$('.hs-win', screen).forEach((w, k) => fx(w, [{ transform: 'scale(0.96)' }, {}], { duration: 700, delay: 140 + k * 80, easing: SPRING }));
-      dock.forEach((d, k) => d.animate([{ transform: 'none' }, { transform: 'translateY(-34%)' }, { transform: 'none' }], { duration: 520, delay: 180 + k * 55, easing: 'ease-out' }));
-    }
+  const run = $('.hero-run'), pin = $('.hero-pin'), desk = $('.desk'), worlds = $('.worlds'), copy = $('.desk-copy'), acts = $('.desk-acts'), rider = $('.hero-cloud'), tryOn = $('.hero-try'), picker = $('.hs-picker'), nav = $('.nav');
+  if (!run || !desk || !THEMES.cumulus) return;
+  const TOUR = ['cumulus', 'midnight-city', 'lofi-room', 'ink-paper'].filter((id) => THEMES[id]), SHARP = new Set(TOUR); // SHARP: those with a picture for a whole screen (assets/big-*.webp)
+  const first = $('.say', copy), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (t) => t * t * (3 - 2 * t);
+  const calm = RM() || innerHeight < 480; // a phone held sideways is too low for the show: it gets the finished desktop, like people who asked for less motion
+  const time = () => new Date().toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+  const src = (id) => (SHARP.has(id) && desk.clientWidth * devicePixelRatio > 1280 ? `/assets/big-${id}.webp` : THEMES[id].wall);
+  function world(id) { // id null: the plain desktop everybody starts with
+    const bg = document.createElement('div'), t = THEMES[id]; bg.className = 'world'; bg.dataset.look = id || 'stock';
+    bg.innerHTML = `${t ? '<img alt="" decoding="async">' : ''}<span class="w-time">${time()}<small>${TODAY}</small></span><span class="w-dock"><i></i><i></i><i></i><i></i><i></i></span>`;
+    if (t) { bg.style.setProperty('--win', t.win); bg.style.setProperty('--acc', t.accent); bg.style.setProperty('--txt', t.text); }
+    const say = first.cloneNode(true), p = document.createElement('p'), h = $('h1', say); p.className = 'big'; p.innerHTML = h.innerHTML; h.replaceWith(p); say.className = 'say'; say.setAttribute('aria-hidden', 'true'); // a picture of the words; the real ones stay for screen readers (.sr)
+    say.dataset.look = id || 'stock';
+    worlds.append(bg); copy.append(say);
+    return { id, bg, say, load() { const im = $('img', bg); if (im && !im.src) im.src = src(id); return im ? im.decode().catch(() => {}) : Promise.resolve(); } };
   }
-  if (tile) tile.style.backgroundImage = thumb(at);
-  pills[at].setAttribute('aria-pressed', 'true'); load(at);
-  // the other wallpapers wait for the page to finish loading, so they never slow the first paint
-  const rest = () => ids.forEach((_, k) => load(k)); // "/" may have waited for its words past the load event
+  const cumulus = world('cumulus'), stock = world(null), stack = [stock, cumulus, ...TOUR.slice(1).map(world)];
+  first.className = 'sr'; desk.classList.add('is-live');
+  const wait = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]);
+
+  // the bar on top wears the template too, until the page turns white again
+  let worn = null;
+  const wear = (id) => { if (worn === id) return; worn = id; const t = THEMES[id]; nav.classList.toggle('is-worn', !!t);
+    for (const [k, v] of [['--nav-bg', t?.win], ['--nav-ink', t?.text]]) t ? nav.style.setProperty(k, v) : nav.style.removeProperty(k); };
+
+  /* pills: eight templates to try on */
+  let shown = 'cumulus', over = null; // over: a pick on its way across
+  const pills = Object.keys(THEMES).map((id) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'hs-pick'; b.dataset.id = id;
+    b.innerHTML = `<i style="background-image:url(${THEMES[id].wall.replace('/wall-', '/thumb-')})"></i>`; b.append(THEMES[id].name);
+    b.addEventListener('click', () => pick(id)); picker.append(b); return b;
+  });
+  const mark = (id) => { if (shown === id && pills[0].hasAttribute('aria-pressed')) return; shown = id; pills.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id))); };
+
+  /* geometry, measured once per size */
+  let W = 0, H = 0, seg = 1, slant = 0, tops = 0, tall = 0, small = 0.7, fromTop = 92, wide = true, cloud = 200;
+  function measure() {
+    W = desk.clientWidth; H = desk.clientHeight; wide = W > 820; slant = H * 0.22; cloud = rider.offsetWidth;
+    seg = pin.clientHeight * 0.85; tops = copy.offsetTop; tall = copy.offsetHeight;
+    small = Math.min(0.86, (H - fromTop - tryOn.offsetHeight - 52) / H);
+  }
+  // the seam at height y when it is x across the middle of the screen
+  const at = (x, y) => x + (0.5 - y / H) * slant;
+  function cut(el, x, side, y0, y1) { // side 1: keep what is left of the seam; -1: keep the right; 0: keep all
+    const v = side ? (side > 0 ? `polygon(-50px ${y0}px, ${at(x, y0)}px ${y0}px, ${at(x, y1)}px ${y1}px, -50px ${y1}px)` : `polygon(${at(x, y0)}px ${y0}px, ${W + 50}px ${y0}px, ${W + 50}px ${y1}px, ${at(x, y1)}px ${y1}px)`) : 'none';
+    if (el.cutAs !== v) el.style.clipPath = el.cutAs = v;
+  }
+  function cutSay(el, x, side) { // the copy sits lower than the screen's top edge, so its seam is shifted by that much
+    const v = side ? (side > 0 ? `polygon(-50px -400px, ${at(x, tops - 400)}px -400px, ${at(x, tops + tall + 400)}px ${tall + 400}px, -50px ${tall + 400}px)` : `polygon(${at(x, tops - 400)}px -400px, ${W + 50}px -400px, ${W + 50}px ${tall + 400}px, ${at(x, tops + tall + 400)}px ${tall + 400}px)`) : 'none';
+    if (el.cutAs !== v) el.style.clipPath = el.cutAs = v;
+  }
+  const seen = (w, on) => { const v = on ? 'visible' : 'hidden'; if (w.on !== v) { w.on = v; w.bg.style.visibility = w.say.style.visibility = v; } };
+  let lastX = 0, tilt = 0;
+  let gap = 0; // when he has to change sides he glides there
+  function draw(a, b, f, dir, q) { // a under, b being uncovered by f (0..1); dir 1: the seam goes right. q: how far the page has shrunk into a screen
+    const moving = f > 0 && f < 1, x = dir > 0 ? -slant / 2 - 2 + f * (W + slant + 4) : W + slant / 2 + 2 - f * (W + slant + 4);
+    for (const w of [...stack, over?.w].filter(Boolean)) seen(w, moving ? w === a || w === b : w === (f >= 1 ? b : a));
+    const place = stack.indexOf(b), next = place > 0 && stack[place + 1]; if (next) { next.bg.style.visibility = 'visible'; next.bg.style.zIndex = 0; next.on = null; } // the one after waits underneath, already drawn, so it never appears late
+    a.bg.style.zIndex = 1; b.bg.style.zIndex = 2;
+    if (moving) { cut(b.bg, x, dir, 0, H); cut(a.bg, 0, 0); cutSay(b.say, x, dir); cutSay(a.say, x, -dir); } else for (const w of [a, b]) { cut(w.bg, 0, 0); cutSay(w.say, 0, 0); }
+    // the bar changes when the seam passes its middle
+    const top = f > 0.5 ? b : a; wear(q > 0.35 ? null : top.id); if (top.id) mark(top.id); run.style.background = q ? '' : THEMES[top.id]?.win ?? ''; // what shows under the screen when a phone's address bar slides away
+    // the page turns out to be a desktop on a screen
+    const e = ease(q);
+    desk.style.transform = q ? `translateY(${fromTop * e}px) scale(${1 - (1 - small) * e})` : ''; desk.style.setProperty('--q', e.toFixed(3));
+    tryOn.style.transform = `translateY(${((1 - e) * 60).toFixed(1)}%)`; tryOn.style.opacity = clamp(q * 2 - 0.6); tryOn.style.pointerEvents = q > 0.7 ? 'auto' : 'none';
+    const gone = q > 0.25; acts.style.opacity = clamp(1 - q * 4); if (acts.inert !== gone) acts.inert = gone;
+    // the cloud: on the seam while it moves, else resting where it ended
+    const s = 1 - (1 - small) * e, half = cloud / 2, restL = Math.max(half * 0.9, W * 0.06), restR = W - half * (wide ? 1.25 : 0.95), low = Math.min(H - half * 0.6, Math.max(H * (wide ? 0.84 : 0.74), tops + tall + half * 0.85)), y = low - (wide ? H * 0.18 * clamp(x / W) : 0) - Math.sin(Math.PI * clamp(f)) * H * (wide ? 0.13 : 0.05); // he rests under the words, never on them
+    const cx = clamp(at(x, y), restL, restR), dx = cx - lastX; lastX = cx; if (Math.abs(dx) > W * 0.3) gap -= dx; gap *= 0.88; if (Math.abs(gap) < 0.5) gap = 0; tilt += (clamp(dx * 0.5, -16, 16) - tilt) * 0.2;
+    const px = W / 2 + (cx + gap - W / 2) * s, py = fromTop * e + y * s;
+    rider.style.transform = `translate3d(${(px - half).toFixed(1)}px, ${(py - half).toFixed(1)}px, 0) rotate(${tilt.toFixed(2)}deg) scale(${(1 - (wide ? 0.25 : 0.4) * e).toFixed(3)})`;
+    return Math.abs(tilt) > 0.05 || gap !== 0;
+  }
+
+  /* where we are: intro 0..1, then the scroll position in templates (0..3), then the shrinking */
+  let intro = 0, started = false, v = 0, raf = 0, before = 0;
+  const N = stack.length - 2, hold = (t) => ease(clamp((t - 0.1) / 0.8)); // a little rest at each template
+  const goal = () => clamp(-run.getBoundingClientRect().top / seg, 0, N + 1);
+  function frame(now) {
+    raf = 0; const dt = Math.min(50, now - before || 16); before = now; let busy = false;
+    const to = goal();
+    if (started && intro < 1) { intro = Math.min(1, intro + dt / (to > 0.05 ? 500 : 1700)); busy = true; }
+    if (intro >= 1) { v += (to - v) * (1 - Math.exp(-dt / 75)); if (Math.abs(to - v) < 0.0008) v = to; else busy = true; }
+    if (over) {
+      over.t = Math.min(1, over.t + dt / 1000); busy = true;
+      if (v < N) over.t = 1; // scrolled away: just change it
+      const w = over.w, base = stack.at(-1); draw(v < N ? w : base, w, ease(over.t), over.dir, clamp((v - N) / 0.85));
+      if (over.t >= 1) { base.bg.remove(); base.say.remove(); stack[stack.length - 1] = w; w.dir = over.dir; over = null; if (asked !== w.id) pick(asked); }
+    } else {
+      const k = Math.min(N - 1, Math.floor(v)), q = clamp((v - N) / 0.85), wiping = intro >= 1;
+      const a = wiping ? stack[k + 1] : stock, b = wiping ? stack[k + 2] : stack[1], f = wiping ? hold(v - k) : ease(intro);
+      busy = draw(a, b, f, wiping ? (k === N - 1 && b.dir && v >= N ? b.dir : k % 2 ? 1 : -1) : 1, q) || busy;
+    }
+    if (busy) kick();
+  }
+  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+
+  let asked = null; // the last tap wins: one that comes during a wipe goes next
+  async function pick(id) {
+    asked = id; if (id === shown || over) return;
+    const w = world(id); seen(w, false); await wait(w.load(), 2500);
+    if (over || asked !== id) { w.bg.remove(); w.say.remove(); return; }
+    if (calm) { const old = stack[1]; stack[1] = w; seen(old, false); seen(w, true); old.bg.remove(); old.say.remove(); mark(id); return; }
+    over = { w, t: 0, dir: stack.at(-1).dir === 1 ? -1 : 1 }; kick();
+  }
+
+  mark('cumulus');
+  if (calm) { // nothing moves: the finished desktop, the words and the pills under it
+    seen(stock, false); stack.slice(2).forEach((w) => { w.bg.remove(); w.say.remove(); }); cumulus.load(); desk.classList.add('is-still'); return;
+  }
+  run.classList.add('is-run'); measure(); dispatchEvent(new Event('resize')); // the opening is tall now: the cloud's script looks again where he belongs
+  addEventListener('resize', () => { measure(); kick(); }); document.fonts?.ready.then(() => { measure(); kick(); });
+  addEventListener('scroll', kick, { passive: true });
+  // someone tabbing to the pills gets taken to where they show
+  picker.addEventListener('focusin', () => { if (goal() < N + 0.9) scrollTo({ top: scrollY + run.getBoundingClientRect().top + seg * (N + 1), behavior: 'instant' }); });
+  kick();
+  if (goal() > 0) { intro = 1; v = goal(); } // a reload further down: no show, just the right desktop
+  // the plain desktop stands for a moment, so you see what changes
+  Promise.all([wait(cumulus.load(), 2500), new Promise((r) => setTimeout(r, 650))]).then(() => { started = true; kick(); });
+  const rest = () => stack.slice(2).forEach((w) => w.load());
   if (document.readyState === 'complete') rest(); else addEventListener('load', rest, { once: true });
-  if (RM()) { paint(at); return; } // reduced motion: the finished desktop, no typing; the pills still work
-  const next = () => { if (!chosen && !held && !document.hidden) paint((at + 1) % ids.length); };
-  // the slideshow waits while someone is pointing at or tabbing through the pills (WCAG 2.2.2)
-  picker?.addEventListener('pointerenter', () => (held = true)); picker?.addEventListener('pointerleave', () => (held = false));
-  picker?.addEventListener('focusin', () => (held = true)); picker?.addEventListener('focusout', () => (held = false));
-  new IntersectionObserver(([e]) => {
-    clearInterval(timer); if (!e.isIntersecting) return;
-    if (!built && !run) paint(at);
-    if (!chosen) timer = setInterval(next, 6500);
-  }, { threshold: 0.1 }).observe(screen); // a laptop's first view holds only the top of the desktop: that is enough to start
 })();
 
 /* ---------- inside the app: tabs switch the real app screen (all images load together, so a switch never waits) ---------- */

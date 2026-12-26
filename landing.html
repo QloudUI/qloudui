@@ -35,7 +35,7 @@
   <link rel="stylesheet" href="/landing.css">
   <link rel="preload" href="/verse/fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/verse/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" as="image" href="/assets/wall-midnight-city.webp" fetchpriority="high"><!-- the hero's first wallpaper (landing.js starts on Midnight City), so it downloads while the scripts load -->
+  <link rel="preload" as="image" href="/assets/big-cumulus.webp" media="(min-width: 1281px), (min-width: 821px) and (min-resolution: 1.6dppx)" fetchpriority="high"><!-- the first template of the opening (landing.js) -->
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -49,9 +49,11 @@
         <li><a class="to-verse" href="/verse/">Qloudy Verse</a></li>
         <li><a href="#agent">AI agent</a></li>
         <li><a href="#faq">FAQ</a></li>
+        <li class="in-menu"><a href="/app/">Open the app</a></li>
       </ul>
       <button class="nav-menu" type="button" aria-label="Menu" aria-controls="nav-links" aria-expanded="false"><span aria-hidden="true"></span></button>
-      <a class="btn btn-sm" href="/app/">Open the app</a>
+      <a class="btn btn-sm btn-ghost nav-app" href="/app/">Open the app</a>
+      <a class="btn btn-sm" href="#download">Download</a>
     </nav>
   </header>
 
@@ -72,42 +74,37 @@
   </section>
 
   <main id="main" tabindex="-1">
-    <!-- HERO: the headline over the sky, then a full-size painted desktop that flattens as you scroll; the cloud perches on its corner -->
+    <!-- HERO: the first screen is a desktop. The cloud repaints it, by himself once and then as you scroll, and at the end it shrinks into a screen to dress yourself (landing.js) -->
     <section class="hero" id="top">
-      <div class="hero-copy">
-        <h1>You look at your <span class="nw">desktop<span class="h1-tile" aria-hidden="true"></span></span> all day. <span class="h1-b">Make it beautiful.</span></h1>
-        <p class="lede">Pick one of eight free templates, or type what you want, like “dock on the left”, and the whole desktop follows.</p>
-        <div class="cta-row">
-          <a class="btn btn-lg" href="/app/">Open the app</a>
-          <a class="btn btn-lg btn-ghost" href="#how">See how it works</a>
-        </div>
-        <p class="os-line app-en">The app itself is in English for now.</p>
-      </div>
-      <div class="hero-stage">
-        <figure class="hs-screen" aria-label="A desktop in the Midnight City template">
-          <div class="hs-walls"></div>
-          <span class="hs-clock" aria-hidden="true">21:40<small>&nbsp;</small></span>
-          <span class="hs-ask" aria-hidden="true"><span class="cloud cloud-tiny" data-cloud="tile"></span><span class="hs-ask-text"></span></span>
-          <div class="hs-wins" aria-hidden="true">
-            <div class="hs-win hs-term"><header><i></i><i></i><i></i></header><s></s><s></s><s></s><s></s></div>
-            <div class="hs-win hs-note"><header><i></i><i></i><i></i></header><s></s><s></s><s></s></div>
+      <div class="hero-run"><div class="hero-pin">
+        <div class="desk">
+          <div class="worlds" aria-hidden="true"></div>
+          <div class="desk-copy">
+            <div class="say" data-look="cumulus">
+              <h1>You look at your desktop all day. <span class="h1-b">Make it beautiful.</span></h1>
+              <p class="lede">Pick one of eight free templates, or type what you want, like “dock on the left”, and the whole desktop follows.</p>
+            </div>
+            <div class="desk-acts">
+              <div class="cta-row">
+                <a class="btn btn-lg get" href="#download">Download</a>
+                <a class="btn btn-lg btn-ghost try" href="/app/">Try it in your browser</a>
+              </div>
+              <p class="os-line"><span>Free, no account needed.</span> <span class="app-en">The app itself is in English for now.</span></p>
+            </div>
           </div>
-          <span class="hs-dock" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-          <figcaption class="hs-name">Midnight City</figcaption>
-        </figure>
-        <div class="hero-cloud" aria-hidden="true">
-          <span class="cloud cloud-hero" data-cloud="hero" data-eyes></span>
-          <span class="chip-float c2"><span class="cloud cloud-tiny" data-cloud="tile"></span><span class="c2-text">“cozy rainy night, coding”</span></span>
         </div>
-        <div class="hs-picker" role="group" aria-label="Try a template"></div>
-      </div>
+        <div class="hero-cloud" aria-hidden="true"><span class="cloud cloud-hero" data-cloud="hero" data-eyes></span></div>
+        <div class="hero-try">
+          <h2>This page was a desktop all along. Try one on.</h2>
+          <div class="hs-picker" role="group" aria-label="Try a template"></div>
+        </div>
+      </div></div>
       <ul class="hero-facts">
         <li><b>8 templates</b><span>All free</span></li>
         <li><b>Try it in your browser</b><span>Nothing to install</span></li>
-        <li><b>Undo built in</b><span>Every change can be undone</span></li>
+        <li><b>Undo built in</b><span>Your old look is saved first</span></li>
         <li><b>Windows and Mac</b><span>An app for each</span></li>
       </ul>
-      <div class="cloud-bank" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     </section>
 
     <!-- STORY: steps scroll on the left, the live desktop stays pinned on the right -->
@@ -192,6 +189,28 @@
       </div>
     </section>
 
+    <!-- DOWNLOAD -->
+    <section class="section" id="download">
+      <h2>Get <span data-brand></span>.</h2>
+      <div class="dl-rows">
+        <article class="dl-row">
+          <h3>Web app</h3>
+          <p>Runs in your browser, tested in Chrome so far. Your templates and notes stay on this device.</p>
+          <a class="btn" href="/app/">Open the app</a>
+        </article>
+        <article class="dl-row">
+          <h3>Windows app</h3>
+          <p>Puts your theme on your real desktop: wallpaper, dock, taskbar and widgets. It isn't signed yet, so Windows asks before it runs, and a PC with Smart App Control on won't run it.</p>
+          <a class="btn btn-ghost" href="https://github.com/QloudUI/qloudui/releases/latest/download/QloudUI-Windows.exe">Download for Windows</a>
+        </article>
+        <article class="dl-row">
+          <h3>Mac app</h3>
+          <p>Puts your theme on your real desktop: wallpaper, dock, launcher and widgets. The music and battery widgets don't work on a Mac yet, and it has been tested less than the Windows app. It isn't signed yet, so your Mac asks you to allow it in System Settings.</p>
+          <a class="btn btn-ghost" href="https://github.com/QloudUI/qloudui/releases/latest/download/QloudUI-Mac.dmg">Download for Mac</a>
+        </article>
+      </div>
+    </section>
+
     <!-- FEATURES: real screenshots of the app -->
     <section class="section" id="features">
       <h2>What you can do with it.</h2>
@@ -252,28 +271,6 @@
       </div>
     </section>
 
-    <!-- DOWNLOAD -->
-    <section class="section" id="download">
-      <h2>Get <span data-brand></span>.</h2>
-      <div class="dl-rows">
-        <article class="dl-row">
-          <h3>Web app</h3>
-          <p>Runs in your browser, tested in Chrome so far. Your templates and notes stay on this device.</p>
-          <a class="btn" href="/app/">Open the app</a>
-        </article>
-        <article class="dl-row">
-          <h3>Windows app</h3>
-          <p>Puts your theme on your real desktop: wallpaper, dock, taskbar and widgets. It isn't signed yet, so Windows asks before it runs, and a PC with Smart App Control on won't run it.</p>
-          <a class="btn btn-ghost" href="https://github.com/QloudUI/qloudui/releases/latest/download/QloudUI-Windows.exe">Download for Windows</a>
-        </article>
-        <article class="dl-row">
-          <h3>Mac app</h3>
-          <p>Puts your theme on your real desktop: wallpaper, dock, launcher and widgets. The music and battery widgets don't work on a Mac yet, and it has been tested less than the Windows app. It isn't signed yet, so your Mac asks you to allow it in System Settings.</p>
-          <a class="btn btn-ghost" href="https://github.com/QloudUI/qloudui/releases/latest/download/QloudUI-Mac.dmg">Download for Mac</a>
-        </article>
-      </div>
-    </section>
-
     <!-- FAQ -->
     <section class="section faq-wrap" id="faq">
       <div class="faq-side">
@@ -299,8 +296,8 @@
       <span class="cloud cloud-final" data-cloud="hero" data-eyes aria-hidden="true"></span>
       <h2>Your desktop is one sentence away.</h2>
       <div class="cta-row">
-        <a class="btn btn-lg" href="/app/">Open the app</a>
-        <a class="btn btn-lg btn-ghost" data-discord href="#">Join the Discord</a>
+        <a class="btn btn-lg get" href="#download">Download</a>
+        <a class="btn btn-lg btn-ghost try" href="/app/">Try it in your browser</a>
       </div>
       <p class="os-line">Free. Downloading from the Marketplace takes a free account.</p>
     </section>

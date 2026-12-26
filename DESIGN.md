@@ -33,7 +33,9 @@ Nunito for headings and names, Figtree for everything you read or press. Both ar
 | Row or card heading | 21 to 32 px | 800 |
 | Reading text | 16 to 21 px, under 75 characters a line | 400 |
 
-The page headline also shrinks on short windows, so the desktop under it is always in the first view.
+The page headline also shrinks on short windows, so the buttons are always in the first view.
+
+In the opening, each template writes the headline in its own hand: Nunito for Cumulus and Cloud Nine, JetBrains Mono for Midnight City, Arena and Catppuccin Mocha, Caveat for Lo-fi Room, Playfair Display for Ink & Paper and Study OS. Those three extra fonts (OFL, in `verse/fonts/`) belong to the templates and are used nowhere else on the page.
 
 ## Colour
 
@@ -53,21 +55,22 @@ The page headline also shrinks on short windows, so the desktop under it is alwa
 
 ## Movement
 
-- The hero desktop builds itself once. That's the big moment.
+- **Qloudy repaints the page.** The first screen is a plain desktop. He flies across it once, and everything behind his seam changes: wallpaper, clock, dock, menu bar and the headline's lettering. Then your scrolling moves him, one template per pass. At the end the page shrinks into a screen, and you can try on all eight. That's the big moment, and nothing below it competes with it.
+- A phone gets the same show, with the eight templates in two rows. A phone held sideways gets the finished desktop, with nothing moving.
 - The cloud flies along as you scroll and lands in the corner as the chat button.
 - "Put my old look back" wipes the drawing back to the old desktop, the way the app does on a real one.
 - Everything stands still when the computer asks for less motion.
 
 ## Order of the landing page
 
-1. The promise, and a live desktop to try.
+1. The promise on a full-screen desktop, with the download for your computer right there. The menu bar has Download on every screen size.
 2. How it works, in three steps.
 3. **You can always go back**: what changes, what stays, and that it's still a preview. This comes before anyone is asked to download.
-4. What you can do, with real pictures of the app.
-5. Inside the app.
-6. Wallpapers by colour, then the Monday set and one calm line about Premium.
-7. Get it, with the unsigned warning explained in the same row as the button.
-8. Questions, and the end.
+4. Get it, your own system first, with the unsigned warning explained in the same row as the button.
+5. What you can do, with real pictures of the app.
+6. Inside the app.
+7. Wallpapers by colour, then the Monday set and one calm line about Premium.
+8. Questions, and the end, which offers the download again.
 
 ## Words
 
@@ -75,6 +78,8 @@ Short and specific. A button says what happens. No invented numbers, users or re
 
 ## Tried and dropped
 
+- **A small desktop window in the hero that typed its own requests**: nice, but it looked like every other product page. The whole page is the desktop now.
+- **Download near the bottom**: people had to hunt for it.
 - **"Two ways to a desktop you love"** and **"One look on every screen"**: both showed the same templates the hero and step two already show.
 - **Three download cards**: rows are easier to compare, and leave room to be honest about each app.
 - **The glass lens in the menu bar**: clever, but it was decoration.

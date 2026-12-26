@@ -1,6 +1,7 @@
 // Qloudy Verse (scripts/verse.mjs): searching, colours, screens and kinds, the ranking, and the buttons on a picture's page. Accounts,
 // moving pictures and picture search are the app's own code (desktop/src/verse) and load only when they're needed.
 import { daily, day, randomOf, today } from './daily.js';
+import { visit, weekly } from './weekly.js';
 const SERVER = { url: '', key: '' }; // filled in by the build
 const WALLS = []; // the free pictures as [id, day added, name], filled in by the build
 const $ = (s, at = document) => at.querySelector(s), $$ = (s, at = document) => [...at.querySelectorAll(s)];
@@ -43,13 +44,46 @@ if (dailyAt && WALLS.length) {
   }
 }
 
+/** What this computer kept under a name, and keeping it. Blocked or broken storage is as if there was nothing. */
+const kept = (name) => { try { return JSON.parse(localStorage.getItem(name)); } catch { return null; } };
+const store = (name, v) => { try { localStorage.setItem(name, JSON.stringify(v)); } catch { /* blocked: the next visit starts fresh */ } };
+
+/* ---------- the weekly set (weekly.js): this week's, or all that are out ---------- */
+for (const at of $$('[data-weekly]')) {
+  const { now, out, next } = weekly(today()), on = at.dataset.weekly === 'one' ? [now] : out;
+  for (const a of $$('.set', at)) { if (on.some((s) => s.from === a.dataset.set)) a.hidden = false; else a.remove(); }
+  const p = $('[data-next]'), t = $('time', p); p.hidden = !next; if (next) { t.dateTime = next; t.textContent = day(next); }
+  // on the first page a new set waits behind clouds, once: open it and it stays open until the next one. Without motion there are none
+  if (!at.hasAttribute('data-cloud') || calm || kept('verse.set') === now.from) continue;
+  const set = $('.set', at), list = $('.set-things', set), cover = document.createElement('button');
+  // four banks of cloud from the back to the front, each split down the middle, so they can part. They start low: the top of the pictures looks out
+  const puff = (x, y, r) => `<circle cx="${x.toFixed()}" cy="${y.toFixed()}" r="${r.toFixed()}"/>`;
+  const bank = (n, side) => {
+    const y = [196, 246, 306, 372][n], big = (i) => 74 + 34 * Math.sin(i * 2.4 + n * 1.9 + side * 0.8);
+    return `<g class="${side < 0 ? 'l' : 'r'}" style="--n:${n}" fill="${['#c9dcff', '#dbe8ff', '#edf3ff', '#fff'][n]}">${[0, 1, 2, 3, 4, 5].map((i) => puff(500 + side * (i * 104 + (n % 2) * 40 - 26), y + 74 - big(i) * 0.5, big(i))).join('')}${[1, 2, 3].map((i) => puff(500 + side * (16 + 26 * (i % 2)), y + 40 + i * 74, 72)).join('')}<rect x="${side < 0 ? -260 : 530}" y="${y + 62}" width="730" height="500"/></g>`;
+  };
+  cover.type = 'button'; cover.className = 'cover';
+  cover.innerHTML = `<svg viewBox="0 0 1000 440" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${[0, 1, 2, 3].map((n) => bank(n, -1) + bank(n, 1)).join('')}</svg><span class="btn">Open this week’s set</span>`;
+  list.inert = true; list.after(cover);
+  cover.addEventListener('click', () => {
+    store('verse.set', now.from); list.inert = false; cover.classList.add('open');
+    $('a', list).focus({ preventScroll: true }); setTimeout(() => cover.remove(), 1300);
+  }, { once: true });
+}
+
+/* ---------- back again: how many pictures are new since your last visit. The day is kept on this computer only ---------- */
+const since = $('.since');
+if (since && WALLS.length) {
+  const [last, now] = visit(kept('verse.visit'), today()), n = last ? WALLS.filter((w) => w[1] > last).length : 0;
+  store('verse.visit', [last, now]);
+  if (n) since.firstChild.nodeValue = `Welcome back. ${n} new picture${n === 1 ? '' : 's'} since ${day(last)}. `;
+}
+
 /* ---------- Random: a picture you haven't been given yet. What you have is kept on this computer ---------- */
 for (const a of $$('a[data-random]')) a.addEventListener('click', () => {
-  let seen = [];
-  try { seen = JSON.parse(localStorage.getItem('verse.seen')); } catch { /* blocked or broken: any picture will do */ }
-  const next = randomOf(WALLS.map((w) => w[0]), seen, location.pathname.split('/')[2]);
+  const next = randomOf(WALLS.map((w) => w[0]), kept('verse.seen'), location.pathname.split('/')[2]);
   if (!next.id) return; // the link still leads to all of them
-  try { localStorage.setItem('verse.seen', JSON.stringify(next.seen)); } catch { /* blocked: it may repeat */ }
+  store('verse.seen', next.seen);
   a.href = `/verse/${next.id}/`;
 });
 
@@ -177,6 +211,14 @@ if (ranking) {
 /* ---------- searching with a picture ---------- */
 if ($('.look')) app('look').then((m) => m.start()).catch(() => { $('.hint').hidden = false; $('.hint').textContent = 'Picture search didn’t load. Check your connection and reload the page.'; });
 
+/** A picture has landed: a small cloud over the button, and how to put it on. Anything else a download says stays as it is. */
+const landed = (told, button, still) => {
+  if (!told.includes(' is in your downloads')) return told;
+  if (!calm) { const c = document.createElement('span'); c.className = 'puff'; c.setAttribute('aria-hidden', 'true'); c.innerHTML = '<i></i><i></i><i></i><i></i><i></i>'; button.before(c); setTimeout(() => c.remove(), 1200); }
+  const here = page.dataset.for === (page.dataset.os === 'mac' ? 'mac' : 'windows');
+  return `${told}${!still || !here ? '' : page.dataset.os === 'mac' ? ' To put it on, right-click it in Finder and choose Services, then Set Desktop Picture.' : /windows nt/i.test(navigator.userAgent) ? ' To put it on, right-click it there and choose Set as desktop background.' : ''}`;
+};
+
 /* ---------- one picture ---------- */
 const data = $('#picture'), w = data && JSON.parse(data.textContent);
 let way = 'picture';
@@ -219,7 +261,7 @@ if (w) {
     button.disabled = false; button.style.minWidth = ''; button.replaceChildren(...was); a?.show();
     if (document.activeElement === document.body) button.focus(); // a switched-off button lets go of the keyboard
   });
-  run($('[data-do=download]'), 'Preparing…', (a, tell) => a.download(page.dataset.for, way, (part) => tell(`Making your video, ${Math.round(part * 100)}%`)));
+  run($('[data-do=download]'), 'Preparing…', async (a, tell) => landed(await a.download(page.dataset.for, way, (part) => tell(`Making your video, ${Math.round(part * 100)}%`)), $('[data-do=download]'), way === 'picture'));
   run($('[data-do=save]'), 'Saving…', (a) => a.save());
   run(like, 'One moment…', (a) => a.like());
   $('[data-do=share]').addEventListener('click', () => navigator.clipboard.writeText($('link[rel=canonical]').href).then(() => say('Link copied.'), () => say('The link couldn’t be copied. It’s in the address bar.')));
@@ -285,7 +327,7 @@ const payNote = (name, what = 'wallpapers', price = '', buy = null) => {
   box.innerHTML = `<div class="gate-top"><h2 id="pay-h">${price ? 'Get Qloudy Premium' : 'Payments are coming soon'}</h2><button type="button" class="x" aria-label="Close">×</button></div>
     <p></p><p>${price ? 'You also get up to 200 messages a month to Qloudy, who makes wallpapers, icons and themes from a description in the QloudUI app, and up to 30 Premium wallpapers. You pay on Stripe’s page, where the price can be in your own currency. QloudUI never sees your card.' + ($('footer a[href="/terms/"]') ? ' By subscribing you agree to the <a href="/terms/" target="_blank">terms of use</a>. You can <a href="/terms/#withdraw" target="_blank">change your mind within 14 days</a>.' : '') : 'Until then you can look at it here, and copy its link to come back to it.'}</p>
     <p class="said" role="status"></p><div class="choose">${price ? '<button type="button" class="btn quiet">Not now</button><button type="button" class="btn go">Subscribe</button>' : '<button type="button" class="btn">OK</button>'}</div>`;
-  $('p', box).textContent = price ? `${name || 'This one'} comes with Premium: ${price}. It renews by itself until you cancel, which you can do any time on your Profile page in QloudUI.` : `We’re still setting up payments for Premium ${what}, so ${name || 'this one'} can’t be bought yet.`;
+  $('p', box).textContent = price ? `${name ? `${name} comes with Premium: ${price}.` : `Qloudy Premium is ${price}.`} It renews by itself until you cancel, which you can do any time on your Profile page in QloudUI.` : name ? `We’re still setting up payments for Premium ${what}, so ${name} can’t be bought yet.` : 'We’re still setting up payments, so Qloudy Premium can’t be bought yet.';
   const go = $('.go', box), told = $('.said', box);
   if (go) go.onclick = async () => { go.disabled = true; told.textContent = ''; told.textContent = await buy().catch(() => 'That didn’t load. Check your connection and try again.'); go.disabled = false; go.focus(); };
   const shut = () => box.close();
@@ -319,13 +361,20 @@ if (paid) {
   if (get) premiumOne(get, $('h1', paid).textContent, theme ? 'templates' : undefined, say, (m) => {
     if (theme) { const a = document.createElement('a'); a.className = 'btn get'; a.href = `/app/#/dashboard?template=${theme}`; a.textContent = 'Open in QloudUI'; get.replaceWith(a); return a; }
     const w = JSON.parse($('#premium-picture').textContent), gif = document.createElement('button');
-    const take = (b, still) => { b.onclick = async () => { b.disabled = true; say('Preparing your download.'); say(await m.takePremium(w, page.dataset.for ?? 'windows', still).catch(() => 'That didn’t load. Check your connection and try again.')); b.disabled = false; b.focus(); }; };
+    const take = (b, still) => { b.onclick = async () => { b.disabled = true; say('Preparing your download.'); say(landed(await m.takePremium(w, page.dataset.for ?? 'windows', still).catch(() => 'That didn’t load. Check your connection and try again.'), get, still)); b.disabled = false; b.focus(); }; };
     get.classList.remove('pay'); get.textContent = 'Download original'; take(get, true);
     m.clear(w.id).then((url) => { if (url) { $('.whole img', paid).src = url; $('.frame.big', paid).classList.add('large'); } });
     if (w.live) { gif.type = 'button'; gif.className = 'btn quiet'; gif.textContent = 'Download GIF'; take(gif, false); $('.do', paid).prepend(gif); }
     return get;
   });
   $('[data-do=share]', paid).onclick = () => navigator.clipboard.writeText(location.href).then(() => { said.textContent = 'Link copied.'; }, () => { said.textContent = 'The link couldn’t be copied. It’s in the address bar.'; });
+}
+const joining = $('[data-do=join]'); // the membership itself, on its own page
+if (joining) {
+  premiumOne(joining, '', undefined, (t) => { $('.join .said').textContent = t; }, () => {
+    const a = document.createElement('a'); a.className = 'btn get'; a.href = '/verse/you/'; a.textContent = 'You have Premium. See your profile'; joining.replaceWith(a); return a;
+  });
+  if (signed()) app('account').then((m) => m.premium()).then((p) => { if (p.name) $('.member-name').textContent = p.name; }).catch(() => {});
 }
 const posting = $('form.post');
 if (posting) {
@@ -405,7 +454,7 @@ if (yours) {
     bar.firstElementChild?.setAttribute('aria-label', own ? 'Your pictures' : `${c.name}’s pictures`);
     at.replaceChildren(c.username ? `@${c.username}` : '');
     if (own && c.level) { const chip = document.createElement('span'); chip.className = 'chip'; chip.textContent = c.level; chip.title = 'Who can see your profile. You change it in QloudUI.'; at.append(' ', chip); }
-    if (c.premium) { const chip = document.createElement('span'); chip.className = 'chip gold'; chip.textContent = 'Qloudy Premium'; at.append(' ', chip); }
+    if (c.premium) { const chip = document.createElement('span'); chip.className = 'title-high'; chip.innerHTML = `${CROWN}High Flyer`; chip.title = 'The title of Qloudy Premium members'; at.append(' ', chip); }
     bio.textContent = own && c.lost ? 'Your bio and links couldn’t be loaded. Reload the page to try again.' : c.bio ?? '';
     links.replaceChildren(...(c.links ?? []).map((l) => {
       const li = document.createElement('li'), a = document.createElement('a'), t = document.createElement('span');

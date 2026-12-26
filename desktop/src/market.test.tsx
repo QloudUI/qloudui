@@ -112,7 +112,7 @@ describe("Marketplace and Profile", () => {
     await edit();
     expect((screen.getByRole("textbox", { name: "Your name on the Marketplace" }) as HTMLInputElement).value).toBe("Sam");
     expect(screen.getByText("(only you see this)")).toBeTruthy();
-    expect(screen.getByText("No. Qloudy Premium adds AI that makes wallpapers, icons and themes.")).toBeTruthy(); expect(screen.getByText("It isn't open yet.")).toBeTruthy();
+    expect(screen.getByText("No. Qloudy Premium adds AI that makes wallpapers, icons and themes, opens every Premium wallpaper and template, and gives you the title High Flyer.")).toBeTruthy(); expect(screen.getByText("It isn't open yet.")).toBeTruthy();
   });
 
   it("shows your badges: First light from the day you joined, the rest with how to earn them", async () => {

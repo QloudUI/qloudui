@@ -94,7 +94,7 @@ export function MyPremium() {
   }, [on]);
   if (!sub || !LIVE.has(sub.status)) return on ? <>Yes, Qloudy Premium is on.<Used /></> : (
     <>
-      No. Qloudy Premium adds AI that makes wallpapers, icons and themes.
+      No. Qloudy Premium adds AI that makes wallpapers, icons and themes, opens every Premium wallpaper and template, and gives you the title High Flyer.
       <div className="mt-1.5 max-w-[56ch] text-body text-ink-2">{plan ? <Subscribe ready /> : "It isn't open yet."}</div>
     </>
   );
@@ -118,7 +118,7 @@ export function PaidNote() {
     <section aria-labelledby="paid-h" className="mb-6 rounded-xl border border-accent bg-surface p-5 shadow-[var(--edge)]">
       <h2 id="paid-h" className="flex items-center gap-2 text-title font-semibold text-ink"><Crown size={18} aria-hidden className="text-[#f2c14e]" /> {state === "on" ? "Qloudy Premium is on" : "Thank you"}</h2>
       <p role="status" className="mt-1 max-w-[60ch] text-body text-ink-2">{ready && !me ? "If you paid from the QloudUI app, go back to it. Premium switches on there by itself. To use it in this browser too, sign in below."
-        : state === "on" ? "Thank you. Describe the desktop you want, and Qloudy builds it."
+        : state === "on" ? "Thank you. Every Premium wallpaper and template is open to you now, and your profile has a new title: High Flyer. Or describe the desktop you want, and Qloudy builds it."
         : state === "wait" ? "Stripe is confirming your payment. Premium switches on here in a few seconds."
         : "Stripe hasn't confirmed a payment yet. If you were charged and Premium isn't on in an hour, tell us in the Discord."}</p>
       {me && state === "on" && <Link to="/ai" onClick={() => keepSide("premium")} className="btn btn-primary mt-3 inline-flex">Open the Premium chat</Link>}

@@ -6,6 +6,8 @@ import kept from "../../../verse/eye.json";
 import { across, COLOURS, coloursOf, FEELS, kindsOf, MOODS, PLACES, premiumAbout, SCREENS, screensOf, sitemap, sizesOf, slug, topicsOf, verse, wrongWith } from "../../../scripts/verse.mjs";
 // @ts-ignore the same
 import { daily, randomOf, START, today } from "../../../verse/daily.js";
+// @ts-ignore the same
+import { SETS, visit, weekly } from "../../../verse/weekly.js";
 // @ts-ignore no @types/node here
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 // @ts-ignore
@@ -105,6 +107,24 @@ describe("the picture of the day", () => {
       expect(daily(more, later(10))).toEqual(daily(library, later(10)));
       expect((daily(more, later(library.length + 1)) as Days).map(([, id]) => id)).toContain(`${n}-new`);
     }
+  });
+});
+
+describe("the weekly set", () => {
+  type Set = { from: string; name: string; template: string; walls: string[]; pack: string };
+  const sets = SETS as Set[], at = (d: string) => { const w = weekly(d) as { now: Set; out: Set[]; next: string }; return [w.now.from, w.out.length, w.next]; };
+  it("changes on its Monday, keeps the earlier ones, and promises a next one only when there is one", () => {
+    expect(at("2020-01-01")).toEqual([sets[0].from, 1, sets[1].from]); // a clock that's behind still gets a set
+    expect(at("2027-01-03")).toEqual([sets[0].from, 1, "2027-01-04"]);
+    expect(at("2027-01-04")).toEqual(["2027-01-04", 2, "2027-01-11"]);
+    expect(at("2099-01-01")).toEqual([sets[sets.length - 1].from, sets.length, ""]);
+  });
+  it("uses each Premium template, wallpaper and cursor pack once", () => { for (const all of [sets.map((s) => s.template), sets.flatMap((s) => s.walls), sets.map((s) => s.pack)]) expect(new Set(all).size).toBe(all.length); });
+  it("knows your last visit, from whatever was kept on the computer", () => {
+    expect(visit(null, "2027-01-05")).toEqual(["", "2027-01-05"]);
+    expect(visit(["", "2027-01-02"], "2027-01-05")).toEqual(["2027-01-02", "2027-01-05"]);
+    expect(visit(["2027-01-02", "2027-01-05"], "2027-01-05")).toEqual(["2027-01-02", "2027-01-05"]); // the same day again: the same news
+    for (const junk of ["x", 7, {}, [null, 3], ["2099-01-01", "2099-01-01"]]) expect(visit(junk, "2027-01-05")).toEqual(["", "2027-01-05"]);
   });
 });
 

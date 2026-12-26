@@ -108,7 +108,7 @@ export async function deskOf(id: string) {
 }
 /** The QR code for a profile's page on Qloudy Verse, as rows of dots. H: the cloud in its middle covers some. */
 export const qr = (url: string) => encode(url, { ecc: "H", border: 0 }).data;
-const cardOf = (id: string, p: Profile): Card => ({ id, name: p.name, username: p.username, joined: p.joined ?? p.since, number: p.number, bio: p.bio, open: p.open, badges: shownOf(p), desk: null,
+const cardOf = (id: string, p: Profile): Card => ({ id, name: p.name, username: p.username, joined: p.joined ?? p.since, number: p.number, bio: p.bio, open: p.open, badges: shownOf(p), premium: p.open && !!p.badges?.premium, desk: null,
   links: linksOf(p.links).map(({ name, text, href, mark }) => ({ name, text, href, mark })), avatar: p.avatar ? fileUrl(p.avatar) : null, cover: p.cover ? fileUrl(p.cover) : null, sky: p.sky ?? null });
 /** Someone's profile as a visitor sees it, whoever is signed in, so a closed profile never shows more than its card. null: no such profile. */
 export async function someone(id: string): Promise<(Card & { themes: boolean }) | null | "error"> {
@@ -202,11 +202,11 @@ export async function wanted() {
 /* ---------- Qloudy Premium (../pay.ts) ---------- */
 export { premiumOn };
 /** price: "" while buying isn't open. member: what comes with Premium is theirs to take now. */
-export async function premium(): Promise<{ price: string; member: boolean }> {
+export async function premium(): Promise<{ price: string; member: boolean; name: string }> {
   gate(); startCommunity();
   await Promise.all([ready(), loadPlan()]);
   const { plan } = usePlan.getState();
-  return { price: plan ? `${perMonth(plan)}, ${plan.vat ? "tax included" : "plus tax"}${plan.test ? " (a test: no real money moves)" : ""}` : "", member: !!plan && !!useCommunity.getState().me?.premium };
+  return { price: plan ? `${perMonth(plan)}, ${plan.vat ? "tax included" : "plus tax"}${plan.test ? " (a test: no real money moves)" : ""}` : "", member: !!plan && !!useCommunity.getState().me?.premium, name: useCommunity.getState().me?.name ?? "" };
 }
 /** Subscribe, and come back to this page. Returns what to say. */
 export async function buy(name: string, what?: string) { gate(); return getPremium(name, what, location.pathname + location.search); }

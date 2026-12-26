@@ -113,7 +113,7 @@ export function AiPage() {
     const found = !!target.current && pointAt(target.current);
     target.current = "";
     if (!found) {
-      if (pane.current) pane.current.scrollTop = pane.current.scrollHeight;
+      if (pane.current && log.length) pane.current.scrollTop = pane.current.scrollHeight; // an empty chat starts at its top
       if (!first.current) list.current?.lastElementChild?.scrollIntoView?.({ block: "nearest" }); // a phrase pressed further down the page: bring its answer into view
     }
     first.current = false;

@@ -129,6 +129,9 @@ const Chip = ({ children, tone }: { children: ReactNode; tone?: "gold" | "discor
   <span className="profile-chip" data-tone={tone}>{children}</span>
 );
 
+/** The title Premium gives you, for as long as it's on. Others see it when you show your badges (profile_of hands out the fact with them). */
+const HighFlyer = () => <span className="profile-chip title-high" title="The title of Qloudy Premium members"><Crown size={13} aria-hidden /> High Flyer<span className="sr-only">, a Qloudy Premium member</span></span>;
+
 /** Sign in with Google, Discord or a code sent by email: no password to keep. */
 export function SignIn() {
   const note = useCommunity((s) => s.note);
@@ -532,7 +535,7 @@ function Mine() {
   return (
     <div className="@container space-y-8">
       <MyHero me={me} profile={profile} reload={getProfile} facts={[["Joined", day(me.joined)], !!mine?.number && ["Profile number", mine.number], Array.isArray(list) && ["Themes", list.length], known && !lost && ["Badges", `${badges.filter((b) => b.earned).length} of ${badges.length}`]]} badges={(me.premium || onCard) && <>
-        {me.premium && <Chip tone="gold"><Crown size={13} aria-hidden /> Qloudy Premium</Chip>}
+        {me.premium && <HighFlyer />}
         {me.discord && onCard && <Chip tone="discord"><DiscordMark size={13} /> {me.discord.handle ? `@${me.discord.handle}` : me.discord.name}</Chip>}
       </>} />
       {known && <PeopleSky state={people} name={me.name ?? ""} />}
@@ -584,7 +587,7 @@ function Someone({ id, mine }: { id: string; mine?: boolean }) {
   return (
     <div className="@container space-y-8">
       {mine && <p className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-surface px-4 py-3 text-body text-ink">This is what other people see.{shows && " Without an account, they're asked to sign in before they see what you published."} <Link to="/profile" className="btn btn-secondary btn-sm ml-auto">Back to your profile</Link></p>}
-      <Hero id={id} look={p} name={p.name} sky={p.sky ?? BRAND} actions={follow} chips={p.discordName && <Chip tone="discord"><DiscordMark size={13} /> <span className="sr-only">Discord: </span>{p.discordName}</Chip>} facts={[["Joined", day(p.joined ?? p.since, LONG)], !!p.number && ["Profile number", p.number], shows && Array.isArray(list) && (id !== QLOUDUI || list.length > 0) && ["Themes", list.length], id === QLOUDUI && !!walls && ["Wallpapers", walls], badges.length > 0 && ["Badges", badges.length]]}
+      <Hero id={id} look={p} name={p.name} sky={p.sky ?? BRAND} actions={follow} chips={(b?.premium || p.discordName) && <>{b?.premium && <HighFlyer />}{p.discordName && <Chip tone="discord"><DiscordMark size={13} /> <span className="sr-only">Discord: </span>{p.discordName}</Chip>}</>} facts={[["Joined", day(p.joined ?? p.since, LONG)], !!p.number && ["Profile number", p.number], shows && Array.isArray(list) && (id !== QLOUDUI || list.length > 0) && ["Themes", list.length], id === QLOUDUI && !!walls && ["Wallpapers", walls], badges.length > 0 && ["Badges", badges.length]]}
         desk={me && newest?.picture ? { screen: <img src={fileUrl(newest.picture)} alt="" className="block aspect-video w-full object-cover" />, caption: `Newest theme: ${newest.name}` } : undefined}>
         <h2 id="who-h" className="profile-name">{p.name}</h2>
         {p.username && <p className="profile-user">@{p.username} {!p.open && <Chip><Lock size={13} aria-hidden /> Private</Chip>}</p>}

@@ -4,6 +4,7 @@
 // code (desktop/src/verse), so there is one account and one library.
 import { access, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { daily, day, today } from '../verse/daily.js';
+import { SETS, weekly } from '../verse/weekly.js';
 import { hsl, paletteOf, spectrumOf, stripOf } from './spectrum.mjs';
 
 const SITE = 'https://qloudui.com', NAME = 'Qloudy Verse', AT = '/verse/';
@@ -101,6 +102,7 @@ const ICON = {
   back: svg('<path d="M15 18l-6-6 6-6"/>'),
   premium: svg('<path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/>'),
   trending: svg('<path d="M4 17l5-6 4 3 7-8M15 6h5v5"/>'),
+  set: svg('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5M3 17l9 5 9-5"/>'),
   latest: svg('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.500 2"/>'),
   windows: svg('<rect x="3" y="4" width="18" height="12" rx="1.500"/><path d="M12 16v4M8 20h8"/>'),
   mac: svg('<path d="M5 16V6.500A1.500 1.500 0 0 1 6.500 5h11A1.500 1.500 0 0 1 19 6.500V16M2.500 18.500h19L19 16H5z"/>'),
@@ -215,17 +217,17 @@ export async function verse(dist = 'dist', server = { url: '', key: '' }, links 
   for (const e of places.filter((p) => p !== looks).flatMap((p) => p.own)) if (!things[e.id]) throw new Error(`verse: ${e.id} has no picture. In desktop: npx vitest run src/verse/things --update`);
   const cursors = places.find((p) => p.kind === 'cursor'), packOf = (id) => cursors.own.find((e) => things[e.id].pack === id), feels = FEELS.map((f) => ({ ...f, own: f.packs.map(packOf).filter(Boolean) })), packAt = (e) => `cursors/${things[e.id].pack}/`;
   if (feels.flatMap((f) => f.own).length !== cursors.own.length) throw new Error('verse: every cursor pack needs a place in FEELS');
-  for (const w of walls) { const no = wrongWith(w, about[w.id], [...screens, ...kinds, ...topics].map((r) => r.at).concat(PLACES.map((p) => slug(p.at)), 'look', 'latest', 'premium', 'trending', 'phone', 'profile', 'app', 'you', 'post', 'w', 'daily', 'licence')); if (no) throw new Error(`verse: ${w.id}: ${no}`); }
+  for (const w of walls) { const no = wrongWith(w, about[w.id], [...screens, ...kinds, ...topics].map((r) => r.at).concat(PLACES.map((p) => slug(p.at)), 'look', 'latest', 'premium', 'weekly', 'trending', 'phone', 'profile', 'app', 'you', 'post', 'w', 'daily', 'licence')); if (no) throw new Error(`verse: ${w.id}: ${no}`); }
   const link = (at, name, mark, now, n) => `<a href="${AT}${at}"${now === at ? ' aria-current="page"' : ''}>${mark}<span>${esc(name)}</span>${n === undefined ? '' : `<small>${n}</small>`}</a>`;
   /** One section in the menu, with what's inside it folded under it. Open where you are. */
   const section = (at, name, mark, now, n, inside) => `<div class="sec">${link(at, name, mark, now, n)}${inside ? `<details${now === at || inside.includes('aria-current') ? ' open' : ''}><summary aria-label="Inside ${esc(name)}">${ICON.more}</summary><div class="sub">${inside}</div></details>` : ''}</div>`;
-  const rail = (now) => `<nav aria-label="Discover">${link('', 'Everything', ICON.home, now)}${link('latest/', 'Latest', ICON.latest, now)}${link('trending/', 'Trending', ICON.trending, now)}${premium.length ? link('premium/', 'Premium', ICON.premium, now, premium.length) : ''}${link('look/', 'Search with a picture', ICON.lens, now)}<a href="${AT}4k-wallpapers/" data-random>${ICON.random}<span>Random</span></a></nav>
+  const rail = (now) => `<nav aria-label="Discover">${link('', 'Everything', ICON.home, now)}${link('latest/', 'Latest', ICON.latest, now)}${link('trending/', 'Trending', ICON.trending, now)}${link('weekly/', 'This week’s set', ICON.set, now)}${premium.length ? link('premium/', 'Premium', ICON.premium, now) : ''}${link('look/', 'Search with a picture', ICON.lens, now)}<a href="${AT}4k-wallpapers/" data-random>${ICON.random}<span>Random</span></a></nav>
   <nav aria-labelledby="r-browse"><b id="r-browse">Browse</b>${section('4k-wallpapers/', 'Wallpapers', ICON.picture, now, walls.length, `<b>Your screen</b>${screens.map((s) => link(`${s.at}/`, s.name, '', now)).join('')}<b>What you get</b>${kinds.filter((k) => k.v !== 'picture').map((k) => link(`${k.at}/`, k.name, '', now, k.own.length)).join('')}<b>Categories</b>${topics.map((t) => link(`${t.at}/`, t.name, '', now, t.own.length)).join('')}`)}
   ${places.map((p) => section(p.at, p.name, ICON[p.kind], now, p.own.length, p === cursors ? feels.map((f) => link(`${p.at}?in=${f.v}`, f.name, '', now, f.own.length)).join('') : p === looks ? `${link(`${p.at}?in=premium`, 'Premium', '', now, gold.length)}${link(`${p.at}?in=free`, 'Free', '', now, gratis.length)}<b>Free, by mood</b>${moods.map((m) => link(`${p.at}?in=${m.v}`, m.name, '', now, m.own.length)).join('')}` : '')).join('')}</nav>
   <nav class="mine" aria-label="You">${link('you/', 'Your profile', ICON.profile, now)}${link('post/', 'Post a wallpaper', ICON.post, now)}<a href="/"><span>Get the app</span></a></nav>`;
   const out = [], put = async (at, p) => { const path = `${AT}${at}`; await mkdir(`${dist}${path}`, { recursive: true }); await writeFile(`${dist}${path}index.html`, page({ path, icon, image: smallUrl(walls[0]), rail: rail(at), ...p })); out.push({ loc: `${SITE}${path}`, ...(p.shows && { image: `${SITE}${p.shows}` }) }); };
   /** A template on a desktop (desktop/scripts/template-pictures.mjs), and its card. */
-  const shot = (t) => `<div class="pic"><img src="${AT}templates/small/${t.id}.webp" srcset="${AT}templates/small/${t.id}.webp 640w, ${AT}templates/${t.id}.webp 1280w" sizes="(max-width: 620px) 92vw, (max-width: 1180px) 46vw, 30vw" alt="" width="640" height="360" loading="lazy" decoding="async">${t.premium ? `<span class="badge gold">${CROWN}Premium</span>` : ''}</div>`;
+  const shot = (t, wide = '30vw') => `<div class="pic"><img src="${AT}templates/small/${t.id}.webp" srcset="${AT}templates/small/${t.id}.webp 640w, ${AT}templates/${t.id}.webp 1280w" sizes="(max-width: 620px) 92vw, (max-width: 1180px) 46vw, ${wide}" alt="" width="640" height="360" loading="lazy" decoding="async">${t.premium ? `<span class="badge gold">${CROWN}Premium</span>` : ''}</div>`;
   const templateAt = (t) => `${looks.at}${slug(t.name)}/`, cards = (own) => `<ul class="things templates">${own.map((t) => `<li><a href="${AT}${templateAt(t)}">${shot(t)}<span class="name">${esc(t.name)}</span><span class="line">${esc(t.line)}</span></a></li>`).join('')}</ul>`;
   /** A thing's picture, as the Marketplace draws it. A plugin has none: its section's sign stands in. */
   const face = (e, p) => { if (p === looks) return shot(e); const t = things[e.id]; return t.pic ? `<div class="pic"${t.pack ? ` data-pack="${t.pack}"` : ''} aria-hidden="true">${t.pack ? `<div class="theme-pic">${t.pic}</div>` : t.pic}</div>` : `<div class="pic sign" aria-hidden="true">${ICON[p.kind]}</div>`; };
@@ -236,12 +238,28 @@ export async function verse(dist = 'dist', server = { url: '', key: '' }, links 
   const days = daily(walls.map((w) => [w.id, w.added]), today()), [now, nowId] = days[0], one = walls.find((w) => w.id === nowId);
   const ofTheDay = `<section class="today" data-again data-daily="one" aria-labelledby="today-h"><h2 id="today-h">Picture of the day</h2><a class="all" href="${AT}daily/">Earlier days</a><a class="one-day" href="${AT}${one.id}/"><img src="${smallUrl(one)}" alt="${esc(one.name)}, a wallpaper" width="640" height="360"><span><b>${esc(one.name)}</b><time datetime="${now}">${day(now)}</time></span></a></section>`;
 
+  // the weekly set (verse/weekly.js), as of the day of the build; every set is in the page, and verse.js shows the ones whose day has come
+  const thing = (at, cls, face, name, what, own = '') => `<li class="${cls}"><a href="${AT}${at}">${face}<span class="name">${esc(name)}</span><span class="line">${what}${own}</span></a></li>`;
+  const sets = SETS.map((s, i) => {
+    const t = gold.find((x) => x.id === s.template), own = s.walls.map((id) => premium.find((w) => w.id === id)), e = packOf(s.pack);
+    if (!t || !e || !own.length || own.includes(undefined)) throw new Error(`verse: the set from ${s.from} names something that isn't there, or isn't Premium`);
+    if (i && (s.from <= SETS[i - 1].from || new Date(`${s.from}T12:00:00Z`).getUTCDay() !== 1)) throw new Error(`verse: the set from ${s.from} has to start on a Monday, after the one before it`);
+    return { ...s, html: (h, hide) => `<article class="set" data-set="${s.from}"${hide ? ' hidden' : ''} aria-labelledby="${h}-${s.from}"><div class="set-words"><h3 id="${h}-${s.from}">${esc(s.name)}</h3><p>${esc(s.line)}</p></div>
+<ul class="set-things">${thing(templateAt(t), 'lead', shot(t, '50vw'), t.name, 'Premium template')}${own.map((w) => thing(`${w.id}/`, 'pane', `<div class="pic"><img src="${smallUrl(w)}" alt="" width="640" height="360" loading="lazy" decoding="async"><span class="badge gold">${CROWN}Premium</span></div>`, w.name, 'Premium wallpaper')).join('')}${thing(packAt(e), 'pane', face(e, cursors), e.name, 'Cursors, ', '<b>free for everyone</b>')}</ul></article>` };
+  });
+  const week = weekly(today()), left = SETS.length - SETS.indexOf(week.now) - 1;
+  console.log(`weekly set: ${week.now.name}, and ${left} more after it${left < 3 ? '. Add new ones to verse/weekly.js' : ''}`);
+  const nextSet = `<p class="set-next" data-next${week.next ? '' : ' hidden'}>The next set comes on <time datetime="${week.next}">${week.next && day(week.next)}</time>.</p>`;
+  const thisWeek = (h, cloud, all) => `<section class="week" data-again data-weekly="one"${cloud ? ' data-cloud' : ''} aria-labelledby="${h}-h"><h2 id="${h}-h">This week’s set</h2>${all}<div class="set-box">${sets.map((s) => s.html(h, s.from !== week.now.from)).join('')}</div>${nextSet}</section>`;
+
   await put('', { home: true, title: `Free 4K, live and GIF wallpapers for Windows and Mac | ${NAME}`,
     about: `${many(walls.length, 'wallpaper')} in 4K, ${live.length} of them moving. Search by word, by colour or with a picture of your own, and download with a free account.`,
     body: `<div class="top home"><h1>For the screens you look at all day</h1>${walls.every((w) => !w.paid) ? `<p class="promise"><b>Free membership</b> Every original picture downloads in 4K, with no mark on it.</p>` : ''}${find(true)}</div>
 ${strip(walls)}
 <p class="found" role="status"></p>
-${ofTheDay}
+<p class="since" data-again>The newest picture went up on ${day(walls.reduce((d, w) => (w.added > d ? w.added : d), ''))}. <a href="${AT}latest/">See the latest</a></p>
+<div class="now-on" data-again>${ofTheDay}
+${thisWeek('week', true, `<a class="all" href="${AT}weekly/">About the sets</a>`)}</div>
 <section class="screens" aria-label="Start with your screen">${screens.map((s) => onScreen(s, shown[SCREENS.indexOf(SCREENS.find((x) => x.v === s.v))])).join('')}</section>
 <section class="places" aria-labelledby="places-h"><h2 id="places-h">Everything else on your desktop</h2><ul>${places.map((p) => `<li data-words="${esc(`${p.name} ${slug(p.at).replace('-', ' ')} ${p.own.map((e) => `${e.name} ${e.tags.join(' ')}`).join(' ')} ${p === cursors ? 'mouse pointer' : ''}`.toLowerCase())}"><a href="${AT}${p.at}">${face(p.own[0], p)}<span class="name">${esc(p.name)} <small>${p.own.length}</small></span></a></li>`).join('')}</ul></section>
 <div class="shelves">
@@ -420,10 +438,25 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
     body: `${head('Latest', 'The newest posts first, from QloudUI and from the community, with the day each one went up.')}
 <p class="found" role="status"></p>
 <div class="groups latest">${wall(fresh, '', 'Live', true)}</div>` });
-  if (premium.length) await put('premium/', { title: `Premium wallpapers | ${NAME}`, about: 'Premium 4K wallpapers by QloudUI on Qloudy Verse. Look at every one here. They come with Qloudy Premium.', data: [crumbs([NAME, AT], ['Premium', `${AT}premium/`])],
-    body: `${head('Premium', 'Wallpapers QloudUI made to sell, in 4K. You can look at every one here. They come with Qloudy Premium, and each page says whether it can be bought now.', `<p><a href="${AT}${looks.at}?in=premium">See the ${gold.length} Premium templates too</a></p>`)}
+  await put('weekly/', { title: `A new set for your desktop every Monday | ${NAME}`, about: 'A Premium template, Premium wallpapers and a free cursor pack that belong together. A new set comes every Monday.', image: `${AT}templates/${week.now.template}.webp`, data: [crumbs([NAME, AT], ['This week’s set', `${AT}weekly/`])],
+    body: `${head('A new set every Monday', 'Each week we pick a template, wallpapers and cursors that belong together. The cursors are free for everyone. The rest comes with Qloudy Premium, and stays there after the week is over.', nextSet)}
+<div class="sets" data-weekly="all">${sets.toReversed().map((s) => s.html('sets', !week.out.some((x) => x.from === s.from))).join('')}</div>` });
+  if (premium.length) await put('premium/', { title: `Qloudy Premium: every Premium wallpaper and template | ${NAME}`, about: `One membership opens all ${premium.length} Premium wallpapers and ${gold.length} Premium templates by QloudUI, for as long as it’s on. A new set comes every Monday.`, data: [crumbs([NAME, AT], ['Premium', `${AT}premium/`])],
+    body: `<section class="join" aria-labelledby="join-h"><div class="join-words"><h1 id="join-h">Qloudy Premium</h1>
+<p>One membership opens every Premium wallpaper and template on this page, for as long as it’s on.</p>
+<ul class="free" aria-label="What the membership is">
+<li>${TICK}<span>A new set every Monday, and all the earlier ones</span></li>
+<li>${TICK}<span>Wallpapers, icons and themes that Qloudy, our AI, makes from your words. Up to 200 messages a month</span></li>
+<li>${TICK}<span>Up to 30 Premium wallpapers a month, and the ones you take stay in your library</span></li>
+<li>${TICK}<span>The title High Flyer on your profile</span></li></ul>
+<button type="button" class="btn get" data-do="join">${CROWN}Payments are coming soon</button>
+<p class="said" role="status"></p>
+<p class="fine">You can cancel any time on your Profile page. Everything free on ${NAME} stays free.</p></div>
+<figure class="member"><div class="you-sky"></div><div class="you-clouds" aria-hidden="true"><i></i><i></i><i></i></div><img src="${icon}" alt="" width="84" height="84"><div><b class="member-name">Your name</b><span class="title-high">${CROWN}High Flyer</span></div><figcaption>Your title on Qloudy Verse and in the app, while Premium is on.</figcaption></figure></section>
+${thisWeek('pweek', false, `<a class="all" href="${AT}weekly/">About the sets</a>`)}
 <p class="found" role="status"></p>
-<div class="groups premium-all">${wall(premium.toSorted((a, b) => (b.added ?? '').localeCompare(a.added ?? '')), '', 'Live', true)}</div>` });
+<div class="groups premium-all"><section><h2>All ${premium.length} Premium wallpapers</h2>${wall(premium.toSorted((a, b) => (b.added ?? '').localeCompare(a.added ?? '')), '', 'Live', true)}</section>
+<section><h2>All ${gold.length} Premium templates</h2>${cards(gold)}</section></div>` });
 
   await put('trending/', { title: `Trending wallpapers this week | ${NAME}`, about: 'The wallpapers people like most this week and this month. A new ranking starts every Monday.', data: [crumbs([NAME, AT], ['Trending', `${AT}trending/`])],
     body: `${head('Trending', 'Every like is a vote. A new week starts on Monday, and the picture with the most likes wins it.')}
@@ -512,7 +545,7 @@ ${more.length ? `<div class="shelves"><section><h2>More Premium</h2><a class="al
   }
   await writeFile(`${dist}${AT}verse.css`, `${await readFile('verse/verse.css', 'utf8')}\n${await readFile('desktop/src/cursors.css', 'utf8')}`); // a cursor pack looks the same here as in the app
   for (const f of ['cursors.jpg', 'first.js', 'eye.onnx', 'eye.json', 'licences.txt', 'qloudui.svg', 'fonts', 'profile', 'templates']) await cp(`verse/${f}`, `${dist}${AT}${f}`, { recursive: true }); // eye: picture search (desktop/src/verse/look.ts)
-  await cp('verse/daily.js', `${dist}${AT}daily.js`);
+  for (const f of ['daily.js', 'weekly.js']) await cp(`verse/${f}`, `${dist}${AT}${f}`);
   const NONE = "{ url: '', key: '' }", js = await readFile('verse/verse.js', 'utf8'); // the server's address and public key, as in landing.js
   if (!js.includes(NONE)) throw new Error("verse.js: the server's place is gone");
   if (!js.includes('const WALLS = [];')) throw new Error("verse.js: the list's place is gone");

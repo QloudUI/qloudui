@@ -41,6 +41,14 @@ After adding a template or theme, or changing how one looks:
 2. In `desktop`: `node scripts/template-pictures.mjs <id>` (all of them without an id). It puts QloudUI's name on the wallpaper, under the widgets
 3. A free one needs a mood in `MOODS`. The build stops when a picture or a mood is missing.
 
+## This week's set and the membership page (26 December 2026)
+- `/verse/weekly/` keeps every set that is out, newest first. The first page and `/verse/premium/` show this week's. The sets are in `verse/weekly.js`, and a Monday needs no new build.
+- On the first page a new set waits behind clouds, once a week. Opening it is kept on that computer (`verse.set`). With reduced motion or without JavaScript there are no clouds.
+- "Welcome back" counts the free pictures added since the last visit (`verse.visit`, only on that computer). There is no streak on purpose.
+- `/verse/premium/` is the membership: what it opens, its limits, how to cancel, then the set, every Premium wallpaper and every Premium template.
+- Members have the title High Flyer on their profile, here and in the app. Other people see it when the member shows their badges.
+- Why it is like this, with sources, and how to add a set: `docs/research/trust-and-return.md`.
+
 ## Where things are
 - `scripts/verse.mjs` makes the pages from `library/index.json` and `library/about.json`. `verse/` holds their look, script, previews and the search model.
 - `desktop/src/verse/` is the app's own code the pages load: `account.ts`, `live.ts`, `look.ts`. Built by `npm run verse` in `desktop`.

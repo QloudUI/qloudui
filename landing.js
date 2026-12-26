@@ -654,30 +654,107 @@ const agentChat = (() => {
   dock.addEventListener('click', () => agentChat?.toggle());
 })();
 
-/* ---------- the opening: Qloudy repaints the page ----------
-   The first screen is a full-size desktop. Everything on it, the headline's lettering included, belongs to a template, and each template
-   is a layer of its own. A slanted seam uncovers the next layer and the cloud rides on that seam. First he does it once by himself (from a
-   plain desktop), then your scrolling moves him, and at the end the page shrinks into a screen you can dress yourself. */
+/* ---------- the opening: every drop Qloudy lets go of holds a whole desktop ----------
+   The first screen is a full-size desktop. Everything on it, the headline's lettering included, belongs to a template. Qloudy is a cloud,
+   so he rains: a drop falls with the next template already inside it, hits the screen like water, and that desktop floods out from the
+   splash. Letters and icons bob up when the water reaches them. He does it once by himself (from a plain desktop), then when you scroll or
+   click, and at the end the page shrinks into a screen you can dress yourself.
+   The pictures and the water are one WebGL canvas; the words, the clock and the dock stay normal page elements on top of it. */
+const WATER = `#version 300 es
+precision highp float;
+uniform sampler2D A, B; uniform vec2 S; uniform float R, T, K, M; uniform vec4 D[7], P[6]; out vec4 o;
+float drops(vec2 p) { // how far p is from the water's edge, negative inside
+  float d = 1e5;
+  for (int i = 0; i < 7; i++) {
+    vec4 c = D[i]; if (c.z <= 0.) continue;
+    vec2 q = p - c.xy; float up = smoothstep(0., 1.8, -q.y / c.z) * c.w;
+    q *= vec2(1. + up * 1.3, 1. / (1. + up * 1.05)); // a falling drop has a tail
+    float a = atan(q.y, q.x), n = float(i), w = min(c.z * .05, 13.) * (1. - c.w) * smoothstep(20., 110., c.z); // small ones are round
+    float e = length(q) - c.z - w * (sin(a * 3. + T * 1.7 + n) + .7 * sin(a * 5. - T * 2.3 + n * 2.) + .3 * sin(a * 9. + T * 1.3));
+    float k = min(46., c.z * .7), h = max(k - abs(d - e), 0.) / k; d = min(d, e) - h * h * k * .25;
+  }
+  return d;
+}
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, S.y * R - gl_FragCoord.y) / R, off = vec2(0.); float lit = 0.;
+  for (int i = 0; i < 6; i++) { // rings behind the pointer
+    if (P[i].z <= 0.) continue;
+    vec2 q = p - P[i].xy; float l = length(q), d = l - (1. - P[i].z) * 170.; if (abs(d) > 70.) continue;
+    float w = sin(d * .15) * exp(-d * d / 700.) * P[i].z * P[i].z * P[i].w; off += q / max(l, 1.) * w * 9.; lit += w * .07;
+  }
+  if (M < .5) { o = vec4(texture(A, (p + off) / S).rgb + lit, 1.); return; }
+  float d = drops(p); vec2 n = vec2(dFdx(d), -dFdy(d)); n /= max(length(n), 1e-4);
+  vec3 a = texture(A, (p + off + n * 10. * exp(-max(d, 0.) / 16.)) / S).rgb + lit;
+  a *= 1. - .34 * exp(-max(d, 0.) / 20.) * (.55 + .45 * dot(n, vec2(.45, .89))); // its shadow on the old desktop
+  float w = min(max(D[0].z * .62, 10.), 44.), e = 1. - clamp(-d / w, 0., 1.), wave = sin(d * .085) * exp(d / 130.) * smoothstep(0., -w, d);
+  vec2 whole = S * .5 + (p - D[0].xy) / D[0].z * S.y * .62; // the whole desktop, seen inside the drop
+  vec2 at = mix(p, whole, K) - n * e * e * w * 1.1 + n * wave * 9. * M + off;
+  vec3 b = texture(B, clamp(at / S, .002, .998)).rgb + lit + wave * .05 * M;
+  float l = dot(n, normalize(vec2(-.5, -.86))), rim = e * e * M;
+  b += rim * (pow(max(l, 0.), 3.) * .75 + max(-l, 0.) * .22) - rim * (1. - abs(l)) * .1;
+  if (K > .01) { vec2 g = (p - D[0].xy) / D[0].z - vec2(-.34, -.36); b += K * .85 * smoothstep(.2, .1, length(g * vec2(1., 1.5))); } // the window's reflection
+  o = vec4(mix(a, b, smoothstep(.8, -.8, d * R)), 1.);
+}`;
 (() => {
   const run = $('.hero-run'), pin = $('.hero-pin'), desk = $('.desk'), worlds = $('.worlds'), copy = $('.desk-copy'), acts = $('.desk-acts'), rider = $('.hero-cloud'), tryOn = $('.hero-try'), picker = $('.hs-picker'), nav = $('.nav');
   if (!run || !desk || !THEMES.cumulus) return;
   const TOUR = ['cumulus', 'midnight-city', 'lofi-room', 'ink-paper'].filter((id) => THEMES[id]), SHARP = new Set(TOUR); // SHARP: those with a picture for a whole screen (assets/big-*.webp)
-  const first = $('.say', copy), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (t) => t * t * (3 - 2 * t);
-  const calm = RM() || innerHeight < 480; // a phone held sideways is too low for the show: it gets the finished desktop, like people who asked for less motion
+  const first = $('.say', copy), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (t) => t * t * (3 - 2 * t), mix = (a, b, t) => a + (b - a) * t;
+  const canvas = document.createElement('canvas');
+  let gl = RM() || innerHeight < 480 ? null : canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
+  let calm = !gl; // less motion asked for, a phone held sideways (too low for the show), or no graphics: the finished desktop, and nothing moves
   const time = () => new Date().toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
   const src = (id) => (SHARP.has(id) && desk.clientWidth * devicePixelRatio > 1280 ? `/assets/big-${id}.webp` : THEMES[id].wall);
+
+  /* a template's layer. Its bits (letters, words, clock, dock, icons) each come up when the water reaches them */
+  const bit = (html, cls = '') => `<span class="bit ${cls}">${html}</span>`;
+  const words = (text) => { // pieces a line may break between; Japanese and Chinese have no spaces to go by
+    if (!/^(ja|zh)/.test(document.documentElement.lang) || !window.Intl?.Segmenter) return text.split(/([ \n\t]+)/); // not \s: French keeps its « with the word by a hard space
+    const out = []; for (const s of new Intl.Segmenter(document.documentElement.lang, { granularity: 'word' }).segment(text)) { const was = out.at(-1) ?? ' ', now = s.segment;
+      if (was.trim() && now.trim() && (/[「『（“《]$/.test(was) || !s.isWordLike && !/^[「『（“《]/.test(now) || /[ァ-ー]$/.test(was) && /^[ァ-ー]/.test(now))) out[out.length - 1] += now; else out.push(now); }
+    return out;
+  };
+  const split = (el, letters) => { for (const n of [...el.childNodes]) if (n.nodeType === 1) split(n, letters); else {
+    const box = document.createElement('span'); box.innerHTML = words(n.data.replace(/[ \n\t]+/g, ' ')).map((w) => { const x = [...w].map((c) => c.replace(/[&<>]/g, (z) => `&#${z.charCodeAt(0)};`)); return !w.trim() ? w : letters ? `<span class="word">${x.map((c) => bit(c)).join('')}</span>` : bit(x.join(''), 'word'); }).join(''); n.replaceWith(...box.childNodes); } };
   function world(id) { // id null: the plain desktop everybody starts with
     const bg = document.createElement('div'), t = THEMES[id]; bg.className = 'world'; bg.dataset.look = id || 'stock';
-    bg.innerHTML = `${t ? '<img alt="" decoding="async">' : ''}<span class="w-time">${time()}<small>${TODAY}</small></span><span class="w-dock"><i></i><i></i><i></i><i></i><i></i></span>`;
+    bg.innerHTML = `${t && calm ? '<img alt="" decoding="async">' : ''}<span class="w-time bit">${time()}<small>${TODAY}</small></span><span class="w-dock bit">${'<i class="bit"></i>'.repeat(5)}</span>`;
     if (t) { bg.style.setProperty('--win', t.win); bg.style.setProperty('--acc', t.accent); bg.style.setProperty('--txt', t.text); }
     const say = first.cloneNode(true), p = document.createElement('p'), h = $('h1', say); p.className = 'big'; p.innerHTML = h.innerHTML; h.replaceWith(p); say.className = 'say'; say.setAttribute('aria-hidden', 'true'); // a picture of the words; the real ones stay for screen readers (.sr)
-    say.dataset.look = id || 'stock';
+    say.dataset.look = id || 'stock'; split(p, true); split($('.lede', say), false);
     worlds.append(bg); copy.append(say);
-    return { id, bg, say, load() { const im = $('img', bg); if (im && !im.src) im.src = src(id); return im ? im.decode().catch(() => {}) : Promise.resolve(); } };
+    const w = { id, bg, say, bits: [...$$('.bit', bg), ...$$('.bit', say)].map((el) => ({ el, x: 0, y: 0, on: false })), on: true, im: calm ? $('img', bg) : t ? new Image() : null,
+      load() { if (w.im && !w.im.src) w.im.src = src(id); return w.im ? w.im.decode().catch(() => { w.lost = true; }).then(() => paint(w)) : Promise.resolve(paint(w)); }, drop() { w.dead = true; bg.remove(); say.remove(); if (w.tex) gl?.deleteTexture(w.tex); } };
+    return w;
   }
-  const cumulus = world('cumulus'), stock = world(null), stack = [stock, cumulus, ...TOUR.slice(1).map(world)];
+  const seen = (w, on) => { if (w.on !== on) { w.on = on; w.bg.style.visibility = w.say.style.visibility = on ? 'visible' : 'hidden'; } };
+  const lift = (w, test) => { for (const b of w.bits) { const on = test(b); if (b.on !== on) { b.on = on; b.el.classList.toggle('on', on); } } };
+
+  /* the water */
+  let prog, U, W = 0, H = 0, res = 1, thrift = 1, late = 0; const sheet = document.createElement('canvas'); // thrift: a slow computer draws moving water with fewer dots, never the picture at rest
+  function wake() {
+    const make = (type, code) => { const s = gl.createShader(type); gl.shaderSource(s, code); gl.compileShader(s); gl.attachShader(prog, s); return s; };
+    prog = gl.createProgram(); make(gl.VERTEX_SHADER, '#version 300 es\nvoid main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1., 0., 1.); }'); const f = make(gl.FRAGMENT_SHADER, WATER); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { if (!gl.isContextLost()) console.error('opening', gl.getShaderInfoLog(f)); return false; }
+    gl.useProgram(prog); U = Object.fromEntries(['A', 'B', 'S', 'R', 'T', 'K', 'M', 'D', 'P'].map((k) => [k, gl.getUniformLocation(prog, k)])); gl.uniform1i(U.B, 1); return true;
+  }
+  function paint(w) { // the wallpaper, cropped to the screen and quieter where the words stand, becomes the picture the water shows
+    if (calm || !W || w.dead || !prog || (w.im && !w.im.naturalWidth && !w.lost)) return;
+    const c = sheet.getContext('2d'), cw = sheet.width = Math.round(W * res), ch = sheet.height = Math.round(H * res), cs = getComputedStyle(w.bg);
+    c.fillStyle = w.id ? THEMES[w.id].win : '#5f6e84'; c.fillRect(0, 0, cw, ch); // a picture that never came leaves the template's own colour, so its words stay readable
+    if (w.im && !w.lost) { const s = Math.max(cw / w.im.naturalWidth, ch / w.im.naturalHeight), iw = w.im.naturalWidth * s, ih = w.im.naturalHeight * s; c.drawImage(w.im, (cw - iw) * (parseFloat(cs.getPropertyValue('--focus')) || 50) / 100, (ch - ih) / 2, iw, ih); }
+
+    const shade = cs.getPropertyValue('--shade'), deg = shade.match(/([\d.]+)deg/); // the same gradient the calm version gets from the stylesheet
+    if (deg) { const a = deg[1] * Math.PI / 180, l = (Math.abs(cw * Math.sin(a)) + Math.abs(ch * Math.cos(a))) / 2, g = c.createLinearGradient(cw / 2 - Math.sin(a) * l, ch / 2 + Math.cos(a) * l, cw / 2 + Math.sin(a) * l, ch / 2 - Math.cos(a) * l);
+      for (const [, colour, from, to] of shade.matchAll(/(rgba?\([^)]+\))\s*([\d.]+)%?(?:\s+([\d.]+)%)?/g)) { g.addColorStop(from / 100, colour); if (to) g.addColorStop(to / 100, colour); } c.fillStyle = g; c.fillRect(0, 0, cw, ch); }
+    w.tex ??= gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, w.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, sheet);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); kick();
+  }
+  const D = new Float32Array(28), P = new Float32Array(24); // drops: x, y, radius, tail; pointer rings: x, y, life, strength
+
+  const cumulus = world('cumulus'), stock = world(null), stack = [stock, cumulus, ...(calm ? [] : TOUR.slice(1).map(world))];
+  for (const b of stock.bits) { b.on = true; b.el.classList.add('on', 'now'); } // already there: nothing to animate
   first.className = 'sr'; desk.classList.add('is-live');
-  const wait = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]);
 
   // the bar on top wears the template too, until the page turns white again
   let worn = null;
@@ -685,7 +762,7 @@ const agentChat = (() => {
     for (const [k, v] of [['--nav-bg', t?.win], ['--nav-ink', t?.text]]) t ? nav.style.setProperty(k, v) : nav.style.removeProperty(k); };
 
   /* pills: eight templates to try on */
-  let shown = 'cumulus', over = null; // over: a pick on its way across
+  let shown = 'cumulus', over = null, next = null; // someone asked for a template. over: on its way down; next: waiting for its picture or its turn
   const pills = Object.keys(THEMES).map((id) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'hs-pick'; b.dataset.id = id;
     b.innerHTML = `<i style="background-image:url(${THEMES[id].wall.replace('/wall-', '/thumb-')})"></i>`; b.append(THEMES[id].name);
@@ -694,93 +771,119 @@ const agentChat = (() => {
   const mark = (id) => { if (shown === id && pills[0].hasAttribute('aria-pressed')) return; shown = id; pills.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id))); };
 
   /* geometry, measured once per size */
-  let W = 0, H = 0, seg = 1, slant = 0, tops = 0, tall = 0, small = 0.7, fromTop = 92, wide = true, cloud = 200;
-  function measure() {
-    W = desk.clientWidth; H = desk.clientHeight; wide = W > 820; slant = H * 0.22; cloud = rider.offsetWidth;
-    seg = pin.clientHeight * 0.85; tops = copy.offsetTop; tall = copy.offsetHeight;
+  const fromTop = 92; let seg = 1, small = 0.7, wide = true, cloud = 200, rest = { x: 0, y: 0 }, start = 0, tall = 0;
+  const locate = (ws) => { const box = desk.getBoundingClientRect(), s = box.width / W; desk.classList.add('is-measured'); // where each bit is, without its bobbing
+    for (const w of ws) for (const b of w.bits) { const r = b.el.getBoundingClientRect(); b.x = (r.left + r.width / 2 - box.left) / s; b.y = (r.top + r.height / 2 - box.top) / s; } desk.classList.remove('is-measured'); };
+  const all = () => [...stack, over?.w, next?.w].filter(Boolean);
+  function measure(again) {
+    const same = W === desk.clientWidth && H === desk.clientHeight; if (same && !again) return; // a phone's address bar sliding away is no new size
+    W = desk.clientWidth; H = desk.clientHeight; wide = W > 820; cloud = rider.offsetWidth; seg = pin.clientHeight * 0.75; start = run.getBoundingClientRect().top + scrollY; tall = run.offsetHeight;
     small = Math.min(0.86, (H - fromTop - tryOn.offsetHeight - 52) / H);
-  }
-  // the seam at height y when it is x across the middle of the screen
-  const at = (x, y) => x + (0.5 - y / H) * slant;
-  function cut(el, x, side, y0, y1) { // side 1: keep what is left of the seam; -1: keep the right; 0: keep all
-    const v = side ? (side > 0 ? `polygon(-50px ${y0}px, ${at(x, y0)}px ${y0}px, ${at(x, y1)}px ${y1}px, -50px ${y1}px)` : `polygon(${at(x, y0)}px ${y0}px, ${W + 50}px ${y0}px, ${W + 50}px ${y1}px, ${at(x, y1)}px ${y1}px)`) : 'none';
-    if (el.cutAs !== v) el.style.clipPath = el.cutAs = v;
-  }
-  function cutSay(el, x, side) { // the copy sits lower than the screen's top edge, so its seam is shifted by that much
-    const v = side ? (side > 0 ? `polygon(-50px -400px, ${at(x, tops - 400)}px -400px, ${at(x, tops + tall + 400)}px ${tall + 400}px, -50px ${tall + 400}px)` : `polygon(${at(x, tops - 400)}px -400px, ${W + 50}px -400px, ${W + 50}px ${tall + 400}px, ${at(x, tops + tall + 400)}px ${tall + 400}px)`) : 'none';
-    if (el.cutAs !== v) el.style.clipPath = el.cutAs = v;
-  }
-  const seen = (w, on) => { const v = on ? 'visible' : 'hidden'; if (w.on !== v) { w.on = v; w.bg.style.visibility = w.say.style.visibility = v; } };
-  let lastX = 0, tilt = 0;
-  let gap = 0; // when he has to change sides he glides there
-  function draw(a, b, f, dir, q) { // a under, b being uncovered by f (0..1); dir 1: the seam goes right. q: how far the page has shrunk into a screen
-    const moving = f > 0 && f < 1, x = dir > 0 ? -slant / 2 - 2 + f * (W + slant + 4) : W + slant / 2 + 2 - f * (W + slant + 4);
-    for (const w of [...stack, over?.w].filter(Boolean)) seen(w, moving ? w === a || w === b : w === (f >= 1 ? b : a));
-    const place = stack.indexOf(b), next = place > 0 && stack[place + 1]; if (next) { next.bg.style.visibility = 'visible'; next.bg.style.zIndex = 0; next.on = null; } // the one after waits underneath, already drawn, so it never appears late
-    a.bg.style.zIndex = 1; b.bg.style.zIndex = 2;
-    if (moving) { cut(b.bg, x, dir, 0, H); cut(a.bg, 0, 0); cutSay(b.say, x, dir); cutSay(a.say, x, -dir); } else for (const w of [a, b]) { cut(w.bg, 0, 0); cutSay(w.say, 0, 0); }
-    // the bar changes when the seam passes its middle
-    const top = f > 0.5 ? b : a; wear(q > 0.35 ? null : top.id); if (top.id) mark(top.id); run.style.background = q ? '' : THEMES[top.id]?.win ?? ''; // what shows under the screen when a phone's address bar slides away
-    // the page turns out to be a desktop on a screen
-    const e = ease(q);
-    desk.style.transform = q ? `translateY(${fromTop * e}px) scale(${1 - (1 - small) * e})` : ''; desk.style.setProperty('--q', e.toFixed(3));
-    tryOn.style.transform = `translateY(${((1 - e) * 60).toFixed(1)}%)`; tryOn.style.opacity = clamp(q * 2 - 0.6); tryOn.style.pointerEvents = q > 0.7 ? 'auto' : 'none';
-    const gone = q > 0.25; acts.style.opacity = clamp(1 - q * 4); if (acts.inert !== gone) acts.inert = gone;
-    // the cloud: on the seam while it moves, else resting where it ended
-    const s = 1 - (1 - small) * e, half = cloud / 2, restL = Math.max(half * 0.9, W * 0.06), restR = W - half * (wide ? 1.25 : 0.95), low = Math.min(H - half * 0.6, Math.max(H * (wide ? 0.84 : 0.74), tops + tall + half * 0.85)), y = low - (wide ? H * 0.18 * clamp(x / W) : 0) - Math.sin(Math.PI * clamp(f)) * H * (wide ? 0.13 : 0.05); // he rests under the words, never on them
-    const cx = clamp(at(x, y), restL, restR), dx = cx - lastX; lastX = cx; if (Math.abs(dx) > W * 0.3) gap -= dx; gap *= 0.88; if (Math.abs(gap) < 0.5) gap = 0; tilt += (clamp(dx * 0.5, -16, 16) - tilt) * 0.2;
-    const px = W / 2 + (cx + gap - W / 2) * s, py = fromTop * e + y * s;
-    rider.style.transform = `translate3d(${(px - half).toFixed(1)}px, ${(py - half).toFixed(1)}px, 0) rotate(${tilt.toFixed(2)}deg) scale(${(1 - (wide ? 0.25 : 0.4) * e).toFixed(3)})`;
-    return Math.abs(tilt) > 0.05 || gap !== 0;
+    rest = wide ? { x: Math.min(W - cloud * 0.62, W * 0.79), y: Math.max(fromTop + cloud * 0.42, H * 0.36) } : { x: W - cloud * 0.52, y: Math.min(H - cloud * 0.9, Math.max(H * 0.68, copy.offsetTop + copy.offsetHeight + cloud * 0.42)) };
+    locate(all()); if (same) return;
+    res = Math.min(devicePixelRatio, 2, Math.sqrt(2.2e6 / (W * H))); // never more than about 2 million dots, so a small laptop keeps up
+    for (const w of all()) if (w.tex || !w.id) paint(w);
   }
 
-  /* where we are: intro 0..1, then the scroll position in templates (0..3), then the shrinking */
-  let intro = 0, started = false, v = 0, raf = 0, before = 0;
-  const N = stack.length - 2, hold = (t) => ease(clamp((t - 0.1) / 0.8)); // a little rest at each template
-  const goal = () => clamp(-run.getBoundingClientRect().top / seg, 0, N + 1);
+  /* one drop's life, f 0..1: it grows under him, falls, hits, and floods the screen; what splashes off lands further out */
+  const GROW = 0.17, HIT = 0.38, SPLASH = [[-0.34, -0.2, 0.6, 11], [0.3, -0.26, 0.52, 13], [-0.2, 0.27, 0.5, 9], [0.36, 0.2, 0.62, 12], [-0.46, 0.12, 0.7, 14], [0.08, -0.42, 0.66, 8]];
+  function water(f, to) {
+    const r0 = clamp(Math.min(W, H) * 0.1, 40, 78), far = Math.hypot(Math.max(to.x, W - to.x), Math.max(to.y, H - to.y)) + 90, y0 = rest.y + cloud * 0.3; D.fill(0);
+    if (f < GROW) { const g = ease(f / GROW); D.set([rest.x, y0 + r0 * g * 0.9, r0 * (0.2 + 0.8 * g), 0.5 * g]); return 1; }
+    if (f < HIT) { const u = (f - GROW) / (HIT - GROW); D.set([mix(rest.x, to.x, u), mix(y0 + r0 * 0.9, to.y, u * u * 0.8 + u * 0.2), r0, 0.5 + 0.5 * u]); return 1; }
+    const s = (f - HIT) / (1 - HIT); D.set([to.x, to.y, r0 + (far - r0) * s ** 1.3, clamp(1 - s * 14)]);
+    SPLASH.forEach(([dx, dy, land, r], i) => { const u = (f - HIT) / (land - HIT), x = to.x + dx * W, y = to.y + dy * H;
+      D.set(u < 1 ? [mix(to.x, x, u), mix(to.y, y, u) - Math.sin(Math.PI * u) * H * 0.16, r * (1 + Math.sin(Math.PI * u)), 0] : [x, y, r + far * 0.5 * ((f - land) / (1 - land)) ** 0.8, 0], (i + 1) * 4); });
+    return 1 - ease(clamp(s / 0.5));
+  }
+  const wet = (x, y) => { for (let i = 0; i < 28; i += 4) if (D[i + 2] > 30 && Math.hypot(x - D[i], y - D[i + 1]) < D[i + 2] - 6) return true; return false; };
+  // where the drops land: beside the words, or under them on a phone, so you see them hit
+  const spot = (i) => { const [x, y] = (wide ? [[0.57, 0.6], [0.6, 0.42], [0.62, 0.74], [0.55, 0.52]] : [[0.36, 0.8], [0.5, 0.86], [0.3, 0.76], [0.44, 0.82]])[i % 4]; return { x: x * W, y: y * H }; };
+
+  function draw(a, b, f, to, q, now) { // a is being covered by b. q: how far the page has shrunk into a screen
+    const moving = f > 0 && f < 1, top = f >= 1 ? b : a, K = moving ? water(f, to) : 0;
+    for (const w of [...stack, over?.w]) if (w) seen(w, moving ? w === a || w === b : w === top);
+    if (moving) { const flood = f > HIT; lift(a, (t) => !flood || !wet(t.x, t.y)); lift(b, (t) => flood && wet(t.x, t.y)); } else lift(top, () => true);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, b.tex ?? null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, (moving ? a : top).tex ?? null);
+    const dots = res * (moving ? thrift : 1), cw = Math.round(W * dots), ch = Math.round(H * dots); if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+    gl.viewport(0, 0, cw, ch); gl.uniform2f(U.S, W, H); gl.uniform1f(U.R, dots); gl.uniform1f(U.T, now / 1000); gl.uniform1f(U.K, K); gl.uniform1f(U.M, moving ? 1 : 0); gl.uniform4fv(U.D, D); gl.uniform4fv(U.P, P); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // the bar changes when the water reaches its middle
+    const on = moving ? (f > HIT && wet(W / 2, 44) ? b : a) : top; wear(q > 0.35 ? null : on.id); if (on.id) mark(on.id); run.style.background = q ? '' : THEMES[on.id]?.win ?? ''; // what shows under the screen when a phone's address bar slides away
+    // the page turns out to be a desktop on a screen
+    const e = ease(q), s = 1 - (1 - small) * e;
+    desk.style.transform = q ? `translateY(${fromTop * e}px) scale(${s})` : ''; desk.style.setProperty('--q', e.toFixed(3));
+    tryOn.style.transform = `translateY(${((1 - e) * 60).toFixed(1)}%)`; tryOn.style.opacity = clamp(q * 2 - 0.6, 0.001); /* never quite 0: the pills get drawn while nobody waits for them */ tryOn.style.pointerEvents = q > 0.7 ? 'auto' : 'none';
+    const gone = q > 0.25; acts.style.opacity = clamp(1 - q * 4); if (acts.inert !== gone) acts.inert = gone;
+    // the cloud: he draws himself together, lets go, and springs back
+    const p = moving ? f : 0, sq = p < GROW ? ease(p / GROW) * 0.13 : Math.exp(-(p - GROW) * 9) * Math.cos((p - GROW) * 34) * 0.13 * (p > 0 ? 1 : 0), hop = p > GROW ? Math.exp(-(p - GROW) * 7) * Math.sin(Math.min(Math.PI, (p - GROW) * 12)) * cloud * 0.16 : 0;
+    const c = 1 - (wide ? 0.25 : 0.4) * e; rider.style.transform = `translate3d(${(W / 2 + (rest.x - W / 2) * s - cloud / 2).toFixed(1)}px, ${(fromTop * e + rest.y * s - cloud / 2 - hop).toFixed(1)}px, 0) scale(${((1 + sq) * c).toFixed(3)}, ${((1 - sq) * c).toFixed(3)})`;
+  }
+
+  /* where we are: 0 is the plain desktop, 1 the first template, and scrolling asks for the ones after it. A drop always finishes its fall */
+  const N = stack.length - 2; let started = false, pos = 0, v = 0, raf = 0, before = 0;
+  const goal = () => clamp((scrollY - start) / seg, 0, N + 1);
+  const due = () => { const n = started ? 1 + Math.floor(Math.min(N, goal() + 0.72)) : 0, dry = stack.findIndex((w, i) => i <= n && !w.tex); return dry > 0 ? Math.max(dry - 1, Math.floor(pos)) : n; }; // never onto a template whose picture is still on its way
   function frame(now) {
-    raf = 0; const dt = Math.min(50, now - before || 16); before = now; let busy = false;
-    const to = goal();
-    if (started && intro < 1) { intro = Math.min(1, intro + dt / (to > 0.05 ? 500 : 1700)); busy = true; }
-    if (intro >= 1) { v += (to - v) * (1 - Math.exp(-dt / 75)); if (Math.abs(to - v) < 0.0008) v = to; else busy = true; }
+    raf = 0; if (calm) return; const gap = now - before, dt = Math.min(50, gap || 16); before = now; let busy = false;
+    if (over || pos % 1) { late = late * 0.9 + (gap > 24 && gap < 400 ? 0.1 : 0); if (late > 0.6 && thrift > 0.45) { thrift *= 0.75; late = 0; } }
+    const to = goal(), want = due(); v += (to - v) * (1 - Math.exp(-dt / 75)); if (Math.abs(to - v) < 0.0008) v = to; else busy = true;
+    const q = clamp((v - N) / 0.85);
+    for (let i = 2; i < 24; i += 4) if (P[i] > 0) { P[i] = Math.max(0, P[i] - dt / 1100); busy = true; }
     if (over) {
-      over.t = Math.min(1, over.t + dt / 1000); busy = true;
-      if (v < N) over.t = 1; // scrolled away: just change it
-      const w = over.w, base = stack.at(-1); draw(v < N ? w : base, w, ease(over.t), over.dir, clamp((v - N) / 0.85));
-      if (over.t >= 1) { base.bg.remove(); base.say.remove(); stack[stack.length - 1] = w; w.dir = over.dir; over = null; if (asked !== w.id) pick(asked); }
+      const i = over.i; over.t = Math.min(1, over.t + dt / (want === over.want ? 1500 : 500)); draw(stack[i], over.w, over.t, over.to, q, now); busy = true;
+      if (over.t >= 1) { const w = over.w; stack[i].drop(); stack[i] = w; over = null; }
+    } else if (started && pos === want && next?.ready) { // one that was asked for while something else was falling goes as soon as that is done
+      const { w, to: at } = next; next = null; busy = true; if (w.id === stack[pos].id) w.drop(); else { locate([w]); over = { w, t: 0, i: pos, want, to: at ?? spot(Math.floor(Math.random() * 4)) }; }
     } else {
-      const k = Math.min(N - 1, Math.floor(v)), q = clamp((v - N) / 0.85), wiping = intro >= 1;
-      const a = wiping ? stack[k + 1] : stock, b = wiping ? stack[k + 2] : stack[1], f = wiping ? hold(v - k) : ease(intro);
-      busy = draw(a, b, f, wiping ? (k === N - 1 && b.dir && v >= N ? b.dir : k % 2 ? 1 : -1) : 1, q) || busy;
+      if (pos !== want) { const left = Math.abs(want - pos), step = dt / 1700 * Math.max(1, left * 1.6); pos = pos < want ? Math.min(want, pos + step) : Math.max(want, pos - step); busy = true; }
+      if (pos !== 1 || to > 0.25) tell(false); else if (!hint.dataset.said) { hint.dataset.said = 1; setTimeout(() => tell(pos === 1 && !over), 1100); }
+      const k = Math.min(N, Math.floor(pos)); draw(stack[k], stack[k + 1], pos - k, spot(k), q, now);
     }
     if (busy) kick();
   }
-  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  function kick() { if (!raf && !calm && prog) raf = requestAnimationFrame(frame); }
 
-  let asked = null; // the last tap wins: one that comes during a wipe goes next
-  async function pick(id) {
-    asked = id; if (id === shown || over) return;
-    const w = world(id); seen(w, false); await wait(w.load(), 2500);
-    if (over || asked !== id) { w.bg.remove(); w.say.remove(); return; }
-    if (calm) { const old = stack[1]; stack[1] = w; seen(old, false); seen(w, true); old.bg.remove(); old.say.remove(); mark(id); return; }
-    over = { w, t: 0, dir: stack.at(-1).dir === 1 ? -1 : 1 }; kick();
+  // he says once that you can do this too
+  const hint = document.createElement('span'); hint.className = 'rain-hint'; hint.textContent = T('Pick a spot. I’ll make it rain.');
+  const tell = (on) => hint.classList.toggle('is-on', on);
+
+  async function pick(id, to) { // the last one asked for wins
+    if (next?.w.id === id) { next.to = to; return; }
+    next?.w.drop(); const w = world(id), mine = next = { w, to, ready: false }; seen(w, false); await w.load();
+    if (next !== mine) return;
+    if (calm) { const old = stack[0]; stack[0] = w; next = null; seen(w, true); lift(w, () => true); old.drop(); mark(id); return; }
+    mine.ready = true; kick();
+  }
+
+  function still() { // nothing moves: the finished desktop, the words and the pills under it. Also where the show ends up if the graphics give out
+    const old = all(), tallWas = run.offsetHeight, y = scrollY, past = y > start + tallWas, w = (calm = true, world(shown)); old.forEach((o) => o.drop()); gl = prog = over = next = null; stack.splice(0, stack.length, w); lift(w, () => true); w.load();
+    canvas.remove(); hint.remove(); wear(null); run.classList.remove('is-run'); acts.inert = false; for (const el of [desk, rider, tryOn, acts, run]) el.removeAttribute('style'); dispatchEvent(new Event('resize'));
+    if (past) scrollTo({ top: y - tallWas + run.offsetHeight, behavior: 'instant' }); // someone reading further down stays where they are
   }
 
   mark('cumulus');
-  if (calm) { // nothing moves: the finished desktop, the words and the pills under it
-    seen(stock, false); stack.slice(2).forEach((w) => { w.bg.remove(); w.say.remove(); }); cumulus.load(); desk.classList.add('is-still'); return;
-  }
-  run.classList.add('is-run'); measure(); dispatchEvent(new Event('resize')); // the opening is tall now: the cloud's script looks again where he belongs
-  addEventListener('resize', () => { measure(); kick(); }); document.fonts?.ready.then(() => { measure(); kick(); });
-  addEventListener('scroll', kick, { passive: true });
+  if (calm) { still(); return; }
+  run.classList.add('is-run'); worlds.prepend(canvas); rider.append(hint); if (!wake()) { still(); return; } measure(); paint(stock); dispatchEvent(new Event('resize')); // the opening is tall now: the cloud's script looks again where he belongs
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); prog = null; setTimeout(() => { if (!prog && !calm) still(); }, 2000); });
+  canvas.addEventListener('webglcontextrestored', () => { if (calm) return; if (!wake()) { still(); return; } for (const w of all()) { w.tex = null; paint(w); } });
+  addEventListener('resize', () => { if (calm) return; if (innerHeight < 480 && screen.orientation?.type.startsWith('landscape')) { still(); return; } measure(); kick(); }); document.fonts?.ready.then(() => { if (!calm) { measure(true); kick(); } });
+  addEventListener('scroll', () => { if (scrollY < start + tall || v < N + 1) kick(); }, { passive: true }); // further down the page there is nothing to draw
+  // the desktop is water: moving over it leaves rings, and a click makes a drop fall right there
+  let last = { x: 0, y: 0 }, slot = 0; const point = (e) => { const b = desk.getBoundingClientRect(), s = b.width / W; return { x: (e.clientX - b.left) / s, y: (e.clientY - b.top) / s }; };
+  const ring = (p, power) => { P.set([p.x, p.y, 1, power], slot * 4); slot = (slot + 1) % 6; kick(); };
+  desk.addEventListener('pointermove', (e) => { if (calm) return; const p = point(e); if (Math.hypot(p.x - last.x, p.y - last.y) > 90) { last = p; ring(p, 0.55); } }, { passive: true });
+  desk.addEventListener('click', (e) => {
+    if (calm || e.target.closest('a, button, .os-line')) return;
+    const p = point(e), here = new Set([...stack, over?.w].map((w) => w?.id)), ids = Object.keys(THEMES), at = ids.indexOf(over?.w.id ?? shown), order = [...ids.slice(at + 1), ...ids.slice(0, at)]; ring(p, 1.4); tell(false); hint.dataset.said = 1; pick(order.find((id) => !here.has(id)) ?? order[0], p);
+  });
   // someone tabbing to the pills gets taken to where they show
-  picker.addEventListener('focusin', () => { if (goal() < N + 0.9) scrollTo({ top: scrollY + run.getBoundingClientRect().top + seg * (N + 1), behavior: 'instant' }); });
+  picker.addEventListener('focusin', () => { if (!calm && goal() < N + 0.9) scrollTo({ top: start + seg * (N + 1), behavior: 'instant' }); });
+  const others = () => Promise.all(stack.slice(2).map((w) => w.load()));
+  if (goal() > 0) { v = goal(); Promise.all([cumulus.load(), others()]).then(() => { started = true; pos = due(); kick(); }); kick(); return; } // a reload further down: no show, just the right desktop
   kick();
-  if (goal() > 0) { intro = 1; v = goal(); } // a reload further down: no show, just the right desktop
   // the plain desktop stands for a moment, so you see what changes
-  Promise.all([wait(cumulus.load(), 2500), new Promise((r) => setTimeout(r, 650))]).then(() => { started = true; kick(); });
-  const rest = () => stack.slice(2).forEach((w) => w.load());
-  if (document.readyState === 'complete') rest(); else addEventListener('load', rest, { once: true });
+  Promise.all([cumulus.load(), new Promise((r) => setTimeout(r, 650))]).then(() => { started = true; for (const b of stock.bits) b.el.classList.remove('now'); kick(); });
+  if (document.readyState === 'complete') others(); else addEventListener('load', others, { once: true });
 })();
 
 /* ---------- inside the app: tabs switch the real app screen (all images load together, so a switch never waits) ---------- */

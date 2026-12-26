@@ -55,7 +55,7 @@ In the opening, each template writes the headline in its own hand: Nunito for Cu
 
 ## Movement
 
-- **Qloudy repaints the page.** The first screen is a plain desktop. He flies across it once, and everything behind his seam changes: wallpaper, clock, dock, menu bar and the headline's lettering. Then your scrolling moves him, one template per pass. At the end the page shrinks into a screen, and you can try on all eight. That's the big moment, and nothing below it competes with it.
+- **Every drop of Qloudy holds a whole desktop.** The first screen is a plain desktop. He's a cloud, so he rains: a drop falls with the next template already inside it, hits the screen, and that desktop floods out from the splash. Letters, icons and the menu bar change when the water reaches them. He does it once by himself, then one drop per scroll step, and wherever you click. At the end the page shrinks into a screen, and you can try on all eight. That's the big moment, and nothing below it competes with it. Rejected on 26 December 2026: a slanted seam that wiped from one picture to the next. Shimul saw a swipe, and any app could have it.
 - A phone gets the same show, with the eight templates in two rows. A phone held sideways gets the finished desktop, with nothing moving.
 - The cloud flies along as you scroll and lands in the corner as the chat button.
 - "Put my old look back" wipes the drawing back to the old desktop, the way the app does on a real one.

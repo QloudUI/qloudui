@@ -1,63 +1,36 @@
 import { useEffect, useId, useRef } from "react";
 import { Link } from "react-router";
-import { Check } from "lucide-react";
 import { PremiumCloud } from "./cloud";
-import { connected, useCommunity } from "./community";
 import { byId } from "./modules";
-import { MAKING_READY, useStanding } from "./premium";
-import { Subscribe } from "./subscribe";
+import { MONTH, usePlan, useStanding } from "./premium";
+import { ThemeStage } from "./premium-stage";
+import { PREMIUM_TEMPLATES } from "./schema/theme";
+import { PayBar, WhatHappens } from "./subscribe";
 
-/* What Premium makes, as small drawn symbols in the Premium cloud's colours. Symbols on purpose, not samples: nothing has been made yet. */
-const CORAL = "#ff7d92", GOLD = "#ffc04d", SKY = "#7cc0ff", BLUE = "#3a7bff";
-const MAKES = [
-  { name: "Wallpapers", like: "a calm forest at dawn", art: <><circle cx="44" cy="19" r="8" fill={GOLD} /><path d="M0 34 18 18l14 13 10-8 22 17v8H0z" fill={CORAL} /><path d="M0 42c14-8 26-8 38-2s18 4 26 0v8H0z" fill={BLUE} /></> },
-  { name: "Icons", like: "a pastel set for my apps", art: <><rect x="14" y="7" width="16" height="16" rx="5" fill={CORAL} /><rect x="34" y="7" width="16" height="16" rx="5" fill={GOLD} /><rect x="14" y="27" width="16" height="16" rx="5" fill={SKY} /><rect x="34" y="27" width="16" height="16" rx="5" fill={BLUE} /></> },
-  { name: "Themes", like: "a cosy reading room", art: <><rect x="9" y="7" width="46" height="34" rx="6" fill={SKY} /><rect x="15" y="13" width="14" height="5" rx="2.5" fill="#fff" /><rect x="19" y="31" width="26" height="7" rx="3.5" fill="#fff" /><circle cx="25" cy="34.5" r="2" fill={CORAL} /><circle cx="32" cy="34.5" r="2" fill={GOLD} /><circle cx="39" cy="34.5" r="2" fill={BLUE} /></> },
-];
+/** What a month holds. The numbers are the server's own limits and the themes that ship. */
+const GETS = [
+  [MONTH.messages, "messages a month to Qloudy", `Ask for a wallpaper, a set of icons or a whole theme in your own words. Up to ${MONTH.inOneDay} in one day, and long messages and pictures use the month up sooner.`],
+  [MONTH.wallpapers, "Premium wallpapers a month", "The ones you download stay yours, even after Premium ends."],
+  [PREMIUM_TEMPLATES.length, "Premium themes", "The ones above, ready to put on your desktop."],
+] as const;
 
-/** `now`: the step you're on, the only one that asks anything of you. */
-const Step = ({ n, done, now, title, children }: { n: number; done: boolean; now: boolean; title: string; children: React.ReactNode }) => (
-  <li aria-current={now ? "step" : undefined} className="premium-step flex gap-3 pb-3 last:pb-0">
-    <span className={`relative grid size-6 shrink-0 place-items-center rounded-full text-caption font-semibold ${done ? "bg-accent-fill text-on-accent" : now ? "border-2 border-accent bg-bg text-ink" : "border border-control bg-bg text-ink-2"}`}>
-      {done ? <Check size={13} aria-hidden /> : n}
-    </span>
-    <div className="min-w-0 pt-0.5"><h4 className={`text-body font-semibold ${now ? "text-ink" : "text-ink-2"}`}>{done && <span className="sr-only">Done: </span>}{title}</h4><div className="mt-0.5 text-caption text-ink-2">{children}</div></div>
-  </li>
-);
-
-/** The Premium side of both chats until you have Premium: what it makes, and the steps to it from where you stand now.
+/** The Premium side of both chats until you have Premium: your desktop in each Premium theme, what a month holds, what happens when you pay, and the way to it always in view.
  *  `focus`: opened from a button that is gone now, so focus moves here. From the Chat / Premium switch it stays on the switch. */
 export function PremiumSheet({ focus }: { focus?: boolean }) {
-  const s = useStanding(), me = useCommunity((x) => x.me), server = connected(), h = useRef<HTMLHeadingElement>(null), id = useId();
+  const plan = usePlan((s) => s.plan), h = useRef<HTMLHeadingElement>(null), id = useId();
   useEffect(() => { if (focus) h.current?.focus(); }, [focus]);
   return (
-    <div role="region" aria-labelledby={id} className="premium-sheet px-5 pb-4">
-      <span className="mx-auto block size-20"><PremiumCloud className="size-full" /></span>
-      <h3 ref={h} id={id} tabIndex={-1} className="chat-title -mt-2 focus:outline-none">Premium makes what you describe</h3>
-      <p className="mx-auto mt-1.5 max-w-[46ch] text-center text-body text-balance text-ink-2">New wallpapers, icons and whole themes, made with AI from a sentence.{!MAKING_READY && " It isn't open yet."}</p>
-      <ul className="mt-3 grid grid-cols-3 gap-2">
-        {MAKES.map((m) => (
-          <li key={m.name} className="premium-tile rounded-[14px] p-1.5 pb-2">
-            <svg aria-hidden viewBox="0 4 64 40" className="block w-full rounded-[10px]">{m.art}</svg>
-            <span className="mt-1.5 block px-0.5 text-caption font-semibold text-ink">{m.name}</span>
-            <span className="block px-0.5 text-caption leading-4 text-ink-2">“{m.like}”</span>
-          </li>
-        ))}
-      </ul>
-      <ol className="mt-3.5">
-        <Step n={1} done={s !== "guest"} now={s === "guest"} title="Create a free account">
-          {!server ? "Accounts open when the QloudUI server is switched on."
-            : s === "guest" ? <>Sign in with a code sent to your email, no password.<Link to="/profile" className="btn btn-primary mt-2.5 flex w-fit">Create an account or sign in</Link></>
-            : `Signed in as ${me?.name || me?.email}.`}
-        </Step>
-        <Step n={2} done={false} now={s === "free"} title="Subscribe">
-          <Subscribe ready={s === "free"} />
-        </Step>
-        <Step n={3} done={false} now={false} title="Ask for it in the chat">
-          Like “generate a calm forest wallpaper”.
-        </Step>
-      </ol>
-      <p className="mt-3 text-center text-caption text-ink-2">The chat and the rest of the app stay free, with no account.</p>
+    <div role="region" aria-labelledby={id} className="premium-sheet">
+      <h3 ref={h} id={id} tabIndex={-1} className="chat-title px-5 focus:outline-none">Describe a desktop, and Qloudy builds it</h3>
+      <ThemeStage />
+      <div className="premium-words">
+        <dl className="premium-gets">
+          {GETS.map(([n, what, how]) => <div key={what}><dt><b>{n}</b> <span>{what}</span></dt><dd>{how}</dd></div>)}
+        </dl>
+        {plan && <><h4 className="mt-7 mb-3 text-title font-semibold text-ink">What happens when you subscribe</h4><WhatHappens plan={plan} /></>}
+        <p className="mt-6 text-center text-body text-ink-2">The chat and the rest of the app stay free, with no account.</p>
+      </div>
+      <PayBar />
     </div>
   );
 }

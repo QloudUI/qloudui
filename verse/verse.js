@@ -279,20 +279,35 @@ if (latest) app('account').then((m) => m.posts()).then((r) => { // people's post
   for (const p of r) { const li = postTile(p), day = (p.on ?? '').slice(0, 10), after = [...latest.children].find((x) => (x.dataset.added ?? '') < day); li.dataset.added = day; latest.insertBefore(li, day ? after ?? null : null); } // r is newest first
 }).catch(() => {});
 /* ---------- Premium: what it costs and the way to it, or, while buying isn't open, that it isn't ---------- */
-/** `price`: "" while buying isn't open. `buy`: goes to Stripe's page, or gives back what to say. */
+const PUFFS = '<rect x="262" y="520" width="500" height="250" rx="125"/><circle cx="382" cy="530" r="132"/><circle cx="522" cy="452" r="170"/><circle cx="664" cy="530" r="134"/><circle cx="304" cy="640" r="112"/><circle cx="728" cy="644" r="108"/>';
+/** Qloudy with the coral and the gold cloud of Premium: the app's mark (desktop/src/cloud.tsx), which come out from behind him. */
+const TRIO = `<svg class="trio" aria-hidden="true" viewBox="0 0 1024 1024"><defs>${[['c', '#ffb59e', '#ff6f9c'], ['g', '#ffe58f', '#ffb43d'], ['w', '#fff', '#cfe0ff'], ['e', '#7cc0ff', '#3a7bff']].map(([id, from, to]) => `<linearGradient id="trio-${id}" x1=".2" y1="0" x2=".8" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient>`).join('')}</defs>
+  <g class="side"><g fill="url(#trio-c)" transform="translate(10 70) scale(.62)">${PUFFS}</g></g><g class="side"><g fill="url(#trio-g)" transform="translate(450 60) scale(.56)">${PUFFS}</g></g>
+  <g transform="translate(70 120) scale(.9)"><g fill="url(#trio-w)" stroke="#fff" stroke-width="18">${PUFFS}</g><g fill="url(#trio-e)"><rect x="432" y="510" width="48" height="112" rx="24"/><rect x="546" y="510" width="48" height="112" rx="24"/></g></g></svg>`;
+const payDay = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+/** The day it renews when you pay today, as in the app (subscribe.tsx, renewsOn). */
+const renewsOn = (months) => { const d = new Date(), on = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + months); d.setDate(Math.min(on, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return d; };
+/** `price`: "" while buying isn't open. `buy`: goes to Stripe's page, or gives back what to say. The same question as the app's (subscribe.tsx, PayButton): the thing itself, what happens on which day, then the button. */
 const payNote = (name, what = 'wallpapers', price = '', buy = null) => {
-  const box = document.createElement('dialog'); box.className = 'gate pay-note'; box.setAttribute('aria-labelledby', 'pay-h');
-  box.innerHTML = `<div class="gate-top"><h2 id="pay-h">${price ? 'Get Qloudy Premium' : 'Payments are coming soon'}</h2><button type="button" class="x" aria-label="Close">×</button></div>
-    <p></p><p>${price ? 'You also get up to 200 messages a month to Qloudy, who makes wallpapers, icons and themes from a description in the QloudUI app, and up to 30 Premium wallpapers. You pay on Stripe’s page, where the price can be in your own currency. QloudUI never sees your card.' + ($('footer a[href="/terms/"]') ? ' By subscribing you agree to the <a href="/terms/" target="_blank">terms of use</a>. You can <a href="/terms/#withdraw" target="_blank">change your mind within 14 days</a>.' : '') : 'Until then you can look at it here, and copy its link to come back to it.'}</p>
-    <p class="said" role="status"></p><div class="choose">${price ? '<button type="button" class="btn quiet">Not now</button><button type="button" class="btn go">Subscribe</button>' : '<button type="button" class="btn">OK</button>'}</div>`;
-  $('p', box).textContent = price ? `${name || 'This one'} comes with Premium: ${price}. It renews by itself until you cancel, which you can do any time on your Profile page in QloudUI.` : `We’re still setting up payments for Premium ${what}, so ${name || 'this one'} can’t be bought yet.`;
+  const box = document.createElement('dialog'), art = $('.one .pic img, .one .frame.big .whole img'), terms = $('footer a[href="/terms/"]'), later = new Date(); later.setDate(later.getDate() + 14);
+  box.className = 'gate pay-note'; box.setAttribute('aria-labelledby', 'pay-h');
+  box.innerHTML = `<button type="button" class="x" aria-label="Close">×</button><div class="pay-art">${TRIO}</div><h2 id="pay-h"></h2><p class="lead"></p>
+    ${price ? `<ol class="pay-days"><li><b>Today</b><span>${signed() ? '' : 'You make a free account first. '}You pay on Stripe’s page, where the price can be in your own currency. QloudUI never sees your card. Premium switches on a few seconds later.</span></li>
+    ${terms ? `<li><b>${payDay(later)}</b><span>Until this day you can <a href="/terms/#withdraw" target="_blank">change your mind</a>.</span></li>` : ''}
+    <li><b>${payDay(renewsOn(/ a year/.test(price) ? 12 : 1))}</b><span>It renews by itself, at the same price. Cancel on your Profile page in QloudUI any day before and you pay nothing more, and Premium stays on until then.</span></li></ol>` : ''}
+    <div class="pay-foot">${price ? '<p class="cost"></p>' : ''}<p class="said" role="status"></p><div class="choose">${price ? '<button type="button" class="btn quiet">Not now</button><button type="button" class="btn go">Subscribe</button>' : '<button type="button" class="btn">OK</button>'}</div>
+    ${price && terms ? '<p class="fine">By subscribing you agree to the <a href="/terms/" target="_blank">terms of use</a>.</p>' : ''}</div>`;
+  if (art) { const img = document.createElement('img'); img.src = art.currentSrc || art.src; img.alt = ''; $('.pay-art', box).append(img); }
+  $('h2', box).textContent = price ? `${name || 'This one'} comes with Premium` : 'Payments are coming soon';
+  $('.lead', box).textContent = price ? 'So do up to 30 Premium wallpapers a month and 200 messages to Qloudy, who makes new ones from your words in the QloudUI app.' : `We’re still setting up payments for Premium ${what}, so ${name || 'this one'} can’t be bought yet. Until then you can look at it here, and copy its link to come back to it.`;
+  if (price) { const b = document.createElement('b'), tax = price.lastIndexOf(', '); b.textContent = price.slice(0, tax); $('.cost', box).append(b, `${price.slice(tax)}. It renews by itself until you cancel.`); }
   const go = $('.go', box), told = $('.said', box);
   if (go) go.onclick = async () => { go.disabled = true; told.textContent = ''; told.textContent = await buy().catch(() => 'That didn’t load. Check your connection and try again.'); go.disabled = false; go.focus(); };
   const shut = () => box.close();
-  $('.x', box).onclick = shut; $('.choose .btn', box).onclick = shut;
+  $('.x', box).onclick = shut; $('.choose .btn:not(.go)', box).onclick = shut;
   box.addEventListener('click', (e) => { if (e.target === box) shut(); });
   box.addEventListener('close', () => box.remove());
-  document.body.append(box); box.showModal(); (go ?? $('.choose .btn', box)).focus();
+  document.body.append(box); box.showModal(); (go ?? $('.choose .btn', box)).focus({ preventScroll: true });
 };
 /** The button of a thing that comes with Premium. `mine` changes it into the download, for a member, and gives back what to press now. Also: back from Stripe's page, and from Google's or Discord's. */
 const premiumOne = (button, name, what, say, mine) => {

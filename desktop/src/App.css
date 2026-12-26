@@ -505,7 +505,7 @@ aside nav a[aria-current="page"] { color: var(--accent); font-weight: 600; }
 .cur-cloud.is-idle .cur-body { animation: cur-float 3.2s steps(6) infinite; }
 .cur-cloud.is-idle .cur-eyes i { animation: cur-blink 4.2s steps(4) infinite; transform-origin: 50% 60%; }
 /* you are away (away.ts): every endless loop pauses where it is */
-.away :is(.cur-body, .cur-eyes i, .cloud-bob, .sky-cloud, .peek-box, .dot, .look-pulse, .look-drift, .look-sweep, .look-bob, .look-spin, .clock-sec) { animation-play-state: paused !important; }
+.away :is(.cur-body, .cur-eyes i, .cloud-bob, .sky-cloud, .peek-box, .dot, .look-pulse, .look-drift, .look-sweep, .look-bob, .look-spin, .clock-sec, .trio-side) { animation-play-state: paused !important; }
 @keyframes cur-float { 50% { translate: 0 -1.5px; } }
 @keyframes cur-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.12); } }
 @media (forced-colors: active) { .win-bar button { color: ButtonText; opacity: 1 !important; } .win-bar button:hover span { outline: 2px solid Highlight; } }
@@ -659,7 +659,13 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 .chat-sky { z-index: -1; }
 .chat-sky::before, .chat-sky::after { content: ""; transition: opacity var(--dur-complex) ease-out; }
 .chat-sky::before { background: radial-gradient(110% 100% at 50% 0, var(--sky-day), transparent 74%); }
-.chat-sky::after { background: radial-gradient(85% 100% at 8% 0, var(--dusk-a), transparent 76%), radial-gradient(85% 100% at 94% 0, var(--dusk-b), transparent 76%); }
+.chat-sky::after { background: radial-gradient(85% 100% at 8% 0, var(--sky-a), transparent 76%), radial-gradient(85% 100% at 94% 0, var(--sky-b), transparent 76%); transition: opacity var(--dur-complex) ease-out, --sky-a 700ms ease-out, --sky-b 700ms ease-out; }
+/* the Premium page's sky takes the colour of the desktop in the middle (premium-stage.tsx sets --tone); without one it is the dusk */
+@property --sky-a { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --sky-b { syntax: "<color>"; inherits: true; initial-value: transparent; }
+.chat-sky::after { --sky-a: var(--dusk-a); --sky-b: var(--dusk-b); }
+[data-toned] > .chat-sky::after { --sky-a: color-mix(in oklab, var(--tone) 42%, transparent); --sky-b: color-mix(in oklab, var(--tone) 24%, transparent); }
+[data-theme="light"] [data-toned] > .chat-sky::after { --sky-a: color-mix(in oklab, var(--tone) 48%, #fff); --sky-b: color-mix(in oklab, var(--tone) 26%, #fff); }
 .chat-sky[data-side="chat"]::after, .chat-sky[data-side="premium"]::before { opacity: 0; }
 @media (forced-colors: active) { .chat-sky { display: none; } }
 /* the Chat / Premium switch fills the panel's width, both halves the same size */
@@ -673,12 +679,103 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 .chat-starter { min-width: 0; padding: 4px; border-radius: 14px; text-align: center; background: var(--tile); box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow var(--dur-fast) ease-out, transform var(--dur-standard) var(--spring); }
 @media (hover: hover) and (pointer: fine) { .chat-starter:hover { box-shadow: inset 0 0 0 1px var(--accent); } }
 @media (prefers-reduced-motion: no-preference) { .chat-starter:active { transform: scale(0.97); transition-duration: var(--dur-fast), 120ms; } }
-.premium-tile { background: var(--tile); box-shadow: inset 0 0 0 1px var(--line); }
-.premium-tile > svg { background: color-mix(in oklab, var(--dusk-b) 45%, transparent); }
-/* the line from one step to the next */
-.premium-step { position: relative; }
-.premium-step:not(:last-child)::before { content: ""; position: absolute; top: 24px; bottom: 0; left: 11.5px; width: 1px; background: var(--control); opacity: 0.45; }
-@media (forced-colors: active) { .chat-starter, .premium-tile { border: 1px solid CanvasText; } }
+@media (forced-colors: active) { .chat-starter { border: 1px solid CanvasText; } }
+
+/* ---------- Qloudy Premium (cloudy-premium.tsx, premium-stage.tsx, subscribe.tsx) ----------
+   One idea: Qloudy is alone on your desktop, and in every Premium theme the coral and the gold cloud are with him. */
+.cloud-trio { position: relative; display: inline-block; }
+.cloud-trio > * { position: absolute; }
+.trio-main { inset: 11.7% 3.2% -1.7% 6.8%; }
+.trio-side { inset: 0; transform: translate(var(--hide, 0), 24%) scale(.45); opacity: 0; transition: transform var(--spring-dur) var(--spring), opacity 120ms ease-out 160ms; }
+.trio-side[data-tone="coral"] { --hide: 18%; transform-origin: 32% 40%; } .trio-side[data-tone="gold"] { --hide: -18%; transform-origin: 72% 35%; }
+[data-is="together"] > .trio-side { transform: none; opacity: 1; transition-delay: 90ms, 0s; }
+[data-is="together"] > .trio-side[data-tone="gold"] { transition-delay: 190ms, 80ms; }
+@media (prefers-reduced-motion: reduce) { .trio-side { transition: none; } [data-is="waiting"] > .trio-side { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  [data-is="waiting"] > .trio-side { animation: trio-peek 2.4s var(--ease-soft) infinite; } [data-is="waiting"] > .trio-side[data-tone="gold"] { animation-delay: 1.2s; }
+  @keyframes trio-peek { 0%, 52%, 100% { transform: translate(var(--hide, 0), 24%) scale(.45); opacity: 0; } 14%, 38% { transform: none; opacity: 1; } }
+}
+[data-lite] [data-is="waiting"] > .trio-side { animation: none; transform: none; opacity: 1; }
+
+@media (pointer: coarse) { .stage-say .btn-icon, .pay-top .btn-icon { width: 44px; height: 44px; } }
+/* a screen or a card that leans to the mouse, with the light following it (Tilt) */
+.tilt { perspective: 900px; }
+.tilt-face { position: relative; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 180ms ease-out; }
+.tilt-face::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity var(--dur-standard) ease-out;
+  background: radial-gradient(60% 80% at var(--lx, 50%) var(--ly, 0%), rgba(255, 255, 255, 0.32), transparent); }
+.tilt:not([style*="--rx"]) > .tilt-face { transition: transform var(--spring-dur) var(--spring); } /* let go: it swings back */
+.tilt[style*="--rx"] > .tilt-face::after { opacity: 1; }
+.stage-screen > .tilt-face { padding: 5px; border-radius: 14px; background: #0b1020; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 26px 40px -22px rgba(4, 10, 30, 0.6), 0 6px 14px -8px rgba(4, 10, 30, 0.45); }
+.stage-screen > .tilt-face > * { overflow: hidden; border-radius: 9px; }
+
+/* the page */
+.premium-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; mask-image: linear-gradient(transparent, #000 14px); }
+.premium-sheet { container: premium / inline-size; display: flex; flex-direction: column; min-height: 100%; padding-top: 14px; overflow-x: clip; }
+.stage { position: relative; --card: min(64cqw, 380px); padding-top: calc(var(--card) * .2); }
+.stage-cloud { position: absolute !important; z-index: 2; left: 50%; top: 0; width: calc(var(--card) * .27); aspect-ratio: 1; translate: -50% 0; pointer-events: none; }
+.stage-row { position: relative; height: calc(var(--card) * .5625 + 6px); overflow: visible; touch-action: pan-y; cursor: grab; user-select: none; }
+.stage-row[data-drag] { cursor: grabbing; }
+.stage-card { --at: calc(var(--o) + var(--drag, 0)); --far: max(var(--at), -1 * var(--at)); position: absolute; left: 50%; top: 0; width: var(--card); margin-left: calc(var(--card) / -2);
+  transform: perspective(1100px) translateX(calc(var(--at) * 86%)) rotateY(calc(var(--at) * -22deg)) scale(calc(1 - .16 * var(--far))); opacity: calc(1.45 - .8 * var(--far)); z-index: 0; }
+.stage-card[data-o="0"] { z-index: 1; }
+.stage-card:not([data-o="0"]) { cursor: pointer; } .stage-card:not([data-o="0"]) .tilt { pointer-events: none; }
+.stage-row:not([data-drag]) > .stage-card { transition: transform 620ms var(--spring), opacity 300ms ease-out; }
+.stage-say { display: flex; align-items: center; gap: 8px; width: min(100%, 420px); margin: 16px auto 0; padding: 0 20px; }
+@media (prefers-reduced-motion: reduce) { .chat-sky::after, .stage-row:not([data-drag]) > .stage-card, .tilt > .tilt-face { transition: none !important; } }
+@media (forced-colors: active) { .stage-screen > .tilt-face { border: 1px solid CanvasText; } }
+
+/* the words under it: numbers in one column, what they mean beside them */
+.premium-words { width: 100%; max-width: 520px; margin-inline: auto; padding: 24px 20px 20px; }
+.premium-gets { display: grid; gap: 16px; }
+.premium-gets > div { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); column-gap: 14px; }
+.premium-gets dt { display: contents; font-size: 14px; font-weight: 600; color: var(--text); }
+.premium-gets dt b { grid-row: span 2; font: 650 34px/1 var(--font-display); letter-spacing: -0.03em; text-align: right; font-variant-numeric: tabular-nums; }
+.premium-gets dd { font-size: 13px; line-height: 19px; color: var(--text-2); }
+/* what happens on which day: the three clouds of the mark, one to a day */
+.pay-days > li { position: relative; padding: 0 0 16px 38px; } .pay-days > li:last-child { padding-bottom: 0; }
+.pay-days > li:not(:last-child)::before { content: ""; position: absolute; top: 22px; bottom: -2px; left: 12px; width: 2px; border-radius: 2px; background: var(--line); }
+.pay-puff { position: absolute; left: 0; top: 0; width: 26px; color: #5aa2ff; } .pay-days > li:nth-child(2) .pay-puff { color: #ff8b98; } .pay-days > li:nth-child(3) .pay-puff { color: #ffc04d; }
+.btn-pay { height: 42px; padding-inline: 22px; font-size: 15px; }
+@media (prefers-reduced-motion: no-preference) { .btn-pay:active { transform: scale(.96); } }
+.pay-bar { position: sticky; z-index: 3; bottom: 0; margin-top: auto; padding: 12px 20px; border-top: 1px solid var(--line); background: linear-gradient(var(--surface), var(--surface)), var(--bg); /* solid: in dark the surface alone lets the words under it through */ }
+.pay-bar > * { max-width: 520px; margin-inline: auto; }
+.pay-foot { margin-top: 16px; }
+.pay-dialog .pay-foot { position: sticky; bottom: 0; z-index: 3; margin: 16px -20px 0; padding: 12px 20px 20px; border-top: 1px solid var(--line); background: var(--bg); } /* the price and the button stay in view in a short window */
+/* the question on one thing: the thing itself on top, with the clouds sitting on it */
+.pay-dialog { --card: min(64vw, 300px); }
+.pay-top { position: relative; padding: 16px 20px 0; min-height: calc(var(--card) * .3); } .pay-top:has(.stage-screen) { padding-top: calc(var(--card) * .2 + 12px); margin-bottom: 18px; } .pay-top > .stage-cloud { top: 12px; } .pay-top > div { width: var(--card); margin-inline: auto; }
+
+/* your Premium as a card: the dusk of the Premium side, with a cloud rising in its corner. The same in light and dark, as a card in your hand is */
+.member-card { width: min(100%, 320px); }
+.member-card > .tilt-face { display: flex; flex-direction: column; justify-content: space-between; aspect-ratio: 1.586; padding: 18px; overflow: hidden; border-radius: 20px; color: #3b1026;
+  background: radial-gradient(circle at 58% 118%, #fff 21%, transparent 21.4%), radial-gradient(circle at 78% 104%, #fff 24%, transparent 24.4%), radial-gradient(circle at 101% 98%, #fff 22%, transparent 22.4%), linear-gradient(125deg, #ff97a9, #ffbb85 60%, #ffd673);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.25), 0 22px 34px -20px rgba(190, 70, 60, 0.6); }
+.member-card > .tilt-face > * { position: relative; z-index: 1; } /* over the light, so the name stays easy to read */
+.member-card .trio-side { filter: drop-shadow(0 2px 3px rgba(150, 50, 40, 0.35)); }
+.member-brand { font: 650 16px/1.2 var(--font-display); letter-spacing: -0.01em; }
+.member-name { display: block; overflow: hidden; font: 650 22px/1.2 var(--font-display); letter-spacing: -0.02em; text-overflow: ellipsis; white-space: nowrap; } .member-line { display: block; font-size: 13px; font-weight: 500; }
+@media (forced-colors: active) { .member-card > .tilt-face { border: 1px solid CanvasText; } }
+
+/* back from paying: they look out while the bank answers, then your card lands and the clouds fly */
+.paid-note { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 36px; margin-bottom: 24px; padding: 28px; border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--edge);
+  background: radial-gradient(70% 120% at 0% 0%, var(--dusk-a), transparent 70%), radial-gradient(60% 120% at 42% 0%, var(--dusk-b), transparent 70%), var(--surface); background-origin: border-box; }
+.paid-note > :last-child { flex: 1 1 300px; }
+.paid-note[data-is="on"] > .paid-art { flex: 0 1 300px; }
+.paid-art { position: relative; min-width: 0; }
+.paid-burst { position: absolute; inset: 0; pointer-events: none; }
+.paid-burst > svg { position: absolute; left: 50%; top: 50%; width: 26px; opacity: 0; color: #ff8b98; } .paid-burst > :nth-child(3n) { width: 18px; color: #ffc04d; } .paid-burst > :nth-child(3n + 1) { width: 34px; color: #fff; }
+@media (prefers-reduced-motion: no-preference) {
+  .member-card.is-arriving { animation: card-in 900ms var(--ease-soft) backwards; }
+  @keyframes card-in { from { opacity: 0; transform: translateY(40px) rotateY(-70deg) scale(.8); } 45% { opacity: 1; } }
+  .is-arriving .trio-side { animation: trio-join 700ms var(--spring) 700ms backwards; } .is-arriving .trio-side[data-tone="gold"] { animation-delay: 850ms; }
+  @keyframes trio-join { from { transform: translate(var(--hide, 0), 24%) scale(.45); opacity: 0; } }
+  .paid-burst > svg { animation: puff-out 1300ms var(--ease-out) 480ms; }
+  @keyframes puff-out { from { transform: translate(-50%, -50%) scale(.3); opacity: 0; } 18% { opacity: 1; } 60% { opacity: 1; } to { transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1); opacity: 0; } }
+}
+.paid-burst > :nth-child(1) { --x: 149px; --y: -13px; } .paid-burst > :nth-child(2) { --x: 156px; --y: 78px; } .paid-burst > :nth-child(3) { --x: 107px; --y: 76px; } .paid-burst > :nth-child(4) { --x: 13px; --y: 136px; }
+.paid-burst > :nth-child(5) { --x: -15px; --y: 107px; } .paid-burst > :nth-child(6) { --x: -140px; --y: 92px; } .paid-burst > :nth-child(7) { --x: -126px; --y: 58px; } .paid-burst > :nth-child(8) { --x: -188px; --y: -21px; }
+.paid-burst > :nth-child(9) { --x: -142px; --y: -35px; } .paid-burst > :nth-child(10) { --x: -94px; --y: -119px; } .paid-burst > :nth-child(11) { --x: -51px; --y: -102px; } .paid-burst > :nth-child(12) { --x: 71px; --y: -127px; }
+.paid-burst > :nth-child(13) { --x: 79px; --y: -92px; } .paid-burst > :nth-child(14) { --x: 182px; --y: -39px; }
 
 /* ---------- Profile (profile.tsx): a patch of sky in your theme's accent, your desk floating in it, and a shelf of badges ---------- */
 .profile-hero { position: relative; height: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: var(--edge); }

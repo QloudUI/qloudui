@@ -196,7 +196,7 @@ export function AiPage() {
                 <ChatSides name="Chat or Premium" side={side} onSide={(s) => { fromReply.current = false; setSide(s); }} />
                 {log.length > 0 && !sheet ? <button onClick={fresh} aria-label="New chat" title="New chat" className="btn btn-ghost btn-icon"><SquarePen size={17} aria-hidden /></button> : <span className="size-9" />}
               </div>
-              {sheet && <div className="min-h-0 flex-1 overflow-y-auto"><div className="mx-auto max-w-[520px]"><PremiumSheet focus={fromReply.current} /></div></div>}
+              {sheet && <div className="premium-scroll"><PremiumSheet focus={fromReply.current} /></div>}
               <div ref={pane} hidden={sheet} className="chat-pane">
                 <div className="chat-lane">
                   {!log.length && (

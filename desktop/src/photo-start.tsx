@@ -4,7 +4,7 @@ import { Check, ImagePlus, Timer, Undo2 } from "lucide-react";
 import { screenPixels } from "./dock-fit";
 import { photoDesktops, type PhotoLook } from "./photo-desktops";
 import { assetOf, pictureUrl, setWallpaperTo, usePictures } from "./pictures";
-import { AS_SHIPPED } from "./premium-themes";
+import { AS_SHIPPED } from "./premium-stage";
 import { Preview } from "./preview";
 import { freeId, useLibrary } from "./library";
 import { reduced } from "./motion";

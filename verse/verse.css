@@ -600,5 +600,22 @@ svg.mark { fill: currentColor; stroke: none; width: 18px; height: 18px; }
 .btn.get.pay svg { width: 18px; height: 18px; color: #f2c14e; }
 .one.paid .free svg { color: #c99a1d; }
 .one.paid .badge.gold, .one.posted .badge.gold { font-size: 14px; }
-.pay-note h2 { font-size: 22px; }
-.pay-note .choose .btn { min-width: 96px; }
+.gate.pay-note { padding: 18px 24px 0; background: radial-gradient(80% 260px at 10% 0, #ffd3d8, transparent), radial-gradient(80% 260px at 92% 0, #ffe9bd, transparent), #fff; }
+.pay-note .x { position: absolute; z-index: 1; right: 8px; top: 8px; margin: 0; }
+.pay-art { position: relative; width: min(290px, 74%); margin: 0 auto 18px; padding-top: 58px; }
+.pay-art > img { display: block; width: 100%; aspect-ratio: 16 / 9; padding: 5px; border-radius: 14px; background: #0b1020; object-fit: cover; box-shadow: 0 24px 36px -22px rgba(4, 10, 30, 0.6), 0 6px 14px -8px rgba(4, 10, 30, 0.4); }
+.pay-art > .trio { position: absolute; left: 50%; top: 0; width: 78px; height: 78px; margin-left: -39px; overflow: visible; stroke: none; }
+.pay-note h2 { font-size: 22px; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+.gate.pay-note .lead { margin: 6px 0 16px; text-align: center; text-wrap: balance; }
+.pay-days { display: grid; gap: 12px; font-size: 15px; line-height: 1.45; margin: 0; padding: 0; list-style: none; }
+.pay-days li { position: relative; padding-left: 26px; } .pay-days b { display: block; } .pay-days span { color: var(--ink-2); }
+.pay-days li::before { content: ""; position: absolute; left: 2px; top: 7px; width: 12px; height: 12px; border-radius: 50%; background: #5aa2ff; } .pay-days li:nth-child(2)::before { background: #ff8b98; } .pay-days li:nth-child(3)::before { background: #ffc04d; }
+.pay-days li:not(:last-child)::after { content: ""; position: absolute; left: 7px; top: 24px; bottom: -14px; width: 2px; background: var(--line); }
+/* the price and the button stay in view however short the window is */
+.pay-foot { position: sticky; bottom: 0; margin: 16px -24px 0; padding: 12px 24px 20px; border-top: 1px solid var(--line); background: #fff; }
+.gate.pay-note .cost { margin: 0; font-size: 15px; } .pay-note .cost b { color: var(--ink); }
+.gate.pay-note .choose { margin-top: 10px; } .pay-foot .btn:not(.quiet) { flex: 1; } .gate.pay-note .fine { margin-top: 10px; text-align: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .pay-note .side { transform-origin: 52% 60%; transform-box: view-box; animation: trio-join 560ms cubic-bezier(0.3, 1.4, 0.5, 1) 260ms backwards; } .pay-note .side + .side { animation-delay: 380ms; }
+  @keyframes trio-join { from { opacity: 0; transform: translateY(20%) scale(0.45); } }
+}

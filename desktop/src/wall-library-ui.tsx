@@ -199,7 +199,7 @@ function Large({ w, inUse, busy, said, use, close, shape, saving, save, say }: {
 /** The two things to do with any wallpaper: put it on your theme now, or keep the file. While one is on its way it's only aria-disabled, so the keyboard keeps its place. On a Windows PC using it comes first; elsewhere, the file. */
 function Two({ w, shape, closed, say, inUse, busy, use, saving, save, small }: { w: Wall; shape: Shape; /** it has a price you haven't paid */ closed: boolean; say: (s: string) => void; inUse: boolean; busy: boolean; use: () => void; saving: boolean; save: () => void; small?: boolean }) {
   const size = small ? "btn-sm min-w-fit flex-1" : "", first = shape === "windows";
-  if (closed) return <PayButton name={w.name} say={say} className={`btn-primary ${size}`} />;
+  if (closed) return <PayButton name={w.name} say={say} art={<Small w={w} className="aspect-video w-full object-cover" />} className={`btn-primary ${size}`} />;
   return (
     <>
       <button type="button" className={`btn ${size} ${first ? "btn-primary" : "btn-secondary"}`} disabled={closed} aria-disabled={busy || inUse || undefined} aria-label={`${busy ? "Loading" : inUse ? "In use" : "Use now"}: ${w.name}`} onClick={() => { if (!busy && !inUse) use(); }}>{busy ? "Loading…" : inUse ? "In use" : "Use now"}</button>

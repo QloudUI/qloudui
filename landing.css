@@ -186,14 +186,14 @@ h3 { margin: 0; font-size: 24px; letter-spacing: -0.015em; line-height: 1.2; fon
 .world > span { z-index: 2; }
 
 /* the words */
-.desk-copy { position: absolute; z-index: 1; left: 0; right: 0; top: clamp(104px, 17svh, 190px); display: grid; }
+.desk-copy { position: absolute; z-index: 1; left: 0; right: 0; top: clamp(94px, 17svh, 190px); display: grid; }
 .say { grid-area: 1 / 1; padding: 0 var(--edge); color: var(--ink-on); }
 .say :is(h1, .big) { margin: 0; max-width: 11.5em; font: 850 calc(var(--fs) * var(--k, 1)) / var(--lh, 0.98) var(--face, var(--display)); letter-spacing: var(--ls, -0.035em); text-wrap: balance; }
 .say .h1-b { display: block; }
-.say .lede { max-width: 27em; margin: 22px 0 0; font-family: var(--read, var(--font)); font-size: calc(clamp(17px, 1.5vw, 20px) * var(--rk, 1)); line-height: 1.5; color: inherit; }
-.desk { --fs: clamp(40px, min(6.1vw, 10svh), 92px); }
+.say .lede { max-width: 27em; margin: clamp(12px, 2.4svh, 22px) 0 0; font-family: var(--read, var(--font)); font-size: calc(clamp(17px, 1.5vw, 20px) * var(--rk, 1)); line-height: 1.5; color: inherit; }
+.desk { --fs: clamp(36px, min(6.1vw, 9.6svh), 92px); }
 .desk-acts { grid-area: 2 / 1; padding: 0 var(--edge); }
-.cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: clamp(14px, 3svh, 28px); }
 .desk-acts :is(.btn-ghost, .os-line) { border: 0; box-shadow: 0 0 0 1px rgba(11, 27, 58, 0.16); } /* a thin edge, so white still shows on paper */
 .desk-acts .os-line { width: fit-content; max-width: 46em; text-wrap: pretty; margin: 14px 0 0; padding: 7px 12px; border-radius: 10px; background: #fff; color: var(--ink); font-size: 14px; }
 
@@ -229,7 +229,7 @@ h3 { margin: 0; font-size: 24px; letter-spacing: -0.015em; line-height: 1.2; fon
 [data-look="stock"] .w-time { bottom: 64px; font-weight: 400; }
 
 /* the cloud: landing.js moves him by the top left corner of the pinned screen */
-.hero-cloud { position: absolute; left: 0; top: 0; z-index: 3; width: clamp(120px, 17vw, 260px); pointer-events: none; will-change: transform; }
+.hero-cloud { position: absolute; left: 0; top: 0; z-index: 3; width: clamp(110px, min(17vw, 27svh), 260px); pointer-events: none; will-change: transform; }
 .hero-run:not(.is-run) .hero-cloud { left: auto; right: 4%; top: 42svh; }
 @media (scripting: none) { .hero-run .hero-try, .hero-run .hero-cloud { display: none; } } /* both are drawn by the script */
 @media (scripting: none) { [data-brand]::before { content: "QloudUI"; } }
@@ -256,6 +256,8 @@ h3 { margin: 0; font-size: 24px; letter-spacing: -0.015em; line-height: 1.2; fon
 @media (max-width: 820px) and (max-height: 720px), (max-height: 480px) { .w-time, .w-dock { display: none; } } /* no room for them beside the words */
 @media (max-width: 820px) and (max-height: 720px) { .desk .desk-copy { top: 84px; } .hs-pick i { height: 26px; } .hero-try h2 { font-size: 20px; } .say .lede { margin-top: 12px; font-size: 16px; } .cta-row { gap: 8px; margin-top: 16px; } .desk-acts .os-line { margin-top: 10px; font-size: 13px; } .hero-cloud { width: 84px; } }
 @media (max-height: 480px) { .desk { --fs: clamp(28px, 9svh, 44px); } .desk-copy { top: 78px; } .hero-run:not(.is-run) .desk { height: auto; min-height: 390px; } .hero-run:not(.is-run) .desk-copy { position: relative; padding: 96px 0 24px; top: 0; } }
+
+@media (max-height: 640px) { .w-dock:not(:lang(en)) { display: none; } } /* longer translations need its place */
 
 /* the bar on top wears the template while it sits on it */
 .nav { transition: background-color 260ms ease-out, color 260ms ease-out, border-color 260ms ease-out; }

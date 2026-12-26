@@ -132,7 +132,7 @@ const strip = (walls) => `<div class="strip" role="group" aria-label="Find a pic
   const step = 100 / slices.length;
   return `<button type="button" data-colour="${c}" aria-pressed="false"><span class="slices" style="background:linear-gradient(90deg,${slices.map((x, i) => `${x} ${(i * step).toFixed(2)}% ${((i + 1) * step).toFixed(2)}%`).join(',')})"></span><span class="colour">${c[0].toUpperCase()}${c.slice(1)} <small>${own.length}</small></span></button>`;
 }).join('')}</div>`;
-const pick = (label, name, options, now) => `<div class="pick" role="group" aria-label="${label}">${options.map((o) => `<button type="button" data-${name}="${o.v}" title="${esc(o.name)}" aria-pressed="${o.v === now}">${ICON[o.v] ?? ''}<span>${esc(o.name)}</span>${o.n === undefined ? '' : ` <small>${o.n}</small>`}</button>`).join('')}</div>`;
+const pick = (label, name, options, now) => `<div class="pick" role="group" aria-label="${label}">${options.map((o) => `<button type="button" class="glass" data-${name}="${o.v}" title="${esc(o.name)}" aria-pressed="${o.v === now}">${ICON[o.v] ?? ''}<span>${esc(o.name)}</span>${o.n === undefined ? '' : ` <small>${o.n}</small>`}</button>`).join('')}</div>`;
 const crumbs = (...steps) => ({ '@type': 'BreadcrumbList', itemListElement: steps.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `${SITE}${path}` })) });
 
 /** A Premium picture's description when library/about.json has none: only what the library knows about it. */
@@ -171,12 +171,13 @@ ${data.map((d) => `<script type="application/ld+json">${json({ '@context': 'http
 <script src="${AT}first.js"></script>
 <link rel="stylesheet" href="${AT}verse.css">
 <script type="module" src="${AT}verse.js"></script>
+<script type="module" src="/glass.js"></script>
 </head>
-<body>
+<body class="site">
 <a class="skip" href="#main">Skip to the page</a>
 <header class="rail">
   <a class="brand" href="${AT}"><img src="${icon}" alt="" width="32" height="32"><b>${NAME}</b></a>
-  <button type="button" class="browse" aria-expanded="false" aria-controls="ways">Browse</button>
+  <button type="button" class="browse glass" aria-expanded="false" aria-controls="ways">Browse</button>
   ${home ? '' : find(false)}
   <div id="ways">${rail}</div>
 </header>
@@ -377,9 +378,9 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
   <div class="edit-out" hidden><p>Sign in to edit your profile. It’s free.</p><button type="button" class="btn">Sign in or make an account</button></div>
   <form class="edit-form" novalidate hidden>
     <section class="you-card edit-card" aria-label="Photo and cover">
-      <div class="you-sky"><label class="pic-btn cover-btn"><input type="file" accept="image/jpeg,image/png,image/webp" data-pic="cover">${ICON.camera}<span>Change cover</span></label><button type="button" class="pic-btn cover-off" data-off="cover" hidden>Remove cover</button></div>
+      <div class="you-sky"><label class="pic-btn glass see-through cover-btn"><input type="file" accept="image/jpeg,image/png,image/webp" data-pic="cover">${ICON.camera}<span>Change cover</span></label><button type="button" class="pic-btn glass see-through cover-off" data-off="cover" hidden>Remove cover</button></div>
       <div class="you-clouds" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="you-row"><div class="face-wrap"><span class="you-face"></span><label class="pic-btn face-btn" title="Change photo"><input type="file" accept="image/jpeg,image/png,image/webp" data-pic="avatar">${ICON.camera}<span class="sr">Change photo</span></label></div>
+      <div class="you-row"><div class="face-wrap"><span class="you-face"></span><label class="pic-btn glass see-through face-btn" title="Change photo"><input type="file" accept="image/jpeg,image/png,image/webp" data-pic="avatar">${ICON.camera}<span class="sr">Change photo</span></label></div>
         <div class="you-who"><p class="h">Your name</p><p class="you-at"></p></div><button type="button" class="btn quiet face-off" data-off="avatar" hidden>Remove photo</button></div>
       <p class="hint pics">A new photo or cover is saved as soon as you pick it. JPEG, PNG or WebP.</p>
     </section>
@@ -391,7 +392,7 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
     <section class="edit-group" aria-labelledby="links-h"><h2 id="links-h">Links</h2><p class="hint">Where else people can find you. Pick a site, then type your name there.</p><ul class="links-on"></ul><div class="links-add" role="group" aria-label="Add a link"></div></section>
     <section class="edit-group" aria-labelledby="level-h"><h2 id="level-h">Who can see your profile</h2><p class="hint">Saved as soon as you choose.</p>
       <fieldset class="tier level"><legend class="sr">Who can see your profile</legend>${LEVEL.map(([v, n, about]) => `<label><input type="radio" name="level" value="${v}"><b>${n}</b><span>${about}</span></label>`).join('')}</fieldset></section>
-    <div class="save-bar" role="region" aria-label="Unsaved changes"><span>Unsaved changes</span><button type="button" class="btn quiet" data-do="discard">Discard</button><button class="btn get">Save changes</button></div>
+    <div class="save-bar" role="region" aria-label="Unsaved changes"><span>Unsaved changes</span><button type="button" class="btn quiet on-dark" data-do="discard">Discard</button><button class="btn get">Save changes</button></div>
   </form>
   <p class="toast" role="status"></p>
 </div>` });
@@ -419,7 +420,7 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
   out.pop();
   await put('w/', { title: `A wallpaper | ${NAME}`, about: 'A wallpaper posted on Qloudy Verse.',
     body: `<article class="one posted" hidden>
-  <div class="show"><div class="frame big"><div class="whole"><img alt="" width="640" height="360"></div><span class="badge gold" hidden>${CROWN}Premium</span><button type="button" class="tag join">Watermarked preview<span>. Sign in to see it without the mark</span></button></div></div>
+  <div class="show"><div class="frame big"><div class="whole"><img alt="" width="640" height="360"></div><span class="badge gold" hidden>${CROWN}Premium</span><button type="button" class="tag join glass see-through">Watermarked preview<span>. Sign in to see it without the mark</span></button></div></div>
   <div class="facts">
     <h1></h1>
     <a class="by"><img alt="" width="28" height="28" hidden><span>Posted by <b></b></span></a>
@@ -497,7 +498,7 @@ ${thisWeek('pweek', false, `<a class="all" href="${AT}weekly/">About the sets</a
     await put(`${w.id}/`, { shows: smallUrl(w), title: `${w.name}: free 4K wallpaper | ${NAME}`, about: text, image: w.paid ? smallUrl(w) : `/library/preview/${w.id}.jpg`, rail: rail(`${t.at}/`).replace('aria-current="page"', 'aria-current="true"'),
       data: [imageOf(w, text), crumbs([NAME, AT], [t.title, `${AT}${t.at}/`], [w.name, path])],
       body: `<article class="one">
-  <div class="show"><div class="frame big" style="${cut(w)}"><div class="whole"><img src="${smallUrl(w)}" alt="${esc(w.name)}, a wallpaper" width="640" height="360" fetchpriority="high"></div><button type="button" class="tag join">Watermarked preview<span>. Sign in to see it without the mark</span></button>${w.live ? '<button type="button" class="play" hidden>Pause</button>' : ''}</div></div>
+  <div class="show"><div class="frame big" style="${cut(w)}"><div class="whole"><img src="${smallUrl(w)}" alt="${esc(w.name)}, a wallpaper" width="640" height="360" fetchpriority="high"></div><button type="button" class="tag join glass see-through">Watermarked preview<span>. Sign in to see it without the mark</span></button>${w.live ? '<button type="button" class="play glass see-through" hidden>Pause</button>' : ''}</div></div>
   <div class="facts">
     <h1>${esc(w.name)}</h1>
     <a class="by" href="${AT}you/?id=${QLOUDUI}"><img src="${icon}" alt="" width="28" height="28"><span>Posted by <b>QloudUI</b></span></a>
@@ -543,7 +544,7 @@ ${more.length ? `<div class="shelves"><section><h2>More ${esc(t.title[0].toLower
 <script type="application/json" id="premium-picture">${json(w)}</script>
 ${more.length ? `<div class="shelves"><section><h2>More Premium</h2><a class="all" href="${AT}premium/">All ${premium.length}</a>${wall(more, ' row')}</section></div>` : ''}` });
   }
-  await writeFile(`${dist}${AT}verse.css`, `${await readFile('verse/verse.css', 'utf8')}\n${await readFile('desktop/src/cursors.css', 'utf8')}`); // a cursor pack looks the same here as in the app
+  await writeFile(`${dist}${AT}verse.css`, `${await readFile('desktop/src/glass.css', 'utf8')}\n${await readFile('verse/verse.css', 'utf8')}\n${await readFile('desktop/src/cursors.css', 'utf8')}`); // buttons and cursor packs look the same here as in the app
   for (const f of ['cursors.jpg', 'first.js', 'eye.onnx', 'eye.json', 'licences.txt', 'qloudui.svg', 'fonts', 'profile', 'templates']) await cp(`verse/${f}`, `${dist}${AT}${f}`, { recursive: true }); // eye: picture search (desktop/src/verse/look.ts)
   for (const f of ['daily.js', 'weekly.js']) await cp(`verse/${f}`, `${dist}${AT}${f}`);
   const NONE = "{ url: '', key: '' }", js = await readFile('verse/verse.js', 'utf8'); // the server's address and public key, as in landing.js

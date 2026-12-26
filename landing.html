@@ -35,9 +35,9 @@
   <link rel="stylesheet" href="/landing.css">
   <link rel="preload" href="/verse/fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/verse/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" as="image" href="/assets/big-cumulus.webp" media="(min-width: 1281px), (min-width: 821px) and (min-resolution: 1.6dppx)" fetchpriority="high"><!-- the first template of the opening (landing.js) -->
+  <link rel="preload" as="image" href="/assets/big-seaside-stop.webp" media="(min-width: 1281px), (min-width: 821px) and (min-resolution: 1.6dppx)" fetchpriority="high"><!-- the first template of the opening (landing.js) -->
 </head>
-<body>
+<body class="site">
   <a class="skip" href="#main">Skip to content</a>
 
   <header class="nav-wrap">
@@ -61,6 +61,8 @@
   <button class="agent-dock" type="button" aria-label="Chat with the agent" aria-controls="agent-panel" aria-expanded="false" inert>
     <span class="dock-bob"><span class="cloud cloud-dock" data-cloud="hero" data-eyes></span></span>
   </button>
+  <!-- a drop of him that comes and sits on the text you point at (landing.js) -->
+  <div class="lil" aria-hidden="true"><i class="lil-drop"></i><span class="cloud lil-cloud" data-cloud="hero" data-eyes></span><span class="lil-say"></span></div>
   <section class="agent-panel" id="agent-panel" role="dialog" aria-label="Agent chat">
     <div class="chat-head"><span class="cloud cloud-chat" data-cloud="tile"></span><b>Qloudy Agent</b><span class="badge">From the FAQ</span>
       <button class="ap-close" type="button" aria-label="Close chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
@@ -69,7 +71,7 @@
     <form class="chat-form" id="ap-form">
       <label class="sr" for="ap-input">Message</label>
       <input id="ap-input" autocomplete="off" placeholder="Ask about templates, the agent…" maxlength="200">
-      <button class="send" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
+      <button class="send glass tint" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
     </form>
   </section>
 
@@ -80,14 +82,14 @@
         <div class="desk">
           <div class="worlds" aria-hidden="true"></div>
           <div class="desk-copy">
-            <div class="say" data-look="cumulus">
+            <div class="say" data-look="seaside-stop">
               <h1>You look at your desktop all day. <span class="h1-b">Make it beautiful.</span></h1>
-              <p class="lede">Pick one of eight free templates, or type what you want, like “dock on the left”, and the whole desktop follows.</p>
+              <p class="lede">Pick a complete look, or type what you want, like “dock on the left”, and the whole desktop follows. {{free-templates}} looks are free. The ones raining here are Premium.</p>
             </div>
             <div class="desk-acts">
               <div class="cta-row">
                 <a class="btn btn-lg get" href="#download">Download</a>
-                <a class="btn btn-lg btn-ghost try" href="/app/">Try it in your browser</a>
+                <a class="btn btn-lg btn-ghost see-through try" href="/app/">Try it in your browser</a>
               </div>
               <p class="os-line"><span>Free, no account needed.</span> <span class="app-en">The app itself is in English for now.</span></p>
             </div>
@@ -96,15 +98,33 @@
         <div class="hero-cloud" aria-hidden="true"><span class="cloud cloud-hero" data-cloud="hero" data-eyes></span></div>
         <div class="hero-try">
           <h2>This page was a desktop all along. Try one on.</h2>
-          <div class="hs-picker" role="group" aria-label="Try a template"></div>
+          <div class="hs-picker" role="group" aria-label="Try a Premium theme"></div>
+          <p class="hs-note">These {{page-themes}} come with Premium, which isn't on sale yet. {{free-templates}} free templates are waiting in the app.</p>
         </div>
       </div></div>
       <ul class="hero-facts">
-        <li><b>8 templates</b><span>All free</span></li>
+        <li><b>{{free-templates}} free templates</b><span>Ready when you install</span></li>
         <li><b>Try it in your browser</b><span>Nothing to install</span></li>
         <li><b>Undo built in</b><span>Your old look is saved first</span></li>
         <li><b>Windows and Mac</b><span>An app for each</span></li>
       </ul>
+    </section>
+
+    <!-- THE DEMO: one Premium theme put on in front of you, from its real file (templates.js, scripts/sync-templates.mjs), with the app's own moving picture. Without scripts: the still picture -->
+    <section class="section demo" id="demo" aria-labelledby="demo-h">
+      <div class="ev-head">
+        <h2 id="demo-h">Watch a desktop move in.</h2>
+        <p class="ev-lede">This is Attic Rain. The parts you see take their places, sizes and colours from the same theme file the app uses.</p>
+      </div>
+      <div class="demo-grid">
+        <div class="demo-screen"><img src="/assets/wall-attic-rain.webp" alt="An attic studio on a rainy night: a desk lamp, string lights, and a ginger cat asleep by the window" width="1280" height="720" loading="lazy" decoding="async"></div>
+        <ol class="demo-parts" aria-label="What Attic Rain brings"></ol>
+        <div class="demo-foot">
+          <button type="button" class="btn btn-lg demo-go" hidden>Put it on</button>
+          <p class="demo-sum"></p>
+          <p class="fine">Attic Rain comes with Qloudy Premium, which isn't on sale yet. On your real desktop, moving wallpapers stay off until you switch them on.</p>
+        </div>
+      </div>
     </section>
 
     <!-- STORY: steps scroll on the left, the live desktop stays pinned on the right -->
@@ -128,33 +148,48 @@
           </article>
 
           <article class="step" data-step="template" id="templates">
-            <h3>Pick a free template</h3>
-            <p>Each template is a complete desktop with its own wallpaper, bar and widgets, built for one way of working. Click one and the preview changes.</p>
-            <div class="themes" role="radiogroup" aria-label="Template"></div>
+            <h3>Pick a complete look</h3>
+            <p>Each one brings its own wallpaper, bar and widgets. Click one and the preview changes. These {{page-themes}} are Premium. The app starts you off with {{free-templates}} free ones.</p>
+            <div class="themes" role="radiogroup" aria-label="Theme"></div>
             <a class="text-link" href="/app/#/dashboard?photo">Or start from your own photo: QloudUI makes three desktops in its colours.</a>
           </article>
 
           <article class="step" data-step="agent" id="agent">
-            <h3>Or tell the agent what you want</h3>
-            <p>Describe the mood or the layout you are after. The agent turns your words into a full setup, and in the app you can undo any change.</p>
+            <div class="hold"><div class="hold-in">
+            <div class="tell">
+              <div class="is-on">
+                <h3>Or tell the agent what you want</h3>
+                <p>Describe the mood or the layout you are after. The agent turns your words into a full setup, and in the app you can undo any change.</p>
+              </div>
+              <div>
+                <h3>Now tell it what you miss</h3>
+                <p>It can't bring a place back. It can paint one that feels like it, and set your desktop to match.</p>
+              </div>
+              <div>
+                <h3>And you're back, every time you open your laptop</h3>
+                <p>That was Garden Day, one of the Premium themes. Premium isn't on sale yet, and you never need it to use QloudUI. <a class="text-link" href="#premium">See how Premium works</a></p>
+              </div>
+            </div>
             <div class="chat" role="group" aria-label="AI agent chat demo">
               <div class="chat-head"><span class="cloud cloud-chat" data-cloud="tile"></span><b>Qloudy Agent</b><span class="badge">Demo</span></div>
               <ol class="chat-log" id="chat-log" aria-live="polite"></ol>
+              <ol class="chat-log film-log" hidden></ol>
               <div class="chips" id="chips"></div>
               <form class="chat-form" id="chat-form">
                 <label class="sr" for="chat-input">Message</label>
                 <input id="chat-input" autocomplete="off" placeholder="Describe a desktop…" maxlength="200">
-                <button class="send" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
+                <button class="send glass tint" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
               </form>
             </div>
             <p class="fine">This chat is a demo with scripted replies. It changes the desktop preview.</p>
+            </div></div>
           </article>
         </div>
 
         <div class="stage">
           <div class="stage-progress" aria-hidden="true"><i></i></div>
           <figure class="preview" id="preview" aria-label="Preview of the desktop">
-            <div class="pv-wall" aria-hidden="true"><span class="art"></span></div>
+            <div class="pv-wall" aria-hidden="true"></div>
             <div class="pv-bar" aria-hidden="true"><span class="pv-dots"><i></i><i></i><i></i><i></i></span><span class="pv-title">Terminal</span><span class="pv-clock">21:40</span></div>
             <div class="pv-win" data-app="terminal"><header><b></b>Terminal</header><div class="pv-term"><span class="acc">guest ~ %</span> ask cozy rainy night<br><span class="dim">theme set, 3 windows tiled</span></div></div>
             <div class="pv-win" data-app="notes"><header><b></b>Notes</header><div class="pv-lines"><i></i><i></i><i></i><i style="width:40%"></i></div></div>
@@ -163,8 +198,112 @@
             <div class="pv-widgets" aria-hidden="true"></div>
             <figcaption class="pv-chip" id="pv-chip">Stock</figcaption>
           </figure>
-          <ol class="stage-steps" aria-hidden="true"><li data-for="stock">Stock</li><li data-for="template">Template</li><li data-for="agent">Agent</li></ol>
+          <ol class="stage-steps" aria-hidden="true"><li data-for="stock">Stock</li><li data-for="template">Template</li><li data-for="agent">Agent</li><li data-for="premium">Premium</li></ol>
         </div>
+      </div>
+    </section>
+
+    <!-- QLOUDY VERSE: the wallpaper library at /verse/. scripts/build.mjs puts in the band and the two numbers -->
+    <section class="section verse-door" id="verse" aria-labelledby="verse-h">
+      <div class="ev-head">
+        <h2 id="verse-h">Pick a wallpaper by its colour.</h2>
+        <p class="ev-lede">Each line below is one of our {{verse-all}} wallpapers, painted in its own colours. Pick one to see it, then open it in Qloudy Verse to download it. They're all in 4K, {{verse-live}} of them move, and they're free with an account.</p>
+      </div>
+      <!--verse-spectrum-->
+      <nav class="verse-ways" aria-label="Qloudy Verse">
+        <a class="btn btn-lg" href="/verse/">Open Qloudy Verse</a>
+        <a class="glass" href="/verse/windows-wallpapers/">Windows</a>
+        <a class="glass" href="/verse/mac-wallpapers/">Mac</a>
+        <a class="glass" href="/verse/profile-pictures/">Profile pictures</a>
+        <a class="glass" href="/verse/live-wallpapers/">Live</a>
+        <a class="glass" href="/verse/look/">Search with a picture</a>
+      </nav>
+      <div class="join" id="join">
+        <div class="curs-head">
+          <h3>Join, and our name comes off</h3>
+          <p>Previews have our name across them. With a free account it's gone, and you download the original in 4K. Only Premium pictures need Premium. Pick a word and watch.</p>
+        </div>
+        <div class="join-stage">
+          <div class="join-pic"></div>
+          <div class="join-card">
+            <i class="cloud" data-cloud="hero" data-eyes aria-hidden="true"></i>
+            <a class="btn btn-lg" href="/verse/">Visit Qloudy Verse</a>
+            <a class="btn btn-lg btn-ghost" href="/verse/fox-moon/">Get this picture</a>
+          </div>
+        </div>
+      </div>
+      <div class="curs" id="cursors">
+        <div class="curs-head">
+          <h3>Borrow a cursor</h3>
+          <p>{{cursor-packs}} animated packs, free with an account. Each one has all 17 pointers Windows uses. Point at one and your mouse turns into it. Press it, and the desk puts it on. Trying works on any computer; installing them needs Windows.</p>
+        </div>
+        <a class="curs-pic" href="/verse/cursors/"><img src="/verse/cursors.jpg" alt="Fifty of the cursor packs, side by side" width="1200" height="630" loading="lazy" decoding="async"></a>
+        <a class="text-link" href="/verse/cursors/">See every cursor pack</a>
+      </div>
+    </section>
+
+    <!-- QLOUDY PREMIUM: what a month holds, in the app's own numbers (scripts/build.mjs), and that it isn't on sale -->
+    <section class="section premium" id="premium" aria-labelledby="premium-h">
+      <div class="prem-top">
+        <div class="prem-words">
+          <h2 id="premium-h">Describe a desktop. Qloudy builds it.</h2>
+          <p class="lede">That's Qloudy Premium. It isn't on sale yet, and everything else in the app stays free.</p>
+        </div>
+        <div class="prem-card" aria-hidden="true"><div class="prem-face"><b>Qloudy Premium</b><span class="prem-trio"><i class="cloud" data-side="coral"></i><i class="cloud" data-side="gold"></i><i class="cloud cloud-prem" data-cloud="hero" data-eyes></i></span><span class="prem-name">High Flyer</span></div></div>
+      </div>
+      <div class="build" id="build">
+        <div class="build-chat" role="group" aria-label="Qloudy Premium chat demo"></div>
+        <div class="build-screen demo-screen"><img src="/assets/wall-pixel-night.webp" srcset="/assets/wall-pixel-night.webp 1280w, /assets/big-pixel-night.webp 1920w" sizes="(max-width: 900px) 94vw, 960px" alt="A pixel-art hill town at night: a train on a bridge, a black cat and a lit vending machine" width="1920" height="1080" loading="lazy" decoding="async"></div>
+      </div>
+      <p class="fine build-note">A scripted demo. The desktop it builds is Pixel Night, one of the Premium themes.</p>
+      <dl class="prem-gets">
+        <div><dt><b>{{month-messages}}</b> messages a month to Qloudy</dt><dd>Ask for a wallpaper, a set of icons or a whole theme in your own words. Up to {{day-messages}} in one day.</dd></div>
+        <div><dt><b>{{month-wallpapers}}</b> Premium wallpapers a month</dt><dd>The ones you download stay yours, even after Premium ends.</dd></div>
+        <div><dt><b>{{premium-themes}}</b> Premium themes</dt><dd>The ones raining at the top of this page, ready for your desktop.</dd></div>
+      </dl>
+      <div class="week">
+        <h3>A matching set every Monday</h3>
+        <p>A template, a wallpaper or two and a cursor pack that belong together. The cursors are free. The rest is part of Qloudy Premium. You can't buy that yet, and you never need it to use QloudUI.</p>
+        <p class="week-links"><a class="text-link" href="/verse/weekly/">See this week's set</a> <a class="text-link" href="/verse/premium/">What Premium includes</a></p>
+      </div>
+    </section>
+
+    <!-- INSIDE THE APP: real screens of the app; pick a page to see it -->
+    <section class="section band inside" id="inside">
+      <div class="ev-head">
+        <h2>Inside the app.</h2>
+        <p class="ev-lede">Real screens from the <span data-brand></span> app. Pick a page to see what it does.</p>
+      </div>
+      <div class="in-grid">
+        <div class="in-tabs" role="tablist" aria-label="App pages" aria-orientation="vertical">
+          <button class="in-tab" role="tab" id="in-tab-dashboard" aria-controls="in-panel" aria-selected="true" tabindex="0" data-shot="0"><b>Dashboard</b><span>Choose whether the theme is for Windows or a Mac, see the theme you are working on, and start from a template.</span></button>
+          <button class="in-tab" role="tab" id="in-tab-customize" aria-controls="in-panel" aria-selected="false" tabindex="-1" data-shot="1"><b>Quick edit</b><span>Change the accent, wallpaper, dock and clock, and watch the preview follow.</span></button>
+          <button class="in-tab" role="tab" id="in-tab-studio" aria-controls="in-panel" aria-selected="false" tabindex="-1" data-shot="2"><b>Studio</b><span>Click any part of the desktop and edit it in the inspector. Every change can be undone.</span></button>
+          <button class="in-tab" role="tab" id="in-tab-ai" aria-controls="in-panel" aria-selected="false" tabindex="-1" data-shot="3"><b>Qloudy Agent</b><span>Type a short request such as "dock on the left" and the cloud makes the change. Out of the box it runs on your computer.</span></button>
+          <button class="in-tab" role="tab" id="in-tab-apply" aria-controls="in-panel" aria-selected="false" tabindex="-1" data-shot="4"><b>Apply to my PC</b><span>See what will change on your computer before you press Apply.</span></button>
+        </div>
+        <div class="in-frame" role="tabpanel" id="in-panel" aria-labelledby="in-tab-dashboard">
+          <div class="in-shots">
+            <img src="/assets/app-dashboard.webp" alt="The Dashboard: a Windows and a Mac preview of the Midnight City theme" width="1664" height="1040" loading="lazy" decoding="async" class="on">
+            <img src="/assets/app-customize.webp" alt="Quick edit: the desktop preview next to the template, accent and wallpaper settings" width="1664" height="1040" loading="lazy" decoding="async" aria-hidden="true">
+            <img src="/assets/app-studio.webp" alt="Studio: the dock is selected on the preview and its settings are open on the right" width="1664" height="1040" loading="lazy" decoding="async" aria-hidden="true">
+            <img src="/assets/app-ai.webp" alt="Qloudy Agent: the chat box and mood buttons next to the desktop preview" width="1664" height="1040" loading="lazy" decoding="async" aria-hidden="true">
+            <img src="/assets/app-apply.webp" alt="Apply to my PC: the wallpaper preview and a list of what changes on this PC" width="1664" height="1040" loading="lazy" decoding="async" aria-hidden="true">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES: five settings of the app, small enough to try here (landing.js puts them where the pictures are; without scripts the pictures stay) -->
+    <section class="section" id="features">
+      <h2>What you can do with it.</h2>
+      <p class="ev-lede">Go ahead, touch them. They're small models of the app's own settings.</p>
+      <div class="bento">
+        <figure class="cell c-mix"><figcaption><h3>Mix and match</h3><p>Take the wallpaper from one template, the colours from another and the dock from a third. Or start from a mood.</p></figcaption><img src="/assets/feat-mix.webp" alt="Mix and match: the Late night mood picked, with the desktop preview beside the moods and wallpapers" width="1930" height="920" loading="lazy" decoding="async"></figure>
+        <figure class="cell c-read"><figcaption><h3>Keep everything readable</h3><p>QloudUI measures your wallpaper and fixes a clock, dock or taskbar that would be hard to read on it.</p></figcaption><img src="/assets/feat-readable.webp" alt="A pale ink wallpaper with a dark clock, and the note: made the clock easier to read, measured on this wallpaper" width="1128" height="1144" loading="lazy" decoding="async"></figure>
+        <figure class="cell c-try"><figcaption><h3>Try it for 15 seconds</h3><p>See a theme on your screen first. Press Keep it, or let your old look come back on its own.</p></figcaption><img src="/assets/feat-try.webp" alt="A green neon theme on trial, with a 14 second countdown and buttons to stop the countdown, keep it or go back" width="1560" height="1600" loading="lazy" decoding="async"></figure>
+        <figure class="cell c-past"><figcaption><h3>Desktops you loved</h3><p>The themes you applied stay listed. Switch back to any of your last three in one click.</p></figcaption><img src="/assets/feat-past.webp" alt="Three earlier themes, Cloud Nine, Ink and Paper and Midnight City, each with a Switch back button" width="1460" height="624" loading="lazy" decoding="async"></figure>
+        <figure class="cell c-bar"><figcaption><h3>Add to the taskbar</h3><p>Put the date, battery level, network speed and processor use beside the clock. The numbers here are examples.</p></figcaption><img src="/assets/feat-taskbar.webp" alt="The taskbar with example network and processor numbers, the battery level and the date beside the clock" width="1180" height="484" loading="lazy" decoding="async"></figure>
       </div>
     </section>
 
@@ -172,7 +311,7 @@
     <section class="section band safe" id="safe">
       <div class="safe-head">
         <h2>You can always go back.</h2>
-        <p class="lede">The Windows and Mac apps save the look you have now before they change anything. One button brings it back.</p>
+        <p class="ev-lede">The Windows and Mac apps save the look you have now before they change anything. One button brings it back.</p>
       </div>
       <div class="safe-grid">
         <div class="back">
@@ -211,66 +350,6 @@
       </div>
     </section>
 
-    <!-- FEATURES: real screenshots of the app -->
-    <section class="section" id="features">
-      <h2>What you can do with it.</h2>
-      <div class="bento">
-        <figure class="cell c-mix"><figcaption><h3>Mix and match</h3><p>Take the wallpaper from one template, the colours from another and the dock from a third. Or start from a mood.</p></figcaption><img src="/assets/feat-mix.webp" alt="Mix and match: the Late night mood picked, with the desktop preview beside the moods and wallpapers" width="1930" height="920" loading="lazy" decoding="async"></figure>
-        <figure class="cell c-read"><figcaption><h3>Keep everything readable</h3><p>QloudUI measures your wallpaper and fixes a clock, dock or taskbar that would be hard to read on it.</p></figcaption><img src="/assets/feat-readable.webp" alt="A pale ink wallpaper with a dark clock, and the note: made the clock easier to read, measured on this wallpaper" width="1128" height="1144" loading="lazy" decoding="async"></figure>
-        <figure class="cell c-try"><figcaption><h3>Try it for 15 seconds</h3><p>See a theme at full size first. Press Keep it, or let your old look come back on its own.</p></figcaption><img src="/assets/feat-try.webp" alt="A green neon theme on trial, with a 14 second countdown and buttons to stop the countdown, keep it or go back" width="1560" height="1600" loading="lazy" decoding="async"></figure>
-        <figure class="cell c-past"><figcaption><h3>Desktops you loved</h3><p>The themes you applied stay listed. Switch back to any of your last three in one click.</p></figcaption><img src="/assets/feat-past.webp" alt="Three earlier themes, Cloud Nine, Ink and Paper and Midnight City, each with a Switch back button" width="1460" height="624" loading="lazy" decoding="async"></figure>
-        <figure class="cell c-bar"><figcaption><h3>Add to the taskbar</h3><p>Put the date, battery level, network speed and processor use beside the clock. The network and processor numbers in this picture are examples.</p></figcaption><img src="/assets/feat-taskbar.webp" alt="The taskbar with example network and processor numbers, the battery level and the date beside the clock" width="1180" height="484" loading="lazy" decoding="async"></figure>
-      </div>
-    </section>
-
-    <!-- INSIDE THE APP: real screens of the app; pick a page to see it -->
-    <section class="section band inside" id="inside">
-      <div class="ev-head">
-        <h2>Inside the app.</h2>
-        <p class="ev-lede">Real screens from the <span data-brand></span> app. Pick a page to see what it does.</p>
-      </div>
-      <div class="in-grid">
-        <div class="in-tabs" role="tablist" aria-label="App pages" aria-orientation="vertical">
-          <button class="in-tab" role="tab" id="in-tab-dashboard" aria-controls="in-panel" aria-selected="true" tabindex="0" data-shot="0"><b>Dashboard</b><span>Choose whether the theme is for Windows or a Mac, see the theme you are working on, and start from a template.</span></button>
-          <button class="in-tab" role="tab" id="in-tab-customize" aria-controls="in-panel" aria-selected="false" tabindex="-1" data-shot="1"><b>Quick edit</b><span>Change the accent, wallpaper, dock and clock, and watch the preview follow.</span></button>
-          <button class="in-tab" role="tab" id="in-tab-studio" aria-controls="in-panel" aria-selected="false" tabindex="-1" data-shot="2"><b>Studio</b><span>Click any part of the desktop and edit it in the inspector. Every change can be undone.</span></button>
-          <button class="in-tab" role="tab" id="in-tab-ai" aria-controls="in-panel" aria-selected="false" tabindex="-1" data-shot="3"><b>Qloudy Agent</b><span>Type a short request such as "dock on the left" and the cloud makes the change. Out of the box it runs on your computer.</span></button>
-          <button class="in-tab" role="tab" id="in-tab-apply" aria-controls="in-panel" aria-selected="false" tabindex="-1" data-shot="4"><b>Apply to my PC</b><span>See what will change on your computer before you press Apply.</span></button>
-        </div>
-        <div class="in-frame" role="tabpanel" id="in-panel" aria-labelledby="in-tab-dashboard">
-          <div class="in-shots">
-            <img src="/assets/app-dashboard.webp" alt="The Dashboard: a Windows and a Mac preview of the Midnight City theme" width="1664" height="1040" loading="lazy" decoding="async" class="on">
-            <img src="/assets/app-customize.webp" alt="Quick edit: the desktop preview next to the template, accent and wallpaper settings" width="1664" height="1040" loading="lazy" decoding="async" aria-hidden="true">
-            <img src="/assets/app-studio.webp" alt="Studio: the dock is selected on the preview and its settings are open on the right" width="1664" height="1040" loading="lazy" decoding="async" aria-hidden="true">
-            <img src="/assets/app-ai.webp" alt="Qloudy Agent: the chat box and mood buttons next to the desktop preview" width="1664" height="1040" loading="lazy" decoding="async" aria-hidden="true">
-            <img src="/assets/app-apply.webp" alt="Apply to my PC: the wallpaper preview and a list of what changes on this PC" width="1664" height="1040" loading="lazy" decoding="async" aria-hidden="true">
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- QLOUDY VERSE: the wallpaper library at /verse/. scripts/build.mjs puts in the band and the two numbers -->
-    <section class="section verse-door" id="verse" aria-labelledby="verse-h">
-      <div class="ev-head">
-        <h2 id="verse-h">Pick a wallpaper by its colour.</h2>
-        <p class="ev-lede">Each line below is one of our {{verse-all}} wallpapers, painted in its own colours. Pick one to see it, then open it in Qloudy Verse to download it. They're all in 4K, {{verse-live}} of them move, and they're free with an account.</p>
-      </div>
-      <!--verse-spectrum-->
-      <nav class="verse-ways" aria-label="Qloudy Verse">
-        <a class="btn btn-lg" href="/verse/">Open Qloudy Verse</a>
-        <a href="/verse/windows-wallpapers/">Windows</a>
-        <a href="/verse/mac-wallpapers/">Mac</a>
-        <a href="/verse/profile-pictures/">Profile pictures</a>
-        <a href="/verse/live-wallpapers/">Live</a>
-        <a href="/verse/look/">Search with a picture</a>
-      </nav>
-      <div class="week">
-        <h3>A matching set every Monday</h3>
-        <p>A template, a wallpaper or two and a cursor pack that belong together. The cursors are free. The rest is part of Qloudy Premium. You can't buy that yet, and you never need it to use QloudUI.</p>
-        <p class="week-links"><a class="text-link" href="/verse/">See this week's set</a> <a class="text-link" href="/verse/premium/">What Premium includes</a></p>
-      </div>
-    </section>
-
     <!-- FAQ -->
     <section class="section faq-wrap" id="faq">
       <div class="faq-side">
@@ -282,7 +361,7 @@
         </div>
       </div>
       <div class="faq-list">
-      <details><summary>Are the templates free?</summary><p>The templates on this page are, and so is the app while it is in preview. Qloudy Premium has more themes of its own. The app says whether you can subscribe now.</p></details>
+      <details><summary>Are the templates free?</summary><p>Yes. The app comes with {{free-templates}} free templates, and the app itself is free while it is in preview. The {{page-themes}} themes you can try on this page are part of Qloudy Premium. The app says whether you can subscribe now.</p></details>
       <details><summary>Does it replace my operating system?</summary><p>No. It changes how Windows or macOS looks, and you can put your old look back. Try it in your browser first, then download the app to put it on your real desktop.</p></details>
       <details><summary>Is the agent real?</summary><p>The chat on this page is a demo with scripted replies. In the app, the agent runs on a built-in planner by default, and a Claude-powered mode is in testing.</p></details>
       <details><summary>Where is my data?</summary><p>In your browser, unless you sign in, publish a theme or use Qloudy Premium. We count visits without cookies. Your IP address and browser become scrambled codes, stored with your country, type of device, the hour, the website that sent you here, and whether you opened the app, signed in or made an account. We delete all of that shortly after midnight in Italy, and only totals stay. The services that host this site keep their own technical logs, with IP addresses.</p></details>
@@ -325,5 +404,6 @@
 
   <script src="/templates.js"></script>
   <script type="module" src="/landing.js"></script>
+  <script type="module" src="/glass.js"></script>
 </body>
 </html>

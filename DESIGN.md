@@ -9,14 +9,14 @@ Read this before changing how the landing page, Qloudy Verse or the app looks. D
 Two other rules follow from who it's for:
 
 - **Anyone can use it.** Plain words, one clear next step, no jargon. It looks professional because it's careful, not because it's complicated.
-- **Never push.** Say what's free first. Show what Premium adds once, with no pressure. Say what doesn't work yet.
+- **Never push.** Premium themes may be the show, but say in the same breath what's free. No pressure, no countdowns. Say what doesn't work yet.
 
 ## Likes and dislikes
 
 | Yes | No |
 |---|---|
 | Strong type with big steps between sizes | Purple or lavender gradients |
-| One left edge that every section shares | Glass, blurred panels, glossy buttons |
+| One left edge that every section shares | Glass panels, blurred cards. Only buttons are glass |
 | Real compositions: a list, a table of rows, a big picture | Glowing borders, blurry colour behind things |
 | Real screens and our own pictures | Rows of three equal cards |
 | One bold thing per screen | Small labels in pills above titles |
@@ -35,7 +35,7 @@ Nunito for headings and names, Figtree for everything you read or press. Both ar
 
 The page headline also shrinks on short windows, so the buttons are always in the first view.
 
-In the opening, each template writes the headline in its own hand: Nunito for Cumulus and Cloud Nine, JetBrains Mono for Midnight City, Arena and Catppuccin Mocha, Caveat for Lo-fi Room, Playfair Display for Ink & Paper and Study OS. Those three extra fonts (OFL, in `verse/fonts/`) belong to the templates and are used nowhere else on the page.
+In the opening, each theme writes the headline in its own hand: Nunito for Aero Dream, Garden Day, Pastel Pop and Desk Grid, Caveat for Attic Rain, Playfair Display for Ink Frame and Blue Hour, JetBrains Mono for Pixel Night and Cobalt Console. Those three extra fonts (OFL, in `verse/fonts/`) belong to the themes and are used nowhere else on the page.
 
 ## Colour
 
@@ -49,28 +49,50 @@ In the opening, each template writes the headline in its own hand: Nunito for Cu
 
 ## Shape and depth
 
-- Corners: 13 to 15 px on buttons, 20 px on areas, 15 to 18 px on pictures of screens, up to 26 px on the big desktop at the top.
-- Buttons are flat. Blue is the next step: one in the page, plus the one in the menu bar that's always there. White with an edge is everything else. The app's own buttons keep their round ends.
+- Corners: round ends on buttons, 20 px on areas, 15 to 18 px on pictures of screens, up to 26 px on the big desktop at the top.
+- Buttons are liquid glass, in the app, in Qloudy Verse and on the landing page (Shimul asked for it on 26 Dec 2026: the cloud is made of water, so a button is a drop of it). One recipe: `desktop/src/glass.css` is the look, `desktop/src/glass.js` the movement.
+  - Clear water is a normal button. Coloured water is the next step in its section, and ink is the chosen one of several. Over a picture, add `see-through`: on the website, on a computer in Chrome or Edge, the edge bends the picture. Everywhere else it's a soft blur.
+  - The button swells about 5 px when the finger goes down, leans after it by 7 px at most, and wobbles for 0.64 seconds when you let go. Only scale and transform move. With less motion set, the light still answers and nothing moves.
+  - Glass is for things you press. Everything else stays flat, and glass never lies on glass.
+  - Words on a button need 4.5 to 1 against the pixels behind them. Lowest measured: 4.8.
 - A shadow only where something really sits on top of something else: the menu bar, a chat window, the desktop in the hero.
 
 ## Movement
 
-- **Every drop of Qloudy holds a whole desktop.** The first screen is a plain desktop. He's a cloud, so he rains: a drop falls with the next template already inside it, hits the screen, and that desktop floods out from the splash. Letters, icons and the menu bar change when the water reaches them. He does it once by himself, then one drop per scroll step, and wherever you click. At the end the page shrinks into a screen, and you can try on all eight. That's the big moment, and nothing below it competes with it. Rejected on 26 December 2026: a slanted seam that wiped from one picture to the next. Shimul saw a swipe, and any app could have it.
-- A phone gets the same show, with the eight templates in two rows. A phone held sideways gets the finished desktop, with nothing moving.
+One idea runs through all of it: **Qloudy is a cloud, and desktops are his water.**
+
+- **He rains desktops and drinks them back.** The first screen is a plain desktop. A drop falls with the next Premium theme already inside it, hits the screen, and that desktop floods out from the splash. Scroll up and he sucks it all up again: the picture pulls into a neck of water, the loose things and the letters go up with it, his belly swells and he swallows. Shimul loved the drop and asked for the sucking up on 26 December 2026. That's the big moment.
+- **The opening shows the nine Premium themes** (Shimul, 26 December 2026), and says in the first lines that eight others are free and that Premium isn't on sale yet.
+- **The demo is the second moment.** Attic Rain moves into a plain desktop part by part, from its real theme file, with the app's own moving picture (`SCENES.attic` in `desktop/src/live-scenes.ts`). The lamp comes on first, then the string lights. It plays once by itself and stays alive: rain, city lights, a cat that breathes. Every line under it makes its own part move.
+- **Joining is shown, with a made-up person, and it starts with a search.** A word goes into Verse's search box, the pictures that don't fit leave, and the first one opens with our name on it. The three words find what Verse really finds for them. Then Mika types an address at example.com and a code, and our name turns into drops that the cloud drinks. The way on is Visit Qloudy Verse. Marked pictures appear in this demo and nowhere else on the landing page. The three pictures are free ones, so the promise is true: a free account takes the mark off free pictures, and Premium ones need Premium. The demo never sends anything, and it says so.
+- **A small Qloudy visits what you point at**: a heading or a setting. He sits beside it, says one short thing, and goes home. The words are never needed to understand the page. He doesn't come over the demos, the cursor desk or the chat.
+- **The cursor tiles open in place.** The desk is on top and the tiles stand in one strip under it. One tile is always open, wide enough for five of its pointers, spread as on Verse's cursor page: the one you point at, or else the one the desk wears. What it gains, the tile before gives back, so the row keeps its size and nothing covers the desk. The mouse turns into the pack you point at. Press, and the tile grows into the desk: each pointer flies to the thing it's used on, and the desk's things come up through the new colour. Two others were tried and taken out (Shimul, 26 December 2026): a big banner over the tiles, which pushed the desk off the screen, and a card floating over the tile, which covered the desk. Cat Paw is first, then the best-looking packs, no two alike (Shimul, 26 December 2026).
+- **Premium is shown at work.** A wish is typed, the steps are the ones of the app's Premium chat, and the cloud rains the wallpaper: every drop is one big pixel of it, and they get finer until it's sharp. It builds Pixel Night, a real Premium theme, from its own file. The page says it's scripted. Premium's evening sky (`--dusk`) is only behind Premium.
+- **The chat step holds still until its story is told** (Shimul, 26 December 2026: people scrolled past it). First the chat changes the preview, then the switch slides to Premium by itself and the heading goes from "what you want" to "what you miss". A wish is typed in big letters, the camera visits each thing it names in the picture (roses, path, window), pulls back, and it's a desktop. Time moves it along, scrolling hurries it, scrolling up winds it back, and the switch hands it over to the reader. The house is Garden Day. **Sell the feeling, not the plan:** no price and no button to buy, only a quiet link, and the last lines say it's a Premium theme, not on sale, never needed. On a phone the chat gets all the room under the picture; with less motion asked for, or on a very low screen, nothing is held.
+- **Both chats have the app's Chat and Premium switch.** In the cloud's own chat the Premium side plays Pixel Night's wish and leads to the big demo.
+- **Every small demo works.** The settings under "What you can do with it" can be used, and so can the cursor desk: the link opens, the card moves, the divider slides.
+- On the cursor desk the mouse is the chosen pack, so our cloud pointer steps aside there.
+- A phone gets the same show. A phone held sideways gets the finished desktop, with nothing moving.
 - The cloud flies along as you scroll and lands in the corner as the chat button.
-- "Put my old look back" wipes the drawing back to the old desktop, the way the app does on a real one.
-- Everything stands still when the computer asks for less motion.
+- "Put my old look back" closes the new desktop into a circle, the way the app goes back on a real one.
+- Everything stands still when the computer asks for less motion. The demo is simply finished, and its button still works.
+
+Where these ideas come from: [docs/research/landing-motion.md](docs/research/landing-motion.md).
 
 ## Order of the landing page
 
 1. The promise on a full-screen desktop, with the download for your computer right there. The menu bar has Download on every screen size.
-2. How it works, in three steps.
-3. **You can always go back**: what changes, what stays, and that it's still a preview. This comes before anyone is asked to download.
-4. Get it, your own system first, with the unsigned warning explained in the same row as the button.
-5. What you can do, with real pictures of the app.
-6. Inside the app.
-7. Wallpapers by colour, then the Monday set and one calm line about Premium.
-8. Questions, and the end, which offers the download again.
+2. One real theme moves in (the demo).
+3. How it works, in three steps.
+4. Qloudy Verse: wallpapers by colour, then joining (the mark comes off), then cursors to try.
+5. Qloudy Premium: a wish becomes a desktop, what a month holds, in the app's real numbers, and that it isn't on sale. The Monday set belongs here.
+6. Inside the app, on the page's one dark area.
+7. What you can do, as small settings you can use.
+8. **You can always go back**: what changes, what stays, and that it's still a preview. This comes right before the downloads.
+9. Get it, your own system first, with the unsigned warning explained in the same row as the button.
+10. Questions, and the end, which offers the download again.
+
+Numbers in the text are filled in by `scripts/build.mjs` from the app itself, so they can't go out of date. After a theme changes, run `npm run sync-templates`.
 
 ## Words
 
@@ -83,3 +105,7 @@ Short and specific. A button says what happens. No invented numbers, users or re
 - **"Two ways to a desktop you love"** and **"One look on every screen"**: both showed the same templates the hero and step two already show.
 - **Three download cards**: rows are easier to compare, and leave room to be honest about each app.
 - **The glass lens in the menu bar**: clever, but it was decoration.
+- **A slanted seam that wiped from one picture to the next**: Shimul saw a swipe, and any app could have it.
+- **The free templates in the opening**: they're the plainer ones, and the page has to show the best we have.
+- **Pictures of the app's settings**: now they're small working models. You learn more from one press than from a picture.
+- **The demo beside its list**: the screen was too small to be the star. The list is now a timeline under it.

@@ -1,4 +1,4 @@
-'use strict';
+import { hear, fresh, wantsNew, wantsUndo } from './landing-hear.js';
 
 /* ---- change these two when the name and the invite are final ---- */
 const BRAND = 'QloudUI';
@@ -222,12 +222,10 @@ const TOURS = Object.fromEntries([
   [{ id: 'lantern-ferry', name: 'Lantern Ferry', color: { accent: '#f0b35a', background: '#0b1538', surface: '#14224f', text: '#f3ead2' } }, { use: T('For writing'), loose: [['lamp', 63, 64, 4.6, 0], ['hydrangea', 62, 76, 5.4, 6], ['boat', 84, 56, 6, -6]] }],
   [{ id: 'pilot-seat', name: 'Pilot Seat', color: { accent: '#f2a24b', background: '#0d1a1f', surface: '#14262c', text: '#f5e7cf' } }, { use: T('For deep focus'), loose: [['goggles', 62, 74, 7.4, -8], ['knitcat', 72, 62, 5, 0], ['patch', 84, 54, 4.6, 10]] }],
 ].map(([t, stage]) => { STAGE[t.id] = stage; const out = dress(t); delete STAGE[t.id]; return out; }));
-const PAPER = { name: T('Paper'), accent: '#2f6bff', on: '#ffffff', g: ['#ffffff', '#dde5f0', '#d6e0ee'], base: '#e9ecef', win: '#fbfbfc', text: '#14171c', light: true };
 const STOCK = { name: T('Stock'), accent: '#8a93a6', on: '#0b0d10', g: ['#262a33', '#24282f', '#1b1f26'], base: '#0b0c0f', win: '#14161b', text: '#e6e8ec' };
 // a mini desktop that draws the template's own setup: wallpaper art, layout, apps
 const THUMB_RECTS = { // x, y, w, h in percent of the thumbnail, in the template's app order
   dwindle: [[4, 15, 54, 64], [60, 15, 36, 31], [60, 48, 36, 31]],
-  monocle: [[16, 15, 68, 64]],
   center: [[26, 40, 48, 42]],
   code: [[4, 30, 54, 50], [61, 46, 35, 34]],
   half: [[4, 15, 44, 64]],
@@ -271,12 +269,16 @@ const swatch = (t) => `radial-gradient(60% 80% at 20% 20%, ${t.g[0]}, transparen
 
 const preview = $('#preview');
 let current = 'attic-rain';
+const story = { step: null }; // which of the three steps is on screen
 let themed = false;
-function fadeWall() { // freeze the current wallpaper in a copy above the live one and fade the copy out: one cheap opacity animation
-  const wall = $('.pv-wall', preview); if (!wall || RM()) return;
+function oldWall() { // the current wallpaper, frozen in a copy above the live one
+  const wall = $('.pv-wall', preview);
   const copy = wall.cloneNode(true); copy.classList.add('pv-wall-old');
   const cs = getComputedStyle(wall); for (const k of ['background-image', 'background-color', 'background-size', 'background-position', 'opacity']) copy.style.setProperty(k, cs.getPropertyValue(k)); copy.style.transition = 'none';
-  wall.after(copy);
+  wall.after(copy); return copy;
+}
+function fadeWall() { // one cheap opacity animation
+  if (RM()) return; const copy = oldWall();
   copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 650, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }).onfinish = () => copy.remove();
 }
 function applyTheme(t, label) { // theme colours live on the preview only; the page keeps its own palette
@@ -307,14 +309,14 @@ themesEl.innerHTML = Object.entries(THEMES).map(([id, t]) => `
     ${thumb(t)}
     <span class="meta"><span class="nm"><i class="dot"></i>${t.name}<em>${t.use}</em></span></span>
   </button>`).join('');
-themesEl.addEventListener('click', (e) => { const b = e.target.closest('.theme'); if (b) { pickTheme(b.dataset.id); story.touched.template = true; } });
+themesEl.addEventListener('click', (e) => { const b = e.target.closest('.theme'); if (b) { pickTheme(b.dataset.id); } });
 themesEl.addEventListener('keydown', (e) => {
   const ids = Object.keys(THEMES), i = ids.indexOf(current);
   const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
   if (!d && e.key !== 'Home' && e.key !== 'End') return;
   e.preventDefault();
   const next = e.key === 'Home' ? ids[0] : e.key === 'End' ? ids.at(-1) : ids[(i + d + ids.length) % ids.length];
-  pickTheme(next); story.touched.template = true;
+  pickTheme(next);
   $(`.theme[data-id="${next}"]`).focus();
 });
 
@@ -326,8 +328,7 @@ const LAYOUTS = {
   half: (o) => ({ [o[0]]: [A.x, A.y, 45, A.h], [o[1]]: [A.x, A.y, 45, A.h], [o[2]]: [A.x, A.y, 45, A.h] }),
   dwindle: (o) => { const w = (A.w - A.g) / 2, h = (A.h - A.g) / 2; return { [o[0]]: [A.x, A.y, w, A.h], [o[1]]: [A.x + w + A.g, A.y, w, h], [o[2]]: [A.x + w + A.g, A.y + h + A.g, w, h] }; },
   columns: (o) => { const w = (A.w - 2 * A.g) / 3; return Object.fromEntries(o.map((id, i) => [id, [A.x + i * (w + A.g), A.y, w, A.h]])); },
-  monocle: (o) => Object.fromEntries(o.map((id) => [id, [A.x, A.y, A.w, A.h]])),
-  nook: (o) => Object.fromEntries(o.map((id) => [id, [2.6, 46, 29, 37]])), // one small window in the corner: the picture is the point
+  free: (o) => Object.fromEntries(o.map((id) => [id, look.clock === 'bottom-right' || look.dock === 'right' ? [11, 56, 27, 29] : [63, 56, 27, 29]])), // the free agent's desktop: one small window, out of the clock's and the dock's way
   float: (o) => ({ [o[0]]: [6, 13, 52, 52], [o[1]]: [48, 20, 40, 44], [o[2]]: [24, 46, 46, 34] }),
 };
 let layout = 'float', order = ['terminal', 'notes', 'music'];
@@ -340,9 +341,9 @@ function placeWindows() {
   placed = true;
   order.forEach((id, i) => {
     const el = $(`.pv-win[data-app="${id}"]`), [x, y, w, h] = rects[id];
-    Object.assign(el.style, { left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%`, zIndex: ['monocle', 'center', 'half', 'nook'].includes(layout) ? (i === 0 ? 3 : 1) : 2 + i });
+    Object.assign(el.style, { left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%`, zIndex: ['center', 'half', 'free'].includes(layout) ? (i === 0 ? 3 : 1) : 2 + i });
     el.classList.toggle('focused', i === 0);
-    el.style.opacity = ((layout === 'monocle' || layout === 'center' || layout === 'half' || layout === 'nook') && i !== 0) || (layout === 'code' && i === 2) ? '0' : '1';
+    el.style.opacity = ((layout === 'center' || layout === 'half' || layout === 'free') && i !== 0) || (layout === 'code' && i === 2) ? '0' : '1';
   });
   $('.pv-title').textContent = T({ terminal: 'Terminal', notes: 'Notes', music: 'Music' }[order[0]]);
   if (!flip) return;
@@ -361,51 +362,59 @@ function placeWindows() {
   });
 }
 
-/* ---------- AI agent chat demo (scripted) ---------- */
-const W = (words) => new RegExp(`\\b(?:${words})(?:s|es|y)?\\b`); // whole words: “lighthouse” is not “light”
-const PALETTES = [
-  [W('rain|storm|fog|mist|grey|gray|pioggia|temporale|nebbia|grigio'), { name: T('Rainy Night'), accent: '#8fb8ff', on: '#0b1630', g: ['#1c2a44', '#2b3c5a', '#3a4a66'], base: '#05080d', win: '#0b0f15', text: '#eef1f6' }],
-  [W('ocean|sea|wave|beach|blue|oceano|mare|onda|onde|spiaggia|blu'), { name: T('Deep Ocean'), accent: '#4cc9f0', on: '#04202b', g: ['#0b4f7a', '#1d7fa8', '#13a3a0'], base: '#03101c', win: '#0a1420', text: '#eef1f6' }],
-  [W('sunset|warm|orange|golden|autumn|tramonto|caldo|arancione|dorato|autunno'), { name: T('Golden Hour'), accent: '#ffb347', on: '#2b1700', g: ['#c2541f', '#8f2d56', '#e07a24'], base: '#170b07', win: '#140c09', text: '#eef1f6' }],
-  [W('forest|green|nature|moss|jungle|foresta|bosco|verde|natura|muschio|giungla'), { name: T('Forest'), accent: '#b2e872', on: '#142106', g: ['#1f5634', '#5e7f22', '#0f4241'], base: '#060d09', win: '#0c120e', text: '#eef1f6' }],
-  [W('neon|cyber|city|synth|night club|sintetico|discoteca'), { name: T('Neon Grid'), accent: '#ff2bd6', on: '#2a0022', g: ['#5b12c9', '#c3179f', '#0089a8'], base: '#07020f', win: '#0a0612', text: '#eef1f6' }],
-  [W('minimal|clean|white|bright|light|paper|minimale|minimalista|pulito|bianco|chiaro|luminoso|carta'), PAPER],
-  [W('pink|rose|blossom|pastel|candy|rosa|fiori|pastello|caramella'), THEMES['pastel-pop']],
-  [W('coffee|cozy|cosy|cafe|wood|accogliente|legno'), { name: T('Late Café'), accent: '#e0a96d', on: '#2a1606', g: ['#5a3420', '#8a5a36', '#a8743f'], base: '#140c07', win: '#140d08', text: '#eef1f6' }],
-  [W('space|galaxy|star|nebula|dark|midnight|spazio|galassia|stella|stelle|nebulosa|scuro|buio|mezzanotte'), { name: T('Nebula'), accent: '#b49cff', on: '#1a1040', g: ['#2a1a5e', '#5b2a86', '#7a3fa0'], base: '#04030b', win: '#09080f', text: '#eef1f6' }],
-];
-function hueTheme(text) {
-  let h = 0; for (const ch of text) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const hue = h % 360, hsl = (dh, s, l) => `hsl(${(hue + dh + 360) % 360} ${s}% ${l}%)`;
-  const name = text.replace(/[^\p{L} ]/gu, '').split(/\s+/).filter((w) => w.length > 3 && !/^(make|feel|like|with|that|this|want|look|style|theme|desktop|please|give|some|more|focus|notes|music|quiet)$/i.test(w)).slice(0, 2).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ') || 'Custom';
-  return { name, accent: hsl(0, 85, 66), on: '#0b0d10', g: [hsl(0, 60, 28), hsl(40, 55, 32), hsl(-50, 50, 22)], base: hsl(0, 40, 5), win: hsl(0, 22, 7), text: '#eef1f6' };
+/* ---------- the free agent, shown at work ----------
+   What it understands is in landing-hear.js, the app's own words. Every piece of a sentence leaves the chat as a drop of water and lands on the
+   part it changes, so you see how it works. The desktop wears the free templates, from their own files (window.QLOUDUI_LOOKS). */
+const LOOKS = window.QLOUDUI_LOOKS, lookOf = (id) => LOOKS.find((l) => l.id === id), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (x) => x * x * (3 - 2 * x);
+const FACES = { rounded: 'var(--display)', serif: 'Georgia, "Times New Roman", serif', mono: 'var(--mono)', tech: '"Bahnschrift", "DIN Alternate", var(--font)' };
+const GAP = /^(ja|zh)/.test(document.documentElement.lang) ? '' : ' ';
+let look = fresh(lookOf('cumulus')), past = []; // what the agent's desktop wears, and what it wore before, for "undo"
+const freeClock = document.createElement('div'); freeClock.className = 'fr-clock'; freeClock.setAttribute('aria-hidden', 'true'); preview.append(freeClock);
+const PART = { wall: () => preview, dock: () => $('.pv-dock', preview), clock: () => freeClock, window: () => $('.pv-win[data-app="music"]', preview) };
+const middle = (el) => { const b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height * (el === preview ? 0.44 : 0.5) }; };
+const isFree = () => preview.classList.contains('is-free');
+
+/** Puts the look on as it is, without a show. */
+function dressFree() {
+  const t = lookOf(look.id), s = preview.style, c = t.color;
+  for (const [k, v] of Object.entries({ '--accent': look.accent, '--base': c.background, '--pv-win': c.surface, '--pv-text': c.text, '--g1': c.background, '--g2': c.surface, '--g3': c.background, '--wall': `url(/assets/wall-${t.id}.webp)`, '--size': look.size, '--round': look.round, '--face': FACES[look.font] ?? 'var(--font)' })) s.setProperty(k, v);
+  preview.classList.toggle('light', lum(c.surface) > 0.5); preview.classList.toggle('is-hiding', look.hide); preview.dataset.dock = look.dock; preview.dataset.clock = look.clock ?? 'off'; preview.dataset.bar = 'full'; $('.pv-widgets').dataset.kind = ''; $('.pv-widgets').innerHTML = '';
+  freeClock.innerHTML = `${new Date().toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: look.twelve }).replace(/ ?[ap]m/i, '')}<small>${TODAY}</small>`;
+  $('#pv-chip').textContent = T('{name}, a free template', { name: t.name }); layout = 'free'; order = ['music', 'notes', 'terminal']; placeWindows();
 }
-let agentLook = null; // what the agent last built, restored when the reader scrolls back to step 3
-function plan(text) {
-  const p = text.toLowerCase(), done = [];
-  const pal = PALETTES.find(([re]) => re.test(p));
-  const asksLayoutOrApp = /column|colonn|side by side|affiancat|focus|monocle|concentrazione|\bzen\b|one window|una finestra|full ?screen|schermo intero|\bfloat|fluttuant|\bfreeform\b|\btil(e|ed|ing)\b|mosaico|spiral|music|musica|\bsong|canzone|lofi|\bnotes?\b|appunti|\bwrit(e|ing)\b|scrivere|scrittura|\bcod(e|ing)\b|codice|programmare|terminal|\bdev\b/.test(p);
-  const wantsTheme = pal || /theme|tema|look|aspetto|style|stile|colou?r|colore|vibe|feel|mood|atmosfera|aesthetic/.test(p) || !asksLayoutOrApp;
-  let theme = agentLook ? agentLook.theme : THEMES[current] || STOCK;
-  if (wantsTheme) {
-    theme = pal ? pal[1] : hueTheme(text);
-    applyTheme(theme);
-    syncRadios(Object.keys(THEMES).find((k) => THEMES[k] === theme) || null);
-    done.push(T('theme “{name}”', { name: theme.name }));
+/** From where it was to where it is now, on the spring. */
+const glide = (el, a) => { const b = el.getBoundingClientRect(); if (!a.width || !b.width) return; const x = a.left + a.width / 2 - b.left - b.width / 2, y = a.top + a.height / 2 - b.top - b.height / 2, k = a.height / b.height; if (Math.abs(x) + Math.abs(y) > 1 || Math.abs(k - 1) > 0.02) el.animate([{ transform: `translate(${x}px, ${y}px) scale(${k})` }, { transform: 'none' }], { duration: 820, easing: SPRING.easing }); };
+/** The desktop changes. part: where a drop just landed. back: the last change is drunk back. Without a part it changes quietly. */
+function wear(next, part, back) {
+  const was = look; look = next; if (!isFree()) return; const show = part && !RM(), icons = $$('.pv-dock i', preview), before = show && [icons.map((i) => i.getBoundingClientRect()), freeClock.getBoundingClientRect()];
+  const wall = $('.pv-wall', preview), p = show && middle(PART[part]()), box = show && preview.getBoundingClientRect(), hit = show && `${((p.x - box.left) / box.width * 100).toFixed(1)}% ${((p.y - box.top) / box.height * 100).toFixed(1)}%`, copy = was.id !== next.id && !RM() && oldWall();
+  dressFree();
+  if (copy) { // the next picture floods out from where the drop fell. Undo: the last one runs together into a drop again
+    const wide = [{ clipPath: `circle(0% at ${hit})` }, { clipPath: `circle(125% at ${hit})` }]; if (show && !back) wall.before(copy);
+    const a = !show ? copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400 }) : back ? copy.animate(wide.toReversed(), { duration: 620, easing: 'cubic-bezier(0.5, 0, 0.85, 0.5)', fill: 'forwards' }) : wall.animate(wide, { duration: 1050, easing: 'cubic-bezier(0.16, 0.7, 0.3, 1)' });
+    a.finished.then(() => copy.remove(), () => copy.remove());
   }
-  const next = /column|colonn|side by side|affiancat/.test(p) ? 'columns' : /focus|monocle|concentrazione|zen|one window|una finestra|full ?screen|schermo intero/.test(p) ? 'monocle' : /\bfloat|fluttuant|\bfreeform\b/.test(p) ? 'float' : /\btil(e|ed|ing)\b|mosaico|spiral/.test(p) ? 'dwindle' : null;
-  if (next) { layout = next; done.push(T('{x} layout', { x: T(next) })); }
-  const app = /music|musica|\bsong|canzone|lofi/.test(p) ? 'music' : /\bnotes?\b|appunti|\bwrit(e|ing)\b|scrivere|scrittura/.test(p) ? 'notes' : /\bcod(e|ing)\b|codice|programmare|terminal|\bdev\b/.test(p) ? 'terminal' : null;
-  if (app) { order = [app, ...order.filter((a) => a !== app)]; done.push(T('{x} in front', { x: T(app) })); }
-  placeWindows();
-  if (done.length) agentLook = { theme, layout, order: [...order] };
-  if (!done.length) return { text: T('I can change the look, the layout or which app is in front. Try “warm sunset, columns”.'), done };
-  const list = done.length > 1 ? `${done.slice(0, -1).join(', ')}${T(' and ')}${done.at(-1)}` : done[0];
-  return { text: T('Done: {list}. Look at the preview.', { list }), done };
+  if (!show) return;
+  const row = icons.map((i) => i.getBoundingClientRect()), far = row.map((b, i) => [before[0][i].left - b.left, before[0][i].top - b.top]);
+  if (far.some(([x, y]) => Math.abs(x) + Math.abs(y) > 2) || before[0][0].width !== row[0].width) { // the icons jump over one by one, in an arc, and the dock grows under them
+    icons.forEach((el, i) => { const [x, y] = far[i], k = before[0][i].width / row[i].width, hopUp = Math.min(box.height * 0.16, Math.hypot(x, y) * 0.3); el.animate([{ transform: `translate(${x}px, ${y}px) scale(${k})`, easing: 'cubic-bezier(0.3, 0, 0.6, 1)' }, { transform: `translate(${x * 0.45}px, ${y * 0.45 - hopUp}px) scale(${(k + 1) / 2 * 1.12})`, offset: 0.52, easing: 'cubic-bezier(0.4, 0, 0.5, 1)' }, { transform: 'translateY(4%) scale(1.06, 0.92)', offset: 0.84, easing: 'ease-out' }, { transform: 'none' }], { duration: 640, delay: i * 48, fill: 'backwards' }); });
+    $('.pv-dock', preview).animate([{ opacity: 0, transform: 'scale(0.6)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: 120, easing: SPRING.easing, fill: 'backwards', pseudoElement: '::before' });
+  }
+  glide(freeClock, before[1]);
+  if (part === 'window') hop([PART.window(), freeClock]);
+  if (!back) for (const d of [0, 110]) { const ring = document.createElement('i'); ring.className = 'fr-ring'; Object.assign(ring.style, { left: hit.split(' ')[0], top: hit.split(' ')[1] }); preview.append(ring); ring.animate([{ transform: 'scale(0.1)', opacity: 0.95 }, { transform: 'scale(1)', opacity: 0 }], { duration: 760, delay: d, easing: 'cubic-bezier(0.1, 0.7, 0.3, 1)', fill: 'both' }).finished.then(() => ring.remove(), () => ring.remove()); }
 }
+/** A drop on its way from a to b. p: 0 to 1. It swells first, then goes faster and faster, and gets longer the faster it goes. */
+const newDrop = (step) => { const d = document.createElement('i'); d.className = 'fr-drop'; d.setAttribute('aria-hidden', 'true'); if (step.part === 'wall') { d.classList.add('is-full'); d.style.backgroundImage = `url(/assets/mid-${step.look.id}.webp)`; } if (step.part === 'window') d.style.setProperty('--ink-drop', step.look.accent); document.body.append(d); return d; }; // the drop with a template holds its picture
+function flyDrop(d, a, b, p) {
+  if (p <= 0 || p >= 1) { d.style.opacity = 0; return; }
+  const e = p < 0.22 ? 0 : ((p - 0.22) / 0.78) ** 1.9, q = 1 - e, mx = (a.x + b.x) / 2, my = Math.min(a.y, b.y) - 70 - Math.abs(b.x - a.x) * 0.1, x = q * q * a.x + 2 * q * e * mx + e * e * b.x, y = q * q * a.y + 2 * q * e * my + e * e * b.y, vx = q * (mx - a.x) + e * (b.x - mx), vy = q * (my - a.y) + e * (b.y - my), big = p < 0.22 ? ease(p / 0.22) : 1, long = 1 + e * 0.45;
+  d.style.opacity = 1; d.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${Math.atan2(vy, vx).toFixed(3)}rad) scale(${(big * long).toFixed(3)}, ${(big / long).toFixed(3)})`;
+}
+const shoot = (from, step, back) => { if (RM() || !isFree()) return Promise.resolve(); const d = newDrop(step), t0 = performance.now(); return new Promise((ok) => requestAnimationFrame(function go(now) { const p = clamp((now - t0) / 640, 0.001), a = middle(from), b = middle(PART[step.part]()); flyDrop(d, back ? b : a, back ? a : b, p); if (p < 1) return requestAnimationFrame(go); d.remove(); ok(); })); };
+
 const log = $('#chat-log');
 const bubble = (to, role, html) => { const li = document.createElement('li'); li.className = `msg ${role}`; li.innerHTML = html; to.append(li); to.scrollTop = to.scrollHeight; return li; };
-const addMsg = (role, html) => bubble(log, role, html);
 const TYPING = `<i></i><i></i><i></i><span class="sr">${T('Typing…')}</span>`;
 
 /* ---------- Qloudy Premium, shown: a wish is typed, and Qloudy works on it ----------
@@ -438,121 +447,102 @@ function sides(chat, pick) {
 const READY = () => `${T('Pixel Night is ready. Do you want to change anything?')} <a href="#build">${T('See it built on a whole desktop')}</a><small>${T('Demo reply, scripted')}</small>`;
 const ONE_WISH = 'This demo knows one wish. When Premium opens, it builds yours.';
 
-let busy = false, talk = 0; // talk: goes up when the chat changes sides, so an answer on its way stays away
-function send(text, meant = text) { // meant: the English behind a translated suggestion, which the word lists below know
-  text = text.trim().slice(0, 200);
-  if (!text || busy) return;
-  const prem = $('#agent .chat').classList.contains('is-prem'), to = prem ? $('.film-log') : log;
-  busy = true; const my = talk;
-  bubble(to, 'user', esc(text));
-  const typing = bubble(to, 'ai typing', TYPING);
-  setTimeout(() => {
-    if (my !== talk) return;
-    typing.remove();
-    const r = prem ? { text: T(ONE_WISH), done: [] } : plan(meant === text ? text : meant);
-    bubble(to, 'ai', `${esc(r.text)}${r.done.length ? `<small>${T('Demo reply, scripted')}</small>` : ''}`);
-    busy = false;
-    if (story.step && story.step !== 'agent') { const s = story.step; story.step = null; showStep(s); } // reader moved on: keep the preview on their step
-  }, RM() ? 150 : 750);
+let busy = false;
+const SAID = (what) => `${esc(what)}<small>${T('Demo reply, scripted')}</small>`;
+function send(text, meant = text) { // meant: the English behind a translated suggestion, which the agent knows
+  text = text.trim().slice(0, 200); if (!text || busy) return; talkDemo.mine(); busy = true;
+  const me = bubble(log, 'user', esc(text)), dots = bubble(log, 'ai typing', TYPING), undo = wantsUndo(meant), steps = undo ? [] : hear(meant, look, LOOKS, T), wait = (ms) => new Promise((ok) => setTimeout(ok, RM() ? 0 : ms));
+  const says = (html) => { dots.remove(); bubble(log, 'ai', html); busy = false; };
+  setTimeout(async () => {
+    if (undo) { const last = past.pop(); if (!last) return says(esc(T("There's nothing left to undo."))); wear(last, 'wall', true); await wait(420); await shoot(me, { part: 'wall', look }, true); return says(SAID(T('Undone.'))); }
+    if (!steps.length) return says(wantsNew(meant) ? `${T("The free agent changes what you have. Painting something new is Premium's work.")} <a href="#premium">${T('See how Premium works')}</a>` : esc(T("This demo doesn't know that one. Try “Arena”, “dock on the left” or “rounder corners”.")));
+    past.push(look); await Promise.all(steps.map(async (s, i) => { await wait(i * 380); await shoot(me, s); wear(s.look, s.part); }));
+    await wait(300); says(SAID(steps.map((s) => s.says).join(GAP)));
+  }, RM() ? 0 : 420);
 }
-const hello = () => addMsg('ai', T('Hi. Describe the desktop you want and I will build it in the preview.')); hello();
-const CHIPS = ['Cozy rainy night', 'Bright and minimal', 'Neon city in columns', 'Forest, focus on music'];
-$('#chips').innerHTML = CHIPS.map((c) => `<button type="button" class="glass" data-say="${c}">${T(c)}</button>`).join('');
-$('#chips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { story.touched.agent = true; film.wait(); send(b.textContent, b.dataset.say); } });
-$('#chat-form').addEventListener('submit', (e) => { e.preventDefault(); const i = $('#chat-input'); story.touched.agent = true; film.wait(); send(i.value); i.value = ''; });
+bubble(log, 'ai', T('Hi. Tell me what to change on your desktop.'));
+const CHIPS = [[T('Arena, dock on the right'), 'arena, dock on the right'], [T('Midnight, make it mint'), 'midnight, make it mint'], [T('Rounder corners'), 'rounder corners'], [T('Surprise me'), 'surprise me'], [T('Undo'), 'undo']];
+$('#chips').innerHTML = CHIPS.map(([c, en]) => `<button type="button" class="glass" data-say="${en}">${c}</button>`).join('');
+$('#chips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) send(b.textContent, b.dataset.say); });
+$('#chat-form').addEventListener('submit', (e) => { e.preventDefault(); talkDemo.mine(); const i = $('#chat-input'); if (!busy) { send(i.value); i.value = ''; } }); // mine() first: the story's half-typed words are never sent as the reader's
+
+/* ---------- a part of the page that holds still until its story is told ----------
+   Time moves the story along. Scrolling hurries it, scrolling back up winds it back, and when it's over the page goes on. show(t) draws any moment of it.
+   place(): how far down it stands still, whether there's room for that, and whether it sits under the preview. live(): false while something else is on. */
+function reel({ hold, eye, end, place, show, live }) {
+  const inn = $('.hold-in', hold); let at = RM() ? end : 0, seen = at, playing = true, free = false, top = 0, len = 0, was = null, rest = 0, then = 0, raf = 0, near = false, wide = 0;
+  const into = () => clamp(top - hold.getBoundingClientRect().top, 0, len);
+  function letGo() { if (free) return; free = true; if (len) { hold.style.setProperty('--run', `${Math.round(Math.min(len, into() + innerHeight * 0.3))}px`); len = hold.offsetHeight - inn.offsetHeight; } } // the rest of the way is below the screen, so nothing jumps
+  function frame(now) {
+    const dt = Math.min(0.05, (now - then) / 1000), y = into(), self = near && playing && live() && at < end; then = now; raf = 0;
+    if (!free && len) { if (was !== null && Math.abs(y - was) > 0.5) { at += (y - was) / len * end; rest = Math.max(rest, now + 700); } at = Math.max(at, y / len * end); } was = y;
+    if (self && now > rest) at += dt;
+    at = clamp(at, 0, end); seen += (at - seen) * (1 - Math.exp(-dt * 9)); if (Math.abs(at - seen) < 0.01) seen = at; show(seen);
+    if (seen === end && y < len - 40) letGo();
+    if (self || seen !== at) raf = requestAnimationFrame(frame);
+  }
+  function go() { if (raf) return; then = performance.now(); raf = requestAnimationFrame(frame); }
+  function measure() {
+    if (innerWidth === wide && hold.classList.contains('is-under')) return; wide = innerWidth; // a phone's address bar comes and goes: not a new size
+    const p = place(); hold.classList.toggle('is-under', p.under); top = Math.round(p.top); hold.style.setProperty('--top', `${top}px`); hold.classList.toggle('is-on', !RM() && p.room); len = Math.max(0, hold.offsetHeight - inn.offsetHeight); if (len < 10) len = 0; was = null; go();
+  }
+  measure(); addEventListener('resize', measure); document.fonts?.ready.then(() => { wide = 0; measure(); });
+  addEventListener('scroll', () => { if (near || seen !== at) go(); }, { passive: true });
+  new IntersectionObserver(([e]) => { near = e.isIntersecting && !RM(); hold.classList.toggle('is-near', e.isIntersecting); if (near) go(); }, { threshold: 0.5 }).observe(eye);
+  return { go, letGo, stop() { letGo(); playing = false; }, from(t) { letGo(); playing = true; at = seen = t; show(t); go(); }, rewind() { if (!free && into() === 0 && at) { at = seen = 0; show(0); } } };
+}
+
+/* ---------- the agent's step: five messages, and what they do ---------- */
+const TALK = [[T('Something cozy'), 'something cozy'], [T('Dock on the left,|bigger icons'), 'dock on the left, bigger icons'], [T('Neon,|clock in the middle|and make it pink'), 'neon, clock in the middle and make it pink'], [T('Surprise me'), 'surprise me'], [T('Undo'), 'undo']];
+const talkDemo = (() => {
+  const input = $('#chat-input'), tells = $$('.tell > div'), hold = $('.talk-hold'), first = look, acts = [], marks = []; let yours = false, count = 0, now = look, t = 1;
+  for (const [words, en] of TALK) { // when each message is typed and sent, when its drops land, and when the answer comes
+    const parts = words.split('|'), plain = parts.join(GAP), type = t, sent = type + Math.max(0.5, plain.length * 0.042) + 0.4, undo = wantsUndo(en), steps = undo ? [{ part: 'wall', look: past.at(-1), says: T('Undone.') }] : hear(en, now, LOOKS, T, () => lookOf('cloud-nine'));
+    const own = steps.map((s, i) => ({ ...s, undo, land: undo ? sent + 0.5 : sent + 0.95 + i * 0.55 })), reply = own.at(-1).land + (undo ? 1.1 : 0.5), row = (role, html) => { const li = bubble(log, role, html); li.hidden = true; return li; };
+    const me = row('user', parts.map((p) => `<span>${esc(p)}</span>`).join(GAP)); own.forEach((m, i) => { m.from = $$('span', me)[i] ?? me; m.drop = newDrop(m); });
+    acts.push({ plain, type, sent, reply, me, own, was: now, dots: row('ai typing', TYPING), says: row('ai', esc(steps.map((s) => s.says).join(GAP))) }); marks.push(...own); past.push(now); now = own.at(-1).look; t = reply + 1.4;
+  }
+  past = []; log.scrollTop = 0; log.setAttribute('aria-live', 'off'); // it plays by itself: a screen reader isn't interrupted
+  const end = acts.at(-1).reply + 1.2, tell = (n) => tells.forEach((x, i) => x.classList.toggle('is-on', i === n));
+  /** Someone touches the chat, or the story is over: from here on it's theirs. */
+  function mine() {
+    if (yours) return; yours = true; play.stop(); const last = acts.findLast((a) => !a.me.hidden); if (last?.says.hidden) { last.says.hidden = false; count = marks.indexOf(last.own.at(-1)) + 1; wear(last.own.at(-1).look); } // what was asked is still answered
+    for (const a of acts) for (const x of [a.me, a.dots, a.says]) if (x.hidden || x === a.dots) x.remove(); marks.forEach((m) => m.drop.remove()); log.setAttribute('aria-live', 'polite');
+    past = []; for (const a of acts) if (marks.indexOf(a.own[0]) < count) { if (a.own[0].undo) past.pop(); else past.push(a.was); } input.value = ''; input.readOnly = false; tell(tells.length - 1); progress(1);
+  }
+  const progress = (p) => { if (story.step === 'agent') $('.stage-progress i').style.setProperty('--p', ((2 + p) / 3).toFixed(3)); };
+  function show(t) {
+    if (yours) return; let news = false; const put = (el, off) => { if (el.hidden !== off) { el.hidden = off; news = true; } };
+    const act = acts.findLast((a) => t >= a.type), typed = act && t < act.sent ? act.plain.slice(0, Math.ceil(clamp((t - act.type) / (act.sent - 0.4 - act.type)) * act.plain.length)) : ''; if (input.value !== typed) { input.value = typed; input.scrollLeft = input.scrollWidth; }
+    for (const a of acts) { put(a.me, t < a.sent); put(a.dots, t < a.sent + 0.25 || t >= a.reply); put(a.says, t < a.reply); if (a.me.children.length > 1) a.own.forEach((m) => m.from.classList.toggle('is-now', t >= m.land - 0.75 && t < m.land + 0.5)); }
+    if (news) log.scrollTop = log.scrollHeight;
+    tell(t < acts[2].type ? 0 : t < acts[3].type ? 1 : t < end - 0.3 ? 2 : 3);
+    const n = marks.filter((m) => t >= m.land).length; if (n !== count) { const up = n === count + 1, m = marks[n - 1]; count = n; wear(n ? m.look : first, up && m.part, up && m.undo); }
+    const here = story.step === 'agent'; for (const m of marks) { const p = m.undo ? (t - m.land - 0.42) / 0.64 : (t - m.land + 0.64) / 0.64; if (p > 0 && p < 1 && here) { const a = middle(m.from), b = middle(PART[m.part]()); flyDrop(m.drop, m.undo ? b : a, m.undo ? a : b, p); } else m.drop.style.opacity = 0; }
+    progress(t / end); if (t >= end) mine();
+  }
+  const stage = $('.stage'), play = reel({ hold, eye: $('.chat', hold), end, show, live: () => story.step === 'agent' && !yours, place() {
+    const under = Math.abs(stage.getBoundingClientRect().left - hold.getBoundingClientRect().left) < 40, top = under ? parseFloat(getComputedStyle(stage).top) + stage.offsetHeight + 4 : 100 + innerHeight * 0.03; return { under, top, room: under ? innerHeight - top > 330 : innerHeight >= 560 }; } });
+  input.addEventListener('focus', mine); // someone wants to type: the box is theirs
+  new IntersectionObserver(([e], io) => { if (e.isIntersecting) { io.disconnect(); for (const id of new Set(marks.map((m) => m.look.id))) for (const size of ['wall', 'mid']) new Image().src = `/assets/${size}-${id}.webp`; } }, { rootMargin: '900px 0px' }).observe(hold);
+  return { mine, enter() { preview.classList.add('is-free'); fadeWall(); dressFree(); if (yours) progress(1); play.go(); }, leave() { if (!isFree()) return; fadeWall(); preview.classList.remove('is-free', 'is-hiding'); marks.forEach((m) => { m.drop.style.opacity = 0; }); play.rewind(); } };
+})();
 
 /* ---------- story: each step sets the pinned preview (stock, template, agent) ---------- */
-const story = { touched: { template: false, agent: false }, step: null };
-const STEPS = ['stock', 'template', 'agent', 'premium']; // Premium is the second half of the agent's step (film, below)
-function wearAgent() { // the preview as the chat left it
-  if (!agentLook) return pickTheme(current);
-  applyTheme(agentLook.theme); layout = agentLook.layout; order = [...agentLook.order]; placeWindows(); syncRadios(Object.keys(THEMES).find((k) => THEMES[k] === agentLook.theme) || null);
-}
+const STEPS = ['stock', 'template', 'agent'];
 function showStep(name) {
   if (story.step === name) return;
   story.step = name;
   $$('.step').forEach((s) => s.classList.toggle('active', s.dataset.step === name));
   $$('.stage-steps li').forEach((li) => li.classList.toggle('on', li.dataset.for === name));
-  $('.stage-progress i').style.setProperty('--p', String((STEPS.indexOf(name) + 1) / STEPS.length));
+  $('.stage-progress i').style.setProperty('--p', String((STEPS.indexOf(name) + (name === 'agent' ? 0 : 1)) / STEPS.length));
+  if (name === 'agent') return talkDemo.enter();
+  talkDemo.leave();
   if (name === 'stock') { applyTheme(STOCK); syncRadios(null); layout = 'float'; order = ['terminal', 'notes', 'music']; placeWindows(); }
-  if (name === 'template' && THEMES[current]) { pickTheme(current); }
-  if (name !== 'agent') film.leave();
-  else if (!film.enter()) {
-    if (agentLook) wearAgent();
-    else if (!story.touched.agent) { // first visit: show the agent at work once, if the reader stays on this step
-      setTimeout(() => { if (story.step === 'agent' && !story.touched.agent && !agentLook && !$('#agent .is-prem')) { story.touched.agent = true; send(T('Warm sunset in columns, music in front'), 'Warm sunset in columns, music in front'); } }, 600);
-    }
-  }
+  if (name === 'template' && THEMES[current]) pickTheme(current);
 }
 const stepIO = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) showStep(e.target.dataset.step); }), { rootMargin: '-45% 0px -45% 0px' });
 $$('.step').forEach((s) => stepIO.observe(s));
-
-/* ---------- the last step stays on screen until its story is told: the chat, then Premium ----------
-   Time moves the story along. Scrolling hurries it, scrolling back up winds it back, and when it's over the desktop stays and the page goes on. show(t) draws any moment of it.
-   The house is Garden Day, one of the Premium themes. ---------- */
-const film = (() => {
-  const hold = $('.hold'), inn = $('.hold-in'), stage = $('.stage'), chat = $('.chat', hold), input = $('#chat-input'), to = $('.film-log'), tells = $$('.tell > div'), wall = $('.pv-wall', preview), HOME = { ...THEMES['garden-day'], wall: '/assets/big-garden-day.webp' };
-  const PARTS = T("My grandmother's house in June.|Roses up to the roof,|the crooked path,|her small window at the top.").split('|'), GAP = /^(ja|zh)/.test(document.documentElement.lang) ? '' : ' ', WORDS = PARTS.join(GAP);
-  const CHAT = 5, SENT = 9.8, PAINT = 11, HOMEWARD = 19.4, DRESS = 20.6, DONE = 22, END = 23.5; // seconds
-  const WORK = [[SENT, T('Reading your message')], [PAINT, T('Painting the wallpaper')], [HOMEWARD, T('Mixing the colours')], [DRESS, T('Dressing the desktop')]], SAID = [[PAINT + 0.4, 14], [14.7, 16.9], [17.6, HOMEWARD]];
-  const PATH = [[PAINT, 0.63, 0.46, 2.4], [13.6, 0.56, 0.42, 2.9], [15, 0.42, 0.74, 2.3], [16.7, 0.4, 0.7, 2.6], [18.2, 0.452, 0.28, 4], [HOMEWARD, 0.452, 0.27, 4.5], [21.6, 0.5, 0.5, 1]]; // when, where in the picture (0 to 1), how close
-  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (x) => x * x * (3 - 2 * x), pace = [...WORDS].map((c) => (/[.,、。，]/.test(c) ? 8 : 1)), beats = pace.reduce((a, b) => a + b, 0);
-  to.innerHTML = `<li class="draft" aria-hidden="true" hidden></li><li class="msg user" hidden>${PARTS.map((p) => `<span>${esc(p)}</span>`).join(GAP)}</li><li class="msg ai dream" hidden><span class="d-sw">${[HOME.accent, HOME.win, HOME.text, HOME.g[0]].map((c) => `<i style="background:${c}"></i>`).join('')}</span><span class="dream-step"><i></i><i></i><i></i><em></em></span></li><li class="msg ai" hidden>${T("It's ready. I kept the path crooked.")}</li>`;
-  const [draft, wish, work, last] = to.children, spans = $$('span', wish), say = document.createElement('p'); say.className = 'pv-say'; say.setAttribute('aria-hidden', 'true'); say.innerHTML = PARTS.slice(1).map((p) => `<span>${esc(p)}</span>`).join(''); preview.append(say);
-  const flip = sides(chat, (on) => { letGo(); playing = on; to.setAttribute('aria-live', 'polite'); at = seen = on ? (RM() ? END : CHAT) : 0; show(seen); go(); });
-  $('.sides', chat).addEventListener('click', (e) => { if (e.target.closest('button')) { letGo(); playing = !to.hidden; } }); input.addEventListener('input', () => film.wait()); // pressing the side that's already on means: leave it there
-  let at = 0, seen = 0, playing = true, free = false, top = 0, len = 0, was = null, look = 'chat', rest = 0, then = 0, raf = 0, near = false;
-
-  function dress(want) { // what the preview wears
-    if (want === look) return; const before = look; look = want; preview.classList.toggle('is-film', want === 'film'); preview.classList.toggle('is-house', want !== 'chat');
-    if (want === 'chat') { wall.style.transform = ''; return wearAgent(); }
-    if (before === 'chat') applyTheme(HOME);
-    if (want === 'home') { layout = 'nook'; order = ['notes', 'music', 'terminal']; placeWindows(); }
-  }
-  function show(t) {
-    const prem = t >= CHAT, done = t >= DONE;
-    if (to.hidden === prem) { talk++; busy = false; $$('.typing', chat).forEach((x) => x.remove()); flip(prem); log.hidden = prem; to.hidden = !prem; input.value = ''; }
-    if (prem) { let n = 0, sum = 0; const upto = clamp((t - CHAT - 0.8) / (SENT - CHAT - 1.2)) * beats; while (n < pace.length && (sum += pace[n]) <= upto) n++;
-      const text = [...WORDS].slice(0, n).join(''); if (draft.textContent !== text) { draft.textContent = text; to.scrollTop = to.scrollHeight; } }
-    input.readOnly = prem && !done;
-    tells.forEach((x, i) => x.classList.toggle('is-on', i === (done ? 2 : prem ? 1 : 0)));
-    const row = [t < SENT, t >= SENT, t >= SENT + 0.5 && !done, done], now = SAID.findIndex(([a, b]) => t >= a && t < b), text = WORK.findLast(([a]) => t >= a)?.[1];
-    if (prem) { let news = false; [draft, wish, work, last].forEach((m, i) => { if (m.hidden === row[i]) { m.hidden = !row[i]; news = true; } }); if ($('em', work).textContent !== (text ?? '')) { $('em', work).textContent = text ?? ''; news = true; } if ($('.d-sw', work).hidden !== t < HOMEWARD) { $('.d-sw', work).hidden = t < HOMEWARD; news = true; }
-      if (!done) while (to.children.length > 4) to.lastChild.remove(); if (news) to.scrollTop = to.scrollHeight; }
-    spans.forEach((x, i) => x.classList.toggle('is-now', i === now + 1 && now >= 0)); $$('span', say).forEach((x, i) => x.classList.toggle('is-on', i === now));
-    if (story.step !== 'agent') return;
-    dress(t < PAINT ? 'chat' : t < DRESS ? 'film' : 'home'); $('.stage-progress i').style.setProperty('--p', (0.75 + 0.25 * t / END).toFixed(3)); $$('.stage-steps li').forEach((li) => li.classList.toggle('on', li.dataset.for === (prem ? 'premium' : 'agent')));
-    if (t >= PAINT) { const i = Math.max(0, PATH.findLastIndex(([w]) => t >= w)), a = PATH[i], b = PATH[i + 1] ?? a, k = b === a ? 0 : ease((t - a[0]) / (b[0] - a[0])), mix = (j) => a[j] + (b[j] - a[j]) * k, z = a[3] * (b[3] / a[3]) ** k; // the preview is 16:10 and shows the middle 90% of the picture
-      const tx = clamp(0.5 - (mix(1) - 0.05) / 0.9 * z, 1 - z, 0), ty = clamp(0.5 - mix(2) * z, 1 - z, 0); wall.style.transform = z > 1.001 ? `translate(${(tx * 100).toFixed(2)}%, ${(ty * 100).toFixed(2)}%) scale(${z.toFixed(4)})` : ''; }
-  }
-  const into = () => clamp(top - hold.getBoundingClientRect().top, 0, len);
-  function letGo() { if (free) return; free = true; if (len) { hold.style.setProperty('--run', `${Math.round(Math.min(len, into() + innerHeight * 0.3))}px`); len = hold.offsetHeight - inn.offsetHeight; } } // the rest of the way is below the screen, so nothing jumps
-  function frame(now) {
-    const dt = Math.min(0.05, (now - then) / 1000), y = into(), self = near && playing && story.step === 'agent' && at < END; then = now; raf = 0;
-    if (!free && len) { if (was !== null && Math.abs(y - was) > 0.5) { at += (y - was) / len * END; rest = Math.max(rest, now + 700); } at = Math.max(at, y / len * END); } was = y;
-    if (self && now > rest && (input.readOnly || document.activeElement !== input)) at += dt;
-    at = clamp(at, 0, END); seen += (at - seen) * (1 - Math.exp(-dt * 9)); if (Math.abs(at - seen) < 0.01) seen = at; show(seen);
-    if (seen === END && y < len - 40) letGo();
-    if (self || seen !== at) raf = requestAnimationFrame(frame);
-  }
-  function go() { if (raf) return; then = performance.now(); raf = requestAnimationFrame(frame); }
-  let wide = 0;
-  function measure() {
-    if (innerWidth === wide && hold.classList.contains('is-under')) return; wide = innerWidth; // a phone's address bar comes and goes: not a new size
-    const under = Math.abs(stage.getBoundingClientRect().left - hold.getBoundingClientRect().left) < 40; hold.classList.toggle('is-under', under);
-    top = Math.round(under ? parseFloat(getComputedStyle(stage).top) + stage.offsetHeight + 4 : 100 + innerHeight * 0.03); hold.style.setProperty('--top', `${top}px`);
-    hold.classList.toggle('is-on', !RM() && (under ? innerHeight - top > 330 : innerHeight >= 560)); len = Math.max(0, hold.offsetHeight - inn.offsetHeight); if (len < 10) len = 0; was = null; go();
-  }
-  measure(); addEventListener('resize', measure); document.fonts?.ready.then(() => { wide = 0; measure(); });
-  addEventListener('scroll', () => { if (near || seen !== at) go(); }, { passive: true });
-  new IntersectionObserver(([e]) => { near = e.isIntersecting && !RM(); document.documentElement.classList.toggle('chat-near', e.isIntersecting); if (near) go(); }, { threshold: 0.5 }).observe(chat);
-  new IntersectionObserver(([e], io) => { if (e.isIntersecting) { io.disconnect(); new Image().src = HOME.wall; } }, { rootMargin: '900px 0px' }).observe(hold);
-  return {
-    wait() { if (to.hidden) playing = false; }, // someone is trying the chat: it stays theirs, and only scrolling moves the story on
-    enter() { look = 'chat'; if (seen < PAINT) return false; show(seen); return true; }, // back on this step: true if the story dresses the preview
-    leave() { preview.classList.remove('is-film', 'is-house'); wall.style.transform = ''; look = 'chat'; if (!free && into() === 0 && at) { at = seen = 0; show(0); } },
-  };
-})();
 
 /* ---------- toast ---------- */
 let toastEl, toastTimer;
@@ -593,7 +583,7 @@ const agentChat = (() => {
   const keys = (s) => (s.toLowerCase().match(/\p{L}{3,}/gu) || []).filter((w) => !STOP.has(w)).map((w) => w.slice(0, 5)); // 5-letter stems: "templates" meets "template"
   const faq = $$('.faq-list details').map((d) => { const q = $('summary', d).textContent, a = $('p', d).textContent; return { q, a, kq: new Set(keys(q)), ka: new Set(keys(a)) }; });
   const faqA = (i) => esc((faq[i]?.a || '').replace(/^(Yes|Sì)\.\s*/, '')); // answers that open with "Yes." read oddly out of their question
-  const names = window.QLOUDUI_FREE || [];
+  const names = LOOKS.map((l) => l.name);
   const INTENTS = [
     [/^\s*(hi|hey|hello|ciao|yo)\b/i, () => T('Hi. Ask me about the templates, the agent, or where your data lives.')],
     [/\b(is|are)\b.*\b(agent|ai|bot|chat)\b.*\breal\b|\b(agent|ai|bot)\b.*\breal\b|\b(agente|ia|bot)\b.*\b(vero|reale|finto)\b/i, () => T('I answer from the FAQ on this page. In the app, the agent runs on a built-in planner by default, and a Claude-powered mode is in testing.')],
@@ -1061,6 +1051,12 @@ const month = () => { const n = new Date(), first = (new Date(n.getFullYear(), n
 const nowTime = () => new Date().toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
 const PLAIN = () => `<div class="d-old"><span class="d-bar"><i></i><i></i><i></i><i></i><b>${nowTime()}</b></span></div>`;
 const DOCKED = ['files', 'browser', 'music', 'photos', 'notes'].map((a) => `<i style="background-image:url(/assets/apps/${a}.svg)"></i>`).join('');
+/* the LCD clock, bar by bar, as desktop/src/clock-faces.tsx draws it */
+const LIT = ['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg'], BAR = { a: [5, 2, 15, 2], b: [18, 5, 18, 15], c: [18, 21, 18, 31], d: [5, 34, 15, 34], e: [2, 21, 2, 31], f: [2, 5, 2, 15], g: [5, 18, 15, 18] };
+const lcd = () => { const n = new Date(), d = [...`${n.getHours()}`.padStart(2, '0'), ...`${n.getMinutes()}`.padStart(2, '0')];
+  return `<svg viewBox="0 0 116 52"><rect x="1.5" y="1.5" width="113" height="49" rx="9" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="3"/>${d.map((v, i) => `<g transform="translate(${[8, 32, 64, 88][i]} 8)">${Object.entries(BAR).map(([k, [a, b, c, e]]) => `<line x1="${a}" y1="${b}" x2="${c}" y2="${e}" stroke="currentColor" stroke-opacity="${LIT[v].includes(k) ? 1 : 0.13}" stroke-width="3.6"/>`).join('')}</g>`).join('')}<circle cx="58" cy="20" r="2.2" fill="currentColor"/><circle cx="58" cy="32" r="2.2" fill="currentColor"/></svg>`; };
+const clock24 = (timeZone) => new Date().toLocaleTimeString('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' }); // both built desktops show 24 hours
+const topBar = (bar) => `<span class="d-part b-bar" style="height:${u(bar.frame.height)}"><svg viewBox="180 270 670 510"><path fill="currentColor" d="M330 780a150 150 0 0 1-22-298 210 210 0 0 1 400-24 162 162 0 0 1 4 322z"/></svg><i></i><i></i><i></i><b>${clock24()}</b></span>`;
 const stickers = (D, pics) => pics.map((p) => `<span class="d-part d-pic is-${p.props.shape}" style="${at(p)}rotate:${p.props.tilt ?? 0}deg"><img src="/assets/bit-${D.id}-${p.props.asset}.webp" alt=""></span>`).join('');
 const hop = (els, gap = 60) => { if (!RM()) els.forEach((el, i) => el.animate([{ transform: 'none' }, { transform: 'translateY(-14%) scale(1.06, 0.98)', offset: 0.3 }, { transform: 'translateY(2%) scale(0.98, 1.02)', offset: 0.6 }, { transform: 'none' }], { duration: 560, delay: i * gap, easing: 'ease-out' })); };
 const wave = (icons, magnify) => { if (!RM()) icons.forEach((el, i) => el.animate([{ transform: 'none' }, { transform: `translateY(-16%) scale(${magnify / 100})`, offset: 0.4 }, { transform: 'none' }], { duration: 620, delay: i * 85, easing: 'ease-in-out' })); };
@@ -1074,10 +1070,6 @@ const wave = (icons, magnify) => { if (!RM()) icons.forEach((el, i) => el.animat
   const of = (type, kind) => D.parts.filter((p) => p.type === type && (!kind || p.props.kind === kind));
   const [clock] = of('clock'), [cal] = of('widget', 'calendar'), [note] = of('widget', 'note'), pics = of('widget', 'picture'), [dock] = of('dock'), [find] = of('launcher'), [island] = of('island');
 
-  /* the LCD clock, bar by bar, as desktop/src/clock-faces.tsx draws it */
-  const LIT = ['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg'], BAR = { a: [5, 2, 15, 2], b: [18, 5, 18, 15], c: [18, 21, 18, 31], d: [5, 34, 15, 34], e: [2, 21, 2, 31], f: [2, 5, 2, 15], g: [5, 18, 15, 18] };
-  const lcd = () => { const n = new Date(), d = [...`${n.getHours()}`.padStart(2, '0'), ...`${n.getMinutes()}`.padStart(2, '0')];
-    return `<svg viewBox="0 0 116 52"><rect x="1.5" y="1.5" width="113" height="49" rx="9" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="3"/>${d.map((v, i) => `<g transform="translate(${[8, 32, 64, 88][i]} 8)">${Object.entries(BAR).map(([k, [a, b, c, e]]) => `<line x1="${a}" y1="${b}" x2="${c}" y2="${e}" stroke="currentColor" stroke-opacity="${LIT[v].includes(k) ? 1 : 0.13}" stroke-width="3.6"/>`).join('')}</g>`).join('')}<circle cx="58" cy="20" r="2.2" fill="currentColor"/><circle cx="58" cy="32" r="2.2" fill="currentColor"/></svg>`; };
   const alt = $('img', box).alt, tell = (on) => box.setAttribute('aria-label', on ? `${D.name}. ${alt}` : T('A plain desktop, before the theme')); box.setAttribute('role', 'img'); tell(false);
   for (const [k, v] of Object.entries(D.colours)) box.style.setProperty(`--${k}`, v);
   box.innerHTML = `${PLAIN()}
@@ -1152,18 +1144,18 @@ const wave = (icons, magnify) => { if (!RM()) icons.forEach((el, i) => el.animat
   if (RM()) putOn(); else new IntersectionObserver(([e], io) => { if (!e.isIntersecting) return; io.disconnect(); setTimeout(() => { if (!turn) putOn(); }, 450); }, { threshold: 0.55 }).observe(box);
 })();
 
-/* ---------- Qloudy Premium builds a desktop (#build) ----------
+let pixelTown = () => {};
+/* ---------- Qloudy Premium, the second wish: a pixel town (#build) ----------
    The wish is typed into the chat, and the desktop next to it is made from Pixel Night's own file (window.QLOUDUI_BUILD). The picture is
    painted the way Qloudy does everything: he rains it. Every drop is one big pixel of the real wallpaper, and once they lie, they get finer. */
 (() => {
-  const D = BUILT, chat = $('.build-chat'), box = $('.build-screen'); if (!D || !box) return;
+  const D = BUILT, chat = $('.build-chat'), box = $('.town'); if (!D || !box) return;
   const of = (type, kind) => D.parts.filter((p) => p.type === type && (!kind || p.props.kind === kind)), [clock] = of('clock'), [cal] = of('widget', 'calendar'), [note] = of('widget', 'note'), [world] = of('widget', 'worldclock'), [dock] = of('dock'), [bar] = of('taskbar');
-  const clock24 = (timeZone) => new Date().toLocaleTimeString('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' }); // the file says 24 hours
   const face = (zone) => { const [h, m] = clock24(zone).split(':').map(Number); return `<span><svg viewBox="0 0 66 66"><circle cx="33" cy="33" r="30"/><path d="M33 33V17" transform="rotate(${h * 30 + m / 2} 33 33)"/><path d="M33 33V10" transform="rotate(${m * 6} 33 33)"/></svg>${esc(zone.split('/').pop().replace('_', ' '))}</span>`; };
   const alt = $('img', box).alt, tell = (on) => box.setAttribute('aria-label', on ? `${D.name}. ${alt}` : T('A plain desktop, before the theme')); box.setAttribute('role', 'img');
   for (const [k, v] of Object.entries(D.colours)) box.style.setProperty(`--${k}`, v);
   box.innerHTML = `${PLAIN()}<div class="d-new"><span class="d-wall"></span><canvas></canvas></div><canvas class="b-paint"></canvas>
-    <span class="d-part b-bar" style="height:${u(bar.frame.height)}"><svg viewBox="180 270 670 510"><path fill="currentColor" d="M330 780a150 150 0 0 1-22-298 210 210 0 0 1 400-24 162 162 0 0 1 4 322z"/></svg><i></i><i></i><i></i><b>${clock24()}</b></span>
+    ${topBar(bar)}
     <span class="d-part b-clock" style="${at(clock)}"><b>${clock24()}</b><small>${TODAY}</small></span>
     <span class="d-part d-card d-cal" style="${at(cal)}">${month()}</span>
     <span class="d-part d-card d-note" style="${at(note)}"><b>${T('Notes')}</b><span>${esc(note.props.text)}</span></span>
@@ -1171,7 +1163,7 @@ const wave = (icons, magnify) => { if (!RM()) icons.forEach((el, i) => el.animat
     ${stickers(D, of('widget', 'picture'))}
     <span class="d-part d-dock" style="${at(dock)}--icon:${u(dock.props.iconSize)}">${DOCKED}</span>
     <i class="cloud b-cloud">${cloudSVG('hero')}</i>`;
-  chat.innerHTML = `<div class="chat-head"><span class="cloud cloud-chat">${cloudSVG('tile')}</span><b>Qloudy Premium</b><span class="badge">${T('Demo')}</span></div><ol class="chat-log"></ol><div class="chips"></div><div class="build-say" aria-hidden="true"><span></span><i class="send glass tint"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></i></div>`;
+  chat.innerHTML = `<div class="chat-head"><span class="cloud cloud-chat">${cloudSVG('tile')}</span><b>Qloudy Premium</b><span class="badge">${T('Demo')}</span></div><ol class="chat-log"></ol><div class="chips for-town"></div><div class="build-say" aria-hidden="true"><span></span><i class="send glass tint"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></i></div>`;
   const q = (s) => $(s, box), fresh = q('.d-new'), cv = q('.b-paint'), cloud = q('.b-cloud'), dk = q('.d-dock'), icons = $$('.d-dock i', box), pics = $$('.d-pic', box), widgets = [q('.b-clock'), q('.d-cal'), q('.d-note'), q('.b-world')];
   const to = $('.chat-log', chat), field = $('.build-say', chat), typed = $('span', field), chips = $('.chips', chat); void bakeCloud(cloud, 512);
   let turn = 0, snow = false, left = false, scene = null, seen = false; const show = (els, gap, alive) => els.forEach((el, i) => setTimeout(() => { if (alive()) el.classList.add('in'); }, RM() ? 0 : i * gap));
@@ -1212,9 +1204,10 @@ const wave = (icons, magnify) => { if (!RM()) icons.forEach((el, i) => el.animat
     { name: () => (snow ? T('Stop the snow') : T('Let it snow')), go: () => { snow = !snow; flake(); return snow ? T('Snow is falling over the town.') : T('The snow has stopped.'); } },
     { name: () => (left ? T('Dock at the bottom') : T('Dock on the left')), go: (alive) => { left = !left; swing(alive); return left ? T('The dock is on the left now.') : T('The dock is back at the bottom.'); } },
     { name: () => T('Build it again'), go: null },
+    { name: () => T("My grandmother's house"), go: null, house: true },
   ];
   chips.innerHTML = ASK.map(() => '<button type="button" class="glass"></button>').join(''); const buttons = $$('button', chips), name = () => buttons.forEach((b, i) => { b.textContent = ASK[i].name(); });
-  let asked = false; chips.addEventListener('click', (e) => { const b = e.target.closest('button'), a = ASK[buttons.indexOf(b)]; if (!a || asked) return; to.setAttribute('aria-live', 'polite'); if (!a.go) return build(); asked = true; const my = turn, alive = () => my === turn;
+  let asked = false; chips.addEventListener('click', (e) => { const b = e.target.closest('button'), a = ASK[buttons.indexOf(b)]; if (!a || asked) return; to.setAttribute('aria-live', 'polite'); if (a.house) { turn++; return $('#build').dispatchEvent(new Event('house')); } if (!a.go) return build(); asked = true; const my = turn, alive = () => my === turn;
     bubble(to, 'user', b.textContent); const dots = bubble(to, 'ai typing', TYPING); setTimeout(() => { asked = false; if (!alive()) return; dots.remove(); const says = a.go(alive); name(); bubble(to, 'ai', says); }, RM() ? 0 : 700); });
 
   async function build(self) {
@@ -1227,7 +1220,70 @@ const wave = (icons, magnify) => { if (!RM()) icons.forEach((el, i) => el.animat
     if (!alive()) return; buttons[0].hidden = !scene; name(); field.hidden = true; chips.hidden = false; to.scrollTop = to.scrollHeight;
   }
   tell(false); greet(); name(); new IntersectionObserver(([e]) => { seen = e.isIntersecting; scene?.setMoving(snow && seen); }).observe(box);
-  if (RM()) void build(true); else new IntersectionObserver(([e], io) => { if (!e.isIntersecting) return; io.disconnect(); setTimeout(() => { if (!turn) void build(true); }, 500); }, { threshold: 0.55 }).observe(box);
+  pixelTown = build;
+})();
+
+/* ---------- Qloudy Premium, the first wish: a place someone misses (#build) ----------
+   The wish is typed across the whole evening sky, then it goes into the chat and a sheet of paper takes its place. Qloudy walks over it and lets
+   paint fall: colour first, then the picture dries out of it. The camera visits everything the wish named, and then it's a desktop: Garden Day,
+   part by part from its own file (window.QLOUDUI_HOUSE). ---------- */
+(() => {
+  const D = window.QLOUDUI_HOUSE, panel = $('#build'), hold = $('.build-hold'), box = $('.house'), chat = $('.build-chat'), to = $('.chat-log', chat), line = $('.wish-line'), ear = $('.wish-cloud'), field = $('.build-say', chat); if (!D || !box) return;
+  const of = (type, kind) => D.parts.filter((p) => p.type === type && (!kind || p.props.kind === kind)), [clock] = of('clock'), [cal] = of('widget', 'calendar'), [note] = of('widget', 'note'), [dock] = of('dock'), [bar] = of('taskbar'), pics = of('widget', 'picture');
+  const PARTS = T("My grandmother's house in June.|Roses up to the roof,|the crooked path,|her small window at the top.").split('|'), WORDS = PARTS.join(GAP), pace = [...WORDS].map((c) => (/[.,、。，]/.test(c) ? 8 : 1)), beats = pace.reduce((a, b) => a + b, 0);
+  const TYPE = 0.9, SENT = TYPE + 4.6, RAIN = SENT + 1.5, PASS = 1.35, FALL = 0.42, SOAK = 1.15, DRIES = 0.7, DRY = RAIN + PASS * 2 + FALL + DRIES + SOAK, LOOK = DRY + 0.2, HOMEWARD = LOOK + 7.4, DRESS = HOMEWARD + 1.9, DONE = DRESS + 2.3, END = DONE + 1; // seconds
+  const SEES = [[LOOK + 0.1, LOOK + 2.6], [LOOK + 3, LOOK + 4.9], [LOOK + 5.4, HOMEWARD + 0.2]], WORK = [[SENT, T('Reading your message')], [RAIN, T('Painting the wallpaper')], [HOMEWARD, T('Mixing the colours')], [DRESS, T('Dressing the desktop')]];
+  const PATH = [[LOOK, 0.5, 0.5, 1], [LOOK + 1.1, 0.63, 0.46, 2.1], [LOOK + 2.7, 0.57, 0.42, 2.5], [LOOK + 3.6, 0.42, 0.74, 2.2], [LOOK + 5, 0.4, 0.7, 2.4], [LOOK + 6.1, 0.452, 0.28, 3.6], [HOMEWARD, 0.452, 0.27, 4], [DRESS + 0.2, 0.5, 0.5, 1]]; // when, where in the picture (0 to 1), how close
+  const picture = '/assets/big-garden-day.webp', alt = $('img', box).alt; for (const [k, v] of Object.entries(D.colours)) box.style.setProperty(`--${k}`, v); box.setAttribute('role', 'img'); box.setAttribute('aria-label', `${D.name}. ${alt}`);
+  box.innerHTML = `<div class="h-cam"><canvas class="h-paint" width="800" height="450"></canvas><img class="h-wall" src="/assets/wall-garden-day.webp" alt="" loading="lazy" decoding="async"><canvas class="h-petals"></canvas></div><p class="h-say">${PARTS.slice(1).map((p) => `<span>${esc(p)}</span>`).join('')}</p>
+    ${topBar(bar)}<span class="d-part d-clock" style="${at(clock)}"><span class="d-lcd">${lcd()}</span><small>${TODAY}</small></span><span class="d-part d-card d-cal" style="${at(cal)}">${month()}</span>${stickers(D, pics)}
+    <span class="d-part d-card d-note" style="${at(note)}"><b>${T('Notes')}</b><span>${esc(note.props.text)}</span></span><span class="d-part d-dock" style="${at(dock)}--icon:${u(dock.props.iconSize)}">${DOCKED}</span><i class="cloud b-cloud">${cloudSVG('hero')}</i>`;
+  const q = (s) => $(s, box), cam = q('.h-cam'), cv = q('.h-paint'), g = cv.getContext('2d'), wall = q('.h-wall'), cloud = q('.b-cloud'), says = $$('.h-say span', box), icons = $$('.d-dock i', box), parts = [q('.b-bar'), q('.d-clock'), q('.d-cal'), ...$$('.is-frame', box), ...$$('.is-sticker', box), q('.d-note'), q('.d-dock')]; void bakeCloud(cloud, 512);
+  const hi = to.firstElementChild, rows = [['user', PARTS.map((p) => `<span>${esc(p)}</span>`).join(GAP)], ['ai dream', `<span class="d-sw">${Object.values(D.colours).map((c) => `<i style="background:${c}"></i>`).join('')}</span><span class="dream-step"><i></i><i></i><i></i><em></em></span>`], ['ai', T("It's ready. I kept the path crooked.")]].map(([role, html]) => bubble(to, role, html));
+  const [wish, work, last] = rows, spans = $$('span', wish), chips = document.createElement('div'); chips.className = 'chips for-house'; chips.innerHTML = `<button type="button" class="glass">${T('Now a pixel town at night')}</button><button type="button" class="glass">${T('Play it again')}</button>`; chat.insertBefore(chips, field);
+
+  /* the paint: every drop soaks into the paper twice, first as wet colour and then as the picture. Where each one falls is fixed, so the story runs backwards too */
+  const W = cv.width, H = cv.height, DRAW = 0.024, dice = (n) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); }, sheet = (w, h, o) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', o); }, S = 4, soft = sheet(W / S, H / S), sharp = sheet(W, H), dry = sheet(W, H), wet = sheet(24, 14, { willReadFrequently: true }); let img = null, ink = null;
+  const drops = [...Array(20)].map((_, i) => { const low = i > 9, k = (i % 10 + 0.5) / 10, f = low ? 1 - k : k; return { x: f * W, y: (low ? 0.62 + dice(i) * 0.34 : 0.08 + dice(i) * 0.36) * H, r: W * (0.17 + dice(i + 40) * 0.07), at: (low ? PASS : 0) + k * PASS, blot: i % 3, turn: dice(i + 9) * 7 }; });
+  const blots = [0, 1, 2].map((n) => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 256; for (let i = 0; i < 34; i++) { const a = i / 34 * Math.PI * 2, far = i % 2 ? 0 : 46 + dice(n * 50 + i) * 30, r = i % 2 ? 78 : 26 + dice(n * 90 + i) * 26, px = 128 + Math.cos(a) * far, py = 128 + Math.sin(a) * far, s = x.createRadialGradient(px, py, 0, px, py, r); s.addColorStop(0, '#000'); s.addColorStop(0.72, 'rgba(0, 0, 0, 0.9)'); s.addColorStop(1, 'transparent'); x.fillStyle = s; x.fillRect(px - r, py - r, r * 2, r * 2); } return c; });
+  const load = () => { if (img) return; void bakeCloud(ear, 512); img = new Image(); img.src = picture; img.decode().then(() => { dry.imageSmoothingQuality = 'high'; dry.drawImage(img, 0, 0, W, H); wet.drawImage(img, 0, 0, 24, 14); ink = wet.getImageData(0, 0, 24, 14).data; wall.src = picture; drawn = -1; play.go(); }, () => play.from(END)); }; // no big picture: the finished desktop, with the small one
+  let drawn = -1;
+  function brush(k) { // k: seconds since the first drop
+    k = clamp(k, 0, DRY - RAIN); if (!ink || k === drawn || (Math.abs(k - drawn) < DRAW && k > 0 && k < DRY - RAIN)) return; // 40 pictures a second are enough for paint
+    drawn = k; g.clearRect(0, 0, W, H); if (!k) return;
+    const within = (m, what) => { m.globalCompositeOperation = 'source-in'; m.drawImage(what.canvas, 0, 0, m.canvas.width, m.canvas.height); m.globalCompositeOperation = 'source-over'; };
+    for (const late of [0, DRIES]) {
+      soft.clearRect(0, 0, W / S, H / S);
+      for (const d of drops) { const p = clamp((k - d.at - FALL - late) / SOAK); if (!p) continue; const r = d.r * (0.16 + 1.14 * (1 - (1 - p) ** 3)) / S; soft.save(); soft.globalAlpha = Math.min(1, p * 4); soft.translate(d.x / S, d.y / S); soft.rotate(d.turn); soft.drawImage(blots[d.blot], -r, -r, r * 2, r * 2); soft.restore(); }
+      if (late) { sharp.clearRect(0, 0, W, H); sharp.drawImage(soft.canvas, 0, 0, W, H); within(sharp, dry); g.globalAlpha = 1; g.drawImage(sharp.canvas, 0, 0); } else { within(soft, wet); g.globalAlpha = 0.82; g.drawImage(soft.canvas, 0, 0, W, H); }
+    }
+    g.globalAlpha = 1; for (const d of drops) { const p = (k - d.at) / FALL; if (p <= 0 || p >= 1) continue; const i = (Math.min(13, Math.floor(d.y / H * 14)) * 24 + Math.min(23, Math.floor(d.x / W * 24))) * 4, y = 84 + (d.y - 84) * p * p; g.fillStyle = `rgb(${ink[i]} ${ink[i + 1]} ${ink[i + 2]})`; g.beginPath(); g.ellipse(d.x, y, 9 - p * 2, 11 + p * 13, 0, 0, 7); g.fill(); }
+  }
+  let petals = null, asked = false; const moving = (on) => { petals?.setMoving(on); if (!on || asked || RM()) return; asked = true; import('/verse/app/live.js').then((m) => { petals = m.play(q('.h-petals'), 'petals:.45 glow:.35', picture, isDone); }, () => {}); };
+  let isDone = false, heard = 0, written = -1;
+
+  function show(t) {
+    if (panel.dataset.wish !== 'house') return; const early = t < SENT, done = t >= DONE;
+    if (early !== panel.classList.contains('is-wish')) { // the big words go where the chat will have them
+      if (!early) { const a = line.getBoundingClientRect(), b = chat.getBoundingClientRect(); panel.style.setProperty('--wx', `${b.left + b.width * 0.55 - a.left - a.width / 2}px`); panel.style.setProperty('--wy', `${b.top + 110 - a.top - a.height / 2}px`); }
+      panel.classList.toggle('is-wish', early); }
+    let n = 0, sum = 0; const upto = clamp((t - TYPE) / (SENT - TYPE - 0.7)) * beats; while (n < pace.length && (sum += pace[n]) <= upto + 0.01) n++; const text = [...WORDS].slice(0, n).join(''); if (written !== n) { written = n; line.firstChild.textContent = text; line.lastChild.textContent = WORDS.slice(text.length); } // the rest is there but unseen, so no word jumps to the next line
+    const said = early ? PARTS.filter((_, i) => text.length >= PARTS.slice(0, i + 1).join(GAP).length).length : heard; if (said > heard) hop([ear]); heard = said; // he nods at everything you tell him
+    let news = false; [early, t < SENT + 0.7 || done, !done].forEach((off, i) => { if (rows[i].hidden !== off) { rows[i].hidden = off; news = true; } }); const doing = WORK.findLast(([a]) => t >= a)?.[1] ?? '', em = $('em', work); if (em.textContent !== doing) em.textContent = doing;
+    const sw = $('.d-sw', work); if (sw.hidden !== t < HOMEWARD) { sw.hidden = t < HOMEWARD; news = true; } if (news) to.scrollTop = to.scrollHeight; if (chips.hidden === done) chips.hidden = !done;
+    const now = SEES.findIndex(([a, b]) => t >= a && t < b); spans.forEach((x, i) => x.classList.toggle('is-now', now >= 0 && i === now + 1)); says.forEach((x, i) => x.classList.toggle('is-on', i === now)); box.classList.toggle('is-close', now >= 0);
+    brush(t - RAIN); wall.classList.toggle('is-in', t >= DRY - 0.25); const out = t >= RAIN - 0.75 && t < DRY - 0.7; if (cloud.classList.contains('in') !== out) cloud.classList.toggle('in', out);
+    const w = clamp((t - RAIN) / PASS, 0, 2), f = w > 1 ? 2 - w : w; cloud.classList.toggle('is-walking', w > 0 && w < 2); cloud.style.transform = `translate(${((f - 0.5) * box.clientWidth * 0.94).toFixed(1)}px, ${(Math.sin(t * 14) * 3).toFixed(1)}px)`;
+    const i = Math.max(0, PATH.findLastIndex(([a]) => t >= a)), a = PATH[i], b = PATH[i + 1] ?? a, k = b === a ? 0 : ease((t - a[0]) / (b[0] - a[0])), mix = (j) => a[j] + (b[j] - a[j]) * k, z = t < LOOK ? 1 : a[3] * (b[3] / a[3]) ** k, x = clamp(0.5 - mix(1) * z, 1 - z, 0), y = clamp(0.5 - mix(2) * z, 1 - z, 0); cam.style.transform = z > 1.001 ? `translate(${(x * 100).toFixed(2)}%, ${(y * 100).toFixed(2)}%) scale(${z.toFixed(4)})` : '';
+    parts.forEach((p, j) => { const on = t >= DRESS + j * 0.11; if (on === p.classList.contains('in')) return; p.classList.toggle('in', on); if (on && p === parts.at(-1)) setTimeout(() => wave(icons, dock.props.magnify), RM() ? 0 : 360); });
+    if (isDone !== done) { isDone = done; moving(done); box.classList.toggle('is-done', done); }
+  }
+  const play = reel({ hold, eye: panel, end: END, show, live: () => panel.dataset.wish === 'house' && !!ink, place: () => ({ under: innerWidth <= 900, top: innerWidth <= 700 ? 76 : 92, room: innerHeight >= (innerWidth <= 900 ? 560 : 520) }) }); // it waits for its picture
+  /** Which of the two wishes is on. */
+  const pick = (name) => { panel.dataset.wish = name; if (name !== 'house') { play.stop(); petals?.setMoving(false); panel.classList.remove('is-wish'); return; } to.replaceChildren(hi, ...rows); to.setAttribute('aria-live', 'polite'); field.hidden = true; chat.tabIndex = -1; chat.focus({ preventScroll: true }); play.from(RM() ? END : TYPE); };
+  chips.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b === chips.firstElementChild) { pick('pixel'); chat.tabIndex = -1; chat.focus({ preventScroll: true }); pixelTown(); } else pick('house'); }); panel.addEventListener('house', () => pick('house'));
+  addEventListener('click', (e) => { if (e.target.closest?.('a[href="#build"]') && panel.dataset.wish === 'house') { pick('pixel'); pixelTown(); } }); // the cloud's own chat has just told about the town
+  to.setAttribute('aria-live', 'off'); field.hidden = true; panel.classList.add('is-wish'); if (RM()) load(); else { show(0); new IntersectionObserver(([e], io) => { if (e.isIntersecting) { io.disconnect(); load(); } }, { rootMargin: '1200px 0px' }).observe(hold); }
 })();
 
 /* ---------- joining, shown: Mika is made up and nothing is sent ----------
@@ -1581,7 +1637,7 @@ const wave = (icons, magnify) => { if (!RM()) icons.forEach((el, i) => el.animat
   }
   function leave() { clearTimeout(wait); wait = 0; if (state === 'home' || state === 'back') return; on = null; if (!corner()) { stop(); return; } fly(corner, 460, () => { stop(); cloudFx.gulp(); }); state = 'back'; }
 
-  const TEXT = 'h2, h3, p, li, dt, dd, summary, figcaption, .fine', NOT = '.hero-pin, .chat, .preview, .t-demo, .join-stage, .demo-screen, .demo-parts, .build, .curs-pad, .curs-picks, .themes, .nav-wrap, .foot, .final, .agent-panel, .spectrum, .in-tabs, .stage-steps';
+  const TEXT = 'h2, h3, p, li, dt, dd, summary, figcaption, .fine', NOT = '.hero-pin, .chat, .preview, .wish, .t-demo, .join-stage, .demo-screen, .demo-parts, .build, .curs-pad, .curs-picks, .themes, .nav-wrap, .foot, .final, .agent-panel, .spectrum, .in-tabs, .stage-steps';
   function headingOf(t) { // the heading that belongs to a piece of text
     const el = t?.closest?.(TEXT); if (!el || el.closest(NOT) || !el.closest('main')) return null;
     if (el.matches('h2, h3, dt, summary')) return el;

@@ -5,7 +5,7 @@ import { LANGS, page } from './lang.mjs';
 import { legal } from './legal.mjs';
 import { FEELS, sitemap, spectrum, verse } from './verse.mjs';
 
-const FILES = ['landing.html', 'landing.css', 'landing.js', 'landing-boot.js', 'templates.js', 'robots.txt', 'sitemap.xml'];
+const FILES = ['landing.html', 'landing.css', 'landing.js', 'landing-hear.js', 'landing-boot.js', 'templates.js', 'robots.txt', 'sitemap.xml'];
 const SKIP_ASSETS = /^(tpl-|shot-|crackedui-icon)/; // only the prototype used these
 // A small, safe CSS strip: comments, line breaks and indentation, and spaces around { } ; ,. Strings and calc() are left alone.
 const minCss = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, ' ').replace(/\s*([{};,])\s*/g, '$1').trim();

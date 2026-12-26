@@ -8,7 +8,7 @@ const read = (f: string) => (readFileSync(new URL(`../../${f}`, import.meta.url)
 type Lang = { id: string; code: string };
 const others = (LANGS as Lang[]).filter((l) => l.id !== "en");
 const words = (id: string): Record<string, string> => JSON.parse(read(`landing-lang/${id}.json`));
-const it_ = words("it"), html = read("landing.html"), script = read("landing.js");
+const it_ = words("it"), html = read("landing.html"), script = read("landing.js") + read("landing-hear.js");
 // what must come through a translation unchanged: {{verse-all}}, {name} and tags
 const holes = (s: string) => (s.match(/\{\{[\w-]+\}\}|\{\w+\}|<[^>]+>/g) ?? []).sort();
 // every string of the page: text between tags, and the attributes that are read or seen
@@ -25,7 +25,7 @@ describe("the landing page's languages", () => {
   it.each(others.map((l) => l.id))("%s has Italian's keys, no empty value and the same placeholders", (id) => {
     const d = words(id);
     expect(Object.keys(d).sort()).toEqual(Object.keys(it_).sort());
-    for (const [en, value] of Object.entries(d)) { expect(value, en).not.toBe(""); expect(holes(value), en).toEqual(holes(en)); expect(value.split("|").length, en).toBe(en.split("|").length); } // the wish in the held step is cut at its |, one part per close-up
+    for (const [en, value] of Object.entries(d)) { expect(value, en).not.toBe(""); expect(holes(value), en).toEqual(holes(en)); expect(value.split("|").length, en).toBe(en.split("|").length); } // a wish or a message is cut at its |, one part per close-up or change
   });
 
   it.each(others.map((l) => l.id))("%s translates every text of the page and the script that Italian does", (id) => {

@@ -142,7 +142,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=
 const ASSET = /^assets\/[a-z0-9-]+\.(png|svg|jpg|webp)$/; // landing screenshots; strict names, no path traversal
 // the landing page's words, and its example app icons, which the built site serves as /assets/apps/ (scripts/build.mjs)
 const EXTRA = /^(landing-lang\/[a-z]{2}\.json|assets\/apps\/[a-z]+\.svg)$/;
-const PUBLIC = new Set(['index.html', 'device.html', 'styles.css', 'app.js', 'ai.js', 'landing.html', 'landing.css', 'landing.js', 'landing-boot.js', 'templates.js', 'onboard.js', 'onboard.css', 'studio.js', 'studio.css', 'live-wall.js', 'desk.js', 'desk.css', 'packs.js', 'hub.js', 'hub.css', 'community.js', 'community.css', 'phone.js', 'phone.css']);
+const PUBLIC = new Set(['index.html', 'device.html', 'styles.css', 'app.js', 'ai.js', 'landing.html', 'landing.css', 'landing.js', 'landing-hear.js', 'landing-boot.js', 'templates.js', 'onboard.js', 'onboard.css', 'studio.js', 'studio.css', 'live-wall.js', 'desk.js', 'desk.css', 'packs.js', 'hub.js', 'hub.css', 'community.js', 'community.css', 'phone.js', 'phone.css']);
 
 function send(res, status, obj) {
   res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });

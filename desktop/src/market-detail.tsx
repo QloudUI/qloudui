@@ -37,7 +37,7 @@ function useFound(id: string, round: number) {
     const done = (x: Thing | null | string) => { if (here) setGot(x); };
     if (UUID.test(id)) { if (!connected()) done(null); else void themeOf(id).then((t) => done(t && typeof t === "object" ? shared(t) : t)); }
     else if (made) done(official(made));
-    else source.list().then((l) => done(((e) => (e && (!e.disabled || mine) ? official(e) : null))(l.find((x) => x.id === id))), () => done("This couldn't be loaded. Check your connection."));
+    else source.list().then((l) => done(((e) => (e && (!e.disabled || mine) ? official(e) : null))(l.find((x) => x.id === id) ?? useCatalogue.getState().items[id]?.entry)), () => done("This couldn't be loaded. Check your connection."));
     return () => { here = false; };
   }, [id, round, made, mine]);
   return got;

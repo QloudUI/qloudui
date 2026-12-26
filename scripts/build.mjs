@@ -43,6 +43,8 @@ console.log(`landing.css ${css.length} -> ${minCss(css).length} bytes`);
 let n = 0;
 await cp('desktop/src/example-apps', 'dist/assets/apps', { recursive: true, filter: (f) => !/\.(?!svg$)\w+$/.test(f) }); // the landing's docks use the app's own icons
 for (const f of await readdir('assets')) if (/^[a-z0-9-]+\.(png|svg|jpg|webp)$/.test(f) && !SKIP_ASSETS.test(f)) { await cp(`assets/${f}`, `dist/assets/${f}`); n++; }
+// the Marketplace's own items, for the installed apps (desktop/src/catalogue.ts)
+await cp('desktop/resources/catalogue', 'dist/catalogue', { recursive: true });
 // the wallpaper list, its small pictures (desktop/src/wall-library.ts), Verse's marked Full HD previews and the landing band's small crops, and nothing else: the originals take an account
 await cp('library', 'dist/library', { recursive: true, filter: (f) => /^library([\\/](index\.json|(small|preview|strip)([\\/].*)?))?$/.test(f) });
 // Qloudy Verse, qloudui.com/verse: the same library as plain pages that search engines can read, and their addresses in the sitemap

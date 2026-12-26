@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchItem, fixtureSource, hostSource, installItem, INSTALLABLE, listItems, matches, removeItem, sorted, type Source } from "./catalogue";
+import { fetchItem, fixtureSource, installItem, INSTALLABLE, listItems, matches, removeItem, siteSource, sorted, type Source } from "./catalogue";
 import { activeDock, KEY, useCatalogue } from "./catalogue-store";
 import type { Entry } from "./schema/catalogue";
 
@@ -62,6 +62,7 @@ describe("checking a file before it is used", () => {
     expect(await fetchItem(serving(bytes), { ...e, kind: "icons", file: "icons/dock-harbor/1.0.0/item.json" })).toEqual({ ok: false, say: "This kind isn't open yet." });
     expect(INSTALLABLE).toEqual(["dock", "taskbar", "widget", "island", "start", "launcher", "theme", "plugin", "wallpaper", "cursor"]);
     expect(await fetchItem(serving(bytes), { ...e, min_app: "99.0.0" })).toEqual({ ok: false, say: "It needs QloudUI 99.0.0 or newer. Update QloudUI to use it." });
+    expect(await fetchItem(fixtureSource, { ...e, min_app: "99.0.0" })).toMatchObject({ ok: true }); // built in, so this build has what it needs
   });
 
   it("says so when the file can't be fetched, and keeps nothing", async () => {
@@ -133,33 +134,106 @@ describe("working offline: what is installed is kept on this computer", () => {
   });
 });
 
-describe("the live host, behind the same interface", () => {
-  it("reads the list and a file from the one host address, with only the publishable key", async () => {
-    vi.stubEnv("VITE_SUPABASE_URL", "https://abcdefghijklmnopqrst.supabase.co"); vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
-    const row = (await entries())[0], { bytes } = await harbor();
-    const asked: string[] = [];
-    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: { headers?: Record<string, string> }) => {
-      asked.push(url);
-      if (url.includes("/rest/v1/catalogue")) { expect(init?.headers).toEqual({ apikey: "sb_publishable_test", authorization: "Bearer sb_publishable_test" }); return new Response(JSON.stringify([row])); }
-      return new Response(bytes as Uint8Array<ArrayBuffer>);
-    }));
-    expect(await hostSource.list()).toEqual([row]);
-    expect([...await hostSource.file(row)]).toEqual([...bytes]);
-    expect(asked[0]).toContain("https://abcdefghijklmnopqrst.supabase.co/rest/v1/catalogue?select=");
-    expect(asked[0]).toContain("disabled=eq.false");
-    expect(asked[1]).toBe(`https://abcdefghijklmnopqrst.supabase.co/storage/v1/object/public/catalogue/${row.file}`);
-    expect(hostSource.previewUrl({ ...row, preview: "dock/dock-harbor/1.0.0/preview.webp" })).toContain("/object/public/catalogue/dock/dock-harbor/1.0.0/preview.webp");
-    expect(hostSource.previewUrl(row)).toBeNull();
-    vi.unstubAllEnvs();
+describe("the list on our site: new items reach an installed app without an update", () => {
+  const SITE = "https://qloudui.com/catalogue";
+  /** Our site, answering with these rows and files. */
+  const site = (rows: unknown, held: Record<string, Uint8Array> = {}) => {
+    const asked = vi.fn(async (url: string) => (url === `${SITE}/index.json` ? new Response(JSON.stringify(rows)) : held[url] ? new Response(held[url] as Uint8Array<ArrayBuffer>) : new Response("nope", { status: 404 })));
+    vi.stubGlobal("fetch", asked);
+    return asked;
+  };
+  const sha = async (b: Uint8Array) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b as Uint8Array<ArrayBuffer>))].map((x) => x.toString(16).padStart(2, "0")).join("");
+  /** Harbor under a new id, as an item this build of the app has never seen. */
+  const fresh = async () => {
+    const { e, bytes } = await harbor(), mine = new TextEncoder().encode(new TextDecoder().decode(bytes).replace(e.name, "Brand New"));
+    return { row: { ...e, id: "dock-brand-new", name: "Brand New", file: "dock/dock-brand-new/1.0.0/item.json", bytes: mine.length, sha256: await sha(mine) }, bytes: mine };
+  };
+  let day = 0;
+  beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 864e5 * ++day })); // the list is kept ten minutes: every test starts a day after the last
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  it("shows an item the app wasn't built with, checks its file and puts it on", async () => {
+    const { row, bytes } = await fresh();
+    site([row, ...await entries()], { [`${SITE}/${row.file}`]: bytes });
+    expect((await listItems(siteSource) as Entry[]).map((e) => e.name)).toContain("Brand New");
+    expect(await installItem(row, siteSource)).toContain("Brand New is your dock now");
   });
 
-  it("refuses a list row it doesn't understand, and an answer that isn't a yes", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify([{ id: "x" }]))));
-    await expect(hostSource.list()).rejects.toThrow();
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("nope", { status: 500 })));
-    await expect(hostSource.list()).rejects.toThrow(/500/);
-    await expect(hostSource.file((await entries())[0])).rejects.toThrow(/500/);
-    expect(await listItems(hostSource)).toBe("The Marketplace couldn't be loaded. Check your connection and try again.");
+  it("asks once for all the shelves, and again after ten minutes", async () => {
+    const asked = site(await entries());
+    await Promise.all([listItems(siteSource), listItems(siteSource, "widget"), listItems(siteSource, "theme")]);
+    expect(asked).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(Date.now() + 11 * 60_000);
+    await listItems(siteSource);
+    expect(asked).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows what the app was built with when the site can't be reached or answers nonsense, and asks again a minute later", async () => {
+    const built = await entries();
+    for (const bad of [() => Promise.reject(new Error("offline")), async () => new Response("nope", { status: 500 }), async () => new Response("<html>"), async () => new Response("[]"), async () => new Response('{"id":"x"}')]) {
+      vi.stubGlobal("fetch", vi.fn(bad));
+      expect(await siteSource.list()).toEqual(built);
+      vi.setSystemTime(Date.now() + 61_000);
+    }
+    site([built[0]]);
+    expect(await siteSource.list()).toEqual([built[0]]);
+  });
+
+  it("leaves out a row this version can't read or open, and keeps the rest", async () => {
+    const [row] = await entries();
+    site([{ ...row, kind: "hologram" }, { ...row, min_app: "99.0.0" }, { ...row, file: "../../secret.json" }, null, row]);
+    expect(await siteSource.list()).toEqual([row]);
+  });
+
+  it("keeps the whole list when every row has a column this version doesn't know, and when there are more than 500", async () => {
+    const rows = await entries(), many = [...rows, ...rows, ...rows].map((e, i) => ({ ...e, id: `${e.kind}-n${i}`, file: `${e.kind}/${e.kind}-n${i}/1.0.0/item.json`, season: "spring" }));
+    site(many);
+    const got = await siteSource.list();
+    expect(got).toHaveLength(many.length);
+    expect(got[0]).not.toHaveProperty("season");
+  });
+
+  it("follows no redirect and stops reading an answer that never ends", async () => {
+    let sent = 0;
+    const asked = vi.fn(async (_: string, init?: RequestInit) => { expect(init?.redirect).toBe("error"); return new Response(new ReadableStream({ pull(c) { sent += 65_536; c.enqueue(new Uint8Array(65_536)); } })); });
+    vi.stubGlobal("fetch", asked);
+    expect(await siteSource.list()).toEqual(await entries());
+    expect(sent).toBeLessThan(5_000_000);
+  });
+
+  it("offline, shows your own newer copy of an item, not the older one in the app", async () => {
+    const { row, bytes } = await fresh(), { e } = await harbor(), newer = { ...e, name: "Harbor Two", bytes: row.bytes, sha256: row.sha256 };
+    site([newer], { [`${SITE}/${e.file}`]: bytes });
+    await installItem(newer, siteSource);
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new Error("offline"))));
+    vi.setSystemTime(Date.now() + 11 * 60_000);
+    expect((await siteSource.list()).find((x) => x.id === e.id)).toEqual(newer);
+  });
+
+  it("reads the list again when a file has changed since", async () => {
+    const { row, bytes } = await fresh(), changed = new TextEncoder().encode(new TextDecoder().decode(bytes).replace("Brand New", "Brand Now")), after = { ...row, bytes: changed.length, sha256: await sha(changed) };
+    site([row], { [`${SITE}/${row.file}`]: changed });
+    await siteSource.list();
+    site([after], { [`${SITE}/${row.file}`]: changed });
+    expect(await fetchItem(siteSource, row)).toMatchObject({ ok: false });
+    expect(await fetchItem(siteSource, (await siteSource.list())[0])).toMatchObject({ ok: true });
+  });
+
+  it("takes a file it was built with from itself, and one that changed since from the site", async () => {
+    const { e, bytes } = await harbor(), asked = site([], {});
+    expect([...await siteSource.file(e)]).toEqual([...bytes]);
+    expect(asked).not.toHaveBeenCalled();
+    const { row, bytes: changed } = await fresh(), now = { ...e, bytes: row.bytes, sha256: row.sha256 };
+    site([], { [`${SITE}/${e.file}`]: changed });
+    expect([...await siteSource.file(now)]).toEqual([...changed]);
+  });
+
+  it("never uses a file that isn't the one in the list", async () => {
+    const { row, bytes } = await fresh(), other = bytes.slice(); other[other.length - 3] ^= 1;
+    site([row], { [`${SITE}/${row.file}`]: other });
+    expect(await fetchItem(siteSource, row)).toMatchObject({ ok: false, say: expect.stringContaining("fingerprint") });
+    site([row]);
+    expect(await fetchItem(siteSource, row)).toMatchObject({ ok: false, say: expect.stringContaining("Check your connection") });
   });
 });
 

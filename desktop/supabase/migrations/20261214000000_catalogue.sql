@@ -1,7 +1,7 @@
 /*
  * The Catalogue (docs/catalogue-plan.md, sections 1 and 2): the official items the app's shelves list, apart from `themes`, which is
  * what strangers publish. One row per item; the item's file and picture sit in the public `catalogue` bucket.
- * NOT RUN ANYWHERE YET. Run it live only on Manuel's yes, in the SQL editor, never with `supabase db push`.
+ * NOT RUN ANYWHERE, AND NOT NEEDED since 26 Dec 2026: the list and the files are plain files on qloudui.com (docs/catalogue-plan.md, section 11).
  * Anyone, signed in or not, can read the rows that are switched on. Nobody can write but the server's secret key (service_role),
  * which the local upload script uses; the app never holds it. The table has no personal data and no user text, so Delete my account
  * and Download my data need nothing for it.

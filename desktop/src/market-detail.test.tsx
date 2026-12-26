@@ -69,7 +69,12 @@ describe("theme detail page", () => {
     try {
       await open("/market/theme/widget-pulse");
       expect(await screen.findByRole("heading", { level: 2, name: "Pulse" })).toBeTruthy();
-    } finally { useCatalogue.setState((x) => { const items = { ...x.items }; delete items[entry.id]; return { items }; }); }
+      cleanup(); // the same for one the list doesn't have at all: it came from our site, and now you're offline
+      const newer = { ...entry, id: "widget-from-the-site", name: "Site Pulse", file: "widget/widget-from-the-site/1.0.0/item.json" };
+      useCatalogue.setState((x) => ({ items: { ...x.items, [newer.id]: { entry: newer, item } } }));
+      await open("/market/theme/widget-from-the-site");
+      expect(await screen.findByRole("heading", { level: 2, name: "Site Pulse" })).toBeTruthy();
+    } finally { useCatalogue.setState((x) => { const items = { ...x.items }; delete items[entry.id]; delete items["widget-from-the-site"]; return { items }; }); }
   });
 
   it("reports someone's theme, once a reason is chosen", async () => {

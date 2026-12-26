@@ -1,0 +1,455 @@
+{
+  "format": "crackedui.theme",
+  "schemaVersion": 10,
+  "metadata": {
+    "id": "understory",
+    "name": "Understory",
+    "description": "The forest floor after rain, seen from a snail's height. The cards are moss green and your field notes come out in handwriting.",
+    "version": "1.0.0",
+    "author": "QloudUI"
+  },
+  "compatibility": {
+    "minimumAppVersion": "0.1.0",
+    "minimumRuntimeVersion": "0.1.0",
+    "platforms": [
+      "windows",
+      "macos"
+    ]
+  },
+  "designTokens": {
+    "color": {
+      "accent": "#dc9a44",
+      "background": "#0d180f",
+      "surface": "#18261a",
+      "text": "#f1f0dc"
+    },
+    "typography": {
+      "ui": "rounded"
+    },
+    "radius": {
+      "md": 24
+    }
+  },
+  "assets": [
+    {
+      "id": "wall",
+      "kind": "image",
+      "file": "understory.jpg",
+      "sha256": "a9e5f52b7d9d581cafc907e9af1445119599878b0205eafa8a88cac97f089261",
+      "bytes": 132524
+    },
+    {
+      "id": "gills",
+      "kind": "image",
+      "file": "understory-gills.webp",
+      "sha256": "04261373fca5e6f0f66f6e3568998bec3e34262f9604e6eceb99eb86998ee3ae",
+      "bytes": 22892
+    },
+    {
+      "id": "dew",
+      "kind": "image",
+      "file": "understory-dew.webp",
+      "sha256": "579dd45f5b22e00827f893aec3f860084d28135ff7f05725974aeac60f48e791",
+      "bytes": 32026
+    },
+    {
+      "id": "climber",
+      "kind": "image",
+      "file": "understory-climber.webp",
+      "sha256": "0e38a166bee2a41c7a206e3f38739a98f04058703672c02be2e906267afa7d2f",
+      "bytes": 38332
+    },
+    {
+      "id": "mushroom",
+      "kind": "image",
+      "file": "understory-mushroom.webp",
+      "sha256": "162fec3f0e950276bef017f68b9791249bfa3aa551bad3770d805857b1816cf4",
+      "bytes": 27678
+    },
+    {
+      "id": "acorn",
+      "kind": "image",
+      "file": "understory-acorn.webp",
+      "sha256": "6dc2fe58e1e0c5f7318a2bbb76648fc91964d8d3f0162338a284375dbc419423",
+      "bytes": 30516
+    }
+  ],
+  "displays": [
+    {
+      "id": "main",
+      "match": "primary",
+      "wallpaper": {
+        "asset": "wall",
+        "fit": "cover"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "taskbar",
+      "type": "taskbar",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 0,
+        "width": "auto",
+        "height": 38
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "text": "{color.text}"
+      },
+      "props": {
+        "position": "top",
+        "height": 38,
+        "labels": false,
+        "centered": false,
+        "autoHide": false,
+        "look": "bar",
+        "items": [
+          "start",
+          "search",
+          "apps",
+          "tray",
+          "clock"
+        ]
+      }
+    },
+    {
+      "id": "dock",
+      "type": "dock",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -14,
+        "width": "auto",
+        "height": 66
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "iconSize": 42,
+        "autoHide": false,
+        "pinned": [],
+        "magnify": 140
+      }
+    },
+    {
+      "id": "clock",
+      "type": "clock",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 64,
+        "y": 64,
+        "width": 260,
+        "height": 150
+      },
+      "style": {
+        "color": "{color.text}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hour12": false,
+        "showDate": true,
+        "face": "analog"
+      }
+    },
+    {
+      "id": "month",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-left",
+        "x": 64,
+        "y": -100,
+        "width": 180,
+        "height": 180
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "calendar",
+        "look": "small",
+        "weekStart": "monday"
+      }
+    },
+    {
+      "id": "note",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-left",
+        "x": 256,
+        "y": -100,
+        "width": 180,
+        "height": 180
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "#8a5716",
+        "radius": "{radius.md}",
+        "font": "handwritten"
+      },
+      "props": {
+        "kind": "note",
+        "look": "small",
+        "text": "Eleven mushrooms today, and still no signal."
+      }
+    },
+    {
+      "id": "launcher",
+      "type": "launcher",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 160,
+        "width": 600,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hotkey": "alt+space",
+        "width": 600,
+        "results": 6,
+        "webSearch": false
+      }
+    },
+    {
+      "id": "start",
+      "type": "start",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -64,
+        "width": 600,
+        "height": 520
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "columns": 5,
+        "showRecent": true,
+        "pinned": []
+      }
+    },
+    {
+      "id": "tray",
+      "type": "tray",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 44,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "toggles": [
+          "wifi",
+          "bluetooth",
+          "volume",
+          "brightness",
+          "night-light",
+          "focus",
+          "power"
+        ],
+        "showMedia": false
+      }
+    },
+    {
+      "id": "notifications",
+      "type": "notifications",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 44,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "text": "{color.text}"
+      },
+      "props": {
+        "showCalendar": true
+      }
+    },
+    {
+      "id": "pic-gills",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -64,
+        "y": 62,
+        "width": 150,
+        "height": 150
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "gills",
+        "shape": "frame"
+      }
+    },
+    {
+      "id": "pic-dew",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -226,
+        "y": 62,
+        "width": 150,
+        "height": 150
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "dew",
+        "shape": "frame"
+      }
+    },
+    {
+      "id": "pic-climber",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -388,
+        "y": 62,
+        "width": 150,
+        "height": 150
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "climber",
+        "shape": "frame"
+      }
+    },
+    {
+      "id": "pic-mushroom",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-left",
+        "x": 376,
+        "y": -256,
+        "width": 84,
+        "height": 100
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "mushroom",
+        "shape": "sticker",
+        "tilt": 6
+      }
+    },
+    {
+      "id": "pic-acorn",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-left",
+        "x": 412,
+        "y": -84,
+        "width": 50,
+        "height": 51
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "acorn",
+        "shape": "sticker",
+        "tilt": 14
+      }
+    }
+  ],
+  "motion": {
+    "panels": "glide",
+    "speed": "normal"
+  }
+}

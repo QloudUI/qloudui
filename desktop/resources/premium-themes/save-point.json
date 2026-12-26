@@ -1,0 +1,568 @@
+{
+  "format": "crackedui.theme",
+  "schemaVersion": 10,
+  "metadata": {
+    "id": "save-point",
+    "name": "Save Point",
+    "description": "A basement at night, with the old television still on. You have three lives left and a clock lit in screen green.",
+    "version": "1.0.0",
+    "author": "QloudUI"
+  },
+  "compatibility": {
+    "minimumAppVersion": "0.1.0",
+    "minimumRuntimeVersion": "0.1.0",
+    "platforms": [
+      "windows",
+      "macos"
+    ]
+  },
+  "designTokens": {
+    "color": {
+      "accent": "#2bd48f",
+      "background": "#050806",
+      "surface": "#0c1511",
+      "text": "#c4ffe2"
+    },
+    "typography": {
+      "ui": "jetbrains"
+    },
+    "radius": {
+      "md": 4
+    }
+  },
+  "assets": [
+    {
+      "id": "wall",
+      "kind": "image",
+      "file": "save-point.jpg",
+      "sha256": "010420b6fa8deddbbae2d6a71f88e3c01df81df2ef31b99e182286ffa212cb16",
+      "bytes": 97322
+    },
+    {
+      "id": "life",
+      "kind": "image",
+      "file": "save-point-life.webp",
+      "sha256": "a0d6786715d9b7d2294539d1ad95b9ddd22588040bd9fd4f3620cf2d6e46e390",
+      "bytes": 11480
+    },
+    {
+      "id": "key",
+      "kind": "image",
+      "file": "save-point-key.webp",
+      "sha256": "d4a98bde445ecdce3a4e48b8674a255edf862ec836f1b5e7b50255a074379cb5",
+      "bytes": 14540
+    },
+    {
+      "id": "potion",
+      "kind": "image",
+      "file": "save-point-potion.webp",
+      "sha256": "c3b73b3792844375b3e9cdcab7e64d1224b5c1cade3402386ad3f9903c1dacec",
+      "bytes": 10820
+    },
+    {
+      "id": "torch",
+      "kind": "image",
+      "file": "save-point-torch.webp",
+      "sha256": "b0dc0a3aef53d0cc824acc81b138dd9dcec88013f70edc3ab46bab5aaeb3d1d7",
+      "bytes": 11566
+    },
+    {
+      "id": "lamp",
+      "kind": "image",
+      "file": "save-point-lamp.webp",
+      "sha256": "6fdea003999da06094f4b28c3f6f493379eb0945bebccc9e5ff7404d7ff90c3e",
+      "bytes": 12576
+    },
+    {
+      "id": "stairs",
+      "kind": "image",
+      "file": "save-point-stairs.webp",
+      "sha256": "a7e010dd166e2982aba2bb68f0bb8b9dc8e34729297ff3ad9cb68b49d5bc5227",
+      "bytes": 7976
+    }
+  ],
+  "displays": [
+    {
+      "id": "main",
+      "match": "primary",
+      "wallpaper": {
+        "asset": "wall",
+        "fit": "cover"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "taskbar",
+      "type": "taskbar",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 0,
+        "width": "auto",
+        "height": 32
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "text": "{color.text}"
+      },
+      "props": {
+        "position": "top",
+        "height": 32,
+        "labels": false,
+        "centered": false,
+        "autoHide": false,
+        "look": "bar",
+        "items": [
+          "start",
+          "search",
+          "apps",
+          "tray",
+          "clock"
+        ]
+      }
+    },
+    {
+      "id": "dock",
+      "type": "dock",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -14,
+        "width": "auto",
+        "height": 58
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "iconSize": 36,
+        "autoHide": false,
+        "pinned": [],
+        "magnify": 125
+      }
+    },
+    {
+      "id": "clock",
+      "type": "clock",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 56,
+        "y": 58,
+        "width": 330,
+        "height": 120
+      },
+      "style": {
+        "color": "#2bff9e",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hour12": false,
+        "showDate": true,
+        "face": "lcd"
+      }
+    },
+    {
+      "id": "cities",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-left",
+        "x": 56,
+        "y": -96,
+        "width": 304,
+        "height": 142
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "worldclock",
+        "look": "detailed",
+        "zones": [
+          "Europe/Rome",
+          "Asia/Tokyo",
+          "America/New_York",
+          "Australia/Sydney"
+        ]
+      }
+    },
+    {
+      "id": "month",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-left",
+        "x": 368,
+        "y": -96,
+        "width": 142,
+        "height": 142
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "calendar",
+        "look": "small",
+        "weekStart": "monday"
+      }
+    },
+    {
+      "id": "note",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-left",
+        "x": 518,
+        "y": -96,
+        "width": 142,
+        "height": 142
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "#0f7a50",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "note",
+        "look": "small",
+        "text": "Game saved. You can go to bed now."
+      }
+    },
+    {
+      "id": "launcher",
+      "type": "launcher",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 160,
+        "width": 600,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hotkey": "alt+space",
+        "width": 600,
+        "results": 6,
+        "webSearch": false
+      }
+    },
+    {
+      "id": "start",
+      "type": "start",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -64,
+        "width": 600,
+        "height": 520
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "columns": 5,
+        "showRecent": true,
+        "pinned": []
+      }
+    },
+    {
+      "id": "tray",
+      "type": "tray",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 38,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "toggles": [
+          "wifi",
+          "bluetooth",
+          "volume",
+          "brightness",
+          "night-light",
+          "focus",
+          "power"
+        ],
+        "showMedia": false
+      }
+    },
+    {
+      "id": "notifications",
+      "type": "notifications",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 38,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "text": "{color.text}"
+      },
+      "props": {
+        "showCalendar": true
+      }
+    },
+    {
+      "id": "pic-life-1",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 60,
+        "y": 206,
+        "width": 36,
+        "height": 34
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "life",
+        "shape": "sticker"
+      }
+    },
+    {
+      "id": "pic-life-2",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 106,
+        "y": 206,
+        "width": 36,
+        "height": 34
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "life",
+        "shape": "sticker"
+      }
+    },
+    {
+      "id": "pic-life-3",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 152,
+        "y": 206,
+        "width": 36,
+        "height": 34
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "life",
+        "shape": "sticker"
+      }
+    },
+    {
+      "id": "pic-key",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 60,
+        "y": 264,
+        "width": 44,
+        "height": 48
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "key",
+        "shape": "sticker"
+      }
+    },
+    {
+      "id": "pic-potion",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 122,
+        "y": 264,
+        "width": 36,
+        "height": 51
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "potion",
+        "shape": "sticker"
+      }
+    },
+    {
+      "id": "pic-torch",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 176,
+        "y": 264,
+        "width": 46,
+        "height": 52
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "torch",
+        "shape": "sticker"
+      }
+    },
+    {
+      "id": "pic-lamp",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -56,
+        "y": 56,
+        "width": 132,
+        "height": 132
+      },
+      "style": {
+        "background": "#2b4a3c",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "lamp",
+        "shape": "frame"
+      }
+    },
+    {
+      "id": "pic-stairs",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -198,
+        "y": 56,
+        "width": 132,
+        "height": 132
+      },
+      "style": {
+        "background": "#2b4a3c",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "stairs",
+        "shape": "frame"
+      }
+    }
+  ],
+  "motion": {
+    "panels": "glide",
+    "speed": "quick"
+  }
+}

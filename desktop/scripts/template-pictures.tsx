@@ -5,7 +5,7 @@ import { createRoot } from "react-dom/client";
 import { fetchItem, fixtureSource, looksOf } from "../src/catalogue";
 import { wornWith } from "../src/catalogue-try";
 import { assetOf, setWallpaperTo, usePictures } from "../src/pictures";
-import { AS_SHIPPED } from "../src/premium-themes";
+import { AS_SHIPPED } from "../src/premium-stage";
 import { Preview } from "../src/preview";
 import { SampleApps } from "../src/sample-apps";
 import { SampleCtx } from "../src/dock-look";

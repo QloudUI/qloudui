@@ -24,6 +24,7 @@ try {
   await ask("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
   await ask("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }); // a still wallpaper
   await ask("Emulation.setLocaleOverride", { locale: "en-GB" });
+  await ask("Emulation.setUserAgentOverride", { userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36", platform: "Win32" }); // the Windows look on any computer: on a Mac the preview draws Apple's menu bar
   // every picture at the same moment, so a new one fits the rest
   await ask("Page.addScriptToEvaluateOnNewDocument", { source: "{ const D = Date, t = +new D(2026, 11, 20, 10, 24); Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(t); } static now() { return t; } }; }" });
   await ask("Page.navigate", { url: `${server.resolvedUrls.local[0]}scripts/template-pictures.html` });

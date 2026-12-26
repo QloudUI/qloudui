@@ -64,8 +64,6 @@ document.documentElement.classList.remove('translating');
   menu.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.open) { menu.open = false; head.focus(); } });
   document.addEventListener('click', (e) => { if (!menu.contains(e.target)) menu.open = false; });
 }
-// the Windows PC has no Option key
-if (DEVICE === 'windows') $$('.cell p').forEach((p) => { p.textContent = p.textContent.replace('Option Space', 'Ctrl Space').replace('Opzione Spazio', 'Ctrl Spazio'); });
 // a short line under the main call to action names the visitor's device
 { const line = { windows: 'Opens in your browser on your Windows PC', macos: 'Opens in your browser on your Mac', ios: 'Opens in your browser on your iPhone or iPad', android: 'Opens in your browser on your Android phone' }[DEVICE];
   const row = $('.hero .cta-row'); if (line && row) { const p = document.createElement('p'); p.className = 'os-line'; p.textContent = `${T('Free, no account needed.')} ${T(line)}`; row.after(p); } }
@@ -132,7 +130,6 @@ const dockCloud = $('.cloud-dock');
   const big = { a: 0.22, blur: 0.075, y: 0.062 }; // matches the old drop-shadow(0 34px 40px) at the hero's size
   if (dockCloud) await bakeCloud(dockCloud);
   for (const el of $$('.cloud-hero, .cloud-final')) await bakeCloud(el, 1024, big);
-  const perch = $('.cloud-perch'); if (perch) await bakeCloud(perch, 512);
 });
 
 /* ---------- eyes that follow the pointer, with a blink ----------
@@ -255,7 +252,7 @@ const thumb = (t, img = t.mid) => { // img: 640 px for cards (all of them sit in
     return `<span class="w app-${app}${i === 0 ? ' w1' : ''}" style="left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%">${APP_BODY[app]}</span>`; }).join('');
   const bg = img ? `url(${img}) center / cover` : swatch(t);
   const widget = { clock: `<span class="wg wg-clock">21:40<small>${TODAY}</small></span>`, thin: '<span class="wg wg-thin">21:40</span>',
-    music: '<span class="wg wg-music"><span class="art-sq"></span><span class="bars"><b></b><b></b><b></b><b></b><b></b><b></b></span></span>', stats: '<span class="wg wg-stats">cpu 12% · rain 14°</span>' }[t.widget] || '';
+    music: '<span class="wg wg-music"><span class="art-sq"></span><span class="bars"><b></b><b></b><b></b><b></b><b></b><b></b></span></span>', stats: `<span class="wg wg-stats">cpu 12% · ${T('rain 14°')}</span>` }[t.widget] || '';
   return `<span class="sw${t.light ? ' light' : ''}" data-bar="${t.bar || 'full'}" style="background:${bg};--win:${t.win};--acc:${t.accent};--txt:${t.text}">
   <span class="tb"><b></b><b></b><b></b></span>${widget}${wins}
   <span class="dk"><b></b><b></b><b></b><b></b><b></b></span></span>`;
@@ -300,7 +297,7 @@ const themesEl = $('.themes');
 themesEl.innerHTML = Object.entries(THEMES).map(([id, t]) => `
   <button class="theme" role="radio" data-id="${id}" aria-checked="false" tabindex="-1" style="--acc:${t.accent}">
     ${thumb(t)}
-    <span class="meta"><span class="nm"><i class="dot"></i>${t.name}<em>${t.use}</em></span><small>${T('Free')}</small></span>
+    <span class="meta"><span class="nm"><i class="dot"></i>${t.name}<em>${t.use}</em></span></span>
   </button>`).join('');
 themesEl.addEventListener('click', (e) => { const b = e.target.closest('.theme'); if (b) { pickTheme(b.dataset.id); story.touched.template = true; } });
 themesEl.addEventListener('keydown', (e) => {
@@ -312,13 +309,6 @@ themesEl.addEventListener('keydown', (e) => {
   pickTheme(next); story.touched.template = true;
   $(`.theme[data-id="${next}"]`).focus();
 });
-
-/* fanned template cards in the "Free modern templates" card */
-const fan = $('.fan');
-if (fan) {
-  const spots = [[6, 46, -8], [26, 36, -3], [45, 36, 3], [63, 46, 8]];
-  fan.innerHTML = Object.values(THEMES).slice(0, spots.length).map((t, i) => { const [l, top, r] = spots[i]; return `<i style="left:${l}%;top:${top}px;--r:${r}deg;z-index:${i === 1 || i === 2 ? 5 : 3}">${thumb(t)}</i>`; }).join('');
-}
 
 /* ---------- preview window layouts (percent of the preview) ---------- */
 const A = { x: 1.2, y: 8.6, w: 97.6, h: 77, g: 1.2 };
@@ -467,16 +457,6 @@ function toast(text) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastEl.style.opacity = '0'; }, 2200);
 }
 
-/* ---------- reveal fallback where scroll-driven animation is unsupported ---------- */
-if (!CSS.supports('animation-timeline: view()')) {
-  const io = new IntersectionObserver((entries) => {
-    for (const en of entries) if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
-  }, { rootMargin: '0px 0px -10% 0px' });
-  $$('.reveal').forEach((el) => io.observe(el));
-} else {
-  $$('.reveal').forEach((el) => el.classList.add('in'));
-}
-
 /* spring in Apple's terms: response (s) and damping ratio, as stiffness/damping for unit mass */
 const spring = (response, damping) => ({ k: (2 * Math.PI / response) ** 2, c: 4 * Math.PI * damping / response });
 
@@ -492,59 +472,7 @@ const spring = (response, damping) => ({ k: (2 * Math.PI / response) ** 2, c: 4 
   matchMedia('(min-width: 961px)').addEventListener('change', (e) => { if (e.matches) set(false); }); // wider: the links are back in the bar
 })();
 
-/* ---------- nav: liquid glass lens that springs between links ---------- */
-(() => {
-  const list = $('.nav-links');
-  if (!list || !matchMedia('(hover: hover) and (pointer: fine)').matches) return; // phones hide the links anyway
-  const nav = list.closest('.nav');
-  const glass = document.createElement('div');
-  glass.className = 'nav-glass'; glass.setAttribute('aria-hidden', 'true');
-  nav.prepend(glass); list.classList.add('has-glass');
-
-  const MOVE = spring(0.38, 0.78), SHOW = spring(0.26, 1);
-  const s = { y: 8, x: 0, w: 0, a: 0, vx: 0, vw: 0, va: 0, tx: 0, tw: 0, ta: 0 };
-  let lit = null, raf = 0, last = 0;
-
-  function step(now) {
-    const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
-    for (const [p, v, t, sp] of [['x', 'vx', 'tx', MOVE], ['w', 'vw', 'tw', MOVE], ['a', 'va', 'ta', SHOW]]) {
-      s[v] += (sp.k * (s[t] - s[p]) - sp.c * s[v]) * dt; s[p] += s[v] * dt;
-    }
-    // stretch along the motion, thin out a little: the jelly squash of iOS glass
-    const st = RM() ? 0 : Math.min(Math.abs(s.vx) / 2600, 0.16);
-    const pop = RM() ? 1 : 0.86 + 0.14 * s.a;
-    glass.style.width = `${s.w}px`;
-    glass.style.opacity = Math.max(0, Math.min(1, s.a));
-    glass.style.transform = `translate3d(${s.x}px, ${s.y}px, 0) scale(${pop * (1 + st)}, ${pop * (1 - st * 0.55)})`;
-    const moving = Math.abs(s.vx) + Math.abs(s.vw) > 2 || Math.abs(s.tx - s.x) + Math.abs(s.tw - s.w) > 0.3 || Math.abs(s.ta - s.a) > 0.002 || Math.abs(s.va) > 0.01;
-    raf = moving ? requestAnimationFrame(step) : 0;
-  }
-  const kick = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } };
-
-  function lightUp(a) {
-    if (a === lit || !a.offsetWidth) return;
-    lit?.classList.remove('is-lit'); a.classList.add('is-lit');
-    s.y = a.offsetTop; s.tx = a.offsetLeft; s.tw = a.offsetWidth; s.ta = 1;
-    if (!lit || s.a < 0.05 || RM()) { s.x = s.tx; s.w = s.tw; s.vx = s.vw = 0; } // appear in place, don't fly in from the last spot
-    lit = a; kick();
-  }
-  function dim() { lit?.classList.remove('is-lit'); lit = null; s.ta = 0; kick(); }
-
-  list.addEventListener('pointerover', (e) => { const a = e.target.closest('a'); if (a) lightUp(a); });
-  list.addEventListener('pointerleave', () => { const f = list.querySelector('a:focus-visible'); f ? lightUp(f) : dim(); }); // keyboard focus keeps the lens
-  list.addEventListener('pointermove', (e) => {
-    const r = nav.getBoundingClientRect(); // highlight follows the pointer across the lens
-    glass.style.setProperty('--mx', `${((e.clientX - r.left - nav.clientLeft - s.x) / Math.max(s.w, 1)) * 100}%`);
-  });
-  list.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) lightUp(e.target); });
-  list.addEventListener('focusout', (e) => { if (!list.contains(e.relatedTarget)) dim(); });
-  addEventListener('resize', dim);
-  $$('.nav .btn-sm, .btn-light, .btn-glass').forEach((b) => b.addEventListener('pointermove', (e) => { // glass buttons: the highlight follows the pointer
-    const r = b.getBoundingClientRect(); b.style.setProperty('--mx', `${((e.clientX - r.left) / r.width) * 100}%`);
-  }));
-})();
-
-let cloudFx = null, cloudStage = null; // set by the cloud mascot below: hop() and nod()
+let cloudFx = null; // set by the cloud mascot below: hop() and nod()
 
 /* ---------- agent chat: the docked cloud opens it; answers come from this page's FAQ, so it never makes things up ---------- */
 const agentChat = (() => {
@@ -606,7 +534,7 @@ const agentChat = (() => {
 (() => {
   const hero = $('.hero'), wrap = $('.hero-cloud'), big = $('.cloud-hero'), fin = $('.cloud-final'), dock = $('.agent-dock');
   if (!hero || !wrap || !big || !dock) return;
-  const bob = $('.dock-bob', dock), de = document.documentElement, perch = $('.cloud-perch'), devices = $('.devices');
+  const bob = $('.dock-bob', dock), de = document.documentElement;
   const trail = document.createElement('div'); trail.className = 'cloud-trail'; trail.setAttribute('aria-hidden', 'true'); document.body.append(trail);
   const hint = document.createElement('div'); hint.className = 'dock-hint'; hint.setAttribute('aria-hidden', 'true'); hint.textContent = T('Hi! Ask me anything'); document.body.append(hint);
 
@@ -621,7 +549,7 @@ const agentChat = (() => {
     }
     return { x: b.left + b.width / 2, y: b.top + b.height / 2, s: b.width / dock.offsetWidth, r: 0 };
   }
-  const homeEl = (m) => (m === 'hero' ? big : m === 'stage' ? perch : fin);
+  const homeEl = (m) => (m === 'hero' ? big : fin);
 
   let mode = 'hero', fly = null, raf = 0, hinted = false, hintTimer = 0;
   const cur = { x: 0, y: 0, s: 1, r: 0, vx: 0, vy: 0, t: 0 };
@@ -629,7 +557,6 @@ const agentChat = (() => {
     const flying = !!fly;
     big.style.opacity = mode === 'hero' && !flying ? '' : '0';
     if (fin) fin.style.opacity = mode === 'final' && !flying ? '' : '0';
-    if (perch) perch.style.opacity = mode === 'stage' && !flying ? '1' : '0';
     dock.style.opacity = flying || mode === 'dock' ? '1' : '0';
     dock.classList.toggle('is-flying', flying);
     dock.classList.toggle('is-docked', mode === 'dock' && !flying);
@@ -671,10 +598,10 @@ const agentChat = (() => {
     if (RM()) { fly = null; dock.style.transform = ''; show(); return; } // reduced motion: swap in place, no flight
     launch();
   }
-  function launch(onLand) {
+  function launch() {
     const E = home(mode), dist = Math.hypot(E.x - cur.x, E.y - cur.y), moving = Math.hypot(cur.vx, cur.vy) > 0.25;
     fly = { t0: performance.now(), D: Math.min(1250, Math.max(760, 640 + dist * 0.35)), A: moving ? 0 : 0.14, // crouch only from a standstill
-      x0: cur.x, y0: cur.y, s0: cur.s, r0: cur.r, vx0: cur.vx, vy0: cur.vy, lastPuff: 0, onLand };
+      x0: cur.x, y0: cur.y, s0: cur.s, r0: cur.r, vx0: cur.vx, vy0: cur.vy, lastPuff: 0 };
     show();
     if (!raf) raf = requestAnimationFrame(frame);
   }
@@ -700,7 +627,6 @@ const agentChat = (() => {
     if (speed > 0.25 && now - f.lastPuff > 34) { f.lastPuff = now; puff(x - vx * 12, y - vy * 12 + dock.offsetHeight * s * 0.15, Math.max(14, Math.min(130, dock.offsetWidth * s * 0.42)), vx, vy); }
     if (u < 1) { raf = requestAnimationFrame(frame); return; }
     fly = null; Object.assign(cur, E, { vx: 0, vy: 0 });
-    if (mode === 'stage') { perch.animate([{ scale: '1.22 0.8' }, { scale: '0.93 1.08', offset: 0.4 }, { scale: '1.03 0.98', offset: 0.7 }, { scale: '1' }], { duration: 560, easing: 'ease-out' }); f.onLand?.(); }
     dock.style.transform = mode === 'dock' ? '' : dock.style.transform;
     show();
     if (mode === 'dock') { land(); if (!hinted && !agentChat?.isOpen()) setTimeout(() => mode === 'dock' && !fly && hintOn(true), 500); }
@@ -714,10 +640,6 @@ const agentChat = (() => {
       const top = fin.getBoundingClientRect().top;
       if (mode === 'final' ? top < innerHeight * 0.8 : top < innerHeight * 0.62) w = 'final';
     }
-    if (w === 'dock' && devices && perch && !agentChat?.isOpen()) { // perch on the devices while they fill the middle of the screen
-      const r = devices.getBoundingClientRect(), h = innerHeight;
-      if (mode === 'stage' ? r.top < h * 0.85 && r.bottom > h * 0.2 : r.top < h * 0.7 && r.bottom > h * 0.45) w = 'stage';
-    }
     return w;
   }
   function check() { const w = want(); if (w !== mode) { if (w === 'hero') agentChat?.toggle(false); go(w); } }
@@ -727,14 +649,6 @@ const agentChat = (() => {
   mode = want(); show(); // a reload mid-page starts at the right home, without a flight
   if (agentChat) agentChat.onChange = () => { if (agentChat.isOpen()) hintOn(false); check(); show(); };
   dock.addEventListener('click', () => agentChat?.toggle());
-  // the devices section asks the cloud to hop to another screen: move() shifts the perch, the cloud flies there
-  cloudStage = {
-    here: () => mode === 'stage',
-    hop(move, onLand) {
-      if (mode !== 'stage' || RM()) { move(); onLand?.(); return; }
-      settle(); move(); launch(onLand);
-    },
-  };
 })();
 
 /* ---------- hero stage: the cloud types a request and the stock desktop builds itself; pills repaint it from where you tap ---------- */
@@ -818,7 +732,7 @@ const agentChat = (() => {
     clearInterval(timer); if (!e.isIntersecting) return;
     if (!built && !run) paint(at);
     if (!chosen) timer = setInterval(next, 6500);
-  }, { threshold: 0.35 }).observe(screen);
+  }, { threshold: 0.1 }).observe(screen); // a laptop's first view holds only the top of the desktop: that is enough to start
 })();
 
 /* ---------- inside the app: tabs switch the real app screen (all images load together, so a switch never waits) ---------- */
@@ -844,66 +758,15 @@ const agentChat = (() => {
   });
 })();
 
-/* ---------- every screen: one template on a PC and a Mac (phones come later); a theme change ripples out from the screen the cloud sits on ---------- */
+/* ---------- you can always go back: a small desktop whose button does what Put my old look back does in the app ---------- */
 (() => {
-  const box = $('.devices'), picker = $('.ev-picker'), perch = $('.cloud-perch');
-  if (!box || !picker || !THEMES['midnight-city']) return;
-  // lead with the visitor's own device: it takes the first slot (and the cloud's first perch)
-  const LEAD = { macos: ['mac', 'pc'] }[DEVICE];
-  if (LEAD) { box.dataset.lead = LEAD[0]; LEAD.forEach((k) => box.append($(`.dev-${k}`, box))); }
-  if (DEVICE === 'windows' || DEVICE === 'macos') { const cap = $('.dev:first-of-type figcaption', box) || $('.dev figcaption', box); cap.append(` (${T('Your device').toLowerCase()})`); }
-  const screens = $$('.screen', box), ids = Object.keys(THEMES);
-  const time = () => '21:40'; // same moment as the desktop thumbnails
-  const phone = (t, os) => `<span class="ph" data-os="${os || ''}" style="background-image:url(${t.mid});--win:${t.win};--acc:${t.accent};--txt:${t.text}">
-    <span class="ph-st">${time()}<span><i></i><i></i></span></span><span class="ph-wg">${time()}<small>${TODAY}</small></span>
-    <span class="ph-grid">${'<b></b>'.repeat(8)}</span><span class="ph-dock">${'<b></b>'.repeat(4)}</span><i class="ph-home"></i></span>`;
-  const layer = (sc, t) => { const l = document.createElement('div'); l.className = 'lay'; l.innerHTML = sc.dataset.kind === 'phone' ? phone(t, sc.dataset.os) : thumb(t, t.wall); sc.append(l); return l; };
-
-  let at = 0, cur = 'midnight-city'; // at = which device the cloud sits on
-  function place() { // perch = top centre of that device's screen, in the box's own coordinates
-    const b = box.getBoundingClientRect(), s = screens[at].getBoundingClientRect();
-    perch.style.setProperty('--px', `${s.left - b.left + s.width / 2}px`); perch.style.setProperty('--py', `${s.top - b.top}px`);
-  }
-  function paint(id, animate = true) {
-    const t = THEMES[id]; cur = id;
-    $$('.ev-pill', picker).forEach((p) => { const on = p.dataset.id === id; p.setAttribute('aria-checked', String(on)); p.tabIndex = on ? 0 : -1; });
-    box.setAttribute('aria-label', T('Concept: {name} on a Windows PC and a Mac', { name: t.name }));
-    screens.forEach((sc, i) => {
-      const l = layer(sc, t), old = [...sc.children].filter((c) => c !== l && c.classList.contains('lay'));
-      if (!animate) { old.forEach((o) => o.remove()); return; }
-      // the wave starts under the cloud and spreads sideways to the other screens
-      const o = i === at ? '50% 0%' : i > at ? '0% 45%' : '100% 45%', d = Math.abs(i - at) * 130;
-      const a = RM() ? l.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' })
-        : l.animate([{ clipPath: `circle(0% at ${o})` }, { clipPath: `circle(150% at ${o})` }], { duration: 760, delay: d, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)', fill: 'backwards' });
-      a.onfinish = () => old.forEach((x) => x.remove());
-    });
-  }
-  picker.innerHTML = ids.map((id) => `<button class="ev-pill" type="button" role="radio" data-id="${id}" aria-checked="false" tabindex="-1" style="--acc:${THEMES[id].accent}"><i></i>${THEMES[id].name}</button>`).join('');
-  let touched = false;
-  const stop = () => { touched = true; };
-  picker.addEventListener('focusin', stop); picker.addEventListener('pointerenter', stop); // never change the selection under someone's focus or pointer
-  const say = $('.ev-say');
-  const pick = (id) => { touched = true; if (id !== cur) { !RM() && cloudStage?.here() && perch.animate([{ scale: '1' }, { scale: '1.12 0.86', offset: 0.3 }, { scale: '0.95 1.06', offset: 0.65 }, { scale: '1' }], { duration: 420, easing: 'ease-out' }); paint(id); if (say) say.textContent = T('{name} on every device', { name: THEMES[id].name }); } };
-  picker.addEventListener('click', (e) => { const b = e.target.closest('.ev-pill'); if (b) pick(b.dataset.id); });
-  picker.addEventListener('keydown', (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey) return; // Alt+Arrow is the browser's Back/Forward
-    const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-    if (!d && e.key !== 'Home' && e.key !== 'End') return;
-    e.preventDefault();
-    const i = ids.indexOf(cur), next = e.key === 'Home' ? ids[0] : e.key === 'End' ? ids.at(-1) : ids[(i + d + ids.length) % ids.length];
-    pick(next); $(`.ev-pill[data-id="${next}"]`, picker).focus();
+  const box = $('.back-screen'), btn = $('.back-btn'), t = THEMES['midnight-city'];
+  if (!box || !btn || !t) return;
+  box.innerHTML = thumb(STOCK) + thumb(t, t.wall);
+  btn.addEventListener('click', () => {
+    const old = box.classList.toggle('is-old');
+    btn.textContent = old ? T('Apply {name} again', { name: t.name }) : T('Put my old look back');
   });
-
-  // autoplay while the devices are on screen, until the visitor picks one: the cloud hops to the next screen and splashes the next template
-  let seen = false, timer = 0;
-  const tick = () => {
-    if (touched || !seen || document.hidden || RM()) return;
-    const next = ids[(ids.indexOf(cur) + 1) % ids.length];
-    cloudStage?.here() ? cloudStage.hop(() => { at = (at + 1) % screens.length; place(); }, () => !touched && paint(next)) : paint(next);
-  };
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; clearInterval(timer); if (seen && !RM()) timer = setInterval(tick, 3800); }, { threshold: 0.4 }).observe(box);
-  addEventListener('resize', place);
-  paint(cur, false); place();
 })();
 
 /* ---------- cursor: the pointer itself is a small glass cloud ----------

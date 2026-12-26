@@ -20,6 +20,21 @@ Written 26 December 2026. Sources as seen that day. Labels: [confirmed] is an of
 
 **Discord: looks that change, and what you got stays yours.** [confirmed: [Shop FAQ, December 2026](https://support.discord.com/hc/articles/17162747936663)]
 
+**Airbnb: say more about yourself, openly.**
+- Longer and more open host profiles were trusted more, in a study of 1,200 profiles. [confirmed: [Cornell and Stanford, 2017](https://s.tech.cornell.edu/assets/papers/ma2017airbnb.pdf)]
+- Airbnb designs for trust between strangers on purpose. [confirmed: [Designing for Trust](https://airbnb.design/designing-for-trust/)]
+- It said about 90% of its visits came without paid ads. That was 2021 to 2023, and its paid marketing has grown again since. [likely: [Marketing Week](https://www.marketingweek.com/airbnb-performance-marketing), [Skift, August 2026](https://skift.com/2026/08/17/airbnb-has-quietly-rebuilt-the-marketing-engine-it-was-famous-for-cutting/)]
+
+**Pinterest: show the good part in the first visit, in the person's own language.**
+- New people see what the product is for straight away, and the harder parts wait. [likely: [Appcues on Casey Winters](https://appcues.com/blog/casey-winters-pinterest-user-onboarding)]
+- Content in the local language raised activation and retention by 5 to 10%. [confirmed, Pinterest's own numbers, old: [2016](https://medium.com/pinterest-engineering/personalizing-pinterests-new-user-experience-abroad-60f8f55177ac)]
+
+**Duolingo in 2026: a better free version comes first.** It said it had pushed free users to pay too hard, and then improved the free app. About 12% of its monthly users pay. [likely: [CX Dive](https://www.customerexperiencedive.com/news/duolingo-improves-free-user-experience-word-of-mouth-referrals/819383/), [Motley Fool, March 2026](https://www.fool.com/investing/2026/03/01/duolingos-freemium-model-faces-its-biggest-test/)]
+
+**Twitter: a habit starts when the place is filled with things you chose.** People who followed 30 or more accounts tended to stay. [likely, second-hand: [Mattermark on Josh Elman](https://mattermark.com/putting-it-all-together-how-josh-elman-identified-a-growth-driver-at-twitter/)]
+
+**Four things make a site trustworthy:** good design, telling people things up front, current content, and links to the rest of the web. [likely: [Nielsen Norman Group](https://www.nngroup.com/articles/communicating-trustworthiness/)]
+
 **Mondays feel like a fresh start.** People take up goals more at the start of a week. The study is about goals; using it for weekly sets is our own step. [confirmed: [Dai, Milkman and Riis, 2014](https://pubsonline.informs.org/doi/fpi/10.1287/mnsc.2014.1901)]
 
 **Tricks are a legal risk as well as a trust risk.** The EU's proposed Digital Fairness Act (11 November 2026) targets dark patterns and addictive features, and asks for renewal reminders and an easy way to cancel. It is still a proposal. [confirmed: [European Commission](https://commission.europa.eu/law/law-topic/consumer-protection-law/review-eu-consumer-law_en), [Pearl Cohen](https://www.pearlcohen.com/?p=18662)]
@@ -38,6 +53,12 @@ Written 26 December 2026. Sources as seen that day. Labels: [confirmed] is an of
 | Feels like yours | Premium members have a title, High Flyer, on their profile. |
 | Say it plainly | The Premium page says what the membership is, its limits, how to cancel, and that payments aren't open yet. |
 | Kept up to date | The first page says when the newest picture went up. |
+| Tell people things up front | The landing page has a section, before the downloads, on what changes, what stays, and that it's still a preview. The unsigned-app warning sits next to the download buttons. |
+| Trying something should be safe | A drawing with a working "Put my old look back" button, the same words the app uses. |
+| Show the good part first | The landing page opens on a live desktop you can change, before any sign-up. |
+| Your own language | The new texts are in all nine languages. |
+| Free comes first | Premium is mentioned once on the landing page's main path, after everything that's free, and it says you never need it. |
+| Good, consistent design | One typeface for headings and one blue on the website and in the app. The rules are in `DESIGN.md`. |
 
 ## What we don't do
 

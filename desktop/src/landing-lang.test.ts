@@ -55,3 +55,9 @@ describe("the landing page's languages", () => {
     for (const [code, href] of want) expect(map.split(`<xhtml:link rel="alternate" hreflang="${code}" href="${href}"/>`)).toHaveLength(LANGS.length + 1);
   });
 });
+
+it.each(["landing.css", "verse/verse.css"])("%s has no stray bracket (a browser drops the rule after one without a word)", (f) => {
+  let depth = 0;
+  for (const ch of read(f).replace(/\/\*[\s\S]*?\*\/|"[^"\n]*"/g, "")) { if (ch === "{") depth++; else if (ch === "}") depth--; if (depth < 0) break; }
+  expect(depth).toBe(0);
+});

@@ -2,7 +2,7 @@
 // The build (scripts/verse.mjs) writes every set into the page, and the browser (verse.js) shows the ones whose day has come, so a Monday needs no new build.
 // To add one: a line at the end, dated the Monday after the last. The build stops when something in a set doesn't exist, and says how many weeks are left.
 export const SETS = [
-  { from: '2026-12-26', name: 'Rain outside', line: 'Three rainy evenings, seen from somewhere dry, and fireflies for your mouse.', template: 'attic-rain', walls: ['rain-bus-stop', 'neon-window'], pack: 'firefly-forest' },
+  { from: '2026-12-28', name: 'Rain outside', line: 'Three rainy evenings, seen from somewhere dry, and fireflies for your mouse.', template: 'attic-rain', walls: ['rain-bus-stop', 'neon-window'], pack: 'firefly-forest' },
   { from: '2027-01-04', name: 'Ink and embers', line: 'A crane in ink, a red mask, and lanterns under the cherry trees.', template: 'ink-frame', walls: ['oni-mask', 'sakura-bridge'], pack: 'sumi-ink' },
   { from: '2027-01-11', name: 'After sunset', line: 'The hour when the sky goes blue and the windows light up.', template: 'blue-hour', walls: ['rooftop-dusk', 'dusk-train'], pack: 'butterfly' },
   { from: '2027-01-18', name: 'Above the clouds', line: 'A whale over the rooftops, a tower over the fog, and a lot of sky.', template: 'aero-dream', walls: ['sky-whale', 'above-fog'], pack: 'sky-whale' },

@@ -7,7 +7,7 @@ const WALLS = []; // the free pictures as [id, day added, name], filled in by th
 const $ = (s, at = document) => at.querySelector(s), $$ = (s, at = document) => [...at.querySelectorAll(s)];
 const page = document.documentElement, q = new URLSearchParams(location.search), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const app = (name) => import(`/verse/app/${name}.js`);
-const signed = () => Object.keys(sessionStorage).some((k) => /^sb-.+-auth-token$/.test(k));
+const signed = () => { try { return Object.keys(sessionStorage).some((k) => /^sb-.+-auth-token$/.test(k)); } catch { return false; } }; // blocked storage: nobody is signed in
 if (signed() || new URLSearchParams(location.search).has('code')) app('account').then((m) => m.clean()).catch(() => {}); // members see every picture without the mark
 document.addEventListener('click', (e) => { if (e.target.closest?.('.tag.join')) app('account').then((m) => m.join()).catch(() => {}); });
 /** Asks the server something anyone may ask. Throws when there's no answer. */
@@ -76,7 +76,7 @@ const since = $('.since');
 if (since && WALLS.length) {
   const [last, now] = visit(kept('verse.visit'), today()), n = last ? WALLS.filter((w) => w[1] > last).length : 0;
   store('verse.visit', [last, now]);
-  if (n) since.firstChild.nodeValue = `Welcome back. ${n} new picture${n === 1 ? '' : 's'} since ${day(last)}. `;
+  if (n) since.firstChild.nodeValue = `Welcome back. ${n} new free picture${n === 1 ? '' : 's'} since ${day(last)}. `;
 }
 
 /* ---------- Random: a picture you haven't been given yet. What you have is kept on this computer ---------- */
@@ -216,7 +216,7 @@ const landed = (told, button, still) => {
   if (!told.includes(' is in your downloads')) return told;
   if (!calm) { const c = document.createElement('span'); c.className = 'puff'; c.setAttribute('aria-hidden', 'true'); c.innerHTML = '<i></i><i></i><i></i><i></i><i></i>'; button.before(c); setTimeout(() => c.remove(), 1200); }
   const here = page.dataset.for === (page.dataset.os === 'mac' ? 'mac' : 'windows');
-  return `${told}${!still || !here ? '' : page.dataset.os === 'mac' ? ' To put it on, right-click it in Finder and choose Services, then Set Desktop Picture.' : /windows nt/i.test(navigator.userAgent) ? ' To put it on, right-click it there and choose Set as desktop background.' : ''}`;
+  return `${told}${!still || !here ? '' : page.dataset.os === 'mac' ? navigator.maxTouchPoints > 1 ? '' /* an iPad says it's a Mac */ : ' To put it on, right-click it in Finder and choose Services, then Set Desktop Picture.' : /windows nt/i.test(navigator.userAgent) ? ' To put it on, right-click it there and choose Set as desktop background.' : ''}`;
 };
 
 /* ---------- one picture ---------- */
@@ -325,7 +325,7 @@ if (latest) app('account').then((m) => m.posts()).then((r) => { // people's post
 const payNote = (name, what = 'wallpapers', price = '', buy = null) => {
   const box = document.createElement('dialog'); box.className = 'gate pay-note'; box.setAttribute('aria-labelledby', 'pay-h');
   box.innerHTML = `<div class="gate-top"><h2 id="pay-h">${price ? 'Get Qloudy Premium' : 'Payments are coming soon'}</h2><button type="button" class="x" aria-label="Close">×</button></div>
-    <p></p><p>${price ? 'You also get up to 200 messages a month to Qloudy, who makes wallpapers, icons and themes from a description in the QloudUI app, and up to 30 Premium wallpapers. You pay on Stripe’s page, where the price can be in your own currency. QloudUI never sees your card.' + ($('footer a[href="/terms/"]') ? ' By subscribing you agree to the <a href="/terms/" target="_blank">terms of use</a>. You can <a href="/terms/#withdraw" target="_blank">change your mind within 14 days</a>.' : '') : 'Until then you can look at it here, and copy its link to come back to it.'}</p>
+    <p></p><p>${price ? 'You also get up to 200 messages a month to Qloudy, who makes wallpapers, icons and themes from a description in the QloudUI app, and up to 30 Premium wallpapers. You pay on Stripe’s page, where the price can be in your own currency. QloudUI never sees your card.' + ($('footer a[href="/terms/"]') ? ' By subscribing you agree to the <a href="/terms/" target="_blank">terms of use</a>. You can <a href="/terms/#withdraw" target="_blank">change your mind within 14 days</a>.' : '') : name ? 'Until then you can look at it here, and copy its link to come back to it.' : 'Until then you can look at all of it here.'}</p>
     <p class="said" role="status"></p><div class="choose">${price ? '<button type="button" class="btn quiet">Not now</button><button type="button" class="btn go">Subscribe</button>' : '<button type="button" class="btn">OK</button>'}</div>`;
   $('p', box).textContent = price ? `${name ? `${name} comes with Premium: ${price}.` : `Qloudy Premium is ${price}.`} It renews by itself until you cancel, which you can do any time on your Profile page in QloudUI.` : name ? `We’re still setting up payments for Premium ${what}, so ${name} can’t be bought yet.` : 'We’re still setting up payments, so Qloudy Premium can’t be bought yet.';
   const go = $('.go', box), told = $('.said', box);
@@ -340,7 +340,7 @@ const payNote = (name, what = 'wallpapers', price = '', buy = null) => {
 const premiumOne = (button, name, what, say, mine) => {
   let m = null, now = null, given = null;
   const open = () => { button.innerHTML = `${CROWN}Get Premium`; };
-  const look = async () => { m = await app('account'); now = await m.premium(); if (now.member) given ??= mine(m); else if (now.price) open(); };
+  const look = async () => { m = await app('account'); now = await m.premium(); if (now.name && $('.member-name')) $('.member-name').textContent = now.name; if (now.member) given ??= mine(m); else if (now.price) open(); };
   button.onclick = async () => {
     button.disabled = true; await look().catch(() => {}); button.disabled = false; (given ?? button).focus(); // a switched-off button lets go of the keyboard, and the dialog gives it back to what had it
     if (!given) payNote(name, what, now?.price, async () => { const told = await m.buy(name, what); await look(); return told; });
@@ -374,7 +374,6 @@ if (joining) {
   premiumOne(joining, '', undefined, (t) => { $('.join .said').textContent = t; }, () => {
     const a = document.createElement('a'); a.className = 'btn get'; a.href = '/verse/you/'; a.textContent = 'You have Premium. See your profile'; joining.replaceWith(a); return a;
   });
-  if (signed()) app('account').then((m) => m.premium()).then((p) => { if (p.name) $('.member-name').textContent = p.name; }).catch(() => {});
 }
 const posting = $('form.post');
 if (posting) {

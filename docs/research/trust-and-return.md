@@ -31,7 +31,7 @@ Written 26 December 2026. Sources as seen that day. Labels: [confirmed] is an of
 | Finding | In QloudUI |
 |---|---|
 | A good moment that asks for one small step | The week's set waits behind clouds on the first page of Qloudy Verse. One press parts them. It happens once a week. |
-| Mondays | A new set every Monday: a Premium template, Premium wallpapers and a free cursor pack that match (`verse/weekly.js`). |
+| Mondays | Each Monday a new set: a Premium template, Premium wallpapers and a free cursor pack that match (`verse/weekly.js`). |
 | Something for everyone, not only payers | The cursors in each set are free. The picture of the day is free. |
 | Room to miss a day | No streak. After a break the page says how many new pictures there are since the last visit. Nothing is lost. |
 | A good ending | After a download, a small cloud and the exact steps to put the picture on. |

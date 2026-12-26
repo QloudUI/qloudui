@@ -46,7 +46,7 @@ After adding a template or theme, or changing how one looks:
 - On the first page a new set waits behind clouds, once a week. Opening it is kept on that computer (`verse.set`). With reduced motion or without JavaScript there are no clouds.
 - "Welcome back" counts the free pictures added since the last visit (`verse.visit`, only on that computer). There is no streak on purpose.
 - `/verse/premium/` is the membership: what it opens, its limits, how to cancel, then the set, every Premium wallpaper and every Premium template.
-- Members have the title High Flyer on their profile, here and in the app. Other people see it when the member shows their badges.
+- Members have the title High Flyer on their profile, here and in the app. Other people see it when the member shows their badges, and on Qloudy Verse only on an open profile.
 - Why it is like this, with sources, and how to add a set: `docs/research/trust-and-return.md`.
 
 ## Where things are

@@ -34,7 +34,7 @@ export function PremiumSheet({ focus }: { focus?: boolean }) {
     <div role="region" aria-labelledby={id} className="premium-sheet px-5 pb-4">
       <span className="mx-auto block size-20"><PremiumCloud className="size-full" /></span>
       <h3 ref={h} id={id} tabIndex={-1} className="chat-title -mt-2 focus:outline-none">Premium makes what you describe</h3>
-      <p className="mx-auto mt-1.5 max-w-[46ch] text-center text-body text-balance text-ink-2">New wallpapers, icons and whole themes, made with AI from a sentence. It also opens every Premium wallpaper and template, with a new set each Monday.{!MAKING_READY && " It isn't open yet."}</p>
+      <p className="mx-auto mt-1.5 max-w-[46ch] text-center text-body text-balance text-ink-2">New wallpapers, icons and whole themes, made with AI from a sentence. It also opens every Premium wallpaper and template.{!MAKING_READY && " It isn't open yet."}</p>
       <ul className="mt-3 grid grid-cols-3 gap-2">
         {MAKES.map((m) => (
           <li key={m.name} className="premium-tile rounded-[14px] p-1.5 pb-2">

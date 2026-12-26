@@ -243,8 +243,8 @@ export async function verse(dist = 'dist', server = { url: '', key: '' }, links 
   const sets = SETS.map((s, i) => {
     const t = gold.find((x) => x.id === s.template), own = s.walls.map((id) => premium.find((w) => w.id === id)), e = packOf(s.pack);
     if (!t || !e || !own.length || own.includes(undefined)) throw new Error(`verse: the set from ${s.from} names something that isn't there, or isn't Premium`);
-    if (i && (s.from <= SETS[i - 1].from || new Date(`${s.from}T12:00:00Z`).getUTCDay() !== 1)) throw new Error(`verse: the set from ${s.from} has to start on a Monday, after the one before it`);
-    return { ...s, html: (h, hide) => `<article class="set" data-set="${s.from}"${hide ? ' hidden' : ''} aria-labelledby="${h}-${s.from}"><div class="set-words"><h3 id="${h}-${s.from}">${esc(s.name)}</h3><p>${esc(s.line)}</p></div>
+    if (i ? Date.parse(s.from) - Date.parse(SETS[i - 1].from) !== 7 * 864e5 : new Date(`${s.from}T12:00:00Z`).getUTCDay() !== 1) throw new Error(`verse: the set from ${s.from} has to start on a Monday, a week after the one before it`);
+    return { ...s, html: (h, hide, tag = 'h3') => `<article class="set" data-set="${s.from}"${hide ? ' hidden' : ''} aria-labelledby="${h}-${s.from}"><div class="set-words"><${tag} id="${h}-${s.from}">${esc(s.name)}</${tag}><p>${esc(s.line)}</p></div>
 <ul class="set-things">${thing(templateAt(t), 'lead', shot(t, '50vw'), t.name, 'Premium template')}${own.map((w) => thing(`${w.id}/`, 'pane', `<div class="pic"><img src="${smallUrl(w)}" alt="" width="640" height="360" loading="lazy" decoding="async"><span class="badge gold">${CROWN}Premium</span></div>`, w.name, 'Premium wallpaper')).join('')}${thing(packAt(e), 'pane', face(e, cursors), e.name, 'Cursors, ', '<b>free for everyone</b>')}</ul></article>` };
   });
   const week = weekly(today()), left = SETS.length - SETS.indexOf(week.now) - 1;
@@ -257,7 +257,7 @@ export async function verse(dist = 'dist', server = { url: '', key: '' }, links 
     body: `<div class="top home"><h1>For the screens you look at all day</h1>${walls.every((w) => !w.paid) ? `<p class="promise"><b>Free membership</b> Every original picture downloads in 4K, with no mark on it.</p>` : ''}${find(true)}</div>
 ${strip(walls)}
 <p class="found" role="status"></p>
-<p class="since" data-again>The newest picture went up on ${day(walls.reduce((d, w) => (w.added > d ? w.added : d), ''))}. <a href="${AT}latest/">See the latest</a></p>
+<p class="since" data-again>The newest free picture went up on ${day(walls.reduce((d, w) => (w.added > d ? w.added : d), ''))}. <a href="${AT}latest/">See the latest</a></p>
 <div class="now-on" data-again>${ofTheDay}
 ${thisWeek('week', true, `<a class="all" href="${AT}weekly/">About the sets</a>`)}</div>
 <section class="screens" aria-label="Start with your screen">${screens.map((s) => onScreen(s, shown[SCREENS.indexOf(SCREENS.find((x) => x.v === s.v))])).join('')}</section>
@@ -438,21 +438,21 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
     body: `${head('Latest', 'The newest posts first, from QloudUI and from the community, with the day each one went up.')}
 <p class="found" role="status"></p>
 <div class="groups latest">${wall(fresh, '', 'Live', true)}</div>` });
-  await put('weekly/', { title: `A new set for your desktop every Monday | ${NAME}`, about: 'A Premium template, Premium wallpapers and a free cursor pack that belong together. A new set comes every Monday.', image: `${AT}templates/${week.now.template}.webp`, data: [crumbs([NAME, AT], ['This week’s set', `${AT}weekly/`])],
-    body: `${head('A new set every Monday', 'Each week we pick a template, wallpapers and cursors that belong together. The cursors are free for everyone. The rest comes with Qloudy Premium, and stays there after the week is over.', nextSet)}
-<div class="sets" data-weekly="all">${sets.toReversed().map((s) => s.html('sets', !week.out.some((x) => x.from === s.from))).join('')}</div>` });
-  if (premium.length) await put('premium/', { title: `Qloudy Premium: every Premium wallpaper and template | ${NAME}`, about: `One membership opens all ${premium.length} Premium wallpapers and ${gold.length} Premium templates by QloudUI, for as long as it’s on. A new set comes every Monday.`, data: [crumbs([NAME, AT], ['Premium', `${AT}premium/`])],
+  await put('weekly/', { title: `Matching sets for your desktop | ${NAME}`, about: 'Each set is a Premium template, Premium wallpapers and a free cursor pack that belong together.', image: `${AT}templates/${week.now.template}.webp`, data: [crumbs([NAME, AT], ['This week’s set', `${AT}weekly/`])],
+    body: `${head(left ? 'A new set every Monday' : 'The weekly sets', 'Each set is a template, wallpapers and cursors from Qloudy Verse that belong together. The cursors are free for everyone. The rest comes with Qloudy Premium, before and after its week too.', nextSet)}
+<div class="sets" data-weekly="all">${sets.toReversed().map((s) => s.html('sets', !week.out.some((x) => x.from === s.from), 'h2')).join('')}</div>` });
+  if (premium.length) await put('premium/', { title: `Qloudy Premium: every Premium wallpaper and template | ${NAME}`, about: `One membership opens all ${premium.length} Premium wallpapers and ${gold.length} Premium templates by QloudUI, for as long as it’s on.`, data: [crumbs([NAME, AT], ['Premium', `${AT}premium/`])],
     body: `<section class="join" aria-labelledby="join-h"><div class="join-words"><h1 id="join-h">Qloudy Premium</h1>
 <p>One membership opens every Premium wallpaper and template on this page, for as long as it’s on.</p>
 <ul class="free" aria-label="What the membership is">
-<li>${TICK}<span>A new set every Monday, and all the earlier ones</span></li>
+<li>${TICK}<span>All ${premium.length} Premium wallpapers and ${gold.length} templates${left ? '. Each Monday we pick a set of them that belongs together' : ''}</span></li>
 <li>${TICK}<span>Wallpapers, icons and themes that Qloudy, our AI, makes from your words. Up to 200 messages a month</span></li>
-<li>${TICK}<span>Up to 30 Premium wallpapers a month, and the ones you take stay in your library</span></li>
+<li>${TICK}<span>The wallpapers you take stay in your library, also after you stop. The limit is 30 in 30 days</span></li>
 <li>${TICK}<span>The title High Flyer on your profile</span></li></ul>
 <button type="button" class="btn get" data-do="join">${CROWN}Payments are coming soon</button>
 <p class="said" role="status"></p>
-<p class="fine">You can cancel any time on your Profile page. Everything free on ${NAME} stays free.</p></div>
-<figure class="member"><div class="you-sky"></div><div class="you-clouds" aria-hidden="true"><i></i><i></i><i></i></div><img src="${icon}" alt="" width="84" height="84"><div><b class="member-name">Your name</b><span class="title-high">${CROWN}High Flyer</span></div><figcaption>Your title on Qloudy Verse and in the app, while Premium is on.</figcaption></figure></section>
+<p class="fine">You can cancel any time on <a href="/app/#/profile">your Profile page in QloudUI</a>. Everything free on ${NAME} stays free.</p></div>
+<figure class="member"><div class="you-sky"></div><div class="you-clouds" aria-hidden="true"><i></i><i></i><i></i></div><img src="${icon}" alt="" width="84" height="84"><div><b class="member-name">Your name</b><span class="title-high">${CROWN}High Flyer</span></div><figcaption>Your title on Qloudy Verse and in the app, while Premium is on. Others see it when your profile shows your badges.</figcaption></figure></section>
 ${thisWeek('pweek', false, `<a class="all" href="${AT}weekly/">About the sets</a>`)}
 <p class="found" role="status"></p>
 <div class="groups premium-all"><section><h2>All ${premium.length} Premium wallpapers</h2>${wall(premium.toSorted((a, b) => (b.added ?? '').localeCompare(a.added ?? '')), '', 'Live', true)}</section>

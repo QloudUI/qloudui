@@ -1,4 +1,4 @@
-import { catalogueUrl, CATALOGUE_HOST, CATALOGUE_KEY } from "./community";
+import { isTauri } from "@tauri-apps/api/core";
 import { checkItemBytes, Entry, EntryList, MAX_FILE_BYTES, THEME_PARTS, type Item, type PartItem, type PartKind } from "./schema/catalogue";
 import { APP_VERSION, newer } from "./schema/theme";
 import { barPlaceNow, drop, keep, MADE, own, rest, swap, topId, useCatalogue, type Maker, type State } from "./catalogue-store";
@@ -6,8 +6,7 @@ import { barPlaceNow, drop, keep, MADE, own, rest, swap, topId, useCatalogue, ty
 /*
  * The Catalogue client (docs/catalogue-plan.md). It asks a Source for the list and the files, and checks every file the way a
  * stranger's file is checked: its size and SHA-256 against the entry first, then the same raw and shape checks (schema/catalogue.ts),
- * then that it is the kind the entry says. The Source is the only part that knows where things live, so going live is the line at
- * the bottom of this file.
+ * then that it is the kind the entry says. The Source is the only part that knows where things live.
  */
 export type Source = {
   list(): Promise<Entry[]>;
@@ -19,7 +18,7 @@ export type Source = {
 /** The kinds this version of the app can draw for real. The rest of the table stays closed in the shelf (plan, section 5). */
 export const INSTALLABLE: readonly string[] = ["dock", "taskbar", "widget", "island", "start", "launcher", "theme", "plugin", "wallpaper", "cursor"];
 
-/* ---------- the committed fixture: the same rows and files the live table will hold ---------- */
+/* ---------- the items this app was built with ---------- */
 const files = import.meta.glob<string>("../resources/catalogue/*/*/*/item.json", { query: "?raw", import: "default" });
 export const fixtureSource: Source = {
   list: async () => EntryList.parse((await import("../resources/catalogue/index.json")).default),
@@ -31,33 +30,57 @@ export const fixtureSource: Source = {
   previewUrl: () => null,
 };
 
-/* ---------- the live table and bucket ---------- */
-const COLUMNS = "id,kind,name,line,tags,preview,file,bytes,sha256,version,min_app,systems,popular,added,disabled";
-export const hostSource: Source = {
-  list: async () => {
-    const key = CATALOGUE_KEY() ?? "";
-    const r = await fetch(`${CATALOGUE_HOST()}/rest/v1/catalogue?select=${COLUMNS}&disabled=eq.false&order=added.desc&limit=500`, { headers: { apikey: key, authorization: `Bearer ${key}` } });
-    if (!r.ok) throw new Error(`the list answered ${r.status}`);
-    return EntryList.parse(await r.json());
+/* ---------- the same folder on our site (scripts/build.mjs), so a new item reaches installed apps with no update of the app ---------- */
+const SITE = "https://qloudui.com/catalogue", KEEP = 10 * 60_000;
+/** One answer from there and nowhere else, up to `most` bytes. */
+const ask = async (path: string, ms: number, most: number) => {
+  const r = await fetch(`${SITE}/${path}`, { cache: "no-cache", redirect: "error", signal: AbortSignal.timeout(ms) });
+  if (!r.ok || !r.body) throw new Error(`${path} answered ${r.status}`);
+  const reader = r.body.getReader(), parts: Uint8Array<ArrayBuffer>[] = [];
+  for (let n = 0; ;) {
+    const { done, value } = await reader.read();
+    if (done) return new Uint8Array(await new Blob(parts).arrayBuffer());
+    if ((n += value.length) > most) { void reader.cancel(); throw new Error(`${path} is too big`); }
+    parts.push(value);
+  }
+};
+/** What this version knows of a row. A column added later is dropped here, or an app nobody updates would lose the whole list for good. */
+const known = (x: unknown) => Entry.safeParse(Object.fromEntries(Object.keys(Entry.shape).map((k) => [k, (x as Record<string, unknown> | null)?.[k]])));
+let until = 0, latest: Promise<Entry[]>;
+export const siteSource: Source = {
+  // One bad row, or one made for a newer app, is left out. Without the site: what the app was built with, and the site is asked again a minute later
+  list: () => {
+    if (Date.now() < until) return latest;
+    until = Date.now() + KEEP;
+    return latest = ask("index.json", 6000, 4_000_000).then((b) => {
+      const rows: unknown = JSON.parse(new TextDecoder().decode(b)), list = (Array.isArray(rows) ? rows : []).flatMap((x) => { const r = known(x); return r.success && !newer(r.data.min_app, APP_VERSION) ? [r.data] : []; });
+      if (!list.length) throw new Error("not a list");
+      return list;
+    }).catch(async () => {
+      until = Date.now() + 60_000;
+      const own = useCatalogue.getState().items; // yours can be newer than the one the app was built with
+      return (await fixtureSource.list()).map((e) => own[e.id]?.entry ?? e);
+    });
   },
   file: async (e) => {
-    const r = await fetch(catalogueUrl(e.file));
-    if (!r.ok) throw new Error(`the file answered ${r.status}`);
-    const len = Number(r.headers.get("content-length") ?? 0);
-    if (len > MAX_FILE_BYTES) throw new Error("too big");
-    return new Uint8Array(await r.arrayBuffer());
+    const mine = await fixtureSource.file(e).catch(() => null);
+    if (mine && await sha256(mine) === e.sha256) return mine;
+    const got = await ask(e.file, 10_000, MAX_FILE_BYTES);
+    if (await sha256(got) !== e.sha256) until = 0; // changed since the list was read: the next look reads the list again
+    return got;
   },
-  previewUrl: (e) => (e.preview ? catalogueUrl(e.preview) : null),
+  previewUrl: (e) => (e.preview ? `${SITE}/${e.preview}` : null),
 };
 
-export const source: Source = fixtureSource; // going live: `= hostSource`, once the table and bucket exist (docs/catalogue-plan.md, section 8)
+/** The website is built again with every new item, so it has them already. */
+export const source: Source = isTauri() ? siteSource : fixtureSource;
 
 /** Items Qloudy made for you (agent-build.ts) carry this in their id. They exist only on this computer, so there is no file to fetch. */
 export { MADE };
 export const isMade = (e: Pick<Entry, "id">) => e.id.startsWith(MADE);
 
 /* ---------- checking ---------- */
-const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+const sha256 = async (b: Uint8Array) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b as Uint8Array<ArrayBuffer>))].map((x) => x.toString(16).padStart(2, "0")).join("");
 export type Verified = { ok: true; item: Item } | { ok: false; say: string };
 
 /** Fetch an entry's file and check it. Never throws, never keeps anything: a failed check says why in one sentence. */
@@ -65,11 +88,11 @@ export async function fetchItem(src: Source, e: Entry): Promise<Verified> {
   const mine = useCatalogue.getState().items[e.id]; // what you downloaded works offline; a file that changed since is fetched
   if (mine && (isMade(e) || mine.entry.sha256 === e.sha256)) return { ok: true, item: mine.item };
   if (!INSTALLABLE.includes(e.kind)) return { ok: false, say: "This kind isn't open yet." };
-  if (newer(e.min_app, APP_VERSION)) return { ok: false, say: `It needs QloudUI ${e.min_app} or newer. Update QloudUI to use it.` };
+  if (src !== fixtureSource && newer(e.min_app, APP_VERSION)) return { ok: false, say: `It needs QloudUI ${e.min_app} or newer. Update QloudUI to use it.` };
   let bytes: Uint8Array;
   try { bytes = await src.file(e); } catch { return { ok: false, say: "The file couldn't be loaded. Check your connection and try again." }; }
   if (bytes.length !== e.bytes) return { ok: false, say: "The file isn't the size the list says, so it wasn't used." };
-  if (hex(await crypto.subtle.digest("SHA-256", bytes as Uint8Array<ArrayBuffer>)) !== e.sha256) return { ok: false, say: "The file doesn't match its fingerprint, so it wasn't used." };
+  if (await sha256(bytes) !== e.sha256) return { ok: false, say: "The file doesn't match its fingerprint, so it wasn't used." };
   const c = checkItemBytes(bytes);
   if (!c.ok) return { ok: false, say: "The file has settings this app can't read, so it wasn't used. Nothing in it was run." };
   if (c.item.kind !== e.kind) return { ok: false, say: "The file isn't the kind the list says, so it wasn't used." };

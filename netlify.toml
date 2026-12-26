@@ -127,6 +127,12 @@
     Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' blob: data: https:; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
     Content-Security-Policy-Report-Only = "connect-src 'self' blob: data: https://*.supabase.co https://api.open-meteo.com https://geocoding-api.open-meteo.com https://raw.githubusercontent.com https://api.github.com"
 
+# The Marketplace's own items (desktop/src/catalogue.ts): installed apps read the list and the files here, so a new item needs no update of the app.
+[[headers]]
+  for = "/catalogue/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
 # The free wallpaper library: the Windows and Mac apps read it from their own address, so any origin may.
 [[headers]]
   for = "/library/*"

@@ -20,7 +20,7 @@ import type { Theme } from "./schema/theme";
 /*
  * The Marketplace's shelves. All opens like a store: three picks, a row of each main kind, then what's new from the community. The five
  * parts of a desktop share one tab, Parts, with a smaller choice under it. A kind's own place has everything of that kind, QloudUI's and the community's together, and one search looks through all of it. Try on lays an item
- * over your own theme and saves nothing. QloudUI's own come from the committed list in the app, so they're here with no server too.
+ * over your own theme and saves nothing. QloudUI's own come from the list on our site, or offline from the one the app was built with.
  */
 export type ShelfKind = { kind: Entry["kind"]; tab: string; noun: string; about: string };
 /** The order, as Shimul set it: the most used first. */
@@ -73,9 +73,12 @@ function Trying({ t, item, worn, done }: { t: Thing; item: Item; worn: Theme; do
 /** Try on, for any page with cards: the stage to show, and what a card calls. */
 export function useTryOn() {
   const draft = useDraft((x) => x.draft), [on, setOn] = useState<{ t: Thing; item: Item; worn: Theme } | null>(null);
+  const turn = useRef(0);
   const tryOn = async (t: Thing) => {
+    const mine = ++turn.current;
     if (!haveIt(t) && !(await maySee(`try on ${t.name}`))) return;
     const v = await fetchItem(t.src, t.entry!);
+    if (mine !== turn.current) return; // another one was pressed while this one loaded
     if (!v.ok) return note(v.say);
     setOn({ t, item: v.item, worn: (await import("./catalogue-try")).wornWith(draft, v.item) });
   };

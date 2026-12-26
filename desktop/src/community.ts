@@ -514,10 +514,6 @@ export async function unlinkDiscord(): Promise<string> {
 }
 /** The address of a picture: a photo, a cover, or the preview of something published. */
 export const fileUrl = (path: string) => `${env().url}/storage/v1/object/public/themes/${path}`;
-/** Where the Catalogue lives (docs/catalogue-plan.md, section 2): the one place to change if its files move to another host (a CSP edit goes with it). */
-export const CATALOGUE_HOST = () => env().url;
-export const CATALOGUE_KEY = () => env().key;
-export const catalogueUrl = (path: string) => `${CATALOGUE_HOST()}/storage/v1/object/public/catalogue/${path}`;
 
 /** A small JPEG of the wallpaper for the Marketplace card, drawn again so it carries nothing else, with QloudUI's name over it: anyone can open this file. What people download stays clean. */
 async function cover(t: Theme): Promise<Blob | null> {

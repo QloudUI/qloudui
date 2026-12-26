@@ -1,0 +1,450 @@
+{
+  "format": "crackedui.theme",
+  "schemaVersion": 10,
+  "metadata": {
+    "id": "night-garage",
+    "name": "Night Garage",
+    "description": "Something good is asleep under the dust cover. It is raining outside, and the cat will not move.",
+    "version": "1.0.0",
+    "author": "QloudUI"
+  },
+  "compatibility": {
+    "minimumAppVersion": "0.1.0",
+    "minimumRuntimeVersion": "0.1.0",
+    "platforms": [
+      "windows",
+      "macos"
+    ]
+  },
+  "designTokens": {
+    "color": {
+      "accent": "#e8a24a",
+      "background": "#0e0d10",
+      "surface": "#1d1a1d",
+      "text": "#f3e6d2"
+    },
+    "typography": {
+      "ui": "condensed"
+    },
+    "radius": {
+      "md": 6
+    }
+  },
+  "assets": [
+    {
+      "id": "wall",
+      "kind": "image",
+      "file": "night-garage.jpg",
+      "sha256": "9040c9ae37c6539f9d91394e1b67ef8e01a980cb795e0ac70fac8bc0f231f914",
+      "bytes": 126436
+    },
+    {
+      "id": "spanners",
+      "kind": "image",
+      "file": "night-garage-spanners.webp",
+      "sha256": "8780360a744eaf59aca9b583cbbac1c22ba801a6f1538ca1bf66a5cb815827fa",
+      "bytes": 23574
+    },
+    {
+      "id": "driving",
+      "kind": "image",
+      "file": "night-garage-driving.webp",
+      "sha256": "89fad932333471e9249a22a9f813fe599adda5122c61c369cc30304f80323db9",
+      "bytes": 22122
+    },
+    {
+      "id": "blackcat",
+      "kind": "image",
+      "file": "night-garage-blackcat.webp",
+      "sha256": "daceae3b6c2a60d9037878376aff5305e9804ea147f3649f10742f799cdcc0c4",
+      "bytes": 14248
+    },
+    {
+      "id": "oilcan",
+      "kind": "image",
+      "file": "night-garage-oilcan.webp",
+      "sha256": "bbca105a19e05b26ecb72c75a08c37c10ff686329755816a4238038aa28fc06d",
+      "bytes": 19150
+    }
+  ],
+  "displays": [
+    {
+      "id": "main",
+      "match": "primary",
+      "wallpaper": {
+        "asset": "wall",
+        "fit": "cover"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "taskbar",
+      "type": "taskbar",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 0,
+        "width": "auto",
+        "height": 38
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "text": "{color.text}"
+      },
+      "props": {
+        "position": "top",
+        "height": 38,
+        "labels": false,
+        "centered": false,
+        "autoHide": false,
+        "look": "bar",
+        "items": [
+          "start",
+          "search",
+          "apps",
+          "tray",
+          "clock"
+        ]
+      }
+    },
+    {
+      "id": "dock",
+      "type": "dock",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -14,
+        "width": "auto",
+        "height": 64
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "iconSize": 42,
+        "autoHide": false,
+        "pinned": [],
+        "magnify": 130
+      }
+    },
+    {
+      "id": "clock",
+      "type": "clock",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 64,
+        "y": 56,
+        "width": 260,
+        "height": 128
+      },
+      "style": {
+        "color": "#f0c98c",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hour12": false,
+        "showDate": true,
+        "face": "stacked"
+      }
+    },
+    {
+      "id": "month",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 64,
+        "y": 208,
+        "width": 138,
+        "height": 138
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "calendar",
+        "look": "small",
+        "weekStart": "monday"
+      }
+    },
+    {
+      "id": "note",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 214,
+        "y": 208,
+        "width": 138,
+        "height": 138
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "#96571a",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "note",
+        "look": "small",
+        "text": "Sunday: take the cover off. Maybe."
+      }
+    },
+    {
+      "id": "cities",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -64,
+        "y": 56,
+        "width": 290,
+        "height": 136
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "worldclock",
+        "look": "detailed",
+        "zones": [
+          "Europe/Rome",
+          "Asia/Tokyo",
+          "America/New_York",
+          "Australia/Sydney"
+        ]
+      }
+    },
+    {
+      "id": "launcher",
+      "type": "launcher",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 160,
+        "width": 600,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hotkey": "alt+space",
+        "width": 600,
+        "results": 6,
+        "webSearch": false
+      }
+    },
+    {
+      "id": "start",
+      "type": "start",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -64,
+        "width": 600,
+        "height": 520
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "columns": 5,
+        "showRecent": true,
+        "pinned": []
+      }
+    },
+    {
+      "id": "tray",
+      "type": "tray",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 44,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "toggles": [
+          "wifi",
+          "bluetooth",
+          "volume",
+          "brightness",
+          "night-light",
+          "focus",
+          "power"
+        ],
+        "showMedia": false
+      }
+    },
+    {
+      "id": "notifications",
+      "type": "notifications",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 44,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "text": "{color.text}"
+      },
+      "props": {
+        "showCalendar": true
+      }
+    },
+    {
+      "id": "pic-spanners",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-right",
+        "x": -64,
+        "y": -100,
+        "width": 148,
+        "height": 148
+      },
+      "style": {
+        "background": "#5a4024",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "spanners",
+        "shape": "frame"
+      }
+    },
+    {
+      "id": "pic-driving",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-right",
+        "x": -224,
+        "y": -100,
+        "width": 148,
+        "height": 148
+      },
+      "style": {
+        "background": "#5a4024",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "driving",
+        "shape": "frame"
+      }
+    },
+    {
+      "id": "pic-blackcat",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-right",
+        "x": -108,
+        "y": -240,
+        "width": 58,
+        "height": 115
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "blackcat",
+        "shape": "sticker"
+      }
+    },
+    {
+      "id": "pic-oilcan",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-right",
+        "x": -384,
+        "y": -100,
+        "width": 92,
+        "height": 81
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "oilcan",
+        "shape": "sticker"
+      }
+    }
+  ],
+  "motion": {
+    "panels": "glide",
+    "speed": "normal"
+  }
+}

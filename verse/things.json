@@ -867,6 +867,30 @@
    ]
   },
   {
+   "id": "cherry-counter",
+   "name": "Cherry Counter",
+   "line": "A quiet morning at the counter, before anyone orders. Your pictures hang on the mint wall like the specials.",
+   "premium": true,
+   "parts": [
+    "Wallpaper",
+    "Dock",
+    "Clock",
+    "Taskbar",
+    "Launcher",
+    "Start panel",
+    "Quick settings",
+    "Widgets",
+    "Motion",
+    "Notification panel"
+   ],
+   "colours": [
+    "#b3202e",
+    "#bfe3d0",
+    "#fff8ea",
+    "#5a1820"
+   ]
+  },
+  {
    "id": "chrome-rose",
    "name": "Chrome Rose",
    "line": "One metal rose under a hard flash. Everything around it is black or silver, except for a single deep pink.",
@@ -888,6 +912,30 @@
     "#050505",
     "#17171b",
     "#f4f4f7"
+   ]
+  },
+  {
+   "id": "cloud-laundry",
+   "name": "Cloud Laundry",
+   "line": "Someone washed the clouds and hung them out to dry. Your calendar gets its own peg.",
+   "premium": true,
+   "parts": [
+    "Wallpaper",
+    "Dock",
+    "Clock",
+    "Taskbar",
+    "Launcher",
+    "Start panel",
+    "Quick settings",
+    "Widgets",
+    "Motion",
+    "Notification panel"
+   ],
+   "colours": [
+    "#cf6248",
+    "#cfe6f3",
+    "#fffaf3",
+    "#43506b"
    ]
   },
   {
@@ -917,6 +965,30 @@
    ]
   },
   {
+   "id": "corner-shop",
+   "name": "Corner Shop",
+   "line": "The only light on a rainy street. A tabby runs the place, and the oranges came in this morning.",
+   "premium": true,
+   "parts": [
+    "Wallpaper",
+    "Dock",
+    "Clock",
+    "Taskbar",
+    "Launcher",
+    "Start panel",
+    "Quick settings",
+    "Widgets",
+    "Motion",
+    "Notification panel"
+   ],
+   "colours": [
+    "#ffb45c",
+    "#0c2430",
+    "#123240",
+    "#f7ecd8"
+   ]
+  },
+  {
    "id": "desk-grid",
    "name": "Desk Grid",
    "line": "A graphite mat with five trays and an amber edge. The clock and the month share the big tray, a note and four cities take the small ones, and the dock sits in the bottom strip.",
@@ -937,6 +1009,30 @@
     "#1c1d20",
     "#2b2c30",
     "#f1ede7"
+   ]
+  },
+  {
+   "id": "frost-lab",
+   "name": "Frost Lab",
+   "line": "A peony kept in clear ice, dead centre. Everything else stands back and keeps its distance.",
+   "premium": true,
+   "parts": [
+    "Wallpaper",
+    "Dock",
+    "Clock",
+    "Taskbar",
+    "Launcher",
+    "Start panel",
+    "Quick settings",
+    "Widgets",
+    "Motion",
+    "Notification panel"
+   ],
+   "colours": [
+    "#2f6f9f",
+    "#dbe7f0",
+    "#f8fbfe",
+    "#1f3a52"
    ]
   },
   {
@@ -1014,6 +1110,78 @@
    ]
   },
   {
+   "id": "lake-cabin",
+   "name": "Lake Cabin",
+   "line": "A cabin on still water just after dawn, with one window lit. Nobody has taken the boat out yet.",
+   "premium": true,
+   "parts": [
+    "Wallpaper",
+    "Dock",
+    "Clock",
+    "Taskbar",
+    "Launcher",
+    "Start panel",
+    "Quick settings",
+    "Widgets",
+    "Motion",
+    "Notification panel"
+   ],
+   "colours": [
+    "#2f6f6a",
+    "#dfe9e4",
+    "#fbf7ef",
+    "#1f3a3a"
+   ]
+  },
+  {
+   "id": "lantern-ferry",
+   "name": "Lantern Ferry",
+   "line": "The last boat of the evening waits among floating lanterns. A paper lamp hangs over your pictures, and the note knows the timetable.",
+   "premium": true,
+   "parts": [
+    "Wallpaper",
+    "Dock",
+    "Clock",
+    "Taskbar",
+    "Launcher",
+    "Start panel",
+    "Quick settings",
+    "Widgets",
+    "Motion",
+    "Notification panel"
+   ],
+   "colours": [
+    "#f0b35a",
+    "#0b1538",
+    "#14224f",
+    "#f3ead2"
+   ]
+  },
+  {
+   "id": "lilac-letter",
+   "name": "Lilac Letter",
+   "line": "A letter you keep meaning to answer, on lilac paper. The middle of the desk stays free for your day.",
+   "premium": true,
+   "parts": [
+    "Wallpaper",
+    "Dock",
+    "Clock",
+    "Taskbar",
+    "Launcher",
+    "Start panel",
+    "Quick settings",
+    "Widgets",
+    "Motion",
+    "Notification panel"
+   ],
+   "colours": [
+    "#6d3fa0",
+    "#e6dcf0",
+    "#fdfaff",
+    "#3d2a57"
+   ]
+  },
+  {
    "id": "night-chart",
    "name": "Night Chart",
    "line": "A map of the sky, engraved in old gold on navy paper. The heron points north and the ship is still out there.",
@@ -1038,6 +1206,30 @@
    ]
   },
   {
+   "id": "night-garage",
+   "name": "Night Garage",
+   "line": "Something good is asleep under the dust cover. It is raining outside, and the cat will not move.",
+   "premium": true,
+   "parts": [
+    "Wallpaper",
+    "Dock",
+    "Clock",
+    "Taskbar",
+    "Launcher",
+    "Start panel",
+    "Quick settings",
+    "Widgets",
+    "Motion",
+    "Notification panel"
+   ],
+   "colours": [
+    "#e8a24a",
+    "#0e0d10",
+    "#1d1a1d",
+    "#f3e6d2"
+   ]
+  },
+  {
    "id": "pastel-pop",
    "name": "Pastel Pop",
    "line": "Soft clay shapes in pale blue, pink and teal. Every part is a pill in the same two colours, a small cloud keeps you company, and the bar floats.",
@@ -1059,6 +1251,30 @@
     "#cfeef2",
     "#e6f6f8",
     "#0f3b45"
+   ]
+  },
+  {
+   "id": "pilot-seat",
+   "name": "Pilot Seat",
+   "line": "The view from the left-hand seat, somewhere above the clouds. Your pictures light up in the dashboard.",
+   "premium": true,
+   "parts": [
+    "Wallpaper",
+    "Dock",
+    "Clock",
+    "Taskbar",
+    "Launcher",
+    "Start panel",
+    "Quick settings",
+    "Widgets",
+    "Motion",
+    "Notification panel"
+   ],
+   "colours": [
+    "#f2a24b",
+    "#0d1a1f",
+    "#14262c",
+    "#f5e7cf"
    ]
   },
   {
@@ -1156,6 +1372,30 @@
     "#f6c6d2",
     "#fff4f1",
     "#6b1f38"
+   ]
+  },
+  {
+   "id": "tea-room",
+   "name": "Tea Room",
+   "line": "Morning light through a round window, and tea that is almost cool enough. The wall stays quiet on purpose.",
+   "premium": true,
+   "parts": [
+    "Wallpaper",
+    "Dock",
+    "Clock",
+    "Taskbar",
+    "Launcher",
+    "Start panel",
+    "Quick settings",
+    "Widgets",
+    "Motion",
+    "Notification panel"
+   ],
+   "colours": [
+    "#66803f",
+    "#efe7da",
+    "#fdf9f1",
+    "#40392e"
    ]
   },
   {

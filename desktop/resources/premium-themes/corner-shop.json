@@ -1,0 +1,486 @@
+{
+  "format": "crackedui.theme",
+  "schemaVersion": 10,
+  "metadata": {
+    "id": "corner-shop",
+    "name": "Corner Shop",
+    "description": "The only light on a rainy street. A tabby runs the place, and the oranges came in this morning.",
+    "version": "1.0.0",
+    "author": "QloudUI"
+  },
+  "compatibility": {
+    "minimumAppVersion": "0.1.0",
+    "minimumRuntimeVersion": "0.1.0",
+    "platforms": [
+      "windows",
+      "macos"
+    ]
+  },
+  "designTokens": {
+    "color": {
+      "accent": "#ffb45c",
+      "background": "#0c2430",
+      "surface": "#123240",
+      "text": "#f7ecd8"
+    },
+    "typography": {
+      "ui": "dmsans"
+    },
+    "radius": {
+      "md": 14
+    }
+  },
+  "assets": [
+    {
+      "id": "wall",
+      "kind": "image",
+      "file": "corner-shop.jpg",
+      "sha256": "20f5062b17ef1e6cd782bd72e46c22a7693aae00a1ef19db41a1ec839c12834e",
+      "bytes": 174267
+    },
+    {
+      "id": "tabby",
+      "kind": "image",
+      "file": "corner-shop-tabby.webp",
+      "sha256": "53db94a8024bd912e64782807dfd2c194c8858495b2da967102b59957b64bfb5",
+      "bytes": 20572
+    },
+    {
+      "id": "noodles",
+      "kind": "image",
+      "file": "corner-shop-noodles.webp",
+      "sha256": "257e6845003155e1bb91253a97d0a8c3ef22dbc89eeeff10529604cb42642216",
+      "bytes": 38280
+    },
+    {
+      "id": "puddle",
+      "kind": "image",
+      "file": "corner-shop-puddle.webp",
+      "sha256": "f416b2d09d569490483ef1928e32f60d591c54a3b4d3664ce69c180c00b0ba3c",
+      "bytes": 42562
+    },
+    {
+      "id": "window",
+      "kind": "image",
+      "file": "corner-shop-window.webp",
+      "sha256": "f0e6d761f3df1b41700dba74f515ebda102f6f373a03ca4a712ca38674355b29",
+      "bytes": 28886
+    },
+    {
+      "id": "orange",
+      "kind": "image",
+      "file": "corner-shop-orange.webp",
+      "sha256": "17ff88de95ac6658c0089f0b48ea9afdf2c558cfbd1c319ecc7530f82e610f03",
+      "bytes": 20584
+    },
+    {
+      "id": "umbrella",
+      "kind": "image",
+      "file": "corner-shop-umbrella.webp",
+      "sha256": "2453550fed1c348b3232bb4566194b08c959e169c7da673b6bb265a43e2417cf",
+      "bytes": 15534
+    }
+  ],
+  "displays": [
+    {
+      "id": "main",
+      "match": "primary",
+      "wallpaper": {
+        "asset": "wall",
+        "fit": "cover"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "taskbar",
+      "type": "taskbar",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 0,
+        "width": "auto",
+        "height": 38
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "text": "{color.text}"
+      },
+      "props": {
+        "position": "top",
+        "height": 38,
+        "labels": false,
+        "centered": false,
+        "autoHide": false,
+        "look": "bar",
+        "items": [
+          "start",
+          "search",
+          "apps",
+          "tray",
+          "clock"
+        ]
+      }
+    },
+    {
+      "id": "dock",
+      "type": "dock",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -14,
+        "width": "auto",
+        "height": 66
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "iconSize": 42,
+        "autoHide": false,
+        "pinned": [],
+        "magnify": 140
+      }
+    },
+    {
+      "id": "clock",
+      "type": "clock",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -64,
+        "y": 58,
+        "width": 236,
+        "height": 120
+      },
+      "style": {
+        "color": "#ffc97a",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hour12": false,
+        "showDate": true,
+        "face": "lcd"
+      }
+    },
+    {
+      "id": "note",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -64,
+        "y": 204,
+        "width": 148,
+        "height": 148
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "#a65312",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "note",
+        "look": "small",
+        "text": "Open until the rain stops. Take an orange."
+      }
+    },
+    {
+      "id": "month",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -224,
+        "y": 204,
+        "width": 148,
+        "height": 148
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "calendar",
+        "look": "small",
+        "weekStart": "monday"
+      }
+    },
+    {
+      "id": "launcher",
+      "type": "launcher",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 160,
+        "width": 600,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hotkey": "alt+space",
+        "width": 600,
+        "results": 6,
+        "webSearch": false
+      }
+    },
+    {
+      "id": "start",
+      "type": "start",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -64,
+        "width": 600,
+        "height": 520
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "columns": 5,
+        "showRecent": true,
+        "pinned": []
+      }
+    },
+    {
+      "id": "tray",
+      "type": "tray",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 44,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "toggles": [
+          "wifi",
+          "bluetooth",
+          "volume",
+          "brightness",
+          "night-light",
+          "focus",
+          "power"
+        ],
+        "showMedia": false
+      }
+    },
+    {
+      "id": "notifications",
+      "type": "notifications",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 44,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "text": "{color.text}"
+      },
+      "props": {
+        "showCalendar": true
+      }
+    },
+    {
+      "id": "pic-tabby",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-right",
+        "x": -262,
+        "y": 108,
+        "width": 60,
+        "height": 105
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "tabby",
+        "shape": "sticker"
+      }
+    },
+    {
+      "id": "pic-noodles",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-right",
+        "x": -64,
+        "y": -100,
+        "width": 148,
+        "height": 148
+      },
+      "style": {
+        "background": "#2c5566",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "noodles",
+        "shape": "frame"
+      }
+    },
+    {
+      "id": "pic-puddle",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-right",
+        "x": -224,
+        "y": -100,
+        "width": 148,
+        "height": 148
+      },
+      "style": {
+        "background": "#2c5566",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "puddle",
+        "shape": "frame"
+      }
+    },
+    {
+      "id": "pic-window",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-right",
+        "x": -384,
+        "y": -100,
+        "width": 148,
+        "height": 148
+      },
+      "style": {
+        "background": "#2c5566",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "window",
+        "shape": "frame"
+      }
+    },
+    {
+      "id": "pic-orange",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-right",
+        "x": -42,
+        "y": -84,
+        "width": 48,
+        "height": 46
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "orange",
+        "shape": "sticker"
+      }
+    },
+    {
+      "id": "pic-umbrella",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-right",
+        "x": -514,
+        "y": -102,
+        "width": 84,
+        "height": 106
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "umbrella",
+        "shape": "sticker"
+      }
+    }
+  ],
+  "motion": {
+    "panels": "glide",
+    "speed": "quick"
+  }
+}

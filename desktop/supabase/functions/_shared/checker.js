@@ -2566,6 +2566,478 @@ var e = {
 	format: "crackedui.theme",
 	schemaVersion: 10,
 	metadata: {
+		id: "cherry-counter",
+		name: "Cherry Counter",
+		description: "A quiet morning at the counter, before anyone orders. Your pictures hang on the mint wall like the specials.",
+		version: "1.0.0",
+		author: "QloudUI"
+	},
+	compatibility: {
+		minimumAppVersion: "0.1.0",
+		minimumRuntimeVersion: "0.1.0",
+		platforms: ["windows", "macos"]
+	},
+	designTokens: {
+		color: {
+			accent: "#b3202e",
+			background: "#bfe3d0",
+			surface: "#fff8ea",
+			text: "#5a1820"
+		},
+		typography: { ui: "bebas" },
+		radius: { md: 18 }
+	},
+	assets: [
+		{
+			id: "wall",
+			kind: "image",
+			file: "cherry-counter.jpg",
+			sha256: "2fa04007afe758002bd98b83ffcd7a68bb6267a4f082e0030ff44576570832b3",
+			bytes: 155382
+		},
+		{
+			id: "shake",
+			kind: "image",
+			file: "cherry-counter-shake.webp",
+			sha256: "58d99cf90fd7dccc0eb273810b9f34b5d391f472a2d2615cdfdf1c296e5e1873",
+			bytes: 9458
+		},
+		{
+			id: "cherries",
+			kind: "image",
+			file: "cherry-counter-cherries.webp",
+			sha256: "f2536b2aa671f95d5668500c40ea4bcd8d00c40f71e04d06a0ee323ab6c41842",
+			bytes: 29228
+		},
+		{
+			id: "pancakes",
+			kind: "image",
+			file: "cherry-counter-pancakes.webp",
+			sha256: "ce861a83f0c530a53e06e68b8fa7b17768f8a23d8af58fb7857996bec6c6dbd7",
+			bytes: 21364
+		},
+		{
+			id: "doughnut",
+			kind: "image",
+			file: "cherry-counter-doughnut.webp",
+			sha256: "3eeee30b01e1d3189e86ab129db0f5198f292e1401a7215ac9f9670bc0599713",
+			bytes: 14392
+		},
+		{
+			id: "cup",
+			kind: "image",
+			file: "cherry-counter-cup.webp",
+			sha256: "a2ee494804b99c72b04fe8a0ee5deeb658729a448b4ed6bc54d14b196376ffc4",
+			bytes: 13552
+		}
+	],
+	displays: [{
+		id: "main",
+		match: "primary",
+		wallpaper: {
+			asset: "wall",
+			fit: "cover"
+		}
+	}],
+	components: [
+		{
+			id: "taskbar",
+			type: "taskbar",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-center",
+				x: 0,
+				y: 0,
+				width: "auto",
+				height: 42
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				text: "{color.text}"
+			},
+			props: {
+				position: "top",
+				height: 42,
+				labels: !1,
+				centered: !1,
+				autoHide: !1,
+				look: "pills",
+				items: [
+					"start",
+					"search",
+					"apps",
+					"tray",
+					"clock"
+				]
+			}
+		},
+		{
+			id: "dock",
+			type: "dock",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "bottom-center",
+				x: 0,
+				y: -14,
+				width: "auto",
+				height: 68
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				iconSize: 44,
+				autoHide: !1,
+				pinned: [],
+				magnify: 150
+			}
+		},
+		{
+			id: "clock",
+			type: "clock",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-center",
+				x: 0,
+				y: 68,
+				width: 260,
+				height: 124
+			},
+			style: {
+				color: "#7a1420",
+				font: "{typography.ui}"
+			},
+			props: {
+				hour12: !1,
+				showDate: !0,
+				face: "stacked"
+			}
+		},
+		{
+			id: "month",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-left",
+				x: 64,
+				y: 66,
+				width: 150,
+				height: 150
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "calendar",
+				look: "small",
+				weekStart: "monday"
+			}
+		},
+		{
+			id: "note",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-right",
+				x: -64,
+				y: 66,
+				width: 150,
+				height: 150
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "note",
+				look: "small",
+				text: "Today's pie is cherry. It always is."
+			}
+		},
+		{
+			id: "cities",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-center",
+				x: 0,
+				y: 220,
+				width: 284,
+				height: 133
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "worldclock",
+				look: "detailed",
+				zones: [
+					"Europe/Rome",
+					"Asia/Tokyo",
+					"America/New_York",
+					"Australia/Sydney"
+				]
+			}
+		},
+		{
+			id: "launcher",
+			type: "launcher",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-center",
+				x: 0,
+				y: 160,
+				width: 600,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				hotkey: "alt+space",
+				width: 600,
+				results: 6,
+				webSearch: !1
+			}
+		},
+		{
+			id: "start",
+			type: "start",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "bottom-center",
+				x: 0,
+				y: -64,
+				width: 600,
+				height: 520
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				columns: 5,
+				showRecent: !0,
+				pinned: []
+			}
+		},
+		{
+			id: "tray",
+			type: "tray",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-right",
+				x: -12,
+				y: 48,
+				width: 360,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				toggles: [
+					"wifi",
+					"bluetooth",
+					"volume",
+					"brightness",
+					"night-light",
+					"focus",
+					"power"
+				],
+				showMedia: !1
+			}
+		},
+		{
+			id: "notifications",
+			type: "notifications",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-right",
+				x: -12,
+				y: 48,
+				width: 360,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				text: "{color.text}"
+			},
+			props: { showCalendar: !0 }
+		},
+		{
+			id: "pic-shake",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-left",
+				x: 226,
+				y: 66,
+				width: 150,
+				height: 150
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "shake",
+				shape: "frame"
+			}
+		},
+		{
+			id: "pic-cherries",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-left",
+				x: 350,
+				y: 184,
+				width: 60,
+				height: 63
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "cherries",
+				shape: "sticker",
+				tilt: 6
+			}
+		},
+		{
+			id: "pic-pancakes",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-right",
+				x: -226,
+				y: 66,
+				width: 150,
+				height: 150
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "pancakes",
+				shape: "frame"
+			}
+		},
+		{
+			id: "pic-doughnut",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-right",
+				x: -44,
+				y: 190,
+				width: 62,
+				height: 46
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "doughnut",
+				shape: "sticker"
+			}
+		},
+		{
+			id: "pic-cup",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-center",
+				x: 112,
+				y: 122,
+				width: 47,
+				height: 102
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "cup",
+				shape: "sticker"
+			}
+		}
+	],
+	motion: {
+		panels: "spring",
+		speed: "normal"
+	}
+}, f = {
+	format: "crackedui.theme",
+	schemaVersion: 10,
+	metadata: {
 		id: "chrome-rose",
 		name: "Chrome Rose",
 		description: "One metal rose under a hard flash. Everything around it is black or silver, except for a single deep pink.",
@@ -3035,7 +3507,594 @@ var e = {
 		panels: "spring",
 		speed: "quick"
 	}
-}, f = {
+}, p = {
+	format: "crackedui.theme",
+	schemaVersion: 10,
+	metadata: {
+		id: "cloud-laundry",
+		name: "Cloud Laundry",
+		description: "Someone washed the clouds and hung them out to dry. Your calendar gets its own peg.",
+		version: "1.0.0",
+		author: "QloudUI"
+	},
+	compatibility: {
+		minimumAppVersion: "0.1.0",
+		minimumRuntimeVersion: "0.1.0",
+		platforms: ["windows", "macos"]
+	},
+	designTokens: {
+		color: {
+			accent: "#cf6248",
+			background: "#cfe6f3",
+			surface: "#fffaf3",
+			text: "#43506b"
+		},
+		typography: { ui: "poppins" },
+		radius: { md: 28 }
+	},
+	assets: [
+		{
+			id: "wall",
+			kind: "image",
+			file: "cloud-laundry.jpg",
+			sha256: "434c72cdb319329dc030fcbd4b905a4b8cfc015eb8abca1e60cb3ad92933413c",
+			bytes: 53867
+		},
+		{
+			id: "rope",
+			kind: "image",
+			file: "cloud-laundry-rope.webp",
+			sha256: "9095c408a3d7de2747db1806b3a9eb807db5336b6e7c1ffe72b4024ae482da0a",
+			bytes: 10102
+		},
+		{
+			id: "ropeb",
+			kind: "image",
+			file: "cloud-laundry-ropeb.webp",
+			sha256: "f5ffa6004ee4a2e977bc5315209b3766e35303b70946914e8445ac0b96c7613d",
+			bytes: 10514
+		},
+		{
+			id: "peg",
+			kind: "image",
+			file: "cloud-laundry-peg.webp",
+			sha256: "1c96865c825ed4cd3fc6d376a3b4e9a00ee988a970baeb288b0da79a20d7c5cd",
+			bytes: 13398
+		},
+		{
+			id: "cottage",
+			kind: "image",
+			file: "cloud-laundry-cottage.webp",
+			sha256: "317dd0eee3d90bb8a26356345d8172c1ee6a33768469e2ee0cd511cd5abe44ad",
+			bytes: 5840
+		},
+		{
+			id: "balloon",
+			kind: "image",
+			file: "cloud-laundry-balloon.webp",
+			sha256: "c1fcf1ae21ce30e6dedaff49c9f86b465a960f63e15d851d72bb22acb2961e34",
+			bytes: 6492
+		},
+		{
+			id: "sock",
+			kind: "image",
+			file: "cloud-laundry-sock.webp",
+			sha256: "978f74d3e1a74940221842e7bb57b4ef343dba1d0a8a06faa064ecb8740cca48",
+			bytes: 20922
+		},
+		{
+			id: "sun",
+			kind: "image",
+			file: "cloud-laundry-sun.webp",
+			sha256: "2a099fc34a595fd094bdefd897e5c039d3b6110836da4107b97f9ae9cffd3ca4",
+			bytes: 25432
+		}
+	],
+	displays: [{
+		id: "main",
+		match: "primary",
+		wallpaper: {
+			asset: "wall",
+			fit: "cover"
+		}
+	}],
+	components: [
+		{
+			id: "taskbar",
+			type: "taskbar",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-center",
+				x: 0,
+				y: 0,
+				width: "auto",
+				height: 42
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				text: "{color.text}"
+			},
+			props: {
+				position: "top",
+				height: 42,
+				labels: !1,
+				centered: !1,
+				autoHide: !1,
+				look: "pills",
+				items: [
+					"start",
+					"search",
+					"apps",
+					"tray",
+					"clock"
+				]
+			}
+		},
+		{
+			id: "dock",
+			type: "dock",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "bottom-center",
+				x: 0,
+				y: -14,
+				width: "auto",
+				height: 68
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				iconSize: 44,
+				autoHide: !1,
+				pinned: [],
+				magnify: 150
+			}
+		},
+		{
+			id: "clock",
+			type: "clock",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-center",
+				x: 0,
+				y: -176,
+				width: 250,
+				height: 120
+			},
+			style: {
+				color: "#4f5f80",
+				font: "{typography.ui}"
+			},
+			props: {
+				hour12: !1,
+				showDate: !0,
+				face: "ring"
+			}
+		},
+		{
+			id: "month",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-left",
+				x: 120,
+				y: -150,
+				width: 148,
+				height: 148
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "calendar",
+				look: "small",
+				weekStart: "monday"
+			}
+		},
+		{
+			id: "note",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-left",
+				x: 280,
+				y: -150,
+				width: 148,
+				height: 148
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "note",
+				look: "small",
+				text: "Hung out two clouds. Dry by noon."
+			}
+		},
+		{
+			id: "launcher",
+			type: "launcher",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-center",
+				x: 0,
+				y: 160,
+				width: 600,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				hotkey: "alt+space",
+				width: 600,
+				results: 6,
+				webSearch: !1
+			}
+		},
+		{
+			id: "start",
+			type: "start",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "bottom-center",
+				x: 0,
+				y: -64,
+				width: 600,
+				height: 520
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				columns: 5,
+				showRecent: !0,
+				pinned: []
+			}
+		},
+		{
+			id: "tray",
+			type: "tray",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-right",
+				x: -12,
+				y: 48,
+				width: 360,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				toggles: [
+					"wifi",
+					"bluetooth",
+					"volume",
+					"brightness",
+					"night-light",
+					"focus",
+					"power"
+				],
+				showMedia: !1
+			}
+		},
+		{
+			id: "notifications",
+			type: "notifications",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-right",
+				x: -12,
+				y: 48,
+				width: 360,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				text: "{color.text}"
+			},
+			props: { showCalendar: !0 }
+		},
+		{
+			id: "pic-rope",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-left",
+				x: 0,
+				y: -297,
+				width: 413,
+				height: 35
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "rope",
+				shape: "sticker"
+			}
+		},
+		{
+			id: "pic-ropeb",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-right",
+				x: 0,
+				y: -297,
+				width: 413,
+				height: 35
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "ropeb",
+				shape: "sticker"
+			}
+		},
+		{
+			id: "pic-peg-1",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-left",
+				x: 234,
+				y: -272,
+				width: 20,
+				height: 71
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "peg",
+				shape: "sticker"
+			}
+		},
+		{
+			id: "pic-peg-2",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-left",
+				x: 396,
+				y: -272,
+				width: 20,
+				height: 71
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "peg",
+				shape: "sticker"
+			}
+		},
+		{
+			id: "pic-cottage",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-right",
+				x: -120,
+				y: -150,
+				width: 148,
+				height: 148
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "cottage",
+				shape: "frame"
+			}
+		},
+		{
+			id: "pic-balloon",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-right",
+				x: -280,
+				y: -150,
+				width: 148,
+				height: 148
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "balloon",
+				shape: "frame"
+			}
+		},
+		{
+			id: "pic-peg-3",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-right",
+				x: -184,
+				y: -272,
+				width: 20,
+				height: 71
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "peg",
+				shape: "sticker"
+			}
+		},
+		{
+			id: "pic-peg-4",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-right",
+				x: -344,
+				y: -272,
+				width: 20,
+				height: 71
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "peg",
+				shape: "sticker"
+			}
+		},
+		{
+			id: "pic-sock",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-left",
+				x: 398,
+				y: -124,
+				width: 52,
+				height: 75
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "sock",
+				shape: "sticker",
+				tilt: 10
+			}
+		},
+		{
+			id: "pic-sun",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-right",
+				x: -96,
+				y: -128,
+				width: 58,
+				height: 58
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "sun",
+				shape: "sticker",
+				tilt: 8
+			}
+		}
+	],
+	motion: {
+		panels: "spring",
+		speed: "normal"
+	}
+}, m = {
 	format: "crackedui.theme",
 	schemaVersion: 10,
 	metadata: {
@@ -3511,7 +4570,481 @@ var e = {
 		panels: "still",
 		speed: "quick"
 	}
-}, p = {
+}, h = {
+	format: "crackedui.theme",
+	schemaVersion: 10,
+	metadata: {
+		id: "corner-shop",
+		name: "Corner Shop",
+		description: "The only light on a rainy street. A tabby runs the place, and the oranges came in this morning.",
+		version: "1.0.0",
+		author: "QloudUI"
+	},
+	compatibility: {
+		minimumAppVersion: "0.1.0",
+		minimumRuntimeVersion: "0.1.0",
+		platforms: ["windows", "macos"]
+	},
+	designTokens: {
+		color: {
+			accent: "#ffb45c",
+			background: "#0c2430",
+			surface: "#123240",
+			text: "#f7ecd8"
+		},
+		typography: { ui: "dmsans" },
+		radius: { md: 14 }
+	},
+	assets: [
+		{
+			id: "wall",
+			kind: "image",
+			file: "corner-shop.jpg",
+			sha256: "20f5062b17ef1e6cd782bd72e46c22a7693aae00a1ef19db41a1ec839c12834e",
+			bytes: 174267
+		},
+		{
+			id: "tabby",
+			kind: "image",
+			file: "corner-shop-tabby.webp",
+			sha256: "53db94a8024bd912e64782807dfd2c194c8858495b2da967102b59957b64bfb5",
+			bytes: 20572
+		},
+		{
+			id: "noodles",
+			kind: "image",
+			file: "corner-shop-noodles.webp",
+			sha256: "257e6845003155e1bb91253a97d0a8c3ef22dbc89eeeff10529604cb42642216",
+			bytes: 38280
+		},
+		{
+			id: "puddle",
+			kind: "image",
+			file: "corner-shop-puddle.webp",
+			sha256: "f416b2d09d569490483ef1928e32f60d591c54a3b4d3664ce69c180c00b0ba3c",
+			bytes: 42562
+		},
+		{
+			id: "window",
+			kind: "image",
+			file: "corner-shop-window.webp",
+			sha256: "f0e6d761f3df1b41700dba74f515ebda102f6f373a03ca4a712ca38674355b29",
+			bytes: 28886
+		},
+		{
+			id: "orange",
+			kind: "image",
+			file: "corner-shop-orange.webp",
+			sha256: "17ff88de95ac6658c0089f0b48ea9afdf2c558cfbd1c319ecc7530f82e610f03",
+			bytes: 20584
+		},
+		{
+			id: "umbrella",
+			kind: "image",
+			file: "corner-shop-umbrella.webp",
+			sha256: "2453550fed1c348b3232bb4566194b08c959e169c7da673b6bb265a43e2417cf",
+			bytes: 15534
+		}
+	],
+	displays: [{
+		id: "main",
+		match: "primary",
+		wallpaper: {
+			asset: "wall",
+			fit: "cover"
+		}
+	}],
+	components: [
+		{
+			id: "taskbar",
+			type: "taskbar",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-center",
+				x: 0,
+				y: 0,
+				width: "auto",
+				height: 38
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				text: "{color.text}"
+			},
+			props: {
+				position: "top",
+				height: 38,
+				labels: !1,
+				centered: !1,
+				autoHide: !1,
+				look: "bar",
+				items: [
+					"start",
+					"search",
+					"apps",
+					"tray",
+					"clock"
+				]
+			}
+		},
+		{
+			id: "dock",
+			type: "dock",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "bottom-center",
+				x: 0,
+				y: -14,
+				width: "auto",
+				height: 66
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				iconSize: 42,
+				autoHide: !1,
+				pinned: [],
+				magnify: 140
+			}
+		},
+		{
+			id: "clock",
+			type: "clock",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-right",
+				x: -64,
+				y: 58,
+				width: 236,
+				height: 120
+			},
+			style: {
+				color: "#ffc97a",
+				font: "{typography.ui}"
+			},
+			props: {
+				hour12: !1,
+				showDate: !0,
+				face: "lcd"
+			}
+		},
+		{
+			id: "note",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-right",
+				x: -64,
+				y: 204,
+				width: 148,
+				height: 148
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "#a65312",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "note",
+				look: "small",
+				text: "Open until the rain stops. Take an orange."
+			}
+		},
+		{
+			id: "month",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-right",
+				x: -224,
+				y: 204,
+				width: 148,
+				height: 148
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "calendar",
+				look: "small",
+				weekStart: "monday"
+			}
+		},
+		{
+			id: "launcher",
+			type: "launcher",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-center",
+				x: 0,
+				y: 160,
+				width: 600,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				hotkey: "alt+space",
+				width: 600,
+				results: 6,
+				webSearch: !1
+			}
+		},
+		{
+			id: "start",
+			type: "start",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "bottom-center",
+				x: 0,
+				y: -64,
+				width: 600,
+				height: 520
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				columns: 5,
+				showRecent: !0,
+				pinned: []
+			}
+		},
+		{
+			id: "tray",
+			type: "tray",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-right",
+				x: -12,
+				y: 44,
+				width: 360,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				toggles: [
+					"wifi",
+					"bluetooth",
+					"volume",
+					"brightness",
+					"night-light",
+					"focus",
+					"power"
+				],
+				showMedia: !1
+			}
+		},
+		{
+			id: "notifications",
+			type: "notifications",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-right",
+				x: -12,
+				y: 44,
+				width: 360,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				text: "{color.text}"
+			},
+			props: { showCalendar: !0 }
+		},
+		{
+			id: "pic-tabby",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-right",
+				x: -262,
+				y: 108,
+				width: 60,
+				height: 105
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "tabby",
+				shape: "sticker"
+			}
+		},
+		{
+			id: "pic-noodles",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-right",
+				x: -64,
+				y: -100,
+				width: 148,
+				height: 148
+			},
+			style: {
+				background: "#2c5566",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "noodles",
+				shape: "frame"
+			}
+		},
+		{
+			id: "pic-puddle",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-right",
+				x: -224,
+				y: -100,
+				width: 148,
+				height: 148
+			},
+			style: {
+				background: "#2c5566",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "puddle",
+				shape: "frame"
+			}
+		},
+		{
+			id: "pic-window",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-right",
+				x: -384,
+				y: -100,
+				width: 148,
+				height: 148
+			},
+			style: {
+				background: "#2c5566",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "window",
+				shape: "frame"
+			}
+		},
+		{
+			id: "pic-orange",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-right",
+				x: -42,
+				y: -84,
+				width: 48,
+				height: 46
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "orange",
+				shape: "sticker"
+			}
+		},
+		{
+			id: "pic-umbrella",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-right",
+				x: -514,
+				y: -102,
+				width: 84,
+				height: 106
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "umbrella",
+				shape: "sticker"
+			}
+		}
+	],
+	motion: {
+		panels: "glide",
+		speed: "quick"
+	}
+}, g = {
 	format: "crackedui.theme",
 	schemaVersion: 10,
 	metadata: {
@@ -4051,7 +5584,480 @@ var e = {
 		panels: "still",
 		speed: "quick"
 	}
-}, m = {
+}, ee = {
+	format: "crackedui.theme",
+	schemaVersion: 10,
+	metadata: {
+		id: "frost-lab",
+		name: "Frost Lab",
+		description: "A peony kept in clear ice, dead centre. Everything else stands back and keeps its distance.",
+		version: "1.0.0",
+		author: "QloudUI"
+	},
+	compatibility: {
+		minimumAppVersion: "0.1.0",
+		minimumRuntimeVersion: "0.1.0",
+		platforms: ["windows", "macos"]
+	},
+	designTokens: {
+		color: {
+			accent: "#2f6f9f",
+			background: "#dbe7f0",
+			surface: "#f8fbfe",
+			text: "#1f3a52"
+		},
+		typography: { ui: "inter" },
+		radius: { md: 18 }
+	},
+	assets: [
+		{
+			id: "wall",
+			kind: "image",
+			file: "frost-lab.jpg",
+			sha256: "6e2fed8ed001acbf6eac426c23efb36d448b9b5738fef1f8249c283a619a87b7",
+			bytes: 67448
+		},
+		{
+			id: "eucalyptus",
+			kind: "image",
+			file: "frost-lab-eucalyptus.webp",
+			sha256: "a00cf7701cd3c4600381014b4cd05b45d538c6d5cb7c3a429dadeb43a84f9553",
+			bytes: 30140
+		},
+		{
+			id: "frost",
+			kind: "image",
+			file: "frost-lab-frost.webp",
+			sha256: "c47f917e736029a7f06b686109966804ed7bbf3a09e0cac81523144539ac1f0f",
+			bytes: 69002
+		},
+		{
+			id: "berries",
+			kind: "image",
+			file: "frost-lab-berries.webp",
+			sha256: "69fb6e1f758e5810c00146c444308169481d05069bcc36dc9d80244a1b805ca5",
+			bytes: 22344
+		},
+		{
+			id: "flake",
+			kind: "image",
+			file: "frost-lab-flake.webp",
+			sha256: "895d2bead76dedd504c58a768c7d99ba10e8120e832774b15d052311afb8518f",
+			bytes: 32272
+		},
+		{
+			id: "bird",
+			kind: "image",
+			file: "frost-lab-bird.webp",
+			sha256: "826b0ece4beccc946e993a3676ecdce2dbc95caf8e7b6de1f3cd265bb72787ef",
+			bytes: 10756
+		}
+	],
+	displays: [{
+		id: "main",
+		match: "primary",
+		wallpaper: {
+			asset: "wall",
+			fit: "cover"
+		}
+	}],
+	components: [
+		{
+			id: "taskbar",
+			type: "taskbar",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-center",
+				x: 0,
+				y: 0,
+				width: "auto",
+				height: 42
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				text: "{color.text}"
+			},
+			props: {
+				position: "top",
+				height: 42,
+				labels: !1,
+				centered: !1,
+				autoHide: !1,
+				look: "pills",
+				items: [
+					"start",
+					"search",
+					"apps",
+					"tray",
+					"clock"
+				]
+			}
+		},
+		{
+			id: "dock",
+			type: "dock",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "bottom-center",
+				x: 0,
+				y: -14,
+				width: "auto",
+				height: 66
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				iconSize: 42,
+				autoHide: !1,
+				pinned: [],
+				magnify: 140
+			}
+		},
+		{
+			id: "clock",
+			type: "clock",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-left",
+				x: 64,
+				y: 64,
+				width: 240,
+				height: 118
+			},
+			style: {
+				color: "#0f2a42",
+				font: "{typography.ui}"
+			},
+			props: {
+				hour12: !1,
+				showDate: !0,
+				face: "ring"
+			}
+		},
+		{
+			id: "cities",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-left",
+				x: 64,
+				y: -100,
+				width: 304,
+				height: 142
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "worldclock",
+				look: "detailed",
+				zones: [
+					"Europe/Rome",
+					"Asia/Tokyo",
+					"America/New_York",
+					"Australia/Sydney"
+				]
+			}
+		},
+		{
+			id: "month",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-right",
+				x: -64,
+				y: -100,
+				width: 148,
+				height: 148
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "calendar",
+				look: "small",
+				weekStart: "monday"
+			}
+		},
+		{
+			id: "note",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-right",
+				x: -224,
+				y: -100,
+				width: 148,
+				height: 148
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "note",
+				look: "small",
+				text: "Keep cold. Open in spring."
+			}
+		},
+		{
+			id: "launcher",
+			type: "launcher",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-center",
+				x: 0,
+				y: 160,
+				width: 600,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				hotkey: "alt+space",
+				width: 600,
+				results: 6,
+				webSearch: !1
+			}
+		},
+		{
+			id: "start",
+			type: "start",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "bottom-center",
+				x: 0,
+				y: -64,
+				width: 600,
+				height: 520
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				columns: 5,
+				showRecent: !0,
+				pinned: []
+			}
+		},
+		{
+			id: "tray",
+			type: "tray",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-right",
+				x: -12,
+				y: 48,
+				width: 360,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				toggles: [
+					"wifi",
+					"bluetooth",
+					"volume",
+					"brightness",
+					"night-light",
+					"focus",
+					"power"
+				],
+				showMedia: !1
+			}
+		},
+		{
+			id: "notifications",
+			type: "notifications",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-right",
+				x: -12,
+				y: 48,
+				width: 360,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				text: "{color.text}"
+			},
+			props: { showCalendar: !0 }
+		},
+		{
+			id: "pic-eucalyptus",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-left",
+				x: 332,
+				y: -76,
+				width: 76,
+				height: 76
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "eucalyptus",
+				shape: "sticker",
+				tilt: 12
+			}
+		},
+		{
+			id: "pic-frost",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-right",
+				x: -64,
+				y: 64,
+				width: 148,
+				height: 148
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "frost",
+				shape: "frame"
+			}
+		},
+		{
+			id: "pic-berries",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-right",
+				x: -224,
+				y: 64,
+				width: 148,
+				height: 148
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "berries",
+				shape: "frame"
+			}
+		},
+		{
+			id: "pic-flake",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-right",
+				x: -344,
+				y: 184,
+				width: 54,
+				height: 60
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "flake",
+				shape: "sticker",
+				tilt: 10
+			}
+		},
+		{
+			id: "pic-bird",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-right",
+				x: -262,
+				y: -242,
+				width: 86,
+				height: 58
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "bird",
+				shape: "sticker"
+			}
+		}
+	],
+	motion: {
+		panels: "glide",
+		speed: "quick"
+	}
+}, te = {
 	format: "crackedui.theme",
 	schemaVersion: 10,
 	metadata: {
@@ -4593,7 +6599,7 @@ var e = {
 		panels: "glide",
 		speed: "normal"
 	}
-}, h = {
+}, ne = {
 	format: "crackedui.theme",
 	schemaVersion: 10,
 	metadata: {
@@ -5032,7 +7038,7 @@ var e = {
 		panels: "glide",
 		speed: "normal"
 	}
-}, g = {
+}, re = {
 	format: "crackedui.theme",
 	schemaVersion: 10,
 	metadata: {
@@ -5523,7 +7529,1334 @@ var e = {
 		panels: "spring",
 		speed: "normal"
 	}
-}, ee = {
+}, ie = {
+	format: "crackedui.theme",
+	schemaVersion: 10,
+	metadata: {
+		id: "lake-cabin",
+		name: "Lake Cabin",
+		description: "A cabin on still water just after dawn, with one window lit. Nobody has taken the boat out yet.",
+		version: "1.0.0",
+		author: "QloudUI"
+	},
+	compatibility: {
+		minimumAppVersion: "0.1.0",
+		minimumRuntimeVersion: "0.1.0",
+		platforms: ["windows", "macos"]
+	},
+	designTokens: {
+		color: {
+			accent: "#2f6f6a",
+			background: "#dfe9e4",
+			surface: "#fbf7ef",
+			text: "#1f3a3a"
+		},
+		typography: { ui: "montserrat" },
+		radius: { md: 16 }
+	},
+	assets: [
+		{
+			id: "wall",
+			kind: "image",
+			file: "lake-cabin.jpg",
+			sha256: "4488130fa59a669033b160811a2f2177a73c2bfeb472986dadbcfa17ea18bf24",
+			bytes: 80167
+		},
+		{
+			id: "duck",
+			kind: "image",
+			file: "lake-cabin-duck.webp",
+			sha256: "f4b6ff177450f088c26d239e9220fc2029c7481ce7ba070f1764064475de9c93",
+			bytes: 6704
+		},
+		{
+			id: "pine",
+			kind: "image",
+			file: "lake-cabin-pine.webp",
+			sha256: "f866dc8b9741fc8ff371616d06dddb64f357c7c43320b8104cdf4bff3c95e419",
+			bytes: 37342
+		},
+		{
+			id: "embers",
+			kind: "image",
+			file: "lake-cabin-embers.webp",
+			sha256: "9a8b9037eef2d43316e704fa4cfc9883a47a232159601a94c60fc24d79df54bc",
+			bytes: 24636
+		},
+		{
+			id: "mug",
+			kind: "image",
+			file: "lake-cabin-mug.webp",
+			sha256: "c62f880970bd643eb0d8c0e26d9ce339af46c1ca229719d43d7ee25e8054544e",
+			bytes: 14014
+		},
+		{
+			id: "cone",
+			kind: "image",
+			file: "lake-cabin-cone.webp",
+			sha256: "8d25b7bfe65915a396bc252150bfe2a51754eed0c72a4867146ca0e5a8c16d37",
+			bytes: 35292
+		}
+	],
+	displays: [{
+		id: "main",
+		match: "primary",
+		wallpaper: {
+			asset: "wall",
+			fit: "cover"
+		}
+	}],
+	components: [
+		{
+			id: "taskbar",
+			type: "taskbar",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-center",
+				x: 0,
+				y: 0,
+				width: "auto",
+				height: 38
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				text: "{color.text}"
+			},
+			props: {
+				position: "top",
+				height: 38,
+				labels: !1,
+				centered: !1,
+				autoHide: !1,
+				look: "bar",
+				items: [
+					"start",
+					"search",
+					"apps",
+					"tray",
+					"clock"
+				]
+			}
+		},
+		{
+			id: "dock",
+			type: "dock",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "bottom-center",
+				x: 0,
+				y: -14,
+				width: "auto",
+				height: 66
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				iconSize: 42,
+				autoHide: !1,
+				pinned: [],
+				magnify: 140
+			}
+		},
+		{
+			id: "clock",
+			type: "clock",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-right",
+				x: -64,
+				y: 58,
+				width: 270,
+				height: 128
+			},
+			style: {
+				color: "#24494a",
+				font: "{typography.ui}"
+			},
+			props: {
+				hour12: !1,
+				showDate: !0,
+				face: "stacked"
+			}
+		},
+		{
+			id: "month",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-right",
+				x: -64,
+				y: -100,
+				width: 148,
+				height: 148
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "calendar",
+				look: "small",
+				weekStart: "monday"
+			}
+		},
+		{
+			id: "note",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-right",
+				x: -224,
+				y: -100,
+				width: 148,
+				height: 148
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "note",
+				look: "small",
+				text: "Coffee first. The fish can wait."
+			}
+		},
+		{
+			id: "launcher",
+			type: "launcher",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-center",
+				x: 0,
+				y: 160,
+				width: 600,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				hotkey: "alt+space",
+				width: 600,
+				results: 6,
+				webSearch: !1
+			}
+		},
+		{
+			id: "start",
+			type: "start",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "bottom-center",
+				x: 0,
+				y: -64,
+				width: 600,
+				height: 520
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				columns: 5,
+				showRecent: !0,
+				pinned: []
+			}
+		},
+		{
+			id: "tray",
+			type: "tray",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-right",
+				x: -12,
+				y: 44,
+				width: 360,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				toggles: [
+					"wifi",
+					"bluetooth",
+					"volume",
+					"brightness",
+					"night-light",
+					"focus",
+					"power"
+				],
+				showMedia: !1
+			}
+		},
+		{
+			id: "notifications",
+			type: "notifications",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-right",
+				x: -12,
+				y: 44,
+				width: 360,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				text: "{color.text}"
+			},
+			props: { showCalendar: !0 }
+		},
+		{
+			id: "pic-duck",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-right",
+				x: -64,
+				y: 212,
+				width: 148,
+				height: 186
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "duck",
+				shape: "frame"
+			}
+		},
+		{
+			id: "pic-pine",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-right",
+				x: -224,
+				y: 212,
+				width: 148,
+				height: 186
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "pine",
+				shape: "frame"
+			}
+		},
+		{
+			id: "pic-embers",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-right",
+				x: -384,
+				y: -100,
+				width: 148,
+				height: 148
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "embers",
+				shape: "frame"
+			}
+		},
+		{
+			id: "pic-mug",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-right",
+				x: -420,
+				y: -239,
+				width: 62,
+				height: 52
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "mug",
+				shape: "sticker"
+			}
+		},
+		{
+			id: "pic-cone",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-right",
+				x: -516,
+				y: -96,
+				width: 60,
+				height: 69
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "cone",
+				shape: "sticker"
+			}
+		}
+	],
+	motion: {
+		panels: "glide",
+		speed: "normal"
+	}
+}, ae = {
+	format: "crackedui.theme",
+	schemaVersion: 10,
+	metadata: {
+		id: "lantern-ferry",
+		name: "Lantern Ferry",
+		description: "The last boat of the evening waits among floating lanterns. A paper lamp hangs over your pictures, and the note knows the timetable.",
+		version: "1.0.0",
+		author: "QloudUI"
+	},
+	compatibility: {
+		minimumAppVersion: "0.1.0",
+		minimumRuntimeVersion: "0.1.0",
+		platforms: ["windows", "macos"]
+	},
+	designTokens: {
+		color: {
+			accent: "#f0b35a",
+			background: "#0b1538",
+			surface: "#14224f",
+			text: "#f3ead2"
+		},
+		typography: { ui: "rounded" },
+		radius: { md: 20 }
+	},
+	assets: [
+		{
+			id: "wall",
+			kind: "image",
+			file: "lantern-ferry.jpg",
+			sha256: "91c2c9c6e63f22cb261a33534a1da9175010c16260d72324111cf4028d252918",
+			bytes: 100270
+		},
+		{
+			id: "moon",
+			kind: "image",
+			file: "lantern-ferry-moon.webp",
+			sha256: "853e44aff32677d9fc78b18eff6dc5c34dbae1d3deb099af3e50d41712d2e7ba",
+			bytes: 24266
+		},
+		{
+			id: "pond",
+			kind: "image",
+			file: "lantern-ferry-pond.webp",
+			sha256: "611f5e4fb647fb8ce43bb1ca805d500378da659ade3696903942865682878529",
+			bytes: 7810
+		},
+		{
+			id: "hydrangea",
+			kind: "image",
+			file: "lantern-ferry-hydrangea.webp",
+			sha256: "1135f656b8ff830b6bb7b6d0bb2d58c3e73116c6b167a5ef077acf3d1a65c628",
+			bytes: 33278
+		},
+		{
+			id: "lamp",
+			kind: "image",
+			file: "lantern-ferry-lamp.webp",
+			sha256: "9f9c0cdecfdb3209562ca5e5e3202ad4602e8283ac2d2ed9e6ae296a43611308",
+			bytes: 14518
+		},
+		{
+			id: "boat",
+			kind: "image",
+			file: "lantern-ferry-boat.webp",
+			sha256: "436e642d7ecbc89d43c88e2e0ee06dd46977d4fd98a2e05ea2a608669e58602c",
+			bytes: 10860
+		}
+	],
+	displays: [{
+		id: "main",
+		match: "primary",
+		wallpaper: {
+			asset: "wall",
+			fit: "cover"
+		}
+	}],
+	components: [
+		{
+			id: "taskbar",
+			type: "taskbar",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-center",
+				x: 0,
+				y: 0,
+				width: "auto",
+				height: 42
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				text: "{color.text}"
+			},
+			props: {
+				position: "top",
+				height: 42,
+				labels: !1,
+				centered: !1,
+				autoHide: !1,
+				look: "pills",
+				items: [
+					"start",
+					"search",
+					"apps",
+					"tray",
+					"clock"
+				]
+			}
+		},
+		{
+			id: "dock",
+			type: "dock",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "bottom-center",
+				x: 0,
+				y: -14,
+				width: "auto",
+				height: 66
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				iconSize: 42,
+				autoHide: !1,
+				pinned: [],
+				magnify: 140
+			}
+		},
+		{
+			id: "clock",
+			type: "clock",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-center",
+				x: 0,
+				y: 64,
+				width: 260,
+				height: 128
+			},
+			style: {
+				color: "#fbeecb",
+				font: "{typography.ui}"
+			},
+			props: {
+				hour12: !1,
+				showDate: !0,
+				face: "stacked"
+			}
+		},
+		{
+			id: "note",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-right",
+				x: -64,
+				y: 70,
+				width: 148,
+				height: 148
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "#a8641c",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "note",
+				look: "small",
+				text: "Last ferry leaves when the lanterns go out."
+			}
+		},
+		{
+			id: "month",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-right",
+				x: -224,
+				y: 70,
+				width: 148,
+				height: 148
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "calendar",
+				look: "small",
+				weekStart: "monday"
+			}
+		},
+		{
+			id: "launcher",
+			type: "launcher",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-center",
+				x: 0,
+				y: 160,
+				width: 600,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				hotkey: "alt+space",
+				width: 600,
+				results: 6,
+				webSearch: !1
+			}
+		},
+		{
+			id: "start",
+			type: "start",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "bottom-center",
+				x: 0,
+				y: -64,
+				width: 600,
+				height: 520
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				columns: 5,
+				showRecent: !0,
+				pinned: []
+			}
+		},
+		{
+			id: "tray",
+			type: "tray",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-right",
+				x: -12,
+				y: 48,
+				width: 360,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				toggles: [
+					"wifi",
+					"bluetooth",
+					"volume",
+					"brightness",
+					"night-light",
+					"focus",
+					"power"
+				],
+				showMedia: !1
+			}
+		},
+		{
+			id: "notifications",
+			type: "notifications",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-right",
+				x: -12,
+				y: 48,
+				width: 360,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				text: "{color.text}"
+			},
+			props: { showCalendar: !0 }
+		},
+		{
+			id: "pic-moon",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-left",
+				x: 64,
+				y: 70,
+				width: 146,
+				height: 146
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "moon",
+				shape: "frame"
+			}
+		},
+		{
+			id: "pic-pond",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-left",
+				x: 222,
+				y: 70,
+				width: 146,
+				height: 146
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "pond",
+				shape: "frame"
+			}
+		},
+		{
+			id: "pic-hydrangea",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-left",
+				x: 44,
+				y: 176,
+				width: 62,
+				height: 57
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "hydrangea",
+				shape: "sticker",
+				tilt: -8
+			}
+		},
+		{
+			id: "pic-lamp",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-left",
+				x: 190,
+				y: 56,
+				width: 50,
+				height: 76
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "lamp",
+				shape: "sticker"
+			}
+		},
+		{
+			id: "pic-boat",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-left",
+				x: 318,
+				y: 186,
+				width: 74,
+				height: 37
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "boat",
+				shape: "sticker",
+				tilt: -6
+			}
+		}
+	],
+	motion: {
+		panels: "glide",
+		speed: "normal"
+	}
+}, oe = {
+	format: "crackedui.theme",
+	schemaVersion: 10,
+	metadata: {
+		id: "lilac-letter",
+		name: "Lilac Letter",
+		description: "A letter you keep meaning to answer, on lilac paper. The middle of the desk stays free for your day.",
+		version: "1.0.0",
+		author: "QloudUI"
+	},
+	compatibility: {
+		minimumAppVersion: "0.1.0",
+		minimumRuntimeVersion: "0.1.0",
+		platforms: ["windows", "macos"]
+	},
+	designTokens: {
+		color: {
+			accent: "#6d3fa0",
+			background: "#e6dcf0",
+			surface: "#fdfaff",
+			text: "#3d2a57"
+		},
+		typography: { ui: "display" },
+		radius: { md: 10 }
+	},
+	assets: [
+		{
+			id: "wall",
+			kind: "image",
+			file: "lilac-letter.jpg",
+			sha256: "604fc329612f1d5f3fc25c994396ec682788279a88f232c8df4277496b6ccbba",
+			bytes: 109066
+		},
+		{
+			id: "pressed",
+			kind: "image",
+			file: "lilac-letter-pressed.webp",
+			sha256: "58d017d769a52418231094f95e3d69d607ff41dcb6505c8362f3029c1b43ff74",
+			bytes: 12564
+		},
+		{
+			id: "letters",
+			kind: "image",
+			file: "lilac-letter-letters.webp",
+			sha256: "1392b1d8bad5cf3c4cf008f443d482329a6eb58488b6d74193ea7d47141a4375",
+			bytes: 9094
+		},
+		{
+			id: "quill",
+			kind: "image",
+			file: "lilac-letter-quill.webp",
+			sha256: "e912c21241c197733e7f2274264afe88d6de23e070a1b1a1fa414f113f17382e",
+			bytes: 12074
+		},
+		{
+			id: "key",
+			kind: "image",
+			file: "lilac-letter-key.webp",
+			sha256: "bb7ca1c2df97cc7c50c7769680ea1b0d7c91d870f48f808df9bd26002b5f1427",
+			bytes: 13488
+		},
+		{
+			id: "pansy",
+			kind: "image",
+			file: "lilac-letter-pansy.webp",
+			sha256: "a7c5b19d434032c99c5f2d7ce588ac5b50422756d9c8c6ef719c1aa39411f823",
+			bytes: 24274
+		}
+	],
+	displays: [{
+		id: "main",
+		match: "primary",
+		wallpaper: {
+			asset: "wall",
+			fit: "cover"
+		}
+	}],
+	components: [
+		{
+			id: "taskbar",
+			type: "taskbar",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-center",
+				x: 0,
+				y: 0,
+				width: "auto",
+				height: 38
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				text: "{color.text}"
+			},
+			props: {
+				position: "top",
+				height: 38,
+				labels: !1,
+				centered: !1,
+				autoHide: !1,
+				look: "bar",
+				items: [
+					"start",
+					"search",
+					"apps",
+					"tray",
+					"clock"
+				]
+			}
+		},
+		{
+			id: "dock",
+			type: "dock",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "bottom-center",
+				x: 0,
+				y: -14,
+				width: "auto",
+				height: 66
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				iconSize: 42,
+				autoHide: !1,
+				pinned: [],
+				magnify: 135
+			}
+		},
+		{
+			id: "clock",
+			type: "clock",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-left",
+				x: 72,
+				y: 62,
+				width: 240,
+				height: 128
+			},
+			style: {
+				color: "#4a2f6d",
+				font: "{typography.ui}"
+			},
+			props: {
+				hour12: !1,
+				showDate: !0,
+				face: "analog"
+			}
+		},
+		{
+			id: "month",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "center",
+				x: -80,
+				y: -72,
+				width: 148,
+				height: 148
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "calendar",
+				look: "small",
+				weekStart: "monday"
+			}
+		},
+		{
+			id: "note",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "center",
+				x: 80,
+				y: -72,
+				width: 148,
+				height: 148
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "note",
+				look: "small",
+				text: "Write back when you can. No hurry."
+			}
+		},
+		{
+			id: "launcher",
+			type: "launcher",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-center",
+				x: 0,
+				y: 160,
+				width: 600,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				hotkey: "alt+space",
+				width: 600,
+				results: 6,
+				webSearch: !1
+			}
+		},
+		{
+			id: "start",
+			type: "start",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "bottom-center",
+				x: 0,
+				y: -64,
+				width: 600,
+				height: 520
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				columns: 5,
+				showRecent: !0,
+				pinned: []
+			}
+		},
+		{
+			id: "tray",
+			type: "tray",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-right",
+				x: -12,
+				y: 44,
+				width: 360,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				toggles: [
+					"wifi",
+					"bluetooth",
+					"volume",
+					"brightness",
+					"night-light",
+					"focus",
+					"power"
+				],
+				showMedia: !1
+			}
+		},
+		{
+			id: "notifications",
+			type: "notifications",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-right",
+				x: -12,
+				y: 44,
+				width: 360,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				text: "{color.text}"
+			},
+			props: { showCalendar: !0 }
+		},
+		{
+			id: "pic-pressed",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "center",
+				x: -80,
+				y: 88,
+				width: 148,
+				height: 148
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "pressed",
+				shape: "frame"
+			}
+		},
+		{
+			id: "pic-letters",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "center",
+				x: 80,
+				y: 88,
+				width: 148,
+				height: 148
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "letters",
+				shape: "frame"
+			}
+		},
+		{
+			id: "pic-quill",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "center",
+				x: 176,
+				y: -160,
+				width: 104,
+				height: 120
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "quill",
+				shape: "sticker"
+			}
+		},
+		{
+			id: "pic-key",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "center",
+				x: -156,
+				y: 146,
+				width: 26,
+				height: 68
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "key",
+				shape: "sticker",
+				tilt: 16
+			}
+		},
+		{
+			id: "pic-pansy",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "center",
+				x: 160,
+				y: 156,
+				width: 62,
+				height: 69
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "pansy",
+				shape: "sticker",
+				tilt: 10
+			}
+		}
+	],
+	motion: {
+		panels: "glide",
+		speed: "normal"
+	}
+}, se = {
 	format: "crackedui.theme",
 	schemaVersion: 10,
 	metadata: {
@@ -5962,7 +9295,445 @@ var e = {
 		panels: "glide",
 		speed: "normal"
 	}
-}, te = {
+}, ce = {
+	format: "crackedui.theme",
+	schemaVersion: 10,
+	metadata: {
+		id: "night-garage",
+		name: "Night Garage",
+		description: "Something good is asleep under the dust cover. It is raining outside, and the cat will not move.",
+		version: "1.0.0",
+		author: "QloudUI"
+	},
+	compatibility: {
+		minimumAppVersion: "0.1.0",
+		minimumRuntimeVersion: "0.1.0",
+		platforms: ["windows", "macos"]
+	},
+	designTokens: {
+		color: {
+			accent: "#e8a24a",
+			background: "#0e0d10",
+			surface: "#1d1a1d",
+			text: "#f3e6d2"
+		},
+		typography: { ui: "condensed" },
+		radius: { md: 6 }
+	},
+	assets: [
+		{
+			id: "wall",
+			kind: "image",
+			file: "night-garage.jpg",
+			sha256: "9040c9ae37c6539f9d91394e1b67ef8e01a980cb795e0ac70fac8bc0f231f914",
+			bytes: 126436
+		},
+		{
+			id: "spanners",
+			kind: "image",
+			file: "night-garage-spanners.webp",
+			sha256: "8780360a744eaf59aca9b583cbbac1c22ba801a6f1538ca1bf66a5cb815827fa",
+			bytes: 23574
+		},
+		{
+			id: "driving",
+			kind: "image",
+			file: "night-garage-driving.webp",
+			sha256: "89fad932333471e9249a22a9f813fe599adda5122c61c369cc30304f80323db9",
+			bytes: 22122
+		},
+		{
+			id: "blackcat",
+			kind: "image",
+			file: "night-garage-blackcat.webp",
+			sha256: "daceae3b6c2a60d9037878376aff5305e9804ea147f3649f10742f799cdcc0c4",
+			bytes: 14248
+		},
+		{
+			id: "oilcan",
+			kind: "image",
+			file: "night-garage-oilcan.webp",
+			sha256: "bbca105a19e05b26ecb72c75a08c37c10ff686329755816a4238038aa28fc06d",
+			bytes: 19150
+		}
+	],
+	displays: [{
+		id: "main",
+		match: "primary",
+		wallpaper: {
+			asset: "wall",
+			fit: "cover"
+		}
+	}],
+	components: [
+		{
+			id: "taskbar",
+			type: "taskbar",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-center",
+				x: 0,
+				y: 0,
+				width: "auto",
+				height: 38
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				text: "{color.text}"
+			},
+			props: {
+				position: "top",
+				height: 38,
+				labels: !1,
+				centered: !1,
+				autoHide: !1,
+				look: "bar",
+				items: [
+					"start",
+					"search",
+					"apps",
+					"tray",
+					"clock"
+				]
+			}
+		},
+		{
+			id: "dock",
+			type: "dock",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "bottom-center",
+				x: 0,
+				y: -14,
+				width: "auto",
+				height: 64
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				iconSize: 42,
+				autoHide: !1,
+				pinned: [],
+				magnify: 130
+			}
+		},
+		{
+			id: "clock",
+			type: "clock",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-left",
+				x: 64,
+				y: 56,
+				width: 260,
+				height: 128
+			},
+			style: {
+				color: "#f0c98c",
+				font: "{typography.ui}"
+			},
+			props: {
+				hour12: !1,
+				showDate: !0,
+				face: "stacked"
+			}
+		},
+		{
+			id: "month",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-left",
+				x: 64,
+				y: 208,
+				width: 138,
+				height: 138
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "calendar",
+				look: "small",
+				weekStart: "monday"
+			}
+		},
+		{
+			id: "note",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-left",
+				x: 214,
+				y: 208,
+				width: 138,
+				height: 138
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "#96571a",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "note",
+				look: "small",
+				text: "Sunday: take the cover off. Maybe."
+			}
+		},
+		{
+			id: "cities",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-right",
+				x: -64,
+				y: 56,
+				width: 290,
+				height: 136
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "worldclock",
+				look: "detailed",
+				zones: [
+					"Europe/Rome",
+					"Asia/Tokyo",
+					"America/New_York",
+					"Australia/Sydney"
+				]
+			}
+		},
+		{
+			id: "launcher",
+			type: "launcher",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-center",
+				x: 0,
+				y: 160,
+				width: 600,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				hotkey: "alt+space",
+				width: 600,
+				results: 6,
+				webSearch: !1
+			}
+		},
+		{
+			id: "start",
+			type: "start",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "bottom-center",
+				x: 0,
+				y: -64,
+				width: 600,
+				height: 520
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				columns: 5,
+				showRecent: !0,
+				pinned: []
+			}
+		},
+		{
+			id: "tray",
+			type: "tray",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-right",
+				x: -12,
+				y: 44,
+				width: 360,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				toggles: [
+					"wifi",
+					"bluetooth",
+					"volume",
+					"brightness",
+					"night-light",
+					"focus",
+					"power"
+				],
+				showMedia: !1
+			}
+		},
+		{
+			id: "notifications",
+			type: "notifications",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-right",
+				x: -12,
+				y: 44,
+				width: 360,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				text: "{color.text}"
+			},
+			props: { showCalendar: !0 }
+		},
+		{
+			id: "pic-spanners",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-right",
+				x: -64,
+				y: -100,
+				width: 148,
+				height: 148
+			},
+			style: {
+				background: "#5a4024",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "spanners",
+				shape: "frame"
+			}
+		},
+		{
+			id: "pic-driving",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-right",
+				x: -224,
+				y: -100,
+				width: 148,
+				height: 148
+			},
+			style: {
+				background: "#5a4024",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "driving",
+				shape: "frame"
+			}
+		},
+		{
+			id: "pic-blackcat",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-right",
+				x: -108,
+				y: -240,
+				width: 58,
+				height: 115
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "blackcat",
+				shape: "sticker"
+			}
+		},
+		{
+			id: "pic-oilcan",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-right",
+				x: -384,
+				y: -100,
+				width: 92,
+				height: 81
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "oilcan",
+				shape: "sticker"
+			}
+		}
+	],
+	motion: {
+		panels: "glide",
+		speed: "normal"
+	}
+}, le = {
 	format: "crackedui.theme",
 	schemaVersion: 10,
 	metadata: {
@@ -6537,7 +10308,480 @@ var e = {
 		panels: "spring",
 		speed: "normal"
 	}
-}, ne = {
+}, ue = {
+	format: "crackedui.theme",
+	schemaVersion: 10,
+	metadata: {
+		id: "pilot-seat",
+		name: "Pilot Seat",
+		description: "The view from the left-hand seat, somewhere above the clouds. Your pictures light up in the dashboard.",
+		version: "1.0.0",
+		author: "QloudUI"
+	},
+	compatibility: {
+		minimumAppVersion: "0.1.0",
+		minimumRuntimeVersion: "0.1.0",
+		platforms: ["windows", "macos"]
+	},
+	designTokens: {
+		color: {
+			accent: "#f2a24b",
+			background: "#0d1a1f",
+			surface: "#14262c",
+			text: "#f5e7cf"
+		},
+		typography: { ui: "jetbrains" },
+		radius: { md: 6 }
+	},
+	assets: [
+		{
+			id: "wall",
+			kind: "image",
+			file: "pilot-seat.jpg",
+			sha256: "c4dfe1109a7553af7130b585411a1247bc1a3908ab5591d8fca4b159e8ce95e3",
+			bytes: 121528
+		},
+		{
+			id: "patch",
+			kind: "image",
+			file: "pilot-seat-patch.webp",
+			sha256: "53db3b0fab8fc922495008b1c2362fcd97c2e68d000f7002c7557fe815949654",
+			bytes: 51976
+		},
+		{
+			id: "planet",
+			kind: "image",
+			file: "pilot-seat-planet.webp",
+			sha256: "934fff684063314c1938a8618ee613bb5b6d0cc6bd7e3046a43bbc6afe65c310",
+			bytes: 9842
+		},
+		{
+			id: "plant",
+			kind: "image",
+			file: "pilot-seat-plant.webp",
+			sha256: "fcb8d2d36593600b7cd18c2ea11159248dc1eaabfb7cb471ef66ee8e797a4a7c",
+			bytes: 17104
+		},
+		{
+			id: "goggles",
+			kind: "image",
+			file: "pilot-seat-goggles.webp",
+			sha256: "039693d42236077edb76041bcab04f1526ef3635bbc99c31b24aff2ab2c10e49",
+			bytes: 20094
+		},
+		{
+			id: "knitcat",
+			kind: "image",
+			file: "pilot-seat-knitcat.webp",
+			sha256: "2fe2aac0bdd486cf241b0ad27ff0432ac3be9c8889f489771248f5cde07f4076",
+			bytes: 31878
+		}
+	],
+	displays: [{
+		id: "main",
+		match: "primary",
+		wallpaper: {
+			asset: "wall",
+			fit: "cover"
+		}
+	}],
+	components: [
+		{
+			id: "taskbar",
+			type: "taskbar",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-center",
+				x: 0,
+				y: 0,
+				width: "auto",
+				height: 32
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				text: "{color.text}"
+			},
+			props: {
+				position: "top",
+				height: 32,
+				labels: !1,
+				centered: !1,
+				autoHide: !1,
+				look: "bar",
+				items: [
+					"start",
+					"search",
+					"apps",
+					"tray",
+					"clock"
+				]
+			}
+		},
+		{
+			id: "dock",
+			type: "dock",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "bottom-center",
+				x: 0,
+				y: -14,
+				width: "auto",
+				height: 58
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				iconSize: 38,
+				autoHide: !1,
+				pinned: [],
+				magnify: 125
+			}
+		},
+		{
+			id: "clock",
+			type: "clock",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-left",
+				x: 150,
+				y: 56,
+				width: 236,
+				height: 120
+			},
+			style: {
+				color: "#0b2026",
+				font: "{typography.ui}"
+			},
+			props: {
+				hour12: !1,
+				showDate: !0,
+				face: "lcd"
+			}
+		},
+		{
+			id: "cities",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-center",
+				x: 0,
+				y: 58,
+				width: 264,
+				height: 123
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "worldclock",
+				look: "detailed",
+				zones: [
+					"Europe/Rome",
+					"Asia/Tokyo",
+					"America/New_York",
+					"Australia/Sydney"
+				]
+			}
+		},
+		{
+			id: "month",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-right",
+				x: -150,
+				y: 58,
+				width: 140,
+				height: 140
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "calendar",
+				look: "small",
+				weekStart: "monday"
+			}
+		},
+		{
+			id: "note",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-right",
+				x: -302,
+				y: 58,
+				width: 140,
+				height: 140
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "#a65f16",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "note",
+				look: "small",
+				text: "Autopilot on. Enjoy the view."
+			}
+		},
+		{
+			id: "launcher",
+			type: "launcher",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-center",
+				x: 0,
+				y: 160,
+				width: 600,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				hotkey: "alt+space",
+				width: 600,
+				results: 6,
+				webSearch: !1
+			}
+		},
+		{
+			id: "start",
+			type: "start",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "bottom-center",
+				x: 0,
+				y: -64,
+				width: 600,
+				height: 520
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				columns: 5,
+				showRecent: !0,
+				pinned: []
+			}
+		},
+		{
+			id: "tray",
+			type: "tray",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-right",
+				x: -12,
+				y: 38,
+				width: 360,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				toggles: [
+					"wifi",
+					"bluetooth",
+					"volume",
+					"brightness",
+					"night-light",
+					"focus",
+					"power"
+				],
+				showMedia: !1
+			}
+		},
+		{
+			id: "notifications",
+			type: "notifications",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-right",
+				x: -12,
+				y: 38,
+				width: 360,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				text: "{color.text}"
+			},
+			props: { showCalendar: !0 }
+		},
+		{
+			id: "pic-patch",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-right",
+				x: -130,
+				y: 176,
+				width: 54,
+				height: 55
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "patch",
+				shape: "sticker",
+				tilt: 8
+			}
+		},
+		{
+			id: "pic-planet",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-center",
+				x: -65,
+				y: -130,
+				width: 120,
+				height: 120
+			},
+			style: {
+				background: "#8a5a24",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "planet",
+				shape: "frame"
+			}
+		},
+		{
+			id: "pic-plant",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-center",
+				x: 65,
+				y: -130,
+				width: 120,
+				height: 120
+			},
+			style: {
+				background: "#8a5a24",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "plant",
+				shape: "frame"
+			}
+		},
+		{
+			id: "pic-goggles",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-center",
+				x: -104,
+				y: -228,
+				width: 70,
+				height: 40
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "goggles",
+				shape: "sticker",
+				tilt: -8
+			}
+		},
+		{
+			id: "pic-knitcat",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-center",
+				x: 88,
+				y: -241,
+				width: 58,
+				height: 79
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "knitcat",
+				shape: "sticker"
+			}
+		}
+	],
+	motion: {
+		panels: "glide",
+		speed: "quick"
+	}
+}, de = {
 	format: "crackedui.theme",
 	schemaVersion: 10,
 	metadata: {
@@ -7047,7 +11291,7 @@ var e = {
 		panels: "glide",
 		speed: "quick"
 	}
-}, re = {
+}, fe = {
 	format: "crackedui.theme",
 	schemaVersion: 10,
 	metadata: {
@@ -7603,7 +11847,7 @@ var e = {
 		panels: "glide",
 		speed: "quick"
 	}
-}, ie = {
+}, pe = {
 	format: "crackedui.theme",
 	schemaVersion: 10,
 	metadata: {
@@ -7749,7 +11993,7 @@ var e = {
 				x: 64,
 				y: 72,
 				width: 260,
-				height: 132
+				height: 128
 			},
 			style: {
 				color: "#ffffff",
@@ -7916,7 +12160,7 @@ var e = {
 			layer: "desktop",
 			frame: {
 				anchor: "top-left",
-				x: 318,
+				x: 352,
 				y: 82,
 				width: 140,
 				height: 140
@@ -7943,7 +12187,7 @@ var e = {
 			layer: "desktop",
 			frame: {
 				anchor: "top-left",
-				x: 470,
+				x: 504,
 				y: 94,
 				width: 128,
 				height: 128
@@ -7970,7 +12214,7 @@ var e = {
 			layer: "desktop",
 			frame: {
 				anchor: "top-left",
-				x: 414,
+				x: 448,
 				y: 62,
 				width: 84,
 				height: 56
@@ -8048,7 +12292,7 @@ var e = {
 		panels: "spring",
 		speed: "normal"
 	}
-}, ae = {
+}, me = {
 	format: "crackedui.theme",
 	schemaVersion: 10,
 	metadata: {
@@ -8522,7 +12766,383 @@ var e = {
 		panels: "spring",
 		speed: "normal"
 	}
-}, oe = {
+}, he = {
+	format: "crackedui.theme",
+	schemaVersion: 10,
+	metadata: {
+		id: "tea-room",
+		name: "Tea Room",
+		description: "Morning light through a round window, and tea that is almost cool enough. The wall stays quiet on purpose.",
+		version: "1.0.0",
+		author: "QloudUI"
+	},
+	compatibility: {
+		minimumAppVersion: "0.1.0",
+		minimumRuntimeVersion: "0.1.0",
+		platforms: ["windows", "macos"]
+	},
+	designTokens: {
+		color: {
+			accent: "#66803f",
+			background: "#efe7da",
+			surface: "#fdf9f1",
+			text: "#40392e"
+		},
+		typography: { ui: "serif" },
+		radius: { md: 12 }
+	},
+	assets: [
+		{
+			id: "wall",
+			kind: "image",
+			file: "tea-room.jpg",
+			sha256: "6c868128115b5d3f7299333b7e0a943e462ba43e234561c62482f63b29e1ea9b",
+			bytes: 94817
+		},
+		{
+			id: "cat",
+			kind: "image",
+			file: "tea-room-cat.webp",
+			sha256: "a2c6767363edb1ef2922fa50ff07696118b359517994208cc1ff416f2db41ee5",
+			bytes: 41170
+		},
+		{
+			id: "maple",
+			kind: "image",
+			file: "tea-room-maple.webp",
+			sha256: "aef7df634594b49d5606d51340929a13f228b2731389904f0977f46877c827e1",
+			bytes: 39740
+		},
+		{
+			id: "sweet",
+			kind: "image",
+			file: "tea-room-sweet.webp",
+			sha256: "feea1d9162295b6bd9625cc5f4f8e3c2b55c3e14cd833a15d353e5d400520514",
+			bytes: 16382
+		}
+	],
+	displays: [{
+		id: "main",
+		match: "primary",
+		wallpaper: {
+			asset: "wall",
+			fit: "cover"
+		}
+	}],
+	components: [
+		{
+			id: "taskbar",
+			type: "taskbar",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-center",
+				x: 0,
+				y: 0,
+				width: "auto",
+				height: 38
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				text: "{color.text}"
+			},
+			props: {
+				position: "top",
+				height: 38,
+				labels: !1,
+				centered: !1,
+				autoHide: !1,
+				look: "bar",
+				items: [
+					"start",
+					"search",
+					"apps",
+					"tray",
+					"clock"
+				]
+			}
+		},
+		{
+			id: "dock",
+			type: "dock",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "bottom-center",
+				x: 0,
+				y: -14,
+				width: "auto",
+				height: 66
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				iconSize: 42,
+				autoHide: !1,
+				pinned: [],
+				magnify: 135
+			}
+		},
+		{
+			id: "clock",
+			type: "clock",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-right",
+				x: -404,
+				y: 60,
+				width: 240,
+				height: 128
+			},
+			style: {
+				color: "#4a4235",
+				font: "{typography.ui}"
+			},
+			props: {
+				hour12: !1,
+				showDate: !0,
+				face: "analog"
+			}
+		},
+		{
+			id: "month",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-right",
+				x: -64,
+				y: -100,
+				width: 148,
+				height: 148
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "calendar",
+				look: "small",
+				weekStart: "monday"
+			}
+		},
+		{
+			id: "note",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-right",
+				x: -224,
+				y: -100,
+				width: 148,
+				height: 148
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "note",
+				look: "small",
+				text: "The water is ready. Sit for a minute."
+			}
+		},
+		{
+			id: "launcher",
+			type: "launcher",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-center",
+				x: 0,
+				y: 160,
+				width: 600,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				hotkey: "alt+space",
+				width: 600,
+				results: 6,
+				webSearch: !1
+			}
+		},
+		{
+			id: "start",
+			type: "start",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "bottom-center",
+				x: 0,
+				y: -64,
+				width: 600,
+				height: 520
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				columns: 5,
+				showRecent: !0,
+				pinned: []
+			}
+		},
+		{
+			id: "tray",
+			type: "tray",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-right",
+				x: -12,
+				y: 44,
+				width: 360,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}"
+			},
+			props: {
+				toggles: [
+					"wifi",
+					"bluetooth",
+					"volume",
+					"brightness",
+					"night-light",
+					"focus",
+					"power"
+				],
+				showMedia: !1
+			}
+		},
+		{
+			id: "notifications",
+			type: "notifications",
+			display: "main",
+			layer: "above-windows",
+			frame: {
+				anchor: "top-right",
+				x: -12,
+				y: 44,
+				width: 360,
+				height: "auto"
+			},
+			style: {
+				background: "{color.surface}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				text: "{color.text}"
+			},
+			props: { showCalendar: !0 }
+		},
+		{
+			id: "pic-cat",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-right",
+				x: -64,
+				y: 62,
+				width: 308,
+				height: 150
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "cat",
+				shape: "frame"
+			}
+		},
+		{
+			id: "pic-maple",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "top-right",
+				x: -326,
+				y: 168,
+				width: 78,
+				height: 74
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "maple",
+				shape: "sticker",
+				tilt: -8
+			}
+		},
+		{
+			id: "pic-sweet",
+			type: "widget",
+			display: "main",
+			layer: "desktop",
+			frame: {
+				anchor: "bottom-right",
+				x: -384,
+				y: -100,
+				width: 84,
+				height: 58
+			},
+			style: {
+				background: "{color.surface}",
+				text: "{color.text}",
+				accent: "{color.accent}",
+				radius: "{radius.md}",
+				font: "{typography.ui}"
+			},
+			props: {
+				kind: "picture",
+				look: "small",
+				asset: "sweet",
+				shape: "sticker"
+			}
+		}
+	],
+	motion: {
+		panels: "glide",
+		speed: "normal"
+	}
+}, ge = {
 	format: "crackedui.theme",
 	schemaVersion: 10,
 	metadata: {
@@ -8680,9 +13300,9 @@ var e = {
 			frame: {
 				anchor: "top-left",
 				x: 64,
-				y: 50,
+				y: 56,
 				width: 300,
-				height: 140
+				height: 128
 			},
 			style: {
 				color: "#1b5fae",
@@ -9031,7 +13651,7 @@ var e = {
 		panels: "glide",
 		speed: "quick"
 	}
-}, se = {
+}, _e = {
 	format: "crackedui.theme",
 	schemaVersion: 10,
 	metadata: {
@@ -9474,7 +14094,7 @@ var e = {
 		panels: "glide",
 		speed: "normal"
 	}
-}, ce = {
+}, ve = {
 	format: "crackedui.theme",
 	schemaVersion: 10,
 	metadata: {
@@ -9625,9 +14245,9 @@ var e = {
 			frame: {
 				anchor: "top-left",
 				x: 64,
-				y: 60,
+				y: 62,
 				width: 250,
-				height: 136
+				height: 128
 			},
 			style: {
 				color: "#e9cd94",
@@ -9951,7 +14571,7 @@ var e = {
 		panels: "glide",
 		speed: "normal"
 	}
-}, le = {
+}, ye = {
 	format: "crackedui.theme",
 	schemaVersion: 10,
 	metadata: {
@@ -10425,17 +15045,17 @@ var e = {
 	}
 };
 // node_modules/zod/v4/core/util.js
-function ue(e) {
+function be(e) {
 	let t = Object.values(e).filter((e) => typeof e == "number");
 	return Object.entries(e).filter(([e, n]) => t.indexOf(+e) === -1).map(([e, t]) => t);
 }
-function de(e, t = "|") {
-	return e.map((e) => Ne(e)).join(t);
+function xe(e, t = "|") {
+	return e.map((e) => Ue(e)).join(t);
 }
-function fe(e, t) {
+function Se(e, t) {
 	return typeof t == "bigint" ? t.toString() : t;
 }
-var pe = class {
+var Ce = class {
 	constructor(e) {
 		this._getter = e, this._value = void 0;
 	}
@@ -10444,17 +15064,17 @@ var pe = class {
 		return e !== void 0 && (this._value = e(), this._getter = void 0), this._value;
 	}
 };
-function me(e) {
-	return new pe(e);
+function we(e) {
+	return new Ce(e);
 }
-function he(e) {
+function Te(e) {
 	return e == null;
 }
-function ge(e) {
+function Ee(e) {
 	let t = +!!e.startsWith("^"), n = e.endsWith("$") ? e.length - 1 : e.length;
 	return e.slice(t, n);
 }
-function _e(e, t) {
+function De(e, t) {
 	let n = e / t, r = Math.round(n), i = 4 * 2 ** -52 * Math.max(Math.abs(n), 1);
 	return Math.abs(n - r) < i ? 0 : n - r;
 }
@@ -10466,14 +15086,14 @@ function _(e, t, n) {
 		configurable: !0
 	});
 }
-function ve(e) {
+function Oe(e) {
 	let t = Object.getOwnPropertyDescriptor(e, "shape");
 	return t?.get ? t.get.raw : t?.value;
 }
 function v(e) {
-	return ve(e._zod.def) ?? e._zod.def.shape;
+	return Oe(e._zod.def) ?? e._zod.def.shape;
 }
-function ye(e, t, n) {
+function ke(e, t, n) {
 	Object.defineProperty(e, t, {
 		get() {
 			let e = n();
@@ -10483,23 +15103,23 @@ function ye(e, t, n) {
 		configurable: !0
 	});
 }
-function be(e, t, n) {
+function Ae(e, t, n) {
 	t in e ? _(e, t, n) : e[t] = n;
 }
-function xe(e, t, n, r) {
+function je(e, t, n, r) {
 	let i = v(t);
 	for (let a of n) {
 		let n = Object.getOwnPropertyDescriptor(i, a);
-		n.enumerable && (n.get ? ye(e, a, () => {
+		n.enumerable && (n.get ? ke(e, a, () => {
 			let e = t._zod.def.shape[a];
 			return r ? r(e, a) : e;
-		}) : be(e, a, r ? r(n.value, a) : n.value));
+		}) : Ae(e, a, r ? r(n.value, a) : n.value));
 	}
 }
-function Se(e, t) {
+function Me(e, t) {
 	for (let n of Reflect.ownKeys(t)) {
 		let r = Object.getOwnPropertyDescriptor(t, n);
-		r.enumerable && (r.get ? ye(e, n, () => t[n]) : be(e, n, r.value));
+		r.enumerable && (r.get ? ke(e, n, () => t[n]) : Ae(e, n, r.value));
 	}
 }
 function y(...e) {
@@ -10510,17 +15130,17 @@ function y(...e) {
 	}
 	return Object.defineProperties({}, t);
 }
-function Ce(e) {
+function Ne(e) {
 	return JSON.stringify(e);
 }
-function we(e) {
+function Pe(e) {
 	return e.toLowerCase().trim().replace(/[^\w\s-]/g, "").replace(/[\s_-]+/g, "-").replace(/^-+|-+$/g, "");
 }
-var Te = "captureStackTrace" in Error ? Error.captureStackTrace : (...e) => {};
-function Ee(e) {
+var Fe = "captureStackTrace" in Error ? Error.captureStackTrace : (...e) => {};
+function Ie(e) {
 	return typeof e == "object" && !!e && !Array.isArray(e);
 }
-var De = /* @__PURE__*/ me(() => {
+var Le = /* @__PURE__*/ we(() => {
 	if (T.jitless || typeof navigator < "u" && navigator?.userAgent?.includes("Cloudflare")) return !1;
 	try {
 		return Function(""), !0;
@@ -10528,25 +15148,25 @@ var De = /* @__PURE__*/ me(() => {
 		return !1;
 	}
 });
-function Oe(e) {
-	if (Ee(e) === !1) return !1;
+function Re(e) {
+	if (Ie(e) === !1) return !1;
 	let t = e.constructor;
 	if (t === void 0 || typeof t != "function") return !0;
 	let n = t.prototype;
-	return Ee(n) !== !1 && Object.prototype.hasOwnProperty.call(n, "isPrototypeOf") !== !1;
+	return Ie(n) !== !1 && Object.prototype.hasOwnProperty.call(n, "isPrototypeOf") !== !1;
 }
-function ke(e) {
-	return Oe(e) ? { ...e } : Array.isArray(e) ? [...e] : e instanceof Map ? new Map(e) : e instanceof Set ? new Set(e) : e;
+function ze(e) {
+	return Re(e) ? { ...e } : Array.isArray(e) ? [...e] : e instanceof Map ? new Map(e) : e instanceof Set ? new Set(e) : e;
 }
-var Ae = /* @__PURE__*/ new Set([
+var Be = /* @__PURE__*/ new Set([
 	"string",
 	"number",
 	"symbol"
 ]);
-function je(e) {
+function Ve(e) {
 	return e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
-function Me(e, t, n) {
+function He(e, t, n) {
 	let r = new e._zod.constr(t ?? e._zod.def);
 	return (!t || n?.parent) && (r._zod.parent = e), r;
 }
@@ -10563,32 +15183,32 @@ function b(e) {
 		error: () => t.error
 	} : t;
 }
-function Ne(e) {
+function Ue(e) {
 	return typeof e == "bigint" ? e.toString() + "n" : typeof e == "string" ? `"${e}"` : `${e}`;
 }
-function Pe(e) {
+function We(e) {
 	return Object.keys(e).filter((t) => e[t]._zod.optin !== void 0 && e[t]._zod.optout === "optional");
 }
-var Fe = {
+var Ge = {
 	safeint: [-(2 ** 53 - 1), 2 ** 53 - 1],
 	int32: [-0x80000000, 0x7fffffff],
 	uint32: [0, 0xffffffff],
 	float32: [-34028234663852886e22, 34028234663852886e22],
 	float64: [-Number.MAX_VALUE, Number.MAX_VALUE]
-}, Ie = {
+}, Ke = {
 	int64: [/* @__PURE__*/ BigInt("-9223372036854775808"), /* @__PURE__*/ BigInt("9223372036854775807")],
 	uint64: [/* @__PURE__*/ BigInt(0), /* @__PURE__*/ BigInt("18446744073709551615")]
 };
-function Le(e, t) {
+function qe(e, t) {
 	let n = e._zod.def, r = n.checks;
 	if (r && r.length > 0) throw Error(".pick() cannot be used on object schemas containing refinements");
 	let i = {};
-	return xe(i, e, Re(e, t)), Me(e, y(n, {
+	return je(i, e, Je(e, t)), He(e, y(n, {
 		shape: i,
 		checks: []
 	}));
 }
-function Re(e, t) {
+function Je(e, t) {
 	let n = v(e), r = [];
 	for (let e of Reflect.ownKeys(t)) {
 		if (!Object.getOwnPropertyDescriptor(n, e)?.enumerable) throw Error(`Unrecognized key: "${String(e)}"`);
@@ -10596,37 +15216,37 @@ function Re(e, t) {
 	}
 	return r;
 }
-function ze(e, t) {
+function Ye(e, t) {
 	let n = e._zod.def, r = n.checks;
 	if (r && r.length > 0) throw Error(".omit() cannot be used on object schemas containing refinements");
-	let i = new Set(Re(e, t)), a = {};
-	return xe(a, e, Reflect.ownKeys(v(e)).filter((e) => !i.has(e))), Me(e, y(n, {
+	let i = new Set(Je(e, t)), a = {};
+	return je(a, e, Reflect.ownKeys(v(e)).filter((e) => !i.has(e))), He(e, y(n, {
 		shape: a,
 		checks: []
 	}));
 }
-function Be(e, t) {
-	if (!Oe(t)) throw Error("Invalid input to extend: expected a plain object");
+function Xe(e, t) {
+	if (!Re(t)) throw Error("Invalid input to extend: expected a plain object");
 	let n = e._zod.def.checks;
 	if (n && n.length > 0) {
 		let n = v(e);
 		for (let e of Reflect.ownKeys(t)) if (Object.getOwnPropertyDescriptor(n, e) !== void 0) throw Error("Cannot overwrite keys on object schemas containing refinements. Use `.safeExtend()` instead.");
 	}
-	return Me(e, y(e._zod.def, { shape: Ve(e, t) }));
+	return He(e, y(e._zod.def, { shape: Ze(e, t) }));
 }
-function Ve(e, t) {
+function Ze(e, t) {
 	let n = {};
-	return xe(n, e, Reflect.ownKeys(v(e))), Se(n, t), n;
+	return je(n, e, Reflect.ownKeys(v(e))), Me(n, t), n;
 }
-function He(e, t) {
-	if (!Oe(t)) throw Error("Invalid input to safeExtend: expected a plain object");
-	return Me(e, y(e._zod.def, { shape: Ve(e, t) }));
+function Qe(e, t) {
+	if (!Re(t)) throw Error("Invalid input to safeExtend: expected a plain object");
+	return He(e, y(e._zod.def, { shape: Ze(e, t) }));
 }
-function Ue(e, t) {
+function $e(e, t) {
 	if (!t?._zod?.def) throw Error("Invalid input to merge: expected an object schema. To merge a plain shape, use `.extend()`.");
 	if (e._zod.def.checks?.length) throw Error(".merge() cannot be used on object schemas containing refinements. Use .safeExtend() instead.");
 	let n = {};
-	return xe(n, e, Reflect.ownKeys(v(e))), xe(n, t, Reflect.ownKeys(v(t))), Me(e, y(e._zod.def, {
+	return je(n, e, Reflect.ownKeys(v(e))), je(n, t, Reflect.ownKeys(v(t))), He(e, y(e._zod.def, {
 		shape: n,
 		get catchall() {
 			return t._zod.def.catchall;
@@ -10634,45 +15254,45 @@ function Ue(e, t) {
 		checks: t._zod.def.checks ?? []
 	}));
 }
-function We(e, t, n, r = "partial") {
+function et(e, t, n, r = "partial") {
 	let i = t._zod.def.checks;
 	if (i && i.length > 0) throw Error(`.${r}() cannot be used on object schemas containing refinements`);
-	let a = n ? new Set(Re(t, n)) : void 0, o = {};
-	return xe(o, t, Reflect.ownKeys(v(t)), e && ((t, n) => a && !a.has(n) ? t : new e({
+	let a = n ? new Set(Je(t, n)) : void 0, o = {};
+	return je(o, t, Reflect.ownKeys(v(t)), e && ((t, n) => a && !a.has(n) ? t : new e({
 		type: "optional",
 		innerType: t
-	}))), Me(t, y(t._zod.def, {
+	}))), He(t, y(t._zod.def, {
 		shape: o,
 		checks: []
 	}));
 }
-function Ge(e, t, n) {
-	let r = n ? new Set(Re(t, n)) : void 0, i = {};
-	return xe(i, t, Reflect.ownKeys(v(t)), (t, n) => r && !r.has(n) ? t : new e({
+function tt(e, t, n) {
+	let r = n ? new Set(Je(t, n)) : void 0, i = {};
+	return je(i, t, Reflect.ownKeys(v(t)), (t, n) => r && !r.has(n) ? t : new e({
 		type: "nonoptional",
 		innerType: t
-	})), Me(t, y(t._zod.def, { shape: i }));
+	})), He(t, y(t._zod.def, { shape: i }));
 }
 function x(e, t = 0) {
 	if (e.aborted === !0) return !0;
 	for (let n = t; n < e.issues.length; n++) if (e.issues[n]?.continue !== !0) return !0;
 	return !1;
 }
-function Ke(e, t = 0) {
+function nt(e, t = 0) {
 	if (e.aborted === !0) return !0;
 	for (let n = t; n < e.issues.length; n++) if (e.issues[n]?.continue === !1) return !0;
 	return !1;
 }
-function qe(e, t) {
+function rt(e, t) {
 	return t.map((t) => {
 		var n;
 		return (n = t).path ?? (n.path = []), t.path.unshift(e), t;
 	});
 }
-function Je(e) {
+function it(e) {
 	return typeof e == "string" ? e : e?.message;
 }
-function Ye(e) {
+function at(e) {
 	let t = [];
 	for (let n of e ?? []) {
 		let e = n._zod.def;
@@ -10682,30 +15302,30 @@ function Ye(e) {
 	}
 	return t;
 }
-function Xe(e, t, n) {
+function ot(e, t, n) {
 	var r;
 	for (let i = t; i < e.length; i++) (r = e[i]).schema ?? (r.schema = n);
 }
-function Ze(e, t, n) {
+function st(e, t, n) {
 	var r;
 	let i = e.inst?._zod?.traits;
 	i?.has("$ZodType") && (i.has("$ZodCheck") ? (r = e).schema ?? (r.schema = e.inst) : e.schema = e.inst);
-	let a = e.schema === e.inst ? void 0 : e.schema?._zod.def?.error, o = e.message ? e.message : Je(e.inst?._zod.def?.error?.(e)) ?? Je(a?.(e)) ?? Je(t?.error?.(e)) ?? Je(n.customError?.(e)) ?? Je(n.localeError?.(e)) ?? "Invalid input", s = {};
+	let a = e.schema === e.inst ? void 0 : e.schema?._zod.def?.error, o = e.message ? e.message : it(e.inst?._zod.def?.error?.(e)) ?? it(a?.(e)) ?? it(t?.error?.(e)) ?? it(n.customError?.(e)) ?? it(n.localeError?.(e)) ?? "Invalid input", s = {};
 	for (let t of Object.keys(e)) t !== "inst" && t !== "schema" && t !== "continue" && t !== "input" && t !== "__proto__" && (s[t] = e[t]);
 	return s.path ??= [], s.message = o, t?.reportInput && (s.input = e.input), s;
 }
-var Qe = /[\uD800-\uDBFF]/;
-function $e(e) {
+var ct = /[\uD800-\uDBFF]/;
+function lt(e) {
 	let t = e.length;
-	if (!Qe.test(e)) return t;
+	if (!ct.test(e)) return t;
 	let n = t;
 	for (let r = 0; r < t - 1; r++) (e.charCodeAt(r) & 64512) == 55296 && (e.charCodeAt(r + 1) & 64512) == 56320 && (n--, r++);
 	return n;
 }
-function et(e) {
+function ut(e) {
 	return Array.isArray(e) ? "array" : typeof e == "string" ? "string" : "unknown";
 }
-function tt(e) {
+function dt(e) {
 	let t = typeof e;
 	switch (t) {
 		case "number": return Number.isNaN(e) ? "nan" : "number";
@@ -10718,7 +15338,7 @@ function tt(e) {
 	}
 	return t;
 }
-function nt(...e) {
+function ft(...e) {
 	let [t, n, r] = e;
 	return typeof t == "string" ? {
 		message: t,
@@ -10727,13 +15347,13 @@ function nt(...e) {
 		inst: r
 	} : { ...t };
 }
-function rt(e, t) {
+function pt(e, t) {
 	for (let n in t) {
 		let r = Object.getOwnPropertyDescriptor(t, n);
 		r.get ? Object.defineProperty(e, n, {
 			...r,
 			enumerable: !1
-		}) : ot(e, n, r.value);
+		}) : gt(e, n, r.value);
 	}
 }
 function S(e, t, n, r = !0) {
@@ -10744,11 +15364,11 @@ function S(e, t, n, r = !0) {
 		value: n
 	}), n;
 }
-function it(e, t, n) {
+function mt(e, t, n) {
 	return S(e, t, n, !1);
 }
 /* @__NO_SIDE_EFFECTS__ */
-function at(e, t) {
+function ht(e, t) {
 	for (let n in e) {
 		let r = e[n];
 		Object.defineProperty(t, n, {
@@ -10764,7 +15384,7 @@ function at(e, t) {
 	}
 	return t;
 }
-function ot(e, t, n) {
+function gt(e, t, n) {
 	Object.defineProperty(e, t, {
 		configurable: !0,
 		get() {
@@ -10775,33 +15395,33 @@ function ot(e, t, n) {
 		}
 	});
 }
-function st(e, t) {
+function _t(e, t) {
 	let n = Object.getPrototypeOf(e);
 	return t in n ? void 0 : n;
 }
-var ct, lt = !1, ut = {
+var vt, yt = !1, bt = {
 	configurable: !0,
 	get() {
-		lt = !0;
+		yt = !0;
 	}
 };
 function C(e, t, n) {
 	let r = Object.getPrototypeOf(e._zod);
-	t in r && ct !== e._zod ? ct = void 0 : (ct = e._zod, Object.defineProperty(r, t, {
+	t in r && vt !== e._zod ? vt = void 0 : (vt = e._zod, Object.defineProperty(r, t, {
 		configurable: !0,
 		get() {
-			Object.defineProperty(this, t, ut);
-			let e = lt;
-			lt = !1;
+			Object.defineProperty(this, t, bt);
+			let e = yt;
+			yt = !1;
 			try {
 				let r = n(this);
-				return lt ? delete this[t] : Object.defineProperty(this, t, {
+				return yt ? delete this[t] : Object.defineProperty(this, t, {
 					configurable: !0,
 					writable: !0,
 					value: r
-				}), lt ||= e, r;
+				}), yt ||= e, r;
 			} catch (n) {
-				throw delete this[t], lt ||= e, n;
+				throw delete this[t], yt ||= e, n;
 			}
 		},
 		set(e) {
@@ -10813,8 +15433,8 @@ function C(e, t, n) {
 		}
 	}));
 }
-function dt(e, t, n, r) {
-	let i = st(e, t);
+function xt(e, t, n, r) {
+	let i = _t(e, t);
 	i && Object.defineProperty(i, t, {
 		configurable: !0,
 		get() {
@@ -10836,25 +15456,25 @@ function dt(e, t, n, r) {
 		}
 	});
 }
-var ft = "~constantCatch";
-function pt(e) {
+var St = "~constantCatch";
+function Ct(e) {
 	let t = () => e;
-	return t[ft] = !0, t;
+	return t[St] = !0, t;
 }
 // node_modules/zod/v4/core/core.js
-var mt, ht = {
+var wt, Tt = {
 	value: void 0,
 	enumerable: !1
-}, gt = "captureStackTrace" in Error ? Error : null;
-function _t(e) {
-	let t = gt;
+}, Et = "captureStackTrace" in Error ? Error : null;
+function Dt(e) {
+	let t = Et;
 	if (t) {
 		let n = t.stackTraceLimit;
 		if (typeof n == "number") {
 			try {
 				t.stackTraceLimit = 0;
 			} catch {
-				return gt = null, new e();
+				return Et = null, new e();
 			}
 			try {
 				return new e();
@@ -10875,18 +15495,18 @@ function w(e, t, n, r) {
 	let o = n, s = o && /* @__PURE__ */ new WeakSet();
 	function c(n, r) {
 		if (!n._zod) {
-			ht.value = new a(r);
+			Tt.value = new a(r);
 			try {
-				Object.defineProperty(n, "_zod", ht);
+				Object.defineProperty(n, "_zod", Tt);
 			} finally {
-				ht.value = void 0;
+				Tt.value = void 0;
 			}
 		} else if (n._zod.traits.has(e)) return;
 		if (n._zod.traits.add(e), t(n, r), s) {
 			let e = Object.getPrototypeOf(n), t = n._zod.constr.prototype, r = e;
 			for (; r && r !== t;) r = Object.getPrototypeOf(r);
 			let i = r ?? e;
-			s.has(i) || (s.add(i), rt(i, o));
+			s.has(i) || (s.add(i), pt(i, o));
 		}
 		let i = d.prototype;
 		for (let e in i) Object.prototype.hasOwnProperty.call(i, e) && (e in n || (n[e] = i[e].bind(n)));
@@ -10895,7 +15515,7 @@ function w(e, t, n, r) {
 	class u extends l {}
 	Object.defineProperty(u, "name", { value: e });
 	function d(e) {
-		let t = r?.Parent ? _t(u) : this;
+		let t = r?.Parent ? Dt(u) : this;
 		c(t, e);
 		let n = t._zod.deferred;
 		if (n) {
@@ -10907,40 +15527,40 @@ function w(e, t, n, r) {
 	}
 	return Object.defineProperty(d, "init", { value: c }), Object.defineProperty(d, Symbol.hasInstance, { value: (t) => r?.Parent && t instanceof r.Parent ? !0 : t?._zod?.traits?.has(e) }), Object.defineProperty(d, "name", { value: e }), d;
 }
-var vt = class extends Error {
+var Ot = class extends Error {
 	constructor() {
 		super("Encountered Promise during synchronous parse. Use .parseAsync() instead.");
 	}
-}, yt = class extends Error {
+}, kt = class extends Error {
 	constructor(e) {
 		super(`Encountered unidirectional transform during encode: ${e}`), this.name = "ZodEncodeError";
 	}
 };
-(mt = globalThis).__zod_globalConfig ?? (mt.__zod_globalConfig = {});
+(wt = globalThis).__zod_globalConfig ?? (wt.__zod_globalConfig = {});
 var T = globalThis.__zod_globalConfig;
 function E(e) {
 	return e && Object.assign(T, e), T;
 }
 // node_modules/zod/v4/core/errors.js
-function bt() {
+function At() {
 	let e = this._zod;
-	return e.message ??= JSON.stringify(e.def, fe, 2), e.message;
+	return e.message ??= JSON.stringify(e.def, Se, 2), e.message;
 }
-function xt(e) {
+function jt(e) {
 	this._zod.message = e;
 }
-var St = {
-	get: bt,
-	set: xt,
+var Mt = {
+	get: At,
+	set: jt,
 	enumerable: !0,
 	configurable: !0
-}, Ct = {
+}, Nt = {
 	value: void 0,
 	enumerable: !1
-}, wt = /* @__PURE__ */ new WeakSet([Object.prototype, Error.prototype]), Tt = /* @__PURE__ */ w("$ZodError", (e, t) => {
-	e.name = "$ZodError", Ct.value = t, Object.defineProperty(e, "issues", Ct), Ct.value = void 0, Object.defineProperty(e, "message", St);
+}, Pt = /* @__PURE__ */ new WeakSet([Object.prototype, Error.prototype]), Ft = /* @__PURE__ */ w("$ZodError", (e, t) => {
+	e.name = "$ZodError", Nt.value = t, Object.defineProperty(e, "issues", Nt), Nt.value = void 0, Object.defineProperty(e, "message", Mt);
 	let n = Object.getPrototypeOf(e);
-	wt.has(n) || (wt.add(n), Object.defineProperty(n, "toString", {
+	Pt.has(n) || (Pt.add(n), Object.defineProperty(n, "toString", {
 		configurable: !0,
 		enumerable: !1,
 		get() {
@@ -10960,7 +15580,7 @@ var St = {
 		}
 	}));
 });
-function Et(e, t, n) {
+function It(e, t, n) {
 	return Object.prototype.hasOwnProperty.call(e, t) || (t === "__proto__" ? Object.defineProperty(e, t, {
 		value: n(),
 		writable: !0,
@@ -10968,15 +15588,15 @@ function Et(e, t, n) {
 		configurable: !0
 	}) : e[t] = n()), e[t];
 }
-function Dt(e, t = (e) => e.message) {
+function Lt(e, t = (e) => e.message) {
 	let n = {}, r = [];
-	for (let i of e.issues) i.path.length > 0 ? Et(n, i.path[0], () => []).push(t(i)) : r.push(t(i));
+	for (let i of e.issues) i.path.length > 0 ? It(n, i.path[0], () => []).push(t(i)) : r.push(t(i));
 	return {
 		formErrors: r,
 		fieldErrors: n
 	};
 }
-function Ot(e, t = (e) => e.message) {
+function Rt(e, t = (e) => e.message) {
 	let n = { _errors: [] }, r = (e, i = []) => {
 		for (let a of e.issues) if (a.code === "invalid_union" && a.errors.length) a.errors.map((e) => r({ issues: e }, [...i, ...a.path]));
 		else if (a.code === "invalid_key") r({ issues: a.issues }, [...i, ...a.path]);
@@ -11007,13 +15627,13 @@ function Ot(e, t = (e) => e.message) {
 	return r(e), n;
 }
 // node_modules/zod/v4/core/parse.js
-function kt(e, t) {
+function zt(e, t) {
 	return {
 		callee: t?.callee ?? e,
 		Err: t?.Err
 	};
 }
-var At = (e) => {
+var Bt = (e) => {
 	let t = (n, r, i, a) => {
 		let o = i ? {
 			...i,
@@ -11022,15 +15642,15 @@ var At = (e) => {
 			value: r,
 			issues: []
 		}, o);
-		if (s instanceof Promise) throw new vt();
+		if (s instanceof Promise) throw new Ot();
 		if (s.issues.length) {
-			let n = new ((a?.Err) ?? e)(s.issues.map((e) => Ze(e, o, E())));
-			throw Te(n, a?.callee ?? t), n;
+			let n = new ((a?.Err) ?? e)(s.issues.map((e) => st(e, o, E())));
+			throw Fe(n, a?.callee ?? t), n;
 		}
 		return s.value;
 	};
 	return t;
-}, jt = (e) => {
+}, Vt = (e) => {
 	let t = async (n, r, i, a) => {
 		let o = i ? {
 			...i,
@@ -11040,13 +15660,13 @@ var At = (e) => {
 			issues: []
 		}, o);
 		if (s instanceof Promise && (s = await s), s.issues.length) {
-			let n = new ((a?.Err) ?? e)(s.issues.map((e) => Ze(e, o, E())));
-			throw Te(n, a?.callee ?? t), n;
+			let n = new ((a?.Err) ?? e)(s.issues.map((e) => st(e, o, E())));
+			throw Fe(n, a?.callee ?? t), n;
 		}
 		return s.value;
 	};
 	return t;
-}, Mt = (e) => (t, n, r) => {
+}, Ht = (e) => (t, n, r) => {
 	let i = r ? {
 		...r,
 		async: !1
@@ -11054,25 +15674,25 @@ var At = (e) => {
 		value: n,
 		issues: []
 	}, i);
-	if (a instanceof Promise) throw new vt();
-	return a.issues.length ? Nt(e, a.issues, i) : {
+	if (a instanceof Promise) throw new Ot();
+	return a.issues.length ? Ut(e, a.issues, i) : {
 		success: !0,
 		data: a.value
 	};
 };
-function Nt(e, t, n) {
+function Ut(e, t, n) {
 	let r;
 	return {
 		success: !1,
 		get error() {
-			return r || (r = new e(t.map((e) => Ze(e, n, E()))), t = void 0, n = void 0), r;
+			return r || (r = new e(t.map((e) => st(e, n, E()))), t = void 0, n = void 0), r;
 		},
 		set error(e) {
 			r = e, t = void 0, n = void 0;
 		}
 	};
 }
-var Pt = (e) => async (t, n, r) => {
+var Wt = (e) => async (t, n, r) => {
 	let i = r ? {
 		...r,
 		async: !0
@@ -11080,19 +15700,19 @@ var Pt = (e) => async (t, n, r) => {
 		value: n,
 		issues: []
 	}, i);
-	return a instanceof Promise && (a = await a), a.issues.length ? Nt(e, a.issues, i) : {
+	return a instanceof Promise && (a = await a), a.issues.length ? Ut(e, a.issues, i) : {
 		success: !0,
 		data: a.value
 	};
-}, Ft = /* @__PURE__ */ Symbol.for("zod.compile.invalid"), It = /* @__PURE__ */ Symbol.for("zod.compile.fallback"), Lt = ((e, t, n) => {
+}, Gt = /* @__PURE__ */ Symbol.for("zod.compile.invalid"), Kt = /* @__PURE__ */ Symbol.for("zod.compile.fallback"), qt = ((e, t, n) => {
 	let r = e._zod.bag.validator;
 	if (r !== void 0) {
-		if (r(t) !== Ft) return !0;
+		if (r(t) !== Gt) return !0;
 		if (r.definite === !0 && n === void 0) return !1;
 	}
-	return Rt(e, t, n);
+	return Jt(e, t, n);
 });
-function Rt(e, t, n) {
+function Jt(e, t, n) {
 	let r = n ? {
 		...n,
 		async: !1,
@@ -11101,16 +15721,16 @@ function Rt(e, t, n) {
 		async: !1,
 		abortEarly: !0
 	}, i = e._zod.bag.fallbackRun, a;
-	if (i ? (r[It] = !0, a = i({
+	if (i ? (r[Kt] = !0, a = i({
 		value: t,
 		issues: []
 	}, r)) : a = e._zod.run({
 		value: t,
 		issues: []
-	}, r), a instanceof Promise) throw new vt();
+	}, r), a instanceof Promise) throw new Ot();
 	return a.issues.length === 0;
 }
-var zt = async (e, t, n) => {
+var Yt = async (e, t, n) => {
 	let r = n ? {
 		...n,
 		async: !0,
@@ -11123,87 +15743,87 @@ var zt = async (e, t, n) => {
 		issues: []
 	}, r);
 	return i instanceof Promise && (i = await i), i.issues.length === 0;
-}, Bt = (e) => {
-	let t = At(e), n = (e, r, i, a) => {
+}, Xt = (e) => {
+	let t = Bt(e), n = (e, r, i, a) => {
 		let o = i ? {
 			...i,
 			direction: "backward"
 		} : { direction: "backward" };
-		return t(e, r, o, kt(n, a));
+		return t(e, r, o, zt(n, a));
 	};
 	return n;
-}, Vt = (e) => {
-	let t = At(e), n = (e, r, i, a) => t(e, r, i, kt(n, a));
+}, Zt = (e) => {
+	let t = Bt(e), n = (e, r, i, a) => t(e, r, i, zt(n, a));
 	return n;
-}, Ht = (e) => {
-	let t = jt(e), n = async (e, r, i, a) => {
+}, Qt = (e) => {
+	let t = Vt(e), n = async (e, r, i, a) => {
 		let o = i ? {
 			...i,
 			direction: "backward"
 		} : { direction: "backward" };
-		return await t(e, r, o, kt(n, a));
+		return await t(e, r, o, zt(n, a));
 	};
 	return n;
-}, Ut = (e) => {
-	let t = jt(e), n = async (e, r, i, a) => await t(e, r, i, kt(n, a));
+}, $t = (e) => {
+	let t = Vt(e), n = async (e, r, i, a) => await t(e, r, i, zt(n, a));
 	return n;
-}, Wt = (e) => (t, n, r) => {
+}, en = (e) => (t, n, r) => {
 	let i = r ? {
 		...r,
 		direction: "backward"
 	} : { direction: "backward" };
-	return Mt(e)(t, n, i);
-}, Gt = (e) => (t, n, r) => Mt(e)(t, n, r), Kt = (e) => async (t, n, r) => {
+	return Ht(e)(t, n, i);
+}, tn = (e) => (t, n, r) => Ht(e)(t, n, r), nn = (e) => async (t, n, r) => {
 	let i = r ? {
 		...r,
 		direction: "backward"
 	} : { direction: "backward" };
-	return Pt(e)(t, n, i);
-}, qt = (e) => async (t, n, r) => Pt(e)(t, n, r), Jt = /^[cC][0-9a-z]{6,}$/, Yt = /^[0-9a-z]+$/, Xt = /^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$/, Zt = /^[0-9a-vA-V]{20}$/, Qt = /^[A-Za-z0-9]{27}$/, $t = /^[a-zA-Z0-9_-]{21}$/;
-function en(e) {
+	return Wt(e)(t, n, i);
+}, rn = (e) => async (t, n, r) => Wt(e)(t, n, r), an = /^[cC][0-9a-z]{6,}$/, on = /^[0-9a-z]+$/, sn = /^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$/, cn = /^[0-9a-vA-V]{20}$/, ln = /^[A-Za-z0-9]{27}$/, un = /^[a-zA-Z0-9_-]{21}$/;
+function dn(e) {
 	return RegExp(`^[a-zA-Z0-9_-]{${e}}$`);
 }
-var tn = /^P(?:(\d+W)|(?!.*W)(?=\d|T\d)(\d+Y)?(\d+M)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+([.,]\d+)?S)?)?)$/, nn = /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/, rn = (e) => e ? RegExp(`^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-${e}[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$`) : /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/, an = /^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$/, on = "^(?=[\\s\\S]*[\\p{Extended_Pictographic}\\p{Regional_Indicator}\\u20E3])[\\p{Extended_Pictographic}\\p{Emoji_Component}]+$";
-function sn() {
-	return new RegExp(on, "u");
+var fn = /^P(?:(\d+W)|(?!.*W)(?=\d|T\d)(\d+Y)?(\d+M)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+([.,]\d+)?S)?)?)$/, pn = /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/, mn = (e) => e ? RegExp(`^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-${e}[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$`) : /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/, hn = /^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$/, gn = "^(?=[\\s\\S]*[\\p{Extended_Pictographic}\\p{Regional_Indicator}\\u20E3])[\\p{Extended_Pictographic}\\p{Emoji_Component}]+$";
+function _n() {
+	return new RegExp(gn, "u");
 }
-var cn = /^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])$/, ln = /^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))$/, un = /^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\/([0-9]|[1-2][0-9]|3[0-2])$/, dn = /^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))\/(12[0-8]|1[01][0-9]|[1-9]?[0-9])$/, fn = /^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$/, pn = /^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$/, mn = /^https?$/, hn = /^\+[1-9]\d{6,14}$/, gn = "(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))";
-function _n(e) {
+var vn = /^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])$/, yn = /^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))$/, bn = /^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\/([0-9]|[1-2][0-9]|3[0-2])$/, xn = /^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))\/(12[0-8]|1[01][0-9]|[1-9]?[0-9])$/, Sn = /^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$/, Cn = /^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$/, wn = /^https?$/, Tn = /^\+[1-9]\d{6,14}$/, En = "(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))";
+function Dn(e) {
 	return RegExp(`^${e}$`);
 }
-var vn = /*@__PURE__*/ _n(gn);
-function yn(e) {
+var On = /*@__PURE__*/ Dn(En);
+function kn(e) {
 	let t = "(?:[01]\\d|2[0-3]):[0-5]\\d";
 	return typeof e.precision == "number" ? e.precision === -1 ? `${t}` : e.precision === 0 ? `${t}:[0-5]\\d` : `${t}:[0-5]\\d\\.\\d{${e.precision}}` : e.seconds ? `${t}:[0-5]\\d(?:\\.\\d+)?` : `${t}(?::[0-5]\\d(?:\\.\\d+)?)?`;
 }
-function bn(e) {
-	return RegExp(`^${yn(e)}$`);
+function An(e) {
+	return RegExp(`^${kn(e)}$`);
 }
-function xn(e) {
+function jn(e) {
 	let t = ["Z"];
 	e.offset && t.push("([+-](?:[01]\\d|2[0-3]):[0-5]\\d)");
-	let n = `${yn({
+	let n = `${kn({
 		precision: e.precision,
 		seconds: !0
-	})}(?:${t.join("|")})`, r = e.local ? `${n}|${yn({ precision: e.precision })}` : n;
-	return RegExp(`^${gn}T(?:${r})$`);
+	})}(?:${t.join("|")})`, r = e.local ? `${n}|${kn({ precision: e.precision })}` : n;
+	return RegExp(`^${En}T(?:${r})$`);
 }
-var Sn = /^[\s\S]{0,}$/, Cn = /^-?\d+$/, wn = /^-?\d+(?:\.\d+)?$/, Tn = /^(?:true|false)$/i, En = /^[^A-Z]*$/, Dn = /^[^a-z]*$/, D = /*@__PURE__*/ w("$ZodCheck", (e, t) => {
+var Mn = /^[\s\S]{0,}$/, Nn = /^-?\d+$/, Pn = /^-?\d+(?:\.\d+)?$/, Fn = /^(?:true|false)$/i, In = /^[^A-Z]*$/, Ln = /^[^a-z]*$/, D = /*@__PURE__*/ w("$ZodCheck", (e, t) => {
 	var n;
 	e._zod ??= {}, e._zod.def = t, (n = e._zod).onattach ?? (n.onattach = []);
-}), On = (e) => {
+}), Rn = (e) => {
 	let t = e.value;
-	return !he(t) && t.length !== void 0;
-}, kn = {
+	return !Te(t) && t.length !== void 0;
+}, zn = {
 	number: "number",
 	bigint: "bigint",
 	object: "date"
-}, An = /*@__PURE__*/ w("$ZodCheckLessThan", (e, t) => {
+}, Bn = /*@__PURE__*/ w("$ZodCheckLessThan", (e, t) => {
 	D.init(e, t);
-	let n = kn[typeof t.value];
+	let n = zn[typeof t.value];
 	e._zod.check = (r) => {
 		(t.inclusive ? r.value <= t.value : r.value < t.value) || r.issues.push({
-			origin: kn[typeof r.value] ?? n,
+			origin: zn[typeof r.value] ?? n,
 			code: "too_big",
 			maximum: typeof t.value == "object" ? t.value.getTime() : t.value,
 			input: r.value,
@@ -11212,12 +15832,12 @@ var Sn = /^[\s\S]{0,}$/, Cn = /^-?\d+$/, wn = /^-?\d+(?:\.\d+)?$/, Tn = /^(?:tru
 			continue: !t.abort
 		});
 	};
-}), jn = /*@__PURE__*/ w("$ZodCheckGreaterThan", (e, t) => {
+}), Vn = /*@__PURE__*/ w("$ZodCheckGreaterThan", (e, t) => {
 	D.init(e, t);
-	let n = kn[typeof t.value];
+	let n = zn[typeof t.value];
 	e._zod.check = (r) => {
 		(t.inclusive ? r.value >= t.value : r.value > t.value) || r.issues.push({
-			origin: kn[typeof r.value] ?? n,
+			origin: zn[typeof r.value] ?? n,
 			code: "too_small",
 			minimum: typeof t.value == "object" ? t.value.getTime() : t.value,
 			input: r.value,
@@ -11226,10 +15846,10 @@ var Sn = /^[\s\S]{0,}$/, Cn = /^-?\d+$/, wn = /^-?\d+(?:\.\d+)?$/, Tn = /^(?:tru
 			continue: !t.abort
 		});
 	};
-}), Mn = /*@__PURE__*/ w("$ZodCheckMultipleOf", (e, t) => {
+}), Hn = /*@__PURE__*/ w("$ZodCheckMultipleOf", (e, t) => {
 	D.init(e, t), e._zod.check = (n) => {
 		if (typeof n.value != typeof t.value) throw Error("Cannot mix number and bigint in multiple_of check.");
-		(typeof n.value == "bigint" ? t.value !== BigInt(0) && n.value % t.value === BigInt(0) : _e(n.value, t.value) === 0) || n.issues.push({
+		(typeof n.value == "bigint" ? t.value !== BigInt(0) && n.value % t.value === BigInt(0) : De(n.value, t.value) === 0) || n.issues.push({
 			origin: typeof n.value,
 			code: "not_multiple_of",
 			divisor: t.value,
@@ -11238,9 +15858,9 @@ var Sn = /^[\s\S]{0,}$/, Cn = /^-?\d+$/, wn = /^-?\d+(?:\.\d+)?$/, Tn = /^(?:tru
 			continue: !t.abort
 		});
 	};
-}), Nn = /*@__PURE__*/ w("$ZodCheckNumberFormat", (e, t) => {
+}), Un = /*@__PURE__*/ w("$ZodCheckNumberFormat", (e, t) => {
 	D.init(e, t), t.format = t.format || "float64";
-	let n = t.format?.includes("int"), r = n ? "int" : "number", [i, a] = Fe[t.format];
+	let n = t.format?.includes("int"), r = n ? "int" : "number", [i, a] = Ge[t.format];
 	e._zod.check = (o) => {
 		let s = o.value;
 		if (n) {
@@ -11296,12 +15916,12 @@ var Sn = /^[\s\S]{0,}$/, Cn = /^-?\d+$/, wn = /^-?\d+(?:\.\d+)?$/, Tn = /^(?:tru
 			continue: !t.abort
 		});
 	};
-}), Pn = /*@__PURE__*/ w("$ZodCheckMaxLength", (e, t) => {
+}), Wn = /*@__PURE__*/ w("$ZodCheckMaxLength", (e, t) => {
 	var n;
-	D.init(e, t), (n = e._zod.def).when ?? (n.when = On), e._zod.check = (n) => {
+	D.init(e, t), (n = e._zod.def).when ?? (n.when = Rn), e._zod.check = (n) => {
 		let r = n.value, i = r.length;
-		if ((typeof r == "string" && i > t.maximum ? $e(r) : i) <= t.maximum) return;
-		let a = et(r);
+		if ((typeof r == "string" && i > t.maximum ? lt(r) : i) <= t.maximum) return;
+		let a = ut(r);
 		n.issues.push({
 			origin: a,
 			code: "too_big",
@@ -11312,12 +15932,12 @@ var Sn = /^[\s\S]{0,}$/, Cn = /^-?\d+$/, wn = /^-?\d+(?:\.\d+)?$/, Tn = /^(?:tru
 			continue: !t.abort
 		});
 	};
-}), Fn = /*@__PURE__*/ w("$ZodCheckMinLength", (e, t) => {
+}), Gn = /*@__PURE__*/ w("$ZodCheckMinLength", (e, t) => {
 	var n;
-	D.init(e, t), (n = e._zod.def).when ?? (n.when = On), e._zod.check = (n) => {
+	D.init(e, t), (n = e._zod.def).when ?? (n.when = Rn), e._zod.check = (n) => {
 		let r = n.value, i = r.length;
-		if ((typeof r == "string" && i >= t.minimum && i < t.minimum * 2 ? $e(r) : i) >= t.minimum) return;
-		let a = et(r);
+		if ((typeof r == "string" && i >= t.minimum && i < t.minimum * 2 ? lt(r) : i) >= t.minimum) return;
+		let a = ut(r);
 		n.issues.push({
 			origin: a,
 			code: "too_small",
@@ -11328,12 +15948,12 @@ var Sn = /^[\s\S]{0,}$/, Cn = /^-?\d+$/, wn = /^-?\d+(?:\.\d+)?$/, Tn = /^(?:tru
 			continue: !t.abort
 		});
 	};
-}), In = /*@__PURE__*/ w("$ZodCheckLengthEquals", (e, t) => {
+}), Kn = /*@__PURE__*/ w("$ZodCheckLengthEquals", (e, t) => {
 	var n;
-	D.init(e, t), (n = e._zod.def).when ?? (n.when = On), e._zod.check = (n) => {
-		let r = n.value, i = r.length, a = typeof r == "string" && i >= t.length && i <= t.length * 2 ? $e(r) : i;
+	D.init(e, t), (n = e._zod.def).when ?? (n.when = Rn), e._zod.check = (n) => {
+		let r = n.value, i = r.length, a = typeof r == "string" && i >= t.length && i <= t.length * 2 ? lt(r) : i;
 		if (a === t.length) return;
-		let o = et(r), s = a > t.length;
+		let o = ut(r), s = a > t.length;
 		n.issues.push({
 			origin: o,
 			...s ? {
@@ -11350,7 +15970,7 @@ var Sn = /^[\s\S]{0,}$/, Cn = /^-?\d+$/, wn = /^-?\d+(?:\.\d+)?$/, Tn = /^(?:tru
 			continue: !t.abort
 		});
 	};
-}), Ln = /*@__PURE__*/ w("$ZodCheckStringFormat", (e, t) => {
+}), qn = /*@__PURE__*/ w("$ZodCheckStringFormat", (e, t) => {
 	var n, r;
 	D.init(e, t), t.pattern ? (n = e._zod).check ?? (n.check = (n) => {
 		t.pattern.lastIndex = 0, t.pattern.test(n.value) || n.issues.push({
@@ -11363,8 +15983,8 @@ var Sn = /^[\s\S]{0,}$/, Cn = /^-?\d+$/, wn = /^-?\d+(?:\.\d+)?$/, Tn = /^(?:tru
 			continue: !t.abort
 		});
 	}) : (r = e._zod).check ?? (r.check = () => {});
-}), Rn = /*@__PURE__*/ w("$ZodCheckRegex", (e, t) => {
-	Ln.init(e, t), e._zod.check = (n) => {
+}), Jn = /*@__PURE__*/ w("$ZodCheckRegex", (e, t) => {
+	qn.init(e, t), e._zod.check = (n) => {
 		t.pattern.lastIndex = 0, t.pattern.test(n.value) || n.issues.push({
 			origin: "string",
 			code: "invalid_format",
@@ -11375,13 +15995,13 @@ var Sn = /^[\s\S]{0,}$/, Cn = /^-?\d+$/, wn = /^-?\d+(?:\.\d+)?$/, Tn = /^(?:tru
 			continue: !t.abort
 		});
 	};
-}), zn = /*@__PURE__*/ w("$ZodCheckLowerCase", (e, t) => {
-	t.pattern ??= En, Ln.init(e, t);
-}), Bn = /*@__PURE__*/ w("$ZodCheckUpperCase", (e, t) => {
-	t.pattern ??= Dn, Ln.init(e, t);
-}), Vn = /*@__PURE__*/ w("$ZodCheckIncludes", (e, t) => {
+}), Yn = /*@__PURE__*/ w("$ZodCheckLowerCase", (e, t) => {
+	t.pattern ??= In, qn.init(e, t);
+}), Xn = /*@__PURE__*/ w("$ZodCheckUpperCase", (e, t) => {
+	t.pattern ??= Ln, qn.init(e, t);
+}), Zn = /*@__PURE__*/ w("$ZodCheckIncludes", (e, t) => {
 	D.init(e, t);
-	let n = je(t.includes);
+	let n = Ve(t.includes);
 	t.pattern = new RegExp(typeof t.position == "number" ? `^.{${t.position},}${n}` : n), e._zod.check = (n) => {
 		n.value.includes(t.includes, t.position) || n.issues.push({
 			origin: "string",
@@ -11393,9 +16013,9 @@ var Sn = /^[\s\S]{0,}$/, Cn = /^-?\d+$/, wn = /^-?\d+(?:\.\d+)?$/, Tn = /^(?:tru
 			continue: !t.abort
 		});
 	};
-}), Hn = /*@__PURE__*/ w("$ZodCheckStartsWith", (e, t) => {
+}), Qn = /*@__PURE__*/ w("$ZodCheckStartsWith", (e, t) => {
 	D.init(e, t);
-	let n = RegExp(`^${je(t.prefix)}.*`);
+	let n = RegExp(`^${Ve(t.prefix)}.*`);
 	t.pattern ??= n, e._zod.check = (n) => {
 		n.value.startsWith(t.prefix) || n.issues.push({
 			origin: "string",
@@ -11407,9 +16027,9 @@ var Sn = /^[\s\S]{0,}$/, Cn = /^-?\d+$/, wn = /^-?\d+(?:\.\d+)?$/, Tn = /^(?:tru
 			continue: !t.abort
 		});
 	};
-}), Un = /*@__PURE__*/ w("$ZodCheckEndsWith", (e, t) => {
+}), $n = /*@__PURE__*/ w("$ZodCheckEndsWith", (e, t) => {
 	D.init(e, t);
-	let n = RegExp(`.*${je(t.suffix)}$`);
+	let n = RegExp(`.*${Ve(t.suffix)}$`);
 	t.pattern ??= n, e._zod.check = (n) => {
 		n.value.endsWith(t.suffix) || n.issues.push({
 			origin: "string",
@@ -11421,11 +16041,11 @@ var Sn = /^[\s\S]{0,}$/, Cn = /^-?\d+$/, wn = /^-?\d+(?:\.\d+)?$/, Tn = /^(?:tru
 			continue: !t.abort
 		});
 	};
-}), Wn = /*@__PURE__*/ w("$ZodCheckOverwrite", (e, t) => {
+}), er = /*@__PURE__*/ w("$ZodCheckOverwrite", (e, t) => {
 	D.init(e, t), e._zod.check = (e) => {
 		e.value = t.tx(e.value);
 	};
-}), Gn = class {
+}), tr = class {
 	constructor(e = [], t = {}) {
 		this.content = [], this.indent = 0, this.args = e, this.closed = t;
 	}
@@ -11449,13 +16069,13 @@ var Sn = /^[\s\S]{0,}$/, Cn = /^-?\d+$/, wn = /^-?\d+(?:\.\d+)?$/, Tn = /^(?:tru
 		let e = Function, t = this?.content ?? [""];
 		return new e(...Object.keys(this.closed), `return function (${this.args.join(", ")}) {\n${t.join("\n")}\n};`)(...Object.values(this.closed));
 	}
-}, Kn = {
+}, nr = {
 	major: 4,
 	minor: 6,
 	patch: 7
 }, O = /*@__PURE__*/ w("$ZodType", (e, t) => {
 	var n;
-	e ??= {}, e._zod.def = t, e._zod.bag = e._zod.bag || {}, e._zod.version = Kn;
+	e ??= {}, e._zod.def = t, e._zod.bag = e._zod.bag || {}, e._zod.version = nr;
 	let r = e._zod.def.checks, i = e._zod.traits.has("$ZodCheck") ? [e, ...r ?? []] : r?.length ? [...r] : [];
 	for (let t of i) for (let n of t._zod.onattach) n(e);
 	if (i.length === 0) (n = e._zod).deferred ?? (n.deferred = []), e._zod.deferred?.push(() => {
@@ -11467,16 +16087,16 @@ var Sn = /^[\s\S]{0,}$/, Cn = /^-?\d+$/, wn = /^-?\d+(?:\.\d+)?$/, Tn = /^(?:tru
 			let i = x(t), a;
 			for (let o of n) {
 				if (o._zod.def.when) {
-					if (Ke(t) || !o._zod.def.when(t)) continue;
+					if (nt(t) || !o._zod.def.when(t)) continue;
 				} else if (i) continue;
 				let n = t.issues.length, s = o._zod.check(t);
-				if (s instanceof Promise && r?.async === !1) throw new vt();
+				if (s instanceof Promise && r?.async === !1) throw new Ot();
 				if (a || s instanceof Promise) a = (a ?? Promise.resolve()).then(async () => {
-					await s, t.issues.length !== n && (Xe(t.issues, n, e), i ||= x(t, n));
+					await s, t.issues.length !== n && (ot(t.issues, n, e), i ||= x(t, n));
 				});
 				else {
 					if (t.issues.length === n) continue;
-					Xe(t.issues, n, e), i ||= x(t, n);
+					ot(t.issues, n, e), i ||= x(t, n);
 				}
 			}
 			return a ? a.then(() => t) : t;
@@ -11484,7 +16104,7 @@ var Sn = /^[\s\S]{0,}$/, Cn = /^-?\d+$/, wn = /^-?\d+(?:\.\d+)?$/, Tn = /^(?:tru
 			if (x(n)) return n.aborted = !0, n;
 			let o = t(r, i, a);
 			if (o instanceof Promise) {
-				if (a.async === !1) throw new vt();
+				if (a.async === !1) throw new Ot();
 				return o.then((t) => e._zod.parse(t, a));
 			}
 			return e._zod.parse(o, a);
@@ -11503,7 +16123,7 @@ var Sn = /^[\s\S]{0,}$/, Cn = /^-?\d+$/, wn = /^-?\d+(?:\.\d+)?$/, Tn = /^(?:tru
 			}
 			let o = e._zod.parse(r, a);
 			if (o instanceof Promise) {
-				if (a.async === !1) throw new vt();
+				if (a.async === !1) throw new Ot();
 				return o.then((e) => t(e, i, a));
 			}
 			return t(o, i, a);
@@ -11511,20 +16131,20 @@ var Sn = /^[\s\S]{0,}$/, Cn = /^-?\d+$/, wn = /^-?\d+(?:\.\d+)?$/, Tn = /^(?:tru
 	}
 }, {
 	get "~standard"() {
-		return it(this, "~standard", Yn(this));
+		return mt(this, "~standard", ar(this));
 	},
 	set "~standard"(e) {
 		S(this, "~standard", e);
 	}
-}), qn = (e, t) => e.issues.length ? { issues: e.issues.map((e) => Ze(e, t, E())) } : { value: e.value };
-async function Jn(e, t) {
+}), rr = (e, t) => e.issues.length ? { issues: e.issues.map((e) => st(e, t, E())) } : { value: e.value };
+async function ir(e, t) {
 	let n = { async: !0 };
-	return qn(await e._zod.run({
+	return rr(await e._zod.run({
 		value: t,
 		issues: []
 	}, n), n);
 }
-function Yn(e) {
+function ar(e) {
 	return {
 		validate: (t) => {
 			let n = { async: !1 };
@@ -11533,16 +16153,16 @@ function Yn(e) {
 					value: t,
 					issues: []
 				}, n);
-				if (!(r instanceof Promise)) return qn(r, n);
+				if (!(r instanceof Promise)) return rr(r, n);
 			} catch {}
-			return Jn(e, t);
+			return ir(e, t);
 		},
 		vendor: "zod",
 		version: 1
 	};
 }
-var Xn = /*@__PURE__*/ w("$ZodString", (e, t) => {
-	O.init(e, t), e._zod.pattern = t.pattern ?? Sn, e._zod.parse = (n, r) => {
+var or = /*@__PURE__*/ w("$ZodString", (e, t) => {
+	O.init(e, t), e._zod.pattern = t.pattern ?? Mn, e._zod.parse = (n, r) => {
 		if (t.coerce) try {
 			n.value = String(n.value);
 		} catch {}
@@ -11554,10 +16174,10 @@ var Xn = /*@__PURE__*/ w("$ZodString", (e, t) => {
 		}), n;
 	};
 }), k = /*@__PURE__*/ w("$ZodStringFormat", (e, t) => {
-	Ln.init(e, t), Xn.init(e, t);
-}), Zn = /*@__PURE__*/ w("$ZodGUID", (e, t) => {
-	t.pattern ??= nn, k.init(e, t);
-}), Qn = /*@__PURE__*/ w("$ZodUUID", (e, t) => {
+	qn.init(e, t), or.init(e, t);
+}), sr = /*@__PURE__*/ w("$ZodGUID", (e, t) => {
+	t.pattern ??= pn, k.init(e, t);
+}), cr = /*@__PURE__*/ w("$ZodUUID", (e, t) => {
 	if (t.version) {
 		let e = {
 			v1: 1,
@@ -11570,24 +16190,24 @@ var Xn = /*@__PURE__*/ w("$ZodString", (e, t) => {
 			v8: 8
 		}[t.version];
 		if (e === void 0) throw Error(`Invalid UUID version: "${t.version}"`);
-		t.pattern ??= rn(e);
-	} else t.pattern ??= rn();
+		t.pattern ??= mn(e);
+	} else t.pattern ??= mn();
 	k.init(e, t);
-}), $n = /*@__PURE__*/ w("$ZodEmail", (e, t) => {
-	t.pattern ??= an, k.init(e, t);
+}), lr = /*@__PURE__*/ w("$ZodEmail", (e, t) => {
+	t.pattern ??= hn, k.init(e, t);
 });
-function er(e) {
+function ur(e) {
 	try {
 		return typeof URL < "u" && typeof URL.canParse == "function" ? URL.canParse(e) : (new URL(e), !0);
 	} catch {
 		return !1;
 	}
 }
-function tr(e, t) {
-	return !("normalize" in t) && !("hostname" in t) && !("protocol" in t) ? er(e) || 2 : nr(e, t);
+function dr(e, t) {
+	return !("normalize" in t) && !("hostname" in t) && !("protocol" in t) ? ur(e) || 2 : fr(e, t);
 }
-function nr(e, t) {
-	if (!t.normalize && t.protocol?.source === mn.source && !/^https?:\/\//i.test(e)) return 1;
+function fr(e, t) {
+	if (!t.normalize && t.protocol?.source === wn.source && !/^https?:\/\//i.test(e)) return 1;
 	try {
 		if (typeof URL < "u") {
 			let t = URL;
@@ -11598,20 +16218,20 @@ function nr(e, t) {
 		return 2;
 	}
 }
-var rr = /[\t\n\r]/g;
-function ir(e) {
-	return e.replace(rr, "");
+var pr = /[\t\n\r]/g;
+function mr(e) {
+	return e.replace(pr, "");
 }
-function ar(e, t) {
+function hr(e, t) {
 	return t.lastIndex = 0, t.test(e.hostname);
 }
-function or(e, t) {
+function gr(e, t) {
 	return t.lastIndex = 0, t.test(e.protocol.endsWith(":") ? e.protocol.slice(0, -1) : e.protocol);
 }
-var sr = /*@__PURE__*/ w("$ZodURL", (e, t) => {
+var _r = /*@__PURE__*/ w("$ZodURL", (e, t) => {
 	k.init(e, t), e._zod.check = (n) => {
 		try {
-			let r = n.value.trim(), i = tr(r, t);
+			let r = n.value.trim(), i = dr(r, t);
 			if (i === 1) {
 				n.issues.push({
 					code: "invalid_format",
@@ -11634,10 +16254,10 @@ var sr = /*@__PURE__*/ w("$ZodURL", (e, t) => {
 				return;
 			}
 			if (i === !0) {
-				n.value = ir(r);
+				n.value = mr(r);
 				return;
 			}
-			t.hostname && !ar(i, t.hostname) && n.issues.push({
+			t.hostname && !hr(i, t.hostname) && n.issues.push({
 				code: "invalid_format",
 				format: "url",
 				note: "Invalid hostname",
@@ -11645,7 +16265,7 @@ var sr = /*@__PURE__*/ w("$ZodURL", (e, t) => {
 				input: n.value,
 				inst: e,
 				continue: !t.abort
-			}), t.protocol && !or(i, t.protocol) && n.issues.push({
+			}), t.protocol && !gr(i, t.protocol) && n.issues.push({
 				code: "invalid_format",
 				format: "url",
 				note: "Invalid protocol",
@@ -11653,7 +16273,7 @@ var sr = /*@__PURE__*/ w("$ZodURL", (e, t) => {
 				input: n.value,
 				inst: e,
 				continue: !t.abort
-			}), n.value = t.normalize ? i.href : ir(r);
+			}), n.value = t.normalize ? i.href : mr(r);
 			return;
 		} catch {
 			n.issues.push({
@@ -11665,38 +16285,38 @@ var sr = /*@__PURE__*/ w("$ZodURL", (e, t) => {
 			});
 		}
 	};
-}), cr = /*@__PURE__*/ w("$ZodEmoji", (e, t) => {
-	t.pattern ??= sn(), k.init(e, t);
-}), lr = /*@__PURE__*/ w("$ZodNanoID", (e, t) => {
+}), vr = /*@__PURE__*/ w("$ZodEmoji", (e, t) => {
+	t.pattern ??= _n(), k.init(e, t);
+}), yr = /*@__PURE__*/ w("$ZodNanoID", (e, t) => {
 	if (t.length !== void 0 && (!Number.isInteger(t.length) || t.length < 1)) throw Error(`Invalid nanoid length: ${t.length}`);
-	t.pattern ??= t.length === void 0 ? $t : en(t.length), k.init(e, t);
-}), ur = /*@__PURE__*/ w("$ZodCUID", (e, t) => {
-	t.pattern ??= Jt, k.init(e, t);
-}), dr = /*@__PURE__*/ w("$ZodCUID2", (e, t) => {
-	t.pattern ??= Yt, k.init(e, t);
-}), fr = /*@__PURE__*/ w("$ZodULID", (e, t) => {
-	t.pattern ??= Xt, k.init(e, t);
-}), pr = /*@__PURE__*/ w("$ZodXID", (e, t) => {
-	t.pattern ??= Zt, k.init(e, t);
-}), mr = /*@__PURE__*/ w("$ZodKSUID", (e, t) => {
-	t.pattern ??= Qt, k.init(e, t);
-}), hr = /*@__PURE__*/ w("$ZodISODateTime", (e, t) => {
-	t.pattern ??= xn(t), k.init(e, t);
-}), gr = /*@__PURE__*/ w("$ZodISODate", (e, t) => {
-	t.pattern ??= vn, k.init(e, t);
-}), _r = /*@__PURE__*/ w("$ZodISOTime", (e, t) => {
-	t.pattern ??= bn(t), k.init(e, t);
-}), vr = /*@__PURE__*/ w("$ZodISODuration", (e, t) => {
-	t.pattern ??= tn, k.init(e, t);
-}), yr = /*@__PURE__*/ w("$ZodIPv4", (e, t) => {
+	t.pattern ??= t.length === void 0 ? un : dn(t.length), k.init(e, t);
+}), br = /*@__PURE__*/ w("$ZodCUID", (e, t) => {
+	t.pattern ??= an, k.init(e, t);
+}), xr = /*@__PURE__*/ w("$ZodCUID2", (e, t) => {
+	t.pattern ??= on, k.init(e, t);
+}), Sr = /*@__PURE__*/ w("$ZodULID", (e, t) => {
+	t.pattern ??= sn, k.init(e, t);
+}), Cr = /*@__PURE__*/ w("$ZodXID", (e, t) => {
 	t.pattern ??= cn, k.init(e, t);
-}), br = /^[0-9a-fA-F:.]+$/;
-function xr(e) {
-	return br.test(e) ? er(`http://[${e}]`) : !1;
+}), wr = /*@__PURE__*/ w("$ZodKSUID", (e, t) => {
+	t.pattern ??= ln, k.init(e, t);
+}), Tr = /*@__PURE__*/ w("$ZodISODateTime", (e, t) => {
+	t.pattern ??= jn(t), k.init(e, t);
+}), Er = /*@__PURE__*/ w("$ZodISODate", (e, t) => {
+	t.pattern ??= On, k.init(e, t);
+}), Dr = /*@__PURE__*/ w("$ZodISOTime", (e, t) => {
+	t.pattern ??= An(t), k.init(e, t);
+}), Or = /*@__PURE__*/ w("$ZodISODuration", (e, t) => {
+	t.pattern ??= fn, k.init(e, t);
+}), kr = /*@__PURE__*/ w("$ZodIPv4", (e, t) => {
+	t.pattern ??= vn, k.init(e, t);
+}), Ar = /^[0-9a-fA-F:.]+$/;
+function jr(e) {
+	return Ar.test(e) ? ur(`http://[${e}]`) : !1;
 }
-var Sr = /*@__PURE__*/ w("$ZodIPv6", (e, t) => {
-	t.pattern ??= ln, k.init(e, t), e._zod.check = (n) => {
-		xr(n.value) || n.issues.push({
+var Mr = /*@__PURE__*/ w("$ZodIPv6", (e, t) => {
+	t.pattern ??= yn, k.init(e, t), e._zod.check = (n) => {
+		jr(n.value) || n.issues.push({
 			code: "invalid_format",
 			format: "ipv6",
 			input: n.value,
@@ -11704,20 +16324,20 @@ var Sr = /*@__PURE__*/ w("$ZodIPv6", (e, t) => {
 			continue: !t.abort
 		});
 	};
-}), Cr = /*@__PURE__*/ w("$ZodCIDRv4", (e, t) => {
-	t.pattern ??= un, k.init(e, t);
+}), Nr = /*@__PURE__*/ w("$ZodCIDRv4", (e, t) => {
+	t.pattern ??= bn, k.init(e, t);
 });
-function wr(e) {
+function Pr(e) {
 	let t = e.split("/");
 	if (t.length !== 2) return !1;
 	let [n, r] = t;
 	if (!r) return !1;
 	let i = Number(r);
-	return `${i}` !== r || i < 0 || i > 128 ? !1 : xr(n);
+	return `${i}` !== r || i < 0 || i > 128 ? !1 : jr(n);
 }
-var Tr = /*@__PURE__*/ w("$ZodCIDRv6", (e, t) => {
-	t.pattern ??= dn, k.init(e, t), e._zod.check = (n) => {
-		wr(n.value) || n.issues.push({
+var Fr = /*@__PURE__*/ w("$ZodCIDRv6", (e, t) => {
+	t.pattern ??= xn, k.init(e, t), e._zod.check = (n) => {
+		Pr(n.value) || n.issues.push({
 			code: "invalid_format",
 			format: "cidrv6",
 			input: n.value,
@@ -11726,7 +16346,7 @@ var Tr = /*@__PURE__*/ w("$ZodCIDRv6", (e, t) => {
 		});
 	};
 });
-function Er(e) {
+function Ir(e) {
 	if (e === "") return !0;
 	if (/\s/.test(e) || e.length % 4 != 0) return !1;
 	try {
@@ -11735,9 +16355,9 @@ function Er(e) {
 		return !1;
 	}
 }
-var Dr = /^[0-9a-zA-Z+/]*={0,2}$/, Or = /*@__PURE__*/ w("$ZodBase64", (e, t) => {
-	t.pattern ??= Dr, k.init(e, t), e._zod.check = (n) => {
-		Er(n.value) || n.issues.push({
+var Lr = /^[0-9a-zA-Z+/]*={0,2}$/, Rr = /*@__PURE__*/ w("$ZodBase64", (e, t) => {
+	t.pattern ??= Lr, k.init(e, t), e._zod.check = (n) => {
+		Ir(n.value) || n.issues.push({
 			code: "invalid_format",
 			format: "base64",
 			input: n.value,
@@ -11745,15 +16365,15 @@ var Dr = /^[0-9a-zA-Z+/]*={0,2}$/, Or = /*@__PURE__*/ w("$ZodBase64", (e, t) => 
 			continue: !t.abort
 		});
 	};
-}), kr = /^[A-Za-z0-9_-]*$/;
-function Ar(e) {
-	if (!kr.test(e)) return !1;
+}), zr = /^[A-Za-z0-9_-]*$/;
+function Br(e) {
+	if (!zr.test(e)) return !1;
 	let t = e.replace(/[-_]/g, (e) => e === "-" ? "+" : "/");
-	return Er(t.padEnd(Math.ceil(t.length / 4) * 4, "="));
+	return Ir(t.padEnd(Math.ceil(t.length / 4) * 4, "="));
 }
-var jr = /*@__PURE__*/ w("$ZodBase64URL", (e, t) => {
-	t.pattern ??= kr, k.init(e, t), e._zod.check = (n) => {
-		Ar(n.value) || n.issues.push({
+var Vr = /*@__PURE__*/ w("$ZodBase64URL", (e, t) => {
+	t.pattern ??= zr, k.init(e, t), e._zod.check = (n) => {
+		Br(n.value) || n.issues.push({
 			code: "invalid_format",
 			format: "base64url",
 			input: n.value,
@@ -11761,10 +16381,10 @@ var jr = /*@__PURE__*/ w("$ZodBase64URL", (e, t) => {
 			continue: !t.abort
 		});
 	};
-}), Mr = /*@__PURE__*/ w("$ZodE164", (e, t) => {
-	t.pattern ??= hn, k.init(e, t);
+}), Hr = /*@__PURE__*/ w("$ZodE164", (e, t) => {
+	t.pattern ??= Tn, k.init(e, t);
 });
-function Nr(e, t = null) {
+function Ur(e, t = null) {
 	try {
 		let n = e.split(".");
 		if (n.length !== 3) return !1;
@@ -11776,9 +16396,9 @@ function Nr(e, t = null) {
 		return !1;
 	}
 }
-var Pr = /*@__PURE__*/ w("$ZodJWT", (e, t) => {
+var Wr = /*@__PURE__*/ w("$ZodJWT", (e, t) => {
 	k.init(e, t), e._zod.check = (n) => {
-		Nr(n.value, t.alg) || n.issues.push({
+		Ur(n.value, t.alg) || n.issues.push({
 			code: "invalid_format",
 			format: "jwt",
 			input: n.value,
@@ -11786,8 +16406,8 @@ var Pr = /*@__PURE__*/ w("$ZodJWT", (e, t) => {
 			continue: !t.abort
 		});
 	};
-}), Fr = /*@__PURE__*/ w("$ZodNumber", (e, t) => {
-	O.init(e, t), e._zod.pattern = wn, e._zod.parse = (n, r) => {
+}), Gr = /*@__PURE__*/ w("$ZodNumber", (e, t) => {
+	O.init(e, t), e._zod.pattern = Pn, e._zod.parse = (n, r) => {
 		if (t.coerce) try {
 			n.value = Number(n.value);
 		} catch {}
@@ -11802,10 +16422,10 @@ var Pr = /*@__PURE__*/ w("$ZodJWT", (e, t) => {
 			...a ? { received: a } : {}
 		}), n;
 	};
-}), Ir = /*@__PURE__*/ w("$ZodNumberFormat", (e, t) => {
-	Nn.init(e, t), Fr.init(e, t);
-}), Lr = /*@__PURE__*/ w("$ZodBoolean", (e, t) => {
-	O.init(e, t), e._zod.pattern = Tn, e._zod.parse = (n, r) => {
+}), Kr = /*@__PURE__*/ w("$ZodNumberFormat", (e, t) => {
+	Un.init(e, t), Gr.init(e, t);
+}), qr = /*@__PURE__*/ w("$ZodBoolean", (e, t) => {
+	O.init(e, t), e._zod.pattern = Fn, e._zod.parse = (n, r) => {
 		if (t.coerce) try {
 			n.value = !!n.value;
 		} catch {}
@@ -11817,9 +16437,9 @@ var Pr = /*@__PURE__*/ w("$ZodJWT", (e, t) => {
 			inst: e
 		}), n;
 	};
-}), Rr = /*@__PURE__*/ w("$ZodUnknown", (e, t) => {
+}), Jr = /*@__PURE__*/ w("$ZodUnknown", (e, t) => {
 	O.init(e, t), e._zod.parse = (e) => e;
-}), zr = /*@__PURE__*/ w("$ZodNever", (e, t) => {
+}), Yr = /*@__PURE__*/ w("$ZodNever", (e, t) => {
 	O.init(e, t), e._zod.parse = (t, n) => (t.issues.push({
 		expected: "never",
 		code: "invalid_type",
@@ -11827,26 +16447,26 @@ var Pr = /*@__PURE__*/ w("$ZodJWT", (e, t) => {
 		inst: e
 	}), t);
 });
-function Br(e, t) {
-	let n = Ye(e._zod.def.checks);
+function Xr(e, t) {
+	let n = at(e._zod.def.checks);
 	if (!n.length) return;
 	let r = Math.min(...n.map((e) => e[0])), i = e._zod.parse;
 	e._zod.parse = (n, a) => {
 		let o = t(n.value);
 		if (o > r && !a?.skipChecks && a?.direction !== "backward") {
-			for (let [t, r] of Ye(e._zod.def.checks)) if (o > t && r._zod.def.when(n)) {
+			for (let [t, r] of at(e._zod.def.checks)) if (o > t && r._zod.def.when(n)) {
 				let t = n.issues.length;
-				return r._zod.check(n), n.issues[t].continue = !1, Xe(n.issues, t, e), n;
+				return r._zod.check(n), n.issues[t].continue = !1, ot(n.issues, t, e), n;
 			}
 		}
 		return i(n, a);
 	};
 }
-var Vr = (e) => Array.isArray(e) ? e.length : -1;
-function Hr(e, t, n) {
-	e.issues.length && t.issues.push(...qe(n, e.issues)), t.value[n] = e.value;
+var Zr = (e) => Array.isArray(e) ? e.length : -1;
+function Qr(e, t, n) {
+	e.issues.length && t.issues.push(...rt(n, e.issues)), t.value[n] = e.value;
 }
-var Ur = /*@__PURE__*/ w("$ZodArray", (e, t) => {
+var $r = /*@__PURE__*/ w("$ZodArray", (e, t) => {
 	O.init(e, t);
 	let n = T.memoizer;
 	n?.attach(e), e._zod.parse = (r, i) => {
@@ -11864,18 +16484,18 @@ var Ur = /*@__PURE__*/ w("$ZodArray", (e, t) => {
 				value: n,
 				issues: []
 			}, i);
-			if (c instanceof Promise) o.push(c.then((t) => Hr(t, r, e)));
-			else if (Hr(c, r, e), s && c.issues.length !== 0 && x(c)) break;
+			if (c instanceof Promise) o.push(c.then((t) => Qr(t, r, e)));
+			else if (Qr(c, r, e), s && c.issues.length !== 0 && x(c)) break;
 		}
 		return o.length ? Promise.all(o).then(() => r) : r;
-	}, Br(e, Vr);
+	}, Xr(e, Zr);
 });
-function Wr(e, t, n, r, i, a) {
+function ei(e, t, n, r, i, a) {
 	let o = n in r, s = a === "optional";
 	if (o || !s || i !== "optional") {
 		if (e.issues.length) {
 			if (i !== void 0 && s && !o) return;
-			t.issues.push(...qe(n, e.issues));
+			t.issues.push(...rt(n, e.issues));
 		}
 		!o && i === void 0 ? e.issues.length || t.issues.push({
 			code: "invalid_type",
@@ -11885,11 +16505,11 @@ function Wr(e, t, n, r, i, a) {
 		}) : e.value === void 0 ? (o || i === "defaulted" && !s) && (t.value[n] = void 0) : t.value[n] = e.value;
 	}
 }
-var Gr = [];
-function Kr(e) {
-	let t = Object.keys(e.shape), n = Object.getOwnPropertySymbols(e.shape), r = n.length ? n : Gr, i = r.length ? [...t, ...r] : t;
+var ti = [];
+function ni(e) {
+	let t = Object.keys(e.shape), n = Object.getOwnPropertySymbols(e.shape), r = n.length ? n : ti, i = r.length ? [...t, ...r] : t;
 	for (let t of i) if (!e.shape?.[t]?._zod?.traits?.has("$ZodType")) throw Error(`Invalid element at key "${String(t)}": expected a Zod schema`);
-	let a = Pe(e.shape);
+	let a = We(e.shape);
 	return {
 		...e,
 		allKeys: i,
@@ -11899,7 +16519,7 @@ function Kr(e) {
 		optionalKeys: new Set(a)
 	};
 }
-function qr(e, t, n, r, i, a, o) {
+function ri(e, t, n, r, i, a, o) {
 	let s = [], c = i.keySet, l = i.catchall._zod, u = l.def.type, d = l.optin, f = l.optout, p = 0;
 	for (let i in t) {
 		if (o && n.issues.length !== p) {
@@ -11919,7 +16539,7 @@ function qr(e, t, n, r, i, a, o) {
 			value: t[i],
 			issues: []
 		}, r);
-		a instanceof Promise ? e.push(a.then((e) => Wr(e, n, i, t, d, f))) : Wr(a, n, i, t, d, f);
+		a instanceof Promise ? e.push(a.then((e) => ei(e, n, i, t, d, f))) : ei(a, n, i, t, d, f);
 	}
 	return s.length && n.issues.push({
 		code: "unrecognized_keys",
@@ -11929,7 +16549,7 @@ function qr(e, t, n, r, i, a, o) {
 		continue: !0
 	}), e.length ? Promise.all(e).then(() => n) : n;
 }
-var Jr = /*@__PURE__*/ w("$ZodObject", (e, t) => {
+var ii = /*@__PURE__*/ w("$ZodObject", (e, t) => {
 	O.init(e, t);
 	let n = Object.getOwnPropertyDescriptor(t, "shape"), r = n?.get ? n.get.raw : t.shape ?? {};
 	if (r) {
@@ -11939,7 +16559,7 @@ var Jr = /*@__PURE__*/ w("$ZodObject", (e, t) => {
 		};
 		e.raw = r, Object.defineProperty(t, "shape", { get: e });
 	}
-	let i = me(() => Kr(t));
+	let i = we(() => ni(t));
 	C(e, "propValues", (e) => {
 		let t = e.def.shape, n = {};
 		for (let e in t) {
@@ -11952,7 +16572,7 @@ var Jr = /*@__PURE__*/ w("$ZodObject", (e, t) => {
 		}
 		return n;
 	});
-	let a = Ee, o = t.catchall, s, c = T.memoizer;
+	let a = Ie, o = t.catchall, s, c = T.memoizer;
 	c?.attach(e), e._zod.parse = (t, n) => {
 		s ??= i.value;
 		let r = t.value;
@@ -11974,14 +16594,14 @@ var Jr = /*@__PURE__*/ w("$ZodObject", (e, t) => {
 				value: r[e],
 				issues: []
 			}, n);
-			s instanceof Promise ? l.push(s.then((n) => Wr(n, t, e, r, a, o))) : Wr(s, t, e, r, a, o);
+			s instanceof Promise ? l.push(s.then((n) => ei(n, t, e, r, a, o))) : ei(s, t, e, r, a, o);
 		}
-		return o ? qr(l, r, t, n, i.value, e, d === !0) : l.length ? Promise.all(l).then(() => t) : t;
+		return o ? ri(l, r, t, n, i.value, e, d === !0) : l.length ? Promise.all(l).then(() => t) : t;
 	};
-}), Yr = /*@__PURE__*/ w("$ZodObjectJIT", (e, t) => {
-	Jr.init(e, t);
-	let n = e._zod.parse, r = me(() => Kr(t)), i = T.memoizer, a = (t) => {
-		let n = r.value, a = n.symbolKeys, o = new Gn(["payload", "ctx"], {
+}), ai = /*@__PURE__*/ w("$ZodObjectJIT", (e, t) => {
+	ii.init(e, t);
+	let n = e._zod.parse, r = we(() => ni(t)), i = T.memoizer, a = (t) => {
+		let n = r.value, a = n.symbolKeys, o = new tr(["payload", "ctx"], {
 			shape: t,
 			inst: e,
 			memo: i,
@@ -12004,7 +16624,7 @@ var Jr = /*@__PURE__*/ w("$ZodObject", (e, t) => {
 		o.write(i ? "const newResult = memo.alloc(inst, payload, {}, ctx);" : "const newResult = {};");
 		for (let e of n.allKeys) {
 			if (e === "__proto__") continue;
-			let n = l[e], r = typeof e == "symbol" ? `syms[${a.indexOf(e)}]` : Ce(e), i = `${r} in input`, u = t[e], d = u?._zod?.optin, f = d !== void 0, p = u?._zod?.optout === "optional";
+			let n = l[e], r = typeof e == "symbol" ? `syms[${a.indexOf(e)}]` : Ne(e), i = `${r} in input`, u = t[e], d = u?._zod?.optin, f = d !== void 0, p = u?._zod?.optout === "optional";
 			if (o.write(`const ${n} = ${s(r)};`), f && p) {
 				let e = d === "optional" ? `${n}_present` : `${n}.value !== undefined || ${n}_present`;
 				o.write(`
@@ -12050,11 +16670,11 @@ var Jr = /*@__PURE__*/ w("$ZodObject", (e, t) => {
       `);
 		}
 		return o.write("payload.value = newResult;"), o.write("return payload;"), o.compile();
-	}, o, s = Ee, c = !T.jitless, l = c && De.value, u = t.catchall, d;
+	}, o, s = Ie, c = !T.jitless, l = c && Le.value, u = t.catchall, d;
 	e._zod.parse = (i, f) => {
 		d ??= r.value;
 		let p = i.value;
-		return s(p) ? c && l && f?.async === !1 && f.jitless !== !0 ? (o ||= a(t.shape), i = o(i, f), u ? qr([], p, i, f, d, e, f?.abortEarly === !0) : i) : n(i, f) : (i.issues.push({
+		return s(p) ? c && l && f?.async === !1 && f.jitless !== !0 ? (o ||= a(t.shape), i = o(i, f), u ? ri([], p, i, f, d, e, f?.abortEarly === !0) : i) : n(i, f) : (i.issues.push({
 			expected: "object",
 			code: "invalid_type",
 			input: p,
@@ -12062,23 +16682,23 @@ var Jr = /*@__PURE__*/ w("$ZodObject", (e, t) => {
 		}), i);
 	};
 });
-function Xr(e, t, n, r) {
+function oi(e, t, n, r) {
 	for (let n of e) if (n.issues.length === 0) return t.value = n.value, t;
 	let i = e.filter((e) => !x(e));
 	return i.length === 1 ? (t.value = i[0].value, i[0]) : (t.issues.push({
 		code: "invalid_union",
 		input: t.value,
 		inst: n,
-		errors: e.map((e) => e.issues.map((e) => Ze(e, r, E())))
+		errors: e.map((e) => e.issues.map((e) => st(e, r, E())))
 	}), t);
 }
-var Zr = /*@__PURE__*/ w("$ZodUnion", (e, t) => {
+var si = /*@__PURE__*/ w("$ZodUnion", (e, t) => {
 	O.init(e, t), C(e, "optin", (e) => e.def.options.some((e) => e._zod.optin === "defaulted") ? "defaulted" : e.def.options.some((e) => e._zod.optin !== void 0) ? "optional" : void 0), C(e, "optout", (e) => e.def.options.some((e) => e._zod.optout === "optional") ? "optional" : void 0), C(e, "values", (e) => {
 		if (e.def.options.every((e) => e._zod.values)) return new Set(e.def.options.flatMap((e) => Array.from(e._zod.values)));
 	}), C(e, "pattern", (e) => {
 		if (e.def.options.every((e) => e._zod.pattern)) {
 			let t = e.def.options.map((e) => e._zod.pattern);
-			return RegExp(`^(${t.map((e) => ge(e.source)).join("|")})$`);
+			return RegExp(`^(${t.map((e) => Ee(e.source)).join("|")})$`);
 		}
 	});
 	let n = t.options.length === 1 ? t.options[0]._zod.run : null;
@@ -12096,10 +16716,10 @@ var Zr = /*@__PURE__*/ w("$ZodUnion", (e, t) => {
 				o.push(t);
 			}
 		}
-		return a ? Promise.all(o).then((t) => Xr(t, r, e, i)) : Xr(o, r, e, i);
+		return a ? Promise.all(o).then((t) => oi(t, r, e, i)) : oi(o, r, e, i);
 	};
 });
-function Qr(e) {
+function ci(e) {
 	let t = /* @__PURE__ */ new Map();
 	for (let n of e.options) {
 		let r = n._zod.propValues?.[e.discriminator];
@@ -12111,8 +16731,8 @@ function Qr(e) {
 	}
 	return t;
 }
-var $r = /*@__PURE__*/ w("$ZodDiscriminatedUnion", (e, t) => {
-	t.inclusive = !1, Zr.init(e, t);
+var li = /*@__PURE__*/ w("$ZodDiscriminatedUnion", (e, t) => {
+	t.inclusive = !1, si.init(e, t);
 	let n = e._zod.parse;
 	C(e, "propValues", (e) => {
 		let t = {}, n = 0;
@@ -12127,13 +16747,13 @@ var $r = /*@__PURE__*/ w("$ZodDiscriminatedUnion", (e, t) => {
 		}
 		return !e.def.unionFallback && n > 1 && t[e.def.discriminator]?.delete(void 0), t;
 	}), t.options.forEach((e, n) => {
-		let r = ve(e._zod.def);
+		let r = Oe(e._zod.def);
 		if (r && !Object.prototype.hasOwnProperty.call(r, t.discriminator)) throw Error(`Invalid discriminated union option at index "${n}"`);
 	});
-	let r = me(() => Qr(t));
+	let r = we(() => ci(t));
 	e._zod.parse = (i, a) => {
 		let o = i.value;
-		if (!Ee(o)) return i.issues.push({
+		if (!Ie(o)) return i.issues.push({
 			code: "invalid_type",
 			expected: "object",
 			input: o,
@@ -12151,7 +16771,7 @@ var $r = /*@__PURE__*/ w("$ZodDiscriminatedUnion", (e, t) => {
 			inst: e
 		}), i);
 	};
-}), ei = /*@__PURE__*/ w("$ZodIntersection", (e, t) => {
+}), ui = /*@__PURE__*/ w("$ZodIntersection", (e, t) => {
 	O.init(e, t), e._zod.parse = (e, n) => {
 		let r = e.value, i = t.left._zod.run({
 			value: r,
@@ -12160,15 +16780,15 @@ var $r = /*@__PURE__*/ w("$ZodDiscriminatedUnion", (e, t) => {
 			value: r,
 			issues: []
 		}, n);
-		return i instanceof Promise || a instanceof Promise ? Promise.all([i, a]).then(([t, n]) => ni(e, t, n)) : ni(e, i, a);
+		return i instanceof Promise || a instanceof Promise ? Promise.all([i, a]).then(([t, n]) => fi(e, t, n)) : fi(e, i, a);
 	};
 });
-function ti(e, t) {
+function di(e, t) {
 	if (e === t || e instanceof Date && t instanceof Date && +e == +t) return {
 		valid: !0,
 		data: e
 	};
-	if (Oe(e) && Oe(t)) {
+	if (Re(e) && Re(t)) {
 		let n = Object.keys(t), r = Object.keys(e).filter((e) => n.indexOf(e) !== -1), i = {
 			...e,
 			...t
@@ -12176,7 +16796,7 @@ function ti(e, t) {
 		Object.prototype.hasOwnProperty.call(i, "__proto__") && delete i.__proto__;
 		for (let n of r) {
 			if (n === "__proto__") continue;
-			let r = ti(e[n], t[n]);
+			let r = di(e[n], t[n]);
 			if (!r.valid) return {
 				valid: !1,
 				mergeErrorPath: [n, ...r.mergeErrorPath]
@@ -12195,7 +16815,7 @@ function ti(e, t) {
 		};
 		let n = [];
 		for (let r = 0; r < e.length; r++) {
-			let i = ti(e[r], t[r]);
+			let i = di(e[r], t[r]);
 			if (!i.valid) return {
 				valid: !1,
 				mergeErrorPath: [r, ...i.mergeErrorPath]
@@ -12212,7 +16832,7 @@ function ti(e, t) {
 		mergeErrorPath: []
 	};
 }
-function ni(e, t, n) {
+function fi(e, t, n) {
 	let r = /* @__PURE__ */ new Map(), i, a = /* @__PURE__ */ new Map(), o = (e, t) => {
 		let n;
 		if (e.code === "unrecognized_keys" && !e.path?.length) i ??= e, n = e.keys;
@@ -12234,14 +16854,14 @@ function ni(e, t, n) {
 		});
 		for (let n of s) !t.includes(n) && a.has(n) && e.issues.push(a.get(n));
 	}
-	let c = ti(t.value, n.value);
+	let c = di(t.value, n.value);
 	if (!c.valid) {
 		if (x(e)) return e;
 		throw Error(`Unmergable intersection. Error path: ${JSON.stringify(c.mergeErrorPath)}`);
 	}
 	return e.value = c.data, e;
 }
-var ri = /*@__PURE__*/ w("$ZodTuple", (e, t) => {
+var pi = /*@__PURE__*/ w("$ZodTuple", (e, t) => {
 	O.init(e, t);
 	let n = t.items, r = T.memoizer;
 	r?.attach(e), e._zod.parse = (i, a) => {
@@ -12253,7 +16873,7 @@ var ri = /*@__PURE__*/ w("$ZodTuple", (e, t) => {
 			code: "invalid_type"
 		}), i;
 		i.value = r ? r.alloc(e, i, [], a) : [];
-		let s = [], c = ii(n, "optin"), l = ii(n, "optout");
+		let s = [], c = mi(n, "optin"), l = mi(n, "optout");
 		if (!t.rest) {
 			if (o.length < c) return i.issues.push({
 				code: "too_small",
@@ -12294,20 +16914,20 @@ var ri = /*@__PURE__*/ w("$ZodTuple", (e, t) => {
 					value: n,
 					issues: []
 				}, a);
-				r instanceof Promise ? s.push(r.then((t) => ai(t, i, e))) : ai(r, i, e);
+				r instanceof Promise ? s.push(r.then((t) => hi(t, i, e))) : hi(r, i, e);
 			}
 		}
-		return s.length ? Promise.all(s).then(() => oi(u, i, n, o, l)) : oi(u, i, n, o, l);
+		return s.length ? Promise.all(s).then(() => gi(u, i, n, o, l)) : gi(u, i, n, o, l);
 	};
 });
-function ii(e, t) {
+function mi(e, t) {
 	for (let n = e.length - 1; n >= 0; n--) if (!(t === "optin" ? e[n]._zod.optin !== void 0 : e[n]._zod.optout === "optional")) return n + 1;
 	return 0;
 }
-function ai(e, t, n) {
-	e.issues.length && t.issues.push(...qe(n, e.issues)), t.value[n] = e.value;
+function hi(e, t, n) {
+	e.issues.length && t.issues.push(...rt(n, e.issues)), t.value[n] = e.value;
 }
-function oi(e, t, n, r, i) {
+function gi(e, t, n, r, i) {
 	for (let a = 0; a < n.length; a++) {
 		let o = e[a], s = a < r.length;
 		if (!s && a >= i && n[a]._zod.optin === "optional") {
@@ -12319,19 +16939,19 @@ function oi(e, t, n, r, i) {
 				t.value.length = a;
 				break;
 			}
-			t.issues.push(...qe(a, o.issues));
+			t.issues.push(...rt(a, o.issues));
 		}
 		t.value[a] = o.value;
 	}
 	for (let e = t.value.length - 1; e >= r.length && n[e]._zod.optout === "optional" && t.value[e] === void 0; e--) t.value.length = e;
 	return t;
 }
-var si = /*@__PURE__*/ w("$ZodRecord", (e, t) => {
+var _i = /*@__PURE__*/ w("$ZodRecord", (e, t) => {
 	O.init(e, t);
 	let n = T.memoizer;
 	n?.attach(e), e._zod.parse = (r, i) => {
 		let a = r.value;
-		if (!Oe(a)) return r.issues.push({
+		if (!Re(a)) return r.issues.push({
 			expected: "record",
 			code: "invalid_type",
 			input: a,
@@ -12352,7 +16972,7 @@ var si = /*@__PURE__*/ w("$ZodRecord", (e, t) => {
 					r.issues.push({
 						code: "invalid_key",
 						origin: "record",
-						issues: s.issues.map((e) => Ze(e, i, E())),
+						issues: s.issues.map((e) => st(e, i, E())),
 						input: n,
 						path: [n],
 						inst: e
@@ -12366,8 +16986,8 @@ var si = /*@__PURE__*/ w("$ZodRecord", (e, t) => {
 					issues: []
 				}, i);
 				u instanceof Promise ? o.push(u.then((e) => {
-					e.issues.length && r.issues.push(...qe(n, e.issues)), r.value[l] = e.value;
-				})) : (u.issues.length && r.issues.push(...qe(n, u.issues)), r.value[l] = u.value);
+					e.issues.length && r.issues.push(...rt(n, e.issues)), r.value[l] = e.value;
+				})) : (u.issues.length && r.issues.push(...rt(n, u.issues)), r.value[l] = u.value);
 			}
 			let l;
 			for (let e in a) if (!c.has(e)) {
@@ -12393,7 +17013,7 @@ var si = /*@__PURE__*/ w("$ZodRecord", (e, t) => {
 					issues: []
 				}, i);
 				if (l instanceof Promise) throw Error("Async schemas not supported in object keys currently");
-				if (typeof n == "string" && wn.test(n) && l.issues.length) {
+				if (typeof n == "string" && Pn.test(n) && l.issues.length) {
 					let e = t.keyType._zod.run({
 						value: Number(n),
 						issues: []
@@ -12405,7 +17025,7 @@ var si = /*@__PURE__*/ w("$ZodRecord", (e, t) => {
 					t.mode === "loose" ? r.value[n] = a[n] : s ? (c ??= [], c.push(n)) : r.issues.push({
 						code: "invalid_key",
 						origin: "record",
-						issues: l.issues.map((e) => Ze(e, i, E())),
+						issues: l.issues.map((e) => st(e, i, E())),
 						input: n,
 						path: [n],
 						inst: e
@@ -12419,8 +17039,8 @@ var si = /*@__PURE__*/ w("$ZodRecord", (e, t) => {
 					issues: []
 				}, i);
 				d instanceof Promise ? o.push(d.then((e) => {
-					e.issues.length && r.issues.push(...qe(n, e.issues)), r.value[u] = e.value;
-				})) : (d.issues.length && r.issues.push(...qe(n, d.issues)), r.value[u] = d.value);
+					e.issues.length && r.issues.push(...rt(n, e.issues)), r.value[u] = e.value;
+				})) : (d.issues.length && r.issues.push(...rt(n, d.issues)), r.value[u] = d.value);
 			}
 			c && c.length > 0 && r.issues.push({
 				code: "unrecognized_keys",
@@ -12432,12 +17052,12 @@ var si = /*@__PURE__*/ w("$ZodRecord", (e, t) => {
 		}
 		return o.length ? Promise.all(o).then(() => r) : r;
 	};
-}), ci = /*@__PURE__*/ w("$ZodEnum", (e, t) => {
+}), vi = /*@__PURE__*/ w("$ZodEnum", (e, t) => {
 	O.init(e, t);
-	let n = ue(t.entries), r = new Set(n);
+	let n = be(t.entries), r = new Set(n);
 	e._zod.values = r, C(e, "pattern", (e) => {
-		let t = ue(e.def.entries).filter((e) => Ae.has(typeof e));
-		return RegExp(t.length ? `^(${t.map((e) => je(e.toString())).join("|")})$` : "^[^\\s\\S]$");
+		let t = be(e.def.entries).filter((e) => Be.has(typeof e));
+		return RegExp(t.length ? `^(${t.map((e) => Ve(e.toString())).join("|")})$` : "^[^\\s\\S]$");
 	}), e._zod.parse = (t, i) => {
 		let a = t.value;
 		return r.has(a) || t.issues.push({
@@ -12447,12 +17067,12 @@ var si = /*@__PURE__*/ w("$ZodRecord", (e, t) => {
 			inst: e
 		}), t;
 	};
-}), li = /*@__PURE__*/ w("$ZodLiteral", (e, t) => {
+}), yi = /*@__PURE__*/ w("$ZodLiteral", (e, t) => {
 	O.init(e, t);
 	let n = new Set(t.values);
 	e._zod.values = n, C(e, "pattern", (e) => {
 		let t = e.def.values;
-		return RegExp(t.length ? `^(${t.map((e) => typeof e == "string" ? je(e) : e ? je(e.toString()) : String(e)).join("|")})$` : "^[^\\s\\S]$");
+		return RegExp(t.length ? `^(${t.map((e) => typeof e == "string" ? Ve(e) : e ? Ve(e.toString()) : String(e)).join("|")})$` : "^[^\\s\\S]$");
 	}), e._zod.parse = (r, i) => {
 		let a = r.value;
 		return n.has(a) || r.issues.push({
@@ -12462,25 +17082,25 @@ var si = /*@__PURE__*/ w("$ZodRecord", (e, t) => {
 			inst: e
 		}), r;
 	};
-}), ui = /*@__PURE__*/ w("$ZodTransform", (e, t) => {
+}), bi = /*@__PURE__*/ w("$ZodTransform", (e, t) => {
 	O.init(e, t), e._zod.optin = "optional", T.memoizer?.guard(e), e._zod.parse = (n, r) => {
-		if (r.direction === "backward") throw new yt(e.constructor.name);
+		if (r.direction === "backward") throw new kt(e.constructor.name);
 		let i = t.transform(n.value, n);
 		if (r.async) return (i instanceof Promise ? i : Promise.resolve(i)).then((e) => (n.value = e, n));
-		if (i instanceof Promise) throw new vt();
+		if (i instanceof Promise) throw new Ot();
 		return n.value = i, n;
 	};
 });
-function di(e, t) {
+function xi(e, t) {
 	return e.value = t.issues.length ? void 0 : t.value, e;
 }
-var fi = /*@__PURE__*/ w("$ZodOptional", (e, t) => {
+var Si = /*@__PURE__*/ w("$ZodOptional", (e, t) => {
 	O.init(e, t), C(e, "optin", (e) => e.def.innerType._zod.optin === "defaulted" ? "defaulted" : "optional"), e._zod.optout = "optional", C(e, "values", (e) => {
 		let t = e.def.innerType._zod.values;
 		return t ? /* @__PURE__ */ new Set([...t, void 0]) : void 0;
 	}), C(e, "pattern", (e) => {
 		let t = e.def.innerType._zod.pattern;
-		return t ? RegExp(`^(${ge(t.source)})?$`) : void 0;
+		return t ? RegExp(`^(${Ee(t.source)})?$`) : void 0;
 	}), e._zod.parse = (e, n) => {
 		if (e.value === void 0) {
 			if (t.innerType._zod.optin !== "defaulted") return e;
@@ -12488,40 +17108,40 @@ var fi = /*@__PURE__*/ w("$ZodOptional", (e, t) => {
 				value: e.value,
 				issues: []
 			}, n);
-			return r instanceof Promise ? r.then((t) => di(e, t)) : di(e, r);
+			return r instanceof Promise ? r.then((t) => xi(e, t)) : xi(e, r);
 		}
 		return t.innerType._zod.run(e, n);
 	};
-}), pi = /*@__PURE__*/ w("$ZodExactOptional", (e, t) => {
-	fi.init(e, t), C(e, "values", (e) => e.def.innerType._zod.values), C(e, "pattern", (e) => e.def.innerType._zod.pattern), e._zod.parse = (e, n) => t.innerType._zod.run(e, n);
-}), mi = /*@__PURE__*/ w("$ZodNullable", (e, t) => {
+}), Ci = /*@__PURE__*/ w("$ZodExactOptional", (e, t) => {
+	Si.init(e, t), C(e, "values", (e) => e.def.innerType._zod.values), C(e, "pattern", (e) => e.def.innerType._zod.pattern), e._zod.parse = (e, n) => t.innerType._zod.run(e, n);
+}), wi = /*@__PURE__*/ w("$ZodNullable", (e, t) => {
 	O.init(e, t), C(e, "optin", (e) => e.def.innerType._zod.optin), C(e, "optout", (e) => e.def.innerType._zod.optout), C(e, "pattern", (e) => {
 		let t = e.def.innerType._zod.pattern;
-		return t ? RegExp(`^(${ge(t.source)}|null)$`) : void 0;
+		return t ? RegExp(`^(${Ee(t.source)}|null)$`) : void 0;
 	}), C(e, "values", (e) => e.def.innerType._zod.values ? /* @__PURE__ */ new Set([...e.def.innerType._zod.values, null]) : void 0), e._zod.parse = (e, n) => e.value === null ? e : t.innerType._zod.run(e, n);
-}), hi = /*@__PURE__*/ w("$ZodDefault", (e, t) => {
+}), Ti = /*@__PURE__*/ w("$ZodDefault", (e, t) => {
 	O.init(e, t), e._zod.optin = "defaulted", C(e, "values", (e) => e.def.innerType._zod.values), e._zod.parse = (e, n) => {
 		if (n.direction === "backward") return t.innerType._zod.run(e, n);
 		if (e.value === void 0) return e.value = t.defaultValue, e;
 		let r = t.innerType._zod.run(e, n);
-		return r instanceof Promise ? r.then((e) => gi(e, t)) : gi(r, t);
+		return r instanceof Promise ? r.then((e) => Ei(e, t)) : Ei(r, t);
 	};
 });
-function gi(e, t) {
+function Ei(e, t) {
 	return e.value === void 0 && (e.value = t.defaultValue), e;
 }
-var _i = /*@__PURE__*/ w("$ZodPrefault", (e, t) => {
+var Di = /*@__PURE__*/ w("$ZodPrefault", (e, t) => {
 	O.init(e, t), e._zod.optin = "defaulted", C(e, "values", (e) => e.def.innerType._zod.values), e._zod.parse = (e, n) => (n.direction === "backward" || e.value === void 0 && (e.value = t.defaultValue), t.innerType._zod.run(e, n));
-}), vi = /*@__PURE__*/ w("$ZodNonOptional", (e, t) => {
+}), Oi = /*@__PURE__*/ w("$ZodNonOptional", (e, t) => {
 	O.init(e, t), C(e, "values", (e) => {
 		let t = e.def.innerType._zod.values;
 		return t ? new Set([...t].filter((e) => e !== void 0)) : void 0;
 	}), e._zod.parse = (n, r) => {
 		let i = t.innerType._zod.run(n, r);
-		return i instanceof Promise ? i.then((t) => yi(t, e)) : yi(i, e);
+		return i instanceof Promise ? i.then((t) => ki(t, e)) : ki(i, e);
 	};
 });
-function yi(e, t) {
+function ki(e, t) {
 	return !e.issues.length && e.value === void 0 && e.issues.push({
 		code: "invalid_type",
 		expected: "nonoptional",
@@ -12529,57 +17149,57 @@ function yi(e, t) {
 		inst: t
 	}), e;
 }
-function bi(e, t, n, r) {
+function Ai(e, t, n, r) {
 	return t.issues.length ? (e.value = n.catchValue({
 		...t,
 		value: e.value,
-		error: { issues: t.issues.map((e) => Ze(e, r, E())) },
+		error: { issues: t.issues.map((e) => st(e, r, E())) },
 		input: e.value
 	}), e) : (e.value = t.value, t.memo && (e.memo = !0), e);
 }
-var xi = /*@__PURE__*/ w("$ZodCatch", (e, t) => {
+var ji = /*@__PURE__*/ w("$ZodCatch", (e, t) => {
 	O.init(e, t), C(e, "optin", (e) => e.def.innerType._zod.optin === "defaulted" ? "defaulted" : "optional"), C(e, "optout", (e) => e.def.innerType._zod.optout), C(e, "values", (e) => e.def.innerType._zod.values), e._zod.parse = (e, n) => {
 		if (n.direction === "backward") return t.innerType._zod.run(e, n);
 		let r = t.innerType._zod.run({
 			value: e.value,
 			issues: []
 		}, n);
-		return r instanceof Promise ? r.then((r) => bi(e, r, t, n)) : bi(e, r, t, n);
+		return r instanceof Promise ? r.then((r) => Ai(e, r, t, n)) : Ai(e, r, t, n);
 	};
-}), Si = /*@__PURE__*/ w("$ZodPipe", (e, t) => {
+}), Mi = /*@__PURE__*/ w("$ZodPipe", (e, t) => {
 	O.init(e, t), C(e, "values", (e) => e.def.in._zod.values), C(e, "optin", (e) => e.def.in._zod.optin), C(e, "optout", (e) => e.def.out._zod.optout), C(e, "propValues", (e) => e.def.in._zod.propValues), e._zod.parse = (e, n) => {
 		if (n.direction === "backward") {
 			let r = t.out._zod.run(e, n);
-			return r instanceof Promise ? r.then((e) => Ci(e, t.in, n)) : Ci(r, t.in, n);
+			return r instanceof Promise ? r.then((e) => Ni(e, t.in, n)) : Ni(r, t.in, n);
 		}
 		let r = t.in._zod.run(e, n);
-		return r instanceof Promise ? r.then((e) => Ci(e, t.out, n)) : Ci(r, t.out, n);
+		return r instanceof Promise ? r.then((e) => Ni(e, t.out, n)) : Ni(r, t.out, n);
 	};
 });
-function Ci(e, t, n) {
+function Ni(e, t, n) {
 	return e.issues.some((e) => e.code !== "unrecognized_keys") ? (e.aborted = !0, e) : t._zod.run({
 		value: e.value,
 		issues: e.issues
 	}, n);
 }
-var wi = /*@__PURE__*/ w("$ZodReadonly", (e, t) => {
+var Pi = /*@__PURE__*/ w("$ZodReadonly", (e, t) => {
 	O.init(e, t), C(e, "propValues", (e) => e.def.innerType._zod.propValues), C(e, "values", (e) => e.def.innerType._zod.values), C(e, "optin", (e) => e.def.innerType?._zod?.optin), C(e, "optout", (e) => e.def.innerType?._zod?.optout), e._zod.parse = (e, n) => {
 		if (n.direction === "backward") return t.innerType._zod.run(e, n);
 		let r = t.innerType._zod.run(e, n);
-		return r instanceof Promise ? r.then(Ti) : Ti(r);
+		return r instanceof Promise ? r.then(Fi) : Fi(r);
 	};
 });
-function Ti(e) {
+function Fi(e) {
 	return e.memo || (e.value = Object.freeze(e.value)), e;
 }
-var Ei = /*@__PURE__*/ w("$ZodCustom", (e, t) => {
+var Ii = /*@__PURE__*/ w("$ZodCustom", (e, t) => {
 	D.init(e, t), O.init(e, t), e._zod.parse = (e, t) => e, e._zod.check = (n) => {
 		let r = n.value, i = t.fn(r);
-		if (i instanceof Promise) return i.then((t) => Di(t, n, r, e));
-		Di(i, n, r, e);
+		if (i instanceof Promise) return i.then((t) => Li(t, n, r, e));
+		Li(i, n, r, e);
 	};
 });
-function Di(e, t, n, r) {
+function Li(e, t, n, r) {
 	if (!e) {
 		let e = {
 			code: "custom",
@@ -12588,41 +17208,41 @@ function Di(e, t, n, r) {
 			path: [...r._zod.def.path ?? []],
 			continue: !r._zod.def.abort
 		};
-		r._zod.def.params && (e.params = r._zod.def.params), t.issues.push(nt(e));
+		r._zod.def.params && (e.params = r._zod.def.params), t.issues.push(ft(e));
 	}
 }
 // node_modules/zod/v4/core/memoizer.js
-var Oi = class extends Error {
+var Ri = class extends Error {
 	constructor() {
 		super("Cannot parse a reference cycle that closes through a transform"), this.name = "ZodCyclicError";
 	}
-}, ki = "~memo", Ai = [];
-function ji(e) {
+}, zi = "~memo", Bi = [];
+function Vi(e) {
 	return typeof e == "object" && !!e;
 }
-function Mi(e) {
+function Hi(e) {
 	return e.map((e) => e.path ? {
 		...e,
 		path: e.path.slice()
 	} : { ...e });
 }
-var Ni = /*@__PURE__*/ new WeakMap(), Pi = 0, Fi = 1, Ii = 2;
-function Li(e, t, n) {
-	let r = Ni.get(e);
-	if (r !== void 0) return r ? Ii : Pi;
-	if (t.has(e)) return Ii;
+var Ui = /*@__PURE__*/ new WeakMap(), Wi = 0, Gi = 1, Ki = 2;
+function qi(e, t, n) {
+	let r = Ui.get(e);
+	if (r !== void 0) return r ? Ki : Wi;
+	if (t.has(e)) return Ki;
 	t.add(e);
-	let i = Pi, a = (e) => {
-		if (i !== Ii && e?._zod) {
-			let r = Li(e, t, n);
+	let i = Wi, a = (e) => {
+		if (i !== Ki && e?._zod) {
+			let r = qi(e, t, n);
 			r > i && (i = r);
 		}
 	}, o = (e, r) => {
-		let i = Pi;
+		let i = Wi;
 		for (let a of Reflect.ownKeys(e)) {
 			let o = Object.getOwnPropertyDescriptor(e, a);
 			if (r && !o.enumerable) continue;
-			let s = o.get ? Fi : o.value?._zod ? Li(o.value, t, n) : Pi;
+			let s = o.get ? Gi : o.value?._zod ? qi(o.value, t, n) : Wi;
 			s > i && (i = s);
 		}
 		return i;
@@ -12631,8 +17251,8 @@ function Li(e, t, n) {
 	}, c = e._zod.def;
 	switch (c.type) {
 		case "object": {
-			let e = ve(c);
-			s(e ? o(e, !0) : Fi), a(c.catchall);
+			let e = Oe(c);
+			s(e ? o(e, !0) : Gi), a(c.catchall);
 			break;
 		}
 		case "array":
@@ -12674,7 +17294,7 @@ function Li(e, t, n) {
 			break;
 		case "lazy": {
 			let r = c._cachedInner ?? (n ? e._zod.innerType : void 0);
-			s(r ? Li(r, t, !1) : Fi);
+			s(r ? qi(r, t, !1) : Gi);
 			break;
 		}
 		case "template_literal":
@@ -12707,31 +17327,31 @@ function Li(e, t, n) {
 			}
 		}
 	}
-	return t.delete(e), Ri(e, i);
+	return t.delete(e), Ji(e, i);
 }
-function Ri(e, t) {
-	return t !== Fi && Ni.set(e, t === Ii), t;
+function Ji(e, t) {
+	return t !== Gi && Ui.set(e, t === Ki), t;
 }
-function zi(e, t) {
+function Yi(e, t) {
 	let n = e.buckets.get(t);
 	return n || (n = /* @__PURE__ */ new WeakMap(), e.buckets.set(t, n)), n;
 }
-var Bi, Vi = [], Hi = {
+var Xi, Zi = [], Qi = {
 	alloc(e, t, n) {
-		let r = Bi;
+		let r = Xi;
 		if (!r) return n;
-		Bi = void 0;
+		Xi = void 0;
 		let i = {
 			value: n,
 			issues: null
 		};
-		return r.set(t.value, i), Vi.push(i), n;
+		return r.set(t.value, i), Zi.push(i), n;
 	},
 	guard(e) {
 		var t;
 		(t = e._zod).deferred ?? (t.deferred = []), e._zod.deferred.push(() => {
 			let t = e._zod.parse, n = (e, n) => {
-				if (n.direction !== "backward" && Wi(n, e.value)) throw new Oi();
+				if (n.direction !== "backward" && ea(n, e.value)) throw new Ri();
 				return t(e, n);
 			};
 			e._zod.parse = n, e._zod.run === t && (e._zod.run = n);
@@ -12743,40 +17363,40 @@ var Bi, Vi = [], Hi = {
 		(t = e._zod).deferred ?? (t.deferred = []), e._zod.deferred.push(() => {
 			let t = e._zod.parse, o = (s, c) => {
 				if (n === void 0) {
-					let i = Li(e, /* @__PURE__ */ new Set(), !1);
-					if (i === Pi) return e._zod.parse = t, e._zod.run === o && (e._zod.run = t), t(s, c);
-					i === Ii || r ? n = !0 : r = !0;
+					let i = qi(e, /* @__PURE__ */ new Set(), !1);
+					if (i === Wi) return e._zod.parse = t, e._zod.run === o && (e._zod.run = t), t(s, c);
+					i === Ki || r ? n = !0 : r = !0;
 				}
 				let l = s.value;
-				if (!ji(l)) return t(s, c);
-				let u = c[ki];
+				if (!Vi(l)) return t(s, c);
+				let u = c[zi];
 				u || (u = {
 					buckets: /* @__PURE__ */ new WeakMap(),
 					backEdges: void 0
-				}, c[ki] = u);
+				}, c[zi] = u);
 				let d;
-				i === c ? d = a : (d = zi(u, e), i = c, a = d);
+				i === c ? d = a : (d = Yi(u, e), i = c, a = d);
 				let f = d.get(l);
-				if (f) return s.value = f.value, f.issues ? f.issues.length && s.issues.push(...Mi(f.issues)) : (s.memo = !0, u.backEdges ?? (u.backEdges = /* @__PURE__ */ new WeakSet()), u.backEdges.add(f.value)), s;
-				Bi = d;
-				let p = Vi.length, m = t(s, c);
-				Bi = void 0;
-				let h = Vi.length > p ? Vi.pop() : void 0;
-				return m instanceof Promise ? m.then((e) => (h && (h.issues = e.issues.length ? Mi(e.issues) : Ai), e)) : (h && (h.issues = m.issues.length ? Mi(m.issues) : Ai), m);
+				if (f) return s.value = f.value, f.issues ? f.issues.length && s.issues.push(...Hi(f.issues)) : (s.memo = !0, u.backEdges ?? (u.backEdges = /* @__PURE__ */ new WeakSet()), u.backEdges.add(f.value)), s;
+				Xi = d;
+				let p = Zi.length, m = t(s, c);
+				Xi = void 0;
+				let h = Zi.length > p ? Zi.pop() : void 0;
+				return m instanceof Promise ? m.then((e) => (h && (h.issues = e.issues.length ? Hi(e.issues) : Bi), e)) : (h && (h.issues = m.issues.length ? Hi(m.issues) : Bi), m);
 			};
 			e._zod.parse = o, e._zod.run === t && (e._zod.run = o);
 		});
 	}
 };
-function Ui() {
-	return Hi;
+function $i() {
+	return Qi;
 }
-function Wi(e, t) {
-	let n = e[ki]?.backEdges;
-	return n !== void 0 && ji(t) && n.has(t);
+function ea(e, t) {
+	let n = e[zi]?.backEdges;
+	return n !== void 0 && Vi(t) && n.has(t);
 }
 // node_modules/zod/v4/locales/en.js
-var Gi = () => {
+var ta = () => {
 	let e = {
 		string: {
 			unit: "characters",
@@ -12841,8 +17461,8 @@ var Gi = () => {
 	}
 	return (e) => {
 		switch (e.code) {
-			case "invalid_type": return `Invalid input: expected ${i(e.expected)}, received ${i(tt(e.input), e.input)}`;
-			case "invalid_value": return e.values.length === 1 ? `Invalid input: expected ${Ne(e.values[0])}` : `Invalid option: expected one of ${de(e.values, "|")}`;
+			case "invalid_type": return `Invalid input: expected ${i(e.expected)}, received ${i(dt(e.input), e.input)}`;
+			case "invalid_value": return e.values.length === 1 ? `Invalid input: expected ${Ue(e.values[0])}` : `Invalid option: expected one of ${xe(e.values, "|")}`;
 			case "too_big": {
 				let n = e.exact ? "exactly " : e.inclusive ? "<=" : "<", r = t(e.origin);
 				return r ? `Too big: expected ${e.origin ?? "value"} to have ${n}${e.maximum.toString()} ${r.unit ?? "elements"}` : `Too big: expected ${e.origin ?? "value"} to be ${n}${e.maximum.toString()}`;
@@ -12856,7 +17476,7 @@ var Gi = () => {
 				return t.format === "starts_with" ? `Invalid string: must start with "${t.prefix}"` : t.format === "ends_with" ? `Invalid string: must end with "${t.suffix}"` : t.format === "includes" ? `Invalid string: must include "${t.includes}"` : t.format === "regex" ? `Invalid string: must match pattern ${t.pattern}` : `Invalid ${n[t.format] ?? e.format}`;
 			}
 			case "not_multiple_of": return `Invalid number: must be a multiple of ${e.divisor}`;
-			case "unrecognized_keys": return `Unrecognized key${e.keys.length > 1 ? "s" : ""}: ${de(e.keys, ", ")}`;
+			case "unrecognized_keys": return `Unrecognized key${e.keys.length > 1 ? "s" : ""}: ${xe(e.keys, ", ")}`;
 			case "invalid_key": return `Invalid key in ${e.origin}`;
 			case "invalid_union": return e.options && Array.isArray(e.options) && e.options.length > 0 ? `Invalid discriminator value. Expected ${e.options.map((e) => `'${e}'`).join(" | ")}` : e.inclusive === !1 ? "Invalid input: more than one option matched" : "Invalid input";
 			case "invalid_element": return `Invalid value in ${e.origin}`;
@@ -12864,11 +17484,11 @@ var Gi = () => {
 		}
 	};
 };
-function Ki() {
-	return { localeError: Gi() };
+function na() {
+	return { localeError: ta() };
 }
 // node_modules/zod/v4/core/registries.js
-var qi, Ji = class {
+var ra, ia = class {
 	constructor() {
 		this._map = /* @__PURE__ */ new WeakMap(), this._idmap = /* @__PURE__ */ new Map();
 	}
@@ -12900,24 +17520,24 @@ var qi, Ji = class {
 		return this._map.has(e);
 	}
 };
-function Yi() {
-	return new Ji();
+function aa() {
+	return new ia();
 }
-(qi = globalThis).__zod_globalRegistry ?? (qi.__zod_globalRegistry = Yi());
-var Xi = globalThis.__zod_globalRegistry;
+(ra = globalThis).__zod_globalRegistry ?? (ra.__zod_globalRegistry = aa());
+var oa = globalThis.__zod_globalRegistry;
 // node_modules/zod/v4/core/api.js
-function Zi(e) {
+function sa(e) {
 	return e.checks &&= [...e.checks], e;
 }
 // @__NO_SIDE_EFFECTS__
-function Qi(e, t) {
-	return new e(Zi({
+function ca(e, t) {
+	return new e(sa({
 		type: "string",
 		...b(t)
 	}));
 }
 // @__NO_SIDE_EFFECTS__
-function $i(e, t) {
+function la(e, t) {
 	return new e({
 		type: "string",
 		format: "email",
@@ -12927,7 +17547,7 @@ function $i(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function ea(e, t) {
+function ua(e, t) {
 	return new e({
 		type: "string",
 		format: "guid",
@@ -12937,7 +17557,7 @@ function ea(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function ta(e, t) {
+function da(e, t) {
 	return new e({
 		type: "string",
 		format: "uuid",
@@ -12947,7 +17567,7 @@ function ta(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function na(e, t) {
+function fa(e, t) {
 	return new e({
 		type: "string",
 		format: "uuid",
@@ -12958,7 +17578,7 @@ function na(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function ra(e, t) {
+function pa(e, t) {
 	return new e({
 		type: "string",
 		format: "uuid",
@@ -12969,7 +17589,7 @@ function ra(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function ia(e, t) {
+function ma(e, t) {
 	return new e({
 		type: "string",
 		format: "uuid",
@@ -12980,7 +17600,7 @@ function ia(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function aa(e, t) {
+function ha(e, t) {
 	return new e({
 		type: "string",
 		format: "url",
@@ -12990,7 +17610,7 @@ function aa(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function oa(e, t) {
+function ga(e, t) {
 	return new e({
 		type: "string",
 		format: "emoji",
@@ -13000,7 +17620,7 @@ function oa(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function sa(e, t) {
+function _a(e, t) {
 	return new e({
 		type: "string",
 		format: "nanoid",
@@ -13010,7 +17630,7 @@ function sa(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function ca(e, t) {
+function va(e, t) {
 	return new e({
 		type: "string",
 		format: "cuid",
@@ -13020,7 +17640,7 @@ function ca(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function la(e, t) {
+function ya(e, t) {
 	return new e({
 		type: "string",
 		format: "cuid2",
@@ -13030,7 +17650,7 @@ function la(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function ua(e, t) {
+function ba(e, t) {
 	return new e({
 		type: "string",
 		format: "ulid",
@@ -13040,7 +17660,7 @@ function ua(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function da(e, t) {
+function xa(e, t) {
 	return new e({
 		type: "string",
 		format: "xid",
@@ -13050,7 +17670,7 @@ function da(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function fa(e, t) {
+function Sa(e, t) {
 	return new e({
 		type: "string",
 		format: "ksuid",
@@ -13060,7 +17680,7 @@ function fa(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function pa(e, t) {
+function Ca(e, t) {
 	return new e({
 		type: "string",
 		format: "ipv4",
@@ -13070,7 +17690,7 @@ function pa(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function ma(e, t) {
+function wa(e, t) {
 	return new e({
 		type: "string",
 		format: "ipv6",
@@ -13080,7 +17700,7 @@ function ma(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function ha(e, t) {
+function Ta(e, t) {
 	return new e({
 		type: "string",
 		format: "cidrv4",
@@ -13090,7 +17710,7 @@ function ha(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function ga(e, t) {
+function Ea(e, t) {
 	return new e({
 		type: "string",
 		format: "cidrv6",
@@ -13100,7 +17720,7 @@ function ga(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function _a(e, t) {
+function Da(e, t) {
 	return new e({
 		type: "string",
 		format: "base64",
@@ -13110,7 +17730,7 @@ function _a(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function va(e, t) {
+function Oa(e, t) {
 	return new e({
 		type: "string",
 		format: "base64url",
@@ -13120,7 +17740,7 @@ function va(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function ya(e, t) {
+function ka(e, t) {
 	return new e({
 		type: "string",
 		format: "e164",
@@ -13130,7 +17750,7 @@ function ya(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function ba(e, t) {
+function Aa(e, t) {
 	return new e({
 		type: "string",
 		format: "jwt",
@@ -13140,7 +17760,7 @@ function ba(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function xa(e, t) {
+function ja(e, t) {
 	return new e({
 		type: "string",
 		format: "datetime",
@@ -13152,7 +17772,7 @@ function xa(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function Sa(e, t) {
+function Ma(e, t) {
 	return new e({
 		type: "string",
 		format: "date",
@@ -13161,7 +17781,7 @@ function Sa(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function Ca(e, t) {
+function Na(e, t) {
 	return new e({
 		type: "string",
 		format: "time",
@@ -13171,7 +17791,7 @@ function Ca(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function wa(e, t) {
+function Pa(e, t) {
 	return new e({
 		type: "string",
 		format: "duration",
@@ -13180,15 +17800,15 @@ function wa(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function Ta(e, t) {
-	return new e(Zi({
+function Fa(e, t) {
+	return new e(sa({
 		type: "number",
 		checks: [],
 		...b(t)
 	}));
 }
 // @__NO_SIDE_EFFECTS__
-function Ea(e, t) {
+function Ia(e, t) {
 	return new e({
 		type: "number",
 		check: "number_format",
@@ -13198,26 +17818,26 @@ function Ea(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function Da(e, t) {
+function La(e, t) {
 	return new e({
 		type: "boolean",
 		...b(t)
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function Oa(e) {
+function Ra(e) {
 	return new e({ type: "unknown" });
 }
 // @__NO_SIDE_EFFECTS__
-function ka(e, t) {
+function za(e, t) {
 	return new e({
 		type: "never",
 		...b(t)
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function Aa(e, t) {
-	return new An({
+function Ba(e, t) {
+	return new Bn({
 		check: "less_than",
 		...b(t),
 		value: e,
@@ -13225,8 +17845,8 @@ function Aa(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function ja(e, t) {
-	return new An({
+function Va(e, t) {
+	return new Bn({
 		check: "less_than",
 		...b(t),
 		value: e,
@@ -13234,8 +17854,8 @@ function ja(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function Ma(e, t) {
-	return new jn({
+function Ha(e, t) {
+	return new Vn({
 		check: "greater_than",
 		...b(t),
 		value: e,
@@ -13243,8 +17863,8 @@ function Ma(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function Na(e, t) {
-	return new jn({
+function Ua(e, t) {
+	return new Vn({
 		check: "greater_than",
 		...b(t),
 		value: e,
@@ -13252,40 +17872,40 @@ function Na(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function Pa(e, t) {
-	return new Mn({
+function Wa(e, t) {
+	return new Hn({
 		check: "multiple_of",
 		...b(t),
 		value: e
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function Fa(e, t) {
-	return new Pn({
+function Ga(e, t) {
+	return new Wn({
 		check: "max_length",
 		...b(t),
 		maximum: e
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function Ia(e, t) {
-	return new Fn({
+function Ka(e, t) {
+	return new Gn({
 		check: "min_length",
 		...b(t),
 		minimum: e
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function La(e, t) {
-	return new In({
+function qa(e, t) {
+	return new Kn({
 		check: "length_equals",
 		...b(t),
 		length: e
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function Ra(e, t) {
-	return new Rn({
+function Ja(e, t) {
+	return new Jn({
 		check: "string_format",
 		format: "regex",
 		...b(t),
@@ -13293,24 +17913,24 @@ function Ra(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function za(e) {
-	return new zn({
+function Ya(e) {
+	return new Yn({
 		check: "string_format",
 		format: "lowercase",
 		...b(e)
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function Ba(e) {
-	return new Bn({
+function Xa(e) {
+	return new Xn({
 		check: "string_format",
 		format: "uppercase",
 		...b(e)
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function Va(e, t) {
-	return new Vn({
+function Za(e, t) {
+	return new Zn({
 		check: "string_format",
 		format: "includes",
 		...b(t),
@@ -13318,8 +17938,8 @@ function Va(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function Ha(e, t) {
-	return new Hn({
+function Qa(e, t) {
+	return new Qn({
 		check: "string_format",
 		format: "starts_with",
 		...b(t),
@@ -13327,8 +17947,8 @@ function Ha(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function Ua(e, t) {
-	return new Un({
+function $a(e, t) {
+	return new $n({
 		check: "string_format",
 		format: "ends_with",
 		...b(t),
@@ -13336,34 +17956,34 @@ function Ua(e, t) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function Wa(e) {
-	return new Wn({
+function eo(e) {
+	return new er({
 		check: "overwrite",
 		tx: e
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function Ga(e) {
-	return /* @__PURE__ */ Wa((t) => t.normalize(e));
+function to(e) {
+	return /* @__PURE__ */ eo((t) => t.normalize(e));
 }
 // @__NO_SIDE_EFFECTS__
-function Ka() {
-	return /* @__PURE__ */ Wa((e) => e.trim());
+function no() {
+	return /* @__PURE__ */ eo((e) => e.trim());
 }
 // @__NO_SIDE_EFFECTS__
-function qa() {
-	return /* @__PURE__ */ Wa((e) => e.toLowerCase());
+function ro() {
+	return /* @__PURE__ */ eo((e) => e.toLowerCase());
 }
 // @__NO_SIDE_EFFECTS__
-function Ja() {
-	return /* @__PURE__ */ Wa((e) => e.toUpperCase());
+function io() {
+	return /* @__PURE__ */ eo((e) => e.toUpperCase());
 }
 // @__NO_SIDE_EFFECTS__
-function Ya() {
-	return /* @__PURE__ */ Wa((e) => we(e));
+function ao() {
+	return /* @__PURE__ */ eo((e) => Pe(e));
 }
 // @__NO_SIDE_EFFECTS__
-function Xa(e, t, n) {
+function oo(e, t, n) {
 	return new e({
 		type: "array",
 		element: t,
@@ -13371,7 +17991,7 @@ function Xa(e, t, n) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function Za(e, t, n) {
+function so(e, t, n) {
 	return new e({
 		type: "custom",
 		check: "custom",
@@ -13380,18 +18000,18 @@ function Za(e, t, n) {
 	});
 }
 // @__NO_SIDE_EFFECTS__
-function Qa(e, t) {
-	let n = /* @__PURE__ */ $a((t) => (t.addIssue = (e) => {
-		if (typeof e == "string") t.issues.push(nt(e, t.value, n._zod.def));
+function co(e, t) {
+	let n = /* @__PURE__ */ lo((t) => (t.addIssue = (e) => {
+		if (typeof e == "string") t.issues.push(ft(e, t.value, n._zod.def));
 		else {
 			let r = e;
-			r.fatal && (r.continue = !1), r.code ??= "custom", "input" in r || (r.input = t.value), r.inst ??= n, r.continue ??= !n._zod.def.abort, t.issues.push(nt(r));
+			r.fatal && (r.continue = !1), r.code ??= "custom", "input" in r || (r.input = t.value), r.inst ??= n, r.continue ??= !n._zod.def.abort, t.issues.push(ft(r));
 		}
 	}, e(t.value, t)), t);
 	return n;
 }
 // @__NO_SIDE_EFFECTS__
-function $a(e, t) {
+function lo(e, t) {
 	let n = new D({
 		check: "custom",
 		...b(t)
@@ -13399,15 +18019,15 @@ function $a(e, t) {
 	return n._zod.check = e, n;
 }
 // node_modules/zod/v4/core/to-json-schema.js
-function eo(e, ...t) {
+function uo(e, ...t) {
 	for (let n of t) for (let t of Reflect.ownKeys(n)) Object.prototype.propertyIsEnumerable.call(n, t) && _(e, t, n[t]);
 	return e;
 }
-function to(e) {
+function fo(e) {
 	let t = e?.target ?? "draft-2020-12";
 	return t === "draft-4" && (t = "draft-04"), t === "draft-7" && (t = "draft-07"), {
 		processors: e.processors ?? {},
-		metadataRegistry: e?.metadata ?? Xi,
+		metadataRegistry: e?.metadata ?? oa,
 		target: t,
 		unrepresentable: e?.unrepresentable ?? "throw",
 		override: e?.override ?? (() => {}),
@@ -13423,7 +18043,7 @@ function to(e) {
 		external: e?.external ?? void 0
 	};
 }
-function no(e, t, n, r, i) {
+function A(e, t, n, r, i) {
 	let a = typeof t.unrepresentable == "function" ? t.unrepresentable({
 		zodSchema: e,
 		path: r.path,
@@ -13433,7 +18053,7 @@ function no(e, t, n, r, i) {
 	if (a === void 0 || a === "throw") throw Error(i);
 	return Object.assign(n, a), !0;
 }
-function A(e, t, n = {
+function j(e, t, n = {
 	path: [],
 	schemaPath: []
 }) {
@@ -13462,15 +18082,15 @@ function A(e, t, n = {
 			a(e, t, n, r);
 		}
 		let a = e._zod.parent;
-		a && (o.ref ||= a, A(a, t, r), t.seen.get(a).isParent = !0);
+		a && (o.ref ||= a, j(a, t, r), t.seen.get(a).isParent = !0);
 	}
 	let c = t.metadataRegistry.get(e);
-	return c && eo(o.schema, c), t.io === "input" && j(e) && (delete o.schema.examples, delete o.schema.default), t.io === "input" && "_prefault" in o.schema && ((r = o.schema).default ?? (r.default = o.schema._prefault)), delete o.schema._prefault, t.seen.get(e).schema;
+	return c && uo(o.schema, c), t.io === "input" && M(e) && (delete o.schema.examples, delete o.schema.default), t.io === "input" && "_prefault" in o.schema && ((r = o.schema).default ?? (r.default = o.schema._prefault)), delete o.schema._prefault, t.seen.get(e).schema;
 }
-function ro(e) {
+function po(e) {
 	return e.replace(/~/g, "~0").replace(/\//g, "~1");
 }
-function io(e, t) {
+function mo(e, t) {
 	let n = e.seen.get(t);
 	if (!n) throw Error("Unprocessed schema. This is a bug in Zod.");
 	if (e.external && e.sharedDefsExtractedFor === e.external) return;
@@ -13491,7 +18111,7 @@ function io(e, t) {
 			let a = t[1].defId ?? t[1].schema.id ?? `schema${e.counter++}`;
 			return t[1].defId = a, {
 				defId: a,
-				ref: `${i("__shared")}#/${r}/${ro(a)}`
+				ref: `${i("__shared")}#/${r}/${po(a)}`
 			};
 		}
 		let i = `#/${r}/`;
@@ -13499,7 +18119,7 @@ function io(e, t) {
 		let a = t[1].schema.id ?? `__schema${e.counter++}`;
 		return {
 			defId: a,
-			ref: i + ro(a)
+			ref: i + po(a)
 		};
 	}, a = (e) => {
 		if (e[1].schema.$ref) return;
@@ -13531,13 +18151,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 	}
 	e.external && (e.sharedDefsExtractedFor = e.external);
 }
-function ao(e) {
+function ho(e) {
 	let t = e.anyOf;
 	if (!Array.isArray(t) || t.length === 0 || e.type !== void 0) return;
 	let n = [];
 	for (let e of t) {
 		if (!e || typeof e != "object") return;
-		ao(e);
+		ho(e);
 		let t = Object.keys(e);
 		if (t.length !== 1 || t[0] !== "type") return;
 		let r = e.type;
@@ -13548,21 +18168,21 @@ function ao(e) {
 	}
 	delete e.anyOf, e.type = n.length === 1 ? n[0] : n;
 }
-var oo = /* @__PURE__ */ new Set([
+var go = /* @__PURE__ */ new Set([
 	"type",
 	"properties",
 	"required",
 	"additionalProperties"
-]), so = ["oneOf", "anyOf"];
-function co(e) {
+]), _o = ["oneOf", "anyOf"];
+function vo(e) {
 	let t = e.additionalProperties;
 	return t === void 0 || t === !1 || typeof t != "object" || !t ? null : Object.keys(t).length ? t : null;
 }
-function lo(e) {
+function yo(e) {
 	let t = [];
 	for (let n of e) {
 		if (typeof n != "object" || n.type !== "object") return null;
-		for (let e in n) if (!oo.has(e)) return null;
+		for (let e in n) if (!go.has(e)) return null;
 		t.push(n);
 	}
 	let n = {}, r = /* @__PURE__ */ new Set();
@@ -13571,10 +18191,10 @@ function lo(e) {
 			if (Object.prototype.hasOwnProperty.call(n, r)) continue;
 			let e = [];
 			for (let n of t) {
-				let t = n.properties?.[r] ?? co(n);
+				let t = n.properties?.[r] ?? vo(n);
 				t != null && (e.some((e) => JSON.stringify(e) === JSON.stringify(t)) || e.push(t));
 			}
-			_(n, r, e.length === 1 ? e[0] : lo(e) ?? { allOf: e });
+			_(n, r, e.length === 1 ? e[0] : yo(e) ?? { allOf: e });
 		}
 		for (let t of e.required ?? []) r.add(t);
 	}
@@ -13586,29 +18206,29 @@ function lo(e) {
 	else {
 		let e = [];
 		for (let n of t) {
-			let t = co(n);
+			let t = vo(n);
 			t && !e.some((e) => JSON.stringify(e) === JSON.stringify(t)) && e.push(t);
 		}
 		e.length === 1 ? i.additionalProperties = e[0] : e.length > 1 && (i.additionalProperties = { allOf: e });
 	}
 	return i;
 }
-function uo(e) {
+function bo(e) {
 	let t = e.allOf;
 	if (!Array.isArray(t) || t.length < 2) return;
-	for (let t of oo) if (t in e) return;
-	let n = t.filter((e) => so.some((t) => Array.isArray(e[t]))), r = null;
-	if (!n.length) r = lo(t);
+	for (let t of go) if (t in e) return;
+	let n = t.filter((e) => _o.some((t) => Array.isArray(e[t]))), r = null;
+	if (!n.length) r = yo(t);
 	else {
-		let e = n[0], i = so.find((t) => Array.isArray(e[t]));
+		let e = n[0], i = _o.find((t) => Array.isArray(e[t]));
 		if (Object.keys(e).length !== 1) return;
-		let a = t.filter((t) => t !== e), o = e[i].map((e) => lo([...a, e]));
+		let a = t.filter((t) => t !== e), o = e[i].map((e) => yo([...a, e]));
 		if (o.some((e) => !e)) return;
 		r = { [i]: o };
 	}
-	r && (delete e.allOf, eo(e, r));
+	r && (delete e.allOf, uo(e, r));
 }
-function fo(e, t) {
+function xo(e, t) {
 	let n = e.seen.get(t);
 	if (!n) throw Error("Unprocessed schema. This is a bug in Zod.");
 	let r = (t) => {
@@ -13618,7 +18238,7 @@ function fo(e, t) {
 		if (n.ref = null, o) {
 			r(o);
 			let n = e.seen.get(o), s = n.schema;
-			if (s.$ref && (e.target === "draft-07" || e.target === "draft-04" || e.target === "openapi-3.0") ? (i.allOf = i.allOf ?? [], i.allOf.push(s)) : eo(i, s), eo(i, a), t._zod.parent === o) for (let e in i) e !== "$ref" && e !== "allOf" && (e in a || delete i[e]);
+			if (s.$ref && (e.target === "draft-07" || e.target === "draft-04" || e.target === "openapi-3.0") ? (i.allOf = i.allOf ?? [], i.allOf.push(s)) : uo(i, s), uo(i, a), t._zod.parent === o) for (let e in i) e !== "$ref" && e !== "allOf" && (e in a || delete i[e]);
 			if (s.$ref && n.def) for (let e in i) e !== "$ref" && e !== "allOf" && e in n.def && JSON.stringify(i[e]) === JSON.stringify(n.def[e]) && delete i[e];
 		}
 		let s = t._zod.parent;
@@ -13635,7 +18255,7 @@ function fo(e, t) {
 	};
 	if (!e.external || e.sharedEmitDoneFor !== e.external) {
 		for (let t of [...e.seen.entries()].reverse()) r(t[0]);
-		if (e.target !== "openapi-3.0") for (let t of e.seen.entries()) ao(t[1].def ?? t[1].schema);
+		if (e.target !== "openapi-3.0") for (let t of e.seen.entries()) ho(t[1].def ?? t[1].schema);
 		for (let t of e.deferred) t();
 		if (e.intersections.length) {
 			let t = /* @__PURE__ */ new Map();
@@ -13645,7 +18265,7 @@ function fo(e, t) {
 				let r = t.get(n);
 				r ? r.push(e) : t.set(n, [e]);
 			}
-			for (let n of e.intersections) for (let e of t.get(n) ?? []) uo(e);
+			for (let n of e.intersections) for (let e of t.get(n) ?? []) bo(e);
 		}
 	}
 	let i = {};
@@ -13654,7 +18274,7 @@ function fo(e, t) {
 		if (!n) throw Error("Schema is missing an `id` property");
 		i.$id = e.external.uri(n);
 	}
-	eo(i, n.defId ? n.schema : n.def ?? n.schema);
+	uo(i, n.defId ? n.schema : n.def ?? n.schema);
 	let a = e.metadataRegistry.get(t)?.id;
 	a !== void 0 && i.id === a && delete i.id;
 	let o = e.external?.defs ?? {};
@@ -13669,8 +18289,8 @@ function fo(e, t) {
 			value: {
 				...t["~standard"],
 				jsonSchema: {
-					input: mo(t, "input", e.processors),
-					output: mo(t, "output", e.processors)
+					input: Co(t, "input", e.processors),
+					output: Co(t, "output", e.processors)
 				}
 			},
 			enumerable: !1,
@@ -13680,125 +18300,125 @@ function fo(e, t) {
 		throw Error("Error converting schema to JSON.");
 	}
 }
-function j(e, t) {
+function M(e, t) {
 	let n = t ?? { seen: /* @__PURE__ */ new Set() };
 	if (n.seen.has(e)) return !1;
 	n.seen.add(e);
 	let r = e._zod.def;
 	if (r.type === "transform") return !0;
-	if (r.type === "array") return j(r.element, n);
-	if (r.type === "set") return j(r.valueType, n);
-	if (r.type === "lazy") return j(r.getter(), n);
-	if (r.type === "promise" || r.type === "optional" || r.type === "nonoptional" || r.type === "nullable" || r.type === "readonly" || r.type === "default" || r.type === "prefault" || r.type === "catch") return j(r.innerType, n);
-	if (r.type === "intersection") return j(r.left, n) || j(r.right, n);
-	if (r.type === "record" || r.type === "map") return j(r.keyType, n) || j(r.valueType, n);
-	if (r.type === "pipe") return e._zod.traits.has("$ZodCodec") ? !0 : j(r.in, n) || j(r.out, n);
+	if (r.type === "array") return M(r.element, n);
+	if (r.type === "set") return M(r.valueType, n);
+	if (r.type === "lazy") return M(r.getter(), n);
+	if (r.type === "promise" || r.type === "optional" || r.type === "nonoptional" || r.type === "nullable" || r.type === "readonly" || r.type === "default" || r.type === "prefault" || r.type === "catch") return M(r.innerType, n);
+	if (r.type === "intersection") return M(r.left, n) || M(r.right, n);
+	if (r.type === "record" || r.type === "map") return M(r.keyType, n) || M(r.valueType, n);
+	if (r.type === "pipe") return e._zod.traits.has("$ZodCodec") ? !0 : M(r.in, n) || M(r.out, n);
 	if (r.type === "object") {
-		for (let e in r.shape) if (j(r.shape[e], n)) return !0;
+		for (let e in r.shape) if (M(r.shape[e], n)) return !0;
 		return !1;
 	}
 	if (r.type === "union") {
-		for (let e of r.options) if (j(e, n)) return !0;
+		for (let e of r.options) if (M(e, n)) return !0;
 		return !1;
 	}
 	if (r.type === "tuple") {
-		for (let e of r.items) if (j(e, n)) return !0;
-		return !!(r.rest && j(r.rest, n));
+		for (let e of r.items) if (M(e, n)) return !0;
+		return !!(r.rest && M(r.rest, n));
 	}
 	return !1;
 }
-var po = (e, t = {}) => (n) => {
-	let r = to({
+var So = (e, t = {}) => (n) => {
+	let r = fo({
 		...n,
 		processors: t
 	});
-	return A(e, r), io(r, e), fo(r, e);
-}, mo = (e, t, n = {}) => (r) => {
-	let { libraryOptions: i, target: a } = r ?? {}, o = to({
+	return j(e, r), mo(r, e), xo(r, e);
+}, Co = (e, t, n = {}) => (r) => {
+	let { libraryOptions: i, target: a } = r ?? {}, o = fo({
 		...i ?? {},
 		target: a,
 		io: t,
 		processors: n
 	});
-	return A(e, o), io(o, e), fo(o, e);
-}, ho = (e, t, n) => {
+	return j(e, o), mo(o, e), xo(o, e);
+}, wo = (e, t, n) => {
 	(e[t] === void 0 || n > e[t]) && (e[t] = n);
-}, go = (e, t, n) => {
+}, To = (e, t, n) => {
 	(e[t] === void 0 || n < e[t]) && (e[t] = n);
-}, _o = (e, t) => {
-	ho(e, "minimum", t), go(e, "maximum", t);
-}, vo = (e, t) => {
+}, Eo = (e, t) => {
+	wo(e, "minimum", t), To(e, "maximum", t);
+}, Do = (e, t) => {
 	e.multipleOf ??= [], e.multipleOf.includes(t) || e.multipleOf.push(t);
-}, yo = (e, t) => {
+}, Oo = (e, t) => {
 	e.patterns ??= /* @__PURE__ */ new Set(), e.patterns.add(t);
-}, bo = (e, t) => {
+}, ko = (e, t) => {
 	e.mime = e.mime ? e.mime.filter((e) => t.includes(e)) : [...t];
-}, xo = (e, t) => {
+}, Ao = (e, t) => {
 	e.format = t, t.includes("int") && (e.isInt = !0);
-}, So = (e, t) => ho(e, "minimum", t.minimum), Co = (e, t) => go(e, "maximum", t.maximum), wo = (e) => (t, n) => {
-	xo(t, n.format);
+}, jo = (e, t) => wo(e, "minimum", t.minimum), Mo = (e, t) => To(e, "maximum", t.maximum), No = (e) => (t, n) => {
+	Ao(t, n.format);
 	let [r, i] = e[n.format];
-	ho(t, "minimum", r), go(t, "maximum", i);
-}, To = {
-	greater_than: (e, t) => ho(e, t.inclusive ? "minimum" : "exclusiveMinimum", t.value),
-	less_than: (e, t) => go(e, t.inclusive ? "maximum" : "exclusiveMaximum", t.value),
-	multiple_of: (e, t) => vo(e, t.value),
-	number_format: wo(Fe),
-	bigint_format: wo(Ie),
-	min_length: So,
-	max_length: Co,
-	length_equals: (e, t) => _o(e, t.length),
-	min_size: So,
-	max_size: Co,
-	size_equals: (e, t) => _o(e, t.size),
+	wo(t, "minimum", r), To(t, "maximum", i);
+}, Po = {
+	greater_than: (e, t) => wo(e, t.inclusive ? "minimum" : "exclusiveMinimum", t.value),
+	less_than: (e, t) => To(e, t.inclusive ? "maximum" : "exclusiveMaximum", t.value),
+	multiple_of: (e, t) => Do(e, t.value),
+	number_format: No(Ge),
+	bigint_format: No(Ke),
+	min_length: jo,
+	max_length: Mo,
+	length_equals: (e, t) => Eo(e, t.length),
+	min_size: jo,
+	max_size: Mo,
+	size_equals: (e, t) => Eo(e, t.size),
 	string_format: (e, t) => {
-		xo(e, t.format), t.pattern && yo(e, t.pattern), (t.format === "base64" || t.format === "base64url") && (e.contentEncoding = t.format), (t.local || t.precision === -1) && (e.laxFormat = !0);
+		Ao(e, t.format), t.pattern && Oo(e, t.pattern), (t.format === "base64" || t.format === "base64url") && (e.contentEncoding = t.format), (t.local || t.precision === -1) && (e.laxFormat = !0);
 	},
-	mime_type: (e, t) => bo(e, t.mime)
+	mime_type: (e, t) => ko(e, t.mime)
 };
-function M(e) {
+function N(e) {
 	let t = {}, n = e._zod.def, r = e._zod.traits.has("$ZodCheck") ? [e, ...n.checks ?? []] : n.checks ?? [];
-	for (let e of r) To[e._zod.def.check]?.(t, e._zod.def);
+	for (let e of r) Po[e._zod.def.check]?.(t, e._zod.def);
 	let i = e._zod.bag;
-	i.minimum !== void 0 && ho(t, "minimum", i.minimum), i.exclusiveMinimum !== void 0 && ho(t, "exclusiveMinimum", i.exclusiveMinimum), i.maximum !== void 0 && go(t, "maximum", i.maximum), i.exclusiveMaximum !== void 0 && go(t, "exclusiveMaximum", i.exclusiveMaximum), i.multipleOf !== void 0 && vo(t, i.multipleOf), i.format !== void 0 && (t.format ??= i.format, i.format.includes("int") && (t.isInt = !0)), i.mime && bo(t, i.mime);
-	for (let e of i.patterns ?? []) yo(t, e);
+	i.minimum !== void 0 && wo(t, "minimum", i.minimum), i.exclusiveMinimum !== void 0 && wo(t, "exclusiveMinimum", i.exclusiveMinimum), i.maximum !== void 0 && To(t, "maximum", i.maximum), i.exclusiveMaximum !== void 0 && To(t, "exclusiveMaximum", i.exclusiveMaximum), i.multipleOf !== void 0 && Do(t, i.multipleOf), i.format !== void 0 && (t.format ??= i.format, i.format.includes("int") && (t.isInt = !0)), i.mime && ko(t, i.mime);
+	for (let e of i.patterns ?? []) Oo(t, e);
 	return t;
 }
-var Eo = {
+var Fo = {
 	guid: "uuid",
 	url: "uri",
 	datetime: "date-time",
 	json_string: "json-string",
 	regex: ""
-}, Do = /* @__PURE__ */ new Map([[Dr, fn], [kr, pn]]), Oo = (e) => Do.get(e) ?? e, ko = (e, t, n, r) => {
+}, Io = /* @__PURE__ */ new Map([[Lr, Sn], [zr, Cn]]), Lo = (e) => Io.get(e) ?? e, Ro = (e, t, n, r) => {
 	let i = n;
 	i.type = "string";
-	let { minimum: a, maximum: o, format: s, patterns: c, contentEncoding: l, laxFormat: u } = M(e);
-	if (typeof a == "number" && (i.minLength = a), typeof o == "number" && (i.maxLength = o), s && (i.format = Eo[s] ?? s, i.format === "" && delete i.format, (s === "time" || u) && delete i.format), l && (i.contentEncoding = l), c && c.size > 0) {
-		let e = [...c].map(Oo);
+	let { minimum: a, maximum: o, format: s, patterns: c, contentEncoding: l, laxFormat: u } = N(e);
+	if (typeof a == "number" && (i.minLength = a), typeof o == "number" && (i.maxLength = o), s && (i.format = Fo[s] ?? s, i.format === "" && delete i.format, (s === "time" || u) && delete i.format), l && (i.contentEncoding = l), c && c.size > 0) {
+		let e = [...c].map(Lo);
 		e.length === 1 ? i.pattern = e[0].source : e.length > 1 && (i.allOf = [...e.map((e) => ({
 			...t.target === "draft-07" || t.target === "draft-04" || t.target === "openapi-3.0" ? { type: "string" } : {},
 			pattern: e.source
 		}))]);
 	}
-}, Ao = (e, t, n, r) => {
-	let i = n, { minimum: a, maximum: o, multipleOf: s, exclusiveMaximum: c, exclusiveMinimum: l, isInt: u } = M(e);
+}, zo = (e, t, n, r) => {
+	let i = n, { minimum: a, maximum: o, multipleOf: s, exclusiveMaximum: c, exclusiveMinimum: l, isInt: u } = N(e);
 	i.type = u ? "integer" : "number";
 	let d = typeof l == "number" && l >= (a ?? -1e400), f = typeof c == "number" && c <= (o ?? 1e400), p = t.target === "draft-04" || t.target === "openapi-3.0";
 	if (d ? p ? (i.minimum = l, i.exclusiveMinimum = !0) : i.exclusiveMinimum = l : typeof a == "number" && (i.minimum = a), f ? p ? (i.maximum = c, i.exclusiveMaximum = !0) : i.exclusiveMaximum = c : typeof o == "number" && (i.maximum = o), s) {
 		let n = /* @__PURE__ */ new Set();
-		for (let a of s) Number.isFinite(a) && a !== 0 ? n.add(Math.abs(a)) : no(e, t, i, r, `A multipleOf divisor of ${a} cannot be represented in JSON Schema`);
+		for (let a of s) Number.isFinite(a) && a !== 0 ? n.add(Math.abs(a)) : A(e, t, i, r, `A multipleOf divisor of ${a} cannot be represented in JSON Schema`);
 		let [a, ...o] = n;
 		a !== void 0 && (i.multipleOf = a), o.length && (i.allOf = [...i.allOf ?? [], ...o.map((e) => ({ multipleOf: e }))]);
 	}
-}, jo = (e, t, n, r) => {
+}, Bo = (e, t, n, r) => {
 	n.type = "boolean";
-}, Mo = (e, t, n, r) => {
+}, Vo = (e, t, n, r) => {
 	n.not = {};
-}, No = (e, t, n, r) => {
-	let i = ue(e._zod.def.entries);
+}, Ho = (e, t, n, r) => {
+	let i = be(e._zod.def.entries);
 	i.length === 0 ? n.not = {} : (i.every((e) => typeof e == "number") && (n.type = "number"), i.every((e) => typeof e == "string") && (n.type = "string"), n.enum = i);
-}, Po = (e, t, n, r) => {
+}, Uo = (e, t, n, r) => {
 	let i = e._zod.def;
 	if (i.values.length === 0) {
 		n.not = {};
@@ -13806,9 +18426,9 @@ var Eo = {
 	}
 	let a = [];
 	for (let o of i.values) if (o === void 0) {
-		if (no(e, t, n, r, "Literal `undefined` cannot be represented in JSON Schema")) return;
+		if (A(e, t, n, r, "Literal `undefined` cannot be represented in JSON Schema")) return;
 	} else if (typeof o == "bigint") {
-		if (no(e, t, n, r, "BigInt literals cannot be represented in JSON Schema")) return;
+		if (A(e, t, n, r, "BigInt literals cannot be represented in JSON Schema")) return;
 		a.push(Number(o));
 	} else a.push(o);
 	if (a.length !== 0) {
@@ -13817,26 +18437,26 @@ var Eo = {
 			n.type = e === null ? "null" : typeof e, t.target === "draft-04" || t.target === "openapi-3.0" ? n.enum = [e] : n.const = e;
 		} else a.every((e) => typeof e == "number") && (n.type = "number"), a.every((e) => typeof e == "string") && (n.type = "string"), a.every((e) => typeof e == "boolean") && (n.type = "boolean"), a.every((e) => e === null) && (n.type = "null"), n.enum = a;
 	}
-}, Fo = (e, t, n, r) => {
-	no(e, t, n, r, "Custom types cannot be represented in JSON Schema");
-}, Io = (e, t, n, r) => {
-	no(e, t, n, r, "Transforms cannot be represented in JSON Schema");
-}, Lo = (e, t, n, r) => {
-	let i = n, a = e._zod.def, { minimum: o, maximum: s } = M(e);
-	typeof o == "number" && (i.minItems = o), typeof s == "number" && (i.maxItems = s), i.type = "array", i.items = A(a.element, t, {
+}, Wo = (e, t, n, r) => {
+	A(e, t, n, r, "Custom types cannot be represented in JSON Schema");
+}, Go = (e, t, n, r) => {
+	A(e, t, n, r, "Transforms cannot be represented in JSON Schema");
+}, Ko = (e, t, n, r) => {
+	let i = n, a = e._zod.def, { minimum: o, maximum: s } = N(e);
+	typeof o == "number" && (i.minItems = o), typeof s == "number" && (i.maxItems = s), i.type = "array", i.items = j(a.element, t, {
 		...r,
 		path: [...r.path, "items"]
 	});
 };
-function Ro(e) {
+function qo(e) {
 	let t = e._zod.def;
-	return t.type === "pipe" && t.in._zod.traits.has("$ZodTransform") ? Ro(t.out) : t.type === "catch" ? Ro(t.innerType) : e._zod.optin;
+	return t.type === "pipe" && t.in._zod.traits.has("$ZodTransform") ? qo(t.out) : t.type === "catch" ? qo(t.innerType) : e._zod.optin;
 }
-var zo = (e, t, n, r) => {
+var Jo = (e, t, n, r) => {
 	let i = n, a = e._zod.def, o = a.shape;
-	if (Object.getOwnPropertySymbols(o).length && no(e, t, i, r, "Symbol keys cannot be represented in JSON Schema")) return;
+	if (Object.getOwnPropertySymbols(o).length && A(e, t, i, r, "Symbol keys cannot be represented in JSON Schema")) return;
 	i.type = "object", i.properties = {};
-	for (let e in o) _(i.properties, e, A(o[e], t, {
+	for (let e in o) _(i.properties, e, j(o[e], t, {
 		...r,
 		path: [
 			...r.path,
@@ -13847,14 +18467,14 @@ var zo = (e, t, n, r) => {
 	let s = [];
 	for (let e of Object.keys(o)) {
 		let n = a.shape[e];
-		(t.io === "input" ? Ro(n) === void 0 : n._zod.optout === void 0) && s.push(e);
+		(t.io === "input" ? qo(n) === void 0 : n._zod.optout === void 0) && s.push(e);
 	}
-	s.length > 0 && (i.required = s), a.catchall?._zod.def.type === "never" ? i.additionalProperties = !1 : a.catchall ? a.catchall && (i.additionalProperties = A(a.catchall, t, {
+	s.length > 0 && (i.required = s), a.catchall?._zod.def.type === "never" ? i.additionalProperties = !1 : a.catchall ? a.catchall && (i.additionalProperties = j(a.catchall, t, {
 		...r,
 		path: [...r.path, "additionalProperties"]
 	})) : t.io === "output" && (i.additionalProperties = !1);
-}, Bo = (e, t, n, r) => {
-	let i = e._zod.def, a = i.inclusive === !1, o = i.options.map((e, n) => A(e, t, {
+}, Yo = (e, t, n, r) => {
+	let i = e._zod.def, a = i.inclusive === !1, o = i.options.map((e, n) => j(e, t, {
 		...r,
 		path: [
 			...r.path,
@@ -13863,15 +18483,15 @@ var zo = (e, t, n, r) => {
 		]
 	}));
 	a ? n.oneOf = o : n.anyOf = o;
-}, Vo = (e, t, n, r) => {
-	let i = e._zod.def, a = A(i.left, t, {
+}, Xo = (e, t, n, r) => {
+	let i = e._zod.def, a = j(i.left, t, {
 		...r,
 		path: [
 			...r.path,
 			"allOf",
 			0
 		]
-	}), o = A(i.right, t, {
+	}), o = j(i.right, t, {
 		...r,
 		path: [
 			...r.path,
@@ -13880,17 +18500,17 @@ var zo = (e, t, n, r) => {
 		]
 	}), s = (e) => "allOf" in e && Object.keys(e).length === 1, c = [...s(a) ? a.allOf : [a], ...s(o) ? o.allOf : [o]];
 	n.allOf = c, t.intersections.push(c);
-}, Ho = (e, t, n, r) => {
+}, Zo = (e, t, n, r) => {
 	let i = n, a = e._zod.def;
 	i.type = "array";
-	let o = t.target === "draft-2020-12" ? "prefixItems" : "items", s = t.target === "draft-2020-12" || t.target === "openapi-3.0" ? "items" : "additionalItems", c = a.items.map((e, n) => A(e, t, {
+	let o = t.target === "draft-2020-12" ? "prefixItems" : "items", s = t.target === "draft-2020-12" || t.target === "openapi-3.0" ? "items" : "additionalItems", c = a.items.map((e, n) => j(e, t, {
 		...r,
 		path: [
 			...r.path,
 			o,
 			n
 		]
-	})), l = a.rest ? A(a.rest, t, {
+	})), l = a.rest ? j(a.rest, t, {
 		...r,
 		path: [
 			...r.path,
@@ -13900,27 +18520,27 @@ var zo = (e, t, n, r) => {
 	}) : null, u = a.items.length;
 	for (; u > 0;) {
 		let e = a.items[u - 1];
-		if (!(t.io === "input" ? Ro(e) !== void 0 : e._zod.optout === "optional")) break;
+		if (!(t.io === "input" ? qo(e) !== void 0 : e._zod.optout === "optional")) break;
 		u--;
 	}
 	let d = a.items.length, f = !a.rest;
 	t.target === "draft-2020-12" ? (i.prefixItems = c, f ? i.items = !1 : l && (i.items = l), u > 0 && (i.minItems = u), f && (i.maxItems = d)) : t.target === "openapi-3.0" ? (i.items = { anyOf: c }, l && i.items.anyOf.push(l), u > 0 && (i.minItems = u), f && (i.maxItems = d)) : (i.items = c, f ? i.additionalItems = !1 : l && (i.additionalItems = l), u > 0 && (i.minItems = u), f && (i.maxItems = d));
-	let { minimum: p, maximum: m } = M(e);
+	let { minimum: p, maximum: m } = N(e);
 	typeof p == "number" && (i.minItems = p), typeof m == "number" && (i.maxItems = m);
 };
-function Uo(e, t, n) {
+function Qo(e, t, n) {
 	if (t.$ref) {
 		if (n.has(t)) return t;
 		n.add(t);
 		let r = e.get(t)?.def;
 		if (!r) return t;
-		let i = Uo(e, r, n);
+		let i = Qo(e, r, n);
 		return i === r ? t : i;
 	}
 	for (let r of ["anyOf", "oneOf"]) {
 		let i = t[r];
 		if (!Array.isArray(i)) continue;
-		let a = i.map((t) => Uo(e, t, n));
+		let a = i.map((t) => Qo(e, t, n));
 		a.some((e, t) => e !== i[t]) && (t = {
 			...t,
 			[r]: a
@@ -13929,17 +18549,17 @@ function Uo(e, t, n) {
 	let r = Array.isArray(t.type) ? t.type : [t.type], i = !r.includes("string") && r.some((e) => e === "number" || e === "integer"), a = t.enum ?? (t.const === void 0 ? void 0 : [t.const]);
 	if (!i && !a?.some((e) => typeof e == "number")) return t;
 	let { minimum: o, maximum: s, exclusiveMinimum: c, exclusiveMaximum: l, multipleOf: u, format: d, id: f, ...p } = t;
-	return p.enum ? p.enum = p.enum.map((e) => typeof e == "number" ? String(e) : e) : typeof p.const == "number" && (p.const = String(p.const)), i && (p.type = "string", a || (p.pattern = (r.includes("number") ? wn : Cn).source)), p;
+	return p.enum ? p.enum = p.enum.map((e) => typeof e == "number" ? String(e) : e) : typeof p.const == "number" && (p.const = String(p.const)), i && (p.type = "string", a || (p.pattern = (r.includes("number") ? Pn : Nn).source)), p;
 }
-var Wo = /* @__PURE__ */ new WeakMap();
-function Go(e) {
+var $o = /* @__PURE__ */ new WeakMap();
+function es(e) {
 	let t = /* @__PURE__ */ new Map();
 	for (let n of e.seen.values()) n.def && !t.has(n.schema) && t.set(n.schema, n);
 	let n = /* @__PURE__ */ new Map();
-	for (let r of Wo.get(e) ?? []) {
+	for (let r of $o.get(e) ?? []) {
 		let i = e.seen.get(r), a = (i?.def ?? i?.schema)?.propertyNames;
 		if (!a || a === !0 || n.has(a)) continue;
-		let o = Uo(t, a, /* @__PURE__ */ new Set());
+		let o = Qo(t, a, /* @__PURE__ */ new Set());
 		o !== a && n.set(a, o);
 	}
 	if (n.size) for (let t of e.seen.values()) for (let e of [t.schema, t.def]) {
@@ -13947,12 +18567,12 @@ function Go(e) {
 		t && (e.propertyNames = t);
 	}
 }
-var Ko = (e, t, n, r) => {
+var ts = (e, t, n, r) => {
 	let i = n, a = e._zod.def;
 	i.type = "object";
-	let o = a.keyType, s = M(o).patterns;
+	let o = a.keyType, s = N(o).patterns;
 	if (a.mode === "loose" && s && s.size > 0) {
-		let e = A(a.valueType, t, {
+		let e = j(a.valueType, t, {
 			...r,
 			path: [
 				...r.path,
@@ -13961,83 +18581,83 @@ var Ko = (e, t, n, r) => {
 			]
 		});
 		i.patternProperties = {};
-		for (let t of s) _(i.patternProperties, Oo(t).source, e);
+		for (let t of s) _(i.patternProperties, Lo(t).source, e);
 	} else {
 		if (t.target === "draft-07" || t.target === "draft-2020-12") {
-			i.propertyNames = A(a.keyType, t, {
+			i.propertyNames = j(a.keyType, t, {
 				...r,
 				path: [...r.path, "propertyNames"]
 			});
-			let n = Wo.get(t);
-			n || (n = [], Wo.set(t, n), t.deferred.push(() => Go(t))), n.push(e);
+			let n = $o.get(t);
+			n || (n = [], $o.set(t, n), t.deferred.push(() => es(t))), n.push(e);
 		}
-		i.additionalProperties = A(a.valueType, t, {
+		i.additionalProperties = j(a.valueType, t, {
 			...r,
 			path: [...r.path, "additionalProperties"]
 		});
 	}
-	let c = o._zod.values, l = t.io === "input" && Ro(a.valueType) !== void 0;
+	let c = o._zod.values, l = t.io === "input" && qo(a.valueType) !== void 0;
 	if (c && !a.partial && !l) {
 		let e = [...c].filter((e) => typeof e == "string" || typeof e == "number");
 		e.length > 0 && (i.required = e.map(String));
 	}
-}, qo = (e, t, n, r) => {
-	let i = e._zod.def, a = A(i.innerType, t, r), o = t.seen.get(e);
+}, ns = (e, t, n, r) => {
+	let i = e._zod.def, a = j(i.innerType, t, r), o = t.seen.get(e);
 	t.target === "openapi-3.0" ? (o.ref = i.innerType, n.nullable = !0) : n.anyOf = [a, { type: "null" }];
-}, Jo = (e, t, n, r) => {
+}, rs = (e, t, n, r) => {
 	let i = e._zod.def;
-	A(i.innerType, t, r);
+	j(i.innerType, t, r);
 	let a = t.seen.get(e);
 	a.ref = i.innerType;
-}, Yo = Symbol();
-function Xo(e, t, n, r, i) {
+}, is = Symbol();
+function as(e, t, n, r, i) {
 	let a = !1, o = JSON.stringify(e, (e, t) => typeof t == "bigint" ? (a = !0, null) : t);
-	return a ? (no(t, n, r, i, "BigInt defaults cannot be represented in JSON Schema"), Yo) : JSON.parse(o);
+	return a ? (A(t, n, r, i, "BigInt defaults cannot be represented in JSON Schema"), is) : JSON.parse(o);
 }
-var Zo = (e, t, n, r) => {
+var os = (e, t, n, r) => {
 	let i = e._zod.def;
-	A(i.innerType, t, r);
+	j(i.innerType, t, r);
 	let a = t.seen.get(e);
 	a.ref = i.innerType;
-	let o = Xo(i.defaultValue, e, t, n, r);
-	o !== Yo && (n.default = o);
-}, Qo = (e, t, n, r) => {
+	let o = as(i.defaultValue, e, t, n, r);
+	o !== is && (n.default = o);
+}, ss = (e, t, n, r) => {
 	let i = e._zod.def;
-	A(i.innerType, t, r);
+	j(i.innerType, t, r);
 	let a = t.seen.get(e);
 	if (a.ref = i.innerType, t.io !== "input") return;
-	let o = Xo(i.defaultValue, e, t, n, r);
-	o !== Yo && (n._prefault = o);
-}, $o = (e, t, n, r) => {
+	let o = as(i.defaultValue, e, t, n, r);
+	o !== is && (n._prefault = o);
+}, cs = (e, t, n, r) => {
 	let i = e._zod.def;
-	A(i.innerType, t, r);
+	j(i.innerType, t, r);
 	let a = t.seen.get(e);
 	a.ref = i.innerType;
 	let o;
 	try {
 		o = i.catchValue(void 0);
 	} catch {
-		no(e, t, n, r, "Dynamic catch values are not supported in JSON Schema");
+		A(e, t, n, r, "Dynamic catch values are not supported in JSON Schema");
 		return;
 	}
 	n.default = o;
-}, es = (e, t, n, r) => {
+}, ls = (e, t, n, r) => {
 	let i = e._zod.def, a = i.in._zod.traits.has("$ZodTransform"), o = t.io === "input" ? a ? i.out : i.in : i.out;
-	A(o, t, r);
+	j(o, t, r);
 	let s = t.seen.get(e);
 	s.ref = o;
-}, ts = (e, t, n, r) => {
+}, us = (e, t, n, r) => {
 	let i = e._zod.def;
-	A(i.innerType, t, r);
+	j(i.innerType, t, r);
 	let a = t.seen.get(e);
 	a.ref = i.innerType, n.readOnly = !0;
-}, ns = (e, t, n, r) => {
+}, ds = (e, t, n, r) => {
 	let i = e._zod.def;
-	A(i.innerType, t, r);
+	j(i.innerType, t, r);
 	let a = t.seen.get(e);
 	a.ref = i.innerType;
-}, rs = /* @__PURE__ */ new WeakSet([Object.prototype, Error.prototype]);
-function is(e, t, n) {
+}, fs = /* @__PURE__ */ new WeakSet([Object.prototype, Error.prototype]);
+function ps(e, t, n) {
 	Object.defineProperty(e, t, {
 		configurable: !0,
 		enumerable: !1,
@@ -14058,13 +18678,13 @@ function is(e, t, n) {
 		}
 	});
 }
-var N = /*@__PURE__*/ w("ZodError", (e, t) => {
-	Tt.init(e, t), e.name = "ZodError";
+var P = /*@__PURE__*/ w("ZodError", (e, t) => {
+	Ft.init(e, t), e.name = "ZodError";
 	let n = Object.getPrototypeOf(e);
-	rs.has(n) || (rs.add(n), is(n, "format", (e) => (t) => Ot(e, t)), is(n, "flatten", (e) => (t) => Dt(e, t)), is(n, "addIssue", (e) => (t) => {
-		e.issues.push(t), e.message = JSON.stringify(e.issues, fe, 2);
-	}), is(n, "addIssues", (e) => (t) => {
-		e.issues.push(...t), e.message = JSON.stringify(e.issues, fe, 2);
+	fs.has(n) || (fs.add(n), ps(n, "format", (e) => (t) => Rt(e, t)), ps(n, "flatten", (e) => (t) => Lt(e, t)), ps(n, "addIssue", (e) => (t) => {
+		e.issues.push(t), e.message = JSON.stringify(e.issues, Se, 2);
+	}), ps(n, "addIssues", (e) => (t) => {
+		e.issues.push(...t), e.message = JSON.stringify(e.issues, Se, 2);
 	}), Object.defineProperty(n, "isEmpty", {
 		configurable: !0,
 		enumerable: !1,
@@ -14072,15 +18692,15 @@ var N = /*@__PURE__*/ w("ZodError", (e, t) => {
 			return this.issues.length === 0;
 		}
 	}));
-}, void 0, { Parent: Error }), as = /* @__PURE__ */ At(N), os = /* @__PURE__ */ jt(N), ss = /* @__PURE__ */ Mt(N), cs = /* @__PURE__ */ Pt(N), ls = /* @__PURE__ */ Bt(N), us = /* @__PURE__ */ Vt(N), ds = /* @__PURE__ */ Ht(N), fs = /* @__PURE__ */ Ut(N), ps = /* @__PURE__ */ Wt(N), ms = /* @__PURE__ */ Gt(N), hs = /* @__PURE__ */ Kt(N), gs = /* @__PURE__ */ qt(N);
+}, void 0, { Parent: Error }), ms = /* @__PURE__ */ Bt(P), hs = /* @__PURE__ */ Vt(P), gs = /* @__PURE__ */ Ht(P), _s = /* @__PURE__ */ Wt(P), vs = /* @__PURE__ */ Xt(P), ys = /* @__PURE__ */ Zt(P), bs = /* @__PURE__ */ Qt(P), xs = /* @__PURE__ */ $t(P), Ss = /* @__PURE__ */ en(P), Cs = /* @__PURE__ */ tn(P), ws = /* @__PURE__ */ nn(P), Ts = /* @__PURE__ */ rn(P);
 // node_modules/zod/v4/classic/schemas.js
-function _s() {
-	T.localeError || E(Ki());
+function Es() {
+	T.localeError || E(na());
 }
-function vs() {
-	T.memoizer || E({ memoizer: Ui() });
+function Ds() {
+	T.memoizer || E({ memoizer: $i() });
 }
-var P = /*@__PURE__*/ w("ZodType", (e, t) => (_s(), O.init(e, t), e.def = t, e.type = t.type, e), {
+var F = /*@__PURE__*/ w("ZodType", (e, t) => (Es(), O.init(e, t), e.def = t, e.type = t.type, e), {
 	check(...e) {
 		let t = this.def;
 		return this.clone(y(t, { checks: [...t.checks ?? [], ...e.map((e) => typeof e == "function" ? { _zod: {
@@ -14093,7 +18713,7 @@ var P = /*@__PURE__*/ w("ZodType", (e, t) => (_s(), O.init(e, t), e.def = t, e.t
 		return this.check(...e);
 	},
 	clone(e, t) {
-		return Me(this, e, t);
+		return He(this, e, t);
 	},
 	brand() {
 		return this;
@@ -14102,64 +18722,64 @@ var P = /*@__PURE__*/ w("ZodType", (e, t) => (_s(), O.init(e, t), e.def = t, e.t
 		return e.add(this, t), this;
 	},
 	refine(e, t) {
-		return this.check(Nc(e, t));
+		return this.check(Uc(e, t));
 	},
 	superRefine(e, t) {
-		return this.check(Pc(e, t));
+		return this.check(Wc(e, t));
 	},
 	overwrite(e) {
-		return this.check(/* @__PURE__ */ Wa(e));
+		return this.check(/* @__PURE__ */ eo(e));
 	},
 	optional() {
-		return hc(this);
+		return Tc(this);
 	},
 	exactOptional() {
-		return _c(this);
+		return Dc(this);
 	},
 	nullable() {
-		return yc(this);
+		return kc(this);
 	},
 	nullish() {
-		return hc(yc(this));
+		return Tc(kc(this));
 	},
 	nonoptional(e) {
-		return Tc(this, e);
+		return Fc(this, e);
 	},
 	array() {
-		return R(this);
+		return z(this);
 	},
 	or(e) {
-		return B([this, e]);
+		return dc([this, e]);
 	},
 	and(e) {
-		return ac(this, e);
+		return hc(this, e);
 	},
 	transform(e) {
-		return kc(this, pc(e));
+		return zc(this, Cc(e));
 	},
 	default(e) {
-		return xc(this, e);
+		return jc(this, e);
 	},
 	prefault(e) {
-		return Cc(this, e);
+		return Nc(this, e);
 	},
 	catch(e) {
-		return Dc(this, e);
+		return Lc(this, e);
 	},
 	pipe(e) {
-		return kc(this, e);
+		return zc(this, e);
 	},
 	readonly() {
-		return jc(this);
+		return Vc(this);
 	},
 	describe(e) {
 		let t = this.clone();
-		return Xi.add(t, { description: e }), t;
+		return oa.add(t, { description: e }), t;
 	},
 	meta(...e) {
-		if (e.length === 0) return Xi.get(this);
+		if (e.length === 0) return oa.get(this);
 		let t = this.clone();
-		return Xi.add(t, e[0]), t;
+		return oa.add(t, e[0]), t;
 	},
 	isOptional() {
 		return this.safeParse(void 0).success;
@@ -14171,11 +18791,11 @@ var P = /*@__PURE__*/ w("ZodType", (e, t) => (_s(), O.init(e, t), e.def = t, e.t
 		return t.length === 0 ? e(this) : e(this, ...t);
 	},
 	get "~standard"() {
-		return it(this, "~standard", {
-			...Yn(this),
+		return mt(this, "~standard", {
+			...ar(this),
 			jsonSchema: {
-				input: mo(this, "input"),
-				output: mo(this, "output")
+				input: Co(this, "input"),
+				output: Co(this, "output")
 			}
 		});
 	},
@@ -14183,16 +18803,16 @@ var P = /*@__PURE__*/ w("ZodType", (e, t) => (_s(), O.init(e, t), e.def = t, e.t
 		S(this, "~standard", e);
 	},
 	parse: function e(t, n) {
-		return as(this, t, n, { callee: e });
+		return ms(this, t, n, { callee: e });
 	},
 	parseAsync: async function e(t, n) {
-		return await os(this, t, n, { callee: e });
+		return await hs(this, t, n, { callee: e });
 	},
 	safeParse(e, t) {
-		return ss(this, e, t);
+		return gs(this, e, t);
 	},
 	async safeParseAsync(e, t) {
-		return cs(this, e, t);
+		return _s(this, e, t);
 	},
 	get spa() {
 		return this?.safeParseAsync;
@@ -14201,343 +18821,343 @@ var P = /*@__PURE__*/ w("ZodType", (e, t) => (_s(), O.init(e, t), e.def = t, e.t
 		S(this, "spa", e);
 	},
 	validate(e, t) {
-		return Lt(this, e, t);
+		return qt(this, e, t);
 	},
 	validateAsync(e, t) {
-		return zt(this, e, t);
+		return Yt(this, e, t);
 	},
 	encode: function e(t, n) {
-		return ls(this, t, n, { callee: e });
+		return vs(this, t, n, { callee: e });
 	},
 	decode: function e(t, n) {
-		return us(this, t, n, { callee: e });
+		return ys(this, t, n, { callee: e });
 	},
 	encodeAsync: async function e(t, n) {
-		return await ds(this, t, n, { callee: e });
+		return await bs(this, t, n, { callee: e });
 	},
 	decodeAsync: async function e(t, n) {
-		return await fs(this, t, n, { callee: e });
+		return await xs(this, t, n, { callee: e });
 	},
 	safeEncode(e, t) {
-		return ps(this, e, t);
+		return Ss(this, e, t);
 	},
 	safeDecode(e, t) {
-		return ms(this, e, t);
+		return Cs(this, e, t);
 	},
 	async safeEncodeAsync(e, t) {
-		return hs(this, e, t);
+		return ws(this, e, t);
 	},
 	async safeDecodeAsync(e, t) {
-		return gs(this, e, t);
+		return Ts(this, e, t);
 	},
 	toJSONSchema(e) {
-		return po(this, {})(e);
+		return So(this, {})(e);
 	},
 	get description() {
-		return Xi.get(this)?.description;
+		return oa.get(this)?.description;
 	},
 	get _def() {
 		return this._zod.def;
 	}
-}), ys = /*@__PURE__*/ w("_ZodString", (e, t) => {
-	Xn.init(e, t), P.init(e, t), e._zod.processJSONSchema = (t, n, r) => ko(e, t, n, r);
-}, /*@__PURE__*/ at({
-	format: (e) => M(e).format ?? null,
-	minLength: (e) => M(e).minimum ?? null,
-	maxLength: (e) => M(e).maximum ?? null
+}), Os = /*@__PURE__*/ w("_ZodString", (e, t) => {
+	or.init(e, t), F.init(e, t), e._zod.processJSONSchema = (t, n, r) => Ro(e, t, n, r);
+}, /*@__PURE__*/ ht({
+	format: (e) => N(e).format ?? null,
+	minLength: (e) => N(e).minimum ?? null,
+	maxLength: (e) => N(e).maximum ?? null
 }, {
 	regex(...e) {
-		return this.check(/* @__PURE__ */ Ra(...e));
+		return this.check(/* @__PURE__ */ Ja(...e));
 	},
 	includes(...e) {
-		return this.check(/* @__PURE__ */ Va(...e));
+		return this.check(/* @__PURE__ */ Za(...e));
 	},
 	startsWith(...e) {
-		return this.check(/* @__PURE__ */ Ha(...e));
+		return this.check(/* @__PURE__ */ Qa(...e));
 	},
 	endsWith(...e) {
-		return this.check(/* @__PURE__ */ Ua(...e));
+		return this.check(/* @__PURE__ */ $a(...e));
 	},
 	min(...e) {
-		return this.check(/* @__PURE__ */ Ia(...e));
+		return this.check(/* @__PURE__ */ Ka(...e));
 	},
 	max(...e) {
-		return this.check(/* @__PURE__ */ Fa(...e));
-	},
-	length(...e) {
-		return this.check(/* @__PURE__ */ La(...e));
-	},
-	nonempty(...e) {
-		return this.check(/* @__PURE__ */ Ia(1, ...e));
-	},
-	lowercase(e) {
-		return this.check(/* @__PURE__ */ za(e));
-	},
-	uppercase(e) {
-		return this.check(/* @__PURE__ */ Ba(e));
-	},
-	trim() {
-		return this.check(/* @__PURE__ */ Ka());
-	},
-	normalize(...e) {
 		return this.check(/* @__PURE__ */ Ga(...e));
 	},
+	length(...e) {
+		return this.check(/* @__PURE__ */ qa(...e));
+	},
+	nonempty(...e) {
+		return this.check(/* @__PURE__ */ Ka(1, ...e));
+	},
+	lowercase(e) {
+		return this.check(/* @__PURE__ */ Ya(e));
+	},
+	uppercase(e) {
+		return this.check(/* @__PURE__ */ Xa(e));
+	},
+	trim() {
+		return this.check(/* @__PURE__ */ no());
+	},
+	normalize(...e) {
+		return this.check(/* @__PURE__ */ to(...e));
+	},
 	toLowerCase() {
-		return this.check(/* @__PURE__ */ qa());
+		return this.check(/* @__PURE__ */ ro());
 	},
 	toUpperCase() {
-		return this.check(/* @__PURE__ */ Ja());
+		return this.check(/* @__PURE__ */ io());
 	},
 	slugify() {
-		return this.check(/* @__PURE__ */ Ya());
+		return this.check(/* @__PURE__ */ ao());
 	}
-})), bs = /*@__PURE__*/ w("ZodString", (e, t) => {
-	Xn.init(e, t), ys.init(e, t);
+})), ks = /*@__PURE__*/ w("ZodString", (e, t) => {
+	or.init(e, t), Os.init(e, t);
 }, {
 	email(e) {
-		return this.check(/* @__PURE__ */ $i(Ts, e));
+		return this.check(/* @__PURE__ */ la(Ps, e));
 	},
 	url(e) {
-		return this.check(/* @__PURE__ */ aa(Os, e));
+		return this.check(/* @__PURE__ */ ha(Ls, e));
 	},
 	jwt(e) {
-		return this.check(/* @__PURE__ */ ba(Us, e));
+		return this.check(/* @__PURE__ */ Aa(Qs, e));
 	},
 	emoji(e) {
-		return this.check(/* @__PURE__ */ oa(ks, e));
+		return this.check(/* @__PURE__ */ ga(Rs, e));
 	},
 	guid(e) {
-		return this.check(/* @__PURE__ */ ea(Es, e));
+		return this.check(/* @__PURE__ */ ua(Fs, e));
 	},
 	uuid(e) {
-		return this.check(/* @__PURE__ */ ta(Ds, e));
+		return this.check(/* @__PURE__ */ da(Is, e));
 	},
 	uuidv4(e) {
-		return this.check(/* @__PURE__ */ na(Ds, e));
+		return this.check(/* @__PURE__ */ fa(Is, e));
 	},
 	uuidv6(e) {
-		return this.check(/* @__PURE__ */ ra(Ds, e));
-	},
-	uuidv7(e) {
-		return this.check(/* @__PURE__ */ ia(Ds, e));
-	},
-	nanoid(e) {
-		return this.check(/* @__PURE__ */ sa(As, e));
-	},
-	cuid(e) {
-		return this.check(/* @__PURE__ */ ca(js, e));
-	},
-	cuid2(e) {
-		return this.check(/* @__PURE__ */ la(Ms, e));
-	},
-	ulid(e) {
-		return this.check(/* @__PURE__ */ ua(Ns, e));
-	},
-	base64(e) {
-		return this.check(/* @__PURE__ */ _a(Bs, e));
-	},
-	base64url(e) {
-		return this.check(/* @__PURE__ */ va(Vs, e));
-	},
-	xid(e) {
-		return this.check(/* @__PURE__ */ da(Ps, e));
-	},
-	ksuid(e) {
-		return this.check(/* @__PURE__ */ fa(Fs, e));
-	},
-	ipv4(e) {
 		return this.check(/* @__PURE__ */ pa(Is, e));
 	},
+	uuidv7(e) {
+		return this.check(/* @__PURE__ */ ma(Is, e));
+	},
+	nanoid(e) {
+		return this.check(/* @__PURE__ */ _a(zs, e));
+	},
+	cuid(e) {
+		return this.check(/* @__PURE__ */ va(Bs, e));
+	},
+	cuid2(e) {
+		return this.check(/* @__PURE__ */ ya(Vs, e));
+	},
+	ulid(e) {
+		return this.check(/* @__PURE__ */ ba(Hs, e));
+	},
+	base64(e) {
+		return this.check(/* @__PURE__ */ Da(Ys, e));
+	},
+	base64url(e) {
+		return this.check(/* @__PURE__ */ Oa(Xs, e));
+	},
+	xid(e) {
+		return this.check(/* @__PURE__ */ xa(Us, e));
+	},
+	ksuid(e) {
+		return this.check(/* @__PURE__ */ Sa(Ws, e));
+	},
+	ipv4(e) {
+		return this.check(/* @__PURE__ */ Ca(Gs, e));
+	},
 	ipv6(e) {
-		return this.check(/* @__PURE__ */ ma(Ls, e));
+		return this.check(/* @__PURE__ */ wa(Ks, e));
 	},
 	cidrv4(e) {
-		return this.check(/* @__PURE__ */ ha(Rs, e));
+		return this.check(/* @__PURE__ */ Ta(qs, e));
 	},
 	cidrv6(e) {
-		return this.check(/* @__PURE__ */ ga(zs, e));
+		return this.check(/* @__PURE__ */ Ea(Js, e));
 	},
 	e164(e) {
-		return this.check(/* @__PURE__ */ ya(Hs, e));
+		return this.check(/* @__PURE__ */ ka(Zs, e));
 	},
 	datetime(e) {
-		return this.check(/* @__PURE__ */ xa(xs, e));
+		return this.check(/* @__PURE__ */ ja(As, e));
 	},
 	date(e) {
-		return this.check(/* @__PURE__ */ Sa(Ss, e));
+		return this.check(/* @__PURE__ */ Ma(js, e));
 	},
 	time(e) {
-		return this.check(/* @__PURE__ */ Ca(Cs, e));
+		return this.check(/* @__PURE__ */ Na(Ms, e));
 	},
 	duration(e) {
-		return this.check(/* @__PURE__ */ wa(ws, e));
+		return this.check(/* @__PURE__ */ Pa(Ns, e));
 	}
 });
-function F(e) {
-	return /* @__PURE__ */ Qi(bs, e);
+function I(e) {
+	return /* @__PURE__ */ ca(ks, e);
 }
-var I = /*@__PURE__*/ w("ZodStringFormat", (e, t) => {
-	k.init(e, t), ys.init(e, t);
-}), xs = /*@__PURE__*/ w("ZodISODateTime", (e, t) => {
-	hr.init(e, t), I.init(e, t);
-}), Ss = /*@__PURE__*/ w("ZodISODate", (e, t) => {
-	gr.init(e, t), I.init(e, t);
-}), Cs = /*@__PURE__*/ w("ZodISOTime", (e, t) => {
-	_r.init(e, t), I.init(e, t);
-}), ws = /*@__PURE__*/ w("ZodISODuration", (e, t) => {
-	vr.init(e, t), I.init(e, t);
-}), Ts = /*@__PURE__*/ w("ZodEmail", (e, t) => {
-	$n.init(e, t), I.init(e, t);
-}), Es = /*@__PURE__*/ w("ZodGUID", (e, t) => {
-	Zn.init(e, t), I.init(e, t);
-}), Ds = /*@__PURE__*/ w("ZodUUID", (e, t) => {
-	Qn.init(e, t), I.init(e, t);
-}), Os = /*@__PURE__*/ w("ZodURL", (e, t) => {
-	sr.init(e, t), I.init(e, t);
-}), ks = /*@__PURE__*/ w("ZodEmoji", (e, t) => {
-	cr.init(e, t), I.init(e, t);
-}), As = /*@__PURE__*/ w("ZodNanoID", (e, t) => {
-	lr.init(e, t), I.init(e, t);
-}), js = /*@__PURE__*/ w("ZodCUID", (e, t) => {
-	ur.init(e, t), I.init(e, t);
-}), Ms = /*@__PURE__*/ w("ZodCUID2", (e, t) => {
-	dr.init(e, t), I.init(e, t);
-}), Ns = /*@__PURE__*/ w("ZodULID", (e, t) => {
-	fr.init(e, t), I.init(e, t);
-}), Ps = /*@__PURE__*/ w("ZodXID", (e, t) => {
-	pr.init(e, t), I.init(e, t);
-}), Fs = /*@__PURE__*/ w("ZodKSUID", (e, t) => {
-	mr.init(e, t), I.init(e, t);
-}), Is = /*@__PURE__*/ w("ZodIPv4", (e, t) => {
-	yr.init(e, t), I.init(e, t);
-}), Ls = /*@__PURE__*/ w("ZodIPv6", (e, t) => {
-	Sr.init(e, t), I.init(e, t);
-}), Rs = /*@__PURE__*/ w("ZodCIDRv4", (e, t) => {
-	Cr.init(e, t), I.init(e, t);
-}), zs = /*@__PURE__*/ w("ZodCIDRv6", (e, t) => {
-	Tr.init(e, t), I.init(e, t);
-}), Bs = /*@__PURE__*/ w("ZodBase64", (e, t) => {
-	Or.init(e, t), I.init(e, t);
-}), Vs = /*@__PURE__*/ w("ZodBase64URL", (e, t) => {
-	jr.init(e, t), I.init(e, t);
-}), Hs = /*@__PURE__*/ w("ZodE164", (e, t) => {
-	Mr.init(e, t), I.init(e, t);
-}), Us = /*@__PURE__*/ w("ZodJWT", (e, t) => {
-	Pr.init(e, t), I.init(e, t);
-}), Ws = /*@__PURE__*/ w("ZodNumber", (e, t) => {
-	Fr.init(e, t), P.init(e, t), e._zod.processJSONSchema = (t, n, r) => Ao(e, t, n, r), e.isFinite = !0;
-}, /*@__PURE__*/ at({
+var L = /*@__PURE__*/ w("ZodStringFormat", (e, t) => {
+	k.init(e, t), Os.init(e, t);
+}), As = /*@__PURE__*/ w("ZodISODateTime", (e, t) => {
+	Tr.init(e, t), L.init(e, t);
+}), js = /*@__PURE__*/ w("ZodISODate", (e, t) => {
+	Er.init(e, t), L.init(e, t);
+}), Ms = /*@__PURE__*/ w("ZodISOTime", (e, t) => {
+	Dr.init(e, t), L.init(e, t);
+}), Ns = /*@__PURE__*/ w("ZodISODuration", (e, t) => {
+	Or.init(e, t), L.init(e, t);
+}), Ps = /*@__PURE__*/ w("ZodEmail", (e, t) => {
+	lr.init(e, t), L.init(e, t);
+}), Fs = /*@__PURE__*/ w("ZodGUID", (e, t) => {
+	sr.init(e, t), L.init(e, t);
+}), Is = /*@__PURE__*/ w("ZodUUID", (e, t) => {
+	cr.init(e, t), L.init(e, t);
+}), Ls = /*@__PURE__*/ w("ZodURL", (e, t) => {
+	_r.init(e, t), L.init(e, t);
+}), Rs = /*@__PURE__*/ w("ZodEmoji", (e, t) => {
+	vr.init(e, t), L.init(e, t);
+}), zs = /*@__PURE__*/ w("ZodNanoID", (e, t) => {
+	yr.init(e, t), L.init(e, t);
+}), Bs = /*@__PURE__*/ w("ZodCUID", (e, t) => {
+	br.init(e, t), L.init(e, t);
+}), Vs = /*@__PURE__*/ w("ZodCUID2", (e, t) => {
+	xr.init(e, t), L.init(e, t);
+}), Hs = /*@__PURE__*/ w("ZodULID", (e, t) => {
+	Sr.init(e, t), L.init(e, t);
+}), Us = /*@__PURE__*/ w("ZodXID", (e, t) => {
+	Cr.init(e, t), L.init(e, t);
+}), Ws = /*@__PURE__*/ w("ZodKSUID", (e, t) => {
+	wr.init(e, t), L.init(e, t);
+}), Gs = /*@__PURE__*/ w("ZodIPv4", (e, t) => {
+	kr.init(e, t), L.init(e, t);
+}), Ks = /*@__PURE__*/ w("ZodIPv6", (e, t) => {
+	Mr.init(e, t), L.init(e, t);
+}), qs = /*@__PURE__*/ w("ZodCIDRv4", (e, t) => {
+	Nr.init(e, t), L.init(e, t);
+}), Js = /*@__PURE__*/ w("ZodCIDRv6", (e, t) => {
+	Fr.init(e, t), L.init(e, t);
+}), Ys = /*@__PURE__*/ w("ZodBase64", (e, t) => {
+	Rr.init(e, t), L.init(e, t);
+}), Xs = /*@__PURE__*/ w("ZodBase64URL", (e, t) => {
+	Vr.init(e, t), L.init(e, t);
+}), Zs = /*@__PURE__*/ w("ZodE164", (e, t) => {
+	Hr.init(e, t), L.init(e, t);
+}), Qs = /*@__PURE__*/ w("ZodJWT", (e, t) => {
+	Wr.init(e, t), L.init(e, t);
+}), $s = /*@__PURE__*/ w("ZodNumber", (e, t) => {
+	Gr.init(e, t), F.init(e, t), e._zod.processJSONSchema = (t, n, r) => zo(e, t, n, r), e.isFinite = !0;
+}, /*@__PURE__*/ ht({
 	minValue: (e) => {
-		let { minimum: t, exclusiveMinimum: n } = M(e);
+		let { minimum: t, exclusiveMinimum: n } = N(e);
 		return Math.max(t ?? -1e400, n ?? -1e400);
 	},
 	maxValue: (e) => {
-		let { maximum: t, exclusiveMaximum: n } = M(e);
+		let { maximum: t, exclusiveMaximum: n } = N(e);
 		return Math.min(t ?? 1e400, n ?? 1e400);
 	},
 	isInt: (e) => {
-		let { isInt: t, multipleOf: n } = M(e);
+		let { isInt: t, multipleOf: n } = N(e);
 		return !!t || !!n?.some(Number.isSafeInteger);
 	},
-	format: (e) => M(e).format ?? null
+	format: (e) => N(e).format ?? null
 }, {
 	gt(e, t) {
-		return this.check(/* @__PURE__ */ Ma(e, t));
+		return this.check(/* @__PURE__ */ Ha(e, t));
 	},
 	gte(e, t) {
-		return this.check(/* @__PURE__ */ Na(e, t));
+		return this.check(/* @__PURE__ */ Ua(e, t));
 	},
 	min(e, t) {
-		return this.check(/* @__PURE__ */ Na(e, t));
+		return this.check(/* @__PURE__ */ Ua(e, t));
 	},
 	lt(e, t) {
-		return this.check(/* @__PURE__ */ Aa(e, t));
+		return this.check(/* @__PURE__ */ Ba(e, t));
 	},
 	lte(e, t) {
-		return this.check(/* @__PURE__ */ ja(e, t));
+		return this.check(/* @__PURE__ */ Va(e, t));
 	},
 	max(e, t) {
-		return this.check(/* @__PURE__ */ ja(e, t));
+		return this.check(/* @__PURE__ */ Va(e, t));
 	},
 	int(e) {
-		return this.check(qs(e));
+		return this.check(nc(e));
 	},
 	safe(e) {
-		return this.check(qs(e));
+		return this.check(nc(e));
 	},
 	positive(e) {
-		return this.check(/* @__PURE__ */ Ma(0, e));
+		return this.check(/* @__PURE__ */ Ha(0, e));
 	},
 	nonnegative(e) {
-		return this.check(/* @__PURE__ */ Na(0, e));
+		return this.check(/* @__PURE__ */ Ua(0, e));
 	},
 	negative(e) {
-		return this.check(/* @__PURE__ */ Aa(0, e));
+		return this.check(/* @__PURE__ */ Ba(0, e));
 	},
 	nonpositive(e) {
-		return this.check(/* @__PURE__ */ ja(0, e));
+		return this.check(/* @__PURE__ */ Va(0, e));
 	},
 	multipleOf(e, t) {
-		return this.check(/* @__PURE__ */ Pa(e, t));
+		return this.check(/* @__PURE__ */ Wa(e, t));
 	},
 	step(e, t) {
-		return this.check(/* @__PURE__ */ Pa(e, t));
+		return this.check(/* @__PURE__ */ Wa(e, t));
 	},
 	finite() {
 		return this;
 	}
 }));
-function Gs(e) {
-	return /* @__PURE__ */ Ta(Ws, e);
+function ec(e) {
+	return /* @__PURE__ */ Fa($s, e);
 }
-var Ks = /*@__PURE__*/ w("ZodNumberFormat", (e, t) => {
-	Ir.init(e, t), Ws.init(e, t);
+var tc = /*@__PURE__*/ w("ZodNumberFormat", (e, t) => {
+	Kr.init(e, t), $s.init(e, t);
 });
-function qs(e) {
-	return /* @__PURE__ */ Ea(Ks, e);
+function nc(e) {
+	return /* @__PURE__ */ Ia(tc, e);
 }
-var Js = /*@__PURE__*/ w("ZodBoolean", (e, t) => {
-	Lr.init(e, t), P.init(e, t), e._zod.processJSONSchema = (t, n, r) => jo(e, t, n, r);
+var rc = /*@__PURE__*/ w("ZodBoolean", (e, t) => {
+	qr.init(e, t), F.init(e, t), e._zod.processJSONSchema = (t, n, r) => Bo(e, t, n, r);
 });
-function L(e) {
-	return /* @__PURE__ */ Da(Js, e);
+function R(e) {
+	return /* @__PURE__ */ La(rc, e);
 }
-var Ys = /*@__PURE__*/ w("ZodUnknown", (e, t) => {
-	Rr.init(e, t), P.init(e, t), e._zod.processJSONSchema = (e, t, n) => void 0;
+var ic = /*@__PURE__*/ w("ZodUnknown", (e, t) => {
+	Jr.init(e, t), F.init(e, t), e._zod.processJSONSchema = (e, t, n) => void 0;
 });
-function Xs() {
-	return /* @__PURE__ */ Oa(Ys);
+function ac() {
+	return /* @__PURE__ */ Ra(ic);
 }
-var Zs = /*@__PURE__*/ w("ZodNever", (e, t) => {
-	zr.init(e, t), P.init(e, t), e._zod.processJSONSchema = (t, n, r) => Mo(e, t, n, r);
+var oc = /*@__PURE__*/ w("ZodNever", (e, t) => {
+	Yr.init(e, t), F.init(e, t), e._zod.processJSONSchema = (t, n, r) => Vo(e, t, n, r);
 });
-function Qs(e) {
-	return /* @__PURE__ */ ka(Zs, e);
+function sc(e) {
+	return /* @__PURE__ */ za(oc, e);
 }
-var $s = /*@__PURE__*/ w("ZodArray", (e, t) => {
-	vs(), Ur.init(e, t), P.init(e, t), e._zod.processJSONSchema = (t, n, r) => Lo(e, t, n, r), e.element = t.element;
+var cc = /*@__PURE__*/ w("ZodArray", (e, t) => {
+	Ds(), $r.init(e, t), F.init(e, t), e._zod.processJSONSchema = (t, n, r) => Ko(e, t, n, r), e.element = t.element;
 }, {
 	min(e, t) {
-		return this.check(/* @__PURE__ */ Ia(e, t));
+		return this.check(/* @__PURE__ */ Ka(e, t));
 	},
 	nonempty(e) {
-		return this.check(/* @__PURE__ */ Ia(1, e));
+		return this.check(/* @__PURE__ */ Ka(1, e));
 	},
 	max(e, t) {
-		return this.check(/* @__PURE__ */ Fa(e, t));
+		return this.check(/* @__PURE__ */ Ga(e, t));
 	},
 	length(e, t) {
-		return this.check(/* @__PURE__ */ La(e, t));
+		return this.check(/* @__PURE__ */ qa(e, t));
 	},
 	unwrap() {
 		return this.element;
 	}
 });
-function R(e, t) {
-	return /* @__PURE__ */ Xa($s, e, t);
+function z(e, t) {
+	return /* @__PURE__ */ oo(cc, e, t);
 }
-var ec = /*@__PURE__*/ w("ZodObject", (e, t) => {
-	vs(), Yr.init(e, t), P.init(e, t), e._zod.processJSONSchema = (t, n, r) => zo(e, t, n, r), dt(e, "shape", (e) => e._zod.def.shape, !1);
+var lc = /*@__PURE__*/ w("ZodObject", (e, t) => {
+	Ds(), ai.init(e, t), F.init(e, t), e._zod.processJSONSchema = (t, n, r) => Jo(e, t, n, r), xt(e, "shape", (e) => e._zod.def.shape, !1);
 }, {
 	keyof() {
 		return V(Object.keys(this._zod.def.shape));
@@ -14546,83 +19166,83 @@ var ec = /*@__PURE__*/ w("ZodObject", (e, t) => {
 		return this.clone(y(this._zod.def, { catchall: e }));
 	},
 	passthrough() {
-		return this.clone(y(this._zod.def, { catchall: Xs() }));
+		return this.clone(y(this._zod.def, { catchall: ac() }));
 	},
 	loose() {
-		return this.clone(y(this._zod.def, { catchall: Xs() }));
+		return this.clone(y(this._zod.def, { catchall: ac() }));
 	},
 	strict() {
-		return this.clone(y(this._zod.def, { catchall: Qs() }));
+		return this.clone(y(this._zod.def, { catchall: sc() }));
 	},
 	strip() {
 		return this.clone(y(this._zod.def, { catchall: void 0 }));
 	},
 	extend(e) {
-		return Be(this, e);
+		return Xe(this, e);
 	},
 	safeExtend(e) {
-		return He(this, e);
+		return Qe(this, e);
 	},
 	merge(e) {
-		return Ue(this, e);
+		return $e(this, e);
 	},
 	pick(e) {
-		return Le(this, e);
+		return qe(this, e);
 	},
 	omit(e) {
-		return ze(this, e);
+		return Ye(this, e);
 	},
 	partial(...e) {
-		return We(mc, this, e[0]);
+		return et(wc, this, e[0]);
 	},
 	exactPartial(...e) {
-		return We(gc, this, e[0], "exactPartial");
+		return et(Ec, this, e[0], "exactPartial");
 	},
 	required(...e) {
-		return Ge(wc, this, e[0]);
+		return tt(Pc, this, e[0]);
 	}
 });
-function z(e, t) {
-	return new ec({
+function B(e, t) {
+	return new lc({
 		type: "object",
 		shape: e,
-		catchall: Qs(),
+		catchall: sc(),
 		...b(t)
 	});
 }
-var tc = /*@__PURE__*/ w("ZodUnion", (e, t) => {
-	Zr.init(e, t), P.init(e, t), e._zod.processJSONSchema = (t, n, r) => Bo(e, t, n, r), e.options = t.options;
+var uc = /*@__PURE__*/ w("ZodUnion", (e, t) => {
+	si.init(e, t), F.init(e, t), e._zod.processJSONSchema = (t, n, r) => Yo(e, t, n, r), e.options = t.options;
 });
-function B(e, t) {
-	return new tc({
+function dc(e, t) {
+	return new uc({
 		type: "union",
 		options: e,
 		...b(t)
 	});
 }
-var nc = /*@__PURE__*/ w("ZodDiscriminatedUnion", (e, t) => {
-	tc.init(e, t), $r.init(e, t);
+var fc = /*@__PURE__*/ w("ZodDiscriminatedUnion", (e, t) => {
+	uc.init(e, t), li.init(e, t);
 });
-function rc(e, t, n) {
-	return new nc({
+function pc(e, t, n) {
+	return new fc({
 		type: "union",
 		options: t,
 		discriminator: e,
 		...b(n)
 	});
 }
-var ic = /*@__PURE__*/ w("ZodIntersection", (e, t) => {
-	ei.init(e, t), P.init(e, t), e._zod.processJSONSchema = (t, n, r) => Vo(e, t, n, r);
+var mc = /*@__PURE__*/ w("ZodIntersection", (e, t) => {
+	ui.init(e, t), F.init(e, t), e._zod.processJSONSchema = (t, n, r) => Xo(e, t, n, r);
 });
-function ac(e, t) {
-	return new ic({
+function hc(e, t) {
+	return new mc({
 		type: "intersection",
 		left: e,
 		right: t
 	});
 }
-var oc = /*@__PURE__*/ w("ZodTuple", (e, t) => {
-	vs(), ri.init(e, t), P.init(e, t), e._zod.processJSONSchema = (t, n, r) => Ho(e, t, n, r);
+var gc = /*@__PURE__*/ w("ZodTuple", (e, t) => {
+	Ds(), pi.init(e, t), F.init(e, t), e._zod.processJSONSchema = (t, n, r) => Zo(e, t, n, r);
 }, {
 	rest(e) {
 		return this.clone({
@@ -14635,46 +19255,46 @@ var oc = /*@__PURE__*/ w("ZodTuple", (e, t) => {
 		if (e.checks?.length) throw Error(".partial() cannot be used on tuple schemas containing refinements");
 		return this.clone({
 			...e,
-			items: e.items.map((e) => new mc({
+			items: e.items.map((e) => new wc({
 				type: "optional",
 				innerType: e
 			}))
 		});
 	}
 });
-function sc(e, t, n) {
+function _c(e, t, n) {
 	let r = t instanceof O;
-	return new oc({
+	return new gc({
 		type: "tuple",
 		items: e,
 		rest: r ? t : null,
 		...b(r ? n : t)
 	});
 }
-var cc = /*@__PURE__*/ w("ZodRecord", (e, t) => {
-	vs(), si.init(e, t), P.init(e, t), e._zod.processJSONSchema = (t, n, r) => Ko(e, t, n, r), e.keyType = t.keyType, e.valueType = t.valueType;
+var vc = /*@__PURE__*/ w("ZodRecord", (e, t) => {
+	Ds(), _i.init(e, t), F.init(e, t), e._zod.processJSONSchema = (t, n, r) => ts(e, t, n, r), e.keyType = t.keyType, e.valueType = t.valueType;
 });
-function lc(e, t, n) {
-	return !t || !t._zod ? new cc({
+function yc(e, t, n) {
+	return !t || !t._zod ? new vc({
 		type: "record",
-		keyType: F(),
+		keyType: I(),
 		valueType: e,
 		...b(t)
-	}) : new cc({
+	}) : new vc({
 		type: "record",
 		keyType: e,
 		valueType: t,
 		...b(n)
 	});
 }
-var uc = /*@__PURE__*/ w("ZodEnum", (e, t) => {
-	ci.init(e, t), P.init(e, t), e._zod.processJSONSchema = (t, n, r) => No(e, t, n, r), e.enum = t.entries, e.options = [...e._zod.values];
+var bc = /*@__PURE__*/ w("ZodEnum", (e, t) => {
+	vi.init(e, t), F.init(e, t), e._zod.processJSONSchema = (t, n, r) => Ho(e, t, n, r), e.enum = t.entries, e.options = [...e._zod.values];
 	let n = new Set(Object.keys(t.entries));
 	e.extract = (e, r) => {
 		let i = {};
 		for (let r of e) if (n.has(r)) i[r] = t.entries[r];
 		else throw Error(`Key ${r} not found in enum`);
-		return new uc({
+		return new bc({
 			...t,
 			checks: [],
 			...b(r),
@@ -14684,7 +19304,7 @@ var uc = /*@__PURE__*/ w("ZodEnum", (e, t) => {
 		let i = { ...t.entries };
 		for (let t of e) if (n.has(t)) delete i[t];
 		else throw Error(`Key ${t} not found in enum`);
-		return new uc({
+		return new bc({
 			...t,
 			checks: [],
 			...b(r),
@@ -14693,153 +19313,153 @@ var uc = /*@__PURE__*/ w("ZodEnum", (e, t) => {
 	};
 });
 function V(e, t) {
-	return new uc({
+	return new bc({
 		type: "enum",
 		entries: Array.isArray(e) ? Object.fromEntries(e.map((e) => [e, e])) : e,
 		...b(t)
 	});
 }
-var dc = /*@__PURE__*/ w("ZodLiteral", (e, t) => {
-	li.init(e, t), P.init(e, t), e._zod.processJSONSchema = (t, n, r) => Po(e, t, n, r), e.values = new Set(t.values), Object.defineProperty(e, "value", { get() {
+var xc = /*@__PURE__*/ w("ZodLiteral", (e, t) => {
+	yi.init(e, t), F.init(e, t), e._zod.processJSONSchema = (t, n, r) => Uo(e, t, n, r), e.values = new Set(t.values), Object.defineProperty(e, "value", { get() {
 		if (t.values.length > 1) throw Error("This schema contains multiple valid literal values. Use `.values` instead.");
 		return t.values[0];
 	} });
 });
 function H(e, t) {
-	return new dc({
+	return new xc({
 		type: "literal",
 		values: Array.isArray(e) ? e : [e],
 		...b(t)
 	});
 }
-var fc = /*@__PURE__*/ w("ZodTransform", (e, t) => {
-	vs(), ui.init(e, t), P.init(e, t), e._zod.processJSONSchema = (t, n, r) => Io(e, t, n, r), e._zod.parse = (n, r) => {
-		if (r.direction === "backward") throw new yt(e.constructor.name);
+var Sc = /*@__PURE__*/ w("ZodTransform", (e, t) => {
+	Ds(), bi.init(e, t), F.init(e, t), e._zod.processJSONSchema = (t, n, r) => Go(e, t, n, r), e._zod.parse = (n, r) => {
+		if (r.direction === "backward") throw new kt(e.constructor.name);
 		n.addIssue = (r) => {
-			if (typeof r == "string") n.issues.push(nt(r, n.value, t));
+			if (typeof r == "string") n.issues.push(ft(r, n.value, t));
 			else {
 				let t = r;
-				t.fatal && (t.continue = !1), t.code ??= "custom", "input" in t || (t.input = n.value), t.inst ??= e, n.issues.push(nt(t));
+				t.fatal && (t.continue = !1), t.code ??= "custom", "input" in t || (t.input = n.value), t.inst ??= e, n.issues.push(ft(t));
 			}
 		};
 		let i = t.transform(n.value, n);
 		return i instanceof Promise ? i.then((e) => (n.value = e, n)) : (n.value = i, n);
 	};
 });
-function pc(e) {
-	return new fc({
+function Cc(e) {
+	return new Sc({
 		type: "transform",
 		transform: e
 	});
 }
-var mc = /*@__PURE__*/ w("ZodOptional", (e, t) => {
-	fi.init(e, t), P.init(e, t), e._zod.processJSONSchema = (t, n, r) => ns(e, t, n, r), e.unwrap = () => e._zod.def.innerType;
+var wc = /*@__PURE__*/ w("ZodOptional", (e, t) => {
+	Si.init(e, t), F.init(e, t), e._zod.processJSONSchema = (t, n, r) => ds(e, t, n, r), e.unwrap = () => e._zod.def.innerType;
 });
-function hc(e) {
-	return new mc({
+function Tc(e) {
+	return new wc({
 		type: "optional",
 		innerType: e
 	});
 }
-var gc = /*@__PURE__*/ w("ZodExactOptional", (e, t) => {
-	pi.init(e, t), P.init(e, t), e._zod.processJSONSchema = (t, n, r) => ns(e, t, n, r), e.unwrap = () => e._zod.def.innerType;
+var Ec = /*@__PURE__*/ w("ZodExactOptional", (e, t) => {
+	Ci.init(e, t), F.init(e, t), e._zod.processJSONSchema = (t, n, r) => ds(e, t, n, r), e.unwrap = () => e._zod.def.innerType;
 });
-function _c(e) {
-	return new gc({
+function Dc(e) {
+	return new Ec({
 		type: "optional",
 		innerType: e
 	});
 }
-var vc = /*@__PURE__*/ w("ZodNullable", (e, t) => {
-	mi.init(e, t), P.init(e, t), e._zod.processJSONSchema = (t, n, r) => qo(e, t, n, r), e.unwrap = () => e._zod.def.innerType;
+var Oc = /*@__PURE__*/ w("ZodNullable", (e, t) => {
+	wi.init(e, t), F.init(e, t), e._zod.processJSONSchema = (t, n, r) => ns(e, t, n, r), e.unwrap = () => e._zod.def.innerType;
 });
-function yc(e) {
-	return new vc({
+function kc(e) {
+	return new Oc({
 		type: "nullable",
 		innerType: e
 	});
 }
-var bc = /*@__PURE__*/ w("ZodDefault", (e, t) => {
-	hi.init(e, t), P.init(e, t), e._zod.processJSONSchema = (t, n, r) => Zo(e, t, n, r), e.unwrap = () => e._zod.def.innerType, e.removeDefault = e.unwrap;
+var Ac = /*@__PURE__*/ w("ZodDefault", (e, t) => {
+	Ti.init(e, t), F.init(e, t), e._zod.processJSONSchema = (t, n, r) => os(e, t, n, r), e.unwrap = () => e._zod.def.innerType, e.removeDefault = e.unwrap;
 });
-function xc(e, t) {
-	return new bc({
+function jc(e, t) {
+	return new Ac({
 		type: "default",
 		innerType: e,
 		get defaultValue() {
-			return typeof t == "function" ? t() : ke(t);
+			return typeof t == "function" ? t() : ze(t);
 		}
 	});
 }
-var Sc = /*@__PURE__*/ w("ZodPrefault", (e, t) => {
-	_i.init(e, t), P.init(e, t), e._zod.processJSONSchema = (t, n, r) => Qo(e, t, n, r), e.unwrap = () => e._zod.def.innerType;
+var Mc = /*@__PURE__*/ w("ZodPrefault", (e, t) => {
+	Di.init(e, t), F.init(e, t), e._zod.processJSONSchema = (t, n, r) => ss(e, t, n, r), e.unwrap = () => e._zod.def.innerType;
 });
-function Cc(e, t) {
-	return new Sc({
+function Nc(e, t) {
+	return new Mc({
 		type: "prefault",
 		innerType: e,
 		get defaultValue() {
-			return typeof t == "function" ? t() : ke(t);
+			return typeof t == "function" ? t() : ze(t);
 		}
 	});
 }
-var wc = /*@__PURE__*/ w("ZodNonOptional", (e, t) => {
-	vi.init(e, t), P.init(e, t), e._zod.processJSONSchema = (t, n, r) => Jo(e, t, n, r), e.unwrap = () => e._zod.def.innerType;
+var Pc = /*@__PURE__*/ w("ZodNonOptional", (e, t) => {
+	Oi.init(e, t), F.init(e, t), e._zod.processJSONSchema = (t, n, r) => rs(e, t, n, r), e.unwrap = () => e._zod.def.innerType;
 });
-function Tc(e, t) {
-	return new wc({
+function Fc(e, t) {
+	return new Pc({
 		type: "nonoptional",
 		innerType: e,
 		...b(t)
 	});
 }
-var Ec = /*@__PURE__*/ w("ZodCatch", (e, t) => {
-	xi.init(e, t), P.init(e, t), e._zod.processJSONSchema = (t, n, r) => $o(e, t, n, r), e.unwrap = () => e._zod.def.innerType, e.removeCatch = e.unwrap;
+var Ic = /*@__PURE__*/ w("ZodCatch", (e, t) => {
+	ji.init(e, t), F.init(e, t), e._zod.processJSONSchema = (t, n, r) => cs(e, t, n, r), e.unwrap = () => e._zod.def.innerType, e.removeCatch = e.unwrap;
 });
-function Dc(e, t) {
-	return new Ec({
+function Lc(e, t) {
+	return new Ic({
 		type: "catch",
 		innerType: e,
-		catchValue: typeof t == "function" ? t : pt(t)
+		catchValue: typeof t == "function" ? t : Ct(t)
 	});
 }
-var Oc = /*@__PURE__*/ w("ZodPipe", (e, t) => {
-	Si.init(e, t), P.init(e, t), e._zod.processJSONSchema = (t, n, r) => es(e, t, n, r), e.in = t.in, e.out = t.out;
+var Rc = /*@__PURE__*/ w("ZodPipe", (e, t) => {
+	Mi.init(e, t), F.init(e, t), e._zod.processJSONSchema = (t, n, r) => ls(e, t, n, r), e.in = t.in, e.out = t.out;
 });
-function kc(e, t) {
-	return new Oc({
+function zc(e, t) {
+	return new Rc({
 		type: "pipe",
 		in: e,
 		out: t
 	});
 }
-var Ac = /*@__PURE__*/ w("ZodReadonly", (e, t) => {
-	wi.init(e, t), P.init(e, t), e._zod.processJSONSchema = (t, n, r) => ts(e, t, n, r), e.unwrap = () => e._zod.def.innerType;
+var Bc = /*@__PURE__*/ w("ZodReadonly", (e, t) => {
+	Pi.init(e, t), F.init(e, t), e._zod.processJSONSchema = (t, n, r) => us(e, t, n, r), e.unwrap = () => e._zod.def.innerType;
 });
-function jc(e) {
-	return new Ac({
+function Vc(e) {
+	return new Bc({
 		type: "readonly",
 		innerType: e
 	});
 }
-var Mc = /*@__PURE__*/ w("ZodCustom", (e, t) => {
-	Ei.init(e, t), P.init(e, t), e._zod.processJSONSchema = (t, n, r) => Fo(e, t, n, r);
+var Hc = /*@__PURE__*/ w("ZodCustom", (e, t) => {
+	Ii.init(e, t), F.init(e, t), e._zod.processJSONSchema = (t, n, r) => Wo(e, t, n, r);
 });
-function Nc(e, t = {}) {
-	return /* @__PURE__ */ Za(Mc, e, t);
+function Uc(e, t = {}) {
+	return /* @__PURE__ */ so(Hc, e, t);
 }
-function Pc(e, t) {
-	return /* @__PURE__ */ Qa(e, t);
+function Wc(e, t) {
+	return /* @__PURE__ */ co(e, t);
 }
 // src/zod-setup.ts
 E({ jitless: !0 });
 // package.json
-var Fc = "0.1.4", Ic = (e) => ({
+var Gc = "0.1.4", Kc = (e) => ({
 	ok: !1,
 	problems: [`file: ${e}`]
 });
-function Lc(e) {
-	if (e.length > 262144) return Ic("larger than 256 KB");
+function qc(e) {
+	if (e.length > 262144) return Kc("larger than 256 KB");
 	let t;
 	try {
 		t = new TextDecoder("utf-8", {
@@ -14847,26 +19467,26 @@ function Lc(e) {
 			ignoreBOM: !0
 		}).decode(e);
 	} catch {
-		return Ic("not valid UTF-8 text");
+		return Kc("not valid UTF-8 text");
 	}
 	let n;
 	try {
 		n = JSON.parse(t);
 	} catch (e) {
-		return Ic(`not valid JSON (${e.message})`);
+		return Kc(`not valid JSON (${e.message})`);
 	}
 	let r;
 	try {
-		r = Rc(t);
+		r = Jc(t);
 	} catch {
-		return Ic("nested more than 32 levels deep");
+		return Kc("nested more than 32 levels deep");
 	}
-	return r === null ? Bc(n) ? Ic("contains invalid Unicode (a lone surrogate)") : {
+	return r === null ? Xc(n) ? Kc("contains invalid Unicode (a lone surrogate)") : {
 		ok: !0,
 		json: n
-	} : Ic(`the key "${r}" appears twice in one object`);
+	} : Kc(`the key "${r}" appears twice in one object`);
 }
-function Rc(e) {
+function Jc(e) {
 	let t = [];
 	for (let n = 0; n < e.length; n++) {
 		let r = e[n];
@@ -14888,12 +19508,12 @@ function Rc(e) {
 	}
 	return null;
 }
-var zc = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
-function Bc(e) {
-	return typeof e == "string" ? zc.test(e) : Array.isArray(e) ? e.some(Bc) : e && typeof e == "object" ? Object.entries(e).some(([e, t]) => zc.test(e) || Bc(t)) : !1;
+var Yc = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+function Xc(e) {
+	return typeof e == "string" ? Yc.test(e) : Array.isArray(e) ? e.some(Xc) : e && typeof e == "object" ? Object.entries(e).some(([e, t]) => Yc.test(e) || Xc(t)) : !1;
 }
 // src/schema/text.ts
-var Vc = /[\u007f-\u009f\u00ad\u034f\u061c\u115f-\u1160\u17b4-\u17b5\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\u2800\u3164\ufeff\uffa0\ufff9-\ufffb]|[\u{e0000}-\u{e007f}]/u, U = (e) => !Vc.test(e);
+var Zc = /[\u007f-\u009f\u00ad\u034f\u061c\u115f-\u1160\u17b4-\u17b5\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\u2800\u3164\ufeff\uffa0\ufff9-\ufffb]|[\u{e0000}-\u{e007f}]/u, U = (e) => !Zc.test(e);
 V([
 	"weather",
 	"calendar",
@@ -14908,82 +19528,82 @@ var W = V([
 	"small",
 	"detailed",
 	"bold"
-]), Hc = "no hidden or right-to-left control characters", Uc = (e) => F().max(e).regex(/^[^\u0000-\u001f]*$/, "no control characters").refine(U, Hc), Wc = F().min(1).max(40).regex(/^[^\u0000-\u001f ]([^\u0000-\u001f]*[^\u0000-\u001f ])?$/, "1 to 40 characters, no control characters, no space at either end").refine(U, Hc), Gc = F().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, "a date like 2027-06-30").refine((e) => {
+]), Qc = "no hidden or right-to-left control characters", $c = (e) => I().max(e).regex(/^[^\u0000-\u001f]*$/, "no control characters").refine(U, Qc), el = I().min(1).max(40).regex(/^[^\u0000-\u001f ]([^\u0000-\u001f]*[^\u0000-\u001f ])?$/, "1 to 40 characters, no control characters, no space at either end").refine(U, Qc), tl = I().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, "a date like 2027-06-30").refine((e) => {
 	let [t, n, r] = e.split("-").map(Number), i = new Date(Date.UTC(t, n - 1, r));
 	return i.getUTCMonth() === n - 1 && i.getUTCDate() === r;
-}, "a date that exists on the calendar"), Kc = F().max(40).regex(/^[A-Za-z][A-Za-z_]*(\/[A-Za-z0-9_+-]+){0,2}$/, "a time zone like Asia/Tokyo"), qc = V([
+}, "a date that exists on the calendar"), nl = I().max(40).regex(/^[A-Za-z][A-Za-z_]*(\/[A-Za-z0-9_+-]+){0,2}$/, "a time zone like Asia/Tokyo"), rl = V([
 	"frame",
 	"round",
 	"sticker"
-]), Jc = rc("kind", [
-	z({
+]), il = pc("kind", [
+	B({
 		kind: H("weather"),
 		look: W,
 		units: V(["c", "f"])
 	}),
-	z({
+	B({
 		kind: H("calendar"),
 		look: W,
 		weekStart: V(["monday", "sunday"])
 	}),
-	z({
+	B({
 		kind: H("countdown"),
 		look: W,
-		label: Wc,
-		date: Gc
+		label: el,
+		date: tl
 	}),
-	z({
+	B({
 		kind: H("note"),
 		look: W,
-		text: Uc(200)
+		text: $c(200)
 	}),
-	z({
+	B({
 		kind: H("battery"),
 		look: W
 	}),
-	z({
+	B({
 		kind: H("media"),
 		look: W
 	}),
-	z({
+	B({
 		kind: H("worldclock"),
 		look: W,
-		zones: R(Kc).min(1).max(4)
+		zones: z(nl).min(1).max(4)
 	}),
-	z({
+	B({
 		kind: H("launch"),
 		look: W
 	}),
-	z({
+	B({
 		kind: H("picture"),
 		look: W,
-		asset: F().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase words joined by dashes"),
-		shape: qc,
-		tilt: Gs().int().min(-20).max(20).optional()
+		asset: I().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase words joined by dashes"),
+		shape: rl,
+		tilt: ec().int().min(-20).max(20).optional()
 	})
-]), Yc = V(["classic", "pop"]);
-function Xc(e, t, n, r) {
-	return z({
+]), al = V(["classic", "pop"]);
+function ol(e, t, n, r) {
+	return B({
 		...e,
 		type: H("widget"),
-		style: z({
+		style: B({
 			background: t,
 			text: t,
 			accent: t,
 			radius: n,
 			font: r,
-			face: Yc.optional()
+			face: al.optional()
 		}),
-		props: Jc
+		props: il
 	});
 }
-var Zc = {
+var sl = {
 	background: "color",
 	text: "color",
 	accent: "color",
 	radius: "radius",
 	font: "typography"
-}, Qc = F().regex(/^#[0-9a-f]{6}$/i, "a colour like #5fe3cf"), $c = F().min(1).max(40).regex(/^[^\u0000-\u001f ]([^\u0000-\u001f]*[^\u0000-\u001f ])?$/, "1 to 40 characters, no control characters, no space at either end"), G = F().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase words joined by dashes"), el = F().max(20).regex(/^\d+\.\d+\.\d+$/, "a version like 1.0.0"), K = (e, t) => qs().min(e).max(t), tl = (e) => !/^(con|prn|aux|nul|com[1-9\u00b9\u00b2\u00b3]|lpt[1-9\u00b9\u00b2\u00b3]|conin\$|conout\$)$/i.test(e.split(".")[0].trimEnd()), nl = (e, t) => F().max(80).regex(RegExp(`^[a-z0-9][a-z0-9._-]*\\.(${e})$`, "i"), `a file name like ${t}`).refine(tl, "a reserved Windows name"), rl = nl("jpe?g|png|webp", "midnight-city.jpg"), il = /^\{([a-z]+)\.([a-z0-9]+(?:-[a-z0-9]+)*)\}$/, al = il.source.slice(1, -1), q = F().regex(RegExp(`^(#[0-9a-fA-F]{6}|${al})$`), "a colour like #5fe3cf, or a token link like {color.accent}"), J = B([K(0, 48), F().regex(il, "a token link like {radius.md}")]), ol = V([
+}, cl = I().regex(/^#[0-9a-f]{6}$/i, "a colour like #5fe3cf"), ll = I().min(1).max(40).regex(/^[^\u0000-\u001f ]([^\u0000-\u001f]*[^\u0000-\u001f ])?$/, "1 to 40 characters, no control characters, no space at either end"), G = I().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase words joined by dashes"), ul = I().max(20).regex(/^\d+\.\d+\.\d+$/, "a version like 1.0.0"), K = (e, t) => nc().min(e).max(t), dl = (e) => !/^(con|prn|aux|nul|com[1-9\u00b9\u00b2\u00b3]|lpt[1-9\u00b9\u00b2\u00b3]|conin\$|conout\$)$/i.test(e.split(".")[0].trimEnd()), fl = (e, t) => I().max(80).regex(RegExp(`^[a-z0-9][a-z0-9._-]*\\.(${e})$`, "i"), `a file name like ${t}`).refine(dl, "a reserved Windows name"), pl = fl("jpe?g|png|webp", "midnight-city.jpg"), ml = /^\{([a-z]+)\.([a-z0-9]+(?:-[a-z0-9]+)*)\}$/, hl = ml.source.slice(1, -1), q = I().regex(RegExp(`^(#[0-9a-fA-F]{6}|${hl})$`), "a colour like #5fe3cf, or a token link like {color.accent}"), J = dc([K(0, 48), I().regex(ml, "a token link like {radius.md}")]), gl = V([
 	"system",
 	"rounded",
 	"serif",
@@ -15001,25 +19621,25 @@ var Zc = {
 	"jetbrains",
 	"bebas",
 	"pixel"
-]), sl = [
+]), _l = [
 	"display",
 	"handwritten",
 	"condensed",
 	"modern",
 	"geometric"
-], cl = [
+], vl = [
 	"inter",
 	"poppins",
 	"montserrat",
 	"dmsans",
 	"jetbrains",
 	"bebas"
-], ll = ["pixel"], ul = B([ol, F().regex(il, "a token link like {typography.ui}")]), dl = V([
+], yl = ["pixel"], bl = dc([gl, I().regex(ml, "a token link like {typography.ui}")]), xl = V([
 	"cover",
 	"contain",
 	"center",
 	"tile"
-]), fl = V([
+]), Sl = V([
 	"top-left",
 	"top-center",
 	"top-right",
@@ -15029,16 +19649,16 @@ var Zc = {
 	"bottom-left",
 	"bottom-center",
 	"bottom-right"
-]), pl = V(["above-windows", "desktop"]), ml = B([K(1, 1e4), H("auto")]), hl = z({
-	anchor: fl,
+]), Cl = V(["above-windows", "desktop"]), wl = dc([K(1, 1e4), H("auto")]), Tl = B({
+	anchor: Sl,
 	x: K(-1e4, 1e4),
 	y: K(-1e4, 1e4),
-	width: ml,
-	height: ml
-}), gl = (e) => U(e) && e.split("\\").slice(1).filter(Boolean).every((e) => tl(e) && !/[ .]$/.test(e)), _l = F().max(260).regex(/^[a-z]:\\[^<>"|?*:\u0000-\u001f]+\.(exe|lnk)$/i, "a full path to an .exe or .lnk file").refine(gl, "a path with no device names (like nul or com1), no name ending in a space or dot, and no hidden characters"), vl = F().max(260).regex(/^\/[^\u0000-\u001f\u007f]*[^/\u0000-\u001f\u007f]\.app$/i, "a full path to an .app, like /Applications/Notes.app").refine((e) => U(e) && !e.split("/").some((e) => e === "..") && !e.split("/").slice(0, -1).some((e) => /\.app$/i.test(e)), "a path with no .. , no .app folder inside another and no hidden characters"), yl = z({
-	name: $c.refine(U, "a name with no hidden characters"),
-	path: F().max(260).superRefine((e, t) => {
-		let n = (e.startsWith("/") ? vl : _l).safeParse(e);
+	width: wl,
+	height: wl
+}), El = (e) => U(e) && e.split("\\").slice(1).filter(Boolean).every((e) => dl(e) && !/[ .]$/.test(e)), Dl = I().max(260).regex(/^[a-z]:\\[^<>"|?*:\u0000-\u001f]+\.(exe|lnk)$/i, "a full path to an .exe or .lnk file").refine(El, "a path with no device names (like nul or com1), no name ending in a space or dot, and no hidden characters"), Ol = I().max(260).regex(/^\/[^\u0000-\u001f\u007f]*[^/\u0000-\u001f\u007f]\.app$/i, "a full path to an .app, like /Applications/Notes.app").refine((e) => U(e) && !e.split("/").some((e) => e === "..") && !e.split("/").slice(0, -1).some((e) => /\.app$/i.test(e)), "a path with no .. , no .app folder inside another and no hidden characters"), kl = B({
+	name: ll.refine(U, "a name with no hidden characters"),
+	path: I().max(260).superRefine((e, t) => {
+		let n = (e.startsWith("/") ? Ol : Dl).safeParse(e);
 		if (!n.success) for (let e of n.error.issues) t.addIssue({
 			code: "custom",
 			message: e.message
@@ -15047,32 +19667,32 @@ var Zc = {
 }), Y = {
 	id: G,
 	display: G,
-	layer: pl,
-	frame: hl
-}, bl = z({
+	layer: Cl,
+	frame: Tl
+}, Al = B({
 	...Y,
 	type: H("dock"),
-	style: z({
+	style: B({
 		background: q,
 		accent: q,
 		radius: J
 	}),
-	props: z({
+	props: B({
 		iconSize: K(32, 80),
-		autoHide: L(),
-		pinned: R(yl).max(24),
+		autoHide: R(),
+		pinned: z(kl).max(24),
 		magnify: K(110, 200).optional()
 	})
-}), xl = z({
+}), jl = B({
 	...Y,
 	type: H("clock"),
-	style: z({
+	style: B({
 		color: q,
-		font: ul
+		font: bl
 	}),
-	props: z({
-		hour12: L(),
-		showDate: L(),
+	props: B({
+		hour12: R(),
+		showDate: R(),
 		face: V([
 			"digital",
 			"stacked",
@@ -15081,11 +19701,11 @@ var Zc = {
 			"lcd"
 		]).optional()
 	})
-}), Sl = z({
+}), Ml = B({
 	background: q,
 	accent: q,
 	radius: J
-}), Cl = V([
+}), Nl = V([
 	"wifi",
 	"bluetooth",
 	"volume",
@@ -15096,187 +19716,187 @@ var Zc = {
 	"notifications",
 	"language",
 	"power"
-]), wl = V([
+]), Pl = V([
 	"start",
 	"search",
 	"apps",
 	"tray",
 	"clock"
-]), Tl = z({
+]), Fl = B({
 	...Y,
 	type: H("taskbar"),
-	style: z({
+	style: B({
 		background: q,
 		accent: q,
 		text: q,
 		radius: J
 	}),
-	props: z({
+	props: B({
 		position: V(["bottom", "top"]),
 		height: K(32, 64),
-		labels: L(),
-		centered: L(),
-		autoHide: L(),
+		labels: R(),
+		centered: R(),
+		autoHide: R(),
 		look: V(["bar", "pills"]).optional(),
-		items: R(wl).max(5).refine((e) => new Set(e).size === e.length, "each item once").optional(),
-		trayIcons: R(Cl).max(10).refine((e) => new Set(e).size === e.length, "each icon once").optional()
+		items: z(Pl).max(5).refine((e) => new Set(e).size === e.length, "each item once").optional(),
+		trayIcons: z(Nl).max(10).refine((e) => new Set(e).size === e.length, "each icon once").optional()
 	})
-}), El = V([
+}), Il = V([
 	"alt+space",
 	"ctrl+space",
 	"ctrl+alt+space",
 	"win+shift+space"
-]), Dl = z({
+]), Ll = B({
 	...Y,
 	type: H("launcher"),
-	style: z({
+	style: B({
 		background: q,
 		accent: q,
 		radius: J,
-		font: ul
+		font: bl
 	}),
-	props: z({
-		hotkey: El,
+	props: B({
+		hotkey: Il,
 		width: K(480, 900),
 		results: K(4, 12),
-		webSearch: L()
+		webSearch: R()
 	})
-}), Ol = z({
+}), Rl = B({
 	...Y,
 	type: H("start"),
-	style: Sl,
-	props: z({
+	style: Ml,
+	props: B({
 		columns: K(3, 8),
-		showRecent: L(),
-		pinned: R(yl).max(48)
+		showRecent: R(),
+		pinned: z(kl).max(48)
 	})
-}), kl = [
+}), zl = [
 	"notifications",
 	"language",
 	"power"
-], Al = z({
+], Bl = B({
 	...Y,
 	type: H("tray"),
-	style: Sl,
-	props: z({
-		toggles: R(Cl).max(10).refine((e) => new Set(e).size === e.length, "each toggle once"),
-		showMedia: L()
+	style: Ml,
+	props: B({
+		toggles: z(Nl).max(10).refine((e) => new Set(e).size === e.length, "each toggle once"),
+		showMedia: R()
 	})
-}), jl = [
+}), Vl = [
 	"taskbar",
 	"launcher",
 	"start",
 	"tray"
-], Ml = Xc(Y, q, J, ul), Nl = z({
+], Hl = ol(Y, q, J, bl), Ul = B({
 	...Y,
 	type: H("rail"),
-	style: z({
+	style: B({
 		background: q,
 		accent: q,
 		text: q,
 		radius: J
 	}),
-	props: z({
+	props: B({
 		side: V(["left", "right"]),
 		width: K(36, 72),
-		clock: L(),
+		clock: R(),
 		workspaces: K(0, 10),
-		autoHide: L()
+		autoHide: R()
 	})
-}), Pl = V([
+}), Wl = V([
 	"overview",
 	"media",
 	"performance",
 	"workspaces"
-]), Fl = V(["win+shift+d", "ctrl+alt+shift+d"]), Il = z({
+]), Gl = V(["win+shift+d", "ctrl+alt+shift+d"]), Kl = B({
 	...Y,
 	type: H("dashboard"),
-	style: z({
+	style: B({
 		background: q,
 		accent: q,
 		text: q,
 		radius: J,
-		font: ul
+		font: bl
 	}),
-	props: z({
+	props: B({
 		edge: V([
 			"top",
 			"left",
 			"right"
 		]),
-		tabs: R(Pl).min(1).max(4).refine((e) => new Set(e).size === e.length, "each tab once"),
-		hotkey: Fl
+		tabs: z(Wl).min(1).max(4).refine((e) => new Set(e).size === e.length, "each tab once"),
+		hotkey: Gl
 	})
-}), Ll = ["rail", "dashboard"], Rl = z({
+}), ql = ["rail", "dashboard"], Jl = B({
 	...Y,
 	type: H("notifications"),
-	style: z({
+	style: B({
 		background: q,
 		accent: q,
 		text: q,
 		radius: J
 	}),
-	props: z({ showCalendar: L() })
-}), zl = [
+	props: B({ showCalendar: R() })
+}), Yl = [
 	"media",
 	"volume",
 	"battery"
-], Bl = z({
+], Xl = B({
 	...Y,
 	type: H("island"),
-	style: z({
+	style: B({
 		background: q,
 		accent: q,
 		text: q
 	}),
-	props: z({
-		shows: R(V(zl)).min(1).max(3).refine((e) => new Set(e).size === e.length, "each one once"),
-		expandOnHover: L()
+	props: B({
+		shows: z(V(Yl)).min(1).max(3).refine((e) => new Set(e).size === e.length, "each one once"),
+		expandOnHover: R()
 	})
-}), Vl = ["notifications", "island"], Hl = rc("type", [
-	bl,
-	xl,
-	Tl,
-	Dl,
-	Ol,
+}), Zl = ["notifications", "island"], Ql = pc("type", [
 	Al,
-	Ml,
-	Nl,
-	Il,
+	jl,
+	Fl,
+	Ll,
 	Rl,
-	Bl
-]), Ul = {
+	Bl,
+	Hl,
+	Ul,
+	Kl,
+	Jl,
+	Xl
+]), $l = {
 	background: "color",
 	accent: "color",
 	radius: "radius"
-}, Wl = {
-	dock: { ...Ul },
+}, eu = {
+	dock: { ...$l },
 	clock: {
 		color: "color",
 		font: "typography"
 	},
 	taskbar: {
-		...Ul,
+		...$l,
 		text: "color"
 	},
 	launcher: {
-		...Ul,
+		...$l,
 		font: "typography"
 	},
-	start: { ...Ul },
-	tray: { ...Ul },
-	widget: { ...Zc },
+	start: { ...$l },
+	tray: { ...$l },
+	widget: { ...sl },
 	rail: {
-		...Ul,
+		...$l,
 		text: "color"
 	},
 	dashboard: {
-		...Ul,
+		...$l,
 		text: "color",
 		font: "typography"
 	},
 	notifications: {
-		...Ul,
+		...$l,
 		text: "color"
 	},
 	island: {
@@ -15284,7 +19904,7 @@ var Zc = {
 		accent: "color",
 		text: "color"
 	}
-}, Gl = z({
+}, tu = B({
 	id: V([
 		"side",
 		"main-notes",
@@ -15294,12 +19914,12 @@ var Zc = {
 		"grid",
 		"focus"
 	]),
-	gap: B([
+	gap: dc([
 		H(0),
 		H(8),
 		H(16)
 	])
-}), Kl = z({
+}), nu = B({
 	border: q,
 	corners: V([
 		"default",
@@ -15307,7 +19927,7 @@ var Zc = {
 		"small",
 		"square"
 	])
-}), ql = z(Object.fromEntries([
+}), ru = B(Object.fromEntries([
 	"arrow",
 	"help",
 	"working",
@@ -15321,12 +19941,12 @@ var Zc = {
 	"resize-diagonal-2",
 	"move",
 	"link"
-].map((e) => [e, G.optional()]))), Jl = z(Object.fromEntries([
+].map((e) => [e, G.optional()]))), iu = B(Object.fromEntries([
 	"click",
 	"open",
 	"close",
 	"notify"
-].map((e) => [e, G.optional()]))), Yl = z({
+].map((e) => [e, G.optional()]))), au = B({
 	corner: V([
 		"top-left",
 		"top-right",
@@ -15337,27 +19957,27 @@ var Zc = {
 	spacingX: K(0, 64),
 	spacingY: K(0, 64),
 	label: q,
-	labelShadow: L(),
+	labelShadow: R(),
 	tint: q,
 	tintStrength: K(0, 60)
-}), Xl = /\.(appinstaller|application|appref-ms|appx|appxbundle|bat|chm|cmd|com|cpl|diagcab|dll|exe|gadget|hta|inf|iso|jar|jnlp|js|jse|library-ms|lnk|msc|msi|msix|msixbundle|msp|pif|ps1|psc1|psm1|reg|scf|scr|sct|search-ms|settingcontent-ms|theme|themepack|url|vbe|vbs|vhd|vhdx|ws|wsc|wsf|wsh|xll)$/i, Zl = (e) => F().max(e).regex(/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*(:\d{1,5})?(\/[^\s"<>\\^`{|}\u0000-\u001f]*)?$/i, "an https:// web address").refine(U, "an address with no hidden characters"), Ql = rc("kind", [
-	z({
+}), ou = /\.(appinstaller|application|appref-ms|appx|appxbundle|bat|chm|cmd|com|cpl|diagcab|dll|exe|gadget|hta|inf|iso|jar|jnlp|js|jse|library-ms|lnk|msc|msi|msix|msixbundle|msp|pif|ps1|psc1|psm1|reg|scf|scr|sct|search-ms|settingcontent-ms|theme|themepack|url|vbe|vbs|vhd|vhdx|ws|wsc|wsf|wsh|xll)$/i, su = (e) => I().max(e).regex(/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*(:\d{1,5})?(\/[^\s"<>\\^`{|}\u0000-\u001f]*)?$/i, "an https:// web address").refine(U, "an address with no hidden characters"), cu = pc("kind", [
+	B({
 		kind: H("app"),
-		value: _l
+		value: Dl
 	}),
-	z({
+	B({
 		kind: H("folder"),
-		value: F().max(260).regex(/^[a-z]:\\([^<>"|?*:\u0000-\u001f]*[^<>"|?*:\u0000-\u001f .])?$/i, "a full path to a folder, like C:\\Users").refine((e) => !Xl.test(e.replace(/\\+$/, "")), "a folder, not a file Windows would run").refine(gl, "a path with no device names (like nul or com1), no name ending in a space or dot, and no hidden characters")
+		value: I().max(260).regex(/^[a-z]:\\([^<>"|?*:\u0000-\u001f]*[^<>"|?*:\u0000-\u001f .])?$/i, "a full path to a folder, like C:\\Users").refine((e) => !ou.test(e.replace(/\\+$/, "")), "a folder, not a file Windows would run").refine(El, "a path with no device names (like nul or com1), no name ending in a space or dot, and no hidden characters")
 	}),
-	z({
+	B({
 		kind: H("link"),
-		value: Zl(2e3)
+		value: su(2e3)
 	}),
-	z({
+	B({
 		kind: H("page"),
 		value: G
 	})
-]), $l = V([
+]), lu = V([
 	"ctrl+alt+shift+1",
 	"ctrl+alt+shift+2",
 	"ctrl+alt+shift+3",
@@ -15367,20 +19987,20 @@ var Zc = {
 	"ctrl+alt+shift+7",
 	"ctrl+alt+shift+8",
 	"ctrl+alt+shift+9"
-]), eu = z({
+]), uu = B({
 	id: G,
-	label: $c.refine(U, "a name with no hidden characters"),
-	target: Ql,
+	label: ll.refine(U, "a name with no hidden characters"),
+	target: cu,
 	icon: G.optional(),
-	hotkey: $l.optional(),
+	hotkey: lu.optional(),
 	col: K(0, 31),
 	row: K(0, 31),
-	enabled: L()
-}), tu = z({
+	enabled: R()
+}), du = B({
 	thickness: K(2, 24),
 	color: q,
 	radius: J
-}), nu = z({
+}), fu = B({
 	panels: V([
 		"spring",
 		"glide",
@@ -15391,15 +20011,15 @@ var Zc = {
 		"normal",
 		"quick"
 	])
-}), ru = V(["light", "dark"]), iu = z({
-	appearance: z({
-		windows: ru,
-		apps: ru
+}), pu = V(["light", "dark"]), mu = B({
+	appearance: B({
+		windows: pu,
+		apps: pu
 	}).optional(),
 	accent: q.optional(),
 	lockScreen: G.optional()
-}).refine((e) => Object.values(e).some((e) => e !== void 0), "set at least one of appearance, accent or lockScreen, or leave system out"), au = z({
-	creator: $c.refine(U, "a name with no hidden characters").optional(),
+}).refine((e) => Object.values(e).some((e) => e !== void 0), "set at least one of appearance, accent or lockScreen, or leave system out"), hu = B({
+	creator: ll.refine(U, "a name with no hidden characters").optional(),
 	licence: V([
 		"own-work",
 		"cc0",
@@ -15411,43 +20031,43 @@ var Zc = {
 		"permission",
 		"unknown"
 	]).optional(),
-	source: Zl(300).optional()
-}).refine((e) => Object.values(e).some((e) => e !== void 0), "give at least one of creator, licence or source, or leave credit out"), ou = F().regex(/^[0-9a-f]{64}$/, "64 lowercase hex characters"), su = rc("kind", [
-	z({
+	source: su(300).optional()
+}).refine((e) => Object.values(e).some((e) => e !== void 0), "give at least one of creator, licence or source, or leave credit out"), gu = I().regex(/^[0-9a-f]{64}$/, "64 lowercase hex characters"), _u = pc("kind", [
+	B({
 		id: G,
 		kind: H("image"),
-		file: rl,
-		sha256: ou,
+		file: pl,
+		sha256: gu,
 		bytes: K(1, 5e7),
-		credit: au.optional()
+		credit: hu.optional()
 	}),
-	z({
+	B({
 		id: G,
 		kind: H("cursor"),
-		file: nl("cur|ani", "arrow.cur"),
-		sha256: ou,
+		file: fl("cur|ani", "arrow.cur"),
+		sha256: gu,
 		bytes: K(1, 1e6),
-		credit: au.optional()
+		credit: hu.optional()
 	}),
-	z({
+	B({
 		id: G,
 		kind: H("sound"),
-		file: nl("wav", "click.wav"),
-		sha256: ou,
+		file: fl("wav", "click.wav"),
+		sha256: gu,
 		bytes: K(1, 2e6),
-		credit: au.optional()
+		credit: hu.optional()
 	}),
-	z({
+	B({
 		id: G,
 		kind: H("icon"),
-		file: nl("png|webp|ico", "folder.png"),
-		sha256: ou,
+		file: fl("png|webp|ico", "folder.png"),
+		sha256: gu,
 		bytes: K(1, 512e3),
-		credit: au.optional()
+		credit: hu.optional()
 	})
-]), cu = (e) => lc(F().max(32).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "token names are lowercase words joined by dashes"), e).refine((e) => Object.keys(e).length <= 64, "at most 64 tokens in a group"), lu = z({
+]), vu = (e) => yc(I().max(32).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "token names are lowercase words joined by dashes"), e).refine((e) => Object.keys(e).length <= 64, "at most 64 tokens in a group"), yu = B({
 	format: H("crackedui.theme"),
-	schemaVersion: B([
+	schemaVersion: dc([
 		H(1),
 		H(2),
 		H(3),
@@ -15459,50 +20079,50 @@ var Zc = {
 		H(9),
 		H(10)
 	]),
-	metadata: z({
+	metadata: B({
 		id: G,
-		name: $c,
-		version: el,
-		author: $c.optional(),
-		description: F().max(280).regex(/^[^\u0000-\u001f]*$/, "no control characters").optional(),
-		remixOf: z({
-			id: F().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, "a published theme's id"),
-			name: $c
+		name: ll,
+		version: ul,
+		author: ll.optional(),
+		description: I().max(280).regex(/^[^\u0000-\u001f]*$/, "no control characters").optional(),
+		remixOf: B({
+			id: I().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, "a published theme's id"),
+			name: ll
 		}).optional()
 	}),
-	compatibility: z({
-		minimumAppVersion: el,
-		minimumRuntimeVersion: el,
-		platforms: R(V(["windows", "macos"])).min(1).refine((e) => new Set(e).size === e.length, "each platform once")
+	compatibility: B({
+		minimumAppVersion: ul,
+		minimumRuntimeVersion: ul,
+		platforms: z(V(["windows", "macos"])).min(1).refine((e) => new Set(e).size === e.length, "each platform once")
 	}),
-	designTokens: z({
-		color: cu(Qc),
-		typography: cu(ol),
-		radius: cu(K(0, 48))
+	designTokens: B({
+		color: vu(cl),
+		typography: vu(gl),
+		radius: vu(K(0, 48))
 	}),
-	assets: R(su).max(64),
-	displays: R(z({
+	assets: z(_u).max(64),
+	displays: z(B({
 		id: G,
 		match: H("primary"),
-		wallpaper: z({
+		wallpaper: B({
 			asset: G,
-			fit: dl
+			fit: xl
 		})
 	})).length(1, "exactly one display for now"),
-	components: R(Hl).max(32),
-	windows: Kl.optional(),
-	cursor: ql.optional(),
-	sounds: Jl.optional(),
-	desktop: Yl.optional(),
-	shortcuts: R(eu).max(48).optional(),
-	edge: tu.optional(),
-	motion: nu.optional(),
-	layout: Gl.optional(),
-	system: iu.optional()
+	components: z(Ql).max(32),
+	windows: nu.optional(),
+	cursor: ru.optional(),
+	sounds: iu.optional(),
+	desktop: au.optional(),
+	shortcuts: z(uu).max(48).optional(),
+	edge: du.optional(),
+	motion: fu.optional(),
+	layout: tu.optional(),
+	system: mu.optional()
 });
-Object.keys(lu.shape);
-var uu = (e) => e.components.some((e) => jl.includes(e.type)) || e.assets.some((e) => e.kind !== "image") || !!(e.windows || e.cursor || e.sounds), du = (e) => !!(e.desktop || e.shortcuts) || e.assets.some((e) => e.kind === "icon") || e.components.some((e) => e.type === "widget" || e.type === "tray" && e.props.toggles.some((e) => kl.includes(e)) || e.type === "taskbar" && e.props.look === "pills" || "font" in e.style && sl.includes(e.style.font)) || Object.values(e.designTokens?.typography ?? {}).some((e) => sl.includes(e)), fu = (e) => !!(e.edge || e.motion) || e.components.some((e) => Ll.includes(e.type) || e.type === "taskbar" && (e.props.items !== void 0 || e.props.trayIcons !== void 0)), pu = (e) => !!e.compatibility?.platforms.includes("macos"), mu = (e) => !!e.layout || e.components.some((e) => Vl.includes(e.type) || e.type === "clock" && e.props.face !== void 0 || e.type === "dock" && e.props.magnify !== void 0), hu = (e) => !!e.system, gu = (e) => !!e.metadata.remixOf || e.assets.some((e) => e.credit), _u = (e) => e.components.some((e) => "font" in e.style && cl.includes(e.style.font) || e.type === "widget" && e.style.face !== void 0) || Object.values(e.designTokens?.typography ?? {}).some((e) => cl.includes(e)), vu = (e) => e.components.some((e) => e.type === "widget" && e.props.kind === "picture" || e.type === "clock" && e.props.face === "lcd" || "font" in e.style && ll.includes(e.style.font)) || Object.values(e.designTokens?.typography ?? {}).some((e) => ll.includes(e)), yu = (e, t) => Object.prototype.hasOwnProperty.call(e, t);
-function bu(e, t) {
+Object.keys(yu.shape);
+var bu = (e) => e.components.some((e) => Vl.includes(e.type)) || e.assets.some((e) => e.kind !== "image") || !!(e.windows || e.cursor || e.sounds), xu = (e) => !!(e.desktop || e.shortcuts) || e.assets.some((e) => e.kind === "icon") || e.components.some((e) => e.type === "widget" || e.type === "tray" && e.props.toggles.some((e) => zl.includes(e)) || e.type === "taskbar" && e.props.look === "pills" || "font" in e.style && _l.includes(e.style.font)) || Object.values(e.designTokens?.typography ?? {}).some((e) => _l.includes(e)), Su = (e) => !!(e.edge || e.motion) || e.components.some((e) => ql.includes(e.type) || e.type === "taskbar" && (e.props.items !== void 0 || e.props.trayIcons !== void 0)), Cu = (e) => !!e.compatibility?.platforms.includes("macos"), wu = (e) => !!e.layout || e.components.some((e) => Zl.includes(e.type) || e.type === "clock" && e.props.face !== void 0 || e.type === "dock" && e.props.magnify !== void 0), Tu = (e) => !!e.system, Eu = (e) => !!e.metadata.remixOf || e.assets.some((e) => e.credit), Du = (e) => e.components.some((e) => "font" in e.style && vl.includes(e.style.font) || e.type === "widget" && e.style.face !== void 0) || Object.values(e.designTokens?.typography ?? {}).some((e) => vl.includes(e)), Ou = (e) => e.components.some((e) => e.type === "widget" && e.props.kind === "picture" || e.type === "clock" && e.props.face === "lcd" || "font" in e.style && yl.includes(e.style.font)) || Object.values(e.designTokens?.typography ?? {}).some((e) => yl.includes(e)), ku = (e, t) => Object.prototype.hasOwnProperty.call(e, t);
+function Au(e, t) {
 	let n = (e, n) => t.addIssue({
 		code: "custom",
 		path: e,
@@ -15533,7 +20153,7 @@ function bu(e, t) {
 			"wallpaper",
 			"asset"
 		], `no asset called "${e.wallpaper.asset}"`);
-	}), e.schemaVersion === 1 && uu(e) && n(["schemaVersion"], "this theme uses theme format 2 parts, so schemaVersion must be 2"), e.schemaVersion < 3 && du(e) && n(["schemaVersion"], "this theme uses theme format 3 parts, so schemaVersion must be 3"), e.schemaVersion < 4 && fu(e) && n(["schemaVersion"], "this theme uses theme format 4 parts, so schemaVersion must be 4"), e.schemaVersion < 5 && pu(e) && n(["schemaVersion"], "this theme lists macos, a theme format 5 platform, so schemaVersion must be 5"), e.schemaVersion < 6 && mu(e) && n(["schemaVersion"], "this theme uses theme format 6 parts, so schemaVersion must be 6"), e.schemaVersion < 7 && hu(e) && n(["schemaVersion"], "this theme sets Windows' own look, a theme format 7 part, so schemaVersion must be 7"), e.schemaVersion < 8 && gu(e) && n(["schemaVersion"], "this theme uses credit or remixOf, theme format 8 parts, so schemaVersion must be 8"), e.schemaVersion < 9 && _u(e) && n(["schemaVersion"], "this theme uses a theme format 9 font or widget face, so schemaVersion must be 9"), e.schemaVersion < 10 && vu(e) && n(["schemaVersion"], "this theme uses a picture widget, the LCD clock or the pixel font, theme format 10 parts, so schemaVersion must be 10"), e.components.forEach((e, t) => {
+	}), e.schemaVersion === 1 && bu(e) && n(["schemaVersion"], "this theme uses theme format 2 parts, so schemaVersion must be 2"), e.schemaVersion < 3 && xu(e) && n(["schemaVersion"], "this theme uses theme format 3 parts, so schemaVersion must be 3"), e.schemaVersion < 4 && Su(e) && n(["schemaVersion"], "this theme uses theme format 4 parts, so schemaVersion must be 4"), e.schemaVersion < 5 && Cu(e) && n(["schemaVersion"], "this theme lists macos, a theme format 5 platform, so schemaVersion must be 5"), e.schemaVersion < 6 && wu(e) && n(["schemaVersion"], "this theme uses theme format 6 parts, so schemaVersion must be 6"), e.schemaVersion < 7 && Tu(e) && n(["schemaVersion"], "this theme sets Windows' own look, a theme format 7 part, so schemaVersion must be 7"), e.schemaVersion < 8 && Eu(e) && n(["schemaVersion"], "this theme uses credit or remixOf, theme format 8 parts, so schemaVersion must be 8"), e.schemaVersion < 9 && Du(e) && n(["schemaVersion"], "this theme uses a theme format 9 font or widget face, so schemaVersion must be 9"), e.schemaVersion < 10 && Ou(e) && n(["schemaVersion"], "this theme uses a picture widget, the LCD clock or the pixel font, theme format 10 parts, so schemaVersion must be 10"), e.components.forEach((e, t) => {
 		if (e.type !== "widget" || e.props.kind !== "picture") return;
 		let r = o(e.props.asset);
 		r ? r !== "image" && n([
@@ -15549,9 +20169,9 @@ function bu(e, t) {
 		], `no asset called "${e.props.asset}"`);
 	});
 	for (let t of [
-		...jl,
-		...Ll,
-		...Vl
+		...Vl,
+		...ql,
+		...Zl
 	]) e.components.filter((e) => e.type === t).length > 1 && n(["components"], `a theme has at most one ${t}`);
 	let s = (t, r) => {
 		for (let [i, a] of Object.entries(e[t] ?? {})) {
@@ -15562,14 +20182,14 @@ function bu(e, t) {
 	};
 	s("cursor", "cursor"), s("sounds", "sound");
 	let c = (t, r) => {
-		let i = r === void 0 ? null : il.exec(r);
-		i && i[1] !== "color" ? n(t, `links to ${r}, but ${t[t.length - 1]} needs a color token`) : i && !yu(e.designTokens.color, i[2]) && n(t, `there's no token called ${r}`);
+		let i = r === void 0 ? null : ml.exec(r);
+		i && i[1] !== "color" ? n(t, `links to ${r}, but ${t[t.length - 1]} needs a color token`) : i && !ku(e.designTokens.color, i[2]) && n(t, `there's no token called ${r}`);
 	};
 	c(["windows", "border"], e.windows?.border), c(["desktop", "label"], e.desktop?.label), c(["desktop", "tint"], e.desktop?.tint), c(["edge", "color"], e.edge?.color), c(["system", "accent"], e.system?.accent);
 	let l = e.system?.lockScreen, u = l === void 0 ? null : o(l) ?? "missing";
 	u === "missing" ? n(["system", "lockScreen"], `no asset called "${l}"`) : u && u !== "image" && n(["system", "lockScreen"], `"${l}" is a ${u}, not a picture`);
-	let d = typeof e.edge?.radius == "string" ? il.exec(e.edge.radius) : null;
-	d && d[1] !== "radius" ? n(["edge", "radius"], `links to ${e.edge.radius}, but radius needs a radius token`) : d && !yu(e.designTokens.radius, d[2]) && n(["edge", "radius"], `there's no token called ${e.edge.radius}`);
+	let d = typeof e.edge?.radius == "string" ? ml.exec(e.edge.radius) : null;
+	d && d[1] !== "radius" ? n(["edge", "radius"], `links to ${e.edge.radius}, but radius needs a radius token`) : d && !ku(e.designTokens.radius, d[2]) && n(["edge", "radius"], `there's no token called ${e.edge.radius}`);
 	let f = e.shortcuts ?? [], p = r(f.map((e) => e.id));
 	p >= 0 && n([
 		"shortcuts",
@@ -15600,10 +20220,10 @@ function bu(e, t) {
 			"display"
 		], `no display called "${t.display}"`);
 		for (let [i, a] of Object.entries(t.style)) {
-			let o = typeof a == "string" ? il.exec(a) : null;
+			let o = typeof a == "string" ? ml.exec(a) : null;
 			if (!o) continue;
-			let s = Wl[t.type][i];
-			o[1] === s ? yu(e.designTokens[s], o[2]) || n([
+			let s = eu[t.type][i];
+			o[1] === s ? ku(e.designTokens[s], o[2]) || n([
 				"components",
 				r,
 				"style",
@@ -15617,26 +20237,26 @@ function bu(e, t) {
 		}
 	});
 }
-var xu = lu.superRefine(bu), Su = (e, t) => {
+var ju = yu.superRefine(Au), Mu = (e, t) => {
 	let [n, r] = [e, t].map((e) => e.split(".").map(Number));
 	for (let e = 0; e < 3; e++) if (n[e] !== r[e]) return n[e] > r[e];
 	return !1;
 };
-function Cu(e) {
+function Nu(e) {
 	if (!e || typeof e != "object" || Array.isArray(e)) return "file: not a theme (expected a JSON object)";
 	let t = e;
 	if (t.format !== "crackedui.theme") return "format: not a QloudUI theme (expected \"crackedui.theme\")";
 	if (typeof t.schemaVersion == "number" && t.schemaVersion > 10) return `schemaVersion: made for a newer QloudUI (theme format ${t.schemaVersion}). Update QloudUI to open it.`;
 	let n = t.compatibility && typeof t.compatibility == "object" ? t.compatibility.minimumAppVersion : void 0;
-	return typeof n == "string" && /^\d+\.\d+\.\d+$/.test(n) && Su(n, "0.1.4") ? `compatibility.minimumAppVersion: needs QloudUI ${n} or newer (this is ${Fc})` : null;
+	return typeof n == "string" && /^\d+\.\d+\.\d+$/.test(n) && Mu(n, "0.1.4") ? `compatibility.minimumAppVersion: needs QloudUI ${n} or newer (this is ${Gc})` : null;
 }
-function wu(e) {
-	let t = Cu(e);
+function Pu(e) {
+	let t = Nu(e);
 	if (t) return {
 		ok: !1,
 		problems: [t]
 	};
-	let n = xu.safeParse(e);
+	let n = ju.safeParse(e);
 	return n.success ? {
 		ok: !0,
 		theme: n.data
@@ -15645,7 +20265,7 @@ function wu(e) {
 		problems: n.error.issues.map((e) => `${e.path.join(".") || "file"}: ${e.message}`)
 	};
 }
-var Tu = Object.values(/* @__PURE__ */ Object.assign({
+var Fu = Object.values(/* @__PURE__ */ Object.assign({
 	"../../resources/default-themes/arena.json": e,
 	"../../resources/default-themes/catppuccin-mocha.json": t,
 	"../../resources/default-themes/cloud-nine.json": n,
@@ -15654,30 +20274,40 @@ var Tu = Object.values(/* @__PURE__ */ Object.assign({
 	"../../resources/default-themes/lofi-room.json": a,
 	"../../resources/default-themes/midnight-city.json": o,
 	"../../resources/default-themes/study-os.json": s
-})).map((e) => xu.parse(e));
+})).map((e) => ju.parse(e));
 Object.values(/* @__PURE__ */ Object.assign({
 	"../../resources/premium-themes/aero-dream.json": c,
 	"../../resources/premium-themes/attic-rain.json": l,
 	"../../resources/premium-themes/blue-hour.json": u,
-	"../../resources/premium-themes/chrome-rose.json": d,
-	"../../resources/premium-themes/cobalt-console.json": f,
-	"../../resources/premium-themes/desk-grid.json": p,
-	"../../resources/premium-themes/garden-day.json": m,
-	"../../resources/premium-themes/hi-fi-hour.json": h,
-	"../../resources/premium-themes/ink-frame.json": g,
-	"../../resources/premium-themes/night-chart.json": ee,
-	"../../resources/premium-themes/pastel-pop.json": te,
-	"../../resources/premium-themes/pixel-night.json": ne,
-	"../../resources/premium-themes/save-point.json": re,
-	"../../resources/premium-themes/seaside-stop.json": ie,
-	"../../resources/premium-themes/strawberry-milk.json": ae,
-	"../../resources/premium-themes/two-ink-press.json": oe,
-	"../../resources/premium-themes/understory.json": se,
-	"../../resources/premium-themes/velvet-stage.json": ce,
-	"../../resources/premium-themes/violet-station.json": le
-})).map((e) => xu.parse(e));
+	"../../resources/premium-themes/cherry-counter.json": d,
+	"../../resources/premium-themes/chrome-rose.json": f,
+	"../../resources/premium-themes/cloud-laundry.json": p,
+	"../../resources/premium-themes/cobalt-console.json": m,
+	"../../resources/premium-themes/corner-shop.json": h,
+	"../../resources/premium-themes/desk-grid.json": g,
+	"../../resources/premium-themes/frost-lab.json": ee,
+	"../../resources/premium-themes/garden-day.json": te,
+	"../../resources/premium-themes/hi-fi-hour.json": ne,
+	"../../resources/premium-themes/ink-frame.json": re,
+	"../../resources/premium-themes/lake-cabin.json": ie,
+	"../../resources/premium-themes/lantern-ferry.json": ae,
+	"../../resources/premium-themes/lilac-letter.json": oe,
+	"../../resources/premium-themes/night-chart.json": se,
+	"../../resources/premium-themes/night-garage.json": ce,
+	"../../resources/premium-themes/pastel-pop.json": le,
+	"../../resources/premium-themes/pilot-seat.json": ue,
+	"../../resources/premium-themes/pixel-night.json": de,
+	"../../resources/premium-themes/save-point.json": fe,
+	"../../resources/premium-themes/seaside-stop.json": pe,
+	"../../resources/premium-themes/strawberry-milk.json": me,
+	"../../resources/premium-themes/tea-room.json": he,
+	"../../resources/premium-themes/two-ink-press.json": ge,
+	"../../resources/premium-themes/understory.json": _e,
+	"../../resources/premium-themes/velvet-stage.json": ve,
+	"../../resources/premium-themes/violet-station.json": ye
+})).map((e) => ju.parse(e));
 // src/import-words.ts
-var Eu = 40, X = "Nothing in it was run.", Du = {
+var Iu = 40, X = "Nothing in it was run.", Lu = {
 	metadata: "its name and details",
 	designTokens: "its colours, fonts and sizes",
 	displays: "its wallpaper and screen",
@@ -15697,7 +20327,7 @@ var Eu = 40, X = "Nothing in it was run.", Du = {
 	schemaVersion: "its version details",
 	file: "the file's top level"
 };
-function Ou(e) {
+function Ru(e) {
 	let t = e[0] ?? "", n = (e) => e.test(t);
 	if (n(/^file: larger than/)) return `It's larger than 256 KB, so it can't be a theme file. ${X}`;
 	if (n(/^file: not valid UTF-8/)) return `Its text isn't saved as UTF-8, the only kind a theme file can be. ${X}`;
@@ -15709,14 +20339,14 @@ function Ou(e) {
 	if (n(/^schemaVersion: made for a newer/)) return "It was made for a newer QloudUI. Update QloudUI to open it.";
 	let r = /^compatibility\.minimumAppVersion: needs QloudUI (\S+) or newer/.exec(t);
 	if (r) return `It needs QloudUI ${r[1]} or newer. Update QloudUI to open it.`;
-	let i = [...new Set(e.map((e) => Du[e.split(/[.:]/)[0]] ?? Du.file))], a = i.length > 1 ? `${i.slice(0, -1).join(", ")} and ${i[i.length - 1]}` : i[0], o = /^([^:\s]+): /.exec(t)?.[1];
+	let i = [...new Set(e.map((e) => Lu[e.split(/[.:]/)[0]] ?? Lu.file))], a = i.length > 1 ? `${i.slice(0, -1).join(", ")} and ${i[i.length - 1]}` : i[0], o = /^([^:\s]+): /.exec(t)?.[1];
 	return `It has settings this app can't read, in ${a}${o && o !== "file" ? `, starting with ${o}` : ""}, so it can't be opened. ${X}`;
 }
-function ku(e) {
-	let t = e.slice(0, Eu);
+function zu(e) {
+	let t = e.slice(0, Iu);
 	return /[\uD800-\uDBFF]$/.test(t) && (t = t.slice(0, -1)), t.trimEnd();
 }
-function Au(e) {
+function Bu(e) {
 	if (!e.length) return {
 		ok: !1,
 		say: `It's empty. ${X}`
@@ -15725,42 +20355,42 @@ function Au(e) {
 		ok: !1,
 		say: `It starts with a hidden mark some editors add (a byte-order mark), which a theme file can't have. Save it as UTF-8 without one. ${X}`
 	};
-	let t = Lc(e);
+	let t = qc(e);
 	if (!t.ok) return {
 		ok: !1,
-		say: Ou(t.problems)
+		say: Ru(t.problems)
 	};
 	let n = [], r = t.json?.metadata;
-	r && typeof r.name == "string" && r.name.length > Eu && (r.name = ku(r.name), n.push(`Its name was longer than ${Eu} characters, so it's kept as "${r.name}".`));
-	let i = wu(t.json);
+	r && typeof r.name == "string" && r.name.length > Iu && (r.name = zu(r.name), n.push(`Its name was longer than ${Iu} characters, so it's kept as "${r.name}".`));
+	let i = Pu(t.json);
 	return i.ok ? {
 		ok: !0,
 		theme: i.theme,
 		notes: n
 	} : {
 		ok: !1,
-		say: Ou(i.problems)
+		say: Ru(i.problems)
 	};
 }
 // src/limits.ts
-var ju = 5e7, Mu = Uint32Array.from({ length: 256 }, (e, t) => {
+var Vu = 5e7, Hu = Uint32Array.from({ length: 256 }, (e, t) => {
 	let n = t;
 	for (let e = 0; e < 8; e++) n = n & 1 ? 0xedb88320 ^ n >>> 1 : n >>> 1;
 	return n >>> 0;
 });
-function Nu(e) {
+function Uu(e) {
 	let t = 0xffffffff;
-	for (let n = 0; n < e.length; n++) t = Mu[(t ^ e[n]) & 255] ^ t >>> 8;
+	for (let n = 0; n < e.length; n++) t = Hu[(t ^ e[n]) & 255] ^ t >>> 8;
 	return (t ^ 0xffffffff) >>> 0;
 }
-var Pu = 33;
-function Fu(e) {
+var Wu = 33;
+function Gu(e) {
 	let t = new TextEncoder(), n = [], r = [], i = 0;
 	for (let a of e) {
-		let e = t.encode(a.name), o = Nu(a.data), s = new Uint8Array(30 + e.length), c = new DataView(s.buffer);
-		c.setUint32(0, 67324752, !0), c.setUint16(4, 20, !0), c.setUint16(12, Pu, !0), c.setUint32(14, o, !0), c.setUint32(18, a.data.length, !0), c.setUint32(22, a.data.length, !0), c.setUint16(26, e.length, !0), s.set(e, 30);
+		let e = t.encode(a.name), o = Uu(a.data), s = new Uint8Array(30 + e.length), c = new DataView(s.buffer);
+		c.setUint32(0, 67324752, !0), c.setUint16(4, 20, !0), c.setUint16(12, Wu, !0), c.setUint32(14, o, !0), c.setUint32(18, a.data.length, !0), c.setUint32(22, a.data.length, !0), c.setUint16(26, e.length, !0), s.set(e, 30);
 		let l = new Uint8Array(46 + e.length), u = new DataView(l.buffer);
-		u.setUint32(0, 33639248, !0), u.setUint16(4, 20, !0), u.setUint16(6, 20, !0), u.setUint16(14, Pu, !0), u.setUint32(16, o, !0), u.setUint32(20, a.data.length, !0), u.setUint32(24, a.data.length, !0), u.setUint16(28, e.length, !0), u.setUint32(42, i, !0), l.set(e, 46), n.push(s, a.data), r.push(l), i += s.length + a.data.length;
+		u.setUint32(0, 33639248, !0), u.setUint16(4, 20, !0), u.setUint16(6, 20, !0), u.setUint16(14, Wu, !0), u.setUint32(16, o, !0), u.setUint32(20, a.data.length, !0), u.setUint32(24, a.data.length, !0), u.setUint16(28, e.length, !0), u.setUint32(42, i, !0), l.set(e, 46), n.push(s, a.data), r.push(l), i += s.length + a.data.length;
 	}
 	let a = r.reduce((e, t) => e + t.length, 0), o = /* @__PURE__ */ new Uint8Array(22), s = new DataView(o.buffer);
 	s.setUint32(0, 0x6054b50, !0), s.setUint16(8, e.length, !0), s.setUint16(10, e.length, !0), s.setUint32(12, a, !0), s.setUint32(16, i, !0);
@@ -15773,15 +20403,15 @@ function Fu(e) {
 	return c;
 }
 // src/open-bundle.ts
-var Iu = ju, Lu = {
+var Ku = Vu, qu = {
 	cursor: 1e6,
 	sound: 2e6,
 	icon: 512e3
-}, Ru = "setup.json", zu = Tu.map((e) => ({
+}, Ju = "setup.json", Yu = Fu.map((e) => ({
 	name: e.metadata.name,
 	asset: e.assets.find((t) => t.id === e.displays[0].wallpaper.asset)
-})), Bu = 64e6, Vu = 66, Hu = /^[a-z0-9-]+\.[a-z0-9]+$/, Uu = (e) => e.kind === "image" ? Iu : Lu[e.kind], Wu = new Set(zu.map((e) => e.asset.sha256)), Gu = (e) => e.assets.filter((e) => !Wu.has(e.sha256));
-function Ku(e) {
+})), Xu = 64e6, Zu = 66, Qu = /^[a-z0-9-]+\.[a-z0-9]+$/, $u = (e) => e.kind === "image" ? Ku : qu[e.kind], ed = new Set(Yu.map((e) => e.asset.sha256)), td = (e) => e.assets.filter((e) => !ed.has(e.sha256));
+function nd(e) {
 	let t = new DataView(e.buffer, e.byteOffset, e.byteLength), n = -1;
 	for (let r = e.length - 22; r >= Math.max(0, e.length - 22 - 65535); r--) if (t.getUint32(r, !0) === 0x6054b50) {
 		n = r;
@@ -15789,7 +20419,7 @@ function Ku(e) {
 	}
 	if (n < 0) return "damaged";
 	let r = t.getUint16(n + 10, !0), i = t.getUint32(n + 12, !0), a = t.getUint32(n + 16, !0);
-	if (r > Vu) return `has ${r} files inside. A theme carries at most 64`;
+	if (r > Zu) return `has ${r} files inside. A theme carries at most 64`;
 	if (a + i > n) return "damaged";
 	let o = [], s = new TextDecoder("utf-8", { fatal: !0 });
 	for (let i = 0, c = a; i < r; i++) {
@@ -15801,7 +20431,7 @@ function Ku(e) {
 			return "damaged";
 		}
 		if (r & 1) return `has a locked (encrypted) file inside, ${g}`;
-		if (!Hu.test(g)) return `has a file named "${[...g].slice(0, 60).join("")}" inside. A theme's files have plain names and no folders`;
+		if (!Qu.test(g)) return `has a file named "${[...g].slice(0, 60).join("")}" inside. A theme's files have plain names and no folders`;
 		if (i !== 0 && i !== 8) return `packs ${g} in a way this app can't read`;
 		if (o.some((e) => e.name === g)) return `has ${g} inside twice`;
 		if (h + 30 > e.length || t.getUint32(h, !0) !== 67324752) return "damaged";
@@ -15817,8 +20447,8 @@ function Ku(e) {
 	}
 	return o;
 }
-async function qu(e) {
-	if (e.method === 0) return e.data.length === e.size && Nu(e.data) === e.crc ? e.data : null;
+async function rd(e) {
+	if (e.method === 0) return e.data.length === e.size && Uu(e.data) === e.crc ? e.data : null;
 	let t = 0, n = new ReadableStream({ pull(n) {
 		t >= e.data.length ? n.close() : n.enqueue(e.data.subarray(t, t += 16384));
 	} }).pipeThrough(new DecompressionStream("deflate-raw")).getReader(), r = [], i = 0;
@@ -15835,15 +20465,15 @@ async function qu(e) {
 	if (i !== e.size) return null;
 	let a = new Uint8Array(i), o = 0;
 	for (let e of r) a.set(e, o), o += e.length;
-	return Nu(a) === e.crc ? a : null;
+	return Uu(a) === e.crc ? a : null;
 }
-var Ju = (e) => [...new Uint8Array(e)].map((e) => e.toString(16).padStart(2, "0")).join(""), Yu = (e) => e >= 1e6 ? `${(e / 1e6).toFixed(1).replace(/\.0$/, "")} MB` : `${Math.max(1, Math.round(e / 1e3))} KB`;
-async function Xu(e, t, n) {
+var id = (e) => [...new Uint8Array(e)].map((e) => e.toString(16).padStart(2, "0")).join(""), ad = (e) => e >= 1e6 ? `${(e / 1e6).toFixed(1).replace(/\.0$/, "")} MB` : `${Math.max(1, Math.round(e / 1e3))} KB`;
+async function od(e, t, n) {
 	if (e.length > 64e6) return {
 		ok: !1,
-		say: `is ${Yu(e.length)}. A theme with its files can be up to ${Yu(Bu)}`
+		say: `is ${ad(e.length)}. A theme with its files can be up to ${ad(Xu)}`
 	};
-	let r = Ku(e);
+	let r = nd(e);
 	if (typeof r == "string") return {
 		ok: !1,
 		say: r === "damaged" ? "is damaged, or isn't a QloudUI theme" : r
@@ -15855,7 +20485,7 @@ async function Xu(e, t, n) {
 	};
 	if (i > a) return {
 		ok: !1,
-		say: `would unpack to ${Yu(i)}. A theme with its files can be up to ${Yu(a)}`
+		say: `would unpack to ${ad(i)}. A theme with its files can be up to ${ad(a)}`
 	};
 	let o = r.find((e) => e.name === "theme.json");
 	if (!o) return {
@@ -15866,24 +20496,24 @@ async function Xu(e, t, n) {
 		ok: !1,
 		say: "has a theme.json larger than 256 KB"
 	};
-	let s = await qu(o);
+	let s = await rd(o);
 	if (!s) return {
 		ok: !1,
 		say: "has a damaged theme.json"
 	};
-	let c = Au(s);
+	let c = Bu(s);
 	if (!c.ok) return {
 		ok: !1,
 		say: `has a theme inside with a problem. ${c.say.replace(/\.$/, "")}`
 	};
-	let l = new Map(Gu(c.theme).map((e) => [e.file, e])), u = [], d;
+	let l = new Map(td(c.theme).map((e) => [e.file, e])), u = [], d;
 	for (let e of r) {
 		if (e === o) continue;
 		if (t && e.name === "setup.json") {
-			let n = e.size <= 5e6 ? await qu(e) : null, r = n && t(n);
+			let n = e.size <= 5e6 ? await rd(e) : null, r = n && t(n);
 			if (!r) return {
 				ok: !1,
-				say: `has a damaged ${Ru} inside`
+				say: `has a damaged ${Ju} inside`
 			};
 			d = r;
 			continue;
@@ -15893,16 +20523,16 @@ async function Xu(e, t, n) {
 			ok: !1,
 			say: `has ${e.name} inside, which the theme doesn't use`
 		};
-		if (e.size > Uu(n)) return {
+		if (e.size > $u(n)) return {
 			ok: !1,
-			say: `has ${e.name} inside at ${Yu(e.size)}. ${{
+			say: `has ${e.name} inside at ${ad(e.size)}. ${{
 				image: "Pictures",
 				cursor: "Cursors",
 				sound: "Sounds",
 				icon: "Icons"
-			}[n.kind]} can be up to ${Yu(Uu(n))}`
+			}[n.kind]} can be up to ${ad($u(n))}`
 		};
-		let r = await qu(e), i = {
+		let r = await rd(e), i = {
 			ok: !1,
 			say: `has ${e.name} inside, which was changed after the theme was made, so nothing was added`
 		};
@@ -15910,7 +20540,7 @@ async function Xu(e, t, n) {
 			ok: !1,
 			say: `has a damaged ${e.name} inside`
 		};
-		if (Ju(await crypto.subtle.digest("SHA-256", r)) !== n.sha256) return i;
+		if (id(await crypto.subtle.digest("SHA-256", r)) !== n.sha256) return i;
 		u.push({
 			asset: n,
 			bytes: r
@@ -15926,7 +20556,7 @@ async function Xu(e, t, n) {
 	};
 }
 // src/inside.ts
-var Zu = {
+var sd = {
 	wallpaper: "Wallpaper",
 	dock: "Dock",
 	clock: "Clock",
@@ -15949,16 +20579,16 @@ var Zu = {
 	layout: "Window layout",
 	system: "Windows look"
 };
-function Qu(e) {
+function cd(e) {
 	let t = /* @__PURE__ */ new Set(["wallpaper", ...e.components.map((e) => e.type)]);
-	return e.windows && t.add("windows"), e.cursor && Object.values(e.cursor).some(Boolean) && t.add("cursor"), e.sounds && Object.values(e.sounds).some(Boolean) && t.add("sounds"), e.desktop && t.add("desktop"), e.edge && t.add("edge"), e.motion && t.add("motion"), e.layout && t.add("layout"), e.system && t.add("system"), e.shortcuts?.length && t.add("shortcuts"), Object.keys(Zu).filter((e) => t.has(e));
+	return e.windows && t.add("windows"), e.cursor && Object.values(e.cursor).some(Boolean) && t.add("cursor"), e.sounds && Object.values(e.sounds).some(Boolean) && t.add("sounds"), e.desktop && t.add("desktop"), e.edge && t.add("edge"), e.motion && t.add("motion"), e.layout && t.add("layout"), e.system && t.add("system"), e.shortcuts?.length && t.add("shortcuts"), Object.keys(sd).filter((e) => t.has(e));
 }
-var $u = (e) => ({
-	parts: Qu(e),
+var ld = (e) => ({
+	parts: cd(e),
 	platforms: e.compatibility.platforms,
 	version: /^(\d{1,5}\.){2}\d{1,5}$/.test(e.metadata.version) ? e.metadata.version : null,
 	format: e.schemaVersion
-}), ed = {
+}), ud = {
 	IHDR: 13,
 	PLTE: 768,
 	tRNS: 256,
@@ -15967,7 +20597,7 @@ var $u = (e) => ({
 	sRGB: 1,
 	sBIT: 4,
 	cICP: 4
-}, td = {
+}, dd = {
 	WEBP: {
 		is: "webp",
 		most: {
@@ -15994,7 +20624,7 @@ var $u = (e) => ({
 			LIST: 1e400
 		}
 	}
-}, nd = [
+}, fd = [
 	219,
 	192,
 	193,
@@ -16002,12 +20632,12 @@ var $u = (e) => ({
 	196,
 	218,
 	221
-], rd = 2e4;
-function id(e) {
+], pd = 2e4;
+function md(e) {
 	let t = new DataView(e.buffer, e.byteOffset, e.byteLength), n = (t, n) => String.fromCharCode(...e.subarray(t, t + n)), r = [], i = /* @__PURE__ */ new Set(), a = (e, t, n) => n <= (e[t] ?? -1) && !i.has(t) && !!i.add(t), o = 0;
 	try {
 		if (e[0] === 255 && e[1] === 216 && e[2] === 255) for (let e = 2;;) {
-			if (t.getUint8(e) !== 255 || ++o > rd) return null;
+			if (t.getUint8(e) !== 255 || ++o > pd) return null;
 			let s = t.getUint8(e + 1);
 			if (s === 255) {
 				e++;
@@ -16024,14 +20654,14 @@ function id(e) {
 				if (c !== 10 + 3 * t.getUint8(e + 9) || i.has("size")) return null;
 				i.add("size");
 			}
-			if (nd.includes(s) || s === 224 && n(e + 4, 5) === "JFIF\0" && a({ JFIF: 18 }, "JFIF", c) || s === 238 && n(e + 4, 5) === "Adobe" && a({ Adobe: 16 }, "Adobe", c) || r.push([e, e + c]), s === 218 && c !== 8 + 2 * t.getUint8(e + 4)) return null;
+			if (fd.includes(s) || s === 224 && n(e + 4, 5) === "JFIF\0" && a({ JFIF: 18 }, "JFIF", c) || s === 238 && n(e + 4, 5) === "Adobe" && a({ Adobe: 16 }, "Adobe", c) || r.push([e, e + c]), s === 218 && c !== 8 + 2 * t.getUint8(e + 4)) return null;
 			if (e += c, s === 218) for (i.add("scan"); t.getUint8(e) !== 255 || t.getUint8(e + 1) === 0 || t.getUint8(e + 1) >= 208 && t.getUint8(e + 1) <= 215;) e++;
 		}
 		if (n(0, 8) === "PNG\r\n\n") {
 			if (n(12, 4) !== "IHDR" || t.getUint32(8) !== 13) return null;
 			for (let s = 8;;) {
 				let c = t.getUint32(s), l = n(s + 4, 4), u = s;
-				if (++o > rd) return null;
+				if (++o > pd) return null;
 				if (s += 12 + c, t.getUint8(s - 1), l === "IEND") return i.has("IDAT") && c === 0 ? {
 					is: "png",
 					end: s,
@@ -16040,19 +20670,19 @@ function id(e) {
 				if (l === "IDAT") {
 					if (!i.has(l) && ((e[u + 8] & 15) != 8 || t.getUint16(u + 8) % 31)) return null;
 					i.add(l);
-				} else a(ed, l, c) || r.push([u, s]);
+				} else a(ud, l, c) || r.push([u, s]);
 			}
 		}
 		if (n(0, 4) === "RIFF") {
-			let s = td[n(8, 4)], c = t.getUint32(4, !0), l = 8 + c + (c % 2 && e.length > 8 + c ? 1 : 0);
+			let s = dd[n(8, 4)], c = t.getUint32(4, !0), l = 8 + c + (c % 2 && e.length > 8 + c ? 1 : 0);
 			if (!s || l > e.length) return null;
 			for (let i = 12; i < 8 + c;) {
 				let c = n(i, 4), u = t.getUint32(i + 4, !0), d = Math.min(i + 8 + u + u % 2, l);
-				if (i + 8 + u > l || ++o > rd) return null;
+				if (i + 8 + u > l || ++o > pd) return null;
 				if (c === "LIST" && n(i + 8, 4) !== "fram" || !a(s.most, c, u)) r.push([i, d]), i = d;
 				else {
 					if (c === "LIST") for (let r = i + 12; r < i + 8 + u;) {
-						let a = t.getUint32(r + 4, !0), o = n(r, 4) === "icon" && r + 8 + a <= i + 8 + u ? id(e.subarray(r + 8, r + 8 + a)) : null;
+						let a = t.getUint32(r + 4, !0), o = n(r, 4) === "icon" && r + 8 + a <= i + 8 + u ? md(e.subarray(r + 8, r + 8 + a)) : null;
 						if (!o || o.is !== "cur" && o.is !== "ico" || o.end !== a || o.extra.length) return null;
 						r += 8 + a + a % 2;
 					}
@@ -16072,9 +20702,9 @@ function id(e) {
 			for (let [r, a] of n) {
 				if (r !== i || (i += a) > e.length) return null;
 				if (t.getUint32(r) === 0x89504e47) {
-					let t = id(e.subarray(r, i));
+					let t = md(e.subarray(r, i));
 					if (!t || t.end !== a || t.extra.length) return null;
-				} else if (t.getUint32(r, !0) !== 40 || a < ad(t, r)) return null;
+				} else if (t.getUint32(r, !0) !== 40 || a < hd(t, r)) return null;
 			}
 			return {
 				is: s === 1 ? "ico" : "cur",
@@ -16085,14 +20715,14 @@ function id(e) {
 	} catch {}
 	return null;
 }
-function ad(e, t) {
+function hd(e, t) {
 	let n = e.getInt32(t + 4, !0), r = Math.abs(e.getInt32(t + 8, !0)) / 2, i = e.getUint16(t + 14, !0);
 	return n > 0 && r >= 1 && i > 0 ? 40 + Math.ceil(n * i / 32) * 4 * r : 1e400;
 }
-var od = 5242880, sd = F().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase words joined by dashes"), cd = F().regex(/^\d+\.\d+\.\d+$/, "a version like 1.0.0"), Z = (e, t) => qs().min(e).max(t), ld = "no hidden or right-to-left control characters", ud = (e) => F().min(1).max(e).regex(/^[^\u0000-\u001f]*$/, "no control characters").refine(U, ld).refine((e) => !/:\/\/|\\|\.\.\//.test(e), "no web addresses or paths"), dd = F().regex(/^[0-9a-f]{64}$/, "64 lowercase hex characters"), fd = (e) => {
+var gd = 5242880, _d = I().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase words joined by dashes"), vd = I().regex(/^\d+\.\d+\.\d+$/, "a version like 1.0.0"), Z = (e, t) => nc().min(e).max(t), yd = "no hidden or right-to-left control characters", bd = (e) => I().min(1).max(e).regex(/^[^\u0000-\u001f]*$/, "no control characters").refine(U, yd).refine((e) => !/:\/\/|\\|\.\.\//.test(e), "no web addresses or paths"), xd = I().regex(/^[0-9a-f]{64}$/, "64 lowercase hex characters"), Sd = (e) => {
 	let [t, n, r] = e.split("-").map(Number), i = new Date(Date.UTC(t, n - 1, r));
 	return i.getUTCMonth() === n - 1 && i.getUTCDate() === r;
-}, pd = V([
+}, Cd = V([
 	"theme",
 	"dock",
 	"taskbar",
@@ -16106,33 +20736,33 @@ var od = 5242880, sd = F().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 	"sound",
 	"motion",
 	"wallpaper"
-]), md = [
+]), wd = [
 	"cpu",
 	"memory",
 	"network",
 	"battery",
 	"volume",
 	"disk"
-], hd = V([
+], Td = V([
 	"time",
 	"date",
 	"media",
 	"weather",
 	"calendar",
 	"countdown",
-	...md
-]), gd = V(md), _d = B([V([
+	...wd
+]), Ed = V(wd), Dd = dc([V([
 	"accent",
 	"text",
 	"surface",
 	"muted"
-]), F().regex(/^#[0-9a-f]{6}$/i, "a colour like #5fe3cf")]), vd = [
+]), I().regex(/^#[0-9a-f]{6}$/i, "a colour like #5fe3cf")]), Od = [
 	"dot",
 	"bolt",
 	"wave",
 	"star",
 	"chevron"
-], yd = [
+], kd = [
 	"grain",
 	"lines",
 	"dots",
@@ -16142,7 +20772,7 @@ var od = 5242880, sd = F().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 	"rings",
 	"waves",
 	"checks"
-], bd = [
+], Ad = [
 	"circle",
 	"square",
 	"diamond",
@@ -16150,13 +20780,13 @@ var od = 5242880, sd = F().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 	"cross",
 	"ring"
 ], Q = {
-	at: sc([
+	at: _c([
 		Z(0, 2e3),
 		Z(0, 2e3),
 		Z(1, 2e3),
 		Z(1, 2e3)
 	]),
-	color: _d.optional(),
+	color: Dd.optional(),
 	opacity: Z(10, 100).optional(),
 	motion: V([
 		"pulse",
@@ -16171,72 +20801,72 @@ var od = 5242880, sd = F().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 		"md",
 		"pill"
 	]).optional()
-}, xd = rc("block", [
-	z({
+}, jd = pc("block", [
+	B({
 		block: H("text"),
 		...Q,
-		reading: hd.optional(),
-		text: ud(24).optional(),
+		reading: Td.optional(),
+		text: bd(24).optional(),
 		size: V([
 			"sm",
 			"md",
 			"lg"
 		]).optional()
 	}).refine((e) => e.reading === void 0 != (e.text === void 0), "give either a reading or a text, not both"),
-	z({
+	B({
 		block: H("icon"),
 		...Q,
-		icon: V(vd)
+		icon: V(Od)
 	}),
-	z({
+	B({
 		block: H("ring"),
 		...Q,
-		reading: gd.optional()
+		reading: Ed.optional()
 	}),
-	z({
+	B({
 		block: H("bar"),
 		...Q,
-		reading: gd.optional()
+		reading: Ed.optional()
 	}),
-	z({
+	B({
 		block: H("graph"),
 		...Q,
-		reading: gd
+		reading: Ed
 	}),
-	z({
+	B({
 		block: H("waveform"),
 		...Q,
 		reading: V(["volume", "media"]).optional()
 	}),
-	z({
+	B({
 		block: H("picture"),
 		...Q,
-		art: V(yd)
+		art: V(kd)
 	}),
-	z({
+	B({
 		block: H("list"),
 		...Q,
-		rows: R(hd).min(1).max(4)
+		rows: z(Td).min(1).max(4)
 	}),
-	z({
+	B({
 		block: H("button"),
 		...Q,
-		label: ud(16)
+		label: bd(16)
 	}),
-	z({
+	B({
 		block: H("shape"),
 		...Q,
-		shape: V(bd),
-		outline: L().optional()
+		shape: V(Ad),
+		outline: R().optional()
 	}),
-	z({
+	B({
 		block: H("gradient"),
 		...Q,
-		to: _d,
+		to: Dd,
 		angle: Z(0, 359)
 	})
-]), Sd = z({
-	box: z({
+]), Md = B({
+	box: B({
 		w: Z(40, 2e3),
 		h: Z(20, 2e3),
 		radius: V([
@@ -16257,9 +20887,9 @@ var od = 5242880, sd = F().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 			"leaf",
 			"tab"
 		]).optional(),
-		border: z({
+		border: B({
 			w: Z(1, 3),
-			color: _d
+			color: Dd
 		}).optional(),
 		shadow: V([
 			"none",
@@ -16269,7 +20899,7 @@ var od = 5242880, sd = F().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 		]).optional(),
 		place: V(["left"]).optional()
 	}),
-	blocks: R(xd).max(24)
+	blocks: z(jd).max(24)
 }).superRefine((e, t) => e.blocks.forEach((n, r) => {
 	let [i, a, o, s] = n.at;
 	(i + o > e.box.w || a + s > e.box.h) && t.addIssue({
@@ -16281,32 +20911,32 @@ var od = 5242880, sd = F().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 		],
 		message: "this block reaches outside the box"
 	});
-})), Cd = [
+})), Nd = [
 	"dock",
 	"taskbar",
 	"widget",
 	"island",
 	"start",
 	"launcher"
-], $ = F().regex(/^#[0-9a-f]{6}$/i, "a colour like #5fe3cf"), wd = z({
+], $ = I().regex(/^#[0-9a-f]{6}$/i, "a colour like #5fe3cf"), Pd = B({
 	accent: $,
 	text: $,
 	surface: $
-}), Td = {
+}), Fd = {
 	format: H(1),
-	name: ud(40)
-}, Ed = [
+	name: bd(40)
+}, Id = [
 	"timer",
 	"todo",
 	"photos",
 	"clock"
-], Dd = z({
-	...Td,
-	kind: V(Cd),
-	look: Sd,
-	palette: wd.optional(),
-	app: V(Ed).optional(),
-	minutes: sc([Z(1, 120), Z(1, 60)]).optional()
+], Ld = B({
+	...Fd,
+	kind: V(Nd),
+	look: Md,
+	palette: Pd.optional(),
+	app: V(Id).optional(),
+	minutes: _c([Z(1, 120), Z(1, 60)]).optional()
 }).refine((e) => e.look.box.place === void 0 || e.kind === "taskbar", {
 	path: [
 		"look",
@@ -16320,13 +20950,13 @@ var od = 5242880, sd = F().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 }).refine((e) => e.minutes === void 0 || e.app === "timer", {
 	path: ["minutes"],
 	message: "minutes are for a timer"
-}), Od = z({
+}), Rd = B({
 	angle: Z(0, 359),
-	stops: R(z({
+	stops: z(B({
 		at: Z(0, 100),
 		color: $
 	})).min(2).max(4),
-	glow: z({
+	glow: B({
 		x: Z(0, 100),
 		y: Z(0, 100),
 		r: Z(10, 100),
@@ -16334,7 +20964,7 @@ var od = 5242880, sd = F().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 		opacity: Z(10, 100)
 	}).optional(),
 	grain: Z(0, 40).optional(),
-	strokes: R(z({
+	strokes: z(B({
 		x: Z(0, 100),
 		y: Z(0, 100),
 		len: Z(5, 120),
@@ -16343,14 +20973,14 @@ var od = 5242880, sd = F().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 		opacity: Z(5, 100),
 		color: $
 	})).max(8).optional(),
-	seal: z({
+	seal: B({
 		x: Z(0, 100),
 		y: Z(0, 100),
 		size: Z(1, 12),
 		color: $,
 		opacity: Z(10, 100)
 	}).optional(),
-	layers: R(z({
+	layers: z(B({
 		kind: V([
 			"peaks",
 			"hills",
@@ -16364,7 +20994,7 @@ var od = 5242880, sd = F().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 		to: $.optional(),
 		opacity: Z(10, 100)
 	})).max(6).optional(),
-	sun: z({
+	sun: B({
 		x: Z(0, 100),
 		y: Z(0, 100),
 		size: Z(1, 40),
@@ -16372,49 +21002,49 @@ var od = 5242880, sd = F().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 		opacity: Z(10, 100),
 		halo: Z(0, 100).optional()
 	}).optional(),
-	stars: z({
+	stars: B({
 		count: Z(10, 400),
 		seed: Z(0, 9999),
 		top: Z(5, 100),
 		color: $,
 		opacity: Z(10, 100)
 	}).optional()
-}), kd = z({
-	...Td,
+}), zd = B({
+	...Fd,
 	kind: H("theme"),
-	palette: wd,
-	parts: z({
-		dock: Sd.optional(),
-		taskbar: Sd.optional(),
-		island: Sd.optional(),
-		start: Sd.optional(),
-		launcher: Sd.optional()
+	palette: Pd,
+	parts: B({
+		dock: Md.optional(),
+		taskbar: Md.optional(),
+		island: Md.optional(),
+		start: Md.optional(),
+		launcher: Md.optional()
 	}),
-	scenes: R(Od).min(6).max(12).optional()
+	scenes: z(Rd).min(6).max(12).optional()
 }).refine((e) => Object.keys(e.parts).length >= 2, {
 	path: ["parts"],
 	message: "a theme gives looks to at least two parts"
 }).refine((e) => Object.keys(e.parts).every((t) => t === "taskbar" || e.parts[t]?.box.place === void 0), {
 	path: ["parts"],
 	message: "only a taskbar can stand on the left"
-}), Ad = F().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "a time like 07:30"), jd = rc("type", [
-	z({
+}), Bd = I().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "a time like 07:30"), Vd = pc("type", [
+	B({
 		type: H("time"),
-		from: Ad,
-		to: Ad,
-		days: R(qs().min(0).max(6)).min(1).max(7).optional()
+		from: Bd,
+		to: Bd,
+		days: z(nc().min(0).max(6)).min(1).max(7).optional()
 	}).refine((e) => e.from !== e.to, { message: "from and to are different times" }).refine((e) => !e.days || new Set(e.days).size === e.days.length, { message: "each day once" }),
-	z({ type: H("switch") }),
-	z({
+	B({ type: H("switch") }),
+	B({
 		type: H("sun"),
 		while: V(["up", "down"])
 	}),
-	z({
+	B({
 		type: H("battery"),
 		below: Z(5, 100)
 	}),
-	z({ type: H("fullscreen") }),
-	z({
+	B({ type: H("fullscreen") }),
+	B({
 		type: H("hotkey"),
 		keys: V([
 			"ctrl+alt+1",
@@ -16428,7 +21058,7 @@ var od = 5242880, sd = F().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 			"ctrl+alt+9"
 		])
 	})
-]), Md = [
+]), Hd = [
 	"24h",
 	"seconds",
 	"week",
@@ -16437,32 +21067,32 @@ var od = 5242880, sd = F().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 	"new-york",
 	"tokyo",
 	"sydney"
-], Nd = B([L(), H("toggle")]), Pd = V(["light", "dark"]), Fd = rc("do", [
-	z({
+], Ud = dc([R(), H("toggle")]), Wd = V(["light", "dark"]), Gd = pc("do", [
+	B({
 		do: H("scheme"),
 		then: V([
 			"light",
 			"dark",
 			"toggle"
 		]),
-		otherwise: Pd.optional()
+		otherwise: Wd.optional()
 	}),
-	z({
+	B({
 		do: H("wallpaper-timetable"),
-		then: L(),
-		otherwise: L().optional()
+		then: R(),
+		otherwise: R().optional()
 	}),
-	z({
+	B({
 		do: H("hide-widgets"),
-		then: Nd,
-		otherwise: L().optional()
+		then: Ud,
+		otherwise: R().optional()
 	}),
-	z({
+	B({
 		do: H("quiet"),
-		then: L(),
-		otherwise: L().optional()
+		then: R(),
+		otherwise: R().optional()
 	}),
-	z({
+	B({
 		do: H("bar-size"),
 		then: V([
 			"tiny",
@@ -16477,17 +21107,17 @@ var od = 5242880, sd = F().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 			"large"
 		]).optional()
 	}),
-	z({
+	B({
 		do: H("bar-labels"),
-		then: L(),
-		otherwise: L().optional()
+		then: R(),
+		otherwise: R().optional()
 	}),
-	z({
+	B({
 		do: H("bar-clock"),
-		then: V(Md),
-		otherwise: V(Md).optional()
+		then: V(Hd),
+		otherwise: V(Hd).optional()
 	}),
-	z({
+	B({
 		do: H("bar-material"),
 		then: V([
 			"clear",
@@ -16502,17 +21132,17 @@ var od = 5242880, sd = F().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 			"solid"
 		]).optional()
 	}),
-	z({
+	B({
 		do: H("scroll-volume"),
-		then: L(),
-		otherwise: L().optional()
+		then: R(),
+		otherwise: R().optional()
 	}),
-	z({
+	B({
 		do: H("middle-click-close"),
-		then: L(),
-		otherwise: L().optional()
+		then: R(),
+		otherwise: R().optional()
 	}),
-	z({
+	B({
 		do: H("running-marks"),
 		then: V([
 			"dot",
@@ -16527,12 +21157,12 @@ var od = 5242880, sd = F().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 			"glow"
 		]).optional()
 	}),
-	z({
+	B({
 		do: H("keep-awake"),
-		then: Nd,
-		otherwise: L().optional()
+		then: Ud,
+		otherwise: R().optional()
 	}),
-	z({
+	B({
 		do: H("wallpaper-rotate"),
 		then: V([
 			"5",
@@ -16547,36 +21177,36 @@ var od = 5242880, sd = F().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 			"shuffle"
 		]).optional()
 	}),
-	z({
+	B({
 		do: H("volume"),
 		then: Z(0, 100),
 		otherwise: Z(0, 100).optional()
 	}),
-	z({
+	B({
 		do: H("mute"),
-		then: Nd,
-		otherwise: L().optional()
+		then: Ud,
+		otherwise: R().optional()
 	}),
-	z({
+	B({
 		do: H("open-app"),
 		then: Z(1, 3)
 	})
-]), Id = [
+]), Kd = [
 	"volume",
 	"mute",
 	"open-app"
-], Ld = (e) => Id.includes(e), Rd = [
+], qd = (e) => Kd.includes(e), Jd = [
 	"scheme",
 	"hide-widgets",
 	"keep-awake",
 	"mute",
 	"volume",
 	"open-app"
-], zd = z({
-	...Td,
+], Yd = B({
+	...Fd,
 	kind: H("plugin"),
-	when: jd,
-	do: R(Fd).min(1).max(4)
+	when: Vd,
+	do: z(Gd).min(1).max(4)
 }).refine((e) => new Set(e.do.map((e) => e.do)).size === e.do.length, {
 	path: ["do"],
 	message: "each thing is done once"
@@ -16586,43 +21216,43 @@ var od = 5242880, sd = F().max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase 
 }).refine((e) => e.when.type === "hotkey" || e.do.every((e) => e.then !== "toggle"), {
 	path: ["do"],
 	message: "toggle is for a hotkey"
-}).refine((e) => e.when.type !== "hotkey" || e.do.every((e) => Rd.includes(e.do)), {
+}).refine((e) => e.when.type !== "hotkey" || e.do.every((e) => Jd.includes(e.do)), {
 	path: ["do"],
 	message: "a hotkey can do one thing: switch the look, widgets, keep awake, mute, volume or open an app"
-}).refine((e) => e.when.type !== "switch" || e.do.every((e) => !Ld(e.do)), {
+}).refine((e) => e.when.type !== "switch" || e.do.every((e) => !qd(e.do)), {
 	path: ["do"],
 	message: "a switch holds things; volume, mute and open-app happen once"
-}), Bd = z({
-	...Td,
+}), Xd = B({
+	...Fd,
 	kind: H("wallpaper"),
-	scenes: R(Od).min(6).max(12)
-}), Vd = /* @__PURE__ */ "modern-black.soft-white.studio-black.rgb-flow.neon-glow.pixel-3d.galaxy.cat-paw.liquid-chrome.koi-pond.sakura.wildfire.diamond.sumi-ink.liquid-glass.northern-lights.thunder.glitch.synthwave.firefly-forest.paint-splash.stained-glass.embroidery.clockwork.holo-sticker.pop-art.balloon.disco.jellyfish.butterfly.day-and-night.boba.snow-globe.final-punch.void-burst.giant-hunter.shadow-king.power-up.moon-blade.shadow-ninja.jade-dragon.mecha.magical-girl.spirit-fox.spell-circle.great-wave.sky-whale.star-train.midnight-witch.lantern-night.shimul".split("."), Hd = rc("kind", [
-	Dd,
-	kd,
+	scenes: z(Rd).min(6).max(12)
+}), Zd = /* @__PURE__ */ "modern-black.soft-white.studio-black.rgb-flow.neon-glow.pixel-3d.galaxy.cat-paw.liquid-chrome.koi-pond.sakura.wildfire.diamond.sumi-ink.liquid-glass.northern-lights.thunder.glitch.synthwave.firefly-forest.paint-splash.stained-glass.embroidery.clockwork.holo-sticker.pop-art.balloon.disco.jellyfish.butterfly.day-and-night.boba.snow-globe.final-punch.void-burst.giant-hunter.shadow-king.power-up.moon-blade.shadow-ninja.jade-dragon.mecha.magical-girl.spirit-fox.spell-circle.great-wave.sky-whale.star-train.midnight-witch.lantern-night.shimul".split("."), Qd = pc("kind", [
+	Ld,
 	zd,
-	Bd,
-	z({
-		...Td,
+	Yd,
+	Xd,
+	B({
+		...Fd,
 		kind: H("cursor"),
-		pack: V(Vd)
+		pack: V(Zd)
 	})
-]), Ud = F().max(120).regex(/^[a-z]+\/[a-z0-9]+(-[a-z0-9]+)*\/\d+\.\d+\.\d+\/(item\.json|preview\.webp)$/, "a path like dock/dock-harbor/1.0.0/item.json");
-R(z({
-	id: sd,
-	kind: pd,
-	name: ud(40),
-	line: ud(120),
-	tags: R(F().max(24).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase words")).max(8),
-	preview: Ud.nullable(),
-	file: Ud,
-	bytes: Z(1, od),
-	sha256: dd,
-	version: cd,
-	min_app: cd,
-	systems: R(V(["windows", "mac"])).min(1).max(2),
+]), $d = I().max(120).regex(/^[a-z]+\/[a-z0-9]+(-[a-z0-9]+)*\/\d+\.\d+\.\d+\/(item\.json|preview\.webp)$/, "a path like dock/dock-harbor/1.0.0/item.json");
+z(B({
+	id: _d,
+	kind: Cd,
+	name: bd(40),
+	line: bd(120),
+	tags: z(I().max(24).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase words")).max(8),
+	preview: $d.nullable(),
+	file: $d,
+	bytes: Z(1, gd),
+	sha256: xd,
+	version: vd,
+	min_app: vd,
+	systems: z(V(["windows", "mac"])).min(1).max(2),
 	popular: Z(0, 1e9),
-	added: F().regex(/^\d{4}-\d{2}-\d{2}$/).refine(fd, "a day on the calendar"),
-	disabled: L()
+	added: I().regex(/^\d{4}-\d{2}-\d{2}$/).refine(Sd, "a day on the calendar"),
+	disabled: R()
 }).superRefine((e, t) => {
 	e.file !== `${e.kind}/${e.id}/${e.version}/item.json` && t.addIssue({
 		code: "custom",
@@ -16634,14 +21264,14 @@ R(z({
 		message: "the preview must sit at <kind>/<id>/<version>/preview.webp"
 	});
 })).max(500);
-function Wd(e) {
+function ef(e) {
 	if (e.length > 20480) return {
 		ok: !1,
 		problems: ["file: larger than 20 KB"]
 	};
-	let t = Lc(e);
+	let t = qc(e);
 	if (!t.ok) return t;
-	let n = Hd.safeParse(t.json);
+	let n = Qd.safeParse(t.json);
 	return n.success ? {
 		ok: !0,
 		item: n.data
@@ -16651,11 +21281,11 @@ function Wd(e) {
 	};
 }
 // src/picture-size.ts
-function Gd(e) {
+function tf(e) {
 	let t = (t, n) => String.fromCharCode(...e.subarray(t, n));
 	return e[0] === 255 && e[1] === 216 && e[2] === 255 ? "image/jpeg" : t(0, 8) === "PNG\r\n\n" ? "image/png" : t(0, 4) === "RIFF" && t(8, 12) === "WEBP" ? "image/webp" : null;
 }
-function Kd(e, t) {
+function nf(e, t) {
 	let n = (t) => e[t] ?? 0, r = (e) => n(e) << 8 | n(e + 1), i = (t, n) => String.fromCharCode(...e.subarray(t, n));
 	if (t === "image/png") return i(12, 16) === "IHDR" ? {
 		width: (r(16) << 16 | r(18)) >>> 0,
@@ -16690,7 +21320,7 @@ function Kd(e, t) {
 	return null;
 }
 // src/submission-check.ts
-var qd = [
+var rf = [
 	"theme",
 	"dock",
 	"taskbar",
@@ -16700,14 +21330,14 @@ var qd = [
 	"launcher",
 	"plugin",
 	"wallpaper"
-], Jd = 1e6, Yd = 300, Xd = 21e6, Zd = [
+], af = 1e6, of = 300, sf = 21e6, cf = [
 	[/[^\s@]{1,64}@[^\s@.]{1,63}\.[^\s@]{1,63}|(?:^|[\s(:])@[a-z0-9_.]{3,}/i, (e) => `“${e}” is a contact or an account name. Your own name is shown next to it already.`],
 	[/* @__PURE__ */ RegExp("\\b(?:https?|ftp):\\S*|\\bwww\\.\\S+|\\b[a-z0-9-]{2,}(?:\\.[a-z0-9-]{2,})*\\.(?:com|net|org|info|biz|io|gg|shop|store|xyz|site|online|app|dev|link|live|club|top|art|design|studio|tv|co|uk|de|fr|es|eu|ru|cn|bd|ly|ee|ai|cc|gl|page|website|tech|su|vip)\\b(?:/\\S*)?|\\b[a-z0-9-]+\\.[a-z]{2,}/\\S+", "i"), (e) => `“${e}” is a web address. Links aren't allowed.`],
 	[/\+\d[\d\s().-]{7,}\d|\b(?:insta(?:gram)?|snap(?:chat)?|tik ?tok|discord|twitter|e-?mail|phone)\s*[:=]\s*\S+|\b[a-z][\w.]+#\d{4}\b/i, (e) => `“${e}” is a way to reach someone. Your own name is shown next to it already.`],
 	[/\b(?:us\$|usd|eur|gbp|btc)\s?\d[\d.,]*|[$€£¥₹₿]\s?\d[\d.,]*|\b\d[\d.,]*\s?(?:[$€£¥₹₿]|(?:usd|eur|euros?|dollars?|gbp|btc)\b)/i, (e) => `“${e}” is a price. Everything on the Marketplace is free.`],
 	[/\b(?:for sale|buy (?:now|it|my|me|this|the)|shop now|order now|purchase|discount|coupon|promo(?: ?code)?|\d+ ?% off|paid version|full version|pro version|premium version|unlock(?:s)? (?:the )?(?:full|pro|premium)|subscription|affiliate)\b/i, (e) => `“${e}” sounds like something for sale. Everything on the Marketplace is free.`],
 	[/\b(?:donat(?:e|ions?)|patreon|ko-?fi|buymeacoffee|paypal|cash ?app|venmo|onlyfans|telegram|whatsapp|subscribe|sponsor(?:ed)?|giveaway|advert(?:isement)?|follow (?:me|us)|dm (?:me|us)|check out my|join (?:my|our)|visit (?:my|our))\b/i, (e) => `“${e}” sounds like an advert. Nothing on the Marketplace may promote something else.`]
-], Qd = /<\s*script|<\?php|javascript:|\bpowershell\b|\bcmd(?:\.exe)?\s*\/c|\bwscript\b|\bcreateobject\s*\(|\binvoke-(?:expression|webrequest)\b|\brundll32\b|\bmshta\b|#!\s*\/(?:usr\/)?bin\/|eicar-standard-antivirus-test-file/i, $d = (e) => e.normalize("NFKD").replace(/[\p{Default_Ignorable_Code_Point}\p{M}\p{Cf}]|(?!\s)\p{Cc}/gu, "").replace(/\s+/g, " "), ef = {
+], lf = /<\s*script|<\?php|javascript:|\bpowershell\b|\bcmd(?:\.exe)?\s*\/c|\bwscript\b|\bcreateobject\s*\(|\binvoke-(?:expression|webrequest)\b|\brundll32\b|\bmshta\b|#!\s*\/(?:usr\/)?bin\/|eicar-standard-antivirus-test-file/i, uf = (e) => e.normalize("NFKD").replace(/[\p{Default_Ignorable_Code_Point}\p{M}\p{Cf}]|(?!\s)\p{Cc}/gu, "").replace(/\s+/g, " "), df = {
 	ԛ: "q",
 	ӏ: "l",
 	і: "i",
@@ -16723,36 +21353,36 @@ var qd = [
 	е: "e",
 	к: "k",
 	κ: "k"
-}, tf = (e) => {
-	let t = [...$d(e).toLowerCase()].map((e) => ef[e] ?? e).join("");
+}, ff = (e) => {
+	let t = [...uf(e).toLowerCase()].map((e) => df[e] ?? e).join("");
 	return /\bofficial\b/.test(t) || /q[li1][o0]ud|cloudui|crackedui/.test(t.replace(/[^a-z0-9]/g, ""));
 };
-function nf(e, t) {
+function pf(e, t) {
 	if (!U(e)) return `${t} has hidden characters in it. Type it again.`;
-	let n = $d(e);
-	if (Qd.test(n)) return `${t} has text that looks like code (“${n.match(Qd)[0].trim().slice(0, 40)}”). Take it out.`;
-	for (let [e, r] of Zd) {
+	let n = uf(e);
+	if (lf.test(n)) return `${t} has text that looks like code (“${n.match(lf)[0].trim().slice(0, 40)}”). Take it out.`;
+	for (let [e, r] of cf) {
 		let i = n.match(e);
 		if (i) return `${t}: ${r(i[0].trim().slice(0, 40))}`;
 	}
 	return null;
 }
-var rf = (e) => "licence" in e && e.licence !== "own-work", af = (e, t = "") => typeof e == "string" ? [e] : e && typeof e == "object" ? Object.entries(e).flatMap(([n, r]) => t === "credit" && n === "source" && rf(e) ? [] : af(r, n)) : [];
-function of(e, t, n, r) {
+var mf = (e) => "licence" in e && e.licence !== "own-work", hf = (e, t = "") => typeof e == "string" ? [e] : e && typeof e == "object" ? Object.entries(e).flatMap(([n, r]) => t === "credit" && n === "source" && mf(e) ? [] : hf(r, n)) : [];
+function gf(e, t, n, r) {
 	let i = [
-		nf(e, "Its name"),
-		tf(e) ? "Its name sounds like it's from QloudUI. Give it a name of its own." : null,
-		nf(t, "The line about it"),
-		nf(n, "What's new")
+		pf(e, "Its name"),
+		ff(e) ? "Its name sounds like it's from QloudUI. Give it a name of its own." : null,
+		pf(t, "The line about it"),
+		pf(n, "What's new")
 	], a = /* @__PURE__ */ new Set([e]);
-	for (let e of af(r)) if (!a.has(e)) {
+	for (let e of hf(r)) if (!a.has(e)) {
 		a.add(e);
-		let t = nf(e, "A text inside it");
+		let t = pf(e, "A text inside it");
 		t && i.push(t);
 	}
 	return i.filter((e) => e !== null);
 }
-var sf = {
+var _f = {
 	image: [
 		"jpg",
 		"png",
@@ -16765,12 +21395,12 @@ var sf = {
 		"webp",
 		"ico"
 	]
-}, cf = {
+}, vf = {
 	image: "a picture",
 	cursor: "a cursor",
 	sound: "a sound",
 	icon: "an icon"
-}, lf = [
+}, yf = [
 	"elf",
 	"elf",
 	"Ïúíþ\x07\0\0",
@@ -16780,7 +21410,7 @@ var sf = {
 	"pk-\0",
 	"this program cannot be run",
 	"this program must be run"
-], uf = [
+], bf = [
 	"<script",
 	"<?php",
 	"javascript:",
@@ -16795,22 +21425,22 @@ var sf = {
 	"#!/bin/",
 	"#!/usr/bin/",
 	"eicar-standard-antivirus-test-file"
-], df = [];
-for (let [e, t] of [["program", lf], ["script", uf]]) for (let n of t) {
+], xf = [];
+for (let [e, t] of [["program", yf], ["script", bf]]) for (let n of t) {
 	let t = [...n].map((e) => e.charCodeAt(0)), r = t[0];
-	for (let n of /* @__PURE__ */ new Set([r, r >= 97 && r <= 122 ? r - 32 : r])) (df[n] ??= []).push({
+	for (let n of /* @__PURE__ */ new Set([r, r >= 97 && r <= 122 ? r - 32 : r])) (xf[n] ??= []).push({
 		bytes: t,
 		is: e
 	});
 }
-var ff = (e) => e >= 65 && e <= 90 ? e + 32 : e;
-function pf(e) {
+var Sf = (e) => e >= 65 && e <= 90 ? e + 32 : e;
+function Cf(e) {
 	let t = new DataView(e.buffer, e.byteOffset, e.byteLength);
 	for (let n = 0; n < e.length; n++) {
-		let r = e[n], i = df[r];
+		let r = e[n], i = xf[r];
 		if (i) for (let { bytes: t, is: r } of i) {
 			let i = 1;
-			for (; i < t.length && ff(e[n + i]) === t[i];) i++;
+			for (; i < t.length && Sf(e[n + i]) === t[i];) i++;
 			if (i === t.length) return r;
 		}
 		if (r === 77 && e[n + 1] === 90 && n + 64 <= e.length) {
@@ -16820,51 +21450,51 @@ function pf(e) {
 	}
 	return null;
 }
-function mf(e, t, n) {
-	let r = id(n);
-	if (!r || !sf[t].includes(r.is)) return `${e} isn't really ${cf[t]}.`;
+function wf(e, t, n) {
+	let r = md(n);
+	if (!r || !_f[t].includes(r.is)) return `${e} isn't really ${vf[t]}.`;
 	if (r.end !== n.length) return `${e} has something hidden after its end. Save it again in any picture or sound editor.`;
-	if (r.extra.length) return `${e} carries something besides ${cf[t]}. Submit it from the app, which takes that out.`;
-	let i = pf(n);
+	if (r.extra.length) return `${e} carries something besides ${vf[t]}. Submit it from the app, which takes that out.`;
+	let i = Cf(n);
 	return i && `${e} has a ${i} hidden inside.`;
 }
-function hf(e) {
+function Tf(e) {
 	let t = e.components.reduce((e, t) => e + (t.type === "dock" || t.type === "start" ? t.props.pinned.length : 0), 0), n = (e.shortcuts ?? []).filter((e) => e.target.kind !== "page").length;
 	return [t && "It pins apps. A shared theme can't start programs on someone's computer.", n && "It has shortcuts to an app, a folder or a web page. A shared theme can't open those on someone's computer."].filter((e) => typeof e == "string");
 }
-var gf = async (e) => Ju(await crypto.subtle.digest("SHA-256", e)), _f = new TextEncoder();
-function vf(e, t) {
-	let n = Kd(e, "image/jpeg");
+var Ef = async (e) => id(await crypto.subtle.digest("SHA-256", e)), Df = new TextEncoder();
+function Of(e, t) {
+	let n = nf(e, "image/jpeg");
 	return !n || !t ? "Its preview picture can't be read." : Math.max(n.width, n.height) > 1920 ? "Its preview picture is bigger than Full HD." : Math.abs(n.width / n.height - t.width / t.height) > .01 * (t.width / t.height) ? "Its preview picture isn't the same shape as the picture." : null;
 }
-async function yf(e) {
+async function kf(e) {
 	let t = (...e) => ({
 		ok: !1,
 		problems: [...new Set(e)].slice(0, 8)
 	});
-	if (!qd.includes(e.kind)) return t("This kind of thing can't be published yet.");
+	if (!rf.includes(e.kind)) return t("This kind of thing can't be published yet.");
 	if ([...e.about].length > 300 || !U(e.about)) return t("The line about it can be up to 300 characters, with no hidden ones.");
 	let n = e.note ?? "";
 	if ([...n].length > 300 || !U(n)) return t("What's new can be up to 300 characters, with no hidden ones.");
-	let r = e.maker.trim(), i = nf(r, "Your profile name") ?? (tf(r) ? "Your profile name sounds like it's from QloudUI. Change it on your Profile first." : null);
+	let r = e.maker.trim(), i = pf(r, "Your profile name") ?? (ff(r) ? "Your profile name sounds like it's from QloudUI. Change it on your Profile first." : null);
 	if (i) return t(i);
-	let a = e.picture && (e.picture.length > 1e6 ? "Its preview picture is too big." : mf("Its preview picture", "image", e.picture) ?? (id(e.picture).is === "jpg" ? null : "Its preview picture isn't a JPEG."));
+	let a = e.picture && (e.picture.length > 1e6 ? "Its preview picture is too big." : wf("Its preview picture", "image", e.picture) ?? (md(e.picture).is === "jpg" ? null : "Its preview picture isn't a JPEG."));
 	if (e.kind === "wallpaper") {
-		let r = Gd(e.file), i = r && Kd(e.file, r), o = (e.name ?? "").trim(), s = mf("The picture", "image", e.file), c = [
+		let r = tf(e.file), i = r && nf(e.file, r), o = (e.name ?? "").trim(), s = wf("The picture", "image", e.file), c = [
 			s,
 			!s && (!i || Math.min(i.width, i.height) < 1080 || Math.max(i.width, i.height) < 1920) ? "The picture is smaller than Full HD (1920 x 1080). A wallpaper needs at least that." : null,
 			i && (i.width > 16384 || i.height > 16384 || i.width * i.height > 1e8) ? "The picture is too big to open on most computers." : null,
 			o ? null : "Give it a name.",
-			...of(o, e.about, n, null),
-			e.picture ? a ?? vf(e.picture, i) : "It needs its preview picture.",
-			e.look ? e.look.length > 1e6 || id(e.look)?.is !== "jpg" ? "Its clean preview isn't a JPEG of 1 MB or less." : mf("Its clean preview", "image", e.look) ?? vf(e.look, i) : null
+			...gf(o, e.about, n, null),
+			e.picture ? a ?? Of(e.picture, i) : "It needs its preview picture.",
+			e.look ? e.look.length > 1e6 || md(e.look)?.is !== "jpg" ? "Its clean preview isn't a JPEG of 1 MB or less." : wf("Its clean preview", "image", e.look) ?? Of(e.look, i) : null
 		].filter((e) => typeof e == "string");
 		return c.length ? t(...c) : {
 			ok: !0,
 			name: o,
 			file: e.file,
-			ext: id(e.file).is,
-			sha256: await gf(e.file),
+			ext: md(e.file).is,
+			sha256: await Ef(e.file),
 			facts: {
 				parts: ["wallpaper"],
 				platforms: ["windows", "macos"],
@@ -16874,18 +21504,18 @@ async function yf(e) {
 		};
 	}
 	if (e.kind !== "theme") {
-		let r = Wd(e.file);
+		let r = ef(e.file);
 		if (!r.ok) return t("The file has settings QloudUI doesn't know, so it can't be published. Make it again with Qloudy or in the app.");
 		if (r.item.kind !== e.kind) return t("The file isn't the kind you picked.");
-		let i = [...of(r.item.name, e.about, n, r.item), a].filter((e) => typeof e == "string");
+		let i = [...gf(r.item.name, e.about, n, r.item), a].filter((e) => typeof e == "string");
 		if (i.length) return t(...i);
-		let o = _f.encode(JSON.stringify(r.item));
+		let o = Df.encode(JSON.stringify(r.item));
 		return {
 			ok: !0,
 			name: r.item.name,
 			file: o,
 			ext: "json",
-			sha256: await gf(o),
+			sha256: await Ef(o),
 			facts: {
 				parts: r.item.kind === "plugin" ? [] : [r.item.kind],
 				platforms: ["windows"],
@@ -16894,18 +21524,18 @@ async function yf(e) {
 			}
 		};
 	}
-	let o = await Xu(e.file, void 0, Xd);
+	let o = await od(e.file, void 0, sf);
 	if (!o.ok) return t(`The theme ${o.say}.`);
-	let s = o.theme, c = new Set(o.files.map((e) => e.asset)), l = Gu(s).filter((e) => !c.has(e)).map((e) => `It uses ${e.file}, which isn't in the file.`), u = Tu.some((e) => e.metadata.name.toLowerCase() === $d(s.metadata.name).trim().toLowerCase()) ? `${s.metadata.name} is the name of a theme QloudUI made. Save yours under a name of its own first.` : null, d = [...l, ...hf(s)];
+	let s = o.theme, c = new Set(o.files.map((e) => e.asset)), l = td(s).filter((e) => !c.has(e)).map((e) => `It uses ${e.file}, which isn't in the file.`), u = Fu.some((e) => e.metadata.name.toLowerCase() === uf(s.metadata.name).trim().toLowerCase()) ? `${s.metadata.name} is the name of a theme QloudUI made. Save yours under a name of its own first.` : null, d = [...l, ...Tf(s)];
 	if (d.length) return t(...d);
 	let f = [
 		u,
-		...of(s.metadata.name, e.about, n, s),
-		...o.files.map((e) => mf(e.asset.file, e.asset.kind, e.bytes)),
+		...gf(s.metadata.name, e.about, n, s),
+		...o.files.map((e) => wf(e.asset.file, e.asset.kind, e.bytes)),
 		a
 	].filter((e) => typeof e == "string");
 	if (f.length) return t(...f);
-	let p = wu({
+	let p = Pu({
 		...s,
 		metadata: {
 			...s.metadata,
@@ -16913,9 +21543,9 @@ async function yf(e) {
 		}
 	});
 	if (!p.ok) return t("Your profile name can't go into the theme. Change it on your Profile first.");
-	let m = p.theme, h = Fu([{
+	let m = p.theme, h = Gu([{
 		name: "theme.json",
-		data: _f.encode(JSON.stringify(m))
+		data: Df.encode(JSON.stringify(m))
 	}, ...o.files.map((e) => ({
 		name: e.asset.file,
 		data: e.bytes
@@ -16925,8 +21555,8 @@ async function yf(e) {
 		name: s.metadata.name,
 		file: h,
 		ext: "crackedui",
-		sha256: await gf(h),
-		facts: $u(m)
+		sha256: await Ef(h),
+		facts: ld(m)
 	};
 }
-export { qd as KINDS, Yd as MAX_ABOUT, Jd as MAX_COVER, Xd as MAX_HELD, yf as checkSubmission, nf as wordsProblem };
+export { rf as KINDS, of as MAX_ABOUT, af as MAX_COVER, sf as MAX_HELD, kf as checkSubmission, pf as wordsProblem };

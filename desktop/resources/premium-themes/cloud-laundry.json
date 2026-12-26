@@ -1,0 +1,599 @@
+{
+  "format": "crackedui.theme",
+  "schemaVersion": 10,
+  "metadata": {
+    "id": "cloud-laundry",
+    "name": "Cloud Laundry",
+    "description": "Someone washed the clouds and hung them out to dry. Your calendar gets its own peg.",
+    "version": "1.0.0",
+    "author": "QloudUI"
+  },
+  "compatibility": {
+    "minimumAppVersion": "0.1.0",
+    "minimumRuntimeVersion": "0.1.0",
+    "platforms": [
+      "windows",
+      "macos"
+    ]
+  },
+  "designTokens": {
+    "color": {
+      "accent": "#cf6248",
+      "background": "#cfe6f3",
+      "surface": "#fffaf3",
+      "text": "#43506b"
+    },
+    "typography": {
+      "ui": "poppins"
+    },
+    "radius": {
+      "md": 28
+    }
+  },
+  "assets": [
+    {
+      "id": "wall",
+      "kind": "image",
+      "file": "cloud-laundry.jpg",
+      "sha256": "434c72cdb319329dc030fcbd4b905a4b8cfc015eb8abca1e60cb3ad92933413c",
+      "bytes": 53867
+    },
+    {
+      "id": "rope",
+      "kind": "image",
+      "file": "cloud-laundry-rope.webp",
+      "sha256": "9095c408a3d7de2747db1806b3a9eb807db5336b6e7c1ffe72b4024ae482da0a",
+      "bytes": 10102
+    },
+    {
+      "id": "ropeb",
+      "kind": "image",
+      "file": "cloud-laundry-ropeb.webp",
+      "sha256": "f5ffa6004ee4a2e977bc5315209b3766e35303b70946914e8445ac0b96c7613d",
+      "bytes": 10514
+    },
+    {
+      "id": "peg",
+      "kind": "image",
+      "file": "cloud-laundry-peg.webp",
+      "sha256": "1c96865c825ed4cd3fc6d376a3b4e9a00ee988a970baeb288b0da79a20d7c5cd",
+      "bytes": 13398
+    },
+    {
+      "id": "cottage",
+      "kind": "image",
+      "file": "cloud-laundry-cottage.webp",
+      "sha256": "317dd0eee3d90bb8a26356345d8172c1ee6a33768469e2ee0cd511cd5abe44ad",
+      "bytes": 5840
+    },
+    {
+      "id": "balloon",
+      "kind": "image",
+      "file": "cloud-laundry-balloon.webp",
+      "sha256": "c1fcf1ae21ce30e6dedaff49c9f86b465a960f63e15d851d72bb22acb2961e34",
+      "bytes": 6492
+    },
+    {
+      "id": "sock",
+      "kind": "image",
+      "file": "cloud-laundry-sock.webp",
+      "sha256": "978f74d3e1a74940221842e7bb57b4ef343dba1d0a8a06faa064ecb8740cca48",
+      "bytes": 20922
+    },
+    {
+      "id": "sun",
+      "kind": "image",
+      "file": "cloud-laundry-sun.webp",
+      "sha256": "2a099fc34a595fd094bdefd897e5c039d3b6110836da4107b97f9ae9cffd3ca4",
+      "bytes": 25432
+    }
+  ],
+  "displays": [
+    {
+      "id": "main",
+      "match": "primary",
+      "wallpaper": {
+        "asset": "wall",
+        "fit": "cover"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "taskbar",
+      "type": "taskbar",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 0,
+        "width": "auto",
+        "height": 42
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "text": "{color.text}"
+      },
+      "props": {
+        "position": "top",
+        "height": 42,
+        "labels": false,
+        "centered": false,
+        "autoHide": false,
+        "look": "pills",
+        "items": [
+          "start",
+          "search",
+          "apps",
+          "tray",
+          "clock"
+        ]
+      }
+    },
+    {
+      "id": "dock",
+      "type": "dock",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -14,
+        "width": "auto",
+        "height": 68
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "iconSize": 44,
+        "autoHide": false,
+        "pinned": [],
+        "magnify": 150
+      }
+    },
+    {
+      "id": "clock",
+      "type": "clock",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -176,
+        "width": 250,
+        "height": 120
+      },
+      "style": {
+        "color": "#4f5f80",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hour12": false,
+        "showDate": true,
+        "face": "ring"
+      }
+    },
+    {
+      "id": "month",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-left",
+        "x": 120,
+        "y": -150,
+        "width": 148,
+        "height": 148
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "calendar",
+        "look": "small",
+        "weekStart": "monday"
+      }
+    },
+    {
+      "id": "note",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-left",
+        "x": 280,
+        "y": -150,
+        "width": 148,
+        "height": 148
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "note",
+        "look": "small",
+        "text": "Hung out two clouds. Dry by noon."
+      }
+    },
+    {
+      "id": "launcher",
+      "type": "launcher",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 160,
+        "width": 600,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hotkey": "alt+space",
+        "width": 600,
+        "results": 6,
+        "webSearch": false
+      }
+    },
+    {
+      "id": "start",
+      "type": "start",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -64,
+        "width": 600,
+        "height": 520
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "columns": 5,
+        "showRecent": true,
+        "pinned": []
+      }
+    },
+    {
+      "id": "tray",
+      "type": "tray",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 48,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "toggles": [
+          "wifi",
+          "bluetooth",
+          "volume",
+          "brightness",
+          "night-light",
+          "focus",
+          "power"
+        ],
+        "showMedia": false
+      }
+    },
+    {
+      "id": "notifications",
+      "type": "notifications",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 48,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "text": "{color.text}"
+      },
+      "props": {
+        "showCalendar": true
+      }
+    },
+    {
+      "id": "pic-rope",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-left",
+        "x": 0,
+        "y": -297,
+        "width": 413,
+        "height": 35
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "rope",
+        "shape": "sticker"
+      }
+    },
+    {
+      "id": "pic-ropeb",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-right",
+        "x": 0,
+        "y": -297,
+        "width": 413,
+        "height": 35
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "ropeb",
+        "shape": "sticker"
+      }
+    },
+    {
+      "id": "pic-peg-1",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-left",
+        "x": 234,
+        "y": -272,
+        "width": 20,
+        "height": 71
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "peg",
+        "shape": "sticker"
+      }
+    },
+    {
+      "id": "pic-peg-2",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-left",
+        "x": 396,
+        "y": -272,
+        "width": 20,
+        "height": 71
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "peg",
+        "shape": "sticker"
+      }
+    },
+    {
+      "id": "pic-cottage",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-right",
+        "x": -120,
+        "y": -150,
+        "width": 148,
+        "height": 148
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "cottage",
+        "shape": "frame"
+      }
+    },
+    {
+      "id": "pic-balloon",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-right",
+        "x": -280,
+        "y": -150,
+        "width": 148,
+        "height": 148
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "balloon",
+        "shape": "frame"
+      }
+    },
+    {
+      "id": "pic-peg-3",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-right",
+        "x": -184,
+        "y": -272,
+        "width": 20,
+        "height": 71
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "peg",
+        "shape": "sticker"
+      }
+    },
+    {
+      "id": "pic-peg-4",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-right",
+        "x": -344,
+        "y": -272,
+        "width": 20,
+        "height": 71
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "peg",
+        "shape": "sticker"
+      }
+    },
+    {
+      "id": "pic-sock",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-left",
+        "x": 398,
+        "y": -124,
+        "width": 52,
+        "height": 75
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "sock",
+        "shape": "sticker",
+        "tilt": 10
+      }
+    },
+    {
+      "id": "pic-sun",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "bottom-right",
+        "x": -96,
+        "y": -128,
+        "width": 58,
+        "height": 58
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "sun",
+        "shape": "sticker",
+        "tilt": 8
+      }
+    }
+  ],
+  "motion": {
+    "panels": "spring",
+    "speed": "normal"
+  }
+}

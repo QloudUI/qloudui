@@ -87,9 +87,9 @@ describe("the chat on its page", () => {
     type(box, "make it pink"); fireEvent.keyDown(box, { key: "Enter" });
     type(box, "half a thought");
     fireEvent.click(screen.getByRole("radio", { name: "Premium" }));
-    expect(screen.getByRole("region", { name: "Premium makes what you describe" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Describe a desktop, and Qloudy builds it" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Serif font" }));
-    expect(screen.queryByRole("region", { name: "Premium makes what you describe" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Describe a desktop, and Qloudy builds it" })).toBeNull();
     expect(said()).toContain("Accent set to pink.");
     expect((screen.getByLabelText("Describe your desktop") as HTMLTextAreaElement).value).toBe("half a thought");
   });

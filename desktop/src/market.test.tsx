@@ -112,7 +112,7 @@ describe("Marketplace and Profile", () => {
     await edit();
     expect((screen.getByRole("textbox", { name: "Your name on the Marketplace" }) as HTMLInputElement).value).toBe("Sam");
     expect(screen.getByText("(only you see this)")).toBeTruthy();
-    expect(screen.getByText("No. Qloudy Premium adds AI that makes wallpapers, icons and themes, opens every Premium wallpaper and template, and gives you the title High Flyer.")).toBeTruthy(); expect(screen.getByText("It isn't open yet.")).toBeTruthy();
+    expect(screen.getByText("No. Qloudy Premium adds AI that makes wallpapers, icons and themes, opens the Premium wallpapers and templates, and gives you the title High Flyer.")).toBeTruthy(); expect(screen.getByText("It isn't open yet.")).toBeTruthy();
   });
 
   it("shows your badges: First light from the day you joined, the rest with how to earn them", async () => {
@@ -756,7 +756,7 @@ describe("Qloudy Premium and the account", () => {
     send("generate a forest wallpaper"); // the free side points to the other one
     expect(screen.getAllByText(/Choose Premium above the chat/)[0]).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "Premium" }));
-    expect(screen.queryByRole("heading", { name: "Premium makes what you describe" })).toBeNull(); // the chat, not the way to get it
+    expect(screen.queryByRole("heading", { name: "Describe a desktop, and Qloudy builds it" })).toBeNull(); // the chat, not the way to get it
   });
 
   it("with Premium, its side sends the message to the server and runs Claude's answer; the free side still sends nothing", async () => {

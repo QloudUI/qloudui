@@ -56,22 +56,42 @@ export function Cloud({ kind = "plain", className = "" }: { kind?: "plain" | "ti
   );
 }
 
+/** One small cloud in the colour of the words around it: a step's marker, a puff of the thank-you. */
+export const Puff = ({ className = "" }: { className?: string }) => <svg aria-hidden viewBox="180 270 670 510" className={className}><g fill="currentColor">{PUFFS}</g></svg>;
+
+const SIDES = { coral: ["#ffb59e", "#ff6f9c", "translate(10 70) scale(.62)"], gold: ["#ffe58f", "#ffb43d", "translate(450 60) scale(.56)"] } as const;
+const shade = (id: string, a: string, b: string) => (
+  <linearGradient id={id} x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stopColor={a} /><stop offset="1" stopColor={b} /></linearGradient>
+);
+
 /** Qloudy Premium's mark: the same cloud in front of two small coloured ones, a coral and a gold, each in close shades of its own. */
 export function PremiumCloud({ className = "" }: { className?: string }) {
   const u = useId().replace(/:/g, "");
-  const puff = (id: string, a: string, b: string) => (
-    <linearGradient id={`${u}${id}`} x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stopColor={a} /><stop offset="1" stopColor={b} /></linearGradient>
-  );
   return (
     <span aria-hidden className={`inline-block ${className}`}>
       <svg viewBox="0 0 1024 1024" className="block size-full overflow-visible drop-shadow-[0_2px_3px_rgba(30,70,160,.28)]">
-        <defs>{puff("c", "#ffb59e", "#ff6f9c")}{puff("g", "#ffe58f", "#ffb43d")}{puff("w", "#ffffff", "#cfe0ff")}
+        <defs>{shade(`${u}c`, SIDES.coral[0], SIDES.coral[1])}{shade(`${u}g`, SIDES.gold[0], SIDES.gold[1])}{shade(`${u}w`, "#ffffff", "#cfe0ff")}
           <linearGradient id={`${u}e`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7cc0ff" /><stop offset="1" stopColor="#3a7bff" /></linearGradient></defs>
-        <g fill={`url(#${u}c)`} transform="translate(10 70) scale(.62)">{PUFFS}</g>
-        <g fill={`url(#${u}g)`} transform="translate(450 60) scale(.56)">{PUFFS}</g>
+        <g fill={`url(#${u}c)`} transform={SIDES.coral[2]}>{PUFFS}</g>
+        <g fill={`url(#${u}g)`} transform={SIDES.gold[2]}>{PUFFS}</g>
         <g fill={`url(#${u}w)`} stroke="#fff" strokeWidth="18" transform="translate(70 120) scale(.9)">{PUFFS}</g>
         <g fill={`url(#${u}e)`} transform="translate(70 120) scale(.9)"><rect x="432" y="510" width="48" height="112" rx="24" /><rect x="546" y="510" width="48" height="112" rx="24" /></g>
       </svg>
+    </span>
+  );
+}
+
+/** The mark, alive: Qloudy alone, or with the coral and gold clouds that come with Premium. waiting: they look out from behind him in turn. */
+export function CloudTrio({ is, className = "" }: { is: "alone" | "waiting" | "together"; className?: string }) {
+  const u = useId().replace(/:/g, "");
+  return (
+    <span aria-hidden className={`cloud-trio ${className}`} data-is={is}>
+      {(["coral", "gold"] as const).map((k) => (
+        <span key={k} className="trio-side" data-tone={k}>
+          <svg viewBox="0 0 1024 1024" className="block size-full overflow-visible"><defs>{shade(`${u}${k}`, SIDES[k][0], SIDES[k][1])}</defs><g fill={`url(#${u}${k})`} transform={SIDES[k][2]}>{PUFFS}</g></svg>
+        </span>
+      ))}
+      <span className="trio-main"><Cloud className="size-full" /></span>
     </span>
   );
 }

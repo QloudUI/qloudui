@@ -37,7 +37,7 @@ function WallCard({ w, saved }: { w: Wall; saved: boolean }) {
       <div className="flex flex-1 flex-col gap-2 border-t border-line p-3">
         <div className="min-w-0"><h3 className="truncate text-label font-semibold text-ink">{w.name}</h3><p className="text-caption text-ink-3">{["Wallpaper", w.group, w.live && "Live", w.wide >= 3840 && "4K"].filter(Boolean).join(", ")}</p></div>
         <div className="mt-auto flex flex-wrap items-center gap-2">
-          {closed ? <PayButton name={w.name} say={note} className="btn-primary btn-sm" /> : <>
+          {closed ? <PayButton name={w.name} say={note} art={<Small w={w} className="aspect-video w-full object-cover" />} className="btn-primary btn-sm" /> : <>
           <button type="button" className="btn btn-primary btn-sm" aria-label={`Use ${w.name}`} disabled={on || !!busy} onClick={() => void use()}>{on ? "In use" : busy === "use" ? "Loading…" : "Use"}</button>
           <button type="button" className="btn btn-secondary btn-sm" aria-label={`Download ${w.name} to my computer`} disabled={!!busy} onClick={() => void save()}><Download size={14} aria-hidden /> {busy === "save" ? "Preparing…" : "Download"}</button></>}
           {saved && <button type="button" className="btn btn-ghost btn-sm btn-icon" aria-label={`Take ${w.name} off Saved`} title="Take off Saved" onClick={() => void keepItem(w.name, wallKey(w.id), false).then((t) => note(t))}><BookmarkX size={15} aria-hidden /></button>}

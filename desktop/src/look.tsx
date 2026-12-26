@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { Brush, Link2Off, Share2 } from "lucide-react";
 import { Empty, Loading, LoadFailed } from "./pages";
 import { usePictures } from "./pictures";
-import { AS_SHIPPED } from "./premium-themes";
+import { AS_SHIPPED } from "./premium-stage";
 import { Preview } from "./preview";
 import { useLibrary } from "./library";
 import { useSavedState } from "./save-theme";

@@ -12,7 +12,9 @@ import { useGate } from "./me";
 import { getPremium, premiumOn } from "./pay";
 import { premiumAnswer, usePlan } from "./premium";
 import { PremiumThemes } from "./premium-themes";
-import { MyPremium, PaidNote, Subscribe } from "./subscribe";
+import { MyPremium, PaidNote, PayButton, renewsOn, Subscribe } from "./subscribe";
+import { ThemeStage } from "./premium-stage";
+import { PremiumSheet } from "./cloudy-premium";
 import { useDraft } from "./theme-state";
 import { PREMIUM_TEMPLATES } from "./schema/theme";
 
@@ -30,18 +32,24 @@ const text = () => document.body.textContent;
 
 describe("subscribing", () => {
   it("offers nothing to press while buying isn't open", async () => {
-    sam(); show(<Subscribe ready />); expect(await screen.findByText("Subscriptions aren't open yet.")).toBeTruthy(); expect(screen.queryByRole("button")).toBeNull();
+    sam(); show(<Subscribe />); expect(await screen.findByText("Subscriptions aren't open yet.")).toBeTruthy(); expect(screen.queryByRole("button")).toBeNull();
     expect(await getPremium("The gold")).toMatch(/^Payments are coming soon/); expect(s.asked).toEqual([]);
   });
   it("says the price, that it renews and how to stop, before the button that goes to Stripe", async () => {
-    usePlan.setState({ plan: PLAN }); sam(); show(<Subscribe ready />);
+    usePlan.setState({ plan: PLAN }); sam(); show(<Subscribe />);
     expect(text()).toContain("$6.99 a month, tax included. It renews by itself until you cancel"); expect(text()).not.toContain("test");
     const b = screen.getByRole("button", { name: "Subscribe" }); fireEvent.click(b); fireEvent.click(b); // an impatient second press
     await waitFor(() => expect(assign).toHaveBeenCalledWith(STRIPE)); expect(s.asked).toEqual([["start", undefined]]);
   });
-  it("without an account it shows the price and no button, and says when it's only a test", () => {
-    usePlan.setState({ plan: { ...PLAN, test: true, vat: false } }); show(<Subscribe ready={false} />);
-    expect(text()).toContain("$6.99 a month, plus tax"); expect(text()).toContain("no real money moves"); expect(screen.queryByRole("button")).toBeNull();
+  it("says when it's only a test, and tells a visitor that an account comes first", () => {
+    usePlan.setState({ plan: { ...PLAN, test: true, vat: false } }); show(<Subscribe />);
+    expect(text()).toContain("$6.99 a month, plus tax"); expect(text()).toContain("no real money moves"); expect(text()).toContain("You make a free account first."); cleanup();
+    sam(); show(<Subscribe />); expect(text()).not.toContain("free account first");
+  });
+  it("names the day it renews: the same day next month, or that month's last day", () => {
+    const on = (every: string, d: string) => renewsOn(every, new Date(`${d}T12:00:00`)).toDateString();
+    expect([on("month", "2026-12-26"), on("month", "2027-01-31"), on("year", "2028-02-29")]).toEqual(["Tue Jan 26 2027", "Sun Feb 28 2027", "Wed Feb 28 2029"]);
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-31T12:00:00") }); usePlan.setState({ plan: PLAN }); sam(); show(<Subscribe />); expect(text()).toContain("28 February 2027It renews at $6.99 a month.");
   });
   it("asks a visitor to sign in first, and stops when they don't", async () => {
     usePlan.setState({ plan: PLAN });
@@ -54,7 +62,7 @@ describe("subscribing", () => {
     usePlan.setState({ plan: PLAN }); sam(true); expect(await getPremium("The gold")).toBe("You have Qloudy Premium already."); expect(s.asked).toEqual([]);
   });
   it("says what went wrong, and lets you try again", async () => {
-    usePlan.setState({ plan: PLAN }); sam(); s.page = { say: "Stripe didn't answer. Nothing was charged." }; show(<Subscribe ready />);
+    usePlan.setState({ plan: PLAN }); sam(); s.page = { say: "Stripe didn't answer. Nothing was charged." }; show(<Subscribe />);
     fireEvent.click(screen.getByRole("button", { name: "Subscribe" })); expect(await screen.findByText("Stripe didn't answer. Nothing was charged.")).toBeTruthy();
     expect(assign).not.toHaveBeenCalled(); expect(screen.getByRole("button", { name: "Subscribe" }).getAttribute("aria-disabled")).toBeNull();
   });
@@ -72,6 +80,37 @@ describe("subscribing", () => {
   });
 });
 
+describe("the Premium page", () => {
+  const at = () => screen.getByRole("status").textContent, press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  it("starts on your own desktop, goes to the first Premium theme by itself once, and then only moves when you do", () => {
+    vi.useFakeTimers(); show(<ThemeStage />); expect(at()).toContain("Your desktop now"); expect(document.querySelector(".cloud-trio")!.getAttribute("data-is")).toBe("alone");
+    act(() => vi.advanceTimersByTime(1200)); expect(at()).toContain(`Premium theme 1 of ${PREMIUM_TEMPLATES.length}`); expect(document.querySelector(".cloud-trio")!.getAttribute("data-is")).toBe("together");
+    act(() => vi.advanceTimersByTime(60_000)); expect(at()).toContain("Premium theme 1 of");
+    press("Next theme"); expect(at()).toContain("Premium theme 2 of"); fireEvent.keyDown(screen.getByRole("button", { name: "Next theme" }), { key: "ArrowLeft" }); expect(at()).toContain("Premium theme 1 of");
+    press("Previous theme"); expect(at()).toContain("Your desktop now"); press("Previous theme"); expect(at()).toContain(`Premium theme ${PREMIUM_TEMPLATES.length} of`); // round and round
+  });
+  it("stays where you are when you moved first", () => { vi.useFakeTimers(); show(<ThemeStage />); press("Previous theme"); const was = at(); act(() => vi.advanceTimersByTime(5000)); expect(at()).toBe(was); });
+  it("has the price and one button in its bar, and Subscribe asks a visitor for an account first", async () => {
+    usePlan.setState({ plan: PLAN }); show(<PremiumSheet />); expect(document.querySelector(".pay-bar")!.textContent).toContain("$6.99 a month, tax included. It renews by itself until you cancel.");
+    fireEvent.click(screen.getByRole("button", { name: "Subscribe" })); await waitFor(() => expect(useGate.getState().what).toBe("get Qloudy Premium")); expect(s.asked).toEqual([]);
+  });
+  it("a drag to the side goes one on, and a press let go outside the row leaves nothing stuck to the mouse", () => {
+    HTMLElement.prototype.setPointerCapture ??= () => {}; vi.useFakeTimers(); show(<ThemeStage />);
+    const row = document.querySelector<HTMLElement>(".stage-row")!, ev = (type: "pointerDown" | "pointerMove" | "pointerUp", x: number, buttons: number) => fireEvent[type](row, { clientX: x, buttons, button: 0, pointerId: 1 });
+    ev("pointerDown", 300, 1); ev("pointerMove", 100, 1); expect(row.dataset.drag).toBe(""); ev("pointerUp", 20, 0); expect(row.dataset.drag).toBeUndefined(); expect(at()).toContain("Premium theme 1 of");
+    ev("pointerDown", 300, 1); ev("pointerMove", 200, 0); expect(row.dataset.drag).toBeUndefined(); ev("pointerMove", 20, 1); expect(row.dataset.drag).toBeUndefined(); expect(at()).toContain("Premium theme 1 of");
+  });
+  it("closing the question on a large wallpaper leaves the wallpaper open", () => {
+    const around = vi.fn(); usePlan.setState({ plan: PLAN }); sam(); show(<dialog open onClose={around}><PayButton name="Sea" say={() => {}} /></dialog>);
+    fireEvent.click(screen.getByRole("button", { name: "Get Premium: Sea" })); const ask = document.querySelector(".pay-dialog")!; expect(ask).toBeTruthy();
+    fireEvent(ask, new Event("close")); expect(document.querySelector(".pay-dialog")).toBeNull(); expect(around).not.toHaveBeenCalled();
+  });
+  it("while buying isn't open it names no price or date, and gives you something to do", () => {
+    show(<PremiumSheet />); expect(text()).not.toMatch(/\$|renews/); expect(screen.getByRole("link", { name: "Create an account or sign in" }).getAttribute("href")).toBe("/profile"); cleanup();
+    sam(); show(<PremiumSheet />); expect(screen.getByRole("link", { name: "Get news on Discord" })).toBeTruthy();
+  });
+});
+
 describe("your own subscription", () => {
   const mine = async (sub: object | null, premium = true) => { s.sub = sub; usePlan.setState({ plan: PLAN }); sam(premium); show(<MyPremium />); await act(async () => {}); };
   it("says when it renews, and opens Stripe's page to change or cancel", async () => {
@@ -85,7 +124,7 @@ describe("your own subscription", () => {
     await mine(null, false); expect(text()).not.toContain("of 200");
   });
   it("has nothing to manage for Premium given by hand, and offers it again once it ended", async () => {
-    await mine(null); expect(text()).toBe("Yes, Qloudy Premium is on."); cleanup();
+    await mine(null); expect(text()).toContain("Yes, Qloudy Premium is on."); expect(screen.queryByRole("button")).toBeNull(); cleanup();
     await mine({ status: "canceled", paid_to: "2026-12-01T10:00:00Z", renews: false }, false); expect(screen.getByRole("button", { name: "Subscribe" })).toBeTruthy();
   });
 });
@@ -112,7 +151,7 @@ describe("Premium themes", () => {
   });
   it("Get Premium says the price, that it renews and how to stop, before anything opens", async () => {
     usePlan.setState({ plan: PLAN }); sam(); show(<PremiumThemes />); fireEvent.click(screen.getByRole("button", { name: `Get Premium: ${first.metadata.name}` })); expect(s.asked).toEqual([]);
-    const d = document.querySelector("dialog")!; expect(d.textContent).toContain(`${first.metadata.name} comes with Premium.`); expect(d.textContent).toContain("$6.99 a month, tax included. It renews by itself until you cancel");
+    const d = document.querySelector("dialog")!; expect(d.textContent).toContain(`${first.metadata.name} comes with Premium`); expect(d.textContent).toContain("$6.99 a month, tax included. It renews by itself until you cancel");
     fireEvent.click(screen.getByRole("button", { name: "Subscribe", hidden: true })); await waitFor(() => expect(assign).toHaveBeenCalledWith(STRIPE));
     fireEvent(d, new Event("close")); expect(document.querySelector("dialog")).toBeNull();
   });

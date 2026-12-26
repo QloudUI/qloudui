@@ -205,7 +205,7 @@ export function Assistant() {
           <button onClick={() => toggle(false)} aria-label="Close chat" className={`-mr-1.5 ${asks ? "" : "ml-auto "}grid size-8 place-items-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink`}><X size={16} /></button>
         </header>
         <ChatSides name="Cloud chat or Premium" side={side} onSide={(s) => { fromReply.current = false; setSide(s); }} />
-        {premium && <div className="min-h-0 flex-1 overflow-y-auto"><PremiumSheet focus={fromReply.current} /></div>}
+        {premium && <div className="premium-scroll"><PremiumSheet focus={fromReply.current} /></div>}
         <ol ref={log} hidden={premium} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-2 pb-3 text-body leading-5 motion-safe:scroll-smooth">
           {msgs.map((m, i) => m.who === "me"
             ? <li key={m.id} className="msg max-w-[85%] self-end rounded-[18px] rounded-br-[6px] bg-accent-fill px-3.5 py-2 text-on-accent [overflow-wrap:anywhere]"><span className="sr-only">You: </span><SentFiles files={m.files} /><span className="line-clamp-[10]">{m.text}</span></li>

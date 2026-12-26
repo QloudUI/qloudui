@@ -867,6 +867,30 @@
    ]
   },
   {
+   "id": "chrome-rose",
+   "name": "Chrome Rose",
+   "line": "One metal rose under a hard flash. Everything around it is black or silver, except for a single deep pink.",
+   "premium": true,
+   "parts": [
+    "Wallpaper",
+    "Dock",
+    "Clock",
+    "Taskbar",
+    "Launcher",
+    "Start panel",
+    "Quick settings",
+    "Widgets",
+    "Motion",
+    "Notification panel"
+   ],
+   "colours": [
+    "#ec4a88",
+    "#050505",
+    "#17171b",
+    "#f4f4f7"
+   ]
+  },
+  {
    "id": "cobalt-console",
    "name": "Cobalt Console",
    "line": "A cobalt and white poster of a fallen statue among mountains. A thin white line frames the screen, and a row of readouts in a coder's type runs along the bottom.",
@@ -939,6 +963,30 @@
    ]
   },
   {
+   "id": "hi-fi-hour",
+   "name": "Hi-Fi Hour",
+   "line": "One good record on a walnut cabinet, in warm lamp light. The clock stays quiet, but the note has opinions about side B.",
+   "premium": true,
+   "parts": [
+    "Wallpaper",
+    "Dock",
+    "Clock",
+    "Taskbar",
+    "Launcher",
+    "Start panel",
+    "Quick settings",
+    "Widgets",
+    "Motion",
+    "Notification panel"
+   ],
+   "colours": [
+    "#f0803a",
+    "#3a2416",
+    "#4a2d1b",
+    "#fdf0df"
+   ]
+  },
+  {
    "id": "ink-frame",
    "name": "Ink Frame",
    "line": "A crane among pines in ink on cream paper. A paper frame runs round the screen with a slim bar on the left, a dashboard drops from the top, and one red seal marks the page.",
@@ -963,6 +1011,30 @@
     "#efe6d4",
     "#f6efe0",
     "#2b2622"
+   ]
+  },
+  {
+   "id": "night-chart",
+   "name": "Night Chart",
+   "line": "A map of the sky, engraved in old gold on navy paper. The heron points north and the ship is still out there.",
+   "premium": true,
+   "parts": [
+    "Wallpaper",
+    "Dock",
+    "Clock",
+    "Taskbar",
+    "Launcher",
+    "Start panel",
+    "Quick settings",
+    "Widgets",
+    "Motion",
+    "Notification panel"
+   ],
+   "colours": [
+    "#dcb05e",
+    "#171c3d",
+    "#2b3054",
+    "#f3e4bd"
    ]
   },
   {
@@ -1012,6 +1084,174 @@
     "#0f1630",
     "#141c33",
     "#e9eefc"
+   ]
+  },
+  {
+   "id": "save-point",
+   "name": "Save Point",
+   "line": "A basement at night, with the old television still on. You have three lives left and a clock lit in screen green.",
+   "premium": true,
+   "parts": [
+    "Wallpaper",
+    "Dock",
+    "Clock",
+    "Taskbar",
+    "Launcher",
+    "Start panel",
+    "Quick settings",
+    "Widgets",
+    "Motion",
+    "Notification panel"
+   ],
+   "colours": [
+    "#2bd48f",
+    "#050806",
+    "#0c1511",
+    "#c4ffe2"
+   ]
+  },
+  {
+   "id": "seaside-stop",
+   "name": "Seaside Stop",
+   "line": "A tiny platform beside the sea, painted like a summer film. A white cat keeps your note company while the yellow train takes its time.",
+   "premium": true,
+   "parts": [
+    "Wallpaper",
+    "Dock",
+    "Clock",
+    "Taskbar",
+    "Launcher",
+    "Start panel",
+    "Quick settings",
+    "Widgets",
+    "Motion",
+    "Notification panel"
+   ],
+   "colours": [
+    "#1c6aa8",
+    "#cfe8f7",
+    "#fdfaf0",
+    "#17364f"
+   ]
+  },
+  {
+   "id": "strawberry-milk",
+   "name": "Strawberry Milk",
+   "line": "A clay bunny guards a bottle of strawberry milk. Every part of the desktop is as round and pink as the two of them.",
+   "premium": true,
+   "parts": [
+    "Wallpaper",
+    "Dock",
+    "Clock",
+    "Taskbar",
+    "Launcher",
+    "Start panel",
+    "Quick settings",
+    "Widgets",
+    "Motion",
+    "Notification panel"
+   ],
+   "colours": [
+    "#b32d56",
+    "#f6c6d2",
+    "#fff4f1",
+    "#6b1f38"
+   ]
+  },
+  {
+   "id": "two-ink-press",
+   "name": "Two-Ink Press",
+   "line": "Hot pink and blue, from a press that never lines up the same way twice. One of the swallows got off the paper.",
+   "premium": true,
+   "parts": [
+    "Wallpaper",
+    "Dock",
+    "Clock",
+    "Taskbar",
+    "Launcher",
+    "Start panel",
+    "Quick settings",
+    "Widgets",
+    "Motion",
+    "Notification panel"
+   ],
+   "colours": [
+    "#1b5fae",
+    "#f6efe3",
+    "#fffaf0",
+    "#1c3c82"
+   ]
+  },
+  {
+   "id": "understory",
+   "name": "Understory",
+   "line": "The forest floor after rain, seen from a snail's height. The cards are moss green and your field notes come out in handwriting.",
+   "premium": true,
+   "parts": [
+    "Wallpaper",
+    "Dock",
+    "Clock",
+    "Taskbar",
+    "Launcher",
+    "Start panel",
+    "Quick settings",
+    "Widgets",
+    "Motion",
+    "Notification panel"
+   ],
+   "colours": [
+    "#dc9a44",
+    "#0d180f",
+    "#18261a",
+    "#f1f0dc"
+   ]
+  },
+  {
+   "id": "velvet-stage",
+   "name": "Velvet Stage",
+   "line": "The minute before the curtain goes up. Small pictures show what the audience never sees, and your ticket is already torn.",
+   "premium": true,
+   "parts": [
+    "Wallpaper",
+    "Dock",
+    "Clock",
+    "Taskbar",
+    "Launcher",
+    "Start panel",
+    "Quick settings",
+    "Widgets",
+    "Motion",
+    "Notification panel"
+   ],
+   "colours": [
+    "#d8ad62",
+    "#140509",
+    "#22090e",
+    "#f5e6cb"
+   ]
+  },
+  {
+   "id": "violet-station",
+   "name": "Violet Station",
+   "line": "A quiet lounge above a violet planet. Look out through three portholes, and try not to wake the robot asleep on your note.",
+   "premium": true,
+   "parts": [
+    "Wallpaper",
+    "Dock",
+    "Clock",
+    "Taskbar",
+    "Launcher",
+    "Start panel",
+    "Quick settings",
+    "Widgets",
+    "Motion",
+    "Notification panel"
+   ],
+   "colours": [
+    "#a98bff",
+    "#150b33",
+    "#1f1445",
+    "#ece6ff"
    ]
   },
   {

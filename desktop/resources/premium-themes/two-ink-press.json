@@ -1,0 +1,521 @@
+{
+  "format": "crackedui.theme",
+  "schemaVersion": 10,
+  "metadata": {
+    "id": "two-ink-press",
+    "name": "Two-Ink Press",
+    "description": "Hot pink and blue, from a press that never lines up the same way twice. One of the swallows got off the paper.",
+    "version": "1.0.0",
+    "author": "QloudUI"
+  },
+  "compatibility": {
+    "minimumAppVersion": "0.1.0",
+    "minimumRuntimeVersion": "0.1.0",
+    "platforms": [
+      "windows",
+      "macos"
+    ]
+  },
+  "designTokens": {
+    "color": {
+      "accent": "#1b5fae",
+      "background": "#f6efe3",
+      "surface": "#fffaf0",
+      "text": "#1c3c82"
+    },
+    "typography": {
+      "ui": "condensed"
+    },
+    "radius": {
+      "md": 0
+    }
+  },
+  "assets": [
+    {
+      "id": "wall",
+      "kind": "image",
+      "file": "two-ink-press.jpg",
+      "sha256": "90ee8dba44d125c8336d5cb3838391ffbbbee4648d376c00e4f44097ea91d177",
+      "bytes": 137293
+    },
+    {
+      "id": "tulip",
+      "kind": "image",
+      "file": "two-ink-press-tulip.webp",
+      "sha256": "5b0abe7c1d9de3757599c6e333d8a3290eb8a66a7d3388af57f2f874073fa747",
+      "bytes": 28534
+    },
+    {
+      "id": "circles",
+      "kind": "image",
+      "file": "two-ink-press-circles.webp",
+      "sha256": "4a86e11134762ea03c020a8374956eb54b568736f3bd8acd67b745e4c661df5f",
+      "bytes": 34306
+    },
+    {
+      "id": "swallows",
+      "kind": "image",
+      "file": "two-ink-press-swallows.webp",
+      "sha256": "1ee03042152517c203759ede79300b51ccd61493216d38bad25baf620ff60142",
+      "bytes": 21924
+    },
+    {
+      "id": "hand",
+      "kind": "image",
+      "file": "two-ink-press-hand.webp",
+      "sha256": "0447d34bd23090646f0f2556726b0c3b132b74b94cea3e49ca14b1f4a001d329",
+      "bytes": 24892
+    },
+    {
+      "id": "swallow",
+      "kind": "image",
+      "file": "two-ink-press-swallow.webp",
+      "sha256": "955d531ca0f9e8d10a124b8d815d26d2ca72697542d7aff85fdcdaa7e463da81",
+      "bytes": 22136
+    },
+    {
+      "id": "eye",
+      "kind": "image",
+      "file": "two-ink-press-eye.webp",
+      "sha256": "f862dd83531986d6ba3e3998a8c59948967ce6adee436b481d3c49d7d8b779c9",
+      "bytes": 24662
+    },
+    {
+      "id": "star",
+      "kind": "image",
+      "file": "two-ink-press-star.webp",
+      "sha256": "cbe418c87919f0debd855090115ea40113efa293bab034ffe968ed7af8aeb7d3",
+      "bytes": 20948
+    }
+  ],
+  "displays": [
+    {
+      "id": "main",
+      "match": "primary",
+      "wallpaper": {
+        "asset": "wall",
+        "fit": "cover"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "taskbar",
+      "type": "taskbar",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 0,
+        "width": "auto",
+        "height": 38
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "text": "{color.text}"
+      },
+      "props": {
+        "position": "top",
+        "height": 38,
+        "labels": false,
+        "centered": false,
+        "autoHide": false,
+        "look": "bar",
+        "items": [
+          "start",
+          "search",
+          "apps",
+          "tray",
+          "clock"
+        ]
+      }
+    },
+    {
+      "id": "dock",
+      "type": "dock",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -14,
+        "width": "auto",
+        "height": 58
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "iconSize": 38,
+        "autoHide": false,
+        "pinned": [],
+        "magnify": 125
+      }
+    },
+    {
+      "id": "clock",
+      "type": "clock",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 64,
+        "y": 50,
+        "width": 300,
+        "height": 140
+      },
+      "style": {
+        "color": "#1b5fae",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hour12": false,
+        "showDate": true,
+        "face": "stacked"
+      }
+    },
+    {
+      "id": "note",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 328,
+        "y": 216,
+        "width": 132,
+        "height": 132
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "#d01867",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "note",
+        "look": "small",
+        "text": "Two inks and no undo."
+      }
+    },
+    {
+      "id": "month",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 328,
+        "y": 348,
+        "width": 132,
+        "height": 132
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "calendar",
+        "look": "small",
+        "weekStart": "monday"
+      }
+    },
+    {
+      "id": "launcher",
+      "type": "launcher",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-center",
+        "x": 0,
+        "y": 160,
+        "width": 600,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "hotkey": "alt+space",
+        "width": 600,
+        "results": 6,
+        "webSearch": false
+      }
+    },
+    {
+      "id": "start",
+      "type": "start",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "bottom-center",
+        "x": 0,
+        "y": -64,
+        "width": 600,
+        "height": 520
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "columns": 5,
+        "showRecent": true,
+        "pinned": []
+      }
+    },
+    {
+      "id": "tray",
+      "type": "tray",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 44,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}"
+      },
+      "props": {
+        "toggles": [
+          "wifi",
+          "bluetooth",
+          "volume",
+          "brightness",
+          "night-light",
+          "focus",
+          "power"
+        ],
+        "showMedia": false
+      }
+    },
+    {
+      "id": "notifications",
+      "type": "notifications",
+      "display": "main",
+      "layer": "above-windows",
+      "frame": {
+        "anchor": "top-right",
+        "x": -12,
+        "y": 44,
+        "width": 360,
+        "height": "auto"
+      },
+      "style": {
+        "background": "{color.surface}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "text": "{color.text}"
+      },
+      "props": {
+        "showCalendar": true
+      }
+    },
+    {
+      "id": "pic-tulip",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 64,
+        "y": 216,
+        "width": 132,
+        "height": 132
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "tulip",
+        "shape": "frame"
+      }
+    },
+    {
+      "id": "pic-circles",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 196,
+        "y": 216,
+        "width": 132,
+        "height": 132
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "circles",
+        "shape": "frame"
+      }
+    },
+    {
+      "id": "pic-swallows",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 64,
+        "y": 348,
+        "width": 132,
+        "height": 132
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "swallows",
+        "shape": "frame"
+      }
+    },
+    {
+      "id": "pic-hand",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 196,
+        "y": 348,
+        "width": 132,
+        "height": 132
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "hand",
+        "shape": "frame"
+      }
+    },
+    {
+      "id": "pic-swallow",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 408,
+        "y": 160,
+        "width": 104,
+        "height": 92
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "swallow",
+        "shape": "sticker",
+        "tilt": -6
+      }
+    },
+    {
+      "id": "pic-eye",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 64,
+        "y": 492,
+        "width": 104,
+        "height": 67
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "eye",
+        "shape": "sticker"
+      }
+    },
+    {
+      "id": "pic-star",
+      "type": "widget",
+      "display": "main",
+      "layer": "desktop",
+      "frame": {
+        "anchor": "top-left",
+        "x": 186,
+        "y": 494,
+        "width": 62,
+        "height": 58
+      },
+      "style": {
+        "background": "{color.surface}",
+        "text": "{color.text}",
+        "accent": "{color.accent}",
+        "radius": "{radius.md}",
+        "font": "{typography.ui}"
+      },
+      "props": {
+        "kind": "picture",
+        "look": "small",
+        "asset": "star",
+        "shape": "sticker",
+        "tilt": 10
+      }
+    }
+  ],
+  "motion": {
+    "panels": "glide",
+    "speed": "quick"
+  }
+}

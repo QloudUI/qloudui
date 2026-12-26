@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./glass.css" layer(components); /* the liquid glass buttons, shared with the website */
 
 /* Design tokens. Dark is the default; [data-theme="light"] on <html> switches. Tailwind reads them through @theme.
    Look A, "Cloud blue" (refs/look/direction.md): neutrals tinted toward the cloud mascot's blue (hue about 222), and the
@@ -24,7 +25,6 @@
   --edge: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 0 rgba(0, 0, 0, 0.2), 0 18px 40px -18px rgba(0, 0, 0, 0.55); /* light on the top edge of the glass, then depth */
   --scrim: rgba(4, 8, 18, 0.62); /* behind a dialog: the page steps back but stays recognisable */
   --bar-before: #5f6f94; /* last month's bars on the admin page: 3:1 on a panel, and apart from --accent-fill for colour-blind eyes */
-  --btn-edge: rgba(255, 255, 255, 0.2); /* a button's edge: lighter than an input's --control, clearly more than a card's --line */ /* light catching the top edge, and depth */
   color-scheme: dark;
 }
 [data-theme="light"] {
@@ -46,7 +46,6 @@
   --edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 18px 50px rgba(30, 107, 255, 0.09), 0 2px 6px rgba(11, 27, 58, 0.04); /* the landing's --shadow */ /* a hairline lift, then a soft blue-grey fall so panels sit above the page */
   --scrim: rgba(13, 21, 38, 0.32);
   --bar-before: #8592af;
-  --btn-edge: rgba(15, 23, 42, 0.22);
   color-scheme: light;
 }
 /* someone who asked Windows for less transparency gets solid panels and no wallpaper behind them */
@@ -169,39 +168,36 @@
 }
 .bg-accent-fill { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16); } /* a lit top edge, nothing more */
 
-/* One button recipe. Primary: the next step, at most one per view. Secondary: everything else. Ghost: toolbar icons and "Skip".
+/* One button recipe, in liquid glass (glass.css is the look, glass.js the movement; here only sizes and words). Primary: the next step,
+   at most one per view. Secondary: everything else. Ghost: toolbar icons and "Skip": no glass until you reach for it.
    32px high, or 28px (btn-sm) in rows inside cards. In the components layer, so a utility on the element still wins. */
 @layer components {
-  /* one radius for every button; colour moves calmly (150 ms), the press is quick (120 ms) and springs back when let go */
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 14px; border: 1px solid transparent; border-radius: 999px;
-    font-size: 13px; font-weight: 500; line-height: 1; white-space: nowrap; color: var(--text-2);
-    transition: background-color var(--dur-fast) ease-out, border-color var(--dur-fast) ease-out, color var(--dur-fast) ease-out, box-shadow var(--dur-fast) ease-out, filter var(--dur-fast) ease-out, transform var(--dur-standard) var(--spring); }
-  /* primary: lit from above, a soft glow of its own blue under it */
-  .btn-primary { background: var(--accent-fill) linear-gradient(to bottom, rgba(255, 255, 255, 0.1), transparent); color: var(--on-accent); font-weight: 600;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(0, 0, 0, 0.24), 0 4px 12px -4px color-mix(in oklab, var(--accent-fill) 70%, transparent); }
-  /* secondary: a hairline edge and a faint lit top */
-  .btn-secondary { background: var(--surface-2); border-color: var(--btn-edge); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
-  [data-theme="light"] .btn-secondary { background: rgba(255, 255, 255, 0.85); box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(15, 23, 42, 0.06); }
-  .btn-sm { height: 28px; padding: 0 10px; font-size: 12px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 15px; font-size: 13px; font-weight: 500; line-height: 1; white-space: nowrap; color: var(--text-2); }
+  .btn-primary { color: var(--on-accent); font-weight: 600; }
+  [data-theme="dark"] .btn-primary { --tint: #1a5fe6; } /* a touch deeper than --accent-fill, which has no room for light on top: white stays over 5:1 */
+  [data-theme="light"] :is(.btn-secondary, .welcome ~ section .btn-primary:not(dialog *)) { color: var(--text); }
+  .btn-sm { height: 28px; padding: 0 11px; font-size: 12px; }
   .btn-icon { width: 32px; padding: 0; }
   .btn-sm.btn-icon { width: 28px; }
-  .btn:is(:disabled, [aria-disabled="true"]) { opacity: 0.4; cursor: not-allowed; box-shadow: none; } /* solid edge, never dashed */
-  /* hover only where there is a real pointer: a tap on a touch screen leaves no stuck hover colour */
+  .btn:is(:disabled, [aria-disabled="true"]) { opacity: 0.4; cursor: not-allowed; }
+  .btn-ghost:not(.is-held) { background: none; box-shadow: none; }
+  .btn-ghost:not(.is-held)::before { opacity: 0; }
+  /* hover only where there is a real pointer: a tap on a touch screen leaves nothing stuck */
   @media (hover: hover) and (pointer: fine) {
-    .btn:not(:disabled, [aria-disabled="true"]):hover { color: var(--text); }
-    .btn-primary:not(:disabled, [aria-disabled="true"]):hover { color: var(--on-accent); filter: brightness(0.92); } /* darker, so white text gains contrast (5.4:1) instead of losing it */
-    .btn-secondary:not(:disabled, [aria-disabled="true"]):hover { background: color-mix(in oklab, var(--surface-2), var(--text) 6%); }
-    [data-theme="light"] .btn-secondary:not(:disabled, [aria-disabled="true"]):hover { background: #fff; box-shadow: inset 0 1px 0 #fff, 0 1px 3px rgba(15, 23, 42, 0.1); }
-    .btn-ghost:not(:disabled, [aria-disabled="true"]):hover { background: var(--surface-2); }
+    .btn:not(.btn-primary, .tint, :disabled, [aria-disabled="true"]):hover { color: var(--text); }
+    .btn-ghost:not(:disabled, [aria-disabled="true"]):hover { background: var(--body); box-shadow: var(--thick); }
+    .btn-ghost:not(:disabled, [aria-disabled="true"]):hover::before { opacity: 1; }
   }
-  .welcome ~ section .btn-primary:not(dialog *) { background: var(--surface-2); border-color: var(--btn-edge); color: var(--text-2); font-weight: 500; box-shadow: none; }
-  @media (hover: hover) and (pointer: fine) { .welcome ~ section .btn-primary:not(dialog *):hover { color: var(--text); filter: none; } }
+  /* one of several, and the chosen one is ink */
+  .glass:is([aria-pressed], [aria-selected]) { color: var(--text-2); }
+  .glass:is([aria-pressed="true"], [aria-selected="true"]) { --tint: var(--text); color: var(--bg); }
+  .welcome ~ section .btn-primary:not(dialog *) { color: var(--text-2); font-weight: 500; }
+  @media (hover: hover) and (pointer: fine) { .welcome ~ section .btn-primary:not(dialog *):hover { color: var(--text); } }
 }
 
-/* Small answers to a press, felt more than seen. A button dips on pointer-down and springs back when let go. A switch's
+/* Small answers to a press, felt more than seen (buttons: glass.js). A switch's
    knob springs across. A sidebar icon lifts a pixel under the pointer. Transform only, and none of it under reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
-  .btn:not(:disabled, [aria-disabled="true"]):active { transform: scale(0.97); transition-duration: var(--dur-fast), var(--dur-fast), var(--dur-fast), var(--dur-fast), var(--dur-fast), 120ms; transition-timing-function: ease-out; }
   input[role="switch"]::before { transition: translate 300ms var(--spring), background-color var(--dur-fast); } /* Tailwind 4 moves the knob with translate */
   aside nav a svg { transition: transform var(--dur-standard) var(--spring); }
   aside nav a:hover svg { transform: translateY(-1px) scale(1.06); }
@@ -533,14 +529,6 @@ main h1 { font-weight: 850; letter-spacing: -0.03em; }
 main h2 { font-weight: 700; letter-spacing: -0.02em; }
 [data-theme="light"] main h1 { color: #0b1b3a; }
 
-@layer components {
-  /* the landing's buttons: flat blue, and white with an edge you can see */
-  [data-theme="light"] .btn-primary { background: var(--accent-fill); box-shadow: none; }
-  [data-theme="light"] .btn-secondary { color: var(--text); background: #fff; border-color: #c5d0e2; box-shadow: none; }
-  @media (hover: hover) and (pointer: fine) {
-    [data-theme="light"] .btn-secondary:not(:disabled, [aria-disabled="true"]):hover { background: #f2f6fd; border-color: #9fb0cb; box-shadow: none; }
-  }
-}
 /* the sidebar is the landing's nav bar: plain white with an edge, floating over the sky */
 @media (min-width: 640px) {
   [data-theme="light"] aside:not(dialog aside) { background: #fff; border-color: #dbe4f1; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 8px 24px -18px rgba(11, 27, 58, 0.35); }
@@ -551,8 +539,6 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 /* the cloud button on the pale sky: the landing's soft blue shadow under it, so white on white still reads as a cloud */
 [data-theme="light"] .cloud-button > span { filter: drop-shadow(0 8px 16px rgba(37, 99, 235, 0.28)) drop-shadow(0 1px 2px rgba(11, 27, 58, 0.12)); }
 [data-lite][data-theme="light"] .cloud-button > span { filter: drop-shadow(0 2px 4px rgba(37, 99, 235, 0.35)); }
-/* the muted primary on the welcome screen stays muted in light too: no lit rim, glow or text shadow */
-[data-theme="light"] .welcome ~ section .btn-primary:not(dialog *), [data-theme="light"] .welcome ~ section .btn-primary:not(dialog *):hover { text-shadow: none; box-shadow: none; background: var(--surface-2); filter: none; }
 
 /* Qloudy Premium's row: a hint of its coral and gold cloud, quieter than a button */
 .premium-entry { background: linear-gradient(100deg, color-mix(in oklab, #ff8f9c 14%, var(--color-surface-2)), color-mix(in oklab, #ffc75e 12%, var(--color-surface-2)));
@@ -725,7 +711,6 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 .pay-days > li:not(:last-child)::before { content: ""; position: absolute; top: 22px; bottom: -2px; left: 12px; width: 2px; border-radius: 2px; background: var(--line); }
 .pay-puff { position: absolute; left: 0; top: 0; width: 26px; color: #5aa2ff; } .pay-days > li:nth-child(2) .pay-puff { color: #ff8b98; } .pay-days > li:nth-child(3) .pay-puff { color: #ffc04d; }
 .btn-pay { height: 42px; padding-inline: 22px; font-size: 15px; }
-@media (prefers-reduced-motion: no-preference) { .btn-pay:active { transform: scale(.96); } }
 .pay-bar { position: sticky; z-index: 3; bottom: 0; margin-top: auto; padding: 12px 20px; border-top: 1px solid var(--line); background: linear-gradient(var(--surface), var(--surface)), var(--bg); /* solid: in dark the surface alone lets the words under it through */ }
 .pay-bar > * { max-width: 520px; margin-inline: auto; }
 .pay-foot { margin-top: 16px; }
@@ -787,7 +772,7 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 .profile-sky[data-cover] { height: 200px; background: var(--surface-2); } /* a cover of your own gets more room than the sky */
 .profile-sky[data-cover] + .profile-desk { top: 62px; }
 .sky-tools { position: absolute; top: 14px; left: 14px; display: flex; gap: 8px; }
-.sky-tools .btn { background: var(--bg); } /* solid: it sits on whatever picture you chose */
+.sky-tools .btn { color: #fff; }
 @media (prefers-reduced-motion: no-preference) {
   /* one slow drift, the only motion nobody asked for: the sky is the profile's one moving thing */
   .sky-cloud { animation: sky-drift 90s linear infinite; }
@@ -869,8 +854,7 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 .flip-back { position: absolute; inset: 0; transform: rotateY(180deg); }
 .theme-pic { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 10; background: var(--surface-2); cursor: pointer; }
 .theme-pic:focus-visible { outline-offset: -3px; }
-.pic-btn { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; color: #fff; background: rgba(6, 13, 34, 0.66); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); transition: scale 300ms var(--spring); cursor: pointer; }
-@media (hover: hover) and (pointer: fine) { .pic-btn:hover { scale: 1.1; } }
+.pic-btn { display: grid; place-items: center; width: 30px; height: 30px; cursor: pointer; --body: rgba(6, 13, 34, 0.66); -webkit-backdrop-filter: none; backdrop-filter: none; } /* one on every card of a long list: glass without the blur */
 @media (pointer: coarse) { .pic-btn { width: 40px; height: 40px; } }
 
 /* ---------- The Marketplace (shelf.tsx, market.tsx) ---------- */
@@ -889,10 +873,9 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 .market-nav > a:focus-visible { outline-offset: -3px; border-radius: 8px; }
 .kind-tabs { display: flex; gap: 6px; margin: -4px; padding: 4px; overflow-x: auto; scrollbar-width: thin; }
 @container (min-width: 44rem) { .kind-tabs { flex-wrap: wrap; } } /* every kind in sight; only a narrow window scrolls them */
-.kind-tabs > button { display: flex; flex: none; align-items: center; gap: 6px; height: 32px; padding: 0 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 13px; font-weight: 500; color: var(--text-2); white-space: nowrap; }
-.kind-tabs > button[aria-selected="true"] { border-color: transparent; background: var(--text); color: var(--bg); }
-.kind-n { font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; opacity: 0.72; }
-@media (hover: hover) and (pointer: fine) { .market-nav > a:hover { color: var(--text); } .kind-tabs > button:not([aria-selected="true"]):hover { border-color: var(--control); color: var(--text); } }
+.kind-tabs > button { display: flex; flex: none; align-items: center; gap: 6px; height: 32px; padding: 0 14px; font-size: 13px; font-weight: 500; white-space: nowrap; box-shadow: var(--thick); } /* no shadow of its own: the row it scrolls in would cut it */
+.kind-n { font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; opacity: 0.88; }
+@media (hover: hover) and (pointer: fine) { .market-nav > a:hover { color: var(--text); } }
 @media (forced-colors: active) { .kind-tabs > button[aria-selected="true"] { outline: 2px solid Highlight; } }
 .market-bar { bottom: 24px; }
 :root:has([data-change-toast][data-shown]) .market-bar { bottom: 84px; } /* above the note that names a change to your theme, which has Undo */
@@ -1067,8 +1050,7 @@ main h2 { font-weight: 700; letter-spacing: -0.02em; }
 .discord-tile { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: #fff; background: #5865f2; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); }
 .discord-state { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--text-2); box-shadow: inset 0 0 0 1px var(--line-strong, var(--line)); }
 .discord-state[data-on] { color: #fff; background: #4752c4; box-shadow: none; }
-.btn.btn-discord { background: #4752c4; color: #fff; font-weight: 600; } /* white on #4752c4 is 6:1; Discord's lighter blurple is under 4.5:1 */
-@media (hover: hover) and (pointer: fine) { .btn.btn-discord:hover { color: #fff; filter: brightness(0.92); } }
+.btn-discord { --tint: #4752c4; color: #fff; font-weight: 600; } /* white on #4752c4 is 6:1; Discord's lighter blurple is under 4.5:1 */
 .profile-danger > summary::marker { color: var(--text-3); }
 @media (prefers-reduced-motion: reduce) { .desk-screen, .medal { transition: none; } }
 @media (forced-colors: active) { .medal { forced-color-adjust: none; } .profile-chip, .discord-card, .profile-hero { border: 1px solid CanvasText; } }

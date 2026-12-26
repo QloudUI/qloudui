@@ -107,7 +107,7 @@ export function TrialLayer() {
   }, [t, shown, mac, panel]);
 
   useDockMagnify(stage, t, shown);
-  const secs = Math.ceil(left / 1000), btn = "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-body font-medium focus-visible:outline-white";
+  const secs = Math.ceil(left / 1000), btn = "btn h-9 text-white hover:text-white focus-visible:outline-white";
   // keyboard focus in the bar holds the countdown too (focus the app moved there after a click doesn't count)
   const keyboardIn = (el: Element) => { try { return el.matches(":has(:focus-visible)"); } catch { return false; } }; // an old engine: hover still pauses
   // the status region stays at one place in the tree, so screen readers hear each message once
@@ -137,9 +137,9 @@ export function TrialLayer() {
                 <div id="trial-what" className="text-white/80">{open.held ? "Countdown stopped. Keep it or go back." : pop ? "Paused while it's open." : away ? "Paused while this window is hidden." : open.paused !== null ? `Paused. Goes back to ${open.backTo} when you leave this bar` : `Goes back to ${open.backTo} in ${secs} s`}</div>
               </div>
               {!open.held && <button onClick={() => { hold(); first.current?.focus(); }} // its name shows, not only in a tooltip
-                className={`${btn} border border-white/25 hover:bg-white/10`}><Pause size={14} aria-hidden /> Stop the countdown</button>}
-              <button ref={first} onClick={keep} className={`${btn} bg-white text-black hover:bg-white/90`}><Check size={14} aria-hidden /> Keep it</button>
-              <button onClick={() => goBack()} className={`${btn} border border-white/25 hover:bg-white/10`}><Undo2 size={14} aria-hidden /> Go back</button>
+                className={`${btn} on-dark`}><Pause size={14} aria-hidden /> Stop the countdown</button>}
+              <button ref={first} onClick={keep} className={`${btn} btn-primary`}><Check size={14} aria-hidden /> Keep it</button>
+              <button onClick={() => goBack()} className={`${btn} on-dark`}><Undo2 size={14} aria-hidden /> Go back</button>
             </>
           ) : (
             <>
@@ -147,7 +147,7 @@ export function TrialLayer() {
                 <div className="truncate font-semibold">{open.name}</div>
                 <div id="trial-what" className="text-white/80">At the size of this window. {playHint(t, mac)} {mac ? "Apply to my Mac puts its wallpaper on your desktop." : "Apply to my PC puts it on Windows."}</div>
               </div>
-              <button ref={first} onClick={close} className={`${btn} border border-white/25 hover:bg-white/10`}><X size={14} aria-hidden /> Close</button>
+              <button ref={first} onClick={close} className={`${btn} on-dark`}><X size={14} aria-hidden /> Close</button>
             </>
           )}
         </div>

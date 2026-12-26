@@ -148,11 +148,11 @@ function Templates({ setPeek }: { setPeek: (id: string | null) => void }) {
           {t.metadata.id !== current && ( // try it for 15 seconds, or just take it
             <div className="absolute right-2 top-2 flex gap-1.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
               <button onClick={() => useTrial.getState().start(t.metadata.name, () => pick(t.metadata.id))} aria-label={`Try ${t.metadata.name} full size for 15 seconds`}
-                className="inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-caption font-medium text-white backdrop-blur @max-[200px]:size-6 @max-[200px]:justify-center @max-[200px]:p-0">
+                className="btn btn-sm see-through text-white hover:text-white @max-[200px]:size-6 @max-[200px]:p-0">
                 <Timer size={12} aria-hidden /><span className="@max-[200px]:hidden">Try</span>{/* a narrow tile: icons only, the names stay on the buttons */}
               </button>
               <button data-use onClick={(e) => choose(t.metadata.id, e.currentTarget)} aria-label={`Use this: ${t.metadata.name}`}
-                className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-caption font-medium text-black backdrop-blur @max-[200px]:size-6 @max-[200px]:justify-center @max-[200px]:p-0">
+                className="btn btn-sm see-through on-bright text-black hover:text-black @max-[200px]:size-6 @max-[200px]:p-0">
                 <Check size={12} aria-hidden /><span className="@max-[200px]:hidden">Use this</span>
               </button>
             </div>

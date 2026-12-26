@@ -25,7 +25,7 @@ describe("the landing page's languages", () => {
   it.each(others.map((l) => l.id))("%s has Italian's keys, no empty value and the same placeholders", (id) => {
     const d = words(id);
     expect(Object.keys(d).sort()).toEqual(Object.keys(it_).sort());
-    for (const [en, value] of Object.entries(d)) { expect(value, en).not.toBe(""); expect(holes(value), en).toEqual(holes(en)); }
+    for (const [en, value] of Object.entries(d)) { expect(value, en).not.toBe(""); expect(holes(value), en).toEqual(holes(en)); expect(value.split("|").length, en).toBe(en.split("|").length); } // the wish in the held step is cut at its |, one part per close-up
   });
 
   it.each(others.map((l) => l.id))("%s translates every text of the page and the script that Italian does", (id) => {

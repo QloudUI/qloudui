@@ -1,0 +1,66 @@
+/* Liquid glass buttons: one recipe for the app, Qloudy Verse and the landing page (DESIGN.md, "Shape and depth").
+   A button is a drop of the cloud's water. Clear water is a normal button, coloured water is the next step.
+   What makes it glass: a flat, see-through body; a thick edge that gathers colour; and two thin arcs of light on opposite
+   corners, which travel round the edge as the pointer moves. Over a picture (.see-through) the edge also bends what is behind it.
+   Only scale, transform and opacity move with the finger (glass.js), so a press stays smooth while the page is busy.
+   Any other element becomes a glass button with the class "glass"; "tint" and --tint give it a colour. */
+@property --turn { syntax: "<angle>"; inherits: true; initial-value: 118deg; }
+
+/* clear water, on a light page. The second line: on the app's dashboard a first-time visitor has one next step, in the welcome card, so the others stay clear */
+.btn, .glass,
+.welcome ~ section .btn-primary:not(dialog *) {
+  --body: linear-gradient(180deg, rgba(226, 238, 255, 0.42), rgba(210, 229, 255, 0.62));
+  --thick: inset 0 0 0 0.75px rgba(24, 74, 160, 0.24), inset 0 0 9px rgba(70, 140, 240, 0.2), inset 0 -5px 9px -5px rgba(40, 115, 235, 0.4), inset 0 4px 6px -3px #fff;
+  --fall: 0 1px 2px rgba(11, 27, 58, 0.07), 0 8px 16px -8px rgba(21, 80, 204, 0.3);
+  --arc: #fff; --arc-2: rgba(255, 255, 255, 0.9); --light: rgba(255, 255, 255, 0.9);
+}
+.btn, .glass {
+  position: relative; isolation: isolate; border: 0; border-radius: 999px; background: var(--body); box-shadow: var(--thick), var(--fall);
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: transform 520ms var(--spring, ease-out), color 150ms ease-out, opacity 150ms ease-out;
+}
+/* clear water on something dark */
+.on-dark,
+[data-theme="dark"] :is(.btn, .glass):where(:not(.btn-primary, .tint, .see-through, .glass[aria-pressed="true"], .glass[aria-selected="true"])),
+[data-theme="dark"] .welcome ~ section .btn-primary:not(dialog *) {
+  --body: linear-gradient(180deg, rgba(196, 216, 255, 0.17), rgba(170, 196, 245, 0.08));
+  --thick: inset 0 0 0 0.75px rgba(196, 216, 255, 0.2), inset 0 0 10px rgba(180, 208, 255, 0.12), inset 0 -5px 9px -6px rgba(170, 205, 255, 0.4), inset 0 3px 6px -4px rgba(255, 255, 255, 0.45);
+  --fall: 0 1px 2px rgba(0, 0, 0, 0.24), 0 8px 16px -9px rgba(0, 0, 0, 0.5);
+  --arc: rgba(255, 255, 255, 0.85); --arc-2: rgba(200, 224, 255, 0.6); --light: rgba(190, 214, 255, 0.34);
+}
+/* coloured water: --tint is the colour, blue unless something else is set */
+.btn-primary, .tint, .glass[aria-pressed="true"], .glass[aria-selected="true"], .site .btn:where(:not(.btn-ghost, .quiet)) {
+  --tone: var(--tint, var(--accent-fill, #1550cc)); --glow: color-mix(in oklab, var(--tone) 38%, #a5dcff);
+  --body: linear-gradient(180deg, color-mix(in oklab, var(--tone) 95%, #fff), var(--tone) 55%);
+  --thick: inset 0 0 0 0.75px color-mix(in oklab, var(--tone) 72%, #000), inset 0 0 10px color-mix(in srgb, var(--glow) 40%, transparent), inset 0 -6px 10px -6px color-mix(in srgb, var(--glow) 80%, transparent), inset 0 4px 7px -4px rgba(255, 255, 255, 0.5);
+  --fall: 0 1px 2px rgba(11, 27, 58, 0.14), 0 10px 20px -9px color-mix(in srgb, var(--tone) 62%, transparent);
+  --arc: rgba(255, 255, 255, 0.95); --arc-2: color-mix(in oklab, var(--glow) 60%, #fff); --light: color-mix(in srgb, var(--glow) 55%, transparent);
+}
+/* over a picture, any picture: thick enough for the words even on snow or on a night sky. glass.js swaps the blur for a real lens where the browser can bend a backdrop */
+.see-through {
+  --body: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02)), rgba(9, 18, 40, 0.66); color: #fff; text-shadow: 0 1px 3px rgba(4, 10, 26, 0.5);
+  --thick: inset 0 0 0 0.75px rgba(255, 255, 255, 0.28), inset 0 0 12px rgba(255, 255, 255, 0.2), inset 0 -6px 10px -6px rgba(255, 255, 255, 0.5), inset 0 4px 7px -4px rgba(255, 255, 255, 0.55);
+  --fall: 0 1px 2px rgba(4, 10, 26, 0.2), 0 12px 26px -10px rgba(4, 10, 26, 0.5); --light: rgba(255, 255, 255, 0.36);
+  -webkit-backdrop-filter: blur(5px) saturate(1.5); backdrop-filter: blur(5px) saturate(1.5);
+}
+.see-through.on-bright {
+  --body: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.78)); color: #0b1b3a; text-shadow: 0 0 6px rgba(255, 255, 255, 0.6);
+  --thick: inset 0 0 0 0.75px rgba(255, 255, 255, 0.6), inset 0 0 12px rgba(255, 255, 255, 0.5), inset 0 -6px 10px -6px rgba(60, 120, 220, 0.35), inset 0 4px 7px -4px #fff; --light: rgba(255, 255, 255, 0.7);
+}
+/* the light under the pointer (after) and the two arcs on the edge (before), both behind the words */
+:is(.btn, .glass)::after, :is(.btn, .glass)::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; }
+:is(.btn, .glass)::after { opacity: 0; background: radial-gradient(circle 84px at var(--lx, 50%) var(--ly, 0%), var(--light), transparent); transition: opacity 320ms ease-out; }
+:is(.btn, .glass)::before {
+  padding: 1.25px; background: linear-gradient(var(--turn), var(--arc) 4%, transparent 32%, transparent 70%, var(--arc-2) 97%); transition: --turn 420ms ease-out;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+@media (hover: hover) and (pointer: fine) { :is(.btn, .glass):hover::after { opacity: 0.55; } }
+:is(.btn, .glass):is(:active, .is-held)::after { opacity: 1; transition-duration: 60ms; }
+:is(.btn, .glass).is-held { transition-duration: 70ms, 150ms, 150ms; transition-timing-function: linear; }
+:is(.btn, .glass):is(:disabled, [aria-disabled="true"]) { box-shadow: var(--thick); }
+:is(.btn, .glass):is(:disabled, [aria-disabled="true"])::before, :is(.btn, .glass):is(:disabled, [aria-disabled="true"])::after { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { :is(.btn, .glass), :is(.btn, .glass)::before { transition: none; } }
+[data-lite] .see-through:not(.on-bright) { --body: rgba(9, 18, 40, 0.78); } [data-lite] .see-through.on-bright { --body: rgba(255, 255, 255, 0.92); } /* no blur there, so more body */
+@media (prefers-reduced-transparency: reduce) { .see-through { --body: #17233f !important; backdrop-filter: none !important; } .see-through.on-bright { --body: #fff !important; } }
+@media (prefers-contrast: more) { .btn, .glass { --thick: inset 0 0 0 1.5px currentColor !important; } }
+@media (forced-colors: active) { .btn, .glass { border: 1px solid ButtonText; } :is(.btn, .glass)::after, :is(.btn, .glass)::before { display: none; } }

@@ -39,7 +39,7 @@ export function PremiumSheet({ focus }: { focus?: boolean }) {
 export function ReplyActions({ go, premium, onPremium }: { go?: string; premium?: boolean; onPremium: () => void }) {
   const page = go ? byId(go) : undefined, on = useStanding() === "premium";
   if (!page && !premium) return null;
-  const pill = "inline-flex items-center gap-1.5 rounded-full border border-control px-2.5 py-1 text-caption text-ink-2 hover:text-ink";
+  const pill = "btn btn-secondary btn-sm";
   return (
     <span className="mt-2 flex flex-wrap gap-1.5">
       {page && <Link to={`/${page.id}`} className={pill}>Open {page.name}</Link>}

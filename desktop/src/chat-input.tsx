@@ -132,8 +132,8 @@ export function ChatInput({ onSend, onStop, busy, label, placeholder, inputRef, 
         <button type="button" onClick={listen} aria-pressed={listening} aria-label={listening ? "Stop voice typing" : "Type with your voice"} title={listening ? "Stop voice typing" : "Type with your voice"}
           className={listening ? "grid size-9 shrink-0 place-items-center rounded-full bg-accent-fill text-on-accent motion-safe:animate-pulse" : icon}><Mic size={17} aria-hidden /></button>
         {busy && onStop
-          ? <button type="button" onClick={() => { onStop(); inputRef.current?.focus(); }} aria-label="Stop" title="Stop waiting for this answer" className="ml-auto grid size-9 shrink-0 place-items-center rounded-full bg-accent-fill text-on-accent"><Square size={13} fill="currentColor" aria-hidden /></button>
-          : <button aria-label="Send" disabled={!ready} className="ml-auto grid size-9 shrink-0 place-items-center rounded-full bg-accent-fill text-on-accent transition-opacity disabled:opacity-40"><ArrowUp size={17} aria-hidden /></button>}
+          ? <button type="button" onClick={() => { onStop(); inputRef.current?.focus(); }} aria-label="Stop" title="Stop waiting for this answer" className="glass tint ml-auto grid size-9 shrink-0 place-items-center text-on-accent"><Square size={13} fill="currentColor" aria-hidden /></button>
+          : <button aria-label="Send" disabled={!ready} className="glass tint ml-auto grid size-9 shrink-0 place-items-center text-on-accent transition-opacity disabled:opacity-40"><ArrowUp size={17} aria-hidden /></button>}
       </div>
       </div>
       {long && !over && onPremium && <button type="button" onClick={() => { onPremium(); inputRef.current?.focus(); }} className="btn btn-primary mt-2">Switch to Premium and keep my text</button>}

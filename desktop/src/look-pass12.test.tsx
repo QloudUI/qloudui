@@ -56,7 +56,7 @@ describe("pass 12: things that open on top of a page", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Message Qloudy Agent" }), { target: { value: "pink" } });
     fireEvent.submit(chat.querySelector("form")!);
     const undo = await screen.findByRole("button", { name: "Undo this change" }, { timeout: 3000 });
-    expect(undo.className).toMatch(/(^|\s)py-1(\s|$)/); // 12 px text and its icon plus 4 px above and below
+    expect(undo.className).toMatch(/(^|\s)btn-sm(\s|$)/); // 28 px high (App.css)
     expect(off(chat)).toEqual([]);
   });
 

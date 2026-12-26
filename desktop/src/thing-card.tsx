@@ -81,8 +81,8 @@ export function ThingCard({ t, onTry, trying, chip, more }: CardProps) {
         {mine && <span className={`absolute left-2 top-2 flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${on ? "border-transparent bg-accent-fill text-[var(--on-accent)]" : "border-line bg-bg text-ink"}`}><Check size={11} aria-hidden /> {on ? (t.kind === "plugin" ? "On" : "In use") : "Downloaded"}</span>}
         {l?.paid && <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-caption font-medium text-white"><Crown size={12} aria-hidden className="text-[#f2c14e]" /> Premium</span>}
         <span className="absolute bottom-2 right-2 flex gap-1.5">
-          {tries && <button type="button" data-try={t.id} className="pic-btn" aria-label={`Try on ${t.name}`} title="Try it on your theme" onClick={() => onTry(t)}><Eye size={15} aria-hidden /></button>}
-          {turn && <button type="button" data-turn="front" className="pic-btn" aria-label={`Show the QR code for ${t.name}`} title="Turn over for its QR code" onClick={turn}><QrCode size={15} aria-hidden /></button>}
+          {tries && <button type="button" data-try={t.id} className="pic-btn glass see-through" aria-label={`Try on ${t.name}`} title="Try it on your theme" onClick={() => onTry(t)}><Eye size={15} aria-hidden /></button>}
+          {turn && <button type="button" data-turn="front" className="pic-btn glass see-through" aria-label={`Show the QR code for ${t.name}`} title="Turn over for its QR code" onClick={turn}><QrCode size={15} aria-hidden /></button>}
         </span>
       </div>
       <div className="flex flex-1 flex-col gap-1.5 border-t border-line p-3">

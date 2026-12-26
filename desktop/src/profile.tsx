@@ -160,7 +160,7 @@ export function SignIn() {
             <svg aria-hidden="true" viewBox="0 0 48 48" className="size-4"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
             Continue with Google
           </button>
-          <button type="button" className="btn btn-discord w-full justify-center" disabled={busy} onClick={() => void by("discord")}>
+          <button type="button" className="btn btn-discord tint w-full justify-center" disabled={busy} onClick={() => void by("discord")}>
             <DiscordMark size={16} /> Continue with Discord
           </button>
         </div>
@@ -203,12 +203,12 @@ function FirstName({ onSaved }: { onSaved: () => void }) {
 
 /** Pick or take off one picture. It's saved at once, so it has no part in the form's Save. */
 function PictureTools({ kind, has, busy, run }: { kind: "avatar" | "cover"; has: boolean; busy: boolean; run: (f: File | null) => void }) {
-  const file = useRef<HTMLInputElement>(null), what = kind === "avatar" ? "photo" : "cover", Icon = kind === "avatar" ? Camera : ImagePlus;
+  const file = useRef<HTMLInputElement>(null), what = kind === "avatar" ? "photo" : "cover", Icon = kind === "avatar" ? Camera : ImagePlus, look = `btn btn-secondary btn-sm${kind === "cover" ? " see-through" : ""}`; // the cover: glass over the picture
   return (
     <>
       <input ref={file} type="file" hidden accept="image/jpeg,image/png,image/webp" aria-label={`Your ${what}`} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) run(f); }} />
-      <button type="button" className="btn btn-secondary btn-sm" aria-disabled={busy || undefined} onClick={() => { if (!busy) file.current?.click(); }}><Icon size={14} aria-hidden /> {has ? `Change ${what}` : `Add a ${what}`}</button>
-      {has && <button type="button" className="btn btn-secondary btn-sm btn-icon" aria-disabled={busy || undefined} aria-label={`Take off your ${what}`} title={`Take off your ${what}`} onClick={() => { if (!busy) run(null); }}><Trash2 size={14} aria-hidden /></button>}
+      <button type="button" className={look} aria-disabled={busy || undefined} onClick={() => { if (!busy) file.current?.click(); }}><Icon size={14} aria-hidden /> {has ? `Change ${what}` : `Add a ${what}`}</button>
+      {has && <button type="button" className={`${look} btn-icon`} aria-disabled={busy || undefined} aria-label={`Take off your ${what}`} title={`Take off your ${what}`} onClick={() => { if (!busy) run(null); }}><Trash2 size={14} aria-hidden /></button>}
     </>
   );
 }
@@ -463,7 +463,7 @@ function DiscordCard({ rewards, state, check }: { rewards: Reward[] | string | n
               </p>
             ) : <p className="mt-1 text-body text-ink-2">You aren't connected with the community. Join the QloudUI Discord with this account, then come back here.</p>}
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            {state && !there?.member && <a href={there?.invite ?? INVITE} target="_blank" rel="noopener noreferrer" onClick={outside} className="btn btn-discord btn-sm"><DiscordMark size={15} /> Join the community</a>}
+            {state && !there?.member && <a href={there?.invite ?? INVITE} target="_blank" rel="noopener noreferrer" onClick={outside} className="btn btn-discord tint btn-sm"><DiscordMark size={15} /> Join the community</a>}
             <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={unlink}>Unlink Discord</button>
           </div>
         </>
@@ -472,7 +472,7 @@ function DiscordCard({ rewards, state, check }: { rewards: Reward[] | string | n
       ) : (
         <>
           <p className="mt-3 text-body text-ink-2">Join the QloudUI Discord. You get the Linked up badge, and the roles and prizes you earn there show up here.</p>
-          <button type="button" className="btn btn-discord mt-4" onClick={link}><DiscordMark size={16} /> Get connected with the community</button>
+          <button type="button" className="btn btn-discord tint mt-4" onClick={link}><DiscordMark size={16} /> Get connected with the community</button>
           <p className="mt-3 text-caption text-ink-3">Discord asks for your OK first, then you get the invite. Your Discord name, ID and email are kept with your account. Other people see the name only if you show it, in Edit profile, and never the ID or email.</p>
         </>
       )}

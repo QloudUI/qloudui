@@ -26,4 +26,4 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-The two typefaces, Nunito (fonts/nunito.woff2) and Figtree (fonts/figtree.woff2), are under the SIL Open Font License 1.1: fonts/nunito-OFL.txt and fonts/figtree-OFL.txt.
+The typefaces Nunito (fonts/nunito.woff2), Figtree (fonts/figtree.woff2) and Pixelify Sans (fonts/pixelify-sans-latin.woff2, -latin-ext, -cyrillic) are under the SIL Open Font License 1.1: fonts/nunito-OFL.txt, fonts/figtree-OFL.txt and fonts/pixelify-sans-OFL.txt.

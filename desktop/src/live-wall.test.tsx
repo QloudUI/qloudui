@@ -2,7 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { StrictMode } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { templateById, useDraft } from "./theme-state";
-import { TEMPLATES, type Theme } from "./schema/theme";
+import { PREMIUM_TEMPLATES, TEMPLATES, type Theme } from "./schema/theme";
 import { Preview } from "./preview";
 import { LiveWall, MIN_WIDTH, RESTART_MS, RESTART_WINDOW_MS, RESTARTS, SCENE_START_MS, eveningAt, sceneOf, stillReason, useLive } from "./live-wall";
 import { spread } from "./preview-motion";
@@ -70,6 +70,7 @@ const big = (t: Theme) => {
 describe("living wallpapers", () => {
   it("every template's own picture has a scene; your own picture, or one not set to Fill, stays still", () => {
     expect(new Set(TEMPLATES.map((t) => sceneOf(t)))).toEqual(new Set(["midnight", "cloud", "lofi", "ink", "dawn", "arena", "mocha", "cumulus"]));
+    expect(sceneOf(PREMIUM_TEMPLATES.find((t) => t.metadata.id === "attic-rain")!)).toBe("attic");
     const own = structuredClone(templateById("midnight-city"));
     own.assets.find((a) => a.id === own.displays[0].wallpaper.asset)!.sha256 = "a".repeat(64);
     expect(sceneOf(own)).toBeNull();

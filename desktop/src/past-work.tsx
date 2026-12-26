@@ -138,7 +138,7 @@ export function saveBuild(b: Build, title: string): string {
 
 /** Under a reply that changed the theme: how the desktop looked after it, what changed, and the way back to it. */
 export function BuildCard({ build, on, onOpen, onSave, children }: { build: Build; /** It's the theme being worked on now. */ on: boolean; onOpen: () => void; onSave: () => void; children?: ReactNode }) {
-  const t = themeOf(build), pill = "inline-flex items-center gap-1 rounded-full border border-control px-2.5 py-1 text-caption text-ink-2 hover:text-ink";
+  const t = themeOf(build), pill = "btn btn-secondary btn-sm";
   return (
     <div className="build-card">
       {t && <Look t={t} b={build} />}

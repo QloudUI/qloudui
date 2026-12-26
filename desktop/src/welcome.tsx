@@ -74,7 +74,7 @@ export function Welcome() {
     if (useTrial.getState().open) return;
     done(); tried.current = true; useTrial.getState().start(t.metadata.name, () => pick(t.metadata.id));
   };
-  const choice = "flex items-center gap-2.5 rounded-xl border border-control px-3.5 py-2.5 text-left text-body text-ink-2 hover:border-accent-fill hover:bg-surface-2 hover:text-ink";
+  const choice = "glass flex items-center gap-2.5 px-4 py-2.5 text-left text-body text-ink-2 hover:text-ink";
 
   return (
     <section aria-labelledby="welcome-h" className={`welcome grid gap-6 rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] ${id ? "@4xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]" : ""}`}>

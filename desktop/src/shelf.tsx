@@ -224,7 +224,7 @@ export function Catalogue({ src = source, only, community, start, onMove, walls:
         {!only && (
           <div role="tablist" aria-label="Kinds" onKeyDown={key} className="kind-tabs">
             {tabs.map((x) => (
-              <button key={x.v} ref={(el) => { els.current.set(x.v, el); }} type="button" role="tab" id={`tab-${x.v}`} aria-selected={tab0 === x.v} aria-controls="shelf-panel" tabIndex={tab0 === x.v ? 0 : -1} onClick={() => go(x.v, false)}>
+              <button key={x.v} ref={(el) => { els.current.set(x.v, el); }} type="button" className="glass" role="tab" id={`tab-${x.v}`} aria-selected={tab0 === x.v} aria-controls="shelf-panel" tabIndex={tab0 === x.v ? 0 : -1} onClick={() => go(x.v, false)}>
                 {x.label}{ready && <span className="kind-n">{count(x.v)}</span>}
               </button>
             ))}

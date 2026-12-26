@@ -268,7 +268,7 @@ export function AiPage() {
                   <div key={g.part} role="group" aria-label={g.part}>
                     <h3 className="mb-1.5 text-caption font-medium text-ink-2">{g.part}</h3>
                     <div className="flex flex-wrap gap-1.5">
-                      {g.items.map((p) => <button key={p} onClick={() => say(p)} disabled={busy} className="rounded-full border border-line px-3 py-1 text-caption text-ink-2 hover:bg-surface-2 hover:text-ink disabled:opacity-40">{p}</button>)}
+                      {g.items.map((p) => <button key={p} onClick={() => say(p)} disabled={busy} className="btn btn-secondary btn-sm">{p}</button>)}
                     </div>
                   </div>
                 ))}

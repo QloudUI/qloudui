@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { AWAKE, isAway } from "./away";
-import { TEMPLATES, type Theme } from "./schema/theme";
+import { PREMIUM_TEMPLATES, TEMPLATES, type Theme } from "./schema/theme";
 import { lite } from "./prefs";
 import { COMMON, SCENES, VERT, type SceneKind } from "./live-scenes";
 import { fxScene, fxWords, isFx, liveOf, type Fx } from "./live-fx";
@@ -14,8 +14,8 @@ import { shippedWall } from "./pictures";
  * template cards never open a WebGL context. No WebGL or a shader error: the canvas is hidden and the picture stays. A lost context
  * (sleep, a driver reset, a screen change) hides it too, and the scene starts again on a fresh canvas a second later.
  */
-const SCENE_OF: Record<string, SceneKind> = { "midnight-city": "midnight", "cloud-nine": "cloud", "lofi-room": "lofi", "ink-paper": "ink", "study-os": "dawn", "arena": "arena", "catppuccin-mocha": "mocha", "cumulus": "cumulus" };
-const BY_PICTURE = new Map(TEMPLATES.flatMap((t) => {
+const SCENE_OF: Record<string, SceneKind> = { "midnight-city": "midnight", "cloud-nine": "cloud", "lofi-room": "lofi", "ink-paper": "ink", "study-os": "dawn", "arena": "arena", "catppuccin-mocha": "mocha", "cumulus": "cumulus", "attic-rain": "attic" };
+const BY_PICTURE = new Map([...TEMPLATES, ...PREMIUM_TEMPLATES].flatMap((t) => {
   const a = t.assets.find((x) => x.id === t.displays[0].wallpaper.asset), k = SCENE_OF[t.metadata.id];
   return a && k ? [[a.sha256, k] as const] : [];
 }));
@@ -38,6 +38,7 @@ export const SCENE_WORDS: Record<SceneKind, string> = {
   arena: "A pulse runs across the arena floor in your accent colour.",
   mocha: "Stars twinkle, the lake ripples, and the cabin window flickers.",
   cumulus: "Clouds drift past, and the light turns golden in the evening.",
+  attic: "Rain runs down the glass, the string lights glow, and the cat breathes in its sleep.",
 };
 
 export const sceneWords = (k: Scene) => (isFx(k) ? fxWords(k) : SCENE_WORDS[k]);

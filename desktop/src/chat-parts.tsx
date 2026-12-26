@@ -49,7 +49,7 @@ export function takeBack(before: Snap) {
 
 /** Under a reply that changed the theme: take it back, or say that it was. Nothing once the theme has moved on. */
 export function UndoReply({ can, undone, onUndo, inline }: { can: boolean; undone?: boolean; onUndo: () => void; /** In a row of buttons, not under the words. */ inline?: boolean }) {
-  if (can) return <button onClick={onUndo} aria-label="Undo this change" className={`${inline ? "" : "mt-2 "}flex items-center gap-1 rounded-full border border-control px-2.5 py-1 text-caption text-ink-2 hover:text-ink`}><Undo2 size={12} aria-hidden /> Undo</button>;
+  if (can) return <button onClick={onUndo} aria-label="Undo this change" className={`${inline ? "" : "mt-2 "}btn btn-secondary btn-sm`}><Undo2 size={12} aria-hidden /> Undo</button>;
   return undone ? <span className={`${inline ? "" : "mt-2 block "}text-caption text-ink-3`}>Undone.</span> : null;
 }
 

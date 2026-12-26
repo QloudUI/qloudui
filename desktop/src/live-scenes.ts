@@ -1,6 +1,6 @@
 /* The live wallpaper shaders, ported unchanged from the browser prototype (crackedui/live-wall.js), where they were tuned against
    the same template pictures this app ships. One fragment shader per scene; the painted ones read the picture as a texture. */
-export type SceneKind = "midnight" | "cloud" | "lofi" | "ink" | "dawn" | "arena" | "mocha" | "cumulus";
+export type SceneKind = "midnight" | "cloud" | "lofi" | "ink" | "dawn" | "arena" | "mocha" | "cumulus" | "attic";
 
 export const VERT = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 export const COMMON = `
@@ -258,4 +258,46 @@ vec3 c=mix(texture2D(I,q).rgb,texture2D(J,q).rgb,U2);
 vec2 l=uv*vec2(2.2,4.6)+vec2(-T*.035,0.);float sh=n2(l)*.65+n2(l*2.1+5.)*.35;
 c*=1.+smoothstep(.58,.68,uv.y)*(sh-.5)*.26;
 gl_FragColor=vec4(c+(h21(gl_FragCoord.xy)-.5)/255.,1.);}` },
+
+  /* attic rain: the lamp comes on and its light reaches the string of bulbs, rain runs down the glass, the old monitor hums and the cat
+     breathes in its sleep. The first three seconds are the lights coming on; the app starts at T = 40, so there they are on already */
+  attic: { tex: true, frag: `
+// drops that slide down the glass and bend what is behind them: xy the bend, z how wet
+vec3 slide(vec2 p,float n,float sp){vec2 q=p*vec2(n,n*.42);float col=floor(q.x),h=h21(vec2(col,n));q.y-=T*sp*(.6+h*.8)+h*9.;
+vec2 id=vec2(col,floor(q.y)),f=fract(q)-.5;float k=h21(id+n);if(k<.45)return vec3(0.);
+f.x+=(k-.72)*.7+sin((p.y*n+k*6.)*1.7)*.09;float r=.1+.09*k;vec2 d=vec2(f.x,(f.y-.18)*2.38);float m=smoothstep(r,r*.55,length(d));
+float tail=smoothstep(r*.55,0.,abs(f.x))*smoothstep(.2,.1,f.y)*smoothstep(-.5,.12,f.y)*.35;return vec3(d*m+vec2(f.x,0.)*tail,max(m,tail));}
+void main(){vec2 uv=cover();float a=IR.x/IR.y;vec2 q=uv;
+// the cat's back rises and sinks, and now and then an ear turns
+vec2 cb=(uv-vec2(.662,.697))/vec2(.062,.066);float cat=smoothstep(1.,.25,length(cb)),br=sin(T*1.55);q.y+=cat*(.748-uv.y)*.075*(br+.25*sin(T*3.1));
+float ear=smoothstep(.017,.004,length((uv-vec2(.6235,.659))*vec2(a,1.))),tw=fract(T/7.3)*7.3;q.x+=ear*.0035*sin(tw*26.)*smoothstep(.5,.0,tw);
+// a draught in the leaves
+float sR=smoothstep(.885,.96,uv.x)*smoothstep(.55,.7,uv.y),sH=smoothstep(.915,.945,uv.x)*smoothstep(.2,.3,uv.y)*smoothstep(.52,.4,uv.y);
+q.x+=(sR*(1.02-uv.y)*.010+sH*uv.y*.006)*(sin(T*.7+uv.y*3.)+.4*sin(T*1.7));
+// the monitor: a line slips now and then
+float crt=step(.329,uv.x)*step(uv.x,.396)*step(.577,uv.y)*step(uv.y,.682);
+q.x+=crt*step(.93,h21(vec2(floor(uv.y*150.),floor(T*7.))))*.006;
+// the glass, between the window's own edges; its frame is brown, so blue tells the two apart
+vec3 c0=texture2D(I,uv).rgb;
+float pane=smoothstep(0.,.006,uv.x-.443-(uv.y-.102)*.276)*smoothstep(0.,.006,.813+uv.y*.1726-uv.x)*smoothstep(0.,.008,uv.y-.108+(uv.x-.44)*.41)*smoothstep(.735,.7,uv.y);
+float glass=pane*smoothstep(-.03,.06,c0.b-c0.r*.96);
+vec2 g=uv*vec2(a,1.);vec3 w=slide(g,17.,.42)+slide(g+3.7,29.,.3)*.7+slide(g+9.1,47.,.13)*.5;
+q+=w.xy*glass*vec2(-.05,-.075);
+vec3 c=texture2D(I,q).rgb;float lum=dot(c,vec3(.299,.587,.114)),warm=smoothstep(.08,.4,c.r-c.b);
+c+=glass*(vec3(.62,.76,1.)*rain(2.6)*.55+w.z*vec3(.10,.13,.17));
+// lit windows across the city, each at its own pace
+c*=1.+pane*(1.-cat)*smoothstep(.45,.8,lum)*.42*(n2(uv*vec2(60.,34.)+T*.35)-.45);
+// the string lights glow and fade a little, bulb by bulb, with the light around them
+float strung=(1.-pane)*warm*smoothstep(.62,.5,uv.y)*smoothstep(.2,.24,uv.x);
+c*=1.+strung*.5*(n2(uv*vec2(34.,20.)+vec2(0.,T*.55))-.5);
+// the monitor's light, and the lamp's, which is never quite still
+c+=crt*vec3(.10,.12,.30)*(.5+.5*sin(uv.y*900.-T*9.))*lum;c*=1.+crt*.10*(n2(vec2(T*5.,3.))-.5);
+vec2 lp=(uv-vec2(.213,.60))*vec2(a,1.);float lamp=smoothstep(.62,0.,length(lp));c*=1.+lamp*warm*.07*(n2(vec2(T*1.3,8.))-.5);
+// dust in the lamplight
+float dust=0.;for(int i=0;i<2;i++){float fi=float(i);vec2 p=g*(30.+fi*16.)+vec2(T*.11,-T*(.09+fi*.04));vec2 id=floor(p),f=fract(p)-.5;float h=h21(id+fi*11.);
+f-=(vec2(h21(id+5.),h21(id+9.))-.5)*.7;dust+=step(.9,h)*smoothstep(.08,0.,length(f))*(.55+.45*sin(T*1.6+h*30.));}
+c+=vec3(1.,.8,.5)*dust*smoothstep(.42,.05,length(lp))*.3;
+// the lights coming on: first the lamp, with a flicker, then outwards to every bulb
+float far=length((uv-vec2(.205,.55))*vec2(a,1.)),on=smoothstep(0.,.45,T-.55-far*1.25);on*=T<1.1?step(.35,h21(vec2(floor(T*16.),2.))):1.;
+vec3 dim=c*mix(vec3(.26,.27,.40),vec3(.8,.85,.95),max(glass,pane*(1.-cat)*smoothstep(.70,.66,uv.y)));gl_FragColor=vec4(mix(dim,c,on),1.);}` },
 };

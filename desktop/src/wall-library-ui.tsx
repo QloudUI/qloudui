@@ -123,7 +123,7 @@ export function WallLibrary({ inCard, market, paid, dated }: { inCard?: boolean;
         {sorts.length > 1 && <div className="-mx-1 overflow-x-auto p-1" style={{ scrollbarWidth: "thin" }}><div className="w-max"><Segmented name="Sort of wallpaper" value={only?.v ?? "all"} options={[{ v: "all", label: `All ${all.length}` }, ...sorts.map((s) => ({ v: s.v, label: `${s.label} ${all.filter(s.is).length}` }))]} onChange={setSort} /></div></div>}
         {kinds.length > 1 && <div ref={chips} role="group" aria-label="Kinds of wallpaper" className="flex flex-wrap gap-1.5">
           {["All", ...kinds].map((x) => <button key={x} type="button" data-kind={x} aria-pressed={at === x} onClick={() => setGroup(x)}
-            className="rounded-full border border-line bg-surface-2 px-2.5 py-1 text-caption text-ink-2 hover:text-ink aria-pressed:border-accent aria-pressed:text-ink">{x} <span className="text-ink-3">{x === "All" ? matching.length : matching.filter((w) => w.group === x).length}</span></button>)}
+            className="glass px-3 py-1.5 text-caption">{x} <span className="opacity-90">{x === "All" ? matching.length : matching.filter((w) => w.group === x).length}</span></button>)}
         </div>}
         <p role="status" className={`text-caption text-ink-2 ${said || !found.length ? "" : "sr-only"}`}>{said || (found.length ? `${found.length} wallpapers` : q.trim() ? `Nothing matches “${q.trim()}”${only ? ` in ${only.label}` : ""}. Try one word, like sea or night.` : `No ${only?.label} wallpapers here yet.`)}</p>
         {browsing && only ? kinds.map((k) => { const own = matching.filter((w) => w.group === k); return (

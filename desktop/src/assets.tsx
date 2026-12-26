@@ -18,7 +18,7 @@ import { CreditEditor } from "./credits";
 type Asset = Theme["assets"][number];
 const size = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1000))} KB`);
 const wallSha = (t: Theme) => t.assets.find((a) => a.id === t.displays[0].wallpaper.asset)?.sha256;
-const btn = "btn btn-secondary btn-sm aria-disabled:cursor-default aria-disabled:border-transparent aria-disabled:bg-transparent aria-disabled:text-ok aria-disabled:opacity-100";
+const btn = "btn btn-secondary btn-sm aria-disabled:cursor-default aria-disabled:bg-none aria-disabled:shadow-none aria-disabled:text-ok aria-disabled:opacity-100";
 
 // how wide a tile is: one column on a narrow window, then two, three and four (the grid below), less the sidebar
 const TILE_SIZES = "(min-width: 1500px) 25vw, (min-width: 1150px) 33vw, (min-width: 800px) 50vw, 100vw";

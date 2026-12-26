@@ -377,7 +377,7 @@ export function WidgetsPage() {
         <div ref={tabs} role="tablist" aria-label="Kinds of widget" onKeyDown={onKey} className="flex flex-wrap gap-1.5">
           {TABS.map((k) => { const K = KIND[k], on = k === "clock" ? t.components.some((c) => c.type === "clock") : k !== "link" && !!widgetOf(t, k); return (
             <button key={k} role="tab" id={`wtab-${k}`} aria-selected={tab === k} aria-controls="wpanel" tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-body transition-colors ${tab === k ? "border-accent bg-surface-2 text-ink forced-colors:outline-2 forced-colors:outline-offset-1 forced-colors:outline-[Highlight]" : "border-control text-ink-2 hover:text-ink"}`}>
+              className={`glass inline-flex h-8 items-center gap-1.5 px-3.5 text-body ${tab === k ? "forced-colors:outline-2 forced-colors:outline-offset-1 forced-colors:outline-[Highlight]" : ""}`}>
               <K.icon size={14} aria-hidden />{K.name}{on && <><span aria-hidden className="size-1.5 rounded-full bg-ok" /><span className="sr-only">, on the desktop</span></>}
             </button>
           ); })}

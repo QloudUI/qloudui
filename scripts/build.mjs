@@ -24,7 +24,7 @@ if (!landing.includes('<!--legal-links-->')) throw new Error('landing.html: the 
 const month = /MONTH = \{ messages: (\d+), inOneDay: (\d+), wallpapers: (\d+) \}/.exec(await readFile('desktop/src/premium.ts', 'utf8')); // what a month of Premium holds
 if (!month) throw new Error("desktop/src/premium.ts: MONTH isn't where the landing page looks for it");
 // how many Premium themes the page lets you try: the keys of STAGE in landing.js (the opening's extra four live in TOURS and aren't counted)
-function pageThemes(js) { const block = /const STAGE = \{\n([\s\S]*?)\n\};/.exec(js), n = block ? (block[1].match(/^ {2}'[a-z0-9-]+': \{/gm) ?? []).length : 0; if (!n) throw new Error("landing.js: STAGE isn't where the build counts the page's Premium themes"); return n; }
+function pageThemes(js) { const block = /const STAGE = \{\r?\n([\s\S]*?)\n\};/.exec(js), n = block ? (block[1].match(/^ {2}'[a-z0-9-]+': \{/gm) ?? []).length : 0; if (!n) throw new Error("landing.js: STAGE isn't where the build counts the page's Premium themes"); return n; }
 const COUNTS = { 'verse-all': walls.length, 'verse-live': walls.filter((w) => w.live).length, 'cursor-packs': FEELS.flatMap((f) => f.packs).length, 'month-messages': month[1], 'day-messages': month[2], 'month-wallpapers': month[3], 'premium-themes': (await readdir('desktop/resources/premium-themes')).filter((f) => f.endsWith('.json')).length,
   'free-templates': (await readdir('desktop/resources/default-themes')).filter((f) => f.endsWith('.json')).length, 'page-themes': pageThemes(await readFile('landing.js', 'utf8')) };
 const numbers = (s) => s.replace(/\{\{([\w-]+)\}\}/g, (_, k) => { if (!(k in COUNTS)) throw new Error(`landing page: no number called ${k}`); return COUNTS[k]; });

@@ -45,7 +45,9 @@ for (const { wall } of themes) {
 }
 
 // the Premium themes the page shows: a name and four colours. Their pictures are assets/{big,wall,mid,thumb}-<id>.webp, made by hand from the app's own
-const paid = readdirSync(PAID).filter((f) => f.endsWith('.json')).sort().map((f) => {
+const stage = /const STAGE = \{\r?\n([\s\S]*?)\n\};/.exec(readFileSync(`${SITE}/landing.js`, 'utf8'))?.[1];
+if (!stage) throw new Error("landing.js: STAGE, the list of Premium themes the page shows, is gone");
+const paid = readdirSync(PAID).filter((f) => f.endsWith('.json') && stage.includes(`'${f.slice(0, -5)}': {`)).sort().map((f) => {
   const checked = checkTheme(JSON.parse(readFileSync(`${PAID}/${f}`, 'utf8')));
   if (!checked.ok) throw new Error(`${f}: the app would refuse this file:\n  ${checked.problems.join('\n  ')}`);
   const { metadata: { id, name }, designTokens: { color: { accent, background, surface, text } } } = checked.theme;

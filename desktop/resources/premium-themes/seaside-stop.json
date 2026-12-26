@@ -153,7 +153,7 @@
         "x": 64,
         "y": 72,
         "width": 260,
-        "height": 132
+        "height": 128
       },
       "style": {
         "color": "#ffffff",
@@ -322,7 +322,7 @@
       "layer": "desktop",
       "frame": {
         "anchor": "top-left",
-        "x": 318,
+        "x": 352,
         "y": 82,
         "width": 140,
         "height": 140
@@ -349,7 +349,7 @@
       "layer": "desktop",
       "frame": {
         "anchor": "top-left",
-        "x": 470,
+        "x": 504,
         "y": 94,
         "width": 128,
         "height": 128
@@ -376,7 +376,7 @@
       "layer": "desktop",
       "frame": {
         "anchor": "top-left",
-        "x": 414,
+        "x": 448,
         "y": 62,
         "width": 84,
         "height": 56

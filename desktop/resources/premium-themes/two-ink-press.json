@@ -165,9 +165,9 @@
       "frame": {
         "anchor": "top-left",
         "x": 64,
-        "y": 50,
+        "y": 56,
         "width": 300,
-        "height": 140
+        "height": 128
       },
       "style": {
         "color": "#1b5fae",

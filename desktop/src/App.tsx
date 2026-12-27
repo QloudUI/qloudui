@@ -337,7 +337,7 @@ function Shell() {
       {getApp && <Suspense fallback={null}><GetAppDialog /></Suspense>}
       {gate && <Suspense fallback={null}><SignInGate /></Suspense>}
       {busy && <div aria-hidden className="page-loading fixed inset-x-0 top-0 z-40 h-0.5 bg-accent" />}
-      <main aria-busy={busy} tabIndex={-1} className="relative min-w-0 flex-1 overflow-y-auto focus:outline-none">
+      <main aria-busy={busy} tabIndex={-1} className="relative min-w-0 flex-1 overflow-x-hidden overflow-y-auto focus:outline-none">
         <NotSaving />
         <LookGuard />
         <UpdateCard />

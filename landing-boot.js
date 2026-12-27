@@ -2,6 +2,8 @@
 // In the head, before anything paints: which language to show. A translated page is already in its own language. "/" is English in the
 // file, so for a visitor who wants another one we have, only that dictionary is fetched and the page stays unpainted until landing.js
 // has put it in (three seconds at most). No redirect.
+// Arriving from the New Year countdown (opening/opening.js) the page opens out of the cloud; going from one of our pages to another it doesn't.
+addEventListener('pagereveal', (e) => { let came = null; try { came = sessionStorage.getItem('qloudui-midnight'); } catch { /* a private window */ } if (!came) e.viewTransition?.skipTransition(); });
 (() => {
   const IDS = ['en', 'it', 'es', 'pt', 'de', 'fr', 'ja', 'zh', 'ru']; // scripts/lang.mjs
   const root = document.documentElement, own = root.lang.slice(0, 2);

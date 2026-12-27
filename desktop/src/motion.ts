@@ -24,6 +24,8 @@ export const afterPress = (key: unknown, f: () => void) => { if (pressing) waiti
 export const byKeyboard = () => keyed;
 /** Where the last pointer press was, in window coordinates. */
 export const lastPress = () => at;
+/** As if someone pressed there: where Qloudy's drop lands when he shows how it works (tour.tsx). */
+export const pressAt = (x: number, y: number) => { at = { x, y }; keyed = false; };
 export const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** Elements can't animate in this browser (jsdom, very old WebViews): every detail falls back to the plain change. */
 export const canAnimate = (el: Element | null | undefined): el is HTMLElement => !!el && typeof (el as HTMLElement).animate === "function";

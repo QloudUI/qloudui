@@ -13,6 +13,7 @@ import type { Answer } from "./agent";
 import type { Count, Numbers, Social, Takedown } from "../supabase/functions/_shared/admin.ts";
 import type { Links } from "./profile-links";
 import { useLibrary } from "./library";
+import { leaving } from "./moments";
 import { settleVersion, type Theme } from "./schema/theme";
 import type { Entry, Item } from "./schema/catalogue";
 
@@ -88,7 +89,7 @@ async function load(user: User | null) {
   useCommunity.setState({ me: {
     ...(p.error ? (same ? was! : { name: null }) : ofRow(row)),
     id: user.id, email: user.email ?? "", joined: user.created_at, discord: discordOf(user.identities),
-    premium: prem.error ? same && was!.premium : !!prem.data && new Date(prem.data.until) > new Date(),
+    premium: prem.error ? same && was!.premium : !!prem.data && new Date(prem.data.until) > new Date(), until: prem.error ? (same ? was!.until : null) : prem.data?.until ?? null,
     ...(user.app_metadata?.role === "admin" && { admin: true }), // an account can't write its own app_metadata
   }, ready: true });
   if (made === user.id && copied !== made) { copied = made; void googlePhoto(user.user_metadata?.avatar_url); }
@@ -145,12 +146,13 @@ export async function checkCode(email: string, code: string): Promise<string> {
  * listener linking Discord uses (below). Cancel: cancelDiscord.
  */
 const AFTER = "qd-after-google", HERE = "http://127.0.0.1:47823/discord";
-export async function signInWith(provider: "google" | "discord"): Promise<string> {
+export async function signInWith(provider: "google" | "discord", back = location.pathname): Promise<string> {
   const who = provider === "google" ? "Google" : "Discord", not = `You weren't signed in with ${who}. Try again, or use the email code.`;
   if (!isTauri()) {
     try {
       sessionStorage.setItem(AFTER, location.hash); // the page to come back to: they return to /app/ and the router lives after the #
-      const { error } = await client().auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + location.pathname } });
+      leaving();
+      const { error } = await client().auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + back } });
       return error ? not : `Opening ${who}...`;
     } catch { return OFFLINE; }
   }
@@ -696,8 +698,9 @@ export async function setSave(id: string, on: boolean): Promise<string> {
 }
 
 /* ---------- your library: what you saved and own of QloudUI's own things (owned.ts; migrations/20261220000000_library.sql) ---------- */
-export type Got = "free" | "premium" | "bought";
-/** What costs money, in euro cents. Null when it can't be read; nothing does on a server without the list. */
+/** gift: a present, or free when you took it and Premium since. Yours like something bought. */
+export type Got = "free" | "premium" | "bought" | "gift";
+/** What costs money, in hundredths of the currency Premium is sold in. 'theme:*' is every Premium theme without a price of its own. Null when it can't be read; nothing does on a server without the list. */
 export async function pricesNow(): Promise<Record<string, number> | null> {
   try {
     const { data, error } = await client().from("paid_items").select("item, cents");
@@ -733,6 +736,19 @@ export async function saveItem(item: string, keep: boolean): Promise<string> {
   try {
     const { error } = await client().rpc("save_item", { thing: item, keep });
     return !error ? "" : OLD.test(error.code) ? NOT_YET : /library full/.test(error.message) ? "Your library is full: it holds 2,000 things." : "It couldn't be saved. Try again.";
+  } catch { return OFFLINE; }
+}
+/** Your place from the New Year countdown (supabase/migrations/20270102000000_early_birds.sql): the two presents you picked, and since when they're yours. */
+export type EarlyBird = { number: number; cursor: string; theme: string; opens_at: string; given_at: string | null };
+/** null: you didn't sign up there, or this server doesn't have it. Asking also hands the presents over when their time has come. */
+export async function myEarlyBird(): Promise<EarlyBird | null> {
+  try { const { data, error } = await client().rpc("my_early_bird"); return error ? null : (data as EarlyBird | null); } catch { return null; }
+}
+/** Pick your two presents, or change them until they open. `opens`: midnight where you are. A string says why not. */
+export async function joinEarly(cursor: string, theme: string, opens: string): Promise<EarlyBird | string> {
+  try {
+    const { data, error } = await client().rpc("join_early", { cursor, theme, opens });
+    return !error ? (data as EarlyBird) : /too late/.test(error.message) ? "The countdown is over, so nobody can sign up for presents any more." : OLD.test(error.code) ? NOT_YET : "That didn't go through. Try again.";
   } catch { return OFFLINE; }
 }
 /** Like a picture or take it back (supabase/migrations/20261222000000_likes.sql): its likes now, or what to say. */
@@ -815,19 +831,41 @@ export async function planNow(): Promise<Plan | null> {
     return plan && plan.cents > 0 && /^[a-z]{3}$/.test(plan.currency) ? plan : null;
   } catch { return null; }
 }
-/** The address of Stripe's page to pay on, or to change or cancel, or what to say instead. Only Stripe's own pages, whatever the server answers. */
-export async function payPage(job: "start" | "manage", back?: string): Promise<{ url: string } | { say: string }> {
+/** The address of Stripe's page to pay on, for Premium or for one `item`, or to change the card, or what to say instead. Only Stripe's own pages, whatever the server answers. Paying needs the box ticked first (subscribe.tsx, verse.js): that's what `agreed` says. */
+export async function payPage(job: "start" | "buy" | "manage", back?: string, item?: string): Promise<{ url: string } | { say: string }> {
   try {
-    const { data, error } = await client().functions.invoke("pay", { body: { job, back } }), url = (data as { url?: unknown } | null)?.url;
+    const { data, error } = await client().functions.invoke("pay", { body: { job, back, item, agreed: job !== "manage" || undefined } }), url = (data as { url?: unknown } | null)?.url;
     if (error) return { say: (await saidBy(error)) || (error instanceof FunctionsHttpError ? "Stripe's page couldn't be opened. Nothing was charged. Try again." : OFFLINE) };
     return typeof url === "string" && /^https:\/\/[a-z]+\.stripe\.com\//.test(url) ? { url } : { say: "Stripe's page couldn't be opened. Nothing was charged. Try again." };
   } catch { return { say: OFFLINE }; }
 }
-/** paid_to: the end of the month that's paid. status: in Stripe's words. */
-export type Subscription = { status: string; paid_to: string; renews: boolean };
-/** Your newest one. Null when there's none, or it can't be read. */
-export async function mySubscription(): Promise<Subscription | null> {
-  try { return (await client().from("subscriptions").select("status, paid_to, renews").order("paid_to", { ascending: false }).limit(1).maybeSingle()).data as Subscription | null; } catch { return null; }
+/** What you do with your own subscription, without leaving the app: stop it at the end of what's paid, keep it after all, take your money back in the first 14 days, or say why you stopped. how: the Premium things you pay for and keep then, and the amount you were shown. at: when a withdrawal was written down, back: whether the money is on its way already, cents and currency: how much, keep: what they paid for instead, all as the server did it. on, paid_to: how it stands after a cancel or a keep. */
+export const changePremium = (job: "cancel" | "keep" | "withdraw" | "why", why?: string, how?: { keep: string[]; cents: number }) => payJob<{ ok: true; at?: string; back?: boolean; cents?: number; currency?: string; keep?: string[]; on?: boolean; paid_to?: string }>({ job, why, ...how });
+/** What taking your money back comes to, before you do: what you paid, the days you had and what they cost, and the Premium things you took, each with its price. done: you withdrew already. */
+export type MoneyBack = { paid: number; currency: string; days: number; cost: number; items: { item: string; cents: number | null }[] };
+export const moneyBack = () => payJob<MoneyBack | { done: true }>({ job: "back" });
+async function payJob<T extends object>(body: object): Promise<T | { say: string }> {
+  try {
+    const { data, error } = await client().functions.invoke("pay", { body });
+    if (error) return { say: (await saidBy(error)) || (error instanceof FunctionsHttpError ? "That didn't work. Try again in a moment." : OFFLINE) };
+    return (data as { ok?: unknown } | null)?.ok === true ? data as T : { say: "That didn't work. Try again in a moment." };
+  } catch { return { say: OFFLINE }; }
+}
+/** paid_to: the end of the month or year that's paid. status: in Stripe's words. every: how long one payment lasts, created_at: since when; both missing on a server without migrations/20261231000000_pass.sql. before: they had one that ended, so this one is a welcome back. */
+export type Subscription = { status: string; paid_to: string; renews: boolean; every?: "month" | "year" | null; created_at?: string; before?: boolean };
+/** Stripe still charges for it, or will try to, and Premium is on. */
+export const LIVE = new Set(["active", "trialing", "past_due"]);
+/** The one you pay for, or else your newest. Null when there's none, false when it can't be read. A second one paid by mistake and cancelled can have the later date, so the date alone doesn't tell. */
+export async function mySubscription(): Promise<Subscription | null | false> {
+  const read = (cols: string) => client().from("subscriptions").select(cols).order("paid_to", { ascending: false });
+  try {
+    let r = await read("status, paid_to, renews, every, created_at");
+    if (r.error?.code === "42703") r = await read("status, paid_to, renews"); // no such column yet
+    if (r.error) return false;
+    const all = r.data as unknown as Subscription[];
+    const live = all.find((s) => LIVE.has(s.status));
+    return live ? { ...live, before: all.some((s) => s.status === "canceled" && (s.created_at ?? "") < (live.created_at ?? "")) } : all[0] ?? null;
+  } catch { return false; }
 }
 /** What you used of Premium in the last month: messages (of 200) and paid wallpapers (of 30). Null when it can't be read. */
 export async function premiumUsed(): Promise<{ messages: number; wallpapers: number } | null> {

@@ -7,9 +7,12 @@ import { byId } from "./modules";
 import { Empty, Header, Loading, LoadFailed } from "./pages";
 import { Preview, Segmented, Switch } from "./preview";
 import { useDraft } from "./theme-state";
-import { badgesOf, EARLY } from "./badges";
-import { Badges, day, DiscordMark } from "./badge-path";
+import { badgesOf, EARLY, EARLY_BIRD } from "./badges";
+import { Presents } from "./presents";
+import { Badges, day, DiscordMark, icon } from "./badge-path";
 import { Cloud } from "./cloud";
+import { Qloudy, type Act } from "./qloudy";
+import { badgesNow, forget } from "./moments";
 import { linksOf, readLink, SITES, type Links, type SiteId } from "./profile-links";
 import { MyNumbers } from "./reviews";
 import { Flip, profileUrl, QrBack } from "./share";
@@ -26,7 +29,7 @@ import { useWalls } from "./wall-library";
 import { ReportPerson } from "./report";
 import { LEGAL, LegalLink } from "./legal";
 import { Face, FollowButton, FollowSaid, PeopleSky, Puff, Small, usePeople } from "./people";
-import { MyPremium, PaidNote } from "./subscribe";
+import { BoughtNote, CardNote, MyPremium, PaidNote, PassTab, PassUpClose, useSub } from "./subscribe";
 
 /*
  * A Profile is a patch of sky: tinted with the accent of the theme you're making (or your own cover), with that theme's desktop
@@ -68,8 +71,8 @@ function lean(e: PointerEvent<HTMLElement>) {
  * Who this is: their cover (or the sky), the desk floating in it, photo, name, bio and links. The whole card turns over to a QR
  * code that opens this profile. `edit` swaps in the tools and the form, so you change things where they are.
  */
-function Hero({ id, name, sky, facts, look, desk, chips, actions, edit, children }: {
-  id: string | null; name: string; sky: string; facts: (Fact | false | null | undefined)[]; look: Look; desk?: Desk; chips?: ReactNode; actions?: ReactNode;
+function Hero({ id, name, sky, facts, pass, look, desk, chips, actions, edit, children }: {
+  id: string | null; name: string; sky: string; facts: (Fact | false | null | undefined)[]; pass?: ReactNode; look: Look; desk?: Desk; chips?: ReactNode; actions?: ReactNode;
   edit?: { cover: ReactNode; photo: ReactNode }; children: ReactNode;
 }) {
   const links = linksOf(look.links);
@@ -114,7 +117,7 @@ function Hero({ id, name, sky, facts, look, desk, chips, actions, edit, children
               {chips && <div className="mt-3 flex flex-wrap gap-2">{chips}</div>}
             </>}
           </div>
-          {!edit && <dl className="profile-facts">{facts.map((f) => f && <div key={f[0]}><dt>{f[0]}</dt><dd>{f[1]}</dd></div>)}</dl>}
+          {!edit && <div className="profile-stub"><dl className="profile-facts">{facts.map((f) => f && <div key={f[0]}><dt>{f[0]}</dt><dd>{f[1]}</dd></div>)}</dl>{pass}</div>}
         </section>
       )} />
     </div>
@@ -125,7 +128,7 @@ function Hero({ id, name, sky, facts, look, desk, chips, actions, edit, children
 const outside = (e: MouseEvent<HTMLAnchorElement>) => { if (isTauri()) { e.preventDefault(); void invoke("open_link", { url: e.currentTarget.href }).catch(() => {}); } };
 const Mark = ({ d, size = 14 }: { d: string; size?: number }) => <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden fill="currentColor" className="shrink-0"><path d={d} /></svg>;
 
-const Chip = ({ children, tone }: { children: ReactNode; tone?: "gold" | "discord" }) => (
+const Chip = ({ children, tone }: { children: ReactNode; tone?: "discord" }) => (
   <span className="profile-chip" data-tone={tone}>{children}</span>
 );
 
@@ -135,19 +138,20 @@ const HighFlyer = () => <span className="profile-chip title-high" title="The tit
 /** Sign in with Google, Discord or a code sent by email: no password to keep. */
 export function SignIn() {
   const note = useCommunity((s) => s.note);
-  const [email, setEmail] = useState(""), [sent, setSent] = useState(false), [code, setCode] = useState(""), [busy, setBusy] = useState(false), [said, say] = useSay();
-  const ask = async (e: FormEvent) => { e.preventDefault(); setBusy(true); const r = await sendCode(email); setBusy(false); say(r.say); if (r.ok) setSent(true); };
-  const check = async (e: FormEvent) => { e.preventDefault(); setBusy(true); say(await checkCode(email, code)); setBusy(false); };
+  const [email, setEmail] = useState(""), [sent, setSent] = useState(false), [code, setCode] = useState(""), [busy, setBusy] = useState(false), [said, say] = useSay(), [mood, setMood] = useState<Act | null>(null); // Qloudy, beside the words that say the same
+  const ask = async (e: FormEvent) => { e.preventDefault(); setBusy(true); setMood("wait"); const r = await sendCode(email); setBusy(false); setMood(r.ok ? "yay" : "no"); say(r.say); if (r.ok) setSent(true); };
+  const check = async (e: FormEvent) => { e.preventDefault(); setBusy(true); setMood("wait"); const r = await checkCode(email, code); setMood(r === "Signed in." ? "yay" : "no"); say(r); setBusy(false); };
   const [waiting, setWaiting] = useState(""); // in the app: whose page is open in the browser
   const by = async (p: "google" | "discord") => {
-    setBusy(true); say(""); if (isTauri()) setWaiting(p === "google" ? "Google" : "Discord");
+    setBusy(true); setMood("wait"); say(""); if (isTauri()) setWaiting(p === "google" ? "Google" : "Discord");
     const r = await signInWith(p); if (r) say(r);
-    if (!r.startsWith("Opening")) { setWaiting(""); setBusy(false); }
+    if (!r.startsWith("Opening")) { setWaiting(""); setBusy(false); setMood(r === "Signed in." ? "yay" : r ? "no" : null); }
   };
   return (
-    <section aria-labelledby="in-h" className={`${box} max-w-md`}>
+    <section aria-labelledby="in-h" className={`${box} relative max-w-md`}>
+      <span className="absolute top-2.5 right-3"><Qloudy key={`${mood}${said.n}`} is={mood ?? "none"} className="size-12" /></span>
       {note && <p role="status" className="mb-3 text-body text-ink">{note}</p>}
-      <h2 id="in-h" className="text-label font-semibold text-ink">Sign in or make an account</h2>
+      <h2 id="in-h" className="pr-14 text-label font-semibold text-ink">Sign in or make an account</h2>
       <p className="mt-1 text-caption text-ink-3">Use your Google or Discord account, or get a 6-digit code by email. Your email is only for signing in, and nobody else sees it. Your first username is made from your Google or Discord name, or the part before the @; you can change it.</p>
       {!sent && (waiting ? (
         <div className="mt-3">
@@ -304,7 +308,7 @@ function Editor({ me, look, say, onDone, onType }: { me: Me; look: Look; say: (t
 }
 
 /** Your own card: what others see, plus Edit profile. */
-function MyHero({ me, profile, reload, badges: chips, facts }: { me: Me; profile: Profile | null | undefined | "error"; reload: () => Promise<boolean>; badges: ReactNode; facts: (Fact | false)[] }) {
+function MyHero({ me, profile, reload, badges: chips, facts, pass }: { me: Me; profile: Profile | null | undefined | "error"; reload: () => Promise<boolean>; badges: ReactNode; facts: (Fact | false)[]; pass: ReactNode }) {
   const draft = useDraft((s) => s.draft), [editing, setEditing] = useState<"about" | "privacy" | null>(null), typed = useRef(false), [busy, setBusy] = useState(false), [said, say] = useSay();
   const known = profile !== undefined && profile !== "error", look: Look = (known && profile) || NO_LOOK;
   const pen = useRef<HTMLButtonElement>(null), tabs = useRef<HTMLDivElement>(null), opened = useRef(false);
@@ -324,10 +328,10 @@ function MyHero({ me, profile, reload, badges: chips, facts }: { me: Me; profile
   useEffect(() => { const t = setTimeout(() => void setSky(sky), 1500); return () => clearTimeout(t); }, [sky]); // kept on the server too, so Qloudy Verse and others see this sky; after a pause, as the accent moves while it's being picked
   const bare = known && !!profile && !look.bio && !linksOf(look.links).length;
   return (
-    <Hero id={me.name ? me.id : null} name={me.name ?? me.email} sky={sky} facts={facts} look={look}
+    <Hero id={me.name ? me.id : null} name={me.name ?? me.email} sky={sky} facts={facts} pass={pass} look={look}
       desk={{ screen: <div inert><Preview t={draft} /></div>, caption: `On your desk: ${draft.metadata.name}` }} chips={chips}
       actions={me.name && <>
-        <button ref={pen} type="button" className="btn btn-secondary btn-sm" aria-disabled={busy || undefined} onClick={() => void edit("about")}><PenLine size={14} aria-hidden /> Edit profile</button>
+        <button ref={pen} type="button" data-edit-profile className="btn btn-secondary btn-sm" aria-disabled={busy || undefined} onClick={() => void edit("about")}><PenLine size={14} aria-hidden /> Edit profile</button>
         {/* the same profile on Qloudy Verse, where people who never install the app see it */}
         <a className="btn btn-ghost btn-sm" href={isTauri() ? "https://qloudui.com/verse/you/" : "/verse/you/"} onClick={outside}>On Qloudy Verse <ArrowUpRight size={14} aria-hidden /></a>
       </>}
@@ -439,9 +443,9 @@ function DiscordCard({ rewards, state, check }: { rewards: Reward[] | string | n
     if (!confirm("Unlink your Discord? The QloudUI Discord can't send you new rewards until you link it again. The ones you have stay.")) return;
     pressed.current = true; setBusy(true); say(await unlinkDiscord()); setBusy(false);
   };
-  const n = Array.isArray(rewards) ? rewards.length : 0;
+  const n = Array.isArray(rewards) ? rewards.filter((r) => r.title !== EARLY_BIRD).length : 0; // that one is from the countdown, not from Discord
   return (
-    <section ref={card} aria-labelledby="dc-h" className="discord-card">
+    <section ref={card} data-discord-card aria-labelledby="dc-h" className="discord-card">
       <div className="flex items-center gap-3">
         <span className="discord-tile"><DiscordMark size={20} /></span>
         <h2 id="dc-h" className="text-title font-semibold text-ink">Community</h2>
@@ -482,7 +486,7 @@ function DiscordCard({ rewards, state, check }: { rewards: Reward[] | string | n
 }
 
 /** Email, premium, signing out, and your data: kept quiet, at the bottom. Deleting asks for the email typed out, so it can't happen by a slip. */
-function Account() {
+function Account({ sub, openPass }: { sub: ReturnType<typeof useSub>; openPass: (from: DOMRect) => void }) {
   const me = useCommunity((s) => s.me)!, [typed, setTyped] = useState(""), [busy, setBusy] = useState(false), [said, say] = useSay();
   const run = async (job: () => Promise<string>) => { setBusy(true); say(await job()); setBusy(false); };
   return (
@@ -490,19 +494,19 @@ function Account() {
       <h2 id="acct-h" className="text-title font-semibold text-ink">Account</h2>
       <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-body">
         <dt className="text-ink-3">Email</dt><dd className="text-ink [overflow-wrap:anywhere]">{me.email} <span className="text-ink-3">(only you see this)</span></dd>
-        <dt className="text-ink-3">Premium</dt><dd className="text-ink"><MyPremium /></dd>
+        <dt className="text-ink-3">Premium</dt><dd className="text-ink">{me.premium ? <>On. <button type="button" aria-haspopup="dialog" className="text-accent underline underline-offset-2" onClick={(e) => openPass(e.currentTarget.getBoundingClientRect())}>Open your pass</button></> : <MyPremium sub={sub} />}</dd>
       </dl>
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => run(downloadMyData)}>Download my data</button>
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => void signOut().then(say)}>Sign out</button>
       </div>
-      <p className="mt-3 text-caption text-ink-3">QloudUI's server holds your email, your profile (name, username, photo, cover, bio and links), what you've published, the words of what you handed in for the check and what came of it, who you follow and who follows you, what you saved, downloaded, own and reviewed on the Marketplace, your rewards, whether you have Premium and, if you pay for it, your subscription's number at Stripe, its state and dates (your card and receipts are with Stripe, never here), when you sent Qloudy Premium a message, and, if you link it, your Discord and when you joined our server. Your themes, pictures, settings and Premium chats stay on this computer, also after you sign out.</p>
+      <p className="mt-3 text-caption text-ink-3">QloudUI's server holds your email, your profile (name, username, photo, cover, bio and links), what you've published, the words of what you handed in for the check and what came of it, who you follow and who follows you, what you saved, downloaded, own and reviewed on the Marketplace, your rewards, your number and presents if you pre-registered, whether you have Premium and, if you pay for it, your subscription's number at Stripe, its state and dates, and whether it's monthly or yearly (your card and receipts are with Stripe, never here), when you sent Qloudy Premium a message, and, if you link it, your Discord and when you joined our server. Your themes, pictures, settings and Premium chats stay on this computer, also after you sign out.</p>
       <details className="profile-danger mt-4">
         <summary className="cursor-pointer text-body font-medium text-ink-2">Delete my account</summary>
         <p className="mt-2 text-caption text-ink-3">Removes your account, your profile, your follows and followers, your rewards and everything you published. People who downloaded it keep their copies. Your Premium chats are deleted from this computer. A Premium subscription is cancelled right away, so the rest of a month you paid for ends too. To confirm, type your email.</p>
         <div className="mt-2 flex flex-wrap gap-2">
           <input aria-label="Type your email to confirm" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} className={`${field} min-w-0 flex-1`} />
-          <button type="button" className="btn btn-secondary" disabled={busy || typed.trim().toLowerCase() !== me.email.toLowerCase()} onClick={() => run(async () => { const id = me.id, said = await deleteAccount(); const left = !useCommunity.getState().me && !(await wipeChats(id)); return left ? `${said} Your Premium chats couldn't be deleted from this computer.` : said; })}>Delete my account</button>
+          <button type="button" className="btn btn-secondary" disabled={busy || typed.trim().toLowerCase() !== me.email.toLowerCase()} onClick={() => run(async () => { const id = me.id, said = await deleteAccount(); const gone = !useCommunity.getState().me, left = gone && !(await wipeChats(id)); if (gone) forget(id); return left ? `${said} Your Premium chats couldn't be deleted from this computer.` : said; })}>Delete my account</button>
         </div>
       </details>
       <Said s={said} />
@@ -513,8 +517,9 @@ function Account() {
 /** The sky takes the accent of the theme you're making, when it's a plain colour. */
 const skyOf = (accent: unknown) => (typeof accent === "string" && /^#[0-9a-f]{6}$/i.test(accent) ? accent : BRAND);
 
+/** Your own profile. */
 function Mine() {
-  const me = useCommunity((s) => s.me)!, [list, load] = useThemesOf(me.id), people = usePeople(me.id);
+  const me = useCommunity((s) => s.me)!, sub = useSub(!!me.premium), [passFrom, openPass] = useState<DOMRect | null>(null), [list, load] = useThemesOf(me.id), people = usePeople(me.id);
   const [profile, setProfile] = useState<Profile | null | undefined | "error">(undefined), [rewards, setRewards] = useState<Reward[] | string | null>(null);
   const getProfile = useCallback(() => profileOf(me.id).then((p) => { setProfile(p); return true; }, () => { setProfile("error"); return false; }), [me.id]);
   useEffect(() => { void getProfile(); }, [getProfile, me.avatar]); // again when your Google photo arrives, a moment after the first sign-in
@@ -532,15 +537,20 @@ function Mine() {
   const themes = Array.isArray(list) ? list : [], lost = profile === "error" || typeof list === "string", known = profile !== undefined && list !== null && rewards !== null && there !== null && people.people !== undefined; // all of it first, so nothing turns up late and moves the rest
   const mine = profile === "error" ? null : profile ?? null;
   const badges = badgesOf({ joined: me.joined, profile: mine, themes, discord: inServer, premium: me.premium, rewards: Array.isArray(rewards) ? rewards : [] }, true);
+  const earned = known && !lost && typeof rewards !== "string" ? badges.filter((b) => b.earned) : [], ids = earned.map((b) => b.id).join(" ");
+  useEffect(() => { if (ids) badgesNow(me, earned, (id) => icon(earned.find((b) => b.id === id)!)); }, [ids, me.id]); // eslint-disable-line react-hooks/exhaustive-deps -- when which ones you have changes
   return (
     <div className="@container space-y-8">
-      <MyHero me={me} profile={profile} reload={getProfile} facts={[["Joined", day(me.joined)], !!mine?.number && ["Profile number", mine.number], Array.isArray(list) && ["Themes", list.length], known && !lost && ["Badges", `${badges.filter((b) => b.earned).length} of ${badges.length}`]]} badges={(me.premium || onCard) && <>
+      <CardNote sub={sub} />
+      <MyHero me={me} profile={profile} reload={getProfile} facts={[["Joined", day(me.joined)], !!mine?.number && ["Profile number", mine.number], Array.isArray(list) && ["Themes", list.length], known && !lost && ["Badges", `${badges.filter((b) => b.earned).length} of ${badges.length}`]]} pass={me.premium && <PassTab sub={sub} open={openPass} />} badges={(me.premium || onCard) && <>
         {me.premium && <HighFlyer />}
         {me.discord && onCard && <Chip tone="discord"><DiscordMark size={13} /> {me.discord.handle ? `@${me.discord.handle}` : me.discord.name}</Chip>}
       </>} />
+      {(me.premium || passFrom) && <PassUpClose sub={sub} from={passFrom} />} {/* it stays when Premium ends in it: the confirmation is there */}
       {known && <PeopleSky state={people} name={me.name ?? ""} />}
       {lost ? <LoadFailed retry={() => { void getProfile(); load(); }}>Your badges couldn't be loaded. Check your connection.</LoadFailed>
         : known && <Badges list={badges} own engraved={me.username ? `@${me.username}` : me.name ?? ""} />}
+      <Presents />
       <div className="grid gap-8 @4xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0">
           <MyLibrary n={Array.isArray(list) ? list.length : null} uploaded={<>
@@ -552,7 +562,7 @@ function Mine() {
         </div>
         <div className="space-y-8">
           <DiscordCard rewards={rewards} state={there} check={check} />
-          <Account />
+          <Account sub={sub} openPass={openPass} />
         </div>
       </div>
     </div>
@@ -622,10 +632,10 @@ function Someone({ id, mine }: { id: string; mine?: boolean }) {
 }
 
 export function ProfilePage() {
-  const m = byId("profile")!, [q, setQ] = useSearchParams(), [paid] = useState(q.get("paid") === "1"), id = q.get("id"), asOthers = q.get("as") === "visitor", me = useCommunity((s) => s.me), ready = useCommunity((s) => s.ready);
+  const m = byId("profile")!, [q, setQ] = useSearchParams(), [paid] = useState(q.get("paid") === "1"), [bought] = useState(q.get("bought") === "1"), id = q.get("id"), asOthers = q.get("as") === "visitor", me = useCommunity((s) => s.me), ready = useCommunity((s) => s.ready);
   const showing = `${id} ${asOthers}`, view = useRef(showing); // the link you pressed leaves with its view: the title takes the keyboard, as on a new page
   useEffect(() => { if (view.current !== showing) { view.current = showing; document.querySelector<HTMLElement>("main h1")?.focus(); } }, [showing]);
-  useEffect(() => { if (q.has("paid")) setQ((was) => { was.delete("paid"); return was; }, { replace: true }); }, [q, setQ]); // a reload or a shared link doesn't thank you again
+  useEffect(() => { if (q.has("paid") || q.has("bought")) setQ((was) => { was.delete("paid"); was.delete("bought"); return was; }, { replace: true }); }, [q, setQ]); // a reload or a shared link doesn't thank you again
   const next = q.get("next"); // who you wanted to follow before signing in
   const body = !connected() ? <NotConnected />
     : me && next === "publish" ? <Navigate replace to="/market/publish" />
@@ -636,7 +646,7 @@ export function ProfilePage() {
   return (
     <>
       <Header m={m} />
-      <div className="max-w-6xl px-8 py-6">{paid && connected() && <PaidNote />}{body}</div>
+      <div className="max-w-6xl px-8 py-6">{paid && connected() && <PaidNote />}{bought && connected() && <BoughtNote />}{body}</div>
     </>
   );
 }

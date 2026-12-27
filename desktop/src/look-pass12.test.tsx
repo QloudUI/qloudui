@@ -70,7 +70,7 @@ describe("pass 12: things that open on top of a page", () => {
 
   it("the change note moves above the storage warning instead of covering it: when the warning comes while a note shows, while the note fades, and when the warning grows", async () => {
     let top = 700; const grow: (() => void)[] = [];
-    vi.stubGlobal("ResizeObserver", class { f: () => void; constructor(f: () => void) { this.f = f; } observe(el: Element) { if (el.matches('[data-not-saving]')) grow.push(() => this.f()); } disconnect() {} }); // only the warning's watcher is woken
+    vi.stubGlobal("ResizeObserver", class { f: () => void; constructor(f: () => void) { this.f = f; } observe(el: Element) { if (el.matches('[data-not-saving]')) grow.push(() => this.f()); } unobserve() {} disconnect() {} }); // only the warning's watcher is woken
     const rect = HTMLElement.prototype.getBoundingClientRect;
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) { return this.matches('[data-not-saving]') ? ({ top } as DOMRect) : rect.call(this); });
     await app("/studio");

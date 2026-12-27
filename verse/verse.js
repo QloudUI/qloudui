@@ -274,40 +274,26 @@ if (w) {
 /* ---------- cursors: every pack plays, and a mouse over one becomes it (desktop/src/verse/cursors.ts) ---------- */
 const packs = $$('[data-pack]');
 if (packs.length) app('cursors').then((m) => { for (const b of packs) m.liven(b, b.dataset.pack); }).catch(() => {});
-const pack = $('.pack');
-if (pack) {
-  const { id, name } = pack.dataset, get = $('[data-do=pack]'), say = (s) => { $('.said', pack).textContent = s; };
-  get.addEventListener('click', async () => {
-    const was = [...get.childNodes];
-    get.disabled = true; get.replaceChildren('One moment…'); say('');
-    let making = false;
-    try {
-      const no = await (await app('account')).take(name, `cursor-${id}`);
-      if (no) say(no);
-      else {
-        const m = await app('cursors');
-        making = true; say('Making the files. This takes a few seconds.');
-        const zip = await m.packZip(id, (part) => get.replaceChildren(`Making the files, ${Math.round(part * 100)}%`)), a = document.createElement('a');
-        a.href = URL.createObjectURL(zip); a.download = m.zipName(id); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
-        say(`${name} is downloaded. Unzip it, right-click install.inf and choose Install. The steps are in the zip too.`);
-      }
-    } catch { say(making ? 'This browser couldn’t make the files. Try another browser.' : 'That didn’t work. Check your connection and try again.'); }
-    get.disabled = false; get.replaceChildren(...was);
-    if (document.activeElement === document.body) get.focus(); // a switched-off button lets go of the keyboard
-  });
-  $('[data-do=share]', pack).addEventListener('click', () => navigator.clipboard.writeText($('link[rel=canonical]').href).then(() => say('Link copied.'), () => say('The link couldn’t be copied. It’s in the address bar.')));
-  // back from Google's or Discord's page, which forgot what was pressed
-  if (q.has('error') || q.has('error_description')) { say('The sign-in didn’t go through. Press the button again to retry.'); history.replaceState(null, '', location.pathname); }
-  else if (q.has('code')) app('account').then((m) => m.wanted()).then((s) => { say(s); history.replaceState(null, '', location.pathname); }).catch(() => say('That didn’t load. Check your connection and reload the page.'));
-}
-
 /* ---------- wallpapers people post (desktop/src/verse/account.ts, posts): a tile each, their own page, and the page to post one ---------- */
 const CROWN = '<svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg>'; // as scripts/verse.mjs CROWN
+/** What Premium things cost on their own, asked each time a page opens and when you come back to it, so a new price shows at once. The server takes the price it has at that moment. */
+let costs = {}, asking = null, has = { member: false, owned: [] }; // has: what costs them nothing
+const costOf = (key) => costs[key] ?? costs[`${key.split(':')[0]}:*`] ?? 0; // as in the app (owned.ts, offerOf)
+const priceTags = () => { for (const b of $$('[data-price]')) {
+  const c = costOf(b.dataset.price), is = `$${(c / 100).toFixed(2)}`, own = has.owned.includes(b.dataset.price), open = own || has.member; // in dollars, as Premium is
+  if (b.matches('.badge')) b.innerHTML = own ? 'Yours' : CROWN + (open ? 'Free with Premium' : c ? `<span class="sr">Premium, </span>${is}` : 'Premium');
+  else { b.previousSibling.data = own ? 'It’s yours to keep' : open ? 'It’s free with your Premium' : 'It comes with Qloudy Premium'; b.textContent = c && !open ? `, or costs ${is} on its own` : ''; }
+} };
+const readTheirs = async () => { has = await (await app('account')).theirs(); priceTags(); };
+const readCosts = async () => { const r = await fetch(`${SERVER.url}/rest/v1/paid_items?select=item,cents`, { headers: { apikey: SERVER.key } }); if (r.ok) costs = Object.fromEntries((await r.json()).map((x) => [x.item, x.cents])); priceTags(); };
+const prices = () => (SERVER.url ? asking ??= Promise.all([readCosts(), signed() && readTheirs()].map((x) => Promise.resolve(x).catch(() => {}))) : Promise.resolve()); // no answer: the label goes on saying Premium
+if ($('[data-price]')) prices();
+document.addEventListener('visibilitychange', () => { if (asking && !document.hidden) { asking = null; prices(); } });
 const postTile = (p) => {
   const li = document.createElement('li'), a = document.createElement('a');
   li.dataset.id = p.id; a.href = `/verse/w/?id=${p.id}`;
   a.innerHTML = '<span class="frame"><span class="whole"><img alt="" width="640" height="360" loading="lazy" decoding="async"></span></span><span class="name"></span>';
-  if (p.paid) { li.dataset.premium = ''; $('.frame', a).insertAdjacentHTML('beforeend', `<span class="badge gold">${CROWN}Premium</span>`); }
+  if (p.paid) { li.dataset.premium = ''; $('.frame', a).insertAdjacentHTML('beforeend', `<span class="badge gold">${CROWN}Premium</span>`); $('.badge', a).dataset.price = `post:${p.id}`; prices().then(priceTags); }
   $('img', a).src = p.preview; $('img', a).dataset.look = p.look; $('.name', a).textContent = p.name; li.append(a);
   const d = new Date(p.on ?? '');
   if (!Number.isNaN(+d)) { const t = document.createElement('time'); t.dateTime = p.on; t.textContent = `Posted ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`; a.append(t); }
@@ -329,22 +315,32 @@ const TRIO = `<svg class="trio" aria-hidden="true" viewBox="0 0 1024 1024"><defs
 const payDay = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 /** The day it renews when you pay today, as in the app (subscribe.tsx, renewsOn). */
 const renewsOn = (months) => { const d = new Date(), on = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + months); d.setDate(Math.min(on, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return d; };
-/** `price`: "" while buying isn't open. `buy`: goes to Stripe's page, or gives back what to say. The same question as the app's (subscribe.tsx, PayButton): the thing itself, what happens on which day, then the button. */
-const payNote = (name, what = 'wallpapers', price = '', buy = null) => {
+/** `price`: "" while buying isn't open. `buy`: goes to Stripe's page, or gives back what to say. `one`: what this thing costs on its own, and `buyThis` the way to that. The same question as the app's (subscribe.tsx, PayButton): the thing itself, what happens on which day, then the button. */
+const payNote = (name, what = 'wallpapers', price = '', buy = null, one = '', buyThis = null) => {
+  const code = Date.now() >= Date.UTC(2026, 11, 31, 10) && Date.now() < Date.UTC(2027, 0, 2, 12); // as long as Stripe's page has a box for one (_shared/pay.ts)
   const box = document.createElement('dialog'), art = $('.one .pic img, .one .frame.big .whole img'), terms = $('footer a[href="/terms/"]'), later = new Date(); later.setDate(later.getDate() + 14);
   box.className = 'gate pay-note'; box.setAttribute('aria-labelledby', 'pay-h');
   box.innerHTML = `<button type="button" class="x" aria-label="Close">×</button><div class="pay-art">${TRIO}</div><h2 id="pay-h"></h2><p class="lead"></p>
-    ${price ? `<ol class="pay-days"><li><b>Today</b><span>${signed() ? '' : 'You make a free account first. '}You pay on Stripe’s page, where the price can be in your own currency. QloudUI never sees your card. Premium switches on a few seconds later.</span></li>
-    ${terms ? `<li><b>${payDay(later)}</b><span>Until this day you can <a href="/terms/#withdraw" target="_blank">change your mind</a>.</span></li>` : ''}
-    <li><b>${payDay(renewsOn(/ a year/.test(price) ? 12 : 1))}</b><span>It renews by itself, at the same price. Cancel on your Profile page in QloudUI any day before and you pay nothing more, and Premium stays on until then.</span></li></ol>` : ''}
-    <div class="pay-foot">${price ? '<p class="cost"></p>' : ''}<p class="said" role="status"></p><div class="choose">${price ? '<button type="button" class="btn quiet">Not now</button><button type="button" class="btn go">Subscribe</button>' : '<button type="button" class="btn">OK</button>'}</div>
-    ${price && terms ? '<p class="fine">By subscribing you agree to the <a href="/terms/" target="_blank">terms of use</a>.</p>' : ''}</div>`;
+    ${one ? '<fieldset class="ways"><legend class="sr">How to get it</legend><label><input type="radio" name="way" value="all" checked>With Premium</label><label><input type="radio" name="way" value="one"><span></span></label></fieldset>' : ''}
+    ${price ? `<ol class="pay-days"><li><b>Today</b><span>${signed() ? '' : 'You make a free account first. '}Premium opens a few seconds after you pay. You pay on Stripe’s page, in your own currency where it can, and we never see your card.${code ? ' Have a code? Type it there: you see the new price, and for how long, before you pay.' : ''}</span></li>
+    <li><b>Every month</b><span>Take the themes, cursor packs and wallpapers you love, and let Qloudy make new looks for you. What you take stays yours, even after Premium ends.</span></li>
+    <li><b>${payDay(renewsOn(/ a year/.test(price) ? 12 : 1))}</b><span>It renews by itself, at the same price${code ? ', or at your code’s price for as long as the code lasts' : ''}. Cancel on your Profile page in QloudUI any day before and you pay nothing more. Premium stays on until then.</span></li></ol>` : ''}
+    <div class="pay-foot">${price ? '<p class="cost"></p><label class="tick"><input type="checkbox"><span></span></label>' : ''}${price ? `<details class="rights"><summary><svg aria-hidden="true" viewBox="180 270 670 510"><g fill="currentColor">${PUFFS}</g></svg><span>Terms for the EU, EEA and UK</span></summary>You can change your mind until ${payDay(later)}, on your Profile page in QloudUI. If you used nothing, all your money comes back. If you did, you pay for the days you had, as you asked us to start right away, and each Premium thing you took you give back or keep for its price. The EEA is the EU with Iceland, Liechtenstein and Norway. After that day, and everywhere else, payments aren’t refunded.${terms ? ' It’s all in the <a href="/terms/#withdraw" target="_blank">terms</a>.' : ''}</details>` : ''}<p class="said" role="status"></p><div class="choose">${price ? '<button type="button" class="btn quiet">Not now</button><button type="button" class="btn go">Subscribe</button>' : '<button type="button" class="btn">OK</button>'}</div>
+    ${price && terms ? '<p class="fine">By <span>subscribing</span> you agree to the <a href="/terms/" target="_blank">terms of use</a><span class="limits">, with the monthly limits in them</span>.</p>' : ''}</div>`;
   if (art) { const img = document.createElement('img'); img.src = art.currentSrc || art.src; img.alt = ''; $('.pay-art', box).append(img); }
-  $('h2', box).textContent = price ? (name ? `${name} comes with Premium` : 'Get Qloudy Premium') : 'Payments are coming soon';
-  $('.lead', box).textContent = price ? `${name ? 'So do up' : 'You get up'} to 30 Premium wallpapers a month and 200 messages to Qloudy, who makes new ones from your words in the QloudUI app.` : name ? `We’re still setting up payments for Premium ${what}, so ${name} can’t be bought yet. Until then you can look at it here, and copy its link to come back to it.` : 'We’re still setting up payments, so Qloudy Premium can’t be bought yet. Until then you can look at all of it here.';
-  if (price) { const b = document.createElement('b'), tax = price.lastIndexOf(', '); b.textContent = price.slice(0, tax); $('.cost', box).append(b, `${price.slice(tax)}. It renews by itself until you cancel.`); }
-  const go = $('.go', box), told = $('.said', box);
-  if (go) go.onclick = async () => { go.disabled = true; told.textContent = ''; told.textContent = await buy().catch(() => 'That didn’t load. Check your connection and try again.'); go.disabled = false; go.focus(); };
+  const words = (single) => {
+  $('h2', box).textContent = single ? `${name}, yours for good` : price ? (name ? `${name} comes with Premium` : 'Get Qloudy Premium') : 'Payments are coming soon';
+  $('.lead', box).textContent = single ? 'You pay once. No subscription, and nothing to cancel.' : price ? `${name ? 'So does every other' : 'Every'} Premium theme, cursor and wallpaper${name ? '' : ', all for you'}. And Qloudy makes new looks from your words in the QloudUI app.` : name ? `We’re still setting up payments for Premium ${what}, so ${name} can’t be bought yet. Until then you can look at it here, and copy its link to come back to it.` : 'We’re still setting up payments, so Qloudy Premium can’t be bought yet. Until then you can look at all of it here.';
+    if (!price) return;
+    const b = document.createElement('b'), cost = single ? one : price, tax = cost.lastIndexOf(', ');
+    b.textContent = cost.slice(0, tax); $('.cost', box).replaceChildren(b, single ? ` once${cost.slice(tax)}.` : `${cost.slice(tax)}. It renews by itself until you cancel.`);
+    $('.tick span', box).textContent = single ? 'Start my download right after I pay. I know I can’t return it once it has started.' : 'Start my Premium right away.';
+    $('.pay-days', box).hidden = $('.rights', box).hidden = single; $('.tick input', box).checked = false; $('.go', box).textContent = single ? 'Buy it' : 'Subscribe'; if ($('.fine span', box)) { $('.fine span', box).textContent = single ? 'buying' : 'subscribing'; $('.limits', box).hidden = single; }
+  };
+  words(false);
+  const go = $('.go', box), told = $('.said', box), single = () => !!$('.ways [value=one]:checked', box);
+  if (one) { $('.ways span', box).textContent = `Only this one, ${one.slice(0, one.lastIndexOf(', '))}`; $('.ways', box).onchange = () => { told.textContent = ''; words(single()); }; }
+  if (go) go.onclick = async () => { const tick = $('.tick input', box); if (!tick.checked) { told.textContent = 'Tick the box first.'; tick.focus(); return; } go.disabled = true; told.textContent = ''; told.textContent = await (single() ? buyThis : buy)().catch(() => 'That didn’t load. Check your connection and try again.'); go.disabled = false; go.focus(); };
   const shut = () => box.close();
   $('.x', box).onclick = shut; $('.choose .btn:not(.go)', box).onclick = shut;
   box.addEventListener('click', (e) => { if (e.target === box) shut(); });
@@ -352,18 +348,21 @@ const payNote = (name, what = 'wallpapers', price = '', buy = null) => {
   document.body.append(box); box.showModal(); (go ?? $('.choose .btn', box)).focus({ preventScroll: true });
 };
 /** The button of a thing that comes with Premium. `mine` changes it into the download, for a member, and gives back what to press now. Also: back from Stripe's page, and from Google's or Discord's. */
-const premiumOne = (button, name, what, say, mine) => {
+const premiumOne = (button, name, what, say, mine, key) => {
   let m = null, now = null, given = null;
-  const open = () => { button.innerHTML = `${CROWN}Get Premium`; };
-  const look = async () => { m = await app('account'); now = await m.premium(); if (now.name && $('.member-name')) $('.member-name').textContent = now.name; if (now.member) given ??= mine(m); else if (now.price) open(); };
+  const open = () => prices().then(() => { if (!given) button.innerHTML = `${CROWN}${key && costOf(key) ? 'Get it' : 'Get Premium'}`; });
+  const look = async () => { m = await app('account'); now = await m.premium(key); if (now.name && $('.member-name')) $('.member-name').textContent = now.name; if (now.member) { given ??= mine(m); await readTheirs(); } else if (now.price) open(); };
   button.onclick = async () => {
     button.disabled = true; await look().catch(() => {}); button.disabled = false; (given ?? button).focus(); // a switched-off button lets go of the keyboard, and the dialog gives it back to what had it
-    if (!given) payNote(name, what, now?.price, async () => { const told = await m.buy(name, what); await look(); return told; });
+    if (!given) payNote(name, what, now?.price, async () => { const told = await m.buy(name, what); await look(); return told; }, key && now?.one, async () => { const told = await m.buyThis(name, key); await look(); return told; });
   };
   const oops = () => say('That didn’t load. Check your connection and reload the page.');
   if (q.get('paid') === '1') {
     keep('paid', ''); say('Thank you. Stripe is confirming your payment, and Premium switches on in a few seconds.');
     look().then(() => m.premiumOn(2)).then(async (on) => { if (on) await look(); say(on ? 'Qloudy Premium is on. Thank you.' : 'Stripe hasn’t confirmed a payment yet. If you were charged and Premium isn’t on in an hour, tell us in the Discord.'); }).catch(oops);
+  } else if (key && q.get('bought') === '1') {
+    keep('bought', ''); say('Thank you. Stripe is confirming your payment. It opens here in a few seconds.');
+    look().then(() => m.boughtOn(key, 2)).then(async (on) => { if (on) await look(); say(on ? `${name} is yours for good.` : 'Stripe hasn’t confirmed a payment yet. If you were charged and it isn’t here in an hour, tell us in the Discord.'); }).catch(oops);
   } else if (q.has('error') || q.has('error_description')) { say('The sign-in didn’t go through. Press the button again to retry.'); for (const k of ['error', 'error_code', 'error_description']) keep(k, ''); }
   else if (q.has('code')) look().then(() => m.wanted()).then((s) => { say(s); keep('code', ''); }).catch(oops);
   else if (signed()) look().catch(() => {});
@@ -381,8 +380,39 @@ if (paid) {
     m.clear(w.id).then((url) => { if (url) { $('.whole img', paid).src = url; $('.frame.big', paid).classList.add('large'); } });
     if (w.live) { gif.type = 'button'; gif.className = 'btn quiet'; gif.textContent = 'Download GIF'; take(gif, false); $('.do', paid).prepend(gif); }
     return get;
-  });
+  }, theme ? `theme:${theme}` : `wall:${JSON.parse($('#premium-picture').textContent).id}`);
   $('[data-do=share]', paid).onclick = () => navigator.clipboard.writeText(location.href).then(() => { said.textContent = 'Link copied.'; }, () => { said.textContent = 'The link couldn’t be copied. It’s in the address bar.'; });
+}
+// a cursor pack's own page
+const pack = $('.pack');
+if (pack) {
+  const { id, name } = pack.dataset, get = $('[data-do=pack]'), say = (s) => { $('.said', pack).textContent = s; };
+  const files = async () => {
+    const was = [...get.childNodes];
+    get.disabled = true; get.replaceChildren('One moment…'); say('');
+    let making = false;
+    try {
+      const no = await (await app('account')).take(name, `cursor-${id}`);
+      if (no) say(no);
+      else {
+        const m = await app('cursors');
+        making = true; say('Making the files. This takes a few seconds.');
+        const zip = await m.packZip(id, (part) => get.replaceChildren(`Making the files, ${Math.round(part * 100)}%`)), a = document.createElement('a');
+        a.href = URL.createObjectURL(zip); a.download = m.zipName(id); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+        say(`${name} is downloaded. Unzip it, right-click install.inf and choose Install. The steps are in the zip too.`);
+      }
+    } catch { say(making ? 'This browser couldn’t make the files. Try another browser.' : 'That didn’t work. Check your connection and try again.'); }
+    get.disabled = false; get.replaceChildren(...was);
+    if (document.activeElement === document.body) get.focus(); // a switched-off button lets go of the keyboard
+  };
+  // a Premium pack: for a member, and for who has it already, the button is the download
+  if (get.classList.contains('pay')) premiumOne(get, name, 'cursors', say, () => { get.classList.remove('pay'); get.innerHTML = 'Download for Windows <small>zip</small>'; get.onclick = files; return get; }, `look:cursor-${id}`);
+  else get.onclick = files;
+  $('[data-do=share]', pack).addEventListener('click', () => navigator.clipboard.writeText($('link[rel=canonical]').href).then(() => say('Link copied.'), () => say('The link couldn’t be copied. It’s in the address bar.')));
+  // back from Google's or Discord's page, which forgot what was pressed
+  if (get.classList.contains('pay')) { /* premiumOne said it */ }
+  else if (q.has('error') || q.has('error_description')) { say('The sign-in didn’t go through. Press the button again to retry.'); history.replaceState(null, '', location.pathname); }
+  else if (q.has('code')) app('account').then((m) => m.wanted()).then((s) => { say(s); history.replaceState(null, '', location.pathname); }).catch(() => say('That didn’t load. Check your connection and reload the page.'));
 }
 const joining = $('[data-do=join]'); // the membership itself, on its own page
 if (joining) {
@@ -408,7 +438,7 @@ if (one) {
     document.title = `${p.name} | Qloudy Verse`;
     $('.frame img', one).src = p.preview; $('.frame img', one).alt = `${p.name}, a wallpaper`; $('.frame img', one).dataset.look = p.look;
     $('h1', one).textContent = p.name; $('.about', one).textContent = p.about; $('.about', one).hidden = !p.about;
-    if (p.paid) { $('.badge.gold', one).hidden = false; $('.who span', one).textContent = 'The original, with Qloudy Premium'; }
+    if (p.paid) { $('.badge.gold', one).hidden = false; $('.badge.gold', one).dataset.price = `post:${p.id}`; prices().then(priceTags); $('.who span', one).textContent = 'The original, with Qloudy Premium'; }
     const by = $('.by', one); by.href = `/verse/you/?id=${p.owner}`; $('b', by).textContent = p.by || 'Someone';
     if (p.face) { $('img', by).src = p.face; $('img', by).hidden = false; }
     const pre = $('a.preview', one); pre.href = p.preview;
@@ -419,7 +449,7 @@ if (one) {
     };
     const get = $('[data-do=original]', one);
     get.onclick = async (e) => { const b = e.currentTarget; b.disabled = true; say(await m.original(p)); b.disabled = false; };
-    if (p.paid) void m.mine(p).then((yes) => { if (yes) return; const was = get.innerHTML, take = get.onclick; get.innerHTML = `${CROWN}Payment required`; get.classList.add('pay'); premiumOne(get, p.name, undefined, say, () => { get.innerHTML = was; get.classList.remove('pay'); get.onclick = take; return get; }); }); // its poster still downloads it
+    if (p.paid) void m.mine(p).then((yes) => { if (yes) return; const was = get.innerHTML, take = get.onclick; get.innerHTML = `${CROWN}Payment required`; get.classList.add('pay'); premiumOne(get, p.name, undefined, say, () => { get.innerHTML = was; get.classList.remove('pay'); get.onclick = take; return get; }, `post:${p.id}`); }); // its poster still downloads it
     $('[data-do=report]', one).onclick = () => m.report(p, say);
     const del = $('[data-do=delete]', one);
     void m.mine(p).then((yes) => { del.hidden = !yes; });
@@ -433,7 +463,7 @@ if (one) {
 const yours = $('.you');
 if (yours) {
   const QLOUDUI = 'a93c3e37-bf06-412a-ba90-d86da94a398f'; // QloudUI's own profile (desktop/src/by-us.tsx): it posted every picture here so far
-  const MEDAL = {"first-light": "<path d=\"M12 3v6\"/><path d=\"M16 17a4 4 0 0 0-8 0\"/><path d=\"m19.07 9.93-1.41 1.41\"/><path d=\"M2 17h2\"/><path d=\"M20 17h2\"/><path d=\"M22 21H2\"/><path d=\"m4.93 9.93 1.41 1.41\"/><path d=\"m9 6 3-3 3 3\"/>", "name-tag": "<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>", "first-drop": "<path d=\"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7\"/>", "downpour": "<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/><path d=\"M16 14v6\"/><path d=\"M8 14v6\"/><path d=\"M12 16v6\"/>", "early-cloud": "<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9\"/>", "silver-lining": "<path d=\"M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z\"/><path d=\"M5 21h14\"/>", "gift": "<path d=\"M12 7v14\"/><path d=\"M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8\"/><path d=\"M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5\"/><rect x=\"3\" y=\"7\" width=\"18\" height=\"4\" rx=\"1\"/>", "linked-up": "<path d=\"M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.11 13.11 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z\" fill=\"currentColor\" stroke=\"none\"/>"}; // the app's badge icons (lucide, as in desktop/src/badge-path.tsx)
+  const MEDAL = {"early-bird": "<path d=\"M16 7h.01\"/><path d=\"M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20\"/><path d=\"m20 7 2 .5-2 .5\"/><path d=\"M10 18v3\"/><path d=\"M14 17.75V21\"/><path d=\"M7 18a6 6 0 0 0 3.84-10.61\"/>", "first-light": "<path d=\"M12 3v6\"/><path d=\"M16 17a4 4 0 0 0-8 0\"/><path d=\"m19.07 9.93-1.41 1.41\"/><path d=\"M2 17h2\"/><path d=\"M20 17h2\"/><path d=\"M22 21H2\"/><path d=\"m4.93 9.93 1.41 1.41\"/><path d=\"m9 6 3-3 3 3\"/>", "name-tag": "<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>", "first-drop": "<path d=\"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7\"/>", "downpour": "<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/><path d=\"M16 14v6\"/><path d=\"M8 14v6\"/><path d=\"M12 16v6\"/>", "early-cloud": "<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9\"/>", "silver-lining": "<path d=\"M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z\"/><path d=\"M5 21h14\"/>", "gift": "<path d=\"M12 7v14\"/><path d=\"M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8\"/><path d=\"M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5\"/><rect x=\"3\" y=\"7\" width=\"18\" height=\"4\" rx=\"1\"/>", "linked-up": "<path d=\"M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.11 13.11 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z\" fill=\"currentColor\" stroke=\"none\"/>"}; // the app's badge icons (lucide, as in desktop/src/badge-path.tsx)
   const desk = $('.you-desk'), shelf = $('.you-badges');
   let mod = null, shownCard = null;
   const list = $('.yours'), bar = $('.mine-bar'), face = $('.you-face'), sky = $('.you-sky'), name = $('#you-h'), at = $('.you-at'), bio = $('.you-bio'), links = $('.you-links'), facts = $('.you-facts'), act = $('.you-do');
@@ -469,6 +499,7 @@ if (yours) {
     at.replaceChildren(c.username ? `@${c.username}` : '');
     if (own && c.level) { const chip = document.createElement('span'); chip.className = 'chip'; chip.textContent = c.level; chip.title = 'Who can see your profile. You change it in QloudUI.'; at.append(' ', chip); }
     if (c.premium) { const chip = document.createElement('span'); chip.className = 'title-high'; chip.innerHTML = `${CROWN}High Flyer`; chip.title = 'The title of Qloudy Premium members'; at.append(' ', chip); }
+    const gifts = $('.you-presents'); gifts.hidden = !(own && c.presents); if (!gifts.hidden) $$('a', gifts).forEach((a, i) => { a.href = i ? `/verse/cursors/${c.presents.cursor}/` : `/verse/templates/${c.presents.theme}/`; });
     bio.textContent = own && c.lost ? 'Your bio and links couldn’t be loaded. Reload the page to try again.' : c.bio ?? '';
     links.replaceChildren(...(c.links ?? []).map((l) => {
       const li = document.createElement('li'), a = document.createElement('a'), t = document.createElement('span');
@@ -563,7 +594,7 @@ if (yours) {
     if (now === 'loading') { found.textContent = 'Loading your profile…'; return; }
     if (!now) {
       yours.classList.remove('in'); name.textContent = 'Your profile'; at.textContent = 'Sign in to see the pictures you downloaded, saved and liked. It’s free.';
-      bio.textContent = ''; links.replaceChildren(); facts.replaceChildren(); picture(face, null); picture(sky, null); sky.style.removeProperty('--tint'); desk.hidden = shelf.hidden = true;
+      bio.textContent = ''; $('.you-presents').hidden = true; links.replaceChildren(); facts.replaceChildren(); picture(face, null); picture(sky, null); sky.style.removeProperty('--tint'); desk.hidden = shelf.hidden = true;
       buttons('out', () => [button('Sign in or make an account', false, () => acc?.signIn())]);
       bar.hidden = list.hidden = true; found.textContent = failed ? 'The sign-in didn’t go through. Press the button again to retry, or use the email code.' : '';
       return;

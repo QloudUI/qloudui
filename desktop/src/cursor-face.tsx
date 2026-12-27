@@ -4,6 +4,8 @@ import { packOf, SHAPES, type CursorShape, type PackId } from "./cursor-packs";
 import { liven } from "./cursor-live";
 import { lookKey, mayTake } from "./owned";
 import { note, type Thing } from "./things";
+import { first } from "./moments";
+import { isPremiumCursor } from "./schema/catalogue";
 import "./cursors.css";
 
 /** The five shapes that say what a pack is like, the arrow largest. */
@@ -38,10 +40,10 @@ export function CursorFiles({ t, pack }: { t: Thing; pack: PackId }) {
   const [part, setPart] = useState<number | null>(null), { name } = packOf(pack);
   const press = async () => {
     if (part !== null) return;
-    const no = await mayTake(name, lookKey(t.id));
+    const no = await mayTake(name, lookKey(t.id), isPremiumCursor(t.id));
     if (no) return note(no);
     setPart(0);
-    try { await (await import("./cursor-here")).savePack(pack, setPart); note(`${name} is downloaded`, "Unzip it, then right-click install.inf and choose Install."); }
+    try { await (await import("./cursor-here")).savePack(pack, setPart); note(`${name} is downloaded`, "Unzip it, then right-click install.inf and choose Install."); first("download"); }
     catch (e) { note(`${name} didn't download`, e instanceof Error ? e.message : String(e)); }
     setPart(null);
   };

@@ -13,6 +13,8 @@ export type Facts = {
   discord?: { since: string } | null; premium?: boolean; rewards?: Reward[];
 };
 
+/** What the first 1,000 who signed up on the New Year countdown get (supabase/migrations/20270102000000_early_birds.sql writes it, in these words). */
+export const EARLY_BIRD = "Early bird";
 export const EARLY = 100;
 const MANY = 5; // both also in profile_of (supabase/migrations)
 
@@ -27,7 +29,7 @@ export function badgesOf(f: Facts, own: boolean): Badge[] {
     { id: "linked-up", title: "Linked up", about: "Joined the QloudUI community on Discord", tone: "discord", earned: !!f.discord, on: f.discord?.since, hint: "Get connected with the community on this page" },
     { id: "silver-lining", title: "Silver lining", about: "Has Qloudy Premium", tone: "gold", earned: !!f.premium, hint: "Comes with Qloudy Premium" },
   ];
-  const rewards: Badge[] = (f.rewards ?? []).map((r) => ({ id: `reward-${r.id}`, title: r.title, about: r.about || "Given by the QloudUI Discord", tone: "discord", earned: true, on: r.given_at, discord: true }));
+  const rewards: Badge[] = (f.rewards ?? []).map((r) => r.title === EARLY_BIRD ? { id: "early-bird", title: r.title, about: r.about, tone: "dawn", earned: true, on: r.given_at } : ({ id: `reward-${r.id}`, title: r.title, about: r.about || "Given by the QloudUI Discord", tone: "discord", earned: true, on: r.given_at, discord: true }));
   const shown = all.filter((b) => b.earned || (own && !b.secret))
     .map(({ secret: _s, ...b }): Badge => (b.earned ? { ...b, hint: undefined, progress: undefined } : { ...b, on: undefined }));
   return [...shown, ...rewards];

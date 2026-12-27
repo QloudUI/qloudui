@@ -129,7 +129,7 @@ describe("the admin table and its database function", () => {
   it("hands over what Premium cost and the open reports, and leaves them out when the ledger isn't there", async () => {
     const mk = (fail: boolean) => ({ auth: { getUser: async () => ({ data: { user: { app_metadata: { role: "admin" } } }, error: null }) }, rpc: async (name: string) => (name === "admin_numbers" ? { data: { today: "2026-12-27", readings: [] }, error: null } : fail ? { data: null, error: new Error("no such function") } : { data: name === "admin_ai" ? { today: 1.5, month: 9, top: [] } : name === "admin_reports" ? [{ theme: "t", name: "Sunset", reports: 2 }] : [{ kind: "answer", id: "a" }], error: null }) }) as unknown as Keeper;
     const ok = await (await admin(post("boss"), mk(false), (k) => ({ QLOUDY_DAY_USD: "4" })[k], (async () => new Response("{}", { status: 503 })) as unknown as typeof fetch)).json();
-    expect([ok.ai, ok.reports]).toEqual([{ today: 1.5, month: 9, top: [], cap: { day: 4, memberDay: 60, memberMonth: 15 } }, [{ theme: "t", name: "Sunset", reports: 2 }]]);
+    expect([ok.ai, ok.reports]).toEqual([{ today: 1.5, month: 9, top: [], cap: { day: 4, memberDay: 30, memberMonth: 4 } }, [{ theme: "t", name: "Sunset", reports: 2 }]]);
     expect(ok.flags).toEqual([{ kind: "answer", id: "a" }]);
     vi.spyOn(console, "error").mockImplementation(() => {});
     const none = await (await admin(post("boss"), mk(true), () => undefined, (async () => new Response("{}", { status: 503 })) as unknown as typeof fetch)).json();

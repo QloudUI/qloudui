@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { isPremiumCursor } from "../schema/catalogue";
 import index from "../../../library/index.json";
 import about from "../../../library/about.json";
 import kept from "../../../verse/eye.json";
@@ -120,6 +121,7 @@ describe("the weekly set", () => {
     expect(at("2099-01-01")).toEqual([sets[sets.length - 1].from, sets.length, ""]);
   });
   it("uses each Premium template, wallpaper and cursor pack once", () => { for (const all of [sets.map((s) => s.template), sets.flatMap((s) => s.walls), sets.map((s) => s.pack)]) expect(new Set(all).size).toBe(all.length); });
+  it("has a cursor pack that is free, as its texts say", () => expect(sets.filter((s) => isPremiumCursor(`cursor-${s.pack}`))).toEqual([]));
   it("knows your last visit, from whatever was kept on the computer", () => {
     expect(visit(null, "2027-01-05")).toEqual(["", "2027-01-05"]);
     expect(visit(["", "2027-01-02"], "2027-01-05")).toEqual(["2027-01-02", "2027-01-05"]);

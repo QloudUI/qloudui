@@ -17,8 +17,8 @@ const sha = (b) => createHash('sha256').update(b).digest('hex');
 // the schema imports files the way Vite does (import.meta.glob, JSON), so it is loaded through the app's Vite, with no server
 const { createServer } = await import(pathToFileURL(`${APP}/node_modules/vite/dist/node/index.js`).href);
 const vite = await createServer({ root: APP, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } });
-let checkTheme, scenes, packs;
-try { ({ checkTheme } = await vite.ssrLoadModule('/src/schema/theme.ts')); scenes = await vite.ssrLoadModule('/src/live-scenes.ts'); packs = (await vite.ssrLoadModule('/src/cursor-packs.ts')).PACKS; }
+let checkTheme, scenes, packs, premium;
+try { ({ checkTheme } = await vite.ssrLoadModule('/src/schema/theme.ts')); scenes = await vite.ssrLoadModule('/src/live-scenes.ts'); packs = (await vite.ssrLoadModule('/src/cursor-packs.ts')).PACKS; premium = new Set((await vite.ssrLoadModule('/src/schema/catalogue.ts')).PREMIUM_CURSORS); }
 // the schema module checks the built-in templates as it loads, so a bad one fails here, before the per-file messages below
 catch (e) { throw new Error(`The app's schema wouldn't load. Usually one of its own templates in ${DIR} is invalid:
   ${e.message}`); }
@@ -66,7 +66,7 @@ const demoOf = (id) => {
 };
 const demo = { ...demoOf('attic-rain'), scene: { vert: scenes.VERT, frag: scenes.COMMON + scenes.SCENES.attic.frag } }, build = demoOf('pixel-night'), house = demoOf('garden-day'); // the last two are what Qloudy Premium builds on the page (#build)
 // eight cursor packs to try (#cursors), far apart in style
-const cursors = ['cat-paw', 'butterfly', 'liquid-chrome', 'koi-pond', 'spirit-fox', 'sakura', 'galaxy', 'diamond'].map((id) => { const p = packs.find((x) => x.id === id); if (!p) throw new Error(`no cursor pack "${id}"`); return { id, name: p.name, back: p.back }; });
+const cursors = ['cat-paw', 'butterfly', 'liquid-chrome', 'koi-pond', 'spirit-fox', 'sakura', 'galaxy', 'diamond'].map((id) => { const p = packs.find((x) => x.id === id); if (!p) throw new Error(`no cursor pack "${id}"`); return { id, name: p.name, back: p.back, ...(premium.has(id) && { paid: true }) }; });
 
 // the free templates as the page's free agent wears them (landing-hear.js)
 const looks = themes.map(({ t }) => { const of = (type) => t.components.find((c) => c.type === type), { accent, background, surface, text } = t.designTokens.color; for (const size of ['wall', 'mid']) if (!existsSync(`${SITE}/assets/${size}-${t.metadata.id}.webp`)) throw new Error(`assets/${size}-${t.metadata.id}.webp is missing`);

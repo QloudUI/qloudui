@@ -2,9 +2,10 @@ import { create } from "zustand";
 import { getItem, installItem, isMade, removeItem, removedWords, source, stopItem, looksOf, type Source } from "./catalogue";
 import { isOn, useCatalogue, type Maker, type Stored } from "./catalogue-store";
 import { countInstall, install, publishedFile, useCommunity, type Listed } from "./community";
+import { first } from "./moments";
 import { lookKey, mayTake, postKey } from "./owned";
 import { useLibrary, type Saved } from "./library";
-import { Entry, type Item } from "./schema/catalogue";
+import { Entry, isPremiumCursor, type Item } from "./schema/catalogue";
 import { useDraft } from "./theme-state";
 import { useWallPacks } from "./wallpapers";
 
@@ -78,12 +79,13 @@ export const note = (title: string, text = "", thing: Thing | null = null) => us
 export const haveIt = (t: Thing) => (t.entry ? !!useCatalogue.getState().items[t.id] : !!savedOf(useLibrary.getState().items, t.id)); // on this computer: it never asks again
 export async function get(t: Thing): Promise<Done> {
   let done: Done;
-  const no = haveIt(t) ? "" : await mayTake(t.name, t.listed ? null : lookKey(t.id)); // looking is for everyone, downloading takes a free account
+  const had = haveIt(t), no = had ? "" : await mayTake(t.name, t.listed ? null : lookKey(t.id), isPremiumCursor(t.id)); // looking is for everyone, downloading takes a free account
   if (no) return { ok: false, say: no };
   if (t.entry) { done = await getItem(t.entry, t.src, t.by ?? undefined); if (done.ok && t.listed) void countInstall(t.listed); }
   else if (!t.listed || t.kind !== "theme") done = { ok: false, say: "This version of QloudUI can't open it. Update QloudUI, then try again." };
   else if (savedOf(useLibrary.getState().items, t.id)) done = { ok: true, say: "" };
   else done = await install(t.listed);
+  if (done.ok && !had) first("download");
   return done;
 }
 /** Put something on the desktop, downloading it first when you don't have it. Says what it did to your theme. */
@@ -95,11 +97,12 @@ export async function use(t: Thing): Promise<Done> {
     useDraft.getState().open(s.baseId, s.theme);
     return { ok: true, say: `Now working on ${s.theme.metadata.name}. Undo brings back what you had.` };
   }
-  const had = haveIt(t), no = had ? "" : await mayTake(t.name, t.listed ? null : lookKey(t.id), false, "use");
+  const had = haveIt(t), no = had ? "" : await mayTake(t.name, t.listed ? null : lookKey(t.id), isPremiumCursor(t.id), "use");
   if (no) return { ok: false, say: no };
   const text = await installItem(t.entry, t.src), item = useCatalogue.getState().items[t.id]?.item, ok = t.kind === "wallpaper" ? !!useWallPacks.getState().packs[t.id] : isOn(useCatalogue.getState(), t);
   if (!item || !ok) return { ok: false, say: text };
   if (t.listed && !had) void countInstall(t.listed);
+  if (!had) first("download");
   if (t.by) useCatalogue.setState((s) => ({ items: { ...s.items, [t.id]: { ...s.items[t.id], by: t.by! } } }));
   // a theme is a whole setup: it switches on the parts it dresses (Undo turns them off again); a single part only waits for its own
   const try_ = await import("./catalogue-try"), { edit, draft } = useDraft.getState();

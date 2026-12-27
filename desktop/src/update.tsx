@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
 import { Download } from "lucide-react";
 import { isMac } from "./keys";
+import { Qloudy } from "./qloudy";
 
 const EVERY = 6 * 60 * 60 * 1000; // the app can stay open for days behind its icon by the clock
 
@@ -31,7 +32,7 @@ export function UpdateCard() {
   // Look Guard and the "not being saved" warning use the same spot and matter more: they come first in the page, and hide this one
   return (
     <div role="status" data-update className="guard-in fixed inset-x-0 bottom-4 max-sm:bottom-[76px] z-30 mx-auto flex w-[min(640px,calc(100vw-2rem))] flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-surface px-4 py-3 text-body text-ink shadow-2xl backdrop-blur-xl [[data-look-guard]~&]:hidden [[data-not-saving]~&]:hidden">
-      <Download size={16} aria-hidden className="shrink-0 text-accent" />
+      {busy || bad ? <Qloudy key={bad} is={bad ? "no" : "wait"} className="-my-1 size-11" /> : <Download size={16} aria-hidden className="shrink-0 text-accent" />}
       <p className="min-w-0 flex-1 basis-60">
         {at === 100 ? "Installing. QloudUI closes and opens again by itself."
           : busy ? <>Downloading QloudUI {version}. <span aria-hidden className="tabular-nums">{at}%</span></>

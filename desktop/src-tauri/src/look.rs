@@ -225,6 +225,13 @@ pub fn only(now: Saved, modes: bool, accent: bool) -> Saved {
     Saved { system_light: now.system_light.filter(|_| modes), apps_light: now.apps_light.filter(|_| modes), accent: now.accent.filter(|_| accent), lock: None, ..now }
 }
 
+/// For undo: where Windows had no light or dark value before, the one a theme wrote is taken out again (restore skips what is missing).
+pub fn clear_modes(s: &Saved) -> Result<(), String> {
+    if s.system_light.is_none() { win::delete(PERSONALIZE, "SystemUsesLightTheme")? }
+    if s.apps_light.is_none() { win::delete(PERSONALIZE, "AppsUseLightTheme")? }
+    Ok(())
+}
+
 /// Puts each part back even when another fails. Ok carries a note for what can never come back (the old wallpaper's file
 /// was deleted since); Err says what failed and may work on a second try.
 pub fn restore(s: &Saved) -> Result<Option<String>, String> {
@@ -369,10 +376,14 @@ pub(crate) mod win {
     }
 
     /// Tells open windows a setting changed, so the taskbar and apps redraw in the new mode.
-    pub fn broadcast(what: &str) {
-        let w = wide(what);
-        let mut out = 0usize;
-        unsafe { SendMessageTimeoutW(HWND_BROADCAST, WM_SETTINGCHANGE, 0, w.as_ptr() as isize, SMTO_ABORTIFHUNG, 1000, &mut out) };
+    /// On a thread of its own: every open program gets to answer, and one that is stuck takes a second. The value is already written,
+    /// so nobody has to wait for that.
+    pub fn broadcast(what: &'static str) {
+        std::thread::spawn(move || {
+            let w = wide(what);
+            let mut out = 0usize;
+            unsafe { SendMessageTimeoutW(HWND_BROADCAST, WM_SETTINGCHANGE, 0, w.as_ptr() as isize, SMTO_ABORTIFHUNG, 1000, &mut out) };
+        });
     }
 }
 
@@ -429,6 +440,9 @@ mod win {
     pub fn broadcast(_: &str) {}
 }
 
+/// The tests that change the real computer take turns: two of them flip the same light and dark.
+#[cfg(all(test, windows))]
+pub static REAL_PC: std::sync::Mutex<()> = std::sync::Mutex::new(());
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -558,6 +572,7 @@ mod tests {
             assert!(std::env::var("GITHUB_ACTIONS").is_err(), "set CRACKEDUI_SYSTEM_TESTS=1 for this step");
             return;
         }
+        let _turn = REAL_PC.lock().unwrap_or_else(|e| e.into_inner());
         // so undo's "take out what wasn't there" runs too: this machine is thrown away after the build
         win::delete(DESKTOP, "AutoColorization").unwrap();
         let before = current().expect("read the current look");

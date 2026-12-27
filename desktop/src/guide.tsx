@@ -1,13 +1,16 @@
 import { isTauri } from "@tauri-apps/api/core";
 import { isMac } from "./keys";
-import { Link } from "react-router";
-import { FileDown, Keyboard, MessageCircle, Search } from "lucide-react";
+import { Link, useSearchParams } from "react-router";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ChevronDown, Download, Keyboard, MessageCircle, Search } from "lucide-react";
 import { byId, forOs, LATER, MODULES, REACH, SECTIONS, type Reach } from "./modules";
-import { useOs } from "./computer";
-import { Card, Header } from "./pages";
-import { TEMPLATES } from "./schema/theme";
-import { shippedWall } from "./pictures";
-import { wallOf } from "./preview";
+import { hereOs, useOs, type Os } from "./computer";
+import { FirstOpen, OPEN_CARE, OPEN_FIRST } from "./first-open";
+import { APPS, appUrl } from "./get-app";
+import { Header } from "./pages";
+import { Preview, Segmented } from "./preview";
+import { useDraft } from "./theme-state";
+import { startTour } from "./tour-state";
 import { Cloud, PremiumCloud } from "./cloud";
 import { perMonth, useStanding, type Standing } from "./premium";
 import { usePlanHere } from "./subscribe";
@@ -15,8 +18,8 @@ import { connected } from "./community";
 import { Key } from "./shortcuts";
 
 /*
- * How to use QloudUI: a first-theme walk-through, the keys that work everywhere, what the reach labels mean,
- * and one line on how to use every page. Names and icons come from MODULES, so a renamed page stays right here.
+ * How to use QloudUI: Qloudy's tour (tour.tsx), how to get the app past the first warning, and rows to look things up in,
+ * with one line on how to use every page. Names and icons come from MODULES, so a renamed page stays right here.
  * HOW must hold a line for every page that is built: guide.test.tsx fails when a new page has none.
  */
 export const HOW: Record<string, string> = {
@@ -36,6 +39,7 @@ export const HOW: Record<string, string> = {
   windows: "The border colour and corners of the app's own windows. Other apps keep their usual look.",
   cursor: "Add .cur and .ani files, then pick one for each pointer, such as the arrow or the busy pointer.",
   wallpaper: "The picture behind the desktop in the preview, and how it fills the screen. Your own pictures come from Files." + (isTauri() && !isMac() ? " On this PC sets the live wallpaper on your real desktop, and a picture for each extra screen." : ""),
+  pc: "Flip Windows' own switches: light or dark, colour on title bars, where the taskbar's apps sit, seconds in the clock. Lighter PC makes an older computer feel quicker. A small drawing shows each change, and Put the switches back undoes them. Light or dark stays as you picked it. On the website only the drawing changes.",
   system: "Choose light or dark for Windows and for apps, an accent colour, and a lock screen picture. Windows draws these itself, so the desktop preview doesn't show them. Apply to my PC puts the wallpaper, light or dark and the accent on Windows; the lock screen needs the QloudUI app. Save for Windows downloads the same kind of file for another PC.",
   market: "Discover has everything, sorted by kind, with one search. Get saves a thing on your computer, Use puts it on your desktop, and Downloaded lists all you have. Each thing's page says what it changes. Press someone's name to see their profile and follow them. With a free account you can save things for later, review what you downloaded, and publish what you made: the server checks it first, and an update to it keeps the same link.",
   plugins: "Recipes: when something happens, QloudUI does something, such as dark after sunset, a quiet look on battery, volume on a key. Each one says what it does in plain words before you turn it on, and none of them can run code. Turn off or Reset everything puts it all back.",
@@ -65,49 +69,6 @@ const HOW_MAC: Record<string, string> = {
   typography: "The font for the text the app draws, shown in the preview. Menus and windows keep the Mac's own font.",
 };
 
-/** A small picture for each step, made of the app's own pieces. Decorative: the step's words say everything. */
-function StepArt({ step }: { step: number }) {
-  const box = "relative grid h-24 w-40 place-items-center overflow-hidden rounded-lg border border-line bg-surface-2";
-  const thumb = (i: number) => shippedWall(wallOf(TEMPLATES[i % TEMPLATES.length]).file, true);
-  if (step === 0) return ( // the templates, fanned like cards in a hand
-    <div className={box}>
-      {[-1, 0, 1].map((k) => (
-        <img key={k} src={thumb(k + 1)} alt="" className="absolute aspect-video w-20 rounded-md border border-white/40 object-cover shadow-md" style={{ transform: `translateX(${k * 30}px) translateY(${Math.abs(k) * 4}px) rotate(${k * 8}deg)`, zIndex: 2 - Math.abs(k) }} />
-      ))}
-    </div>
-  );
-  if (step === 1) return ( // one theme, and the accents to choose from
-    <div className={`${box} content-center gap-2`}>
-      <img src={thumb(2)} alt="" className="aspect-video w-24 rounded-md object-cover shadow-sm" />
-      <span className="flex gap-1.5">
-        {TEMPLATES.slice(0, 5).map((t, i) => <span key={t.metadata.id} className={`size-3 rounded-full ${i === 1 ? "ring-2 ring-accent ring-offset-1 ring-offset-surface-2" : ""}`} style={{ background: t.designTokens.color.accent }} />)}
-      </span>
-    </div>
-  );
-  if (step === 2) return ( // a saved theme with its versions stacked behind it
-    <div className={box}>
-      {[2, 1].map((k) => <div key={k} className="absolute h-12 w-36 rounded-md border border-line" style={{ background: "var(--bg)", transform: `translate(${k * 7}px, ${-k * 7}px)`, opacity: 1 - k * 0.3 }} />)}
-      <div className="absolute flex h-12 w-36 items-center gap-2 rounded-md border border-line p-1.5 shadow-sm" style={{ background: "var(--bg)" }}>
-        <img src={thumb(3)} alt="" className="aspect-video w-10 rounded-sm object-cover" />
-        <span className="whitespace-nowrap text-caption leading-tight"><span className="block font-medium text-ink">My theme</span><span className="text-ink-3">Version 3</span></span>
-      </div>
-    </div>
-  );
-  return ( // the file that carries it to someone else
-    <div className={`${box} content-center gap-1.5`}>
-      <span className="grid size-10 place-items-center rounded-lg bg-accent-fill text-white shadow-sm"><FileDown size={20} /></span>
-      <span className="text-caption font-medium text-ink-2">my-theme.crackedui</span>
-    </div>
-  );
-}
-
-const STEPS: { title: string; text: string; links: string[] }[] = [
-  { title: "Pick a starting point", text: "Look through the templates on the Dashboard. Try one for 15 seconds to see it full size, then keep it or go back. Or choose a photo of your own there and get three desktops in its colours.", links: ["dashboard"] },
-  { title: "Make it yours", text: "The Studio has three modes: Simple for the main things, Full for every detail, and Mix to take each part from a different template. The part pages reach the same settings. Or describe the change in a few words.", links: ["studio", "ai"] },
-  { title: "Save it", text: "Save to library gives it a name. Saving again adds a version, and the last 10 are kept.", links: ["themes"] },
-  { title: "Share it", text: "Share a link, on the Dashboard and in the Studio, copies a link that shows your desktop to anyone and lets them make it theirs. To send your own pictures, cursors and sounds too, export it from Themes. A theme that uses files you added becomes a .crackedui file that carries them. One without becomes a small theme file. A file someone sends you opens there too, with its pinned apps left out and its app, folder and web page shortcuts switched off.", links: ["themes"] },
-];
-
 // the guide's own words for the reach labels: what each will do once the desktop app applies a theme, since nothing does yet
 const REACH_SAYS: Record<Reach, string> = {
   native: "Will change the Windows setting itself, through a supported way Windows offers.",
@@ -122,94 +83,123 @@ const REACH_SAYS_MAC: Record<Reach, string> = {
   app: REACH_SAYS.app,
 };
 const REACH_ORDER: Reach[] = ["native", "platform", "preview", "app"];
+const inText = "text-accent underline underline-offset-2";
 const pageLink = "inline-flex items-center rounded-md border border-control px-2 py-1 text-caption font-medium text-ink-2 hover:border-accent hover:text-ink";
 
 export function GuidePage() {
   const os = useOs(), mac = os === "mac", how = (id: string) => (mac && HOW_MAC[id]) || HOW[id]; // the help follows the computer picked on the Dashboard
-  const m = byId("guide")!;
+  const m = byId("guide")!, t = useDraft((s) => s.draft);
   return (
     <>
-      <Header m={m}><p className="mt-0.5 text-ink-2">What each page is for and how to use it. {isTauri() ? "Your theme shows in the preview first. Apply to my PC puts it on your real desktop." : "On this website your theme shows in the preview. Apply to my PC gives you the QloudUI app, which puts it on your real desktop."}</p></Header>
+      <Header m={m}><p className="mt-0.5 text-ink-2">{m.about}</p></Header>
       <div className="@container max-w-5xl space-y-4 px-8 py-6">
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @3xl:grid-cols-[minmax(0,1fr)_300px]">
-          <Card title="Your first theme">
-            <ol className="@container space-y-4">
-              {STEPS.map((s, i) => (
-                <li key={s.title} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 @[34rem]:grid-cols-[1.75rem_minmax(0,1fr)_10rem]">
-                  <span aria-hidden className="grid size-7 place-items-center rounded-full bg-surface-2 text-body font-semibold text-ink">{i + 1}</span>
-                  <div>
-                    <h3 className="text-label font-semibold text-ink">{s.title}</h3>
-                    <p className="mt-0.5 max-w-[60ch] text-body leading-relaxed text-ink-2">{s.text}</p>
-                    <div className="mt-2 flex flex-wrap gap-1.5">{s.links.map((id) => <Link key={id} to={`/${id}`} className={pageLink}>{forOs(byId(id)!, os).name}</Link>)}</div>
-                  </div>
-                  <div aria-hidden data-step-art className="hidden self-start @[34rem]:block"><StepArt step={i} /></div>
-                </li>
+        <section aria-labelledby="show-h" className="grid items-center gap-x-10 gap-y-14 rounded-xl border border-line bg-surface p-6 shadow-[var(--edge)] @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] @3xl:p-9">
+          <div>
+            <h2 id="show-h" className="font-display text-[30px] leading-[1.1] font-bold tracking-[-0.025em] text-balance text-ink">Shall I show you around?</h2>
+            <p className="mt-3 max-w-[44ch] text-title leading-relaxed text-ink-2">I'll go to the real buttons and press them, so you see what each one does. Then you try it. Your own desktop stays as it is.</p>
+            <button type="button" onClick={startTour} className="btn btn-primary mt-5 h-11! px-6! text-title!">Show me around</button>
+          </div>
+          <div className="relative max-@3xl:order-first max-@3xl:mt-16" aria-hidden inert><Preview t={t} /><span data-qloudy className="absolute right-[12%] bottom-full -mb-8 size-32"><Cloud className="naps size-full" /></span></div>{/* he sits on your own desktop, and leaves from here */}
+        </section>
+
+        {!isTauri() && <Install />}
+
+        <section aria-labelledby="look-up-h" className="rounded-xl border border-line bg-surface px-6 pt-6 pb-1 shadow-[var(--edge)] @3xl:px-9">
+          <h2 id="look-up-h" className="mb-2 font-display text-[19px] font-semibold tracking-tight text-ink">Look something up</h2>
+          <Row title="What every page does" line="One short text for each page, with a link to it">
+            <p className="mb-3 max-w-[68ch]">A label on each page says how far its settings reach. {isTauri() ? "Nothing changes Windows until you press Apply to my PC." : `Nothing changes ${mac ? "your Mac" : "Windows"} yet: the labels say what each part does once the desktop app applies your theme.`}</p>
+            <dl className="mb-6 grid gap-x-6 gap-y-3 @2xl:grid-cols-2">
+              {REACH_ORDER.map((r) => (
+                <div key={r}>
+                  <dt><span className="inline-flex items-center rounded-full border border-line px-2 py-0.5 text-caption font-medium text-ink-2">{REACH[r].label}</span></dt>
+                  <dd className="mt-1">{(mac ? REACH_SAYS_MAC : REACH_SAYS)[r]}</dd>
+                </div>
               ))}
-            </ol>
-          </Card>
-          <div className="space-y-4">
-          <Card title="Keys to know">
-            <dl className="space-y-3 text-body">
-              <div><dt className="flex flex-wrap items-center gap-1 text-ink"><Key k="Ctrl" />+<Key k="K" /></dt><dd className="text-ink-2">Search pages, templates, saved themes and wallpapers</dd></div>
-              <div><dt className="flex flex-wrap items-center gap-1 text-ink"><Key k="Ctrl" />+<Key k="Z" /> and <Key k="Ctrl" />+<Key k="Y" /></dt><dd className="text-ink-2">Undo and redo a change to the theme, outside text boxes</dd></div>
-              <div><dt className="flex flex-wrap items-center gap-1 text-ink"><Key k="?" /></dt><dd className="text-ink-2">Every shortcut, with a search, outside text boxes</dd></div>
+            </dl>
+            {SECTIONS.map((s) => {
+              const items = MODULES.filter((x) => x.section === s && x.id !== "guide");
+              return items.length > 0 && (
+                <section key={s} className="mt-6">
+                  <h4 className="text-title font-semibold text-ink">{s}</h4>
+                  <ul className="divide-y divide-line">
+                    {items.map((x) => (
+                      <li key={x.id} className="flex items-start gap-3 py-3">
+                        <x.icon size={18} aria-hidden className="mt-0.5 shrink-0 text-ink-3" />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            {HOW[x.id] ? <Link to={`/${x.id}`} className="-my-1 inline-block py-1 text-label font-semibold text-ink underline-offset-2 hover:underline">{forOs(x, os).name}</Link> : <span className="text-label font-semibold text-ink">{forOs(x, os).name}</span>}
+                            <span className="rounded-full border border-line px-2 py-0.5 text-caption text-ink-2">{!HOW[x.id] ? "Coming soon" : forOs(x, os).windowsOnly ? "Windows only" : REACH[forOs(x, os).reach].label}</span>
+                          </div>
+                          <p className="mt-0.5 max-w-[68ch]">{how(x.id) ?? forOs(x, os).about}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
+          </Row>
+          <Row title="Saving and sharing" line="Keep a desktop, or send it to a friend">
+            <p className="max-w-[68ch]"><b className="font-semibold text-ink">Save to library</b> gives your desktop a name. Saving again adds a version, and the last 10 are kept in <Link to="/themes" className={inText}>Themes</Link>.</p>
+            <p className="mt-2 max-w-[68ch]"><b className="font-semibold text-ink">Share a link</b>, on the Dashboard and in the Studio, shows your desktop to anyone and lets them make it theirs. To send your own pictures, cursors and sounds too, export it from Themes. A file someone sends you opens there as well, with its pinned apps left out and its shortcuts switched off.</p>
+          </Row>
+          <Row title="Ask the cloud" line="Say what you want, and he does it"><AskTheCloud /></Row>
+          <Row title="What needs an account" line="Most of it doesn't"><Accounts /></Row>
+          <Row title="Keys to know" line="Three that work everywhere">
+            <dl className="grid gap-3 @2xl:grid-cols-3">
+              <div><dt className="flex flex-wrap items-center gap-1 text-ink"><Key k="Ctrl" />+<Key k="K" /></dt><dd className="mt-1">Search pages, templates, saved themes and wallpapers</dd></div>
+              <div><dt className="flex flex-wrap items-center gap-1 text-ink"><Key k="Ctrl" />+<Key k="Z" /> and <Key k="Ctrl" />+<Key k="Y" /></dt><dd className="mt-1">Undo and redo a change to the theme, outside text boxes</dd></div>
+              <div><dt className="flex flex-wrap items-center gap-1 text-ink"><Key k="?" /></dt><dd className="mt-1">Every shortcut, with a search, outside text boxes</dd></div>
             </dl>
             <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" onClick={() => dispatchEvent(new Event("open-palette"))} className="btn btn-secondary btn-sm"><Search size={14} aria-hidden /> Search</button>
               <button type="button" onClick={() => dispatchEvent(new Event("open-shortcuts"))} className="btn btn-secondary btn-sm"><Keyboard size={14} aria-hidden /> All shortcuts</button>
             </div>
-          </Card>
-          {/* moved from the Dashboard: what the app can do is what a new person reads this page for */}
-          <Card title="What works today">
-            <ul className="space-y-1.5 text-body text-ink-2">
-              <li>{TEMPLATES.length} templates to start from, <Link to="/studio?mode=simple" className="text-accent underline underline-offset-2">Studio's Simple mode</Link> for the main choices, and the <Link to="/studio" className="text-accent underline underline-offset-2">Studio</Link> for every detail, with undo.</li>
-              <li>Every change is a real theme file, checked against the theme format.</li>
-              <li>Your theme stays here when you switch pages or restart.</li>
-              <li>Dark and light mode in <Link to="/settings" className="text-accent underline underline-offset-2">Settings</Link>.</li>
-            </ul>
-          </Card>
-          </div>
-        </div>
-
-        <AskTheCloud />
-        <Accounts />
-
-        <Card title="What the labels on each page mean">
-          <p className="mb-3 max-w-[68ch] text-body text-ink-2">Every page says how far its settings reach. {isTauri() ? "Nothing changes Windows until you press Apply to my PC." : `Nothing changes ${mac ? "your Mac" : "Windows"} yet: the labels say what each part does once the desktop app applies your theme.`}</p>
-          <dl className="grid gap-x-6 gap-y-3 @2xl:grid-cols-2">
-            {REACH_ORDER.map((r) => (
-              <div key={r}>
-                <dt><span className="inline-flex items-center rounded-full border border-line px-2 py-0.5 text-caption font-medium text-ink-2">{REACH[r].label}</span></dt>
-                <dd className="mt-1 text-body text-ink-2">{(mac ? REACH_SAYS_MAC : REACH_SAYS)[r]}</dd>
-              </div>
-            ))}
-          </dl>
-        </Card>
-
-        {SECTIONS.map((s) => {
-          const items = MODULES.filter((x) => x.section === s && x.id !== "guide");
-          if (!items.length) return null;
-          return (
-            <Card key={s} title={s}>
-              <ul className="divide-y divide-line">
-                {items.map((x) => (
-                  <li key={x.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-                    <x.icon size={18} aria-hidden className="mt-0.5 shrink-0 text-ink-3" />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        {HOW[x.id] ? <Link to={`/${x.id}`} className="-my-1 inline-block py-1 text-label font-semibold text-ink underline-offset-2 hover:underline">{forOs(x, os).name}</Link> : <span className="text-label font-semibold text-ink">{forOs(x, os).name}</span>}
-                        <span className="rounded-full border border-line px-2 py-0.5 text-caption text-ink-2">{!HOW[x.id] ? "Coming soon" : forOs(x, os).windowsOnly ? "Windows only" : REACH[forOs(x, os).reach].label}</span>
-                      </div>
-                      <p className="mt-0.5 max-w-[68ch] text-body leading-relaxed text-ink-2">{how(x.id) ?? forOs(x, os).about}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          );
-        })}
+          </Row>
+        </section>
       </div>
     </>
+  );
+}
+
+/** One thing to look up, closed until someone wants it. */
+function Row({ title, line, children }: { title: string; line: string; children: ReactNode }) {
+  return (
+    <details className="guide-row group border-t border-line">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-2.5 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1"><h3 className="text-title font-semibold text-ink">{title}</h3><span className="text-body text-ink-3">{line}</span></span>
+        <ChevronDown size={18} aria-hidden className="shrink-0 text-ink-3 transition-transform duration-200 group-open:rotate-180" />
+      </summary>
+      <div className="pt-1 pb-6 text-body leading-relaxed text-ink-2">{children}</div>
+    </details>
+  );
+}
+
+/** On the website: how to get the app, with the one awkward moment to practise on. */
+function Install() {
+  const [os, setOs] = useState<Os>(hereOs()), box = useRef<HTMLElement>(null), asked = useSearchParams()[0].has("install");
+  useEffect(() => { if (asked) box.current?.scrollIntoView?.({ block: "start" }); }, [asked]); // from under the download buttons on the landing page
+  const step = (n: number, title: string, text: ReactNode) => (
+    <li className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3">
+      <span aria-hidden className="grid size-7 place-items-center rounded-full bg-surface-2 text-body font-semibold text-ink">{n}</span>
+      <div className="pt-0.5"><h3 className="text-title font-semibold text-ink">{title}</h3><div className="mt-0.5 max-w-[52ch] text-body leading-relaxed text-ink-2">{text}</div></div>
+    </li>
+  );
+  return (
+    <section ref={box} aria-labelledby="install-h" className="scroll-mt-6 rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] @3xl:p-9">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h2 id="install-h" className="font-display text-[22px] font-semibold tracking-tight text-ink">Put it on your computer</h2>
+        <Segmented<Os> name="Your computer" value={os} options={[{ v: "windows", label: "Windows" }, { v: "mac", label: "Mac" }]} onChange={setOs} />
+      </div>
+      <div className="grid gap-x-10 gap-y-6 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <ol className="space-y-5">
+          {step(1, "Download the app", <>It lands in your Downloads as {APPS[os].file}. If your browser holds it back, open the menu next to the file and choose Keep.<br /><a href={appUrl(os)} target="_blank" rel="noopener" className="btn btn-secondary mt-3"><Download size={14} aria-hidden /> Download for {APPS[os].name}</a></>)}
+          {step(2, "Open it", OPEN_FIRST[os])}
+          {step(3, os === "mac" ? "Press Apply to my Mac" : "Press Apply to my PC", "That button is in the app. Your computer looks the same until you press it, and you can always put your old look back.")}
+        </ol>
+        <div><FirstOpen os={os} /><p className="mt-3 max-w-[60ch] text-body leading-relaxed text-ink-2">{OPEN_CARE[os]}</p></div>
+      </div>
+    </section>
   );
 }
 
@@ -222,7 +212,6 @@ export const SAMPLE_CHAT: [string, string][] = [
 
 function AskTheCloud() {
   return (
-    <Card title="Ask the cloud">
       <div className="grid gap-5 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
         <div className="flex items-start gap-4">
           <Cloud className="size-14 shrink-0" />
@@ -247,7 +236,6 @@ function AskTheCloud() {
           </ol>
         </figure>
       </div>
-    </Card>
   );
 }
 
@@ -260,7 +248,7 @@ const TIERS: { id: Standing; title: string; text: string }[] = [
 function Accounts() {
   const standing = useStanding(), online = connected(), plan = usePlanHere();
   return (
-    <Card title="What needs an account">
+    <>
       <p className="mb-3 max-w-[68ch] text-body text-ink-2">{online ? "Looking around the Marketplace never needs one. Downloading from it takes a free one." : "Accounts, the Marketplace and Profile open when the QloudUI server is switched on. Everything else works without an account."}</p>
       <ul className="grid gap-3 @2xl:grid-cols-3">
         {TIERS.map((t) => {
@@ -269,7 +257,7 @@ function Accounts() {
             <li key={t.id} className={`relative rounded-xl border p-4 ${here ? "border-accent bg-surface-2" : "border-line"} ${t.id === "premium" ? "premium-entry" : ""}`}>
               <div className="flex items-center gap-2">
                 {t.id === "premium" && <PremiumCloud className="size-7" />}
-                <h3 className="text-label font-semibold text-ink">{t.title}</h3>
+                <h4 className="text-label font-semibold text-ink">{t.title}</h4>
                 {here && <span className="ml-auto rounded-full bg-accent-fill px-2 py-0.5 text-caption font-medium text-white">You<span className="sr-only">, where your account is now</span></span>}
               </div>
               <p className="mt-1.5 text-body leading-relaxed text-ink-2">{t.text}{t.id === "premium" && (plan ? ` It costs ${perMonth(plan)}.` : " It isn't open yet.")}</p>
@@ -278,6 +266,6 @@ function Accounts() {
           );
         })}
       </ul>
-    </Card>
+    </>
   );
 }

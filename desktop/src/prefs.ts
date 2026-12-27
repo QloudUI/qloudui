@@ -2,6 +2,7 @@ import { create } from "zustand";
 import "./zod-setup"; // first, so zod is set up before this file makes its schemas
 import { z } from "zod";
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import { idle } from "./calm";
 
 /* ---------- theme mode, saved with tauri-plugin-store (localStorage when running in a plain browser) ---------- */
 export const ThemeMode = z.enum(["system", "dark", "light"]);
@@ -120,8 +121,7 @@ const decide = (why: string) => {
   applyFx(useEffects.getState().effects, !!why);
 };
 if (import.meta.env.MODE !== "test") {
-  const idle = (fn: () => void) => ("requestIdleCallback" in window ? requestIdleCallback(fn, { timeout: 1000 }) : setTimeout(fn, 600)); // done before the frame timing below starts at 2.5 s
-  idle(() => { gpuWhy = gpuVerdict(); if (gpuWhy && !slowReason) decide(gpuWhy); });
+  idle(() => { gpuWhy = gpuVerdict(); if (gpuWhy && !slowReason) decide(gpuWhy); }); // done before the frame timing below starts at 2.5 s
 }
 
 // Hardware can look fine and still stutter (an old graphics driver, a busy machine). On Auto, time the frames for a few

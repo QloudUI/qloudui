@@ -204,10 +204,13 @@ function startBuild(gl: WebGLRenderingContext, frag: string) {
 }
 
 /** A 4K picture takes 33 MB on the graphics chip, and the scene is drawn at 1920 at most: it gets a smaller copy. */
-function small(img: HTMLImageElement) {
-  if (img.naturalWidth <= 2048) return img;
+type Pic = HTMLImageElement | ImageBitmap;
+const sizeOf = (img: Pic) => ("naturalWidth" in img ? [img.naturalWidth, img.naturalHeight] : [img.width, img.height]);
+function small(img: Pic) {
+  const [w, h] = sizeOf(img);
+  if (w <= 2048) return img;
   const c = document.createElement("canvas");
-  c.width = 1920; c.height = Math.round((1920 * img.naturalHeight) / img.naturalWidth);
+  c.width = 1920; c.height = Math.round((1920 * h) / w);
   c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
   return c;
 }
@@ -225,7 +228,7 @@ export function mount(cv: HTMLCanvasElement, kind: Scene, url: string, hue: numb
   const b = startBuild(gl, def.frag);
   let loc: Record<string, WebGLUniformLocation | null> = {}, buf: WebGLBuffer | null = null, pending = 0;
   const texs: WebGLTexture[] = [];
-  let built = false, pictured = !def.tex, dusk: boolean | null = def.evening ? null : false, ready = false, imgW = 16, imgH = 9, raf = 0, nap = 0, dead = false, out = false, u1 = 0;
+  let built = false, pictured = !def.tex, dusk: boolean | null = def.evening ? null : false, ready = false, imgW = 16, imgH = 9, raf = 0, nap = 0, dead = false, out = false, u1 = 0, scrolled = 0;
   const t0 = performance.now();
   // the Study OS lake stays at night, under the northern lights; the arena follows the theme's accent
   const target = () => (kind === "dawn" ? 0.08 : kind === "arena" ? hue : 0);
@@ -239,13 +242,15 @@ export function mount(cv: HTMLCanvasElement, kind: Scene, url: string, hue: numb
   const show = () => { cv.style.opacity = moving && ready ? "1" : "0"; };
   const frame = (now: number) => {
     raf = 0;
-    if (dead || !moving || out || unseen()) return;
+    if (dead || !moving || out || unseen() || scrolled) return;
     u1 += (target() - u1) * (kind === "arena" ? 1 : 0.2);
     draw((now - t0) / 1000 + 40);
     // 30 frames a second: it waits before it asks for the next one, as every frame asked for redraws the glass over the wallpaper too
     nap = window.setTimeout(() => { nap = 0; raf = requestAnimationFrame(frame); }, 25);
   };
-  const go = () => { if (!raf && !nap && ready && moving && !dead && !out && !unseen()) raf = requestAnimationFrame(frame); };
+  const go = () => { if (!raf && !nap && ready && moving && !dead && !out && !unseen() && !scrolled) raf = requestAnimationFrame(frame); };
+  // while the page moves it holds its last frame: the scroll gets the whole computer, and nobody misses the rain for that moment
+  const onScroll = () => { clearTimeout(scrolled); scrolled = window.setTimeout(() => { scrolled = 0; go(); }, 140); };
   const size = () => {
     const W = cv.clientWidth, H = cv.clientHeight, k = Math.min(devicePixelRatio || 1, 1, (def.res ?? 1920) / Math.max(1, W));
     cv.width = Math.max(2, Math.round(W * k)); cv.height = Math.max(2, Math.round(H * k));
@@ -260,9 +265,9 @@ export function mount(cv: HTMLCanvasElement, kind: Scene, url: string, hue: numb
   const onLost = () => { fail(); lost(); }; // no preventDefault: this context is never restored, a fresh canvas takes over
   function stop() {
     if (dead) return;
-    dead = true; cancelAnimationFrame(raf); clearTimeout(nap); raf = nap = 0;
+    dead = true; cancelAnimationFrame(raf); clearTimeout(nap); clearTimeout(scrolled); raf = nap = scrolled = 0;
     ro.disconnect(); io?.disconnect();
-    document.removeEventListener("visibilitychange", go); removeEventListener(AWAKE, go);
+    document.removeEventListener("visibilitychange", go); removeEventListener(AWAKE, go); removeEventListener("scroll", onScroll, true);
     cv.removeEventListener("webglcontextlost", onLost);
     cancelAnimationFrame(pending);
     gl!.deleteProgram(b.p); gl!.deleteShader(b.v); gl!.deleteShader(b.f); if (buf) gl!.deleteBuffer(buf); texs.forEach((t) => gl!.deleteTexture(t));
@@ -270,9 +275,8 @@ export function mount(cv: HTMLCanvasElement, kind: Scene, url: string, hue: numb
     setTimeout(() => { if (!cv.isConnected) gl!.getExtension("WEBGL_lose_context")?.loseContext(); });
   }
   // loads a picture into one of the shader's texture slots; `bad` runs when it can't be loaded or the GPU won't take it
-  const picture = (src: string, slot: 0 | 1, done: (img: HTMLImageElement) => void, bad: () => void) => {
-    const img = new Image();
-    img.onload = () => {
+  const picture = (src: string, slot: 0 | 1, done: (img: Pic) => void, bad: () => void) => {
+    const take = (img: Pic) => {
       if (dead) return;
       const tex = gl.createTexture()!;
       texs.push(tex);
@@ -282,11 +286,19 @@ export function mount(cv: HTMLCanvasElement, kind: Scene, url: string, hue: numb
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
       done(img);
     };
-    img.onerror = () => { if (!dead) bad(); };
-    if (/^https?:/.test(src)) img.crossOrigin = "anonymous"; // a library picture shown before you take it; a WebGL scene may only read it with the library's leave
-    img.src = src;
+    const element = () => {
+      if (dead) return;
+      const img = new Image();
+      img.onload = () => take(img);
+      img.onerror = () => { if (!dead) bad(); };
+      if (/^https?:/.test(src)) img.crossOrigin = "anonymous"; // a library picture shown before you take it; a WebGL scene may only read it with the library's leave
+      img.src = src;
+    };
+    if (typeof createImageBitmap !== "function") return element();
+    // unpacked beside the page: handed over as an element, the picture is unpacked while the whole page waits
+    fetch(src).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => createImageBitmap(b)).then((b) => { try { take(b); } finally { b.close(); } }, element);
   };
-  if (def.tex) picture(url, 0, (img) => { imgW = img.naturalWidth; imgH = img.naturalHeight; pictured = true; settle(); }, fail);
+  if (def.tex) picture(url, 0, (img) => { [imgW, imgH] = sizeOf(img); pictured = true; settle(); }, fail);
   // the evening picture is extra: without it, the scene stays in daylight. The scene waits to know which, so it never jumps from day to gold
   if (def.evening) picture(shippedWall(def.evening), 1, () => { dusk = true; settle(); }, () => { dusk = false; settle(); });
   // the program is in, and (for the painted scenes) so is the picture: draw, fade in, run
@@ -312,7 +324,7 @@ export function mount(cv: HTMLCanvasElement, kind: Scene, url: string, hue: numb
   };
   u1 = target();
   ro.observe(cv); io?.observe(cv);
-  document.addEventListener("visibilitychange", go); addEventListener(AWAKE, go);
+  document.addEventListener("visibilitychange", go); addEventListener(AWAKE, go); addEventListener("scroll", onScroll, { capture: true, passive: true });
   cv.addEventListener("webglcontextlost", onLost);
   pending = requestAnimationFrame(wait);
   return {

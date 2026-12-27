@@ -68,7 +68,7 @@ export function ScreenFit({ children, trying }: { children: ReactNode; trying?: 
           )}
           {!dragged && <span className="text-ink-3">{dragHint(draft)}</span>}
         </div>
-        <p ref={status} tabIndex={-1} role="status" className="mt-2 text-caption text-ink-3 outline-none">{done.on === draft && done.text ? `${done.text} ` : ""}{summary}</p>
+        <p ref={status} tabIndex={-1} role="status" className={problems.length || (done.on === draft && done.text) ? "mt-2 text-caption text-ink-3 outline-none" : "sr-only"}>{/* shown only when there is something to say; a screen reader still hears that all fits */}{done.on === draft && done.text ? `${done.text} ` : ""}{summary}</p>
         {problems.length > 0 && (
           <ul className="mt-2 space-y-2 text-body">
             {problems.map((p) => (

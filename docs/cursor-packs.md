@@ -1,6 +1,6 @@
 # Cursor packs
 
-51 packs: a first eight, then 25 more, then 17 anime ones and Shimul Flower (all 20 December 2026). They're picked from what people download most, not from what is easy to draw. Numbers seen on 20 December 2026.
+51 packs, 20 of them Premium since 27 December 2026 (`PREMIUM_CURSORS` in `desktop/src/schema/catalogue.ts`; the packs in the weekly sets, Cat Paw and Shimul Flower stay free): a first eight, then 25 more, then 17 anime ones and Shimul Flower (all 20 December 2026). They're picked from what people download most, not from what is easy to draw. Numbers seen on 20 December 2026.
 
 ## What people download
 | Where | What leads | Number |

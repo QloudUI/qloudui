@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { BookOpen, Briefcase, Code2, Gamepad2, Moon, Sofa, Sun, SunMoon, Timer } from "lucide-react";
 import { Preview } from "./preview";
 import { templateById, useDraft } from "./theme-state";
+import { startTour, useTour } from "./tour-state";
 import { useTrial } from "./trial";
 import { TEMPLATES } from "./schema/theme";
 import { byKeyboard, reduced } from "./motion";
@@ -44,8 +45,8 @@ export function Welcome() {
   const tried = useRef(false);
   useEffect(() => { if (tried.current && !trialOpen) { tried.current = false; if (useDraft.getState().baseId === id) setShown(false); } }, [trialOpen, id]);
   // a template chosen anywhere (the grid below, a trial kept there) answers the card for good; a trial still running isn't a choice yet
-  const base = useDraft((s) => s.baseId), startBase = useRef(base);
-  useEffect(() => { if (shown && !trialOpen && base !== startBase.current) { done(); setShown(false); } }, [base, shown, trialOpen]); // the browser's scroll anchoring keeps the grid still as the card goes
+  const base = useDraft((s) => s.baseId), touring = useTour((s) => s.on), startBase = useRef(base);
+  useEffect(() => { if (shown && !trialOpen && !touring && base !== startBase.current) { done(); setShown(false); } }, [base, shown, trialOpen, touring]); // the browser's scroll anchoring keeps the grid still as the card goes
   const step = f && tone ? 3 : !f ? 1 : 2, first = useRef(true);
   useEffect(() => { if (first.current) { first.current = false; return; } heading.current?.focus(); }, [step]); // the answered question goes away: focus moves to what's next
   // when the card goes, the button that had focus goes with it: the templates come up to the top of the view, with focus
@@ -93,7 +94,10 @@ export function Welcome() {
             <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2">{/* one column when two would wrap "Study and focus" */}
               {FOR.map((o) => <button key={o.v} onClick={(e) => answer(e, () => setF(o.v))} className={choice}><o.icon size={16} aria-hidden className="text-accent" />{o.label}</button>)}
             </div>
-            <button type="button" onClick={browse} className="btn btn-ghost btn-sm -ml-2.5 text-ink-3 hover:text-ink">Or browse all templates</button>
+            <div className="flex flex-wrap items-center gap-x-1 gap-y-1.5">
+              <button type="button" onClick={startTour} className="btn btn-secondary btn-sm">New here? Let Qloudy show you around</button>
+              <button type="button" onClick={browse} className="btn btn-ghost btn-sm text-ink-3 hover:text-ink">Or browse all templates</button>
+            </div>
           </div>
         )}
         {step === 2 && (

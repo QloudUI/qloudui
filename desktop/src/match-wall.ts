@@ -11,10 +11,10 @@ import { nameChange } from "./change-words";
  * Picking an accent yourself (a swatch, the colour field, "make it pink") turns it off. Undo and redo never recolour anything.
  */
 const KEY = "crackedui.match-wall";
-const saved = () => { try { return localStorage.getItem(KEY) === "on"; } catch { return false; } };
+export const savedMatch = () => { try { return localStorage.getItem(KEY) === "on"; } catch { return false; } };
 
 export const useMatchWall = create<{ on: boolean; set: (on: boolean) => void }>((set) => ({
-  on: saved(),
+  on: savedMatch(),
   set: (on) => { try { localStorage.setItem(KEY, on ? "on" : "off"); } catch { /* blocked storage: it lasts until the app closes */ } set({ on }); },
 }));
 

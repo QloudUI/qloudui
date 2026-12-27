@@ -6,11 +6,11 @@ import { loadPlan, PAY_SOON, usePlan } from "./premium";
 
 /*
  * Looking at the Marketplace needs no account. Downloading does, a free one: this asks for it, then asks the server whether the thing is
- * yours to take. What you take is yours for good, also what you took while you had Premium. The server decides all of it
+ * yours to take. What you take is yours for good, also what you took while you had Premium, unless you got the money back. The server decides all of it
  * (supabase/migrations/20261220000000_library.sql); this file only shows it and asks.
  */
-/** A thing's name on the server: a wallpaper from the library, or a look, widget or plugin QloudUI made. */
-export const wallKey = (id: string) => `wall:${id}`, lookKey = (id: string) => `look:${id}`, postKey = (id: string) => `post:${id}`; // post: what someone posted, by its theme id
+/** A thing's name on the server: a wallpaper from the library, or a look, widget, plugin or cursor pack QloudUI made. */
+export const wallKey = (id: string) => `wall:${id}`, lookKey = (id: string) => `look:${id}`, /** a Premium theme, by its template id */ themeKey = (id: string) => `theme:${id}`, postKey = (id: string) => `post:${id}`; // post: what someone posted, by its theme id
 
 /** Kept over a trip to Google's or Discord's page, so what you wanted can be said when you're back (market-bar.tsx). */
 export const WANTED = "qd-wanted";
@@ -26,16 +26,21 @@ export async function loadOwned() {
   if (mine !== turn || who !== (useCommunity.getState().me?.id ?? null)) return; // someone else by now
   useOwned.setState((s) => ({ prices: prices ?? s.prices, ...(rows === null ? { state: "failed" as const } : rows === "off" ? { state: "off" as const, kept: {} } : { state: "ready" as const, kept: Object.fromEntries(rows.map((r) => [r.item, r])) }) }));
 }
-/** On a page that shows prices or your library: read them, and again for whoever signs in. */
+/** On a page that shows prices or your library: read them, and again for whoever signs in and when you come back to the window, so a new price is never an old one. */
 export function useOwnedHere() {
   const id = useCommunity((s) => s.me?.id), ready = useCommunity((s) => s.ready);
-  useEffect(() => { if (ready) { void loadOwned(); void loadPlan(); } }, [id, ready]);
+  useEffect(() => {
+    if (!ready) return;
+    const read = () => { if (!document.hidden) { void loadOwned(); void loadPlan(); } };
+    read(); document.addEventListener("visibilitychange", read);
+    return () => document.removeEventListener("visibilitychange", read);
+  }, [id, ready]);
 }
 
 /** free: costs nothing. owned: yours. member: has a price, free for you while you have Premium. paid: has a price. */
 export type Offer = { is: "free" | "owned" | "member" | "paid"; cents: number };
 export const offerOf = (s: Pick<Owned, "kept" | "prices">, key: string, premium: boolean, paid = false): Offer => {
-  const cents = s.prices[key] ?? 0, got = s.kept[key]?.got;
+  const cents = s.prices[key] ?? (paid ? s.prices[`${key.split(":")[0]}:*`] : 0) ?? 0, got = s.kept[key]?.got;
   return { cents, is: got && (got !== "free" || !(cents || paid)) ? "owned" : cents || paid ? (premium && usePlan.getState().plan ? "member" : "paid") : "free" }; // until buying opens, Premium members wait too (Shimul, 18 Dec 2026)
 };
 /** `paid`: the thing says itself that it costs money, for when the prices couldn't be read. */
@@ -44,7 +49,11 @@ export const useOffer = (key: string, paid?: boolean) => {
   usePlan((s) => s.plan); // offerOf reads it
   return offerOf({ kept, prices }, key, premium, paid);
 };
-export const euros = (cents: number) => `€${(cents / 100).toFixed(2)}`;
+/** What to call a thing when only its name on the server is known. */
+export const nameOf = (key: string) => {
+  const [kind, id] = key.split(":");
+  return kind === "post" ? "A wallpaper from Qloudy Verse" : `${id.replace(/^cursor-/, "").split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")} ${kind === "look" ? "cursors" : kind === "theme" ? "theme" : "wallpaper"}`;
+};
 
 /* ---------- asking to sign in (signin-gate.tsx shows it) ---------- */
 export { GET_PREMIUM, useGate };
@@ -76,8 +85,8 @@ export async function mayTake(name: string, key: string | null, paid = false, ve
   if (!connected()) return paid ? "This one isn't reachable from this copy of QloudUI." : "";
   if (!(await signedIn(`${verb} ${name}`))) return CANCELLED;
   if (!key) return "";
-  if (paid) await loadPlan();
-  if (paid && !usePlan.getState().plan && offerOf(useOwned.getState(), key, false, true).is !== "owned") return PAY_SOON(name); // one taken before stays yours
+  if (paid) await Promise.all([loadPlan(), useOwned.getState().state === "idle" && loadOwned()]); // a present is yours, also before this page has read your library
+  if (paid && !usePlan.getState().plan && offerOf(useOwned.getState(), key, false, true).is !== "owned") return PAY_SOON(name, key.startsWith("look:cursor-") ? "cursors" : undefined); // one taken before stays yours
   const who = useCommunity.getState().me?.id, r = await ownItem(key);
   if ("no" in r) return r.no === "other" && key.startsWith("look:") ? "" : r.say; // those files are open, so they don't wait for the server's list
   if ("off" in r) return paid ? "Paid wallpapers aren't switched on yet on QloudUI's server." : "";

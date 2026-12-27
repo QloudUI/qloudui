@@ -13,13 +13,14 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe("the first visit asks about the computer first", () => {
-  it("shows Which computer is this for? above the theme quiz, so the quiz's previews are already drawn for the right system", async () => {
+describe("the first visit", () => {
+  it("opens on the theme quiz, with no question about the computer before it: the app knows which one it runs on", async () => {
     const { createMemoryRouter, RouterProvider } = await import("react-router");
     const { routes } = await import("./App");
     render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/dashboard"] })} />);
     const quiz = await screen.findByRole("button", { name: "Games" });
-    const ask = screen.getByRole("heading", { name: "Which computer is this for?" });
-    expect(ask.compareDocumentPosition(quiz) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Which computer is this for?" })).toBeNull();
+    const own = screen.getByRole("region", { name: "Midnight City" });
+    expect(quiz.compareDocumentPosition(own) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

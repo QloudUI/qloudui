@@ -1,7 +1,8 @@
-import { checkCode, client, connected, countInstall, fileUrl, lookOf, publishedFile, reportTheme, submit, takeDown, themeOf, wallFiles, REASONS, type Listed, type Reason, iLike, likeItem, myLikes, profileOf, nearestUsername, saveProfile, setPicture, setPrivacy, BIO_MAX, USERNAME, sendCode, signInWith, signOut, startCommunity, useCommunity, wallFile, listThemes, myRewards, community, type Profile } from "../community";
-import { getPremium, premiumOn } from "../pay";
-import { loadPlan, perMonth, usePlan } from "../premium";
-import { CANCELLED, GET_PREMIUM, keepItem, loadOwned, lookKey, mayTake, postKey, signedIn, useGate, useOwned, wallKey, WANTED } from "../owned";
+import { checkCode, client, connected, countInstall, myEarlyBird, fileUrl, lookOf, publishedFile, reportTheme, submit, takeDown, themeOf, wallFiles, REASONS, type Listed, type Reason, iLike, likeItem, myLikes, profileOf, nearestUsername, saveProfile, setPicture, setPrivacy, BIO_MAX, USERNAME, sendCode, signInWith, signOut, startCommunity, useCommunity, wallFile, listThemes, myRewards, community, type Profile } from "../community";
+import { boughtOn, buyOne, getPremium, premiumOn } from "../pay";
+import { cash, loadPlan, perMonth, usePlan } from "../premium";
+import { isPremiumCursor } from "../schema/catalogue";
+import { CANCELLED, GET_PREMIUM, keepItem, loadOwned, lookKey, mayTake, offerOf, postKey, signedIn, useGate, useOwned, wallKey, WANTED } from "../owned";
 import { PREMIUM_POSTER } from "../../supabase/functions/_shared/submission";
 import { ALL, type Category } from "../market-facts";
 import { encode } from "uqr";
@@ -118,11 +119,11 @@ export async function someone(id: string): Promise<(Card & { themes: boolean }) 
     return p && { ...cardOf(id, p), desk: null, themes: p.open && p.themes }; // the desk comes after (deskOf), so a slow sign-in never holds up the card
   } catch { return "error"; }
 }
-export type You = Card & { downloaded: string[]; saved: string[]; liked: string[]; library: "ready" | "failed" | "loading"; likes: "ready" | "failed" | "loading"; /** your bio and links couldn't be read */ lost: boolean };
+export type You = Card & { downloaded: string[]; saved: string[]; liked: string[]; library: "ready" | "failed" | "loading"; likes: "ready" | "failed" | "loading"; /** your bio and links couldn't be read */ lost: boolean; /** the two presents for pre-registering, once they're yours */ presents: { theme: string; cursor: string } | null };
 export function you(tell: (y: You | null | "loading") => void) {
   useGate.subscribe((s, was) => { if (s.done && s.done !== was.done) { box?.remove(); ask(s.what); } });
-  let liked: string[] | null | undefined, look: Card | null = null, lost = false, who: string | null = null;
-  const walls = (keep: (k: { saved: boolean; got: unknown }) => boolean, kept = Object.values(useOwned.getState().kept)) =>
+  let liked: string[] | null | undefined, look: Card | null = null, lost = false, presents: You["presents"] = null, who: string | null = null;
+  const walls = (keep: (k: { item: string; saved: boolean }) => boolean, kept = Object.values(useOwned.getState().kept)) =>
     kept.filter((k) => k.item.startsWith("wall:") && keep(k)).sort((a, b) => (b.got_at ?? "").localeCompare(a.got_at ?? "")).map((k) => k.item.slice(5));
   const send = () => {
     const { ready, me } = useCommunity.getState(), state = useOwned.getState().state;
@@ -130,18 +131,18 @@ export function you(tell: (y: You | null | "loading") => void) {
     if (!me) return tell(null);
     const name = me.name ?? me.email.split("@")[0], level = ({ public: "Public", private: "Private", hidden: "Hidden" } as const)[levelOf(me)];
     tell({ ...(look ?? { id: me.id, name, username: null, joined: me.joined, number: null, bio: "", links: [], avatar: null, cover: null, open: me.open !== false, badges: [], desk: null }),
-      name, username: me.username ?? null, joined: me.joined, lost, avatar: look?.avatar ?? me.avatar ?? null, level, premium: me.premium,
-      downloaded: walls((k) => !!k.got), saved: walls((k) => k.saved), liked: (liked ?? []).filter((i) => i.startsWith("wall:")).map((i) => i.slice(5)), likes: liked === undefined ? "loading" : liked === null ? "failed" : "ready",
+      name, username: me.username ?? null, joined: me.joined, lost, presents, avatar: look?.avatar ?? me.avatar ?? null, level, premium: me.premium,
+      downloaded: walls((k) => offerOf(useOwned.getState(), k.item, false).is === "owned"), saved: walls((k) => k.saved), liked: (liked ?? []).filter((i) => i.startsWith("wall:")).map((i) => i.slice(5)), likes: liked === undefined ? "loading" : liked === null ? "failed" : "ready",
       library: state === "ready" || state === "off" ? "ready" : state === "failed" ? "failed" : "loading" });
   };
   const fresh = async () => {
     const me = useCommunity.getState().me;
     if (!me || me.id === who) return;
-    who = me.id; liked = undefined; look = null; lost = false; void loadOwned(); // nothing of the account before shows, even for a moment
-    const [l, p, themes, rewards, server] = await Promise.all([myLikes(), profileOf(me.id).catch(() => undefined), listThemes(me.id).catch(() => ""), myRewards(), me.discord ? community().catch(() => "") : ""]);
+    who = me.id; liked = undefined; look = null; lost = false; presents = null; void loadOwned(); // nothing of the account before shows, even for a moment
+    const [l, p, themes, rewards, early, server] = await Promise.all([myLikes(), profileOf(me.id).catch(() => undefined), listThemes(me.id).catch(() => ""), myRewards(), myEarlyBird().catch(() => null), me.discord ? community().catch(() => "") : ""]);
     const inServer = typeof server === "object" && server.member ? { since: server.joined! } : null; // Linked up, checked the way the app checks it (profile.tsx, Mine)
     if (who !== me.id) return; // signed out or in as someone else meanwhile
-    liked = l; lost = p === undefined;
+    liked = l; lost = p === undefined; presents = early?.given_at ? { theme: early.theme, cursor: early.cursor.replace("cursor-", "") } : null;
     const mine = Array.isArray(themes) ? themes : [], newest = mine.find((t) => t.picture);
     look = p ? { ...cardOf(me.id, p), desk: newest?.picture ? { picture: fileUrl(newest.picture), name: newest.name } : null,
       // your own badges, worked out the way the app does (profile.tsx, Mine), whether or not you show them; being in the Discord server is checked in the app
@@ -191,7 +192,7 @@ export async function original(p: Post): Promise<string> {
   } catch { return "Check your connection, then try again."; }
 }
 /** Before a cursor pack's files are made: "" when they may be, else what to say. */
-export async function take(name: string, id: string) { gate(); return mayTake(name, lookKey(id)); }
+export async function take(name: string, id: string) { gate(); return mayTake(name, lookKey(id), isPremiumCursor(id)); }
 /** Back from Google's or Discord's page on a cursor pack's page: what to say. */
 export async function wanted() {
   gate();
@@ -200,16 +201,28 @@ export async function wanted() {
   return what ? `You're signed in. Now you can ${what}. Press it again.` : "You're signed in.";
 }
 /* ---------- Qloudy Premium (../pay.ts) ---------- */
-export { premiumOn };
-/** price: "" while buying isn't open. member: what comes with Premium is theirs to take now. */
-export async function premium(): Promise<{ price: string; member: boolean; name: string }> {
+export { boughtOn, premiumOn };
+/** price: "" while buying isn't open. one: what `key` costs on its own, "" when it isn't sold that way. member: what comes with Premium is theirs to take now; so is `key`, once it's theirs, such as a present. */
+export async function premium(key?: string): Promise<{ price: string; one: string; member: boolean; name: string }> {
   gate(); startCommunity();
   await Promise.all([ready(), loadPlan()]);
-  const { plan } = usePlan.getState();
-  return { price: plan ? `${perMonth(plan)}, ${plan.vat ? "tax included" : "plus tax"}${plan.test ? " (a test: no real money moves)" : ""}` : "", member: !!plan && !!useCommunity.getState().me?.premium, name: useCommunity.getState().me?.name ?? "" };
+  if (key) await (lists = lists.then(loadOwned));
+  const { plan } = usePlan.getState(), end = plan ? `, ${plan.vat ? "tax included" : "plus tax"}${plan.test ? " (a test: no real money moves)" : ""}` : "", offer = key ? offerOf(useOwned.getState(), key, false, true) : null;
+  return { price: plan ? perMonth(plan) + end : "", one: plan && offer?.cents ? cash(offer.cents) + end : "", member: (!!plan && !!useCommunity.getState().me?.premium) || offer?.is === "owned", name: useCommunity.getState().me?.name ?? "" };
+}
+/** The library is read one time after the other: a later one makes the one before it give up (owned.ts, turn). */
+let lists: Promise<unknown> = Promise.resolve();
+/** What needs no price for them: everything with Premium, and by name what's theirs already. */
+export async function theirs(): Promise<{ member: boolean; owned: string[] }> {
+  startCommunity(); await Promise.all([ready(), loadPlan(), lists]);
+  if (useOwned.getState().state !== "ready") await (lists = lists.then(loadOwned));
+  const s = useOwned.getState();
+  return { member: !!usePlan.getState().plan && !!useCommunity.getState().me?.premium, owned: Object.keys(s.kept).filter((k) => offerOf(s, k, false, true).is === "owned") };
 }
 /** Subscribe, and come back to this page. Returns what to say. */
 export async function buy(name: string, what?: string) { gate(); return getPremium(name, what, location.pathname + location.search); }
+/** This one thing on its own, and come back to this page. */
+export async function buyThis(name: string, key: string) { gate(); return buyOne(name, key, location.pathname + location.search); }
 /** The large preview without the mark, for who has an account. */
 export const clear = (id: string) => cleanOf(id, () => wallFile(id, "mid"));
 /** A Premium wallpaper, for a member: the original, or its GIF. */

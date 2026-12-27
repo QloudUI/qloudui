@@ -11,6 +11,7 @@ import { ShortcutsDialog } from "./shortcuts";
 import { PaletteGate } from "./palette-gate";
 import { GlassThemeSwitch } from "./glass-switch";
 import { Cloud } from "./cloud";
+import { useTour } from "./tour-state";
 import { useGetApp } from "./get-app";
 import { NavTip, TipText, tipId } from "./nav-tip";
 import { useDevTools } from "./prefs";
@@ -21,6 +22,8 @@ import { useLibrary } from "./library";
 import { byKeyboard, canAnimate, EASE_OUT, reduced } from "./motion";
 import { useFlight } from "./save-theme";
 import "./App.css";
+import { isTauri } from "@tauri-apps/api/core";
+import { drawn } from "./native";
 import { followWallpaper } from "./match-wall";
 import { combo, comboSpoken, isMac } from "./keys";
 import { installClicks } from "./click-sounds";
@@ -28,6 +31,9 @@ import { LookGuard } from "./look-guard";
 import { UpdateCard } from "./update";
 import { WinBar } from "./win-bar";
 import { PluginRunner } from "./plugin-runner";
+import { MomentLayer } from "./moment-layer";
+import { Qloudy } from "./qloudy";
+import { useOnline } from "./moments";
 
 // under 900 px a full sidebar leaves the page too little room: it starts as icons, and follows the window across that width
 const narrow = () => (typeof matchMedia === "function" ? matchMedia("(width < 900px)") : null);
@@ -286,9 +292,10 @@ function useUndoKeys() {
 }
 
 function Shell() {
-  const getApp = useGetApp((s) => s.open), gate = useGate((s) => !!s.done);
+  const getApp = useGetApp((s) => s.open), gate = useGate((s) => !!s.done), tour = useTour((s) => s.on);
   const os = useOs(); // a Mac names some pages its own way (modules.ts, forOs)
   const said = useUndoKeys();
+  useEffect(() => { if (isTauri()) drawn(); }, []);
   useEffect(() => followWallpaper(), []); // "Match the wallpaper": a new wallpaper brings its accent, from any page
   useEffect(() => installClicks(), []); // soft click sounds for every control, from one listener
   const busy = useNavigation().state === "loading"; // a page opened for the first time is still arriving
@@ -313,6 +320,9 @@ function Shell() {
     const main = document.querySelector<HTMLElement>("main");
     if (main) main.scrollTop = 0; // the page before may have been scrolled down
     main?.querySelector<HTMLElement>("h1")?.focus();
+    // the page you pressed for settles in; from the keyboard it is simply there. Opacity and transform only, and shorter than a blink
+    const page = main?.querySelector("[data-page]");
+    if (canAnimate(page) && !byKeyboard()) page.animate(reduced() ? [{ opacity: 0.4 }, { opacity: 1 }] : [{ opacity: 0.4, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 160, easing: EASE_OUT });
   }, [pathname]);
   const built = useMemo(() => new Set(routes[0].children.map((c) => c.path).filter((p): p is string => !!p && p !== ":id" && p !== "*")), []);
   return (
@@ -330,14 +340,17 @@ function Shell() {
       <ShortcutsDialog />
       {getApp && <Suspense fallback={null}><GetAppDialog /></Suspense>}
       {gate && <Suspense fallback={null}><SignInGate /></Suspense>}
+      {tour && <Suspense fallback={null}><Tour /></Suspense>}
       {busy && <div aria-hidden className="page-loading fixed inset-x-0 top-0 z-40 h-0.5 bg-accent" />}
-      <main aria-busy={busy} tabIndex={-1} className="relative min-w-0 flex-1 overflow-y-auto focus:outline-none">
+      {busy && <span aria-hidden className="page-wait"><Qloudy is="wait" className="q-late size-13" /></span>}{/* only when a page takes over a second */}
+      <MomentLayer />
+      <main aria-busy={busy} tabIndex={-1} className="relative min-w-0 flex-1 overflow-x-hidden overflow-y-auto focus:outline-none">
         <NotSaving />
         <LookGuard />
         <UpdateCard />
         <PluginRunner />
         <div className="mx-auto w-full max-w-[1680px]">{/* one left edge for every page: a text page keeps 1120 px for its lines, a page with the stage takes the rest */}
-          <div className={`mx-auto max-w-[1120px] has-[.stage-col]:max-w-none ${pathname === "/ai" ? "max-sm:pb-20" : "pb-28 max-sm:pb-44"}`}><Outlet /></div>
+          <div data-page className={`mx-auto max-w-[1120px] has-[.stage-col]:max-w-none ${pathname === "/ai" ? "max-sm:pb-20" : "pb-28 max-sm:pb-44"}`}><Outlet /></div>
         </div>{/* room at the end so the cloud never covers the last line; on Qloudy Agent the cloud sits in the page */}
       </main>
       {phone && <PhoneBar menu={menu} onMenu={() => setMenu(true)} />}
@@ -368,17 +381,19 @@ function NotSavingCard() {
 /** While a page opened straight from an address loads: its real header, so nothing moves when the rest arrives. */
 function PageLoading() {
   const m = byId(useLocation().pathname.slice(1));
-  return m ? <Header m={m} standIn><p className="mt-0.5 text-ink-2">{m.about}</p></Header> : null;
+  return <>{m && <Header m={m} standIn><p className="mt-0.5 text-ink-2">{m.about}</p></Header>}<Qloudy is="wait" className="q-late mx-8 my-6 size-20" /></>;
 }
 /** When a page's file can't be fetched (or the page breaks): a way out, inside the app, with the sidebar still there. */
 function PageError() {
-  const m = byId(useLocation().pathname.slice(1)), Title = m ? "p" : "h1";
+  const m = byId(useLocation().pathname.slice(1)), Title = m ? "p" : "h1", online = useOnline();
+  useEffect(() => { if (online) return; const back = () => location.reload(); addEventListener("online", back); return () => removeEventListener("online", back); }, [online]); // it never opened, so nothing typed on it is lost
   return (
     <>
       {m && <Header m={m} />}
       <div role="alert" className="px-8 py-8">
+        <Qloudy key={online ? "no" : "off"} is={online ? "no" : "off"} className="mb-3 size-20" />
         <Title className="text-title font-semibold text-ink">{m ? `${m.name} didn't load.` : "This page didn't load."}</Title>
-        <p className="mt-1 max-w-[60ch] text-body text-ink-2">Try again. If it keeps happening, restart QloudUI.</p>
+        <p className="mt-1 max-w-[60ch] text-body text-ink-2">{online ? "Try again. If it keeps happening, restart QloudUI." : "You're offline. It opens by itself when your connection is back, and your theme is safe on this computer."}</p>
         <div className="mt-4 flex flex-wrap gap-2 text-body">
           <button onClick={() => location.reload()} className="btn btn-primary">Try again</button>
           {m?.id !== "dashboard" && <Link to="/dashboard" className="btn btn-secondary">Go to the Dashboard</Link>}
@@ -390,6 +405,7 @@ function PageError() {
 const TrialLayer = lazy(() => import("./trial").then((m) => ({ default: m.TrialLayer })));
 const GetAppDialog = lazy(() => import("./get-app-dialog").then((m) => ({ default: m.GetAppDialog })));
 const SignInGate = lazy(() => import("./signin-gate").then((m) => ({ default: m.SignInGate })));
+const Tour = lazy(() => import("./tour").then((m) => ({ default: m.Tour })));
 const Assistant = lazy(() => import("./assistant").then((m) => ({ default: m.Assistant })));
 const AdminPage = lazy(() => import("./admin").then((m) => ({ default: m.AdminPage })));
 const ADMIN_TAB = "admin-tab"; // an admin was here in this tab: a reload waits for the sign-in instead of leaving
@@ -439,6 +455,7 @@ export const routes = [
       { path: "profile", ...page(() => import("./profile").then((m) => m.ProfilePage)) },
       { path: "dock", ...page(() => import("./parts").then((m) => m.DockPage)) },
       { path: "wallpaper", ...page(() => import("./parts").then((m) => m.WallpaperPage)) },
+      { path: "pc", ...page(() => import("./pc-page").then((m) => m.PcPage)) },
       { path: "system", ...page(() => import("./system-page").then((m) => m.SystemPage)) },
       { path: "apply", ...page(() => import("./apply-here").then((m) => m.ApplyHerePage)) },
       { path: "past", ...page(() => import("./past-page").then((m) => m.PastPage)) },

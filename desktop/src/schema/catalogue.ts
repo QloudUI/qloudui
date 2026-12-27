@@ -198,6 +198,12 @@ export const CURSOR_PACKS = ["modern-black", "soft-white", "studio-black", "rgb-
   "jellyfish", "butterfly", "day-and-night", "boba", "snow-globe",
   "final-punch", "void-burst", "giant-hunter", "shadow-king", "power-up", "moon-blade", "shadow-ninja", "jade-dragon", "mecha",
   "magical-girl", "spirit-fox", "spell-circle", "great-wave", "sky-whale", "star-train", "midnight-witch", "lantern-night", "shimul"] as const;
+/** The 20 that come with Qloudy Premium (picked by eye, 27 Dec 2026). The rest stay free: Cat Paw, Shimul Flower and every pack of a weekly set among them (verse/weekly.js).
+ * The server has the same list (premium_cursor in supabase/migrations). A pack is drawn by code everyone can read, so this lock is a fair ask, not a safe. */
+export const PREMIUM_CURSORS: readonly (typeof CURSOR_PACKS)[number][] = ["liquid-chrome", "koi-pond", "sakura", "wildfire", "diamond", "northern-lights", "stained-glass", "clockwork", "disco", "jellyfish",
+  "shadow-king", "power-up", "jade-dragon", "mecha", "magical-girl", "spirit-fox", "spell-circle", "great-wave", "star-train", "lantern-night"];
+/** By its id on the Marketplace: "cursor-koi-pond". */
+export const isPremiumCursor = (id: string) => (PREMIUM_CURSORS as readonly string[]).includes(id.replace(/^cursor-/, "")) && id.startsWith("cursor-");
 export const CursorItem = z.strictObject({ ...head, kind: z.literal("cursor"), pack: z.enum(CURSOR_PACKS) });
 export type CursorItem = z.infer<typeof CursorItem>;
 

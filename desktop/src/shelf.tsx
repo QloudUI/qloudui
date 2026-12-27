@@ -1,15 +1,17 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ArrowRight, Search } from "lucide-react";
 import { Empty, LoadFailed } from "./pages";
+import { useOnline } from "./moments";
 import { Preview, Segmented, Stage } from "./preview";
 import { useDraft } from "./theme-state";
+import { arrived, looked } from "./arrived";
 import { fetchItem, listItems, looksOf, source, type Source } from "./catalogue";
-import { useCatalogue } from "./catalogue-store";
+import { MADE, useCatalogue } from "./catalogue-store";
 import { useLibrary } from "./library";
 import { useOs } from "./computer";
 import { MarketBar } from "./market-bar";
 import { ThingCard } from "./thing-card";
-import { maySee } from "./owned";
+import { maySee, useOwnedHere } from "./owned";
 import { found, haveIt, note, official, owned, use, type Thing } from "./things";
 import { findWalls, useWalls } from "./wall-library";
 import { WallLibrary, type Only } from "./wall-library-ui";
@@ -104,8 +106,11 @@ const picksOf = (things: Thing[], k: Entry["kind"]) => inOrder(things.filter((t)
 /** All: how the Marketplace opens. */
 function Home({ things, painted, community, go, ...tr }: Try & { things: Thing[]; /** how many are in the wallpaper library */ painted: number; community?: Community; go: (t: Tab) => void }) {
   const top = picksOf(things, "theme").slice(0, 3), fresh = community?.things.slice(0, ROW) ?? [];
+  const ours = useMemo(() => things.filter((t) => !t.by && !t.id.startsWith(MADE)), [things]), news = useMemo(() => { const is = arrived(ours.map((t) => t.id)); return ours.filter((t) => is.has(t.id)).slice(0, ROW); }, [ours]);
+  useEffect(() => looked(ours.map((t) => t.id)), [ours]);
   return (
     <div className="space-y-9">
+      {news.length > 0 && <Row id="news-h" title="New since your last visit"><ul className="thing-row">{news.map((t) => <ThingCard key={t.id} t={t} chip onTry={tr.tryOn} trying={tr.trying === t.id} />)}</ul></Row>}
       {top.length > 0 && <Row id="picks-h" title="Picked by QloudUI"><ul className="thing-row" data-three>{top.map((t) => <ThingCard key={t.id} t={t} onTry={tr.tryOn} trying={tr.trying === t.id} />)}</ul></Row>}
       {painted > 0 && <VerseDoor />}
       {TABS.slice(1).map(({ v, label }) => { // Parts shows the best of each part, up to a row
@@ -165,8 +170,6 @@ function Shelf({ s, things, q, by, plain, more, ...tr }: Try & { s: ShelfKind; t
 }
 
 /** Search, the kinds as tabs, and what the picked one holds. `only`: one kind and no tabs (the Plugins page). */
-const watchOnline = (on: () => void) => { addEventListener("online", on); addEventListener("offline", on); return () => { removeEventListener("online", on); removeEventListener("offline", on); }; };
-const useOnline = () => useSyncExternalStore(watchOnline, () => navigator.onLine);
 
 export function Catalogue({ src = source, only, community, start, onMove, walls: just }: { src?: Source; only?: Entry["kind"]; community?: Community; /** which wallpapers, as on QloudUI's profile */ walls?: Only; /** the kind and the words to open with */ start?: { kind: string | null; q: string | null }; onMove?: (kind: string, q: string) => void }) {
   const [got, setGot] = useState<Entry[] | string | null>(null), [q, setQ] = useState(start?.q ?? ""), [by, setBy] = useState<Order>("popular"), tr = useTryOn(), online = useOnline();
@@ -174,6 +177,7 @@ export function Catalogue({ src = source, only, community, start, onMove, walls:
   useEffect(() => onMove?.(at, q), [at, q]); // eslint-disable-line react-hooks/exhaustive-deps -- says where you are, when that changes
   const load = () => { setGot(null); void Promise.all(SHELVES.map((s) => listItems(src, s.kind))).then((r) => setGot(r.find((x): x is string => typeof x === "string") ?? r.flat() as Entry[])); };
   useEffect(() => { void import("./cursor-here").then((m) => m.check()); }, []);
+  useOwnedHere(); // which Premium cursors are yours
   useEffect(load, [src]); // eslint-disable-line react-hooks/exhaustive-deps -- load only reads src
   const theirs = community?.things, things = useMemo(() => [...(Array.isArray(got) ? got.map((e) => official(e, src)) : []), ...(theirs ?? [])], [got, theirs, src]);
   const every = useWalls((x) => x.walls), walls = just?.paid === undefined ? every : every?.filter((w) => !!w.paid === just.paid), loadWalls = useWalls((x) => x.load);

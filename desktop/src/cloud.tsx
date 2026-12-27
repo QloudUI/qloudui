@@ -59,6 +59,12 @@ export function Cloud({ kind = "plain", className = "" }: { kind?: "plain" | "ti
 /** One small cloud in the colour of the words around it: a step's marker, a puff of the thank-you. */
 export const Puff = ({ className = "" }: { className?: string }) => <svg aria-hidden viewBox="180 270 670 510" className={className}><g fill="currentColor">{PUFFS}</g></svg>;
 
+/** The cloud as a seal, with a check cut out of it: this membership is real. */
+export function Seal({ className = "" }: { className?: string }) {
+  const u = useId().replace(/:/g, "");
+  return <svg aria-hidden viewBox="180 270 670 510" className={className}><mask id={u}><rect x="180" y="270" width="670" height="510" fill="#fff" /><path d="m404 556 84 84 152-164" fill="none" stroke="#000" strokeWidth="62" strokeLinecap="round" strokeLinejoin="round" /></mask><g fill="currentColor" mask={`url(#${u})`}>{PUFFS}</g></svg>;
+}
+
 const SIDES = { coral: ["#ffb59e", "#ff6f9c", "translate(10 70) scale(.62)"], gold: ["#ffe58f", "#ffb43d", "translate(450 60) scale(.56)"] } as const;
 const shade = (id: string, a: string, b: string) => (
   <linearGradient id={id} x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stopColor={a} /><stop offset="1" stopColor={b} /></linearGradient>

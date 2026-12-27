@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { offApps, retick } from "./my-apps";
 import { setAside } from "./unopened";
 import { checkTheme, resolve, settleVersion, TEMPLATES, type ClockComponent, type DockComponent, type Theme } from "./schema/theme";
+import { useTour } from "./tour-state";
 
 /*
  * The theme being worked on: the template it started from and the edited copy (the draft).
@@ -128,9 +129,11 @@ export function oneStep(): (also?: Also) => void {
 
 /** False while the draft can't be written (storage full or blocked): edits then last only until the app closes, and the app says so. */
 export const useDraftSaving = create(() => ({ ok: true }));
-useDraft.subscribe((s, prev) => {
-  if (s.draft === prev.draft && s.baseId === prev.baseId) return;
-  let ok = true;
+const save = () => {
+  const s = useDraft.getState(); let ok = true;
   try { localStorage.setItem(KEY, JSON.stringify({ baseId: s.baseId, draft: s.draft })); } catch { ok = false; }
   if (useDraftSaving.getState().ok !== ok) useDraftSaving.setState({ ok });
-});
+};
+// while Qloudy shows someone around, what's saved stays their own design: even a crash can't leave them with his (tour.tsx)
+useDraft.subscribe((s, prev) => { if ((s.draft !== prev.draft || s.baseId !== prev.baseId) && !useTour.getState().on) save(); });
+useTour.subscribe((t, was) => { if (was.on && !t.on) save(); });

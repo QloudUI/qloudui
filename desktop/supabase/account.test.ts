@@ -6,7 +6,7 @@ const ME = "11111111-1111-4111-8111-111111111111";
 type Log = string[];
 /** A stand-in for the secret-key client: one signed-in person (token "good"), two files, and a log of what was done. */
 function fake(log: Log, fail: Partial<Record<"remove" | "delete" | "list", true>> = {}, waiting: string[] = []): Admin {
-  const rows: Record<string, unknown> = { profiles: { name: "Sam", created_at: "2026-12-10" }, themes: [{ id: "t1", name: "Night" }], premium: null, rewards: [{ id: "r1", title: "Early tester" }], discord_members: { joined_at: "2026-12-12" }, qloudy_asks: [{ asked_at: "2026-12-14" }], reports: [{ theme: "t9", reason: "copied", note: "" }], saves: [{ theme: "t8" }], installs: [{ theme: "t8" }], reviews: [{ theme: "t8", stars: 4, words: "Quiet." }], review_reports: [{ review: "r7" }], theme_versions: [{ theme: "t1", release: 1 }], submissions: [{ id: "s1", state: "refused", problems: ["No links."] }], library: [{ item: "wall:fox", got: "free" }], likes: [{ item: "wall:cat" }], flags: [{ person: "p9", reason: "misleading" }], qloudy_spend: [{ model: "claude", usd: 0.1 }], follows: [{ created_at: "2026-12-12", profile: { name: "Bo", username: "bo" } }] };
+  const rows: Record<string, unknown> = { profiles: { name: "Sam", created_at: "2026-12-10" }, themes: [{ id: "t1", name: "Night" }], premium: null, rewards: [{ id: "r1", title: "Early tester" }], discord_members: { joined_at: "2026-12-12" }, early_birds: { number: 7, cursor: "cursor-koi-pond", theme: "attic-rain" }, qloudy_asks: [{ asked_at: "2026-12-14" }], reports: [{ theme: "t9", reason: "copied", note: "" }], saves: [{ theme: "t8" }], installs: [{ theme: "t8" }], reviews: [{ theme: "t8", stars: 4, words: "Quiet." }], review_reports: [{ review: "r7" }], theme_versions: [{ theme: "t1", release: 1 }], submissions: [{ id: "s1", state: "refused", problems: ["No links."] }], library: [{ item: "wall:fox", got: "free" }], likes: [{ item: "wall:cat" }], flags: [{ person: "p9", reason: "misleading" }], qloudy_spend: [{ model: "claude", usd: 0.1 }], follows: [{ created_at: "2026-12-12", profile: { name: "Bo", username: "bo" } }] };
   const query = (table: string) => {
     const q = {
       eq: (c: string, v: string) => { log.push(`read ${table} where ${c}=${v}`); return q; },
@@ -92,6 +92,7 @@ describe("Download my data", () => {
     ] });
     expect(body.rewards).toEqual([{ id: "r1", title: "Early tester" }]);
     expect(body.discord_server).toEqual({ joined_at: "2026-12-12" });
+    expect(body.pre_registered).toEqual({ number: 7, cursor: "cursor-koi-pond", theme: "attic-rain" });
     expect(body.premium_messages).toEqual([{ asked_at: "2026-12-14" }]);
     expect(body.premium_answers_cost).toEqual([{ model: "claude", usd: 0.1 }]);
     expect(body.reports_sent).toEqual([{ theme: "t9", reason: "copied", note: "" }]);
@@ -102,7 +103,7 @@ describe("Download my data", () => {
     expect(log).toContain("columns profiles: name, username, open, listed, show_themes, show_followers, show_following, show_discord, show_badges, created_at, bio, avatar, cover, sky, links"); // everything a person put on their profile
     expect([body.library, body.likes]).toEqual([[{ item: "wall:fox", got: "free" }], [{ item: "wall:cat" }]]);
     expect(body.files).toEqual([`${ME}/a.jpg`, `${ME}/a.crackedui`]);
-    expect(log.filter((l) => l.startsWith("read"))).toEqual([`read profiles where id=${ME}`, `read themes where owner=${ME}`, `read premium where id=${ME}`, `read rewards where account=${ME}`, `read follows where followed=${ME}`, `read follows where follower=${ME}`, `read discord_members where account=${ME}`, `read qloudy_asks where account=${ME}`, `read reports where reporter=${ME}`, `read saves where account=${ME}`, `read installs where account=${ME}`, `read reviews where account=${ME}`, `read review_reports where reporter=${ME}`, `read theme_versions where themes.owner=${ME}`, `read submissions where owner=${ME}`, `read library where account=${ME}`, `read likes where account=${ME}`, `read subscriptions where account=${ME}`, `read flags where reporter=${ME}`, `read qloudy_spend where account=${ME}`]);
+    expect(log.filter((l) => l.startsWith("read"))).toEqual([`read profiles where id=${ME}`, `read themes where owner=${ME}`, `read premium where id=${ME}`, `read rewards where account=${ME}`, `read follows where followed=${ME}`, `read follows where follower=${ME}`, `read discord_members where account=${ME}`, `read qloudy_asks where account=${ME}`, `read reports where reporter=${ME}`, `read saves where account=${ME}`, `read installs where account=${ME}`, `read reviews where account=${ME}`, `read review_reports where reporter=${ME}`, `read theme_versions where themes.owner=${ME}`, `read submissions where owner=${ME}`, `read library where account=${ME}`, `read likes where account=${ME}`, `read subscriptions where account=${ME}`, `read flags where reporter=${ME}`, `read qloudy_spend where account=${ME}`, `read early_birds where account=${ME}`]);
     expect(log.some((l) => l.startsWith("remove") || l.startsWith("delete"))).toBe(false); // looking changes nothing
   });
 });

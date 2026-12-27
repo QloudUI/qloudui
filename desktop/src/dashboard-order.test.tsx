@@ -100,11 +100,4 @@ describe("the Dashboard's order", () => {
     const said = await within(pc).findByText(/The system check didn't work/);
     expect(said.closest("p")!.className).toContain("border-warn");
   });
-
-  it("What works today is on How to use, with its links", async () => {
-    await open("/guide");
-    const card = screen.getByRole("heading", { name: "What works today" }).closest("section")!;
-    expect(within(card).getByRole("link", { name: "Studio's Simple mode" }).getAttribute("href")).toBe("/studio?mode=simple");
-    expect(within(card).getByRole("link", { name: "Settings" })).toBeTruthy();
-  });
 });

@@ -5,7 +5,7 @@ import { LANGS, page } from './lang.mjs';
 import { legal } from './legal.mjs';
 import { FEELS, sitemap, spectrum, verse } from './verse.mjs';
 
-const FILES = ['landing.html', 'landing.css', 'landing.js', 'landing-hear.js', 'landing-boot.js', 'templates.js', 'robots.txt', 'sitemap.xml'];
+const FILES = ['landing.html', 'landing.css', 'landing.js', 'landing-hear.js', 'landing-boot.js', 'templates.js', 'sw.js', 'robots.txt', 'sitemap.xml'];
 const SKIP_ASSETS = /^(tpl-|shot-|crackedui-icon)/; // only the prototype used these
 // A small, safe CSS strip: comments, line breaks and indentation, and spaces around { } ; ,. Strings and calc() are left alone.
 const minCss = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, ' ').replace(/\s*([{};,])\s*/g, '$1').trim();
@@ -13,7 +13,7 @@ const minCss = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, ' 
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist/assets', { recursive: true });
 for (const f of FILES) await cp(f, `dist/${f}`);
-await cp('desktop/src/glass.js', 'dist/glass.js'); // how the glass buttons move, on the landing page and in Verse
+await writeFile('dist/glass.js', `${await readFile('desktop/src/glass.js', 'utf8')}\n${await readFile('waiting.js', 'utf8')}`); // how the glass buttons move, on the landing page and in Verse; and Qloudy when the next page is slow or can't come
 // the privacy policy and the terms, once the owners' details are set
 const law = await legal('dist', process.env);
 console.log(law.links ? 'privacy policy and terms written' : 'no privacy policy or terms yet: VITE_LEGAL_DATE is not set (scripts/legal.mjs)');
@@ -25,7 +25,7 @@ const month = /MONTH = \{ messages: (\d+), inOneDay: (\d+), wallpapers: (\d+) \}
 if (!month) throw new Error("desktop/src/premium.ts: MONTH isn't where the landing page looks for it");
 // how many Premium themes the page lets you try: the keys of STAGE in landing.js (the opening's extra four live in TOURS and aren't counted)
 function pageThemes(js) { const block = /const STAGE = \{\r?\n([\s\S]*?)\n\};/.exec(js), n = block ? (block[1].match(/^ {2}'[a-z0-9-]+': \{/gm) ?? []).length : 0; if (!n) throw new Error("landing.js: STAGE isn't where the build counts the page's Premium themes"); return n; }
-const COUNTS = { 'verse-all': walls.length, 'verse-live': walls.filter((w) => w.live).length, 'cursor-packs': FEELS.flatMap((f) => f.packs).length, 'month-messages': month[1], 'day-messages': month[2], 'month-wallpapers': month[3], 'premium-themes': (await readdir('desktop/resources/premium-themes')).filter((f) => f.endsWith('.json')).length,
+const COUNTS = { 'verse-all': walls.length, 'verse-live': walls.filter((w) => w.live).length, 'cursor-packs': FEELS.flatMap((f) => f.packs).length, 'free-cursors': Object.values(JSON.parse(await readFile('verse/things.json', 'utf8')).things).filter((t) => t.pack && !t.paid).length, 'month-messages': month[1], 'day-messages': month[2], 'month-wallpapers': month[3], 'premium-themes': (await readdir('desktop/resources/premium-themes')).filter((f) => f.endsWith('.json')).length,
   'free-templates': (await readdir('desktop/resources/default-themes')).filter((f) => f.endsWith('.json')).length, 'page-themes': pageThemes(await readFile('landing.js', 'utf8')) };
 const numbers = (s) => s.replace(/\{\{([\w-]+)\}\}/g, (_, k) => { if (!(k in COUNTS)) throw new Error(`landing page: no number called ${k}`); return COUNTS[k]; });
 const home = numbers(landing.replace('<!--verse-spectrum-->', () => spectrum(walls)).replace('<!--legal-links-->', law.links));
@@ -54,6 +54,15 @@ for (const f of await readdir('assets')) if (/^[a-z0-9-]+\.(png|svg|jpg|webp)$/.
 await cp('desktop/resources/catalogue', 'dist/catalogue', { recursive: true });
 // the wallpaper list, its small pictures (desktop/src/wall-library.ts), Verse's marked Full HD previews and the landing band's small crops, and nothing else: the originals take an account
 await cp('library', 'dist/library', { recursive: true, filter: (f) => /^library([\\/](index\.json|(small|preview|strip)([\\/].*)?))?$/.test(f) });
+// The New Year countdown: netlify/edge-functions/opening.ts shows it in place of every page until 1 January 2027, 00:00 where the visitor is
+await cp('opening', 'dist/opening', { recursive: true, filter: (f) => !/\.test\.mjs$/.test(f) });
+await writeFile('dist/opening/glass.css', minCss(await readFile('desktop/src/glass.css', 'utf8')));
+await writeFile('dist/opening/opening.css', minCss(await readFile('opening/opening.css', 'utf8')));
+const ask = await readFile('opening/ask.js', 'utf8'), waiting = await readFile('opening/index.html', 'utf8');
+if (!ask.includes(NONE) || !waiting.includes('<!--legal-links-->') || !waiting.includes('<!--opening-time-->')) throw new Error('opening/: the place for the server settings, the legal links or the opening time is gone');
+await writeFile('dist/opening/ask.js', ask.replace(NONE, () => JSON.stringify({ url, key })));
+const CODE = '<p class="code-line" hidden>'; if (!waiting.includes(CODE)) throw new Error('opening/index.html: the line about the New Year code is gone');
+await writeFile('dist/opening/index.html', waiting.replace('<!--legal-links-->', law.links).replace(CODE, process.env.NEW_YEAR_CODE === 'yes' ? '<p class="code-line">' : CODE)); // the code exists in Stripe first, then we promise it (desktop/supabase/README.md, Payments)
 // Qloudy Verse, qloudui.com/verse: the same library as plain pages that search engines can read, and their addresses in the sitemap
 const pages = await verse('dist', { url, key }, law.links), map = await readFile('sitemap.xml', 'utf8');
 await writeFile('dist/sitemap.xml', sitemap(map, [...law.pages.map((loc) => ({ loc })), ...pages]));

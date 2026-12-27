@@ -1,0 +1,60 @@
+/* Qloudy's small acts (qloudy.tsx) and the card they come in (moment-layer.tsx). Only opacity and transform move, so the page under them never slows down.
+   A wait is the one act that repeats: it stops with the other loops when you are away or on light effects. */
+.qloudy { position: relative; display: inline-block; flex: none; }
+.q-body { display: block; width: 100%; height: 100%; }
+.qloudy[data-is="off"] .lids, .qloudy[data-is="no"] .lids { transform: scaleY(0.42); }
+.qloudy[data-is="yay"] .lids { transform: scaleY(0.55); }
+.q-rain i { position: absolute; top: 74%; width: 4%; height: 15%; border-radius: 99px; background: var(--accent); }
+.q-rain i:nth-child(1) { left: 33%; } .q-rain i:nth-child(2) { left: 48%; top: 80%; } .q-rain i:nth-child(3) { left: 63%; }
+.q-puffs { position: absolute; inset: 0; pointer-events: none; }
+.q-puffs > svg { position: absolute; left: 50%; top: 50%; width: 26%; opacity: 0; color: #ff8b98; }
+.q-puffs > :nth-child(3n) { width: 18%; color: #ffc04d; } .q-puffs > :nth-child(3n + 1) { width: 30%; color: #9cc4ff; }
+.q-puffs > :nth-child(1) { --x: 88%; --y: -190%; } .q-puffs > :nth-child(2) { --x: 230%; --y: -90%; } .q-puffs > :nth-child(3) { --x: 280%; --y: 60%; } .q-puffs > :nth-child(4) { --x: 150%; --y: 170%; }
+.q-puffs > :nth-child(5) { --x: -110%; --y: 190%; } .q-puffs > :nth-child(6) { --x: -290%; --y: 90%; } .q-puffs > :nth-child(7) { --x: -240%; --y: -100%; } .q-puffs > :nth-child(8) { --x: -110%; --y: -200%; }
+
+/* shown only when a wait turns out to be one: under a second, a loader is just a flash */
+.q-late { opacity: 0; animation: q-in 260ms var(--ease-out) 1s forwards; }
+@keyframes q-in { to { opacity: 1; } }
+.page-wait { position: fixed; z-index: 40; left: 50%; top: calc(var(--bar) + 14px); margin-left: -26px; pointer-events: none; }
+
+.moment { position: fixed; inset: auto 0 84px; z-index: 41; display: flex; align-items: center; gap: 14px; width: fit-content; max-width: min(430px, calc(100vw - 2rem)); margin-inline: auto; padding: 12px 14px;
+  border: 1px solid var(--line); border-radius: 20px; background: var(--bg); box-shadow: 0 18px 50px -18px rgba(8, 20, 50, 0.45); }
+@media (max-width: 639px) { .moment { bottom: calc(140px + env(safe-area-inset-bottom)); } } /* the tab bar is under it too */
+.moment[data-out] { opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity 180ms ease-out, transform 200ms ease-out; }
+/* a patch of sky for him to stand in, so he shows on the light card as well as the dark one; it is grey without a connection */
+.moment-art { position: relative; display: grid; place-items: center; flex: none; width: 72px; height: 72px; border-radius: 22px; background: linear-gradient(200deg, #9fd2ff, #4f93ff); }
+.moment-art[data-is="off"], .moment-art[data-is="no"] { background: linear-gradient(200deg, #a9b8cf, #6b7f9f); }
+.moment-art > .qloudy { margin: -12px; }
+.moment-art .q-rain i { top: 64%; height: 11%; background: #e6f1ff; }
+.moment .moment-medal { position: absolute; right: -9px; bottom: -9px; width: 44px; height: 44px; margin: 0; }
+.moment-medal > svg { width: 19px; height: 19px; }
+
+/* a badge you don't have yet, up close: point at it or press it and it shows you its colours */
+.badge-soon { position: relative; }
+.badge.badge-soon .medal.medal-soon { position: absolute; inset: 0; color: #fff; opacity: 0; transition: opacity 500ms var(--ease-out);
+  background: linear-gradient(150deg, color-mix(in oklab, var(--m1) 70%, #fff), var(--m1) 45%, var(--m2)); }
+.badge.badge-soon .medal.medal-soon::before { inset: 8%; background: radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 46%), linear-gradient(330deg, var(--m1), var(--m2)); }
+.badge.badge-soon:is(:hover, :active) .medal.medal-soon { opacity: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .moment:not([data-out]) { animation: moment-in 560ms var(--spring) backwards; }
+  @keyframes moment-in { from { opacity: 0; transform: translateY(34px) scale(0.94); } 30% { opacity: 1; } }
+  .qloudy[data-is="yay"] > .q-body { animation: q-hop 900ms var(--ease-soft) 160ms backwards; }
+  @keyframes q-hop { 0% { transform: translateY(34%) scale(1.06, 0.86); } 38% { transform: translateY(-20%) scale(0.95, 1.07); } 66% { transform: translateY(0) scale(1.05, 0.94); } 84% { transform: translateY(-4%) scale(0.99, 1.01); } 100% { transform: none; } }
+  .q-puffs > svg { animation: q-puff 1000ms var(--ease-out) 330ms; }
+  @keyframes q-puff { from { transform: translate(-50%, -50%) scale(0.3); opacity: 0; } 16%, 55% { opacity: 1; } to { transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1); opacity: 0; } }
+  .moment-medal { animation: medal-land 620ms var(--spring) 620ms backwards; }
+  @keyframes medal-land { from { opacity: 0; transform: translateY(-30px) rotate(-50deg) scale(1.7); } 35% { opacity: 1; } }
+  .qloudy[data-is="no"] > .q-body { animation: q-no 520ms ease-in-out; }
+  @keyframes q-no { 20% { transform: translateX(-7%) rotate(-4deg); } 45% { transform: translateX(6%) rotate(3deg); } 70% { transform: translateX(-3%) rotate(-2deg); } }
+  .q-rain i { animation: q-drop 1.5s ease-in 5 backwards; } .q-rain i:nth-child(2) { animation-delay: 0.45s; } .q-rain i:nth-child(3) { animation-delay: 0.9s; }
+  @keyframes q-drop { from { opacity: 0; transform: translateY(-60%); } 25% { opacity: 1; } 80% { opacity: 1; } to { opacity: 0; transform: translateY(130%); } }
+  /* in steps of about a pixel, as cloud-bob is: a loop that moves on every frame redraws what is around it 60 times a second */
+  .qloudy[data-is="wait"] > .q-body { animation: q-wait 2.6s steps(3) infinite; }
+  @keyframes q-wait { 25%, 75% { transform: translateY(-3%); } 50% { transform: translateY(-6%); } }
+  .qloudy[data-is="wait"] .lids { animation: q-look 3.6s steps(2) infinite; }
+  @keyframes q-look { 0%, 12% { transform: translateX(0); } 22%, 42% { transform: translateX(-34px); } 54%, 74% { transform: translateX(34px); } 86%, 92% { transform: none; } 95% { transform: scaleY(0.12); } }
+}
+[data-lite] .qloudy[data-is="wait"] :is(.q-body, .lids), [data-lite] .qloudy[data-is="wait"] > .q-body { animation: none; }
+.away .qloudy :is(.q-body, .lids) { animation-play-state: paused; }
+@media (forced-colors: active) { .moment { border: 1px solid CanvasText; } .q-rain i { forced-color-adjust: none; } }

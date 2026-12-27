@@ -1,17 +1,21 @@
 import { useState, type ReactNode } from "react";
 import { Link, useInRouterContext } from "react-router";
-import { Check, CirclePlay, Crown, Eye, Image, Lock, QrCode } from "lucide-react";
+import { Check, CirclePlay, Eye, Image, Lock, QrCode } from "lucide-react";
 import { QLOUDUI } from "./by-us";
 import { fileUrl, unseen, useCommunity } from "./community";
 import { Small } from "./people";
 import { CursorFace } from "./cursor-face";
 import { plainWords } from "./plugins";
+import { Near } from "./near";
 import { Preview } from "./preview";
 import { average, many, tooNew } from "./market-facts";
 import { Flip, QrBack, shareUrl } from "./share";
 import { Thumb, useSeenItem } from "./shelf-thumb";
 import { get, note, noun, owned, stop, use, useHave, type Kind, type Thing } from "./things";
-import type { Entry } from "./schema/catalogue";
+import { isPremiumCursor, type Entry } from "./schema/catalogue";
+import { OfferTag } from "./offer-tag";
+import { lookKey, postKey, useOffer } from "./owned";
+import { PayButton } from "./subscribe";
 
 /*
  * One thing on the Marketplace as a card, the same everywhere: its picture, its name, who made it, one line, and one button that goes
@@ -53,13 +57,20 @@ function EntryPicture({ e, t }: { e: Entry; t: Thing }) {
 /** What it looks like: drawn from the item itself, the picture its maker published, or a theme of yours as it is now. */
 export function Picture({ t, alt = "" }: { t: Thing; alt?: string }) {
   if (t.entry) return <EntryPicture e={t.entry} t={t} />;
-  if (t.saved) return <Preview t={t.saved.theme} />;
+  if (t.saved) return <Near><Preview t={t.saved.theme} /></Near>;
   return <div className="theme-pic" style={{ cursor: "inherit" }}>{t.listed?.picture ? <img src={fileUrl(t.listed.picture)} alt={alt} loading="lazy" className="size-full object-cover" /> : <Image size={20} aria-hidden className="text-ink-3" />}</div>;
 }
 
+/** What a Premium thing costs you: a cursor pack of ours, or a wallpaper someone posted for members. Its maker has it anyway. */
+export function usePaid(t: Thing) {
+  const me = useCommunity((s) => s.me?.id), l = t.listed, post = !!l?.paid, paid = isPremiumCursor(t.id) || (post && me !== l.owner), key = post ? postKey(l.id) : lookKey(t.id);
+  return { paid, key, offer: useOffer(key, paid) };
+}
 /** The one button: Get, then Use, then Stop using. A full theme has no Stop: another theme takes its place. */
 export function MainButton({ t, size = "btn-sm", short }: { t: Thing; size?: "btn-sm" | ""; short?: boolean }) {
   const { mine, on } = useHave(t), [busy, setBusy] = useState(false), plugin = t.kind === "plugin", newer = !mine && tooNew(t.listed?.format); // made with a newer QloudUI: its page says so
+  const { paid, key, offer } = usePaid(t);
+  if (paid && !mine && offer.is === "paid") return <PayButton name={t.name} item={key} what={t.kind === "cursor" ? "cursors" : undefined} art={<Picture t={t} />} say={(s) => s && note(s)} className={`btn-secondary ${size} shrink-0`} />;
   const word = !mine ? "Get" : on ? (plugin ? "Turn off" : t.entry ? "Stop using" : "In use") : plugin ? "Turn on" : "Use";
   if (word === "In use") return <span className={`btn ${size} pointer-events-none shrink-0 text-accent`}><Check size={14} aria-hidden /> In use</span>;
   const press = async () => {
@@ -73,13 +84,13 @@ export function MainButton({ t, size = "btn-sm", short }: { t: Thing; size?: "bt
 
 export type CardProps = { t: Thing; /** shows Try on */ onTry?: (t: Thing) => void; trying?: boolean; /** say what kind it is: in a mixed list */ chip?: boolean; /** more buttons, under the words */ more?: ReactNode };
 export function ThingCard({ t, onTry, trying, chip, more }: CardProps) {
-  const { mine, on } = useHave(t), me = useCommunity((s) => s.me), l = t.listed, tries = onTry && t.entry && t.kind !== "plugin" && t.kind !== "wallpaper" && t.kind !== "cursor"; // the mouse tries a cursor on, right on its picture
+  const { mine, on } = useHave(t), me = useCommunity((s) => s.me), l = t.listed, { paid, offer } = usePaid(t), tries = onTry && t.entry && t.kind !== "plugin" && t.kind !== "wallpaper" && t.kind !== "cursor"; // the mouse tries a cursor on, right on its picture
   const front = (turn?: () => void) => (
     <div className={`thing flex h-full flex-col overflow-hidden rounded-xl border bg-surface shadow-[var(--edge)] ${trying ? "border-accent" : "border-line"}`}>
       <div className="relative">
         <To to={pageOf(t)} hidden className="block"><Picture t={t} /></To>
         {mine && <span className={`absolute left-2 top-2 flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${on ? "border-transparent bg-accent-fill text-[var(--on-accent)]" : "border-line bg-bg text-ink"}`}><Check size={11} aria-hidden /> {on ? (t.kind === "plugin" ? "On" : "In use") : "Downloaded"}</span>}
-        {l?.paid && <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-caption font-medium text-white"><Crown size={12} aria-hidden className="text-[#f2c14e]" /> Premium</span>}
+        {paid && <OfferTag o={offer} className="absolute right-2 top-2" />}
         <span className="absolute bottom-2 right-2 flex gap-1.5">
           {tries && <button type="button" data-try={t.id} className="pic-btn glass see-through" aria-label={`Try on ${t.name}`} title="Try it on your theme" onClick={() => onTry(t)}><Eye size={15} aria-hidden /></button>}
           {turn && <button type="button" data-turn="front" className="pic-btn glass see-through" aria-label={`Show the QR code for ${t.name}`} title="Turn over for its QR code" onClick={turn}><QrCode size={15} aria-hidden /></button>}

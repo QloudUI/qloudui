@@ -1,12 +1,15 @@
-import { useDeferredValue, useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { CloudTrio } from "./cloud";
+import { useDeferredValue, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight, RotateCw } from "lucide-react";
+import { CloudTrio, Puff, Seal } from "./cloud";
+import { useOs } from "./computer";
 import type { Looks } from "./dock-look";
 import { reduced } from "./motion";
+import { Near } from "./near";
 import { Preview } from "./preview";
 import { SampleApps } from "./sample-apps";
 import { THEME_PARTS } from "./schema/catalogue";
 import { PREMIUM_TEMPLATES, type Theme } from "./schema/theme";
+import { useSpin } from "./spin";
 import { useDraft } from "./theme-state";
 
 /* What Premium looks like, to touch: a desktop you swipe through (ThemeStage) and a screen or card that leans to your pointer (Tilt). */
@@ -24,6 +27,13 @@ export function Tilt({ className = "", children }: { className?: string; childre
 }
 /** A card shows the theme as it comes: its own dock, bar and widgets, not the looks and widgets installed on this computer. */
 export const AS_SHIPPED: Looks = { ...Object.fromEntries(THEME_PARTS.map((k) => [k, null])), widgets: [] };
+const STILLS = import.meta.glob<string>("../../verse/templates/small/*.webp", { eager: true, query: "?url", import: "default" });
+/** A theme as it comes, on a card: its picture (scripts/template-pictures.mjs), as 29 live desktops side by side are too much for a slow computer. On a Mac, where parts are drawn differently, the live one. */
+export function ThemeStill({ t }: { t: Theme }) {
+  const src = STILLS[`../../verse/templates/small/${t.metadata.id}.webp`];
+  return useOs() === "mac" || !src ? <Near><ThemeArt t={t} /></Near>
+    : <img src={src} alt="" loading="lazy" decoding="async" width={640} height={360} className="aspect-video w-full rounded-[10px] border border-line bg-surface-2 object-cover" />;
+}
 /** A Premium theme as it comes, drawn live. */
 export const ThemeArt = ({ t }: { t: Theme }) => <SampleApps.Provider value><Preview t={t} looks={AS_SHIPPED} /></SampleApps.Provider>;
 
@@ -88,12 +98,69 @@ export function ThemeStage() {
   );
 }
 
-/** Your Premium, as a card you'd want to hold. `line`: until when. */
-export function MemberCard({ name, line, arrive }: { name: string; line: string; arrive?: boolean }) {
+/** The passes: each the sky at another hour. month: sunrise. year: night. gift: day. life: the sun itself. */
+export const PASSES = { month: "Monthly pass", year: "Yearly pass", gift: "Gift pass", life: "Lifetime pass" } as const;
+/** mood: the weather on the card. dusk: it won't renew, so its clouds have a rest. rain: a payment was refused. */
+export type Pass = { kind: keyof typeof PASSES | null; /** until when */ line?: string; since?: string; mood?: "dusk" | "rain"; /** it ended while you held it */ over?: true };
+const buzz = () => { if (!reduced()) navigator.vibrate?.(8); }; // a tick in the hand, on phones that can
+/** Poked, the clouds jump one after the other and puffs fly off. Only a toy, so it's for the pointer alone. */
+function poke(e: MouseEvent<HTMLElement>) { e.stopPropagation(); /* the card doesn't turn */ if (!reduced()) { buzz(); jump(e.currentTarget); } }
+function jump(clouds: Element) {
+  const go = (el: Element, to: Keyframe[], delay = 0) => el.animate?.(to, { duration: 640, delay, easing: "ease-out" });
+  clouds.querySelectorAll(".cloud-trio > span").forEach((c, i) => go(c, [{ transform: "none" }, { transform: "translateY(5%) scale(1.14, .82)", offset: 0.16 }, { transform: "translateY(-26%) scale(.94, 1.1)", offset: 0.45 }, { transform: "translateY(3%) scale(1.08, .9)", offset: 0.76 }, { transform: "none" }], [80, 140, 0][i])); // Qloudy is the last one, and jumps first
+  clouds.querySelectorAll(".member-puff").forEach((p, i, all) => { const a = (i / all.length) * 2 * Math.PI + 0.4; go(p, [{ transform: "scale(.4)", opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: `translate(${Math.cos(a) * 46}px, ${Math.sin(a) * 40}px) scale(1)`, opacity: 0 }]); });
+}
+/** Your Premium, as a card that's alive in your hand: it leans to the mouse, or as you tip your phone, and its clouds look at you, float, and jump when poked.
+    back: what's on the other side, then you can turn it, by hand with a fling or with the button. spin: each new one brings it in turning, so you see that it has two sides.
+    kind null: we couldn't read which pass it is, so it doesn't say. */
+export function MemberCard({ name, username, pass: { kind, line, since, mood, over }, arrive, back, spin }: { name: string; username?: string | null; pass: Pass; arrive?: boolean; back?: ReactNode; spin?: unknown }) {
+  const card = useRef<HTMLDivElement>(null), side = useRef(0), grip = useRef({ x: 0, to: 0 }), [turned, setTurned] = useState(false), aim = (to: number) => setTurned(Math.round(to / 180) % 2 !== 0);
+  const draw = (a: number) => {
+    const c = card.current, now = Math.round(a / 180);
+    if (now !== side.current) { side.current = now; buzz(); }
+    if (c) { c.style.transform = `translateZ(${Math.abs(Math.sin((a * Math.PI) / 180)) * 36}px) rotateY(${a}deg)`; c.style.setProperty("--shine", `${50 + a / 1.8}%`); } // it comes nearer as it turns, so its edge clears what's behind it
+  };
+  const { s, go, hold } = useSpin({ stiff: 80, draw, onAim: aim, rest: (a) => Math.round(a / 180) * 180 });
+  const press = (e: MouseEvent) => { const c = s.current, drag = c.dragged && e.detail && (c.to !== grip.current.to || Math.abs(e.clientX - grip.current.x) > 10); c.dragged = false; if (!drag) turn(); }; // a press that slipped a little is still a press
+  const turn = () => { const to = s.current.to + 180; aim(to); go(to); };
+  useEffect(() => { if (!spin) return; if (!reduced()) { s.current.a = -180; s.current.v = 0; side.current = -1; draw(-180); } setTurned(false); go(0); }, [spin]); // eslint-disable-line react-hooks/exhaustive-deps -- once each time it comes in
+  const was = useRef(mood);
+  useEffect(() => { // the weather clears: once around, and the clouds jump for it
+    const cleared = was.current && !mood; was.current = mood;
+    const clouds = card.current?.querySelector(".member-cloud");
+    if (cleared && clouds && !reduced()) { go(s.current.to + 360); jump(clouds); }
+  }, [mood]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the weather changes
+  useEffect(() => { // a phone that tells how it's held leans the card. An iPhone asks for permission first: not worth a question
+    const el = card.current?.closest<HTMLElement>(".tilt"), box = el?.closest("dialog"); let from: { b: number; g: number } | null = null;
+    if (!el || reduced() || !matchMedia("(pointer: coarse)").matches) return;
+    const tip = (e: DeviceOrientationEvent) => {
+      if (box && !box.open) return removeEventListener("deviceorientation", tip); // put away: it stops listening
+      if (e.beta === null || e.gamma === null) return;
+      from ??= { b: e.beta, g: e.gamma }; from.b += (e.beta - from.b) * 0.02; from.g += (e.gamma - from.g) * 0.02; // however you hold it becomes level after a while
+      const x = Math.max(-1, Math.min(1, (e.gamma - from.g) / 25)), y = Math.max(-1, Math.min(1, (e.beta - from.b) / 25));
+      el.style.setProperty("--rx", `${-y * 9}deg`); el.style.setProperty("--ry", `${x * 12}deg`); el.style.setProperty("--lx", `${50 + x * 50}%`); el.style.setProperty("--ly", `${50 + y * 50}%`);
+    };
+    addEventListener("deviceorientation", tip); return () => removeEventListener("deviceorientation", tip);
+  }, [spin]);
+  const front = (
+    <div className="pass-face" inert={turned}>
+      <span aria-hidden className="pass-light" />
+      <span className="flex items-start justify-between"><span><b className="member-brand">Qloudy Premium</b>{kind && <span className="member-line">{PASSES[kind]}</span>}</span>
+        <span aria-hidden className="member-cloud" onPointerDown={(e) => e.stopPropagation()} onClick={poke}>{["#ff8b98", "#fff", "#ffc04d", "#fff", "#ff8b98", "#fff"].map((c, i) => <span key={i} className="member-puff" style={{ color: c }}><Puff /></span>)}{mood === "rain" && <span className="member-rain">{[0, 1, 2, 3, 4].map((i) => <i key={i} />)}</span>}<CloudTrio is="together" className="size-16" /></span></span>
+      <span className="block"><span className="member-name">{name}</span>{username && <span className="member-line member-user">@{username}</span>}
+        <span className="member-foot"><span className="min-w-0">{line && <span className="member-line">{line}</span>}{since && <span className="member-line">{since}</span>}</span>{!over && <span className="member-seal"><Seal /> Certified member</span>}</span>
+      </span>
+    </div>
+  );
   return (
-    <Tilt className={`member-card ${arrive ? "is-arriving" : ""}`}>
-      <span className="flex items-start justify-between"><b className="member-brand">Qloudy Premium</b><CloudTrio is="together" className="size-16 -mt-3 -mr-1" /></span>
-      <span className="block"><span className="member-name">{name}</span><span className="member-line">{line}</span></span>
-    </Tilt>
+    <>
+      <Tilt className={`member-card ${kind ? `pass-${kind}` : ""} ${mood ? `is-${mood}` : ""} ${arrive ? "is-arriving" : ""}`}>
+        {/* turning by hand is a shortcut for the pointer; the button under it does the same from the keyboard */}
+        <div ref={card} className="pass-body" {...(back ? { ...hold, "data-turns": "", onPointerDown: (e: PointerEvent) => { grip.current = { x: e.clientX, to: s.current.to }; hold.onPointerDown(e); }, onClick: press } : {})}>
+          {front}{back && <div className="pass-face pass-back" inert={!turned}>{back}</div>}
+        </div>
+      </Tilt>
+      {back && <button type="button" className="btn btn-ghost btn-sm mx-auto mt-3 flex" onClick={turn}><RotateCw size={14} aria-hidden /> {turned ? "Back to the front" : "See what you used"}</button>}
+    </>
   );
 }

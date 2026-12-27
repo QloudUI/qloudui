@@ -9,7 +9,16 @@ Read this before changing how the landing page, Qloudy Verse or the app looks. D
 Two other rules follow from who it's for:
 
 - **Anyone can use it.** Plain words, one clear next step, no jargon. It looks professional because it's careful, not because it's complicated.
-- **Never push.** Premium themes may be the show, but say in the same breath what's free. No pressure, no countdowns. Say what doesn't work yet.
+- **Never push.** Premium themes may be the show, but say in the same breath what's free. No pressure, no countdowns on anything we sell. The one real countdown is the New Year opening (1 January 2027, each visitor's own midnight), which Shimul asked for; it goes when the site opens. Say what doesn't work yet.
+
+## The countdown page
+
+The one page that is dark: it's the night before. `opening/` holds it, and it goes when the site opens.
+
+- **One bold thing:** the fogged window you wipe clear. Everything after it is something to touch: presents to try on, a ticket, windows that light up as midnight crosses the world, our social icons as balls you can throw.
+- **An invitation, never a push.** Signing up is offered as a present to yourself ("Leave a present for next year's you."). Every theme and cursor can be tried without an account, "Not now" is as easy to press as yes, and the page says the door opens for everyone.
+- **Real numbers only.** Your number and the first 1,000 come from the server.
+- With reduced motion the window is a still, blurred picture and nothing moves by itself.
 
 ## Likes and dislikes
 
@@ -76,6 +85,7 @@ One idea runs through all of it: **Qloudy is a cloud, and desktops are his water
 - A phone gets the same show. A phone held sideways gets the finished desktop, with nothing moving.
 - The cloud flies along as you scroll and lands in the corner as the chat button.
 - "Put my old look back" closes the new desktop into a circle, the way the app goes back on a real one.
+- **In the app, Qloudy shows people around himself** (Shimul, 27 December 2026: "our Cloud UI agent will help the user by moving from that place to that place"). `desktop/src/tour.tsx`, started from How to use and from the first-visit card. He travels as a drop, sits on the real button, says one or two short sentences and presses it with a drop, and that drop carries the picture or the colour on to the desktop. Then it's the person's turn. Next is always theirs. He shows Apply and never presses it, and at the end he drinks it all up, so their own desktop is back unless they ask to keep the new one. No dark layer over the page: everything keeps working while he talks.
 - Everything stands still when the computer asks for less motion. The demo is simply finished, and its button still works.
 
 Where these ideas come from: [docs/research/landing-motion.md](docs/research/landing-motion.md).
@@ -94,6 +104,47 @@ Where these ideas come from: [docs/research/landing-motion.md](docs/research/lan
 10. Questions, and the end, which offers the download again.
 
 Numbers in the text are filled in by `scripts/build.mjs` from the app itself, so they can't go out of date. After a theme changes, run `npm run sync-templates`.
+
+## Inside the app
+
+It should feel like it belongs to the computer (Shimul, 27 December 2026: "behave like a native application", "not laggy", "they can still use it" on a slow PC).
+
+**Behaves like the computer's own apps**
+
+- The window opens where you left it, at the size you left it, and only once its first picture is ready.
+- No browser menu on right-click, no text selecting by accident, no page zoom keys. Fields, code and messages still select and copy.
+- On a Mac the window keeps Apple's own three buttons. On Windows we draw the bar, and Snap still works.
+- Hidden or minimised, it gives memory back and draws nothing.
+
+**Each page says things once**
+
+- The page's own preview comes first, its settings beside it. Help sits under the thing it's about, and long lists start folded with the number of things inside.
+- The Dashboard opens on your desktop, then today's mix, your changes and your own photo. Premium is one row you can open. The question "Which computer is this for?" is now a small Windows or Mac switch on that picture, because the app already knows which one it's on.
+- **This PC** holds Windows' own settings: dark mode, title bars, the taskbar's place and buttons, seconds in the clock, animations. A drawing of a PC shows each one before you look at the real thing, and "Put the switches back" returns what you had. Light or dark isn't part of that: themes set it too and keep the old one, and two undo buttons for one setting lost the original. Settings Windows protects open in Windows Settings. We don't work around them.
+
+**Moves like water, and never makes you wait**
+
+- A new look falls into the preview as one drop of its own wallpaper and ripples out from where it lands, with a small water sound if sounds are on. Under a fifth of a second passes before the new look shows.
+- A page you press for settles in 160 ms. From the keyboard it's simply there.
+- When a theme lands on the real desktop, two rings cross the picture, and a button hides the window so you can see it.
+- Only opacity, transform and a circle's clip move. With Light effects the drop is left out, and with less motion set there's a plain fade.
+
+**Qloudy is there when it counts** (Shimul, 27 December 2026: "delightful moment", "don't make the application working slow")
+
+- `qloudy.tsx` has his acts: waiting, no connection, sorry, happy. `moments.ts` decides when, and `moment-layer.tsx` shows one small card at the top of the window. The page under it keeps working, and it leaves by itself.
+- He greets you when you sign in, and he's happy with you the first time you put a design on your desktop, find a wallpaper, download, ask him for something, or publish. Each happens once on a computer, one at a time. No line says "your first", because someone who was here before would know better.
+- A new badge gets the same card with its medal. A badge you don't have shows its colours when you press it, and your profile names one next step. Premium is never that step.
+- A wait shows nothing for a second. Then he waits with you, and after eight seconds the words say it's slow.
+- Offline and failed pages say what still works, and try again by themselves when the connection is back. On the website that page is `sw.js`, in nine languages.
+- With less motion he only fades. His one repeating act stops on Light effects and while you are away.
+- In films, demos and gifts his designs show without the QloudUI mark. The public previews in Verse and the Marketplace keep it.
+
+**Stays quick on a slow computer**
+
+- Pictures draw one at a time, once the scroll calms down. A living wallpaper holds its last frame while the page moves.
+- Measure with the processor slowed four times and no graphics chip. On 27 December 2026 the Dashboard's start blocked for 1.4 to 2.7 seconds (46 before), and most pages scroll at 17 to 18 ms a frame.
+
+**New things come by themselves.** Themes, docks, taskbars, widgets, islands, plugins and wallpapers arrive from our site, checked against their fingerprint, with no update of the app. The Marketplace shows them first, under "New since your last visit". Cursor packs are still drawn by the app's own code, so a new pack needs an update.
 
 ## Words
 

@@ -1,5 +1,5 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { PREMIUM_TEMPLATES, TEMPLATES } from "./schema/theme";
+import { PREMIUM_TEMPLATES, TEMPLATES, ThemeSchema } from "./schema/theme";
 import { useDraft } from "./theme-state";
 import { applyHere, restoreHere } from "./apply-here";
 
@@ -13,7 +13,7 @@ export async function devApply(what: string) {
     if (what === "restore") return void (await say(await restoreHere()));
     const t = PREMIUM_TEMPLATES.find((x) => x.metadata.id === what);
     if (!t) return void (await say("no premium theme with that name"));
-    useDraft.getState().open(TEMPLATES[0].metadata.id, structuredClone(t));
+    useDraft.getState().open(TEMPLATES[0].metadata.id, ThemeSchema.parse(t));
     await say(await applyHere(useDraft.getState().draft));
   } catch (e) { await say(`failed: ${String(e)}`); }
 }

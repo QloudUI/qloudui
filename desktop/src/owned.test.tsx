@@ -70,9 +70,13 @@ describe("what it costs you", () => {
     usePlan.setState({ plan: PLAN }); expect([of(null, false), of(null, true), of("premium", false)]).toEqual(["paid", "member", "owned"]);
     expect([of(null, false, 0, false), of("free", false, 0, false), of("free", false), of(null, false, 0)]).toEqual(["free", "owned", "paid", "paid"]);
   });
+  it("one price for every Premium theme, never for a free thing of that kind", () => {
+    const is = (prices: Record<string, number>, paid: boolean) => offerOf({ kept: {}, prices }, "look:glass", false, paid);
+    expect([is({ "look:*": 199 }, true), is({ "look:*": 199, "look:glass": 99 }, true), is({ "look:*": 199 }, false)]).toEqual([{ is: "paid", cents: 199 }, { is: "paid", cents: 99 }, { is: "free", cents: 0 }]);
+  });
   it("shows its price on the picture, to a member too while buying isn't open, and Owned once taken", async () => {
-    render(<MemoryRouter><WallLibrary market="" /></MemoryRouter>); expect(await screen.findByRole("button", { name: "The gold, 4K, €0.99" })).toBeTruthy();
-    sam(true); expect(await screen.findByRole("button", { name: "The gold, 4K, €0.99" })).toBeTruthy();
+    render(<MemoryRouter><WallLibrary market="" /></MemoryRouter>); expect(await screen.findByRole("button", { name: "The gold, 4K, $0.99" })).toBeTruthy();
+    sam(true); expect(await screen.findByRole("button", { name: "The gold, 4K, $0.99" })).toBeTruthy();
     s.rows = [{ item: "wall:gold", saved: false, got: "premium", got_at: "2026-12-17" }]; await act(loadOwned); sam(false); await act(loadOwned); expect(await screen.findByRole("button", { name: "The gold, 4K, Owned" })).toBeTruthy();
   });
   it("a paid one says Payment required, can be saved for later, and can't be used or downloaded", async () => {

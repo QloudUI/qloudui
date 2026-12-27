@@ -6,6 +6,32 @@ What is left before QloudUI can be in the Microsoft Store and safely sell Premiu
 
 - **Windows: Microsoft Store.** The account is free and Microsoft signs the app, so the Smart App Control and SmartScreen warnings go away. One risk: Microsoft has to accept that the app changes Windows' own look settings ([why, and what we ask for](store/microsoft-store.md)). It refused another app that asked for more than we do. If it refuses ours, the way round is a certificate of our own and a normal installer in the Store.
 - **Mac: a signed download from qloudui.com.** The Mac App Store is not worth trying now. Its apps must run in a sandbox, which blocks hiding the Dock and setting the wallpaper the way we do, and it has rules against apps that replace the desktop ([App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/), 2.4.5 and 2.5). Apple also signs apps outside its store ([Developer ID](https://developer.apple.com/developer-id/)), and then a Mac opens them without a warning.
+- **When both are signed:** remove the warnings from the download steps (`desktop/src/first-open.tsx`, its two uses, and the link under the download buttons in `landing.html`).
+
+## Upload to main: the order
+
+The website goes last. The database and the functions come first, or the new pages ask for things the server doesn't have. "Upload to main" is the yes for step 7 only; steps 4 to 6 change the live server and each needs its own yes.
+
+**Before, only you can do these**
+1. Netlify, Environment variables: the legal details (part 3) and `OPENING_KEY`. Without the legal details the countdown works, but its presents stay hidden and nothing can be sold.
+2. Supabase, Authentication: your own SMTP sender, and `https://qloudui.com/verse/**` in the redirect URLs. Without the sender nobody outside the team gets a sign-in code by email.
+3. Netlify, Usage and billing: which plan it is, and how many credits are left.
+
+**The live server**
+4. Done 27 December 2026. SQL editor, one at a time, in this order: `20270101000000_opening.sql`, `20270102000000_early_birds.sql`, `20270103000000_take_back.sql`.
+5. Done 27 December 2026. Deploy `pay`, `export-data` and `delete-account`. Check "Verify JWT" is off after each. Still to do before Premium sells: deploy `qloudy` and `admin` too, they read the new limits in `_shared/price.ts`.
+6. Supabase secrets: `QLOUDY_MEMBER_USD` and `QLOUDY_MEMBER_DAY` to the defaults in `_shared/price.ts`, or remove them. Stripe, Webhooks: add `refund.failed`, `charge.dispute.funds_withdrawn`, `charge.dispute.funds_reinstated`, `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Stripe, the restricted key: also write for PaymentIntents. Stripe, Managed Payments settings: switch off refunds that are approved without asking us. Then try the refund rules and one single sale with play money (`desktop/supabase/README.md`, Payments, step 7).
+
+**The website**
+7. Bring in the newest main, run all tests, look for secrets in the changes, commit, push. Netlify publishes it by itself.
+8. Look at qloudui.com on a phone and a laptop: the countdown, pre-registering, the sign-in code, the three answers, and the way in with the key.
+
+**The day Premium sells, after Stripe's live account is approved**
+9. Put the live key, price and webhook secret in the Supabase secrets. Take the "on sale yet" sentences out of `landing.html` and its 8 translations, and publish.
+10. Pay once with a real card, see Premium come on, take one theme, withdraw, and see the rest of the money come back and the theme lock. Buy one cursor pack on its own.
+11. Only then the New Year code, on 1 January itself, and `NEW_YEAR_CODE` to `yes` in Netlify, then publish again.
+
+If something goes wrong after step 7, publish the previous deploy again in Netlify (Deploys, the one before, Publish deploy). The old website keeps working with the new database, with one difference: from step 4 on, the 20 Premium cursors need Premium there and in the installed app too. Whoever had one already keeps it.
 
 ## 1. Decide together
 
@@ -13,11 +39,12 @@ What is left before QloudUI can be in the Microsoft Store and safely sell Premiu
 - [ ] A contact email and a postal address that may be public. A P.O. box or a business address is better than a home.
 - [ ] Read `legal/privacy.html` and `legal/terms.html`. They promise these things in your name:
   - 16 or older for an account, 18 for Premium (or a parent does it)
-  - all the money back within 14 days
+  - in the EU, Iceland, Liechtenstein, Norway and the UK, money back within 14 days: all of it when nothing was used, else less the days and the Premium things they choose to pay for and keep. Nobody else, and nothing after 14 days
+  - what someone took with Premium stays theirs when it ends
   - an email 30 days before a higher price, and 15 days before new terms
   - an answer to every report sent by email, and six months to object to a decision
-- [ ] Have a lawyer read both. Ask about the EU withdrawal button, whether the visit counter needs consent, the mark on AI pictures, and a short agreement between the two of you about personal data.
-- [ ] The price, and the most one member may cost. At $6.99 about $5.50 to $6.10 is left, and today's limit lets one member cost up to $15 in a month. Also the limit for everyone together: at $10 a day Premium pauses for all paying members.
+- [ ] Have a lawyer read both. Ask whether the closed line "Terms for the EU, EEA and UK" above the Subscribe button is clear enough for the right to withdraw, and about the EU withdrawal button (it's built: "Withdraw from contract here" on the pass, then "Confirm withdrawal", then a confirmation with date and time to save. Is that file enough, or does it have to come by email too?), the two boxes people tick before they pay and whether Stripe's receipt is enough proof of them, charging for the days and offering to pay for a Premium thing instead of giving it back, refusing a new subscription for 90 days after a withdrawal, and asking outside Europe for no refunds, whether the visit counter needs consent, the mark on AI pictures, and a short agreement between the two of you about personal data.
+- [ ] The price of Premium and of single things, and the most one member may cost (the live server still has the old limit until its secrets are set, see the order above). Also the limit for everyone together: when it's reached, Premium pauses for all paying members until the next day.
 
 ## 2. Accounts (only you can make these)
 
@@ -36,9 +63,10 @@ What is left before QloudUI can be in the Microsoft Store and safely sell Premiu
 
 ## 4. The live server (each line needs a yes first)
 
-- [ ] Run `20261229000000_subscriptions.sql`, then `20261230000000_flags.sql`, once each in the SQL editor.
+- [ ] Run what "Upload to main: the order" says, in that order. `20261229000000_subscriptions.sql`, `20261230000000_flags.sql` and `20261231000000_pass.sql` are live already (27 December 2026).
 - [ ] Deploy `pay`, `delete-account`, `export-data` and `admin`. Check "Verify JWT" is off after each.
-- [ ] Add the Stripe secrets, in test mode first. Buy, cancel and refund once with Stripe's test card.
+- [ ] Add the Stripe secrets, in test mode first. Buy, cancel, keep and withdraw once with Stripe's test card, in the app.
+- [ ] The day real payments open: take "You can't buy that yet" out of `landing.html` and its 8 translations in `landing-lang/`.
 - [ ] Check that Download my data works and that a test report shows on the admin page.
 
 ## 5. Build and try the Store copy
@@ -47,6 +75,24 @@ What is left before QloudUI can be in the Microsoft Store and safely sell Premiu
 - [ ] Set `STORE_NAME`, `STORE_PUBLISHER` and `STORE_PUBLISHER_NAME` as GitHub variables, from Partner Center, Product identity.
 - [ ] Release a new version. The Store package is on the workflow run as `store-package`.
 - [ ] Try it on a real Windows 11 PC: apply a theme, put the old look back, switch on Start with Windows and restart, uninstall.
+
+## The New Year opening (only if you want it live)
+
+Until 1 January 2027, 00:00 where the visitor is, qloudui.com shows the countdown and every other page sends people to it. Nothing below has been done yet.
+
+- [ ] First put the legal pages online (part 3). Pre-registering makes an account, so the presents part of the countdown stays hidden until the privacy policy and the terms exist.
+- [ ] Run [20270101000000_opening.sql](../desktop/supabase/migrations/20270101000000_opening.sql) in Supabase, so the three answers are kept. Without it the page still works and says the answers could not be sent.
+- [ ] Then run [20270102000000_early_birds.sql](../desktop/supabase/migrations/20270102000000_early_birds.sql): pre-registering, the two presents, the Early bird badge and the 20 Premium cursors. It needs [20261229000000_subscriptions.sql](../desktop/supabase/migrations/20261229000000_subscriptions.sql) first. Run it before the new app and website go out: it keeps the 20 cursors for everyone who already took one for free.
+- [ ] Deploy `export-data` and `delete-account` again after that SQL, with "Verify JWT" off, so Download my data includes the number and the presents.
+- [ ] In Supabase, Authentication, URL Configuration, check that `https://qloudui.com/verse/**` is in the list of redirect URLs. Google and Discord send people back to the countdown there.
+- [ ] In Supabase, Authentication, Emails, set up your own SMTP sender (Resend and Brevo have free plans). The built-in one only writes to the project's own team, two emails an hour, so without it the 6-digit code reaches nobody else. Google and Discord work without it.
+- [ ] In Netlify, add an environment variable `OPENING_KEY` with 16 or more letters and digits of your own. Open `https://qloudui.com/?key=` followed by it once in each browser that should get in early. Keep it out of chats.
+- [ ] Push to main, then look at the countdown on a phone and a laptop.
+- [ ] While it is closed, nobody can sign in outside the pre-register button, buy Premium or come back from a payment on the website, and the pages behind it answer "closed for now" to Google. Four days of that is fine. The installed apps keep working, signing in included; only the download button in the Mac app opens the website and meets the countdown.
+- [ ] The New Year code (half price for three months, 99 uses, 1 January only; its name stays out of this public repository) needs Premium to be on sale: Stripe's live account and the legal pages. The steps are in `desktop/supabase/README.md`, Payments, "A code with a discount". Make the live code on 1 January, just before you post it, and post it only on the social pages.
+- [ ] When Premium goes on sale, three sentences on the home page that say it isn't on sale yet have to go (`landing.html`, with their translations). Search for "on sale yet".
+- [ ] Before you share the link widely, look at Netlify, Usage and billing. On the free plan every site stops until the next month when the month's 300 credits are used up. One visitor who looks at the whole home page uses about 0.08 credits and each publish 15, so the free plan is enough for roughly 3,500 such visitors. The Personal plan ($9 a month, 1,000 credits) can buy more by itself when they run out (Auto recharge, $5 for 500). Prices seen on 27 December 2026.
+- [ ] On 2 January, run the clean-up command at the top of that SQL file. Read the answers before 31 March 2027: after that night they delete themselves, as the privacy page promises. (The sender codes go every night by themselves.)
 
 ## 6. Send it to Microsoft
 
@@ -59,6 +105,7 @@ What is left before QloudUI can be in the Microsoft Store and safely sell Premiu
 
 - [ ] One of you looks at the admin page for reports every day, and reads the contact mailbox.
 - [ ] Answer refund requests within 48 hours, or Stripe may decide for you.
+- [ ] Type `metadata:refund=by_hand` in Stripe's search box every few days: that money has to go back by hand within 14 days, for a withdrawal exactly the amount in its `sum` note. Change the mark to `done` afterwards.
 - [ ] Link the Store page from qloudui.com, next to the download for Windows 10.
 
 ## Left out on purpose

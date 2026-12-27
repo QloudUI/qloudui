@@ -4,15 +4,12 @@ import { Download, X } from "lucide-react";
 import { helperFile } from "./apply-here";
 import { download } from "./bundle";
 import { hereOs, useOs } from "./computer";
+import { FirstOpen, OPEN_CARE, OPEN_FIRST } from "./first-open";
 import { APPS, appUrl, useGetApp } from "./get-app";
 import { Preview } from "./preview";
 import { useDraft } from "./theme-state";
 
 type Os = keyof typeof APPS;
-const FIRST: Record<Os, string> = {
-  windows: "If Windows says it protected your PC, choose More info, then Run anyway: the app isn't signed yet. If there's no such choice, Smart App Control is on, and this PC won't run it until we sign it.",
-  mac: "Drag QloudUI to Applications and open it. If your Mac blocks it, open System Settings, Privacy & Security, and choose Open Anyway. It's blocked because the app isn't signed yet.",
-};
 
 /**
  * Apply to my PC on the website: download the app, and the design with it. The installer opens from its own tab and the design is
@@ -44,7 +41,7 @@ export function GetAppDialog() {
     </a>
   );
   const steps = got && [
-    <>Open <b className="font-medium text-ink">{APPS[got].file}</b> from your downloads. {FIRST[got]}</>,
+    <>Open <b className="font-medium text-ink">{APPS[got].file}</b> from your downloads. {OPEN_FIRST[got]}<div className="mt-3"><FirstOpen os={got} /></div><div className="mt-2">{OPEN_CARE[got]}</div></>,
     <>Open QloudUI. It finds {file ? <b className="font-medium text-ink [overflow-wrap:anywhere]">{file}</b> : "your design"} in your Downloads folder and shows it as it is here. {got === "mac" && "Your Mac asks first if QloudUI may look there. "}If it doesn't, or you already use QloudUI, double-click that file.</>,
     got === "mac" ? <>Press Apply to my Mac in the app. When your Mac asks if QloudUI may control System Events or Finder, choose Allow.</> : <>Press Apply to my PC in the app.</>,
   ];
@@ -64,7 +61,7 @@ export function GetAppDialog() {
             {steps.map((s, i) => (
               <li key={i} className="flex items-start gap-2.5 text-body text-ink-2">
                 <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full border border-line text-caption font-semibold text-ink-3">{i + 1}</span>
-                <span className="min-w-0 pt-0.5">{s}</span>
+                <div className="min-w-0 pt-0.5">{s}</div>
               </li>
             ))}
           </ol>

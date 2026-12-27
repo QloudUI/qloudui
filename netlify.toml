@@ -141,6 +141,17 @@
     # a day in the browser: a picture keeps its name when it's painted again, so not forever
     Cache-Control = "public, max-age=86400"
 
+# The website's own pictures. A day in the browser: someone who comes back at midnight, or opens a second page, doesn't fetch them again
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
+
+[[headers]]
+  for = "/verse/templates/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
+
 # Vite puts a hash in every file name here, so a changed file is a new name: keep them for a year
 [[headers]]
   for = "/app/assets/*"
@@ -179,6 +190,25 @@
   for = "/terms/"
   [headers.values]
     Content-Security-Policy = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
+# The New Year countdown (opening/). netlify/edge-functions/opening.ts gives every closed page these same headers, all but X-Robots-Tag, which
+# only keeps the folder's own address out of search engines. It talks to QloudUI's server to count the visit and to send an answer.
+[[headers]]
+  for = "/opening/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://pvwsalwfgjkfrplmyhwi.supabase.co https://lh3.googleusercontent.com https://lh4.googleusercontent.com https://lh5.googleusercontent.com https://lh6.googleusercontent.com; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/opening/gifts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
+
+# iPhones only offer to add it to the calendar when the type is right
+[[headers]]
+  for = "/opening/qloudui-new-year.ics"
+  [headers.values]
+    Content-Type = "text/calendar; charset=utf-8"
 
 # The landing page: no inline script (the JSON blocks in it never run). The one other origin is QloudUI's own server, which counts the visit (landing.js).
 [[headers]]

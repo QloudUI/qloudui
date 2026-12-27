@@ -119,6 +119,31 @@ async function signedIn(name: string | null = "Sam") {
   return c;
 }
 
+describe("your subscription, for the pass", () => {
+  const row = { status: "active", paid_to: "2027-01-24T10:00:00Z", renews: true };
+  it("still reads on a server that doesn't keep monthly or yearly yet, and tells none from unreadable", async () => {
+    const c = await import("./community");
+    reply = (x) => (!x.url.includes("/subscriptions") ? undefined : x.url.includes("every") ? json({ code: "42703", message: "column subscriptions.every does not exist" }, 400) : json([row]));
+    expect(await c.mySubscription()).toEqual({ ...row, before: false });
+    reply = () => json([{ ...row, every: "year" }]); expect(await c.mySubscription()).toEqual({ ...row, every: "year", before: false });
+    const twice = { ...row, status: "canceled", paid_to: "2027-06-24T10:00:00Z" }; // paid twice by mistake: the one that still charges is yours, whatever the dates
+    reply = () => json([twice, row]); expect(await c.mySubscription()).toEqual({ ...row, before: false }); reply = () => json([twice]); expect(await c.mySubscription()).toEqual(twice);
+    reply = () => json([]); expect(await c.mySubscription()).toBeNull();
+    reply = () => json({ message: "no" }, 400); expect(await c.mySubscription()).toBe(false);
+  });
+  it("knows a return from a second payment made by mistake", async () => {
+    const c = await import("./community"), now = { ...row, created_at: "2026-12-24T10:00:00Z" }, other = (created_at: string) => ({ ...row, status: "canceled", created_at });
+    reply = () => json([now, other("2026-10-01T10:00:00Z")]); expect(await c.mySubscription()).toMatchObject({ before: true });
+    reply = () => json([other("2026-12-24T10:01:00Z"), now]); expect(await c.mySubscription()).toMatchObject({ before: false });
+  });
+  it("changes it through the server, and passes on what the server says when it can't", async () => {
+    const c = await import("./community"), asked: unknown[] = []; reply = (x) => { if (!x.url.includes("/functions/v1/pay")) return undefined; asked.push(x.body); return json({ ok: true, at: "2026-12-27T13:03:00.000Z", back: true }); };
+    expect(await c.changePremium("withdraw")).toEqual({ ok: true, at: "2026-12-27T13:03:00.000Z", back: true }); expect(JSON.stringify(asked)).toContain("withdraw");
+    reply = () => json({ error: "The 14 days to withdraw are over." }, 409); expect(await c.changePremium("withdraw")).toEqual({ say: "The 14 days to withdraw are over." });
+    reply = () => json({}); expect(await c.changePremium("cancel")).toEqual({ say: "That didn't work. Try again in a moment." }); // an older server that doesn't know it: never "cancelled"
+  });
+});
+
 describe("Discord", () => {
   it("reads the linked Discord from the sign-in's identities: the name people see, the @username, and when it was linked", async () => {
     const { discordOf } = await import("./community");

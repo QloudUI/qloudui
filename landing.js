@@ -1057,7 +1057,7 @@ const lcd = () => { const n = new Date(), d = [...`${n.getHours()}`.padStart(2, 
   return `<svg viewBox="0 0 116 52"><rect x="1.5" y="1.5" width="113" height="49" rx="9" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="3"/>${d.map((v, i) => `<g transform="translate(${[8, 32, 64, 88][i]} 8)">${Object.entries(BAR).map(([k, [a, b, c, e]]) => `<line x1="${a}" y1="${b}" x2="${c}" y2="${e}" stroke="currentColor" stroke-opacity="${LIT[v].includes(k) ? 1 : 0.13}" stroke-width="3.6"/>`).join('')}</g>`).join('')}<circle cx="58" cy="20" r="2.2" fill="currentColor"/><circle cx="58" cy="32" r="2.2" fill="currentColor"/></svg>`; };
 const clock24 = (timeZone) => new Date().toLocaleTimeString('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' }); // both built desktops show 24 hours
 const topBar = (bar) => `<span class="d-part b-bar" style="height:${u(bar.frame.height)}"><svg viewBox="180 270 670 510"><path fill="currentColor" d="M330 780a150 150 0 0 1-22-298 210 210 0 0 1 400-24 162 162 0 0 1 4 322z"/></svg><i></i><i></i><i></i><b>${clock24()}</b></span>`;
-const stickers = (D, pics) => pics.map((p) => `<span class="d-part d-pic is-${p.props.shape}" style="${at(p)}rotate:${p.props.tilt ?? 0}deg"><img src="/assets/bit-${D.id}-${p.props.asset}.webp" alt=""></span>`).join('');
+const stickers = (D, pics) => pics.map((p) => `<span class="d-part d-pic is-${p.props.shape}" style="${at(p)}rotate:${p.props.tilt ?? 0}deg"><img loading="lazy" src="/assets/bit-${D.id}-${p.props.asset}.webp" alt=""></span>`).join('');
 const hop = (els, gap = 60) => { if (!RM()) els.forEach((el, i) => el.animate([{ transform: 'none' }, { transform: 'translateY(-14%) scale(1.06, 0.98)', offset: 0.3 }, { transform: 'translateY(2%) scale(0.98, 1.02)', offset: 0.6 }, { transform: 'none' }], { duration: 560, delay: i * gap, easing: 'ease-out' })); };
 const wave = (icons, magnify) => { if (!RM()) icons.forEach((el, i) => el.animate([{ transform: 'none' }, { transform: `translateY(-16%) scale(${magnify / 100})`, offset: 0.4 }, { transform: 'none' }], { duration: 620, delay: i * 85, easing: 'ease-in-out' })); };
 
@@ -1403,8 +1403,9 @@ let pixelTown = () => {};
     const pad = document.createElement('div'); pad.className = 'curs-pad'; const TAG = { link: ['a', 'href="/verse/cursors/"'], 'resize-horizontal': ['input', `type="range" value="50" aria-label="${T('Resize')}"`] }; // the desk works: the link opens, the card moves, the divider slides
     pad.innerHTML = `${ZONES.map(([s, words]) => { const [tag, more] = TAG[s] ?? ['span', '']; return `<${tag} class="z z-${s}" data-shape="${s}" ${more}>${tag === 'input' ? '' : `${words}</${tag}>`}`; }).join('')}<span class="curs-ghost" aria-hidden="true">${['arrow', ...ZONES.map((z) => z[0])].map((s) => `<canvas data-shape="${s}"></canvas>`).join('')}</span>`;
     const picks = document.createElement('div'); picks.className = 'curs-picks'; picks.setAttribute('role', 'group'); picks.setAttribute('aria-label', T('Cursor packs'));
+    const CROWN = '<svg class="curs-crown" role="img" aria-label="Premium" viewBox="0 0 24 24"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294zM5 21h14"/></svg>';
     const HAND = ['arrow', 'link', 'busy', 'text', 'move'], tint = (p) => `style="--a:${p.back[0]};--b:${p.back[1]}"`; // the five pointers of a pack's picture, in the order desktop/src/cursors.css spreads them
-    picks.innerHTML = packs.map((p, n) => `${n === 4 ? '<i class="curs-break"></i>' : ''}<button type="button" data-id="${p.id}" ${tint(p)}><span class="curs-face"><i class="curs-set" aria-hidden="true"><canvas data-shape="arrow"></canvas></i></span>${esc(p.name)}</button>`).join('');
+    picks.innerHTML = packs.map((p, n) => `${n === 4 ? '<i class="curs-break"></i>' : ''}<button type="button" data-id="${p.id}" ${tint(p)}><span class="curs-face"><i class="curs-set" aria-hidden="true"><canvas data-shape="arrow"></canvas></i>${p.paid ? CROWN : ''}</span>${esc(p.name)}</button>`).join('');
     const all = $('.text-link', box); all.className = 'btn curs-all'; $('.curs-head', box).append(all);
     $('.curs-pic', box).replaceWith(pad, picks);
     const tiles = $$('button', picks), nth = (id) => packs.findIndex((p) => p.id === id);
@@ -1485,7 +1486,6 @@ let pixelTown = () => {};
     el.animate([{ clipPath: `circle(0% at ${x}% ${y}%)` }, { clipPath: `circle(130% at ${x}% ${y}%)` }], { duration: 760, easing: 'cubic-bezier(0.4, 0.1, 0.2, 1)' }).onfinish = () => old.forEach((o) => o.remove());
   }
   const pop = (el) => { if (!RM() && el) el.animate([{ transform: 'scale(0.9, 1.08)' }, { transform: 'scale(1.06, 0.95)', offset: 0.4 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); };
-  for (const id of ['cobalt-console', 'attic-rain', 'aero-dream', 'ink-frame', 'pixel-night']) new Image().src = `/assets/mid-${id}.webp`;
 
   { // mix and match: three looks on one desktop
     const pick = { wall: 'aero-dream', colours: 'ink-frame', dock: 'pixel-night' }, ROWS = [['wall', T('Wallpaper'), ['aero-dream', 'attic-rain', 'ink-frame', 'garden-day', 'pixel-night']], ['colours', T('Colours'), ['attic-rain', 'ink-frame', 'pastel-pop', 'cobalt-console', 'garden-day']], ['dock', T('Dock'), ['pixel-night', 'pastel-pop', 'cobalt-console', 'ink-frame', 'attic-rain']]];
@@ -1825,4 +1825,15 @@ applyTheme(STOCK); syncRadios(null); placeWindows();
   const tick = () => { if (!near) show(strips[(strips.indexOf(open) + 5) % strips.length]); };
   new IntersectionObserver(([e]) => { clearInterval(timer); if (e.isIntersecting && !RM()) timer = setInterval(tick, 2800); }, { threshold: 0.35 }).observe(band);
   show(strips[Math.floor(strips.length / 3)]);
+})();
+
+/* ---------- 1 January 2027 only: Qloudy says it, and fireworks rise over the first screen, once a visit. Can go after that day, with opening/light.js ---------- */
+(() => {
+  const today = new Date(), hint = $('.rain-hint'); let came = false, seen = false;
+  try { came = !!sessionStorage.getItem('qloudui-midnight'); sessionStorage.removeItem('qloudui-midnight'); seen = !!sessionStorage.getItem('qloudui-greeted'); } catch { /* a private window: greeted on every page */ }
+  if (!came && !(today.getFullYear() === 2027 && today.getMonth() === 0 && today.getDate() === 1)) return;
+  if (hint) hint.textContent = `${T('Happy New Year!')} ${T('Pick a spot. I’ll make it rain.')}`;
+  if (seen || RM() || scrollY > innerHeight / 2) return;
+  try { sessionStorage.setItem('qloudui-greeted', '1'); } catch { /* as above */ }
+  import('/opening/light.js').then(({ light }) => light($('.worlds'), { ms: 7600, veil: 0.6, first: came ? 200 : 900, over: 2 })).catch(() => { /* no fireworks, the page is the same */ });
 })();

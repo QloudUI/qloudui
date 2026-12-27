@@ -4,7 +4,11 @@ import { BookmarkX, Download, HardDriveDownload, Bookmark } from "lucide-react";
 import { source } from "./catalogue";
 import { communityOf, type Listed } from "./community";
 import { OfferTag } from "./offer-tag";
-import { keepItem, loadOwned, lookKey, offerOf, useOffer, useOwned, useOwnedHere, wallKey } from "./owned";
+import { ThemeStill } from "./premium-stage";
+import { wearPremium } from "./premium-themes";
+import { isPremiumCursor } from "./schema/catalogue";
+import { PREMIUM_TEMPLATES, type Theme } from "./schema/theme";
+import { keepItem, loadOwned, lookKey, offerOf, themeKey, useOffer, useOwned, useOwnedHere, wallKey } from "./owned";
 import { MarketBar } from "./market-bar";
 import { Empty, Loading, LoadFailed } from "./pages";
 import { setWallpaperTo } from "./pictures";
@@ -37,11 +41,25 @@ function WallCard({ w, saved }: { w: Wall; saved: boolean }) {
       <div className="flex flex-1 flex-col gap-2 border-t border-line p-3">
         <div className="min-w-0"><h3 className="truncate text-label font-semibold text-ink">{w.name}</h3><p className="text-caption text-ink-3">{["Wallpaper", w.group, w.live && "Live", w.wide >= 3840 && "4K"].filter(Boolean).join(", ")}</p></div>
         <div className="mt-auto flex flex-wrap items-center gap-2">
-          {closed ? <PayButton name={w.name} say={note} art={<Small w={w} className="aspect-video w-full object-cover" />} className="btn-primary btn-sm" /> : <>
+          {closed ? <PayButton name={w.name} item={wallKey(w.id)} say={note} art={<Small w={w} className="aspect-video w-full object-cover" />} className="btn-primary btn-sm" /> : <>
           <button type="button" className="btn btn-primary btn-sm" aria-label={`Use ${w.name}`} disabled={on || !!busy} onClick={() => void use()}>{on ? "In use" : busy === "use" ? "Loading…" : "Use"}</button>
           <button type="button" className="btn btn-secondary btn-sm" aria-label={`Download ${w.name} to my computer`} disabled={!!busy} onClick={() => void save()}><Download size={14} aria-hidden /> {busy === "save" ? "Preparing…" : "Download"}</button></>}
           {saved && <button type="button" className="btn btn-ghost btn-sm btn-icon" aria-label={`Take ${w.name} off Saved`} title="Take off Saved" onClick={() => void keepItem(w.name, wallKey(w.id), false).then((t) => note(t))}><BookmarkX size={15} aria-hidden /></button>}
         </div>
+      </div>
+    </li>
+  );
+}
+
+/** A Premium theme that's yours, such as a present from the New Year countdown. */
+function ThemeCard({ t }: { t: Theme }) {
+  const { id, name } = t.metadata;
+  return (
+    <li data-theme-item={id} className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--edge)]">
+      <div aria-hidden><ThemeStill t={t} /></div>
+      <div className="flex flex-1 flex-col gap-2 border-t border-line p-3">
+        <div className="min-w-0"><h3 className="truncate text-label font-semibold text-ink">{name}</h3><p className="text-caption text-ink-3">Premium theme, yours to keep</p></div>
+        <button type="button" className="btn btn-primary btn-sm mt-auto self-start" aria-label={`Use ${name}`} onClick={() => { wearPremium(t); note(`${name} is your theme now. Undo brings the last one back.`); }}>Use</button>
       </div>
     </li>
   );
@@ -60,13 +78,14 @@ export function MyLibrary({ uploaded, n }: { uploaded: ReactNode; n: number | nu
       const has = (key: string, paid?: boolean) => (which === "owned" ? offerOf({ kept, prices }, key, false, paid).is === "owned" : !!kept[key]?.saved), when = (key: string) => kept[key]?.got_at ?? "", people = theirs?.[which];
       return {
         walls: (walls ?? []).filter((w) => has(wallKey(w.id), w.paid)).sort((a, b) => when(wallKey(b.id)).localeCompare(when(wallKey(a.id)))),
-        things: [...looks.filter((t) => has(lookKey(t.id))), ...(Array.isArray(people) ? people.map(shared) : [])],
+        things: [...looks.filter((t) => has(lookKey(t.id), isPremiumCursor(t.id))), ...(Array.isArray(people) ? people.map(shared) : [])],
+        themes: PREMIUM_TEMPLATES.filter((t) => has(themeKey(t.metadata.id), true)),
         bad: typeof people === "string" ? people : "",
       };
     };
     return { owned: of("owned"), saved: of("saved") };
   }, [kept, prices, walls, looks, theirs]);
-  const count = (t: "owned" | "saved") => lists[t].walls.length + lists[t].things.length, at = tab === "uploaded" ? null : lists[tab], waiting = state === "idle" || !theirs || (!walls && !failed), broken = state === "failed" || failed || at?.bad;
+  const count = (t: "owned" | "saved") => lists[t].themes.length + lists[t].walls.length + lists[t].things.length, at = tab === "uploaded" ? null : lists[tab], waiting = state === "idle" || !theirs || (!walls && !failed), broken = state === "failed" || failed || at?.bad;
   return (
     <section aria-labelledby="lib-h" className="min-w-0">
       <h2 id="lib-h" className="text-title font-semibold text-ink">Your library</h2>
@@ -74,7 +93,7 @@ export function MyLibrary({ uploaded, n }: { uploaded: ReactNode; n: number | nu
       {!at ? uploaded : <>
         <p className="mb-4 text-body text-ink-2">{tab === "owned" ? "What you downloaded from the Marketplace. It stays yours, also after Premium ends, and you can download it again on any computer. What someone else made can't be published again as it is." : "For later. Saving keeps it in this list; it's yours once you download it. Only you see this."}</p>
         {broken && <div className="mb-4"><LoadFailed retry={() => { void loadOwned(); void load(); read(); }}>Part of your library couldn't be loaded. Check your connection.</LoadFailed></div>}
-        {waiting ? <Loading what="your library" /> : at.walls.length + at.things.length > 0 ? <ul className="theme-grid">{at.walls.map((w) => <WallCard key={w.id} w={w} saved={tab === "saved"} />)}{at.things.map((t) => <ThingCard key={t.id} t={t} chip />)}</ul>
+        {waiting ? <Loading what="your library" /> : at.themes.length + at.walls.length + at.things.length > 0 ? <ul className="theme-grid">{at.themes.map((t) => <ThemeCard key={t.metadata.id} t={t} />)}{at.walls.map((w) => <WallCard key={w.id} w={w} saved={tab === "saved"} />)}{at.things.map((t) => <ThingCard key={t.id} t={t} chip />)}</ul>
           : !broken && <Empty icon={tab === "owned" ? HardDriveDownload : Bookmark} title={tab === "owned" ? "Nothing here yet" : "Nothing saved yet"} action={<Link to="/market?kind=wallpaper" className="btn btn-primary btn-sm">Browse wallpapers</Link>}>{tab === "owned" ? "Download something from the Marketplace and it's listed here for good." : "Press Save to library on something you like."}</Empty>}
         <p className="mt-4 text-body text-ink-2">What's on this computer is in <Link to="/market/downloaded" className="text-accent underline">Downloaded</Link>.</p>
         <MarketBar />

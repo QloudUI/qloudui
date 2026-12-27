@@ -24,16 +24,38 @@ describe("How to use", () => {
     expect(Object.keys(HOW).filter((id) => !built.includes(id))).toEqual([]);
   });
 
-  it("walks through a first theme in four steps that link to their pages, and marks pages that aren't built", async () => {
+  it("starts with Qloudy's tour, then keeps everything else closed until someone looks it up", async () => {
+    const { useTour } = await import("./tour-state");
     await open();
-    const steps = within(screen.getByRole("heading", { name: "Your first theme" }).closest("section")!).getAllByRole("listitem");
-    expect(steps.map((s) => s.querySelector("h3")!.textContent)).toEqual(["Pick a starting point", "Make it yours", "Save it", "Share it"]);
-    expect(within(steps[1]).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/studio", "/ai"]);
+    expect(document.querySelectorAll("details.guide-row").length).toBe(5);
+    expect(document.querySelectorAll("details.guide-row[open]").length).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "Show me around" }));
+    expect(useTour.getState().on).toBe(true);
+    act(() => useTour.setState({ on: false }));
+  });
+
+  it("links every page from its list, and marks pages that aren't built", async () => {
+    await open();
     const community = screen.getByRole("heading", { name: "Discover" }).closest("section")!;
     expect(within(community).queryAllByText("Coming soon")).toHaveLength(0); // Plugins, Marketplace and Profile are all built
     expect(within(community).getAllByRole("link", { name: "Marketplace" }).length).toBeGreaterThan(0);
     const parts = screen.getByRole("heading", { name: "Every part" }).closest("section")!;
     expect(within(parts).getByRole("link", { name: "Desktop shortcuts" }).getAttribute("href")).toBe("/shortcuts");
+  });
+
+  it("the first warning can be practised, on Windows and on a Mac, and the download follows the computer picked", async () => {
+    await open();
+    const card = within(screen.getByRole("heading", { name: "Put it on your computer" }).closest("section")!);
+    expect(card.queryByRole("button", { name: "Run anyway" })).toBeNull(); // it hides behind More info, as in Windows
+    fireEvent.click(card.getByRole("button", { name: "More info" }));
+    expect(document.activeElement).toBe(card.getByRole("button", { name: "Run anyway" })); // the pressed button is gone: focus goes on
+    fireEvent.click(card.getByRole("button", { name: "Run anyway" }));
+    expect(card.getByText("That's all. QloudUI opens.")).toBeTruthy();
+    fireEvent.click(card.getByRole("radio", { name: "Mac" }));
+    expect(card.getByRole("link", { name: "Download for Mac" }).getAttribute("href")).toContain("QloudUI-Mac.dmg");
+    fireEvent.click(card.getByRole("button", { name: "Done" })); fireEvent.click(card.getByRole("button", { name: "Open Anyway" }));
+    expect(card.getByText("That's all. QloudUI opens.")).toBeTruthy();
+    expect(card.getByText(/from our own download button/)).toBeTruthy(); // never teach anyone to run just any file
   });
 
   it("opens the search and the shortcut list from its buttons", async () => {
@@ -55,12 +77,6 @@ describe("How to use", () => {
     }
   });
 
-  it("each step has a small picture, hidden from screen readers since the words say it all", async () => {
-    await open();
-    const steps = within(screen.getByRole("heading", { name: "Your first theme" }).closest("section")!).getAllByRole("listitem");
-    steps.forEach((s) => { const art = s.querySelector("[data-step-art]")!; expect(art.getAttribute("aria-hidden")).toBe("true"); expect(art.querySelector("img, svg")).not.toBeNull(); });
-  });
-
   it("Open the chat opens the cloud's chat, ready to type in", async () => {
     await open();
     fireEvent.click(screen.getByRole("button", { name: "Open the chat" }));
@@ -76,8 +92,8 @@ describe("How to use", () => {
   it("says what needs an account, and marks where you are once accounts are open", async () => {
     vi.stubEnv("VITE_SUPABASE_URL", "");
     await open();
-    let card = screen.getByRole("heading", { name: "What needs an account" }).closest("section")!;
-    expect(within(card).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["No account", "Free account", "Qloudy Premium"]);
+    let card = screen.getByRole("heading", { name: "What needs an account" }).closest("details")!;
+    expect(within(card).getAllByRole("heading", { level: 4 }).map((h) => h.textContent)).toEqual(["No account", "Free account", "Qloudy Premium"]);
     expect(card.textContent).toContain("Accounts, the Marketplace and Profile open when the QloudUI server is switched on");
     expect(within(card).queryByText("You")).toBeNull(); // no server: no one is anywhere yet
     expect(within(card).getByText(/It isn't open yet/)).toBeTruthy(); // Premium never sounds open
@@ -86,9 +102,9 @@ describe("How to use", () => {
     vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
     (await import("./community")).useCommunity.setState({ ready: true, me: { id: "u1", email: "sam@example.com", name: "Sam", premium: false, joined: "2026-12-10T09:00:00Z", discord: null } });
     await open();
-    card = screen.getByRole("heading", { name: "What needs an account" }).closest("section")!;
+    card = screen.getByRole("heading", { name: "What needs an account" }).closest("details")!;
     const { useCommunity } = await import("./community");
-    const marked = () => within(screen.getByRole("heading", { name: "What needs an account" }).closest("section")!).getByText(/^You/).closest("li")!.querySelector("h3")!.textContent;
+    const marked = () => within(screen.getByRole("heading", { name: "What needs an account" }).closest("details")!).getByText(/^You/).closest("li")!.querySelector("h4")!.textContent;
     expect(marked()).toBe("Free account");
     expect(within(card).getByText(/^You/).textContent).toBe("You, where your account is now");
     act(() => useCommunity.setState({ me: null }));

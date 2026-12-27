@@ -11,7 +11,10 @@ import { otherScreens, screenName, useScreenPicks } from "./wall-screens";
 import { useSchedule } from "./wall-schedule";
 import { useLibrary } from "./library";
 import { macApp, offerApp } from "./get-app";
-import { Check, Clock, Dock, Grid3x3, Image, LayoutGrid, PanelBottom, PenLine, Pill, Search, LockKeyhole, MonitorUp, Palette, SunMoon } from "lucide-react";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { clicks } from "./click-sounds";
+import { ripple } from "./preview-motion";
+import { Check, Clock, Dock, Eye, Grid3x3, Image, LayoutGrid, PanelBottom, PenLine, Pill, Search, LockKeyhole, MonitorUp, Palette, SunMoon } from "lucide-react";
 import { useOs } from "./computer";
 import { byId, forOs } from "./modules";
 import { Card, Header } from "./pages";
@@ -33,6 +36,7 @@ import { usePast } from "./past";
 import { ScreenCtx, type Screen } from "./frame";
 import { Preview } from "./preview";
 import { reach } from "./reach";
+import { first } from "./moments";
 
 /*
  * Apply to this PC (docs/plans/native-apply.md, "How the website hands a theme to the app").
@@ -98,10 +102,11 @@ async function applyNow(t: Theme, files?: Files): Promise<string> {
     if (!pic) return `This theme's wallpaper, ${wallOf(t).file}, isn't on this computer. Pick another on the Wallpaper page first.`;
     if (lock && !lockPic) return `This theme's lock screen picture, ${lock.file}, isn't on this computer. Pick another on the Windows look page first.`;
     await invoke("apply_look", pic, { headers: lookHeaders(t) });
+    // Windows takes two seconds or more over a lock screen, so it starts now and is waited for at the end. A failure there leaves the rest alone
+    const locking = lockPic && invoke<string | null>("apply_lock", lockPic).then((note) => ({ note, failed: "" }), (e) => ({ note: null, failed: String(e) || "no reason given" }));
     const screenSay = await applyScreens();
     // registry read-back is checked on GitHub's Windows machine; whether every window repaints at once isn't seen yet
     const accent = accentOf(t) && !macApp() ? " If the accent hasn't changed everywhere, sign out and back in." : "";
-    // the dock before the lock screen, so a lock screen failure can't leave the last theme's dock up
     // a theme file someone else made brings no pinned apps, the same rule as importing one
     // the taskbar first: it takes its strip of the screen, and the dock and the other parts measure the room left
     const barSay = await showBar(t).then(() => "", (e) => ` The taskbar didn't show: ${String(e)}.`);
@@ -109,13 +114,10 @@ async function applyNow(t: Theme, files?: Files): Promise<string> {
       + await showParts(t).catch((e) => ` The island, clock and widgets didn't show: ${String(e)}.`);
     // on a Mac: the icons line up now that the parts stand where they stand, and an app drawn over the wallpaper is named
     const macSay = macApp() ? await tidyDesktop(t, savedDock()) + await coverNote() : "";
-    let lockSay = "";
-    if (lockPic) {
-      // the rest is on screen by now, so a lock screen failure says what did change instead of calling the whole apply a failure
-      try { const note = await invoke<string | null>("apply_lock", lockPic); if (note) lockSay = ` ${note}`; }
-      catch (e) { usePast.getState().applied(kept); return `Applied the wallpaper, light or dark and accent of ${t.metadata.name}. The lock screen didn't change: ${String(e)}. Your old look is saved, so you can put it back.${dockSay}${accent}`; }
-    }
+    const locked = await locking, lockSay = locked?.note ? ` ${locked.note}` : "";
     usePast.getState().applied(kept);
+    // the rest is on screen by now, so a lock screen failure says what did change instead of calling the whole apply a failure
+    if (locked?.failed) return `Applied ${t.metadata.name}. The lock screen didn't change: ${locked.failed}. Your old look is saved, so you can put it back.${dockSay}${accent}`;
     // on a Mac the app sets only the wallpaper and light or dark: the rest of the theme's look is said, not passed over
     const left = macApp() ? [accentOf(t) && "accent", lockOf(t) && "lock screen"].filter(Boolean).join(" and ") : "";
     return `Applied ${t.metadata.name} to ${macApp() ? "your Mac" : "Windows"}. Your old look is saved, so you can put it back.${left && ` Not changed on a Mac: the ${left}.`}${lockSay}${dockSay}${macSay}${accent}`;
@@ -301,7 +303,7 @@ function AfterApply({ t, urls, lockToo, mac, drawn, screen = USUAL }: { screen?:
   );
   const missing = !wall && <p className="absolute inset-0 grid place-items-center px-6 text-center text-body text-white/70">This theme's wallpaper isn't on this computer.</p>;
   return (
-    <figure className="m-0">
+    <figure data-after className="m-0">
       <div className={`relative ${lockUrl ? "pb-6 pr-6" : ""}`}>
         {drawn || !mac ? (
           <div className="relative overflow-hidden rounded-[10px] shadow-[var(--edge),0_30px_60px_-30px_rgba(0,0,0,.6)]">
@@ -541,7 +543,8 @@ export function ApplyHerePage() {
     return () => window.removeEventListener(OPENED, load);
   }, [app]);
   useEffect(() => setSaved(false), [draft]); // a changed theme hasn't been saved yet
-  const act = async (fn: () => Promise<string>) => { setBusy(true); const text = await fn(); setSaid((x) => ({ text, n: x.n + 1 })); if (app) { setCanUndo(await hasOldLook()); await readAgain(); } setBusy(false); };
+  const [up, setUp] = useState(false); // the look just went onto the real desktop, which this window covers
+  const act = async (fn: () => Promise<string>) => { setBusy(true); setUp(false); const text = await fn(); setSaid((x) => ({ text, n: x.n + 1 })); if (app) { setCanUndo(await hasOldLook()); await readAgain(); } setBusy(false); };
   const r = file?.read, t = file ? (r?.ok ? r.theme : null) : draft;
   const px = seen?.key === pxKey ? seen.px : null; // never an older wallpaper's pixels for this theme
   const fixedT = useMemo(() => (t && px ? readable(t, px, roomOn(t, pc)) : null), [t, px, pc]); // in the app only: nothing is read on the website
@@ -555,6 +558,11 @@ export function ApplyHerePage() {
       const fix = fixedT ?? (now ? readable(t!, now, roomOn(t!, pc)) : { t: t!, fixed: [] as string[] });
       const say = await applyHere(fix.t, r?.ok ? r.files : undefined), ok = say.startsWith("Applied");
       if (!ok) { useCatalogue.setState(before, true); if (file) wait(waited); }
+      if (ok) { // it lands: two rings on the picture of your screen, and the way to the real one
+        setUp(true); clicks.play("drop"); first("apply");
+        const shot = document.querySelector<HTMLElement>("[data-after] > div > div");
+        if (shot) { ripple(shot, 50, 50); ripple(shot, 50, 50, 140); }
+      }
       const tuned = ok && fix.fixed.length ? ` So it reads well on this wallpaper: ${fix.fixed.map((d) => d[0].toLowerCase() + d.slice(1)).join(", ")}.` : "";
       return say + tuned + (hide && ok ? await hideIcons() : ""); // a failed apply leaves the icons alone
     }
@@ -600,8 +608,10 @@ export function ApplyHerePage() {
           </Card>
         ) : (
           <div className="grid items-start gap-8 min-[900px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+            {/* what it will look like and the button for it, in view the whole time the list beside them scrolls */}
+            <div className="min-[900px]:sticky min-[900px]:top-5">
             <AfterApply t={shown!} urls={urls} lockToo={app} drawn={app} screen={pc} />
-            <section aria-labelledby="apply-name">
+            <section aria-labelledby="apply-name" className="mt-5">
               <h2 id="apply-name" className="font-display text-heading font-semibold leading-tight tracking-[-0.01em] text-ink [overflow-wrap:anywhere]">{t.metadata.name}</h2>
               {file && (
                 <p className="mt-1 text-body text-ink-2 [overflow-wrap:anywhere]">
@@ -612,25 +622,7 @@ export function ApplyHerePage() {
               {file && r?.ok && r.setup && namesIn(r.setup).length > 0 && <p className="mt-2 text-body text-ink-2 [overflow-wrap:anywhere]">It also adds {list(namesIn(r.setup))}. You can remove {namesIn(r.setup).length === 1 ? "it" : "them"} in the Marketplace, under Downloaded.</p>}
               <p role="status" className={arrived ? "mt-1 text-body text-ink [overflow-wrap:anywhere]" : "sr-only"}>{arrived}</p>
               {app && <Waiting busy={busy} />}
-              <p className="mt-1 text-body text-ink-2">What changes on this {onMac ? "Mac" : "PC"}:</p>
-              <ul className="mt-3 rounded-xl border border-line bg-surface px-3 shadow-[var(--edge)]">
-                {row(thumb(wallOf(t)), "Wallpaper", onMac ? wallOf(t).file : `${wallOf(t).file}, ${FIT[t.displays[0].wallpaper.fit]}`)}
-                {row(<SunMoon size={16} aria-hidden className="text-ink-2" />, "Light or dark", onMac ? macMode(t) ?? "Left as it is" : MODE(t), file ? undefined : modeOffer(t))}
-                {row(accent ? <span aria-hidden className="size-4 rounded-full" style={{ background: accent }} /> : <Palette size={16} aria-hidden className="text-ink-3" />, "Accent", accent && onMac ? `Pick ${macAccent(accent)} in System Settings, Appearance. Your Mac keeps that one to itself` : accent ?? "Left as it is", file ? undefined : accentOffer(t))}
-                {row(lock ? thumb(lock) : <LockKeyhole size={16} aria-hidden className="text-ink-3" />, "Lock screen", onMac ? "Shows the wallpaper" : !lock ? "Left as it is" : app ? lock.file : "Needs the QloudUI app, so it stays as it is")}
-                {row(<Dock size={16} aria-hidden className="text-ink-2" />, "Dock", !app ? "Needs the QloudUI app" : dockWords(t, shown!, !!file))}
-                {row(<Pill size={16} aria-hidden className="text-ink-2" />, "Island", !app ? "Needs the QloudUI app" : islandWords(t))}
-                {row(<Clock size={16} aria-hidden className="text-ink-2" />, "Clock and widgets", !app ? "Needs the QloudUI app" : `${deskWords(t)}${onMac && ownWidgets ? `. Apple's own widgets ${apple ? "hide while these are up, and come back after" : "stay too"}` : ""}`,
-                  onMac && ownWidgets && <button type="button" className="mt-0.5 block text-left text-body text-accent underline" onClick={() => { setAppleHide(!apple); setApple(!apple); }}>{apple ? "Keep Apple's widgets too" : "Hide Apple's widgets"}</button>)}
-                {row(<Search size={16} aria-hidden className="text-ink-2" />, "Launcher", !app ? "Needs the QloudUI app" : launcherWords(t))}
-                {onMac && row(<Grid3x3 size={16} aria-hidden className="text-ink-2" />, "Desktop icons", tidy ? "Lined up on the right, clear of the clock and the dock" : "Left where they are",
-                  <button type="button" className="mt-0.5 block text-left text-body text-accent underline" onClick={() => { setTidy(!tidy); setTidyOn(!tidy); }}>{tidy ? "Leave them where they are" : "Line them up"}</button>)}
-                {partOf(t, "taskbar") && row(<PanelBottom size={16} aria-hidden className="text-ink-2" />, "Taskbar", !app ? "Needs the QloudUI app" : barWords(partOf(t, "taskbar")!))}
-                {partOf(t, "start") && !isMac() && row(<LayoutGrid size={16} aria-hidden className="text-ink-2" />, "Start panel", !app ? "Needs the QloudUI app" : startOf(t) ? "Opens from the taskbar's Start button, with your apps. The Windows key still opens Windows' own" : "Stays away: the theme has no taskbar with a Start button to open it")}
-              </ul>
-              {(() => { const r = reach(t, onMac || mac ? "mac" : "windows"); return (r.say || r.notes.length > 0) && <div data-reach className="mt-3 text-body text-ink-2 [overflow-wrap:anywhere]">{r.say && <p>{r.say}</p>}{r.notes.map((n) => <p key={n} className="mt-1 text-ink">{n}</p>)}</div>; })()}
-              <p className="mt-2 text-caption text-ink-3">{app ? `These stay on screen when you close this window. QloudUI keeps running ${onMac ? "in the menu bar" : "next to the clock, or behind the ^ arrow there"}. To take them away, right-click its icon and choose Quit.${onMac ? "" : " While your theme's taskbar is up, right-click that taskbar instead."}` : "The button below gives you the QloudUI app for Windows or Mac, with this design in it."}</p>
-              <button type="button" data-apply-main aria-haspopup={app ? undefined : "dialog"} className="btn btn-primary mt-5 w-full justify-center" disabled={busy} onClick={app ? apply : offerApp}>
+              <button type="button" data-apply-main aria-haspopup={app ? undefined : "dialog"} className="btn btn-primary mt-4 w-full justify-center" disabled={busy} onClick={app ? apply : offerApp}>
                 <MonitorUp size={16} aria-hidden /> {busy && app ? "Applying…" : onMac ? "Apply to my Mac" : "Apply to my PC"}
               </button>
               {onMac && busy && <AllowHint />}
@@ -641,6 +633,7 @@ export function ApplyHerePage() {
               </>}
               {ask > 0 && <KeepIcons n={ask} pick={picked} />}
               <p role="status" className={`text-body text-ink [overflow-wrap:anywhere] ${said.text ? "mt-3" : "sr-only"}`}><span key={said.n}>{said.text}</span></p>
+              {up && !busy && <button type="button" data-see className="btn btn-secondary swap-in mt-3" onClick={() => void getCurrentWindow().minimize().catch(() => {})}><Eye size={16} aria-hidden /> Hide this window to see it</button>}
               {!app && (
                 <ol className="mt-5 space-y-2" aria-label="How it reaches Windows">
                   {STEPS.map((step, i) => {
@@ -661,6 +654,27 @@ export function ApplyHerePage() {
                   <span className="text-caption text-ink-3">Returns the wallpaper{onMac ? " and light or dark" : ", light or dark, accent and lock screen picture"} you had before the first apply, and takes away what QloudUI drew on your screen.</span>
                 </div>
               )}
+            </section>
+            </div>
+            <section aria-labelledby="apply-what">
+              <h3 id="apply-what" className="text-body font-semibold text-ink-2">What changes on this {onMac ? "Mac" : "PC"}</h3>
+              <ul className="mt-3 rounded-xl border border-line bg-surface px-3 shadow-[var(--edge)]">
+                {row(thumb(wallOf(t)), "Wallpaper", onMac ? wallOf(t).file : `${wallOf(t).file}, ${FIT[t.displays[0].wallpaper.fit]}`)}
+                {row(<SunMoon size={16} aria-hidden className="text-ink-2" />, "Light or dark", onMac ? macMode(t) ?? "Left as it is" : MODE(t), file ? undefined : modeOffer(t))}
+                {row(accent ? <span aria-hidden className="size-4 rounded-full" style={{ background: accent }} /> : <Palette size={16} aria-hidden className="text-ink-3" />, "Accent", accent && onMac ? `Pick ${macAccent(accent)} in System Settings, Appearance. Your Mac keeps that one to itself` : accent ?? "Left as it is", file ? undefined : accentOffer(t))}
+                {row(lock ? thumb(lock) : <LockKeyhole size={16} aria-hidden className="text-ink-3" />, "Lock screen", onMac ? "Shows the wallpaper" : !lock ? "Left as it is" : app ? lock.file : "Needs the QloudUI app, so it stays as it is")}
+                {row(<Dock size={16} aria-hidden className="text-ink-2" />, "Dock", !app ? "Needs the QloudUI app" : dockWords(t, shown!, !!file))}
+                {row(<Pill size={16} aria-hidden className="text-ink-2" />, "Island", !app ? "Needs the QloudUI app" : islandWords(t))}
+                {row(<Clock size={16} aria-hidden className="text-ink-2" />, "Clock and widgets", !app ? "Needs the QloudUI app" : `${deskWords(t)}${onMac && ownWidgets ? `. Apple's own widgets ${apple ? "hide while these are up, and come back after" : "stay too"}` : ""}`,
+                  onMac && ownWidgets && <button type="button" className="mt-0.5 block text-left text-body text-accent underline" onClick={() => { setAppleHide(!apple); setApple(!apple); }}>{apple ? "Keep Apple's widgets too" : "Hide Apple's widgets"}</button>)}
+                {row(<Search size={16} aria-hidden className="text-ink-2" />, "Launcher", !app ? "Needs the QloudUI app" : launcherWords(t))}
+                {onMac && row(<Grid3x3 size={16} aria-hidden className="text-ink-2" />, "Desktop icons", tidy ? "Lined up on the right, clear of the clock and the dock" : "Left where they are",
+                  <button type="button" className="mt-0.5 block text-left text-body text-accent underline" onClick={() => { setTidy(!tidy); setTidyOn(!tidy); }}>{tidy ? "Leave them where they are" : "Line them up"}</button>)}
+                {partOf(t, "taskbar") && row(<PanelBottom size={16} aria-hidden className="text-ink-2" />, "Taskbar", !app ? "Needs the QloudUI app" : barWords(partOf(t, "taskbar")!))}
+                {partOf(t, "start") && !isMac() && row(<LayoutGrid size={16} aria-hidden className="text-ink-2" />, "Start panel", !app ? "Needs the QloudUI app" : startOf(t) ? "Opens from the taskbar's Start button, with your apps. The Windows key still opens Windows' own" : "Stays away: the theme has no taskbar with a Start button to open it")}
+              </ul>
+              {(() => { const r = reach(t, onMac || mac ? "mac" : "windows"); return (r.say || r.notes.length > 0) && <div data-reach className="mt-3 text-body text-ink-2 [overflow-wrap:anywhere]">{r.say && <p>{r.say}</p>}{r.notes.map((n) => <p key={n} className="mt-1 text-ink">{n}</p>)}</div>; })()}
+              <p className="mt-2 text-caption text-ink-3">{app ? `These stay on screen when you close this window. QloudUI keeps running ${onMac ? "in the menu bar" : "next to the clock, or behind the ^ arrow there"}. To take them away, right-click its icon and choose Quit.${onMac ? "" : " While your theme's taskbar is up, right-click that taskbar instead."}` : "Apply to my PC gives you the QloudUI app for Windows or Mac, with this design in it."}</p>
             </section>
           </div>
         )}

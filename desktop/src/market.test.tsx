@@ -115,6 +115,16 @@ describe("Marketplace and Profile", () => {
     expect(screen.getByText("No. Qloudy Premium adds AI that makes wallpapers, icons and themes, opens the Premium wallpapers and templates, and gives you the title High Flyer.")).toBeTruthy(); expect(screen.getByText("It isn't open yet.")).toBeTruthy();
   });
 
+  it("keeps a member's pass small in the card, opens it from there or from Account, and never by itself", async () => {
+    await asSam(); await at("/profile", "Profile"); await screen.findByRole("heading", { level: 2, name: "Sam" }); const { useCommunity } = await import("./community"), on = (premium: boolean) => act(async () => useCommunity.setState((c) => ({ me: { ...c.me!, premium } })));
+    const opens = vi.fn(function (this: HTMLDialogElement) { this.open = true; }), had = HTMLDialogElement.prototype.showModal; HTMLDialogElement.prototype.showModal = opens;
+    expect(document.querySelector(".pass-tab")).toBeNull(); await on(true); const small = await screen.findByRole("button", { name: /^(Your|Gift|Lifetime|Monthly) pass/ }); expect(small.closest(".profile-stub")).toBeTruthy();
+    expect(document.querySelector(".member-card")).toBeNull(); fireEvent.click(small); const near = document.querySelector<HTMLDialogElement>(".pass-near")!; expect(near.querySelector(".member-card")).toBeTruthy();
+    await on(false); expect(near.isConnected && near.open).toBe(true); // stopped while you hold it: it stays, as it may be saying what happened
+    near.open = false; await on(true); expect(opens).toHaveBeenCalledTimes(1); expect(document.querySelector<HTMLDialogElement>(".pass-near")!.open).toBe(false); // closed, it doesn't come back by itself
+    fireEvent.click(screen.getByRole("button", { name: "Open your pass" })); expect(opens).toHaveBeenCalledTimes(2); HTMLDialogElement.prototype.showModal = had;
+  });
+
   it("shows your badges: First light from the day you joined, the rest with how to earn them", async () => {
     await session();
     await at("/profile", "Profile");
@@ -235,7 +245,7 @@ describe("Marketplace and Profile", () => {
   });
 
   it("saves a bio and links, keeping only the name out of a pasted link, and says which link it can't read", async () => {
-    const sent: unknown[] = [];
+    const sent: unknown[] = [], typed = () => sent.filter((x) => !("sky" in (x as object))); // the sky is saved by itself after a pause, in between on a slow computer
     await asSam(sent);
     await at("/profile", "Profile");
     await edit();
@@ -246,11 +256,11 @@ describe("Marketplace and Profile", () => {
     fireEvent.change(insta, { target: { value: "https://evil.com/sam" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("That isn't an Instagram name. Type it as it looks after instagram.com/")).toBeTruthy();
-    expect(sent).toEqual([]); // nothing saved until it's all readable
+    expect(typed()).toEqual([]); // nothing saved until it's all readable
     fireEvent.change(insta, { target: { value: "https://www.instagram.com/sam.desk/?igsh=1" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Saved.")).toBeTruthy();
-    expect(sent).toEqual([{ name: "Sam" }, { bio: "Quiet desks for rain.", links: { instagram: "sam.desk" } }]);
+    expect(typed()).toEqual([{ name: "Sam" }, { bio: "Quiet desks for rain.", links: { instagram: "sam.desk" } }]);
   });
 
   it("opens the form with what the server has now, and sends back only what you changed", async () => {
@@ -337,7 +347,7 @@ describe("Marketplace and Profile", () => {
     fireEvent.click(screen.getByRole("button", { name: "Turn the medal over" }));
     await vi.waitFor(() => expect(coin.style.transform).toBe("rotateY(180deg)"), 4000);
     fireEvent.click(screen.getByRole("button", { name: /^Not earned yet: ?First drop/ }));
-    expect(screen.getByRole("dialog", { name: "First drop" }).querySelector("a")!.getAttribute("href")).toBe("/market");
+    expect(screen.getByRole("dialog", { name: "First drop" }).querySelector("a")!.getAttribute("href")).toBe("/market/publish");
   });
 
   it("a profile link that isn't a real id shows no one, without asking the server", async () => {

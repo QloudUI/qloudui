@@ -7,7 +7,7 @@ import { connected, useCommunity } from "./community";
 import { OfferTag, offerWords } from "./offer-tag";
 import { keepItem, offerOf, maySee, useOffer, useOwned, useOwnedHere, useWanted, wallKey } from "./owned";
 import { LoadFailed, Loading } from "./pages";
-import { perMonth } from "./premium";
+import { cash, perMonth } from "./premium";
 import { PayButton, usePlanHere } from "./subscribe";
 import { setWallpaperTo, usePictures } from "./pictures";
 import { Segmented, wallOf } from "./preview";
@@ -20,7 +20,7 @@ export function Small({ w, ...img }: { w: Wall } & Omit<ComponentProps<"img">, "
   useEffect(() => { // the clean copy is fetched only for a tile coming into view
     const el = at.current; if (!el || near) return;
     if (typeof IntersectionObserver === "undefined") return setNear(true);
-    const o = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { setNear(true); o.disconnect(); } }, { rootMargin: "400px" });
+    const o = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { setNear(true); o.disconnect(); } }, { rootMargin: "400px", scrollMargin: "400px" });
     o.observe(el); return () => o.disconnect();
   }, [near]);
   return <img ref={at} src={useSmall(w, near)} alt="" loading="lazy" {...img} />;
@@ -181,7 +181,7 @@ function Large({ w, inUse, busy, said, use, close, shape, saving, save, say }: {
           <p className="text-body text-ink-2">{[w.group, is4K(w) && shape === "windows" ? "4K" : "", fx ? fxWords(fx) : "Still picture."].filter(Boolean).join(". ").replace(/\.\./g, ".")}</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             <OfferTag o={offer} />
-            <p className="text-caption text-ink-3">{offer.is === "owned" ? "Yours for good." : offer.is === "member" ? "Download it while you have Premium, and it stays yours after." : closed ? (plan ? `Comes with Qloudy Premium, ${perMonth(plan)}.` : "Buying Premium wallpapers opens soon. Save it for later.") : "Free to download in full. This is a smaller preview."}</p>
+            <p className="text-caption text-ink-3">{offer.is === "owned" ? "Yours for good." : offer.is === "member" ? "Download it while you have Premium, and it stays yours after." : closed ? (plan ? `Comes with Qloudy Premium, ${perMonth(plan)}${offer.cents ? `, or on its own for ${cash(offer.cents)}` : ""}.` : "Buying Premium wallpapers opens soon. Save it for later.") : "Free to download in full. This is a smaller preview."}</p>
           </div>
           {w.live && <p className="text-caption text-ink-3">The GIF is {gifSize(shape).join(" × ")} pixels and loops.{is4K(w) && shape === "windows" ? " Use now and the still picture are the full 4K." : ""}</p>}
           <p role="status" className={`mt-1 text-caption text-ink ${said ? "" : "sr-only"}`}>{said}</p>
@@ -199,7 +199,7 @@ function Large({ w, inUse, busy, said, use, close, shape, saving, save, say }: {
 /** The two things to do with any wallpaper: put it on your theme now, or keep the file. While one is on its way it's only aria-disabled, so the keyboard keeps its place. On a Windows PC using it comes first; elsewhere, the file. */
 function Two({ w, shape, closed, say, inUse, busy, use, saving, save, small }: { w: Wall; shape: Shape; /** it has a price you haven't paid */ closed: boolean; say: (s: string) => void; inUse: boolean; busy: boolean; use: () => void; saving: boolean; save: () => void; small?: boolean }) {
   const size = small ? "btn-sm min-w-fit flex-1" : "", first = shape === "windows";
-  if (closed) return <PayButton name={w.name} say={say} art={<Small w={w} className="aspect-video w-full object-cover" />} className={`btn-primary ${size}`} />;
+  if (closed) return <PayButton name={w.name} item={wallKey(w.id)} say={say} art={<Small w={w} className="aspect-video w-full object-cover" />} className={`btn-primary ${size}`} />;
   return (
     <>
       <button type="button" className={`btn ${size} ${first ? "btn-primary" : "btn-secondary"}`} disabled={closed} aria-disabled={busy || inUse || undefined} aria-label={`${busy ? "Loading" : inUse ? "In use" : "Use now"}: ${w.name}`} onClick={() => { if (!busy && !inUse) use(); }}>{busy ? "Loading…" : inUse ? "In use" : "Use now"}</button>

@@ -11,6 +11,8 @@ import { Picture } from "./thing-card";
 import { noun, official, type Kind, type Thing } from "./things";
 import { connected, levelOf, listThemes, mySubmissions, submit, unseen, useCommunity, type Listed, type Outcome } from "./community";
 import { CATEGORIES, type Category } from "./market-facts";
+import { first } from "./moments";
+import { Qloudy } from "./qloudy";
 import type { Theme } from "./schema/theme";
 import type { Item } from "./schema/catalogue";
 
@@ -61,7 +63,7 @@ function SubmitForm({ yours, onDone }: { /** what you have on the Marketplace */
     setBusy(true); setOut(null);
     const r = await submit(at.what, about, { category, note: news, over }).catch((): Outcome => ({ state: "failed", say: "It couldn't be made ready to send. Try again.", problems: [] }));
     setBusy(false); setOut(r);
-    if (r.state === "published") { setAbout(""); setCategory(""); setNews(""); setReplaces(null); setAgreed(false); }
+    if (r.state === "published") { if (!unseen(me)) first("publish"); setAbout(""); setCategory(""); setNews(""); setReplaces(null); setAgreed(false); }
     onDone(r); requestAnimationFrame(() => told.current?.focus());
   };
   return (
@@ -104,7 +106,7 @@ function SubmitForm({ yours, onDone }: { /** what you have on the Marketplace */
         </label>}
         <label className="flex max-w-2xl items-start gap-2.5 text-body text-ink"><input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" /> I made this, I may share everything in it, and it follows the rules.</label>
         <button type="submit" className="btn btn-primary" aria-disabled={busy || !agreed}><Upload size={15} aria-hidden /> {busy ? "Checking…" : "Submit for the check"}</button>
-        {busy && <p role="status" className="text-body text-ink-2">Sending {at.name} and checking it. This can take a minute with big pictures.</p>}
+        {busy && <div className="flex items-center gap-2.5"><Qloudy is="wait" className="size-12" /><p role="status" className="text-body text-ink-2">Sending {at.name} and checking it. This can take a minute with big pictures.</p></div>}
       </>}
       <div ref={told} tabIndex={-1} role="status" className="outline-none">{out && <Said r={out} />}</div>
     </form>

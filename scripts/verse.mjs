@@ -89,8 +89,10 @@ export const FEELS = [
 const smallUrl = (w) => `/library/small/${w.id}.webp`, cutUrl = (w, v) => `${AT}${v}/${w.id}.webp`;
 const cut = (w) => `background:${w.colours[0]};--m:${across(w, 'mac').toFixed(3)};--p:${across(w, 'phone').toFixed(3)};--s:${across(w, 'profile').toFixed(3)}`;
 const CROWN = '<svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg>'; // lucide crown, as the app's Premium tag (desktop/src/offer-tag.tsx)
+/** The label of a Premium thing, and the line under its button. verse.js puts the price in, read from the server each time. */
+const priced = (key) => `<span class="badge gold" data-price="${key}">${CROWN}Premium</span>`, comes = (key, rest = '') => `<p class="more-ways">It comes with Qloudy Premium<span data-price="${key}"></span>.${rest}</p>`;
 /** `when`: with the day it was posted (the profile). A premium one opens its own page here too, where it says payment is needed. */
-const tile = (w, badge, when = false) => `<li data-id="${w.id}" data-group="${slug(w.group)}" data-words="${esc(`${w.name} ${w.words} ${w.group} ${SAY[w.group] ?? ''} ${w.live ? 'live moving gif video' : 'still'} 4k`.toLowerCase())}" data-colours="${coloursOf(w).join(' ')}"${w.live && !w.paid ? ` data-live="${esc(w.live)}"` : ''}${w.paid ? ' data-premium' : ''}${w.added ? ` data-added="${w.added}"` : ''}><a href="${AT}${w.id}/"><span class="frame" style="${cut(w)}"><span class="whole"><img src="${smallUrl(w)}" alt="" width="640" height="360" loading="lazy" decoding="async"></span>${w.paid ? `<span class="badge gold">${CROWN}Premium</span>` : w.live ? `<span class="badge">${badge}</span>` : ''}</span><span class="name">${esc(w.name)}</span>${when && w.added ? `<time datetime="${w.added}">Posted ${day(w.added)}</time>` : ''}</a></li>`;
+const tile = (w, badge, when = false) => `<li data-id="${w.id}" data-group="${slug(w.group)}" data-words="${esc(`${w.name} ${w.words} ${w.group} ${SAY[w.group] ?? ''} ${w.live ? 'live moving gif video' : 'still'} 4k`.toLowerCase())}" data-colours="${coloursOf(w).join(' ')}"${w.live && !w.paid ? ` data-live="${esc(w.live)}"` : ''}${w.paid ? ' data-premium' : ''}${w.added ? ` data-added="${w.added}"` : ''}><a href="${AT}${w.id}/"><span class="frame" style="${cut(w)}"><span class="whole"><img src="${smallUrl(w)}" alt="" width="640" height="360" loading="lazy" decoding="async"></span>${w.paid ? priced(`wall:${w.id}`) : w.live ? `<span class="badge">${badge}</span>` : ''}</span><span class="name">${esc(w.name)}</span>${when && w.added ? `<time datetime="${w.added}">Posted ${day(w.added)}</time>` : ''}</a></li>`;
 const wall = (own, more = '', badge = 'Live', when = false) => `<ul class="wall${more}">${own.map((w) => tile(w, badge, when)).join('')}</ul>`;
 const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICON = {
@@ -228,10 +230,10 @@ export async function verse(dist = 'dist', server = { url: '', key: '' }, links 
   <nav class="mine" aria-label="You">${link('you/', 'Your profile', ICON.profile, now)}${link('post/', 'Post a wallpaper', ICON.post, now)}<a href="/"><span>Get the app</span></a></nav>`;
   const out = [], put = async (at, p) => { const path = `${AT}${at}`; await mkdir(`${dist}${path}`, { recursive: true }); await writeFile(`${dist}${path}index.html`, page({ path, icon, image: smallUrl(walls[0]), rail: rail(at), ...p })); out.push({ loc: `${SITE}${path}`, ...(p.shows && { image: `${SITE}${p.shows}` }) }); };
   /** A template on a desktop (desktop/scripts/template-pictures.mjs), and its card. */
-  const shot = (t, wide = '30vw') => `<div class="pic"><img src="${AT}templates/small/${t.id}.webp" srcset="${AT}templates/small/${t.id}.webp 640w, ${AT}templates/${t.id}.webp 1280w" sizes="(max-width: 620px) 92vw, (max-width: 1180px) 46vw, ${wide}" alt="" width="640" height="360" loading="lazy" decoding="async">${t.premium ? `<span class="badge gold">${CROWN}Premium</span>` : ''}</div>`;
+  const shot = (t, wide = '30vw') => `<div class="pic"><img src="${AT}templates/small/${t.id}.webp" srcset="${AT}templates/small/${t.id}.webp 640w, ${AT}templates/${t.id}.webp 1280w" sizes="(max-width: 620px) 92vw, (max-width: 1180px) 46vw, ${wide}" alt="" width="640" height="360" loading="lazy" decoding="async">${t.premium ? priced(`theme:${t.id}`) : ''}</div>`;
   const templateAt = (t) => `${looks.at}${slug(t.name)}/`, cards = (own) => `<ul class="things templates">${own.map((t) => `<li><a href="${AT}${templateAt(t)}">${shot(t)}<span class="name">${esc(t.name)}</span><span class="line">${esc(t.line)}</span></a></li>`).join('')}</ul>`;
   /** A thing's picture, as the Marketplace draws it. A plugin has none: its section's sign stands in. */
-  const face = (e, p) => { if (p === looks) return shot(e); const t = things[e.id]; return t.pic ? `<div class="pic"${t.pack ? ` data-pack="${t.pack}"` : ''} aria-hidden="true">${t.pack ? `<div class="theme-pic">${t.pic}</div>` : t.pic}</div>` : `<div class="pic sign" aria-hidden="true">${ICON[p.kind]}</div>`; };
+  const face = (e, p) => { if (p === looks) return shot(e); const t = things[e.id]; return t.pic ? `<div class="pic"${t.pack ? ` data-pack="${t.pack}"` : ''} aria-hidden="true">${t.pack ? `<div class="theme-pic">${t.pic}${t.paid ? priced(`look:${e.id}`) : ''}</div>` : t.pic}</div>` : `<div class="pic sign" aria-hidden="true">${ICON[p.kind]}</div>`; };
   const live = walls.filter(moves), head = (h, p, rest = '') => `<div class="top"><h1>${esc(h)}</h1><p>${esc(p)}</p>${rest}</div>`;
   const onScreen = (s, w) => `<a class="on ${s.v}" href="${AT}${s.at}/"><span class="device"><span class="frame" data-for="${s.v}" style="${cut(w)}">${/^(phone|profile)$/.test(s.v) ? `<img class="cut" src="${cutUrl(w, s.v)}" alt="">` : `<span class="whole"><img src="${smallUrl(w)}" alt="" width="640" height="360"></span>`}</span></span><b>${esc(s.name)}</b></a>`;
   const shown = ['alpine-morning', 'boy-and-whale', 'blossom-shrine', 'corgi-train'].map((id, i) => walls.find((w) => w.id === id) ?? walls[i]);
@@ -246,7 +248,7 @@ export async function verse(dist = 'dist', server = { url: '', key: '' }, links 
     if (!t || !e || !own.length || own.includes(undefined)) throw new Error(`verse: the set from ${s.from} names something that isn't there, or isn't Premium`);
     if (i ? Date.parse(s.from) - Date.parse(SETS[i - 1].from) !== 7 * 864e5 : new Date(`${s.from}T12:00:00Z`).getUTCDay() !== 1) throw new Error(`verse: the set from ${s.from} has to start on a Monday, a week after the one before it`);
     return { ...s, html: (h, hide, tag = 'h3') => `<article class="set" data-set="${s.from}"${hide ? ' hidden' : ''} aria-labelledby="${h}-${s.from}"><div class="set-words"><${tag} id="${h}-${s.from}">${esc(s.name)}</${tag}><p>${esc(s.line)}</p></div>
-<ul class="set-things">${thing(templateAt(t), 'lead', shot(t, '50vw'), t.name, 'Premium template')}${own.map((w) => thing(`${w.id}/`, 'pane', `<div class="pic"><img src="${smallUrl(w)}" alt="" width="640" height="360" loading="lazy" decoding="async"><span class="badge gold">${CROWN}Premium</span></div>`, w.name, 'Premium wallpaper')).join('')}${thing(packAt(e), 'pane', face(e, cursors), e.name, 'Cursors, ', '<b>free for everyone</b>')}</ul></article>` };
+<ul class="set-things">${thing(templateAt(t), 'lead', shot(t, '50vw'), t.name, 'Premium template')}${own.map((w) => thing(`${w.id}/`, 'pane', `<div class="pic"><img src="${smallUrl(w)}" alt="" width="640" height="360" loading="lazy" decoding="async">${priced(`wall:${w.id}`)}</div>`, w.name, 'Premium wallpaper')).join('')}${thing(packAt(e), 'pane', face(e, cursors), e.name, 'Cursors, ', '<b>free for everyone</b>')}</ul></article>` };
   });
   const week = weekly(today()), left = SETS.length - SETS.indexOf(week.now) - 1;
   console.log(`weekly set: ${week.now.name}, and ${left} more after it${left < 3 ? '. Add new ones to verse/weekly.js' : ''}`);
@@ -307,12 +309,12 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
     const mood = moods.find((m) => m.own.includes(t)), more = [...(mood?.own ?? gold), ...(mood ? gratis : [])].filter((x, i, all) => x !== t && all.indexOf(x) === i).slice(0, 3), path = `${AT}${templateAt(t)}`;
     await put(templateAt(t), { title: `${t.name}: ${t.premium ? 'Premium' : 'free'} desktop template for Windows | ${NAME}`, about: t.line, image: `${AT}templates/${t.id}.webp`, foot, rail: rail(`${looks.at}?in=${mood?.v ?? 'premium'}`).replace('aria-current="page"', 'aria-current="true"'), data: [crumbs([NAME, AT], [looks.name, `${AT}${looks.at}`], [t.name, path])],
       body: `<article class="one template${t.premium ? ' paid' : ''}" data-template="${t.id}">
-  <div class="show"><div class="pic"><img src="${AT}templates/${t.id}.webp" alt="A desktop with the ${esc(t.name)} template on it" width="1280" height="720" fetchpriority="high">${t.premium ? `<span class="badge gold">${CROWN}Premium</span>` : ''}</div></div>
+  <div class="show"><div class="pic"><img src="${AT}templates/${t.id}.webp" alt="A desktop with the ${esc(t.name)} template on it" width="1280" height="720" fetchpriority="high">${t.premium ? priced(`theme:${t.id}`) : ''}</div></div>
   <div class="facts">
     <h1>${esc(t.name)}</h1>
     <a class="by" href="${AT}you/?id=${QLOUDUI}"><img src="${icon}" alt="" width="28" height="28"><span>Made by <b>QloudUI</b></span></a>
     <p>${esc(t.line)}</p>
-    ${t.premium ? `<button type="button" class="btn get pay" data-do="pay">${CROWN}Payment required</button>` : `<a class="btn get" href="/app/#/${t.market ? `market/theme/${t.id}` : `dashboard?template=${t.id}`}">Open in QloudUI</a>
+    ${t.premium ? `<button type="button" class="btn get pay" data-do="pay">${CROWN}Payment required</button>${comes(`theme:${t.id}`)}` : `<a class="btn get" href="/app/#/${t.market ? `market/theme/${t.id}` : `dashboard?template=${t.id}`}">Open in QloudUI</a>
     <p class="more-ways">Free. ${t.market ? 'Try it on in your browser with a free account.' : 'It comes with QloudUI, so you can try it in your browser without an account.'} The app for Windows puts it on your PC.</p>`}
     <h2>What’s in it</h2>
     <ul class="parts">${t.parts.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
@@ -324,24 +326,24 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
 <div class="groups"><section><h2>${t.premium ? 'More Premium templates' : 'More free templates'}</h2>${cards(more)}</section></div>` });
   }
   // cursors: they work without the app, so each pack has its own page, with its files
-  const packs = (own) => `<ul class="things">${own.map((e) => `<li><a href="${AT}${packAt(e)}">${face(e, cursors)}<span class="name">${esc(e.name)}</span><span class="line">${esc(e.line)}</span></a></li>`).join('')}</ul>`;
+  const packs = (own) => `<ul class="things">${own.map((e) => `<li><a href="${AT}${packAt(e)}">${face(e, cursors)}<span class="name">${esc(e.name)}${things[e.id].paid ? '<span class="sr">, Premium</span>' : ''}</span><span class="line">${esc(e.line)}</span></a></li>`).join('')}</ul>`;
   const MAC = 'A Mac lets you change its pointer’s size and colours, but not its design. You can try these here, and they work on Windows.', SHOWN = `${AT}cursors.jpg`;
   SHOWN_AS.set(SHOWN, [1200, 630, 'Qloudy Verse cursor packs']);
-  await put(cursors.at, { title: `Animated mouse cursors for Windows, free | ${NAME}`, about: `${many(cursors.own.length, 'animated cursor pack')} for Windows, each with all 17 pointer shapes. Try one with your own mouse before you download it.`, image: SHOWN, foot, data: [crumbs([NAME, AT], [cursors.name, `${AT}${cursors.at}`])],
+  await put(cursors.at, { title: `Animated mouse cursors for Windows, ${cursors.own.filter((e) => !things[e.id].paid).length} of them free | ${NAME}`, about: `${many(cursors.own.length, 'animated cursor pack')} for Windows, each with all 17 pointer shapes. Try one with your own mouse before you download it.`, image: SHOWN, foot, data: [crumbs([NAME, AT], [cursors.name, `${AT}${cursors.at}`])],
     body: `${head(cursors.name, 'Every pack has its own shapes and its own way of moving, all 17 pointers of Windows. With a mouse, point at one and your pointer becomes it.')}
 <p class="note" data-os="mac">${MAC}</p>
 <div class="bar">${pick('Which kind', 'in', [{ v: '', name: 'All', n: cursors.own.length }, ...feels.map((f) => ({ v: f.v, name: f.name, n: f.own.length }))], '')}</div>
 <div class="groups">${feels.map((f) => `<section data-group="${f.v}"><h2 id="${f.v}">${esc(f.name)}</h2>${packs(f.own)}</section>`).join('')}</div>` });
   for (const e of cursors.own) {
-    const { pack, board } = things[e.id], feel = feels.find((f) => f.own.includes(e)), tick = '<svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    await put(packAt(e), { title: `${e.name}: animated cursors for Windows, free | ${NAME}`, about: e.line, image: SHOWN, foot, rail: rail(cursors.at).replace('aria-current="page"', 'aria-current="true"'), data: [crumbs([NAME, AT], [cursors.name, `${AT}${cursors.at}`], [e.name, `${AT}${packAt(e)}`])],
+    const { pack, board, paid } = things[e.id], feel = feels.find((f) => f.own.includes(e)), tick = '<svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    await put(packAt(e), { title: `${e.name}: animated cursors for Windows${paid ? '' : ', free'} | ${NAME}`, about: e.line, image: SHOWN, foot, rail: rail(cursors.at).replace('aria-current="page"', 'aria-current="true"'), data: [crumbs([NAME, AT], [cursors.name, `${AT}${cursors.at}`], [e.name, `${AT}${packAt(e)}`])],
       body: `<article class="one pack" data-id="${pack}" data-name="${esc(e.name)}">
   <div class="show">${face(e, cursors)}</div>
   <div class="facts">
     <h1>${esc(e.name)}</h1>
     <a class="by" href="${AT}you/?id=${QLOUDUI}"><img src="${icon}" alt="" width="28" height="28"><span>Made by <b>QloudUI</b></span></a>
     <p>${esc(e.line)}</p>
-    <button type="button" class="btn get" data-do="pack">Download for Windows <small>zip, with a free account</small></button>
+    <button type="button" class="btn get${paid ? ' pay' : ''}" data-do="pack">${paid ? `${CROWN}Payment required` : 'Download for Windows <small>zip, with a free account</small>'}</button>${paid ? `\n    ${comes(`look:${e.id}`, ' Trying it here with your own mouse is free.')}` : ''}
     <ul class="free" aria-label="What's in it"><li>${tick}All 17 pointers, and 12 of them move</li><li>${tick}Several sizes in every file, for normal and 4K screens</li><li>${tick}Comes with an installer file and short steps, also for going back</li></ul>
     <p class="note" data-os="mac">${MAC}</p>
     <div class="do"><button type="button" class="btn quiet" data-do="share">Copy link</button></div>
@@ -360,6 +362,7 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
   <figure class="you-desk" hidden><div class="desk-screen"><img alt="" width="320" height="180"></div><figcaption></figcaption></figure>
   <div class="you-row"><span class="you-face" aria-hidden="true"></span><div class="you-who"><h1 id="you-h">Your profile</h1><p class="you-at"></p></div><div class="you-do"></div></div>
   <p class="you-bio"></p>
+  <p class="you-presents" hidden>Your two presents are here: <a>your Premium theme</a> and <a>your Premium cursor</a>.</p>
   <ul class="you-links" aria-label="Links"></ul>
   <dl class="you-facts"></dl>
 </section>
@@ -442,13 +445,13 @@ ${topics.map((t) => `<section><h2>${esc(t.name)}</h2><a class="all" href="${AT}$
   await put('weekly/', { title: `Matching sets for your desktop | ${NAME}`, about: 'Each set is a Premium template, Premium wallpapers and a free cursor pack that belong together.', image: `${AT}templates/${week.now.template}.webp`, data: [crumbs([NAME, AT], ['This week’s set', `${AT}weekly/`])],
     body: `${head(left ? 'A new set every Monday' : 'The weekly sets', 'Each set is a template, wallpapers and cursors from Qloudy Verse that belong together. The cursors are free for everyone. The rest comes with Qloudy Premium, before and after its week too.', nextSet)}
 <div class="sets" data-weekly="all">${sets.toReversed().map((s) => s.html('sets', !week.out.some((x) => x.from === s.from), 'h2')).join('')}</div>` });
-  if (premium.length) await put('premium/', { title: `Qloudy Premium: every Premium wallpaper and template | ${NAME}`, about: `One membership opens all ${premium.length} Premium wallpapers and ${gold.length} Premium templates by QloudUI, for as long as it’s on.`, data: [crumbs([NAME, AT], ['Premium', `${AT}premium/`])],
+  if (premium.length) await put('premium/', { title: `Qloudy Premium: every Premium wallpaper and template | ${NAME}`, about: `One membership opens all ${premium.length} Premium wallpapers and ${gold.length} Premium templates by QloudUI. What you take while it’s on stays yours.`, data: [crumbs([NAME, AT], ['Premium', `${AT}premium/`])],
     body: `<section class="join" aria-labelledby="join-h"><div class="join-words"><h1 id="join-h">Qloudy Premium</h1>
-<p>One membership opens every Premium wallpaper and template on this page, for as long as it’s on.</p>
+<p>One membership opens every Premium wallpaper and template on this page. What you take while it’s on stays yours.</p>
 <ul class="free" aria-label="What the membership is">
 <li>${TICK}<span>All ${premium.length} Premium wallpapers and ${gold.length} templates${left ? '. Each Monday we pick a set of them that belongs together' : ''}</span></li>
 <li>${TICK}<span>Wallpapers, icons and themes that Qloudy, our AI, makes from your words. Up to 200 messages a month</span></li>
-<li>${TICK}<span>The wallpapers you take stay in your library, also after you stop. The limit is 30 in 30 days</span></li>
+<li>${TICK}<span>The wallpapers, templates and cursors you take stay in your library, also after you stop. For wallpapers the limit is 30 in 30 days</span></li>
 <li>${TICK}<span>The title High Flyer on your profile</span></li></ul>
 <button type="button" class="btn get" data-do="join">${CROWN}Payments are coming soon</button>
 <p class="said" role="status"></p>
@@ -476,7 +479,7 @@ ${thisWeek('pweek', false, `<a class="all" href="${AT}weekly/">About the sets</a
   await put('licence/', { title: `How you may use the wallpapers | ${NAME}`, about: 'What you may do with the wallpapers on Qloudy Verse: use them on your own devices and profiles, and do not sell them.', data: [crumbs([NAME, AT], ['How you may use them', LICENCE])],
     body: `<div class="top"><h1>How you may use the wallpapers</h1><p>QloudUI’s own wallpapers are made with AI. You may use them on your own devices and profiles. You may not sell them.</p>
 <h2>Free wallpapers</h2><p>Looking is open to everyone. A 1920 x 1080 preview with the QloudUI mark downloads without an account. The original, without the mark, comes with a free QloudUI account.</p>
-<h2>Premium wallpapers</h2><p>They come with Qloudy Premium, a monthly subscription. Each page says whether it can be bought now.</p>
+<h2>Premium wallpapers</h2><p>They come with Qloudy Premium, a subscription, or you buy one on its own and keep it. Each page says whether it can be bought now.</p>
 <h2>Wallpapers other people posted</h2><p>Others may use them on their own devices, change them, and publish a remix that names the maker. They may not sell them or publish them as their own. If a file has its own licence, such as Creative Commons, that licence decides for that file.</p></div>` });
 
   await put('look/', { title: `Search wallpapers with a picture | ${NAME}`, about: 'Show a picture of anything and see the wallpapers that look like it, or draw a box around the part you mean. Your picture never leaves your device.', data: [crumbs([NAME, AT], ['Search with a picture', `${AT}look/`])],
@@ -528,12 +531,13 @@ ${more.length ? `<div class="shelves"><section><h2>More ${esc(t.title[0].toLower
     await put(`${w.id}/`, { shows: smallUrl(w), title: `${w.name}: Premium 4K ${w.live ? 'live ' : ''}wallpaper | ${NAME}`, about: text, image: smallUrl(w), rail: rail('premium/').replace('aria-current="page"', 'aria-current="true"'),
       data: [imageOf(w, text), crumbs([NAME, AT], ['Premium', `${AT}premium/`], [w.name, path])],
       body: `<article class="one paid">
-  <div class="show"><div class="frame big" style="${cut(w)}"><div class="whole"><img src="${smallUrl(w)}" alt="${esc(w.name)}, a wallpaper" width="640" height="360" fetchpriority="high"></div><span class="badge gold">${CROWN}Premium</span></div></div>
+  <div class="show"><div class="frame big" style="${cut(w)}"><div class="whole"><img src="${smallUrl(w)}" alt="${esc(w.name)}, a wallpaper" width="640" height="360" fetchpriority="high"></div>${priced(`wall:${w.id}`)}</div></div>
   <div class="facts">
     <h1>${esc(w.name)}</h1>
     <a class="by" href="${AT}you/?id=${QLOUDUI}"><img src="${icon}" alt="" width="28" height="28"><span>Posted by <b>QloudUI</b></span></a>
     <p>${esc(text)}</p>
     <button type="button" class="btn get pay" data-do="pay">${CROWN}Payment required</button>
+    ${comes(`wall:${w.id}`)}
     <ul class="free" aria-label="What you get with Premium"><li>${CROWN.replace('width="13" height="13"', 'width="16" height="16"')}The original in 4K, without the QloudUI mark</li><li>${CROWN.replace('width="13" height="13"', 'width="16" height="16"')}For Windows, Mac, phones and profile pictures${w.live ? ', and it moves' : ''}</li></ul>
     <div class="do"><button type="button" class="btn quiet" data-do="share">Copy link</button></div>
     <p class="said" role="status"></p>

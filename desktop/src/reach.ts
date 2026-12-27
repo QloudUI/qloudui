@@ -17,7 +17,7 @@ export function reach(t: Theme, os: Os, runtime = APP_VERSION) {
   const previewOnly = parts.filter(out).map((p) => PART_NAME[p]), onScreen = parts.filter((p) => !out(p)).map((p) => PART_NAME[p]);
   const notes: string[] = [], c = t.compatibility, windowsParts = parts.filter((p) => WINDOWS_ONLY.has(p)).map((p) => PART_NAME[p]);
   if (!c.platforms.includes(os === "mac" ? "macos" : "windows")) notes.push(`Its maker made it for ${os === "mac" ? "Windows" : "Mac"}, so it may not look right on this ${here}.`);
-  if (c.platforms.includes("macos") && windowsParts.length) notes.push(`It says it works on a Mac, but its ${list(windowsParts)} only show on Windows.`);
+  if (os === "mac" && c.platforms.includes("macos") && windowsParts.length) notes.push(`It says it works on a Mac, but its ${list(windowsParts)} only show on Windows.`);
   if (newer(c.minimumRuntimeVersion, runtime)) notes.push(`Its maker asks for QloudUI ${c.minimumRuntimeVersion} or newer. This is ${runtime}, so some parts may not work. Update QloudUI.`);
   return {
     previewOnly, onScreen, notes,

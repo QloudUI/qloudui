@@ -1,7 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { Link } from "react-router";
-import { Cloud, CloudRain, Crown, Droplet, Gift, Sunrise, Tag, X } from "lucide-react";
+import { Bird, Cloud, CloudRain, Crown, Droplet, Gift, Sunrise, Tag, X } from "lucide-react";
 import type { Badge } from "./badges";
+import { Qloudy } from "./qloudy";
 import { useSpin } from "./spin";
 
 /*
@@ -18,9 +19,9 @@ export const DiscordMark = ({ size = 18 }: { size?: number }) => (
 );
 const ICON: Record<string, ReactNode> = {
   "first-light": <Sunrise size={26} />, "name-tag": <Tag size={24} />, "first-drop": <Droplet size={26} />, downpour: <CloudRain size={26} />,
-  "early-cloud": <Cloud size={26} />, "linked-up": <DiscordMark size={26} />, "silver-lining": <Crown size={26} />,
+  "early-cloud": <Cloud size={26} />, "linked-up": <DiscordMark size={26} />, "silver-lining": <Crown size={26} />, "early-bird": <Bird size={26} />,
 };
-const icon = (b: Badge) => ICON[b.id] ?? <Gift size={26} />;
+export const icon = (b: Badge) => ICON[b.id] ?? <Gift size={26} />;
 const when = (b: Badge, own: boolean) => (b.on ? day(b.on) : own ? "Yours now" : "");
 
 /** Where badge i of n stands, as parts of the arc's box: x along it, y down from its top. The arc is the same curve as the SVG's. */
@@ -30,9 +31,24 @@ const move = (x: number) => `translate(${x * 100}%, ${high(x) * 100}%)`;
 const ARC = "M0 100 Q500 -100 1000 100"; // in a 1000 by 100 box, stretched to fit
 const MANY = 9; // more than this and the arc is too crowded: they stand in rows instead
 
+/** What to do for a badge you don't have yet. Premium has none: it's there if you want it, not a step you are missing. */
+const STEP: Record<string, { say: string; label: string; to?: string; press?: string }> = {
+  "name-tag": { say: "Tell people who you are.", label: "Write a bio", press: "[data-edit-profile]" },
+  "first-drop": { say: "Show the world a desktop you made.", label: "Publish a theme", to: "/market/publish" },
+  "linked-up": { say: "Come and meet the others.", label: "Say hello on Discord", press: "[data-discord-card] :is(button, a)" },
+  downpour: { say: "People like what you make. Keep going.", label: "Publish another", to: "/market/publish" },
+};
+function Step({ b, then }: { b: Badge; then?: () => void }) {
+  const s = STEP[b.id];
+  if (!s) return null;
+  if (s.to) return <Link to={s.to} className="btn btn-secondary btn-sm">{s.label}</Link>;
+  return <button type="button" className="btn btn-secondary btn-sm" onClick={() => { then?.(); const el = document.querySelector<HTMLElement>(s.press!); el?.scrollIntoView({ block: "center" }); if (b.id === "name-tag") el?.click(); else el?.focus({ preventScroll: true }); }}>{s.label}</button>;
+}
+
 export function Badges({ list, own, engraved }: { list: Badge[]; own: boolean; engraved: string }) {
   const first = list.find((b) => b.earned)?.on ?? "", at = (b: Badge) => b.on ?? `${first}~`; // one without a date stands after First light, so the sun is on the newest that has one
   const got = list.filter((b) => b.earned).sort((a, b) => (at(a) < at(b) ? -1 : 1)), all = [...got, ...list.filter((b) => !b.earned)], n = all.length;
+  const next = own ? list.find((b) => !b.earned && STEP[b.id]) : undefined;
   const arc = n >= 3 && n <= MANY, sun = spot(Math.max(got.length - 1, 0), n).x;
   const box = useRef<HTMLDivElement>(null), id = useId().replace(/:/g, ""), [near, setNear] = useState<{ b: Badge; from: DOMRect; n: number } | null>(null);
 
@@ -62,6 +78,7 @@ export function Badges({ list, own, engraved }: { list: Badge[]; own: boolean; e
         <h2 id="badges-h" className="text-title font-semibold text-ink">Badges</h2>
         <span className="text-body text-ink-2">{own ? `${got.length} of ${n} earned` : `${got.length} earned`}</span>
       </div>
+      {next && <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2"><Qloudy is="none" className="size-11" /><p className="min-w-0 text-body text-ink"><span className="font-semibold">Next: {next.title}.</span> {STEP[next.id].say}{next.progress && ` You have ${next.progress[0]} of ${next.progress[1]}.`}</p><Step b={next} /></div>}
       <div ref={box} className="path-box" data-arc={arc || undefined} style={{ "--n": n - 1 } as CSSProperties}>
         {arc && <div aria-hidden className="path-sky">
           <svg viewBox="0 0 1000 100" preserveAspectRatio="none"><path d={ARC} className="path-ahead" /></svg>
@@ -100,29 +117,30 @@ export const beside = {
   onClick: (e: MouseEvent<HTMLDialogElement>) => { if (e.target === e.currentTarget && pressed === e.target) e.currentTarget.close(); },
 };
 
+/** Opens a dialog, with the thing it's about growing out of the small one you pressed. */
+export function openFrom(d: HTMLDialogElement, g: HTMLElement | null, from: DOMRect) {
+  if (!d.open) d.showModal?.();
+  if (!g?.animate || still()) return;
+  const to = g.getBoundingClientRect();
+  g.animate([{ transform: `translate(${from.x + from.width / 2 - to.x - to.width / 2}px, ${from.y + from.height / 2 - to.y - to.height / 2}px) scale(${from.width / to.width})` }, { transform: "none" }], { duration: 560, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+}
+
 /** One badge up close. It grows out of the one you pressed; Escape, the X or a press beside it closes it, and the keyboard goes back to where it was. */
 function Near({ near, own, engraved }: { near: { b: Badge; from: DOMRect; n: number } | null; own: boolean; engraved: string }) {
   const box = useRef<HTMLDialogElement>(null), grow = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const d = box.current, g = grow.current;
-    if (!near || !d) return;
-    if (!d.open) d.showModal?.();
-    if (!g?.animate || still()) return;
-    const to = g.getBoundingClientRect(), { from } = near;
-    g.animate([{ transform: `translate(${from.x + from.width / 2 - to.x - to.width / 2}px, ${from.y + from.height / 2 - to.y - to.height / 2}px) scale(${from.width / to.width})` }, { transform: "none" }], { duration: 560, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
-  }, [near]);
+  useEffect(() => { if (near && box.current) openFrom(box.current, grow.current, near.from); }, [near]);
   const b = near?.b, close = () => box.current?.close();
   return (
     <dialog ref={box} aria-labelledby="near-h" className="near" {...beside}>{/* a medal flung past the edge isn't a press beside it */}
       {b && <div className="near-in" data-tone={b.tone} data-earned={b.earned || undefined}>
         <button type="button" className="btn btn-ghost btn-icon near-x" aria-label="Close" title="Close" onClick={close}><X size={18} aria-hidden /></button>
-        <div ref={grow} className="near-medal">{b.earned ? <Coin key={near.n} b={b} engraved={engraved} date={when(b, own)} /> : <span aria-hidden className="badge"><span className="medal" data-tone={b.tone}>{icon(b)}</span></span>}</div>
+        <div ref={grow} className="near-medal">{b.earned ? <Coin key={near.n} b={b} engraved={engraved} date={when(b, own)} /> : <span aria-hidden className="badge badge-soon"><span className="medal" data-tone={b.tone}>{icon(b)}</span><span className="medal medal-soon" data-tone={b.tone}>{icon(b)}</span></span>}</div>
         <h3 id="near-h" className="near-title">{b.title}</h3>
         <p className="mt-1 text-label text-ink-2 [overflow-wrap:anywhere]">{b.earned ? b.about : b.hint}.</p>
         {b.earned ? b.on && <p className="mt-3 text-body text-ink">Earned on {day(b.on)}</p>
           : b.progress && <p className="mt-3 text-body text-ink">{b.progress[0]} of {b.progress[1]} so far</p>}
         {b.earned ? <p aria-hidden className="mt-1 text-caption text-ink-3">Drag the medal to spin it</p>
-          : (b.id === "first-drop" || b.id === "downpour") && <Link to="/market" className="btn btn-secondary btn-sm mt-4">Go to the Marketplace</Link>}
+          : own && <><p aria-hidden className="mt-1 text-caption text-ink-3">Press the medal to see it in colour</p><div className="mt-4 empty:hidden"><Step b={b} then={close} /></div></>}
       </div>}
     </dialog>
   );

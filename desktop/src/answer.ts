@@ -1,5 +1,6 @@
 import { isTauri } from "@tauri-apps/api/core";
 import { matchNow, useMatchWall } from "./match-wall";
+import { applyMood, MOODS, type MoodId } from "./moods";
 import { MODULES } from "./modules";
 import { premiumAnswer, wantsMaking } from "./premium";
 import { CLOCK, clockOf, dockOf, moveDock, placeClock, setDock, type DockAt } from "./preview";
@@ -23,6 +24,9 @@ const TPL_WORDS: [RegExp, string][] = [
   [/\barena\b|\bgaming\b/, "arena"], [/\bcloud ?(nine|9)\b|\bpastel\b/, "cloud-nine"], [/\bcumulus\b/, "cumulus"], [/\bink\b/, "ink-paper"],
   [/\blo-?fi\b|\bcozy\b|\bcosy\b/, "lofi-room"], [/\bmidnight\b|\bneon\b/, "midnight-city"], [/\bstudy\b|\baurora\b/, "study-os"], [/\bcatppuccin\b|\bmocha\b/, "catppuccin-mocha"],
 ];
+// the mood buttons, said: only as a whole phrase, so "lighter blue" or "bold font" stays what it was
+const MOOD = /^(?:(?:please|can you) )?(?:make (?:it|this|that|everything|my (?:desktop|theme)) )?(?:(?:a (?:bit|little)|much|even) )?(calmer|more calm|cosier|cozier|bolder|more bold|darker|lighter|quieter|less busy)(?: please)?[?!]?$/;
+const MOOD_ID: Record<string, MoodId> = { "more calm": "calmer", cozier: "cosier", "more bold": "bolder", "less busy": "quieter" };
 export const HELP = "I can switch templates, move the dock, clock or taskbar, change the accent, font, corners and light or dark, and open any page of the app. Try “Arena”, “dock on the left”, “rounder corners” or “open the cursor page”.";
 const ANSWERS: [RegExp, string][] = [
   [/\b(help|what can you|how do(es)? (this|it|you) work)\b/, HELP],
@@ -167,6 +171,13 @@ export function answer(raw: string): Reply {
       if (!partOf(store().draft, "taskbar")) { said.push("This theme has no taskbar. You can add one on the Taskbar page."); go = "taskbar"; continue; }
       edit((d) => { partOf(d, "taskbar")!.props.position = at; });
       said.push(`The taskbar is at the ${at} now.`);
+      continue;
+    }
+    const feel = c.trim().match(MOOD)?.[1];
+    if (feel) {
+      const id = MOOD_ID[feel] ?? (feel as MoodId), was = JSON.stringify(store().draft);
+      edit((d) => applyMood(d, id));
+      said.push(JSON.stringify(store().draft) === was ? "That's as far as it goes for this theme." : `${MOODS.find((m) => m.id === id)!.did}. Say it again to go further.`);
       continue;
     }
     if (/\bcorners?\b/.test(c)) {

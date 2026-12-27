@@ -6,6 +6,7 @@ import { LIBRARY, wallsIn, type Wall } from "../supabase/functions/_shared/libra
 import { download } from "./bundle";
 import { keepDrawing, ORDERED } from "./drawings";
 import { keepLive } from "./live-fx";
+import { first } from "./moments";
 import { mayTake, useOwned, wallKey } from "./owned";
 import { connected, useCommunity, wallFile } from "./community";
 import { assetOf, MAX_PICTURES, usePictures } from "./pictures";
@@ -90,7 +91,9 @@ export async function takeWall(w: Wall): Promise<ReturnType<typeof assetOf> | st
     const bytes = await (await wholeOf(w)).arrayBuffer(), sha = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((x) => x.toString(16).padStart(2, "0")).join("");
     if (sha !== w.sha256) throw new Error("not the picture in the list");
     const { lines } = await usePictures.getState().add([new File([bytes], `${w.name}.webp`, { type: "image/webp" })]);
-    return mine() ?? lines[0];
+    const got = mine();
+    if (got) first("wallpaper");
+    return got ?? lines[0];
   } catch { return notLoaded(w); }
 }
 
@@ -184,6 +187,7 @@ export async function saveWall(w: Wall, shape: Shape, across = acrossFor(w, shap
   try {
     download(await made, `${w.id}${shape === "windows" ? "" : `-${shape}`}.${gif ? (video ? "mp4" : "gif") : "jpg"}`);
   } catch { return gif && video ? `This browser can't make a 4K video. Get the GIF, or try the newest Chrome or Edge on a computer.` : gif ? `This browser couldn't make the GIF of ${w.name}. Open it to download the still picture.` : `This browser couldn't prepare ${w.name}. Try again, or use another browser.`; }
+  first("download");
   const apple = /iphone|ipad/i.test(navigator.userAgent) || (isMac() && navigator.maxTouchPoints > 1); // an iPad says it's a Mac
   return `${w.name} is in your downloads${useOwned.getState().kept[wallKey(w.id)]?.got ? ", and in your library" : ""}.${apple ? " To put it in Photos, open it in the Files app, tap Share, then Save Image." : ""}`;
 }

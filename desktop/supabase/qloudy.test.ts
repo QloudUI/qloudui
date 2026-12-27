@@ -235,7 +235,7 @@ describe("Qloudy Premium's chat on the server", () => {
   it("writes each answer's cost to the ledger, numbers only, and sends the caps with the question", async () => {
     const used: Answer = { ...ANSWER, model: "claude-sonnet-5-5", usage: { input_tokens: 1000, output_tokens: 100 } };
     const r = await send(good, { claude: async () => used, env: { QLOUDY_DAY_USD: "3", QLOUDY_MEMBER_USD: "nonsense" } });
-    expect(r.rpcs[0]).toEqual({ name: "ask_qloudy", args: { who: ME, day_usd: 3, member_day: 60, member_usd: 15 } });
+    expect(r.rpcs[0]).toEqual({ name: "ask_qloudy", args: { who: ME, day_usd: 3, member_day: 30, member_usd: 4 } });
     expect(r.rpcs.find((c) => c.name === "log_qloudy")!.args).toEqual({ who: ME, model: "claude-sonnet-5-5", tokens_in: 1000, tokens_out: 100, usd: expect.closeTo(0.003, 9) });
     expect(JSON.stringify(r.rpcs)).not.toContain(SECRET);
     expect((await send(good)).rpcs.find((c) => c.name === "log_qloudy")!.args).toMatchObject({ tokens_in: 0, tokens_out: 0, usd: 0 }); // no counts: the reservation settles at zero

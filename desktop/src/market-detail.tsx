@@ -19,8 +19,9 @@ import { ReportForm } from "./report";
 import { Reviews } from "./reviews";
 import { shareUrl } from "./share";
 import { Row, useTryOn } from "./shelf";
-import { KindChip, MadeBy, MainButton, Picture, ThingCard } from "./thing-card";
-import { maySee, signedIn, useVisitor } from "./owned";
+import { cash } from "./premium";
+import { KindChip, MadeBy, MainButton, Picture, ThingCard, usePaid } from "./thing-card";
+import { maySee, signedIn, useOwnedHere, useVisitor } from "./owned";
 import { note, noun, official, shared, useHave, weightOf, type Thing } from "./things";
 import type { Item } from "./schema/catalogue";
 
@@ -190,6 +191,8 @@ function usePack(t: Thing) {
   return pack;
 }
 function Body({ t }: { t: Thing }) {
+  useOwnedHere();
+  const { paid, offer } = usePaid(t), locked = paid && offer.is === "paid";
   const tr = useTryOn(), { mine, on } = useHave(t), tries = t.entry && t.kind !== "plugin" && t.kind !== "wallpaper" && t.kind !== "cursor", l = t.listed, pack = usePack(t);
   const me = useCommunity((s) => s.me), ready = useCommunity((s) => s.ready), kept = useKept(l, mine), own = !!l && me?.id === l.owner, visitor = useVisitor(), social = l?.release !== undefined; // a server without saves and reviews says nothing about them
   return (
@@ -211,11 +214,11 @@ function Body({ t }: { t: Thing }) {
           <div className="flex flex-wrap items-center gap-2">
             <MainButton t={t} size="" />
             {tries && <button type="button" data-try={t.id} className="btn btn-secondary" onClick={() => void tr.tryOn(t)}><Eye size={15} aria-hidden /> Try on</button>}
-            {pack && !(mine && canWear()) && <CursorFiles t={t} pack={pack} />}
+            {pack && !(mine && canWear()) && !(locked && !mine) && <CursorFiles t={t} pack={pack} />}
             {kept.mine && <button type="button" className="btn btn-secondary" aria-pressed={kept.mine.saved} onClick={() => void kept.keep()}><Bookmark size={15} aria-hidden fill={kept.mine.saved ? "currentColor" : "none"} /> {kept.mine.saved ? "Saved" : "Save"}</button>}
             {ready && !me && social && <button type="button" className="btn btn-ghost" onClick={() => void kept.keepNew()}><Bookmark size={15} aria-hidden /> Save</button>}
           </div>
-          <p className="text-caption text-ink-3">{on ? "It's in use now." : mine ? "It's saved on this computer and works without internet." : `Free${connected() ? " with an account" : ""}. It's saved on this computer, and nothing changes until you use it.`}{kept.mine && !kept.mine.installed && !mine && " Your account remembers that you downloaded it, so you can review it. The maker sees only how many did."}</p>
+          <p className="text-caption text-ink-3">{on ? "It's in use now." : mine ? "It's saved on this computer and works without internet." : locked ? `It comes with Qloudy Premium${offer.cents ? `, or costs ${cash(offer.cents)} on its own` : ""}.${t.kind === "cursor" ? " Try it with your own mouse here, that's free." : ""}` : paid ? "It's yours. It's saved on this computer, and nothing changes until you use it." : `Free${connected() ? " with an account" : ""}. It's saved on this computer, and nothing changes until you use it.`}{kept.mine && !kept.mine.installed && !mine && " Your account remembers that you downloaded it, so you can review it. The maker sees only how many did."}</p>
           {!mine && tooNew(l?.format) && <p className="text-body text-ink">It was made with a newer QloudUI. Update QloudUI, then get it.</p>}
           {own && social && <p className="text-body text-ink-2">To change it, <Link to={`/market/publish?over=${l.id}`} className="text-accent underline">publish an update</Link>. Its link, reviews and numbers stay.</p>}
           {l && <Maker t={l} />}

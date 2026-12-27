@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { usePictures } from "./pictures";
 import { useLibrary } from "./library";
 import { templateById, useDraft } from "./theme-state";
@@ -29,12 +29,9 @@ describe("pass 10: Dashboard, How to use, Files and Community", () => {
     const body = page().querySelector("header + div")!;
     expect(body.className).toMatch(/(^|\s)px-8(\s|$)/); // the header is px-8 at every width
     expect(body.className).not.toMatch(/(^|\s)px-4(\s|$)/);
-    const steps = screen.getByRole("heading", { name: "Your first theme" }).closest("section")!;
-    const sections = ["Home", "Customize", "Every part"].map((s) => screen.getByRole("heading", { name: s, level: 2 }).closest("section")!);
-    const links = [steps, ...sections].flatMap((c) => within(c as HTMLElement).queryAllByRole("link"));
-    expect(links.length).toBeGreaterThan(8);
-    for (const a of links) tall(a);
-    for (const s of sections) for (const a of within(s as HTMLElement).queryAllByRole("link")) sameRow(a);
+    const rows = [...page().querySelectorAll<HTMLDetailsElement>("details.guide-row")], links = rows.flatMap((r) => [...r.querySelectorAll("a")]).filter((x) => !x.classList.contains("btn") && !x.classList.contains("text-accent")); // not the buttons, nor a link inside a sentence
+    expect(rows.length).toBe(5); expect(links.length).toBeGreaterThan(8);
+    for (const x of links) { tall(x); if (rows[0].contains(x)) sameRow(x); }
   });
 
   it("the Undo after a delete is a 24 px target on Files, Themes and Settings", async () => {

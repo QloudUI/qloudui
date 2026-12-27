@@ -4,7 +4,7 @@ import { fetchItem, fixtureSource } from "../catalogue";
 import { CursorBoard, CursorFace } from "../cursor-face";
 import { plainWords } from "../plugins";
 import { insideParts, PART_NAME } from "../inside";
-import { THEME_PARTS } from "../schema/catalogue";
+import { isPremiumCursor, THEME_PARTS } from "../schema/catalogue";
 import { PREMIUM_TEMPLATES, TEMPLATES } from "../schema/theme";
 import { EXAMPLES } from "../sample-apps";
 import { SHELVES } from "../shelf";
@@ -30,7 +30,7 @@ it("Qloudy Verse shows every thing as the Marketplace draws it", async () => {
       continue;
     }
     things[e.id] = item.kind === "plugin" ? { does: plainWords(item) }
-      : item.kind === "cursor" ? { pack: item.pack, pic: html(<CursorFace pack={item.pack} />, e.id), board: html(<CursorBoard pack={item.pack} />, e.id) }
+      : item.kind === "cursor" ? { pack: item.pack, ...(isPremiumCursor(e.id) && { paid: true }), pic: html(<CursorFace pack={item.pack} />, e.id), board: html(<CursorBoard pack={item.pack} />, e.id) }
       : { pic: html(<Thumb entry={e} state={{ ref: { current: null }, seen: true, url: null, item }} />, e.id).replace(ICON, (_, rest, i) => `<img src="/assets/apps/${EXAMPLES[+i][0].toLowerCase()}.svg"${rest}`) };
   }
   const sections = Object.fromEntries(SHELVES.map((s) => [s.kind, { name: s.tab, about: s.about }]));

@@ -156,7 +156,7 @@ describe("Apply to my PC, applying", () => {
     useDraft.getState().edit((d) => { d.system = { lockScreen: d.displays[0].wallpaper.asset }; });
     await at("/apply", "Apply to my PC");
     fireEvent.click(await screen.findByRole("button", { name: "Apply to my PC" }));
-    expect(await screen.findByText("Applied the wallpaper, light or dark and accent of Midnight City. The lock screen didn't change: Windows said no. Your old look is saved, so you can put it back.")).toBeTruthy();
+    expect(await screen.findByText("Applied Midnight City. The lock screen didn't change: Windows said no. Your old look is saved, so you can put it back.")).toBeTruthy();
     expect(await screen.findByRole("button", { name: "Put my old look back" })).toBeTruthy();
     expect(tauri.calls.map(([c]) => c)).toContain("show_dock"); // the new dock still goes up, so the last theme's can't stay
   });
@@ -438,7 +438,7 @@ describe("Apply to my PC, where an opened theme file lands", () => {
     await at("/apply", "Apply to my PC");
     const card = (await screen.findByRole("heading", { name: "Midnight City" })).closest("section")!;
     expect(within(card).getByText(/From midnight-city.crackedui, the file you opened/)).toBeTruthy();
-    expect(within(card).getByText("Light")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "What changes on this PC" })).getByText("Light")).toBeTruthy();
     expect(sent()).toEqual([]); // opening the file changes nothing
     fireEvent.click(screen.getByRole("button", { name: "Apply to my PC" }));
     expect(await screen.findByText(/^Applied Midnight City to Windows/)).toBeTruthy();

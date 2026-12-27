@@ -1,5 +1,6 @@
 import { isMac } from "./keys";
 import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type ComponentType } from "react";
+import { flushSync } from "react-dom";
 import { ImagePlus, Maximize2, Monitor, Plus } from "lucide-react";
 import { useTrial } from "./trial-state";
 import { useScheduledWall, useSlotFade } from "./wall-schedule-hook";
@@ -90,6 +91,17 @@ export const dockTile = (pinned: boolean, c: { accent: string; text: string }): 
 export const OWN_SHAPE: CSSProperties = { background: "none", boxShadow: "none", overflow: "visible" };
 export const iconSize = (mac: boolean): CSSProperties => (mac ? { width: "118%", height: "118%", maxWidth: "none" } : { width: "70%", height: "70%" });
 
+/* One observer for every preview: the browser lays the page out once, then each hears its width, still before the first paint. When each asked for
+   its own clientWidth, the browser laid the whole page out again for every one of them: 26 seconds on a slow computer's Dashboard (27 Dec 2026). */
+const widths = new Map<Element, (w: number) => void>();
+let sizes: ResizeObserver | undefined;
+function onWidth(el: Element, hear: (w: number) => void) {
+  if (typeof ResizeObserver === "undefined") return hear(el.clientWidth); // jsdom has none; the small copy stays
+  sizes ??= new ResizeObserver((all) => flushSync(() => all.forEach((e) => widths.get(e.target)?.(e.contentRect.width))));
+  widths.set(el, hear); sizes.observe(el);
+  return () => { widths.delete(el); sizes!.unobserve(el); };
+}
+
 /** `open` shows one of the drawn pop-ups (launcher, start, tray, a window) as if it had just been opened. `layer` is drawn over the
  *  desktop (wallpaper, clock, widgets) and under the dock and taskbar, as windows are (the Layouts page puts sample windows there).
  *  `dashboard` shows a format 4 dashboard already open. `below` draws the real screen after Apply instead (apply-here.tsx): a strip
@@ -107,11 +119,7 @@ export function Preview({ t: t1, canvas, open, layer, dashboard, os, below, dock
   useLayoutEffect(() => {
     const el = fig.current;
     if (!el) return;
-    const fit = () => setSmall(el.clientWidth * devicePixelRatio <= 480);
-    fit();
-    if (typeof ResizeObserver === "undefined") return; // jsdom has none; the small copy stays
-    const ro = new ResizeObserver(fit); ro.observe(el);
-    return () => ro.disconnect();
+    return onWidth(el, (w) => setSmall(w * devicePixelRatio <= 480));
   }, []);
   const real = below !== undefined, sched0 = useScheduledWall(t, small ?? true), sched = real ? null : sched0; // the time-of-day picture, while that setting is on (Wallpaper page)
   const chosen = useWallUrl(t, small ?? true), url = small === null ? null : sched ? sched.url : chosen;
@@ -190,7 +198,7 @@ export function Preview({ t: t1, canvas, open, layer, dashboard, os, below, dock
     <LookCtx.Provider value={tried}>
     <figure
       ref={fig}
-      aria-label={`Preview of ${t.metadata.name}`}
+      aria-label={`Preview of ${t.metadata.name}`} data-small={small || undefined}
       onPointerDown={canvas && ((e) => canvas.grab("wallpaper", e))}
       className={`relative aspect-video w-full overflow-hidden rounded-[10px] border border-line [container-type:inline-size] ${canvas?.selected === "wallpaper" ? "outline-2 outline-offset-2 outline-accent-fill" : ""}`}
       style={{ background, fontFamily: FONT[clock ? (resolve(t, clock.style.font) as UiFont) : "system"], ...(own && { aspectRatio: `${screen.w} / ${screen.h}`, "--u": `calc(100cqw / ${screen.w})` } as CSSProperties) }}

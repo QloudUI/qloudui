@@ -17,11 +17,13 @@ pub mod helper;
 mod lock;
 mod media;
 mod open_apps;
+mod pc;
 mod preview;
 #[cfg(windows)]
 mod store;
 mod taskbar;
 mod update;
+mod window;
 pub mod look;
 pub mod screens;
 
@@ -51,6 +53,7 @@ fn system_check(app: tauri::AppHandle) -> SystemInfo {
 
 fn open_main(app: &tauri::AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
+        window::shows(&w);
         let _ = w.show(); // closed with the theme on the screen, it was only hidden
         let _ = w.unminimize();
         let _ = w.set_focus();
@@ -173,7 +176,7 @@ pub fn run() {
         .manage(desk::Gauge(Mutex::new(None)))
         .manage(helper::Opened(Mutex::new(if updated { None } else { helper::theme_arg(std::env::args_os()) }))) // an update starts the app with its old arguments
         .manage(update::Found(Mutex::new(None)))
-        .invoke_handler(tauri::generate_handler![system_check, bar_menu, helper::opened_theme, helper::opened_theme_bytes, helper::find_design, helper::forget_theme, helper::apply_look, helper::apply_lock, helper::other_screens, helper::apply_screen, helper::has_old_look, helper::restore_look, helper::look_drift, helper::look_fix, helper::look_accept, cursors::cursor_file, cursors::apply_cursors, cursors::cursors_on, cursors::restore_cursors, dock::work_area, dock::dock_room, dock::apple_widgets, dock::wallpaper_cover, dock::show_dock, dock::hide_dock, dock::dock_away, dock::dock_front, dock::show_part, dock::hide_part, dock::launch_pin, dock::pin_icon, dock::app_icon, taskbar::show_bar, taskbar::hide_bar, taskbar::press_shell, open_apps::open_apps, open_apps::open_app_icon, open_apps::focus_app, launcher::set_launcher, launcher::hide_launcher, launcher::find_apps, launcher::start_apps, launcher::taskbar_pins, desk_icons::desktop_state, desk_icons::show_desktop_icons, desk_tidy::tidy_desktop, desk_tidy::untidy_desktop, desk_tidy::desk_tidied, live::desk_live, launcher::open_app, launcher::found_icon, launcher::set_start, launcher::search_web, keychain::session_get, keychain::session_set, keychain::session_remove, media::media_now, media::media_act, media::volume_now, media::volume_act, desk::pc_stats, desk::set_aside, desk::starts_with_windows, desk::start_with_windows, discord::discord_link, discord::discord_cancel, discord::open_link, events::keep_awake, events::set_recipe_keys, events::watch_fullscreen, media::volume_set, open_apps::close_app, launcher::open_slot, launcher::open_found, preview::show_preview, preview::hide_preview, preview::preview_now, update::find_update, update::install_update])
+        .invoke_handler(tauri::generate_handler![system_check, bar_menu, window::main_drawn, window::main_drag, window::main_menu, pc::pc_look, pc::pc_set, pc::pc_undo, pc::pc_open, helper::opened_theme, helper::opened_theme_bytes, helper::find_design, helper::forget_theme, helper::apply_look, helper::apply_lock, helper::other_screens, helper::apply_screen, helper::has_old_look, helper::restore_look, helper::look_drift, helper::look_fix, helper::look_accept, cursors::cursor_file, cursors::apply_cursors, cursors::cursors_on, cursors::restore_cursors, dock::work_area, dock::dock_room, dock::apple_widgets, dock::wallpaper_cover, dock::show_dock, dock::hide_dock, dock::dock_away, dock::dock_front, dock::show_part, dock::hide_part, dock::launch_pin, dock::pin_icon, dock::app_icon, taskbar::show_bar, taskbar::hide_bar, taskbar::press_shell, open_apps::open_apps, open_apps::open_app_icon, open_apps::focus_app, launcher::set_launcher, launcher::hide_launcher, launcher::find_apps, launcher::start_apps, launcher::taskbar_pins, desk_icons::desktop_state, desk_icons::show_desktop_icons, desk_tidy::tidy_desktop, desk_tidy::untidy_desktop, desk_tidy::desk_tidied, live::desk_live, launcher::open_app, launcher::found_icon, launcher::set_start, launcher::search_web, keychain::session_get, keychain::session_set, keychain::session_remove, media::media_now, media::media_act, media::volume_now, media::volume_act, desk::pc_stats, desk::set_aside, desk::starts_with_windows, desk::start_with_windows, discord::discord_link, discord::discord_cancel, discord::open_link, events::keep_awake, events::set_recipe_keys, events::watch_fullscreen, media::volume_set, open_apps::close_app, launcher::open_slot, launcher::open_found, preview::show_preview, preview::hide_preview, preview::preview_now, update::find_update, update::install_update])
         .setup(move |app| {
             taskbar::recover(app.handle()); // after a crash, Windows' own taskbar is still set to hide
             if restoring {
@@ -182,16 +185,19 @@ pub fn run() {
             taskbar::listen_for_shell(app.handle());
             media::watch(app.handle().clone());
             // on Windows the app draws its own top bar (src/win-bar.tsx); the window is still hidden, so nothing flashes
-            #[cfg(windows)]
             if let Some(w) = app.get_webview_window("main") {
+                #[cfg(windows)]
                 let _ = w.set_decorations(false);
+                window::place(&w);
             }
             #[cfg(windows)]
             let quiet = quiet || store::at_sign_in();
             let icon = tray(app); // without its icon the app still works: closing the window quits, as below
             // started by Windows: only the parts come up, and the window waits behind the icon. Without an icon there'd be no way to it.
             if update::just_updated(app.handle()) || icon.is_err() || updated || !quiet {
-                open_main(app.handle());
+                window::open_when_drawn(app.handle());
+            } else if let Some(w) = app.get_webview_window("main") {
+                window::rest(&w, true);
             }
             desk::watch_full_screen(app.handle().clone());
             Ok(())
@@ -200,10 +206,17 @@ pub fn run() {
         // With nothing up, or no icon by the clock to quit from, closing quits.
         .on_window_event(|w, e| {
             if w.label() == "main" {
+                let main = w.app_handle().get_webview_window("main");
+                match e {
+                    tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) => { main.iter().for_each(window::moved); return }
+                    tauri::WindowEvent::Focused(false) | tauri::WindowEvent::CloseRequested { .. } => window::keep(w.app_handle()),
+                    _ => {}
+                }
                 match e {
                     tauri::WindowEvent::CloseRequested { api, .. } if w.app_handle().tray_by_id(TRAY).is_some() && in_use(w.app_handle()) => {
                         api.prevent_close();
                         let _ = w.hide();
+                        main.iter().for_each(|m| window::rest(m, true));
                     }
                     tauri::WindowEvent::Destroyed => quit(w.app_handle()),
                     _ => {}

@@ -14,6 +14,19 @@ afterEach(() => { cleanup(); delete (HTMLElement.prototype as { animate?: unknow
 const moved = (t: Theme) => { const d = structuredClone(t); setDock(dockOf(d), "left"); return d; };
 
 describe("the preview's details", () => {
+  it("lets a drop of the new look fall into a big preview, with one ring on the water, and leaves it out with Light effects", () => {
+    const box = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ left: 0, top: 0, width: 800, height: 450, right: 800, bottom: 450, x: 0, y: 0, toJSON() {} } as DOMRect);
+    const press = () => { fireEvent.pointerDown(document.body, { clientX: 5, clientY: 5 }); fireEvent.pointerUp(document.body); };
+    const { container, rerender } = render(<Preview t={templateById("midnight-city")} />);
+    press(); rerender(<Preview t={templateById("arena")} />);
+    expect(container.querySelectorAll("[data-drop]")).toHaveLength(2); // the drop and its ring
+    document.documentElement.setAttribute("data-lite", "");
+    press(); rerender(<Preview t={templateById("cloud-nine")} />);
+    expect(container.querySelector("[data-drop]")).toBeNull(); // the last one is cleared, and no new one falls
+    expect(container.querySelectorAll("[data-spread]")).toHaveLength(2);
+    document.documentElement.removeAttribute("data-lite"); box.mockRestore();
+  });
+
   it("rings the part that changed, and only that part", () => {
     const t = templateById("midnight-city");
     const { container, rerender } = render(<Preview t={t} />);
@@ -42,6 +55,7 @@ describe("the preview's details", () => {
     fireEvent.pointerDown(document.body, { clientX: 5, clientY: 5 }); fireEvent.pointerUp(document.body);
     rerender(<Preview t={templateById("arena")} />);
     expect(container.querySelectorAll("[data-spread]")).toHaveLength(2); // the old picture and the new one opening over it
+    expect(container.querySelector("[data-drop]")).toBeNull(); // jsdom has no sizes, so this counts as a small card: no drop there
     expect(container.querySelector("[data-ring]")).toBeNull(); // a new template isn't "a change to one part"
     const tiles = calls.filter((c) => (c.el as HTMLElement).closest('[data-part="dock"]'));
     expect(tiles).toHaveLength(5);
@@ -50,5 +64,6 @@ describe("the preview's details", () => {
     fireEvent.keyDown(document.body, { key: "ArrowRight" });
     rerender(<Preview t={templateById("cloud-nine")} />);
     expect(calls).toHaveLength(0);
+    expect(container.querySelector("[data-spread]")).toBeNull(); // and the one still opening from the mouse is gone
   });
 });

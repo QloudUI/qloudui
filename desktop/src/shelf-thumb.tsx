@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { PartLook, SAMPLE, SampleCtx, inks, plateStyle, type Colours } from "./dock-look";
 import { fetchItem, looksOf, type Source } from "./catalogue";
+import { whenCalm } from "./calm";
 import { SampleIcon } from "./sample-apps";
 import { sceneCss } from "./wallpapers";
 import { THEME_PARTS, type Entry, type Item, type PartItem, type PartKind } from "./schema/catalogue";
@@ -136,9 +137,10 @@ export function useSeenItem(entry: Entry, src: Source) {
   const ref = useRef<HTMLDivElement>(null), [seen, setSeen] = useState(false), [item, setItem] = useState<Item | "failed" | null>(null), url = src.previewUrl(entry);
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return setSeen(true); // no observer to ask: draw it now
-    const io = new IntersectionObserver((hits) => { if (hits.some((h) => h.isIntersecting)) { setSeen(true); io.disconnect(); } }, { rootMargin: "120px" });
+    let back = () => {};
+    const io = new IntersectionObserver((hits) => { back(); if (hits[hits.length - 1].isIntersecting) back = whenCalm(() => { io.disconnect(); setSeen(true); }); }, { rootMargin: "300px", scrollMargin: "300px" });
     io.observe(ref.current!);
-    return () => io.disconnect();
+    return () => { back(); io.disconnect(); };
   }, []);
   useEffect(() => {
     if (!seen || url) return;

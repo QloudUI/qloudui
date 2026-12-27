@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, Pencil, Save, Search, SquarePen, Trash2, X } from "lucide-react";
 import { buildsIn, changesIn, dayGroup, looksIn, renameChat, themeOf, useChats, type Build, type Chat } from "./chats";
 import { useLibrary } from "./library";
+import { Near } from "./near";
 import { Preview, Segmented } from "./preview";
 import { TEMPLATES, type Theme } from "./schema/theme";
 
@@ -16,17 +17,9 @@ const day = (at: number) => new Date(at).toLocaleDateString([], { day: "numeric"
 const when = (at: number) => { const g = dayGroup(at); return g === "Today" ? time(at) : g === "Yesterday" ? g : day(at); };
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
-/** A small preview that's drawn once it comes near the screen, so a long chat doesn't draw dozens of desktops to open. */
 function Look({ t, b }: { t: Theme; b: Build }) {
   const looks = useMemo(() => looksIn(b), [b]);
-  const box = useRef<HTMLDivElement>(null), [near, setNear] = useState(typeof IntersectionObserver !== "function");
-  useEffect(() => {
-    if (near) return;
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) setNear(true); }, { rootMargin: "300px" });
-    io.observe(box.current!);
-    return () => io.disconnect();
-  }, [near]);
-  return <div ref={box} aria-hidden className="build-look">{near ? <Preview t={t} looks={looks} /> : <div className="aspect-video" />}</div>;
+  return <Near className="build-look"><Preview t={t} looks={looks} /></Near>;
 }
 
 /** A list under its days: Today, Yesterday, and so on. */

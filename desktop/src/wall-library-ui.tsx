@@ -20,7 +20,7 @@ export function Small({ w, ...img }: { w: Wall } & Omit<ComponentProps<"img">, "
   useEffect(() => { // the clean copy is fetched only for a tile coming into view
     const el = at.current; if (!el || near) return;
     if (typeof IntersectionObserver === "undefined") return setNear(true);
-    const o = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { setNear(true); o.disconnect(); } }, { rootMargin: "400px" });
+    const o = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { setNear(true); o.disconnect(); } }, { rootMargin: "400px", scrollMargin: "400px" });
     o.observe(el); return () => o.disconnect();
   }, [near]);
   return <img ref={at} src={useSmall(w, near)} alt="" loading="lazy" {...img} />;

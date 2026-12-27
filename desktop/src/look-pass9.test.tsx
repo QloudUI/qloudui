@@ -50,7 +50,7 @@ describe("pass 9: Themes and Settings", () => {
 
   it("each open-source entry in Settings is set apart, so a wrapped name doesn't run into the next", async () => {
     await open("/settings", "Settings");
-    const list = screen.getByRole("heading", { name: "Built with open-source software" }).nextElementSibling!;
+    const list = screen.getByText("Built with open-source software").closest("details")!.querySelector("ul")!;
     expect(list.tagName).toBe("UL");
     expect(list.className).toContain("divide-y");
     for (const li of list.querySelectorAll("li")) for (const c of ["py-2", "first:pt-0", "gap-y-1"]) expect(li.className).toContain(c); // like the shortcut list beside it

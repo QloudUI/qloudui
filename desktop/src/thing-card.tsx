@@ -6,6 +6,7 @@ import { fileUrl, unseen, useCommunity } from "./community";
 import { Small } from "./people";
 import { CursorFace } from "./cursor-face";
 import { plainWords } from "./plugins";
+import { Near } from "./near";
 import { Preview } from "./preview";
 import { average, many, tooNew } from "./market-facts";
 import { Flip, QrBack, shareUrl } from "./share";
@@ -53,7 +54,7 @@ function EntryPicture({ e, t }: { e: Entry; t: Thing }) {
 /** What it looks like: drawn from the item itself, the picture its maker published, or a theme of yours as it is now. */
 export function Picture({ t, alt = "" }: { t: Thing; alt?: string }) {
   if (t.entry) return <EntryPicture e={t.entry} t={t} />;
-  if (t.saved) return <Preview t={t.saved.theme} />;
+  if (t.saved) return <Near><Preview t={t.saved.theme} /></Near>;
   return <div className="theme-pic" style={{ cursor: "inherit" }}>{t.listed?.picture ? <img src={fileUrl(t.listed.picture)} alt={alt} loading="lazy" className="size-full object-cover" /> : <Image size={20} aria-hidden className="text-ink-3" />}</div>;
 }
 

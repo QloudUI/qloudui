@@ -1,0 +1,34 @@
+/* The drawing on the This PC page. Everything that glides is a transform, an opacity or a colour. */
+.pc-draw { --win: #fbfcfe; --line: #0b1b3a1f; --bar: #f3f6fb; --on-bar: #0b1b3a; position: relative; aspect-ratio: 16 / 10; overflow: hidden; container-type: inline-size; border-radius: 16px;
+  background: var(--wall) center / cover, var(--surface-2); box-shadow: var(--edge), 0 0 0 1px var(--line); font-family: system-ui, sans-serif; }
+.pc-draw[data-dark-apps] { --win: #1f232b; --line: #ffffff26; }
+.pc-draw[data-dark-bar] { --bar: #1b1f27; --on-bar: #f4f7fc; }
+.pc-draw[data-tint-bar] { --bar: color-mix(in oklab, var(--tint) 62%, #000); }
+.pc-win { position: absolute; top: 13%; left: 10%; width: 50%; height: 52%; overflow: hidden; border-radius: 1.8cqw; background: var(--win); box-shadow: 0 0 0 1px var(--line), 0 2.4cqw 5cqw -2cqw #0008; transition: background-color 260ms var(--ease-out); }
+.pc-win.pc-front { top: 26%; left: 38%; }
+.pc-win b { display: flex; justify-content: flex-end; gap: 1.1cqw; padding: 1.5cqw; margin-bottom: 2cqw; transition: background-color 260ms var(--ease-out); }
+.pc-draw[data-tint-title] .pc-front b { background: var(--tint); } /* Windows colours only the window in front */
+.pc-win b i { width: 1.5cqw; height: 1.5cqw; border-radius: 50%; background: color-mix(in srgb, currentColor 30%, transparent); }
+.pc-draw[data-dark-apps] .pc-win { color: #fff; }
+.pc-win { color: #0b1b3a; }
+.pc-win p { width: 78%; height: 1.7cqw; margin: 0 3cqw 1.9cqw; border-radius: 1cqw; background: color-mix(in srgb, currentColor 16%, transparent); }
+.pc-win p:nth-of-type(2) { width: 62%; }
+.pc-win p:nth-of-type(3) { width: 70%; }
+.pc-win span { position: absolute; right: 3cqw; bottom: 3cqw; width: 11cqw; height: 4cqw; border-radius: 1cqw; background: var(--tint); }
+.pc-bar { position: absolute; inset: auto 0 0; height: 9.5cqw; color: var(--on-bar); }
+.pc-bar::before { content: ""; position: absolute; inset: 0; background: var(--bar); opacity: 0.72; transition: background-color 260ms var(--ease-out), opacity 260ms var(--ease-out); }
+.pc-draw[data-solid] .pc-bar::before { opacity: 1; }
+.pc-apps { position: absolute; top: 0; left: 0; display: flex; align-items: center; gap: 1.4cqw; height: 100%; padding: 0 1.6cqw; transform: translateX(calc(50cqw - 50%)); transition: transform 420ms var(--spring); }
+.pc-draw[data-left] .pc-apps { transform: none; }
+.pc-apps i { display: flex; align-items: center; height: 5.4cqw; min-width: 5.4cqw; border-radius: 1.3cqw; }
+.pc-start { background: conic-gradient(from 90deg, #4aa8ff 0 25%, #2f8cf0 0 50%, #2f8cf0 0 75%, #4aa8ff 0); scale: 0.8; }
+.pc-view { scale: 0.72; box-shadow: inset 0 0 0 0.55cqw currentColor; opacity: 0.7; }
+.pc-app { background: color-mix(in srgb, currentColor 14%, transparent); }
+.pc-app::before { content: ""; flex: none; width: 3.4cqw; height: 3.4cqw; margin: 1cqw; border-radius: 0.9cqw; background: #ff9f43; }
+.pc-app:nth-last-of-type(2)::before { background: #26c281; }
+.pc-app:last-of-type::before { background: #6c8cff; }
+.pc-app s { display: none; padding-right: 1.4cqw; font-size: 2.3cqw; text-decoration: none; animation: backdrop-in 200ms ease-out; }
+.pc-draw[data-names="2"] s, .pc-draw[data-names="1"] .pc-app:nth-last-of-type(-n + 2) s { display: block; }
+.pc-bar time { position: absolute; top: 0; right: 2cqw; line-height: 9.5cqw; font-size: 2.5cqw; font-variant-numeric: tabular-nums; }
+.pc-draw[data-still] * { transition: none !important; animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .pc-draw * { transition: none !important; animation: none !important; } }

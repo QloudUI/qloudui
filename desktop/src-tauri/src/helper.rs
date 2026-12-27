@@ -9,7 +9,7 @@ use crate::lock;
 use crate::look::{self, Fit, Mode, Saved};
 use crate::screens::{self, Kept};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, RwLock};
 use tauri::ipc::{InvokeBody, Request, Response};
 use tauri::Manager;
 
@@ -240,6 +240,10 @@ fn clear_older(d: &Path, prefix: &str, keep: &Path) {
     }
 }
 
+/// Putting a look on or back has the desktop to itself. The lock screen (Windows takes seconds over it) and the other screens' pictures
+/// follow a look and may run side by side, but Put my old look back waits for them: a theme's lock screen landing after it had no undo left.
+static LOOK: RwLock<()> = RwLock::new(());
+
 /// Apply a lock screen picture, sent as the raw body. The look and the old lock screen picture are saved first.
 #[tauri::command]
 pub async fn apply_lock(app: tauri::AppHandle, request: Request<'_>) -> Result<Option<String>, String> {
@@ -248,6 +252,7 @@ pub async fn apply_lock(app: tauri::AppHandle, request: Request<'_>) -> Result<O
         return Err("the lock screen picture is too big".into());
     }
     let ext = picture_ext(bytes).ok_or("the lock screen picture isn't a JPEG or PNG picture")?;
+    let _with = LOOK.read().unwrap_or_else(|e| e.into_inner());
     let d = dir(&app)?;
     keep_before(&d, look::current)?;
     complete_before(&d, look::current_accent)?;
@@ -271,6 +276,7 @@ pub async fn apply_look(app: tauri::AppHandle, request: Request<'_>) -> Result<(
         return Err("the wallpaper is too big".into());
     }
     let ext = picture_ext(bytes).ok_or("the wallpaper isn't a JPEG or PNG picture")?;
+    let _alone = LOOK.write().unwrap_or_else(|e| e.into_inner());
     let d = dir(&app)?;
     keep_before(&d, look::current)?;
     complete_before(&d, look::current_accent)?;
@@ -312,6 +318,7 @@ pub async fn apply_screen(app: tauri::AppHandle, request: Request<'_>) -> Result
     let ext = picture_ext(bytes).ok_or("the picture isn't a JPEG or PNG picture")?;
     let id = request.headers().get("x-screen").and_then(|v| v.to_str().ok()).unwrap_or("");
     let i = screens::others(&screens::now()?).iter().position(|o| o.id == id).ok_or("that screen isn't connected any more")?;
+    let _with = LOOK.read().unwrap_or_else(|e| e.into_inner());
     let d = dir(&app)?;
     keep_before(&d, look::current)?;
     complete_screens(&d, screens_now)?;
@@ -333,6 +340,7 @@ pub async fn look_drift(app: tauri::AppHandle) -> Result<Vec<&'static str>, Stri
 /// Put the applied look back. The applied wallpaper's file is the newest kept, so it's still there.
 #[tauri::command]
 pub async fn look_fix(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    let _alone = LOOK.write().unwrap_or_else(|e| e.into_inner());
     let d = dir(&app)?;
     let applied = read_applied(&d).ok_or("there's no applied look saved")?;
     let mut b = put_back(&applied)?;
@@ -347,6 +355,14 @@ pub async fn look_fix(app: tauri::AppHandle) -> Result<Option<String>, String> {
 pub async fn look_accept(app: tauri::AppHandle) -> Result<(), String> {
     accept(&dir(&app)?);
     Ok(())
+}
+/// Light or dark changed on purpose on the This PC page. Only that is taken over, so Look Guard still sees a wallpaper Windows reset.
+pub fn accept_modes(d: &Path) {
+    if let (Some(mut a), Ok(now)) = (read_applied(d), look::current()) {
+        if a.system_light.is_none() && a.apps_light.is_none() { return } // the theme left them alone, so they aren't guarded
+        (a.system_light, a.apps_light) = (now.system_light, now.apps_light);
+        keep_applied(d, Ok(a));
+    }
 }
 fn accept(d: &Path) {
     if let Some(applied) = read_applied(d) {
@@ -365,6 +381,7 @@ pub async fn has_old_look(app: tauri::AppHandle) -> Result<bool, String> {
 /// try again. The lock screen picture is tried once: if Windows won't take it back, a note says so instead of blocking undo for good.
 #[tauri::command]
 pub async fn restore_look(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    let _alone = LOOK.write().unwrap_or_else(|e| e.into_inner());
     let d = dir(&app)?;
     let Some(s) = read_before(&d) else {
         let left = read_left(&d);
@@ -375,8 +392,12 @@ pub async fn restore_look(app: tauri::AppHandle) -> Result<Option<String>, Strin
         keep_left(&d, &b.left)?;
         return Ok(said(b.notes));
     };
+    let cleared = look::clear_modes(&s); // before put_back, which tells every window
     let screens::Back { mut notes, left } = put_back(&s)?;
     keep_left(&d, &left)?;
+    if cleared.is_err() {
+        notes.push("Light or dark didn't go back, so pick it in Windows Settings, Personalisation, Colours.".into());
+    }
     if let Some(show) = &s.slideshow && let Err(e) = screens::start_slideshow(show) {
         notes.push(format!("Your wallpaper slideshow didn't start again ({e}), so turn it on in Windows Settings, Personalisation, Background."));
     }

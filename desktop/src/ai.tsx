@@ -128,16 +128,18 @@ export function AiPage() {
     const into = kept ? asked(q, sentOf(files)) : "";
     if (!kept) setFree((l) => [...l, { id: `free-${nextId++}`, who: "me" as const, text: q, at: Date.now(), files: sentOf(files) }].slice(-30));
     const trip = alive.current;
-    const finish = (apply: () => Reply) => {
+    const finish = async (apply: () => Reply) => {
       if (trip !== alive.current) return;
       const before = snapNow(), built = watchBuild(), fold = oneStep();
       let r: Reply;
       try { r = apply(); } catch { r = { say: "Something went wrong. Try again in a moment.", changed: false }; }
       fold(r.also); // a message that did three things is one undo step, with the widgets and automations it made
+      const landed = useDraft.getState().draft, more = r.changed && r.via === "claude" ? await import("./reads-well").then((m) => m.readsWell(before.draft, () => trip === alive.current)).catch(() => "") : "";
+      if (more) r = { ...r, say: r.say + more };
       const id = kept ? answered(into, { text: r.say, go: r.go, next: r.next, spent: r.spent, ...(r.changed && { build: built(before.draft) }) }) : `free-${nextId++}`;
-      if (r.changed) around.current.set(id, { before, after: useDraft.getState().draft });
+      if (r.changed) around.current.set(id, { before, after: more ? useDraft.getState().draft : landed });
       if (!kept) setFree((l) => [...l, { id, who: "cloud" as const, text: r.say, at: Date.now(), spent: r.spent, go: r.go, premium: r.premium, next: r.next }].slice(-30));
-      setBusy(false);
+      if (trip === alive.current) setBusy(false); // stopped while the wallpaper was measured: a newer question may be waiting
     };
     const next = ready && asks ? () => answer(q) : think(q, files, () => trip === alive.current, asks);
     if (typeof next === "function") finish(next);

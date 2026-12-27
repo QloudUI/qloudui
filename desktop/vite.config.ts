@@ -1,13 +1,24 @@
 import { defineConfig } from "vitest/config";
+import type { Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 // @ts-expect-error type error without @types/node package
 import process from "node:process";
 const host = process.env.TAURI_DEV_HOST;
 
+/** The page's plain first picture goes on screen before the app's code runs: the code is fetched at once, and public/boot.js starts it after the first frame. */
+const firstPicture: Plugin = {
+  name: "first-picture", apply: "build",
+  transformIndexHtml: { order: "post", handler: (html) => {
+    const out = html.replace(/<script type="module" crossorigin src="(([^"]*?)assets\/[^"]+)"><\/script>/, '<script defer src="$2boot.js" data-entry="$1"></script>\n    <link rel="modulepreload" crossorigin href="$1">');
+    if (out === html) throw new Error("index.html: the app's own script isn't where first-picture looks for it");
+    return out;
+  } },
+};
+
 // https://vite.dev/config/
 export default defineConfig(() => ({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), firstPicture],
   test: {
     environment: "jsdom",
     setupFiles: ["src/test-setup.ts"],

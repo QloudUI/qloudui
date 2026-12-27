@@ -38,7 +38,7 @@ export function PhotoStart() {
   const drop = (e: DragEvent) => { e.preventDefault(); setOver(false); void take([...e.dataTransfer.files].find((f) => f.type.startsWith("image/")) ?? e.dataTransfer.files[0]); };
 
   return (
-    <section ref={box} aria-labelledby="photo-h" aria-busy={busy || undefined} data-photo-start
+    <section ref={box} aria-labelledby="photo-h" aria-busy={busy || undefined} data-photo-start={looks ? "open" : ""}
       onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false); }} onDrop={drop}
       className={`rounded-xl border bg-surface p-5 shadow-[var(--edge)] ${over ? "border-accent-fill outline-2 outline-dashed outline-accent-fill -outline-offset-8" : "border-line"}`}>

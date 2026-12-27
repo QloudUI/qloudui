@@ -2,12 +2,12 @@ import { create } from "zustand";
 
 /*
  * Soft click sounds for the app's own controls: a warm "tock" when a button goes down, a light tick for a choice,
- * and a two-note blip when a switch or checkbox turns on or off. Made with Web Audio in the app, so there are no
+ * a two-note blip when a switch or checkbox turns on or off, and a drop of water when a new look lands in a preview. Made with Web Audio in the app, so there are no
  * sound files, nothing is downloaded, and nothing plays unless someone presses something.
  * One listener on the document hears every control, so no component needs to know about it.
  * The sound starts on pointerdown, the same moment the press shows, so the two arrive together.
  */
-export type Click = "press" | "tick" | "on" | "off";
+export type Click = "press" | "tick" | "on" | "off" | "drop";
 const KEY = "crackedui.clicks";
 const LOUDEST = 0.05; // peak gain: quiet under music or a call
 
@@ -69,6 +69,7 @@ function sound(kind: Click, c: BaseAudioContext) {
   const t = c.currentTime + 0.005;
   if (kind === "press") { tone(c, t, 150, 95, 0.035, 0.05); grain(c, t, 1800, 0.03, 0.025); }
   else if (kind === "tick") { tone(c, t, 1100, 820, 0.018, 0.03); grain(c, t, 3800, 0.015, 0.015); }
+  else if (kind === "drop") { tone(c, t, 480, 1250, 0.03, 0.07); tone(c, t + 0.05, 900, 1500, 0.012, 0.06); } // a drop in water: the note rises as the bubble closes
   else { const [a, b] = kind === "on" ? [520, 780] : [780, 520]; tone(c, t, a, a, 0.022, 0.07, "triangle"); tone(c, t + 0.06, b, b, 0.022, 0.09, "triangle"); }
 }
 /** The one place sounds go out, so tests can listen in. */

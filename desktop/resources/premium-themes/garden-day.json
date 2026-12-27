@@ -119,12 +119,12 @@
         "height": 96
       },
       "style": {
-        "color": "{color.text}",
+        "color": "#fffdf0",
         "font": "{typography.ui}"
       },
       "props": {
         "hour12": false,
-        "showDate": true,
+        "showDate": false,
         "face": "lcd"
       }
     },

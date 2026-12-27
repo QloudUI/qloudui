@@ -54,7 +54,7 @@ export function dragHint(t: Theme) {
   const what = [...(has("clock") ? ["the clock"] : []), ...(has("widget") ? ["a widget"] : []), ...(t.desktop && t.shortcuts?.length ? ["a shortcut"] : []),
     ...(has("dock") ? ["the dock"] : []), ...(has("taskbar") ? ["the taskbar"] : [])];
   if (!what.length) return "";
-  const free = has("clock") || has("widget") ? ` The clock and widgets line up with the screen's centre, each other, the dock and the taskbar; hold ${altWord()} to place them freely.` : "";
+  const free = has("clock") || has("widget") ? ` They line up by themselves; hold ${altWord()} to place them freely.` : "";
   return `Drag ${what.length > 1 ? `${what.slice(0, -1).join(", ")} or ` : ""}${what[what.length - 1]} to move it.${free}`;
 }
 

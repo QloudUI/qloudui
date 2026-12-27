@@ -8,8 +8,11 @@ import { Header } from "./pages";
 import { systemCheck, type SystemInfo } from "./prefs";
 import { checkTheme, requiredCapabilities, resolve, TEMPLATES, type Theme, type UiFont } from "./schema/theme";
 import { useLibrary } from "./library";
+import { useCommunity } from "./me";
+import { greeting } from "./greeting";
 import { dockApps, ownApps, useMyApps } from "./my-apps";
 import { templateById, useDraft } from "./theme-state";
+import { Later, Near } from "./near";
 import { CLOCK, clockOf, dockAt, dockOf, Preview, wallOf } from "./preview";
 import { LookCheck } from "./look-check-card";
 import { WhatsInside } from "./whats-inside";
@@ -140,7 +143,7 @@ function Templates({ setPeek }: { setPeek: (id: string | null) => void }) {
           <label className="cursor-pointer">
             <input type="radio" name="dash-template" value={t.metadata.id} aria-labelledby={`tpl-${t.metadata.id}`} aria-describedby={t.metadata.description ? `tpl-${t.metadata.id}-about` : undefined} checked={current === t.metadata.id} onChange={(e) => choose(t.metadata.id, e.currentTarget)} className="peer sr-only" />
             <div aria-hidden className="rounded-[12px] border-2 border-transparent p-0.5 transition-colors group-hover:border-control peer-checked:border-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
-              {drawn ? <Preview t={t} /> : <div data-preview-later className="aspect-video w-full rounded-[10px] border border-line bg-surface-2" />}
+              {drawn ? <Near><Preview t={t} /></Near> : <div data-preview-later className="aspect-video w-full rounded-[10px] border border-line bg-surface-2" />}
             </div>
             <span id={`tpl-${t.metadata.id}`} className="mt-1.5 block px-0.5 text-body hyphens-auto [overflow-wrap:break-word] text-ink-2 peer-checked:font-medium peer-checked:text-ink">{t.metadata.name}</span>
             {t.metadata.description && <span id={`tpl-${t.metadata.id}-about`} className="block px-0.5 text-caption leading-snug text-ink-3 line-clamp-2">{t.metadata.description}</span>}
@@ -225,18 +228,16 @@ export function Dashboard() {
     return () => ro.disconnect();
   }, []);
   const inside = <WhatsInside t={t} id="dash-inside" />;
+  const name = useCommunity((s) => s.me?.name), hello = greeting(new Date().getHours(), name, draft.metadata.name, inLibrary ? "saved" : edited ? "yours" : "new");
 
   return (
     <>
-      <Header m={m}><p className="mt-0.5 text-ink-2">{m.about}</p></Header>
-      <div ref={page} className="@container space-y-4 px-8 pt-6">
-        {/* the computer first (Shimul, 9 Dec 2026): the quiz's previews are then drawn for the right system from the start */}
-        <ComputerPicker t={t} />
-        <PhotoStart />
+      <Header m={m}><p>{hello}</p></Header>
+      <div ref={page} className="@container space-y-4 px-8 pt-6 pb-10">
         {Welcome && <Welcome />}
-        {/* wide: the preview and What's inside on the left, the details on the right, so neither column leaves a hole */}
-        <section aria-labelledby="theme-h" className="grid gap-6 rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] @4xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] @4xl:grid-rows-[auto_1fr]">
-          <div key={looking ? `peek-${peek}` : baseId} className="swap-in self-start"><Preview t={t} /></div>
+        {/* your own desktop first. wide: the preview and What's inside on the left, the details on the right, so neither column leaves a hole */}
+        <section aria-labelledby="theme-h" className="grid gap-6 rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] @2xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <div key={looking ? `peek-${peek}` : baseId} className="swap-in self-start" data-hero><Preview t={t} /></div>
           <div className="flex min-w-0 flex-col gap-4">
             <div>
               <p className="text-caption font-semibold uppercase tracking-wider text-ink-3">{looking ? "Previewing" : "Your theme"}</p>
@@ -251,18 +252,19 @@ export function Dashboard() {
               <button onClick={() => useTrial.getState().view()} aria-describedby="apply-why" className="btn btn-secondary"><Maximize2 size={14} aria-hidden /> View full size</button>
               <ShareLook t={draft} base={baseId} />
             </div>
+            <div className="mt-auto border-t border-line pt-3"><ComputerPicker /></div>
             </>}
           </div>
         </section>
 
         {/* the same words while previewing, so it's said once when a preview starts, not on every arrow */}
         <p role="status" className="sr-only">{looking ? "Previewing at the top of the page. Enter tries it full size for 15 seconds, Space switches to it, Escape stops." : ""}</p>
-        {!looking && <div className="grid gap-4 @4xl:grid-cols-2 @4xl:[&>:only-child]:col-span-2"><TodaysDesktop /><RecentChanges /></div>}
+        <div className="grid gap-4 @3xl:grid-cols-2 @3xl:[&>:last-child:nth-child(odd)]:col-span-2 @3xl:[&>[data-photo-start=open]]:col-span-2">{!looking && <><TodaysDesktop /><RecentChanges /></>}<PhotoStart /></div>
         {/* Premium first (Manuel, 20 Dec 2026): under the free templates nobody scrolled far enough to find them */}
-        <PremiumThemes />
-        <Templates setPeek={setPeek} />
+        <Later><PremiumThemes /></Later>
+        <Later><Templates setPeek={setPeek} /></Later>
 
-        <section aria-labelledby="details-h" className="grid gap-6 rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] @4xl:grid-cols-2">
+        <Later><section aria-labelledby="details-h" className="grid gap-6 rounded-xl border border-line bg-surface p-5 shadow-[var(--edge)] @4xl:grid-cols-2">
           <div className="min-w-0">
             <h2 id="details-h" className="mb-3 text-body font-semibold text-ink-2">How {t.metadata.name} looks</h2>
             <Inside t={t} />
@@ -270,10 +272,8 @@ export function Dashboard() {
           <div className="min-w-0 border-t border-line pt-4 @4xl:border-t-0 @4xl:border-l @4xl:pl-6 @4xl:pt-0">{wide ? inside : (
             <details><summary className="cursor-pointer text-body text-ink-2 hover:text-ink">What's inside, and what it can't do</summary><div className="mt-3">{inside}</div></details>
           )}</div>
-        </section>
-        {!looking && <LookCheck />}
-
-        <ThisComputer />
+        </section></Later>
+        <Later>{!looking && <LookCheck />}<ThisComputer /></Later>
       </div>
     </>
   );

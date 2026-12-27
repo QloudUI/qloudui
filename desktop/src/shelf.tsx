@@ -3,8 +3,9 @@ import { ArrowRight, Search } from "lucide-react";
 import { Empty, LoadFailed } from "./pages";
 import { Preview, Segmented, Stage } from "./preview";
 import { useDraft } from "./theme-state";
+import { arrived, looked } from "./arrived";
 import { fetchItem, listItems, looksOf, source, type Source } from "./catalogue";
-import { useCatalogue } from "./catalogue-store";
+import { MADE, useCatalogue } from "./catalogue-store";
 import { useLibrary } from "./library";
 import { useOs } from "./computer";
 import { MarketBar } from "./market-bar";
@@ -104,8 +105,11 @@ const picksOf = (things: Thing[], k: Entry["kind"]) => inOrder(things.filter((t)
 /** All: how the Marketplace opens. */
 function Home({ things, painted, community, go, ...tr }: Try & { things: Thing[]; /** how many are in the wallpaper library */ painted: number; community?: Community; go: (t: Tab) => void }) {
   const top = picksOf(things, "theme").slice(0, 3), fresh = community?.things.slice(0, ROW) ?? [];
+  const ours = useMemo(() => things.filter((t) => !t.by && !t.id.startsWith(MADE)), [things]), news = useMemo(() => { const is = arrived(ours.map((t) => t.id)); return ours.filter((t) => is.has(t.id)).slice(0, ROW); }, [ours]);
+  useEffect(() => looked(ours.map((t) => t.id)), [ours]);
   return (
     <div className="space-y-9">
+      {news.length > 0 && <Row id="news-h" title="New since your last visit"><ul className="thing-row">{news.map((t) => <ThingCard key={t.id} t={t} chip onTry={tr.tryOn} trying={tr.trying === t.id} />)}</ul></Row>}
       {top.length > 0 && <Row id="picks-h" title="Picked by QloudUI"><ul className="thing-row" data-three>{top.map((t) => <ThingCard key={t.id} t={t} onTry={tr.tryOn} trying={tr.trying === t.id} />)}</ul></Row>}
       {painted > 0 && <VerseDoor />}
       {TABS.slice(1).map(({ v, label }) => { // Parts shows the best of each part, up to a row

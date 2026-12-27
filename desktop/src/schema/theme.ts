@@ -495,4 +495,6 @@ export const TEMPLATES: Theme[] = Object.values(files).map((f) => ThemeSchema.pa
 // Qloudy Premium's themes: the same format, shown on the Themes page with Payment required until buying opens (premium-themes.tsx).
 // The app ships only their 1280 px previews; the full pictures go to the server's paid bucket when payments open.
 const premium = import.meta.glob<Theme>("../../resources/premium-themes/*.json", { eager: true, import: "default" });
-export const PREMIUM_TEMPLATES: Theme[] = Object.values(premium).map((f) => ThemeSchema.parse(f));
+// Not checked here: 29 themes at every start held a slow computer's first picture up by a fifth of a second. theme.test.ts checks each file
+// instead, and whoever takes one as their own theme runs it through ThemeSchema.parse, which also puts it in the order themes are compared in.
+export const PREMIUM_TEMPLATES: Theme[] = Object.values(premium);

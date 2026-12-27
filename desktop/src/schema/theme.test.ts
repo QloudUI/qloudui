@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { checkTheme, checkThemeBytes, requiredCapabilities, resolve, settleVersion, TEMPLATES, type Theme } from "./theme";
+import { checkTheme, checkThemeBytes, requiredCapabilities, resolve, PREMIUM_TEMPLATES, settleVersion, TEMPLATES, ThemeSchema, type Theme } from "./theme";
 
 // the same files crates/theme tests in Rust
 const valid = import.meta.glob("../../resources/{default-themes,theme-fixtures/valid}/*.json", { eager: true, import: "default" });
 const invalid = import.meta.glob("../../resources/theme-fixtures/invalid/*.json", { eager: true, import: "default" });
 const name = (p: string) => p.split("/").pop()!.replace(".json", "");
+
+it("every premium theme passes the rules as it is in its file, since the app no longer checks them at start", () => {
+  expect(PREMIUM_TEMPLATES.length).toBeGreaterThan(20);
+  for (const t of PREMIUM_TEMPLATES) expect(ThemeSchema.parse(t), t.metadata.id).toStrictEqual(t); // the same content: nothing is filled in or left out
+});
 
 // Each broken file must fail for its own reason: the first problem must start with this field path.
 const BLAME: Record<string, string> = {

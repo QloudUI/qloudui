@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Laptop, Moon, RotateCcw, Sun, Undo2 } from "lucide-react";
 import { byId } from "./modules";
-import { Card, Header } from "./pages";
+import { Card, Fold, Header } from "./pages";
 import { systemCheck, useDevTools, useEffects, usePrefs, type Effects as Fx, type SystemInfo, type ThemeMode } from "./prefs";
 import { Segmented, Switch } from "./preview";
 import { START, useDraft } from "./theme-state";
 import { useLibrary } from "./library";
 import { putBack, useChats, wipeChats } from "./chats";
-import { ShortcutList } from "./shortcuts";
+import { ShortcutList, shortcutsHere } from "./shortcuts";
 import { diagnostics } from "./diagnostics";
 import { LEGAL, LegalLink } from "./legal";
 import { version } from "../package.json"; // named, so only the version string is bundled
@@ -163,7 +163,21 @@ function YourData() {
 
   return (
     <div className="space-y-4 text-body">
-      <p className="text-ink">Your themes stay on this computer until you share one, by exporting its file or publishing it to the Marketplace. Signing in keeps a profile on our server, and the Profile page lists what's in it. Our server also keeps which Marketplace themes you save, install and review while you're signed in. Other things go online when you use them: the weather widget sends the city you type to Open-Meteo, adding a widget from a link downloads that file, the free wallpaper library loads its pictures from qloudui.com when you open the Marketplace, the Wallpaper page or Files, and Qloudy Premium sends what you write to it, with your last few messages, any picture you add and its file name, and your theme's template, accent, dock and clock, through QloudUI's server to Claude, made by Anthropic. For a new theme or picture, Claude also searches the web for what you asked for. While you use a wallpaper Qloudy painted, its description and a small copy of it go along with your message. Our server keeps when you asked and whether a picture was painted, never what. Paying for Premium happens on Stripe's page, and our server keeps your subscription's number, state and dates, never your card. Your Premium chats and what they built are kept on this computer only.</p>
+      <ul className="space-y-1.5 text-ink">
+        <li>Your themes stay on this computer until you share one.</li>
+        <li>Signing in keeps a profile on our server. The Profile page lists what's in it.</li>
+        <li>The weather, the Marketplace and Qloudy Premium go online only when you use them.</li>
+      </ul>
+      <Fold label="What goes online, and when">
+        <dl className="space-y-3 text-ink-2">
+          <div><dt className="font-medium text-ink">Your themes</dt><dd className="mt-0.5">Your themes stay on this computer until you share one, by exporting its file or publishing it to the Marketplace.</dd></div>
+          <div><dt className="font-medium text-ink">Your account</dt><dd className="mt-0.5">Signing in keeps a profile on our server, and the Profile page lists what's in it. Our server also keeps which Marketplace themes you save, install and review while you're signed in.</dd></div>
+          <div><dt className="font-medium text-ink">Weather, widgets and pictures</dt><dd className="mt-0.5">Other things go online when you use them: the weather widget sends the city you type to Open-Meteo, adding a widget from a link downloads that file, and pages that show the Marketplace, plugins or the free wallpapers load their lists, files and pictures from qloudui.com. What other people publish comes from our server.</dd></div>
+          <div><dt className="font-medium text-ink">Qloudy Premium</dt><dd className="mt-0.5">Qloudy Premium sends what you write to it, with your last few messages, any picture you add and its file name, and your theme's template, accent, dock and clock, through QloudUI's server to Claude, made by Anthropic. For a new theme or picture, Claude also searches the web for what you asked for. While you use a wallpaper Qloudy painted, its description and a small copy of it go along with your message. Our server keeps when you asked and whether a picture was painted, never what. Your Premium chats and what they built are kept on this computer only.</dd></div>
+          <div><dt className="font-medium text-ink">Updates</dt><dd className="mt-0.5">The installed app asks GitHub whether there is a newer version of itself.</dd></div>
+          <div><dt className="font-medium text-ink">Paying</dt><dd className="mt-0.5">Paying for Premium happens on Stripe's page, and our server keeps your subscription's number, state and dates, never your card.</dd></div>
+        </dl>
+      </Fold>
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-ink-2">
         <dt>Saved themes</dt><dd className="text-ink">{items.length || "None yet"} <Link to="/themes" className="-my-1 ml-3 inline-block py-1 text-accent underline underline-offset-2">Open Themes</Link></dd>
         <dt>Working on</dt><dd className="text-ink">{draft.metadata.name}</dd>
@@ -242,8 +256,7 @@ function About() {
         <dd className="text-ink">{sys === undefined ? "Checking…" : sys ? `${sys.os} ${sys.arch}, WebView ${sys.webview}` : "A browser preview. Desktop features need the installed app."}</dd>
       </dl>
       <Diagnostics sys={sys ?? null} />
-      <div className="border-t border-line pt-4">
-        <h3 className="mb-2 text-body font-medium text-ink">Built with open-source software</h3>
+      <Fold label="Built with open-source software">
         <ul className="divide-y divide-line text-ink-2">
           {BUILT_WITH.map((b) => (
             <li key={b.name} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2 first:pt-0 last:pb-0">
@@ -252,10 +265,16 @@ function About() {
             </li>
           ))}
         </ul>
-      </div>
+      </Fold>
     </div>
   );
 }
+
+/** One line of Look and feel: its name beside the choice, what it does under it. */
+const Part = ({ title, children }: { title: string; children: ReactNode }) => (
+  <div className="border-t border-line pt-4 first:border-t-0 first:pt-0"><h3 className="mb-2 text-body font-medium text-ink">{title}</h3>{children}</div>
+);
+const KEYS = shortcutsHere(), EVERYWHERE = KEYS.filter((s) => !s.where), SOME = KEYS.filter((s) => s.where);
 
 export function SettingsPage() {
   const m = byId("settings")!;
@@ -265,19 +284,27 @@ export function SettingsPage() {
       <div className="@container px-8 py-6">
         <div className="grid items-start gap-4 @3xl:grid-cols-2">
           <div className="space-y-4">
-            <Card title="Appearance"><Appearance /></Card>
-            <Card title="Effects"><Effects /></Card>
-            <Card title="Click sounds"><ClickSounds /></Card>
+            <Card title="Look and feel">
+              <div className="space-y-4">
+                <Part title="Appearance"><Appearance /></Part>
+                <Part title="Effects"><Effects /></Part>
+                <Part title="Click sounds"><ClickSounds /></Part>
+              </div>
+            </Card>
             {isTauri() && <Card title="On your desktop"><OnYourDesktop /></Card>}
-            <Card title="Your data"><YourData /></Card>
-            {LEGAL && <Card title="Privacy and rules"><p className="text-body text-ink-2">The <LegalLink to="privacy" /> says what QloudUI knows about you. The <LegalLink to="terms" /> hold the rules for what people may publish.</p></Card>}
+            <Card title="Keyboard shortcuts">
+              <ShortcutList items={EVERYWHERE} />
+              <div className="mt-3"><Fold label={`${SOME.length} more, on their own pages`}><ShortcutList items={SOME} /></Fold></div>
+              <p className="mt-3 text-caption text-ink-3">Press ? on any page to see them all.</p>
+            </Card>
+          </div>
+          <div className="space-y-4">
+            <Card title="Your data"><YourData />
+              {LEGAL && <p className="mt-4 border-t border-line pt-4 text-body text-ink-2">The <LegalLink to="privacy" /> says what QloudUI knows about you. The <LegalLink to="terms" /> hold the rules for what people may publish.</p>}
+            </Card>
             <Card title="About QloudUI"><About /></Card>
             <Card title="For developers"><ForDevelopers /></Card>
           </div>
-          <Card title="Keyboard shortcuts">
-            <ShortcutList />
-            <p className="mt-3 text-caption text-ink-3">Press ? on any page to see this list.</p>
-          </Card>
         </div>
       </div>
     </>

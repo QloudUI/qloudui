@@ -21,6 +21,8 @@ import { useLibrary } from "./library";
 import { byKeyboard, canAnimate, EASE_OUT, reduced } from "./motion";
 import { useFlight } from "./save-theme";
 import "./App.css";
+import { isTauri } from "@tauri-apps/api/core";
+import { drawn } from "./native";
 import { followWallpaper } from "./match-wall";
 import { combo, comboSpoken, isMac } from "./keys";
 import { installClicks } from "./click-sounds";
@@ -289,6 +291,7 @@ function Shell() {
   const getApp = useGetApp((s) => s.open), gate = useGate((s) => !!s.done);
   const os = useOs(); // a Mac names some pages its own way (modules.ts, forOs)
   const said = useUndoKeys();
+  useEffect(() => { if (isTauri()) drawn(); }, []);
   useEffect(() => followWallpaper(), []); // "Match the wallpaper": a new wallpaper brings its accent, from any page
   useEffect(() => installClicks(), []); // soft click sounds for every control, from one listener
   const busy = useNavigation().state === "loading"; // a page opened for the first time is still arriving
@@ -313,6 +316,9 @@ function Shell() {
     const main = document.querySelector<HTMLElement>("main");
     if (main) main.scrollTop = 0; // the page before may have been scrolled down
     main?.querySelector<HTMLElement>("h1")?.focus();
+    // the page you pressed for settles in; from the keyboard it is simply there. Opacity and transform only, and shorter than a blink
+    const page = main?.querySelector("[data-page]");
+    if (canAnimate(page) && !byKeyboard()) page.animate(reduced() ? [{ opacity: 0.4 }, { opacity: 1 }] : [{ opacity: 0.4, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 160, easing: EASE_OUT });
   }, [pathname]);
   const built = useMemo(() => new Set(routes[0].children.map((c) => c.path).filter((p): p is string => !!p && p !== ":id" && p !== "*")), []);
   return (
@@ -337,7 +343,7 @@ function Shell() {
         <UpdateCard />
         <PluginRunner />
         <div className="mx-auto w-full max-w-[1680px]">{/* one left edge for every page: a text page keeps 1120 px for its lines, a page with the stage takes the rest */}
-          <div className={`mx-auto max-w-[1120px] has-[.stage-col]:max-w-none ${pathname === "/ai" ? "max-sm:pb-20" : "pb-28 max-sm:pb-44"}`}><Outlet /></div>
+          <div data-page className={`mx-auto max-w-[1120px] has-[.stage-col]:max-w-none ${pathname === "/ai" ? "max-sm:pb-20" : "pb-28 max-sm:pb-44"}`}><Outlet /></div>
         </div>{/* room at the end so the cloud never covers the last line; on Qloudy Agent the cloud sits in the page */}
       </main>
       {phone && <PhoneBar menu={menu} onMenu={() => setMenu(true)} />}
@@ -439,6 +445,7 @@ export const routes = [
       { path: "profile", ...page(() => import("./profile").then((m) => m.ProfilePage)) },
       { path: "dock", ...page(() => import("./parts").then((m) => m.DockPage)) },
       { path: "wallpaper", ...page(() => import("./parts").then((m) => m.WallpaperPage)) },
+      { path: "pc", ...page(() => import("./pc-page").then((m) => m.PcPage)) },
       { path: "system", ...page(() => import("./system-page").then((m) => m.SystemPage)) },
       { path: "apply", ...page(() => import("./apply-here").then((m) => m.ApplyHerePage)) },
       { path: "past", ...page(() => import("./past-page").then((m) => m.PastPage)) },

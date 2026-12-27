@@ -82,28 +82,17 @@ describe("choosing on the Dashboard", () => {
     return render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />);
   };
 
-  it("asks first, with both systems drawn, then folds to a switch with focus on it", async () => {
+  it("starts on this computer without asking, and one switch draws the desktop for the other kind", async () => {
     await open("/dashboard");
-    expect(await screen.findByRole("heading", { name: "Which computer is this for?" })).toBeTruthy();
-    const win = screen.getByRole("button", { name: "Use Windows, this computer" }), mac = screen.getByRole("button", { name: "Use Mac" });
-    expect([win.tabIndex, mac.tabIndex]).toEqual([0, 0]); // both are Tab stops
-    expect(mac.querySelector('[data-part="menubar"]')).toBeTruthy(); // each choice shows the theme on that system
-    expect(win.querySelector('[data-part="menubar"]')).toBeNull();
-    win.focus();
-    fireEvent.keyDown(win, { key: "ArrowRight" });
-    expect(document.activeElement).toBe(mac);
-    expect(useComputer.getState().os).toBeNull(); // arrows only move
-    fireEvent.keyDown(mac, { key: "Enter" });
+    const mac = await screen.findByRole("radio", { name: "Mac" }), hero = () => document.querySelector("[data-hero]")!;
+    expect((screen.getByRole("radio", { name: "Windows" }) as HTMLInputElement).checked).toBe(true);
+    expect(useComputer.getState().os).toBeNull(); // a guess, not a choice
+    expect(hero().querySelector('[data-part="menubar"]')).toBeNull();
+    fireEvent.click(mac);
     expect(useComputer.getState().os).toBe("mac");
-    expect(screen.queryByRole("heading", { name: "Which computer is this for?" })).toBeNull();
-    expect(screen.getByText("Drawn as on a Mac.")).toBeTruthy();
-    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "Mac" }));
+    expect(hero().querySelector('[data-part="menubar"]')).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "Windows" }));
     expect(useComputer.getState().os).toBe("windows");
-    cleanup(); useComputer.setState({ os: null });
-    await open("/dashboard");
-    fireEvent.keyDown(await screen.findByRole("button", { name: "Use Mac" }), { key: " " });
-    expect(useComputer.getState().os).toBe("mac"); // Space picks too
   }, 30_000); // the first test here loads the whole app: slow when every file runs at once
 
   it("marks the Windows-only parts on a Mac and draws them as on Windows", async () => {

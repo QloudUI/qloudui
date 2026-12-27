@@ -41,7 +41,7 @@ export function MarketNav() {
     </nav>
   );
 }
-export const MarketFrame = ({ children }: { children: ReactNode }) => <><Header m={byId("market")!}><p>{byId("market")!.about}</p></Header><div className="@container max-w-6xl space-y-6 px-8 pb-24"><MarketNav />{children}</div></>;
+export const MarketFrame = ({ children }: { children: ReactNode }) => <><Header m={byId("market")!}><p>{byId("market")!.about}</p></Header><div className="@container max-w-6xl space-y-6 px-8 pt-6 pb-24"><MarketNav />{children}</div></>;
 
 /** Published things as cards, on a profile and on Publish. Your own get Take down. `lead` makes the first one big, `mine={false}` leaves out Take down. */
 export function ThemeGrid({ list, empty, onChange, lead, mine = true }: { list: Listed[] | string | null; empty: ReactNode; onChange: () => void; lead?: boolean; mine?: boolean }) {

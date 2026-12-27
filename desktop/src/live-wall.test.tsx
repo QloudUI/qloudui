@@ -38,7 +38,7 @@ beforeEach(() => {
   width = 0; hidden = false; reduce = false; shaderOk = true; linkDone = true; parallel = true; frames = new Map();
   useLive.setState({ on: true });
   useDraft.setState({ baseId: "midnight-city", draft: templateById("midnight-city"), undo: null, parkedClock: null, past: [], future: [] });
-  vi.stubGlobal("ResizeObserver", class { constructor(private f: (e: unknown[]) => void) {} observe() { this.f([{ contentRect: { width } }]); } disconnect() {} });
+  vi.stubGlobal("ResizeObserver", class { constructor(private f: (e: unknown[]) => void) {} observe(target: Element) { this.f([{ target, contentRect: { width } }]); } unobserve() {} disconnect() {} });
   vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => { frames.set(nextFrame, cb); return nextFrame++; });
   vi.stubGlobal("cancelAnimationFrame", (id: number) => { frames.delete(id); });
   vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduced-motion") && reduce, media: q, addEventListener: (_k: string, f: () => void) => motionListeners.add(f), removeEventListener: (_k: string, f: () => void) => motionListeners.delete(f) }));
@@ -400,6 +400,17 @@ describe("living wallpapers", () => {
     fireEvent.click(sw());
     await act(async () => { document.documentElement.setAttribute("data-lite", ""); await Promise.resolve(); });
     expect(said()).toMatch(/Held still because Light effects is on/);
+  });
+
+  it("holds its last frame while the page scrolls, and goes on when the page is still again", () => {
+    const { container } = big(templateById("arena")), gl = gls.get(canvas(container))!;
+    act(() => { window.dispatchEvent(new Event("scroll")); });
+    nap(25); flush(40);
+    const held = gl.draws();
+    nap(60); flush(80); act(() => { window.dispatchEvent(new Event("scroll")); }); nap(100); flush(120); // still moving
+    expect(gl.draws()).toBe(held);
+    nap(140); flush(200);
+    expect(gl.draws()).toBeGreaterThan(held);
   });
 
   it("a new template's wallpaper spreads in over the scene, still under the clock and the dock", () => {

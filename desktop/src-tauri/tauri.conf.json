@@ -16,8 +16,13 @@
         "visible": false,
         "width": 1200,
         "height": 780,
-        "minWidth": 720,
+        "minWidth": 480,
         "minHeight": 480,
+        "center": true,
+        "backgroundColor": "#e4f2ff",
+        "browserAcceleratorKeys": false,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
         "dragDropEnabled": false,
         "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,msWebView2EnableMinimalWindow"
       }

@@ -4,8 +4,10 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import grants from "../src-tauri/capabilities/default.json";
 
-const win = vi.hoisted(() => ({ minimize: vi.fn(() => Promise.resolve()), toggleMaximize: vi.fn(() => Promise.resolve()), close: vi.fn(() => Promise.resolve()), startDragging: vi.fn(() => Promise.resolve()), isMaximized: vi.fn(() => Promise.resolve(false)) }));
+const win = vi.hoisted(() => ({ minimize: vi.fn(() => Promise.resolve()), toggleMaximize: vi.fn(() => Promise.resolve()), close: vi.fn(() => Promise.resolve()), isMaximized: vi.fn(() => Promise.resolve(false)) }));
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => win }));
+const ask = vi.hoisted(() => vi.fn((_: string) => Promise.resolve()));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: ask, isTauri: () => true }));
 import { WinBar } from "./win-bar";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -37,7 +39,7 @@ it("still closes and moves the window while a modal dialog has switched the page
   press("mousedown", 1000, 10); press("click", 1000, 10);
   expect(win.close).toHaveBeenCalledOnce();
   press("mousedown", 400, 10);
-  expect(win.startDragging).toHaveBeenCalledOnce();
+  expect(ask.mock.calls).toEqual([["main_drag"]]);
   expect(shut).not.toHaveBeenCalled();
   press("click", 400, 120); // beside the dialog, below the bar: the dialog's own business
   expect(shut).toHaveBeenCalledOnce();
@@ -45,7 +47,16 @@ it("still closes and moves the window while a modal dialog has switched the page
 
 it("stays outside the page, which the app's own dialogs switch off", () => { expect(box.contains(bar())).toBe(false); });
 
-it("is allowed to do all of it, and to be dragged", () => {
-  expect(bar().hasAttribute("data-tauri-drag-region")).toBe(true);
-  expect(grants.permissions).toEqual(expect.arrayContaining(["minimize", "toggle-maximize", "close", "start-dragging"].map((p) => `core:window:allow-${p}`)));
+it("moves the window, fills the screen on a double-click and has Windows' own menu, but not from its buttons", () => {
+  const press = (el: Element, type: string, more: MouseEventInit = {}) => act(() => { el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, detail: 1, ...more })); });
+  press(button("Close"), "mousedown"); press(button("Close"), "contextmenu"); press(bar(), "mousedown", { button: 2 });
+  expect(ask).not.toHaveBeenCalled();
+  press(bar(), "mousedown"); press(bar(), "mousedown", { detail: 2 }); press(bar(), "contextmenu");
+  expect(ask.mock.calls).toEqual([["main_drag"], ["main_menu"]]);
+  expect(win.toggleMaximize).toHaveBeenCalledOnce();
+  expect(bar().hasAttribute("data-tauri-drag-region"), "Tauri's own way sticks after a quick click").toBe(false);
+});
+
+it("is allowed to do all of it", () => {
+  expect(grants.permissions).toEqual(expect.arrayContaining([...["minimize", "toggle-maximize", "close"].map((p) => `core:window:allow-${p}`), "allow-main-drag", "allow-main-menu"]));
 });

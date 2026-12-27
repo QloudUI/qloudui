@@ -211,7 +211,7 @@ describe("dragging in the Studio", () => {
 
   it("says what drags, and leaves the empty places alone", async () => {
     const t = every();
-    const snaps = " The clock and widgets line up with the screen's centre, each other, the dock and the taskbar; hold Alt to place them freely.";
+    const snaps = " They line up by themselves; hold Alt to place them freely.";
     expect(dragHint(t)).toBe(`Drag the clock, a widget, a shortcut, the dock or the taskbar to move it.${snaps}`);
     const bare = structuredClone(t); delete bare.desktop; bare.components = bare.components.filter((c) => c.type === "dock");
     vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");

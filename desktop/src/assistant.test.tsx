@@ -222,26 +222,26 @@ describe("the cloud on every page", () => {
       expect(cloud.hasAttribute("data-duck")).toBe(false); // nothing under it
       under.push(screen.getAllByRole("radio", { name: "Light" })[0]);
       fireEvent.scroll(document.querySelector("main")!);
-      await act(() => new Promise((r) => setTimeout(r, 50)));
-      expect(cloud.hasAttribute("data-duck")).toBe(true);
+      await vi.waitFor(() => expect(cloud.hasAttribute("data-duck")).toBe(true), 4000);
       under.length = 0;
       fireEvent.scroll(document.querySelector("main")!);
-      await act(() => new Promise((r) => setTimeout(r, 50)));
-      expect(cloud.hasAttribute("data-duck")).toBe(false);
+      await vi.waitFor(() => expect(cloud.hasAttribute("data-duck")).toBe(false), 4000);
       under.push(screen.getByRole("heading", { level: 1, name: "Settings" })); // a line of text
       fireEvent.scroll(document.querySelector("main")!);
-      await act(() => new Promise((r) => setTimeout(r, 50)));
-      expect(cloud.hasAttribute("data-duck")).toBe(true);
+      await vi.waitFor(() => expect(cloud.hasAttribute("data-duck")).toBe(true), 4000);
+      doc.elementsFromPoint = (x) => (x > innerWidth - 30 && late ? under : []); let late = false; // clear at first; then something slides under the corner while it is still looking
+      fireEvent(window, new Event("resize")); await new Promise((r) => setTimeout(r, 40)); late = true; fireEvent(window, new Event("resize"));
+      await vi.waitFor(() => expect(cloud.hasAttribute("data-duck")).toBe(true), 4000);
+      fireEvent.click(cloud); await vi.waitFor(() => expect(cloud.hasAttribute("data-duck")).toBe(false), 150); // the chat opens: out at once
+      fireEvent.click(cloud); doc.elementsFromPoint = () => under;
       const img = document.createElement("img"), box = document.createElement("div");
       box.append(document.createElement("span")); // a wrapper with no words of its own isn't content
       under.splice(0, 1, box);
       fireEvent.scroll(document.querySelector("main")!);
-      await act(() => new Promise((r) => setTimeout(r, 50)));
-      expect(cloud.hasAttribute("data-duck")).toBe(false);
+      await vi.waitFor(() => expect(cloud.hasAttribute("data-duck")).toBe(false), 4000);
       under.push(img); // a picture
       fireEvent.scroll(document.querySelector("main")!);
-      await act(() => new Promise((r) => setTimeout(r, 50)));
-      expect(cloud.hasAttribute("data-duck")).toBe(true);
+      await vi.waitFor(() => expect(cloud.hasAttribute("data-duck")).toBe(true), 4000);
       // a page opening waits until it has settled, so the check never slows the frame the new page appears in
       let calls = 0;
       doc.elementsFromPoint = () => { calls++; return under; };

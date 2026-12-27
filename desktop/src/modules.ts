@@ -8,7 +8,7 @@ import {
   ChartColumn, PanelsTopLeft,
   AppWindow, Bell, BellRing, Brush, CircleHelp, CodeXml, Dock, FolderOpen, Image, LayoutDashboard, LayoutGrid,
   Link, MessageSquareText, MonitorCog, MousePointer2, Palette, PanelBottom, Pill, Puzzle, Search, Settings, Store, Type,
-  UserRound, Volume2, Gauge, SunMoon, MonitorUp, History,
+  UserRound, Volume2, Gauge, SunMoon, Monitor, MonitorUp, History,
 } from "lucide-react";
 
 /** How a module reaches the real desktop. Shown next to every setting so nobody is told Windows changed when it didn't. */
@@ -57,6 +57,8 @@ export const MODULES: Module[] = [
   { id: "past", name: "Desktops you loved", icon: History, section: "Home", reach: "native", about: "The desktops you made yours before. Bring one back in a click, or return to the look you started with." },
   { id: "studio", name: "Studio", icon: Brush, section: "Customize", reach: "preview", about: "One canvas to edit a whole theme: pick a part of the desktop, change it in the inspector, see it live. Every change can be undone." },
   { id: "ai", name: "Qloudy Agent", icon: MessageSquareText, section: "Customize", reach: "app", about: "Chat with the cloud to change your theme or find any page. It runs on this computer and needs no account. Making new wallpapers, icons and themes with AI takes Qloudy Premium, and its side of the chat says whether that's open. A reply that changed your theme has its own Undo." },
+  { id: "pc", name: "This PC", icon: Monitor, section: "Customize", reach: "native", about: "Windows' own switches in one place: light or dark, colour on title bars, the taskbar, and a lighter PC. One button puts the switches back.",
+    mac: { about: "Switches for Windows itself. On a Mac, Apply to my Mac sets the wallpaper and light or dark.", windowsOnly: true } },
   { id: "wallpaper", name: "Wallpaper", icon: Image, section: "Every part", group: "Look", reach: "native", about: "Still wallpapers, set through Windows: the theme's picture on every monitor, or another one on each extra monitor. Live wallpapers play in the preview, and behind your apps if you turn that on in the QloudUI app.", mac: { about: "Still wallpapers, set through macOS: the same picture on every screen. Live wallpapers play in the preview. Putting one behind your apps isn't in the app yet." } },
   { id: "system", name: "Windows look", icon: SunMoon, section: "Every part", group: "Look", reach: "native", about: "Light or dark, the accent colour and the lock screen picture, which Windows draws itself. Apply to my PC puts them on Windows now. The lock screen needs the QloudUI app.", mac: { about: "Windows only. On a Mac, light or dark, the accent and the lock screen come from System Settings.", windowsOnly: true } },
   { id: "typography", name: "Typography", icon: Type, section: "Every part", group: "Look", reach: "platform", about: "Fonts and sizes for everything the app draws. Windows does not support changing the system font.", mac: { about: "Fonts and sizes for everything the app draws. macOS does not support changing the system font." } },

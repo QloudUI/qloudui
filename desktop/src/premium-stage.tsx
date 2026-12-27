@@ -1,8 +1,10 @@
 import { useDeferredValue, useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { CloudTrio } from "./cloud";
+import { useOs } from "./computer";
 import type { Looks } from "./dock-look";
 import { reduced } from "./motion";
+import { Near } from "./near";
 import { Preview } from "./preview";
 import { SampleApps } from "./sample-apps";
 import { THEME_PARTS } from "./schema/catalogue";
@@ -24,6 +26,13 @@ export function Tilt({ className = "", children }: { className?: string; childre
 }
 /** A card shows the theme as it comes: its own dock, bar and widgets, not the looks and widgets installed on this computer. */
 export const AS_SHIPPED: Looks = { ...Object.fromEntries(THEME_PARTS.map((k) => [k, null])), widgets: [] };
+const STILLS = import.meta.glob<string>("../../verse/templates/small/*.webp", { eager: true, query: "?url", import: "default" });
+/** A theme as it comes, on a card: its picture (scripts/template-pictures.mjs), as 29 live desktops side by side are too much for a slow computer. On a Mac, where parts are drawn differently, the live one. */
+export function ThemeStill({ t }: { t: Theme }) {
+  const src = STILLS[`../../verse/templates/small/${t.metadata.id}.webp`];
+  return useOs() === "mac" || !src ? <Near><ThemeArt t={t} /></Near>
+    : <img src={src} alt="" loading="lazy" decoding="async" width={640} height={360} className="aspect-video w-full rounded-[10px] border border-line bg-surface-2 object-cover" />;
+}
 /** A Premium theme as it comes, drawn live. */
 export const ThemeArt = ({ t }: { t: Theme }) => <SampleApps.Provider value><Preview t={t} looks={AS_SHIPPED} /></SampleApps.Provider>;
 

@@ -3,6 +3,7 @@ import { Copy, Download, FileUp, History, Pencil, Trash2, Undo2 } from "lucide-r
 import { Link } from "react-router";
 import { byId } from "./modules";
 import { Header } from "./pages";
+import { Near } from "./near";
 import { Preview } from "./preview";
 import { WhatsInside } from "./whats-inside";
 import { templateById, useDraft } from "./theme-state";
@@ -80,7 +81,7 @@ function Card({ s, current, say }: { s: Saved; current: boolean; say: Say }) {
 
   return (
     <li className="rounded-xl border border-line bg-surface p-3 shadow-[var(--edge)]">
-      <Preview t={s.theme} />
+      <Near><Preview t={s.theme} /></Near>
       <div className="mt-3 flex items-start justify-between gap-2">
         <div className="min-w-0">
           {renaming

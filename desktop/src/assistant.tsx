@@ -108,6 +108,7 @@ export function Assistant() {
   }, [onAi]); // eslint-disable-line react-hooks/exhaustive-deps -- runs once per arrival or departure
   useEffect(() => () => { delete document.documentElement.dataset.cloudEntering; }, []);
 
+  const looked = useRef(false);
   /* The cloud never sits on a control, a line of text or a picture. When one passes under its corner, it ducks to the screen's
      edge with only a peek showing, and comes back out when you point at it or Tab to it (App.css, .cloud-button[data-duck]). */
   useEffect(() => {
@@ -116,23 +117,25 @@ export function Assistant() {
     const HIT = 'a[href], button, input, select, textarea, label, [role="switch"], [role="radio"], [role="slider"], [tabindex]:not([tabindex="-1"]), img, picture, video, canvas, figure';
     const words = (el: Element) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()); // text of its own, not a wrapper's
     let queued = 0;
-    const check = () => {
+    const check = (i = 0) => { // a grid of points over the corner the cloud sits in, when it's out: a column a frame, as all 49 at once held a slow computer up
       queued = 0;
       let under = false;
-      if (!open && !seated && !flight.current) // a grid of points over the corner the cloud sits in, when it's out
-        for (let i = 0; i < 7 && !under; i++) for (let j = 0; j < 7 && !under; j++) // every 12 px, closer than the smallest checkbox
+      if (!open && !seated && !flight.current) {
+        for (let j = 0; j < 7 && !under; j++) // every 12 px, closer than the smallest checkbox
           under = document.elementsFromPoint(innerWidth - 22 - 12 * i, innerHeight - 22 - 12 * j).some((el) => !btn.contains(el) && !el.closest("#cloud-chat") && (el.matches(HIT) || words(el)));
+        if (!under && i < 6) { queued = requestAnimationFrame(() => check(i + 1)); return; }
+      }
       btn.toggleAttribute("data-duck", under);
     };
-    const soon = () => { if (!queued) queued = requestAnimationFrame(check); }; // at most once a frame, however fast you scroll
-    let settle = 0; // a page opening checks once it has settled: 49 hit tests in the frame it appears slowed every switch
-    const settled = () => { clearTimeout(settle); settle = window.setTimeout(soon, 150); };
-    soon();
-    addEventListener("scroll", soon, true); // capture: the page scrolls inside <main>, not the window
+    const soon = () => { cancelAnimationFrame(queued); queued = requestAnimationFrame(() => check()); }; // a look that is under way starts over: its first columns may be out of date
+    let settle = 0; // once the page stands still: 49 hit tests on every frame of a scroll, or in the frame a page opens, made a slow computer stutter
+    const after = (ms: number) => { clearTimeout(settle); settle = window.setTimeout(soon, ms); }, settled = () => after(150);
+    if (looked.current) soon(); else { looked.current = true; after(400); } // a page that is still opening moves everything: the first look waits until it stands
+    addEventListener("scroll", settled, true); // capture: the page scrolls inside <main>, not the window
     addEventListener("resize", soon);
     const main = document.querySelector("main"), seen = new MutationObserver(settled); // a page opening or a row appearing
     if (main) seen.observe(main, { childList: true, subtree: true });
-    return () => { cancelAnimationFrame(queued); clearTimeout(settle); removeEventListener("scroll", soon, true); removeEventListener("resize", soon); seen.disconnect(); };
+    return () => { cancelAnimationFrame(queued); clearTimeout(settle); removeEventListener("scroll", settled, true); removeEventListener("resize", soon); seen.disconnect(); };
   }, [open, seated]);
 
   const toggle = (want = !open) => {
@@ -161,15 +164,18 @@ export function Assistant() {
     const trip = asking.current, kept = asks;
     if (kept) { const was = [...msgs].reverse().find((m) => m.kept)?.kept![0]; newChat(); if (was) openChat(was); } // the chat on show here goes on, whichever one its page has open since
     const into = kept ? asked(q, sentOf(files)) : ""; // the Premium side's chats are kept, and its page lists them
-    const finish = (apply: () => Reply) => {
+    const finish = async (apply: () => Reply) => {
       if (trip !== asking.current) return; // closed, or the app moved on, while Claude was thinking: a late reply must not change the theme
       const before = snapNow(), built = watchBuild(), fold = oneStep();
       let r: Reply;
       try { r = apply(); } catch { r = { say: "Something went wrong. Try again in a moment.", changed: false }; }
       fold(r.also); // a reply that did three things is one undo step
+      const landed = useDraft.getState().draft, more = r.changed && r.via === "claude" ? await import("./reads-well").then((m) => m.readsWell(before.draft, () => trip === asking.current)).catch(() => "") : "";
+      if (more) r = { ...r, say: r.say + more };
       const line = kept ? answered(into, { text: r.say, go: r.go, next: r.next, spent: r.spent, ...(r.changed && { build: built(before.draft) }) }) : "";
-      const reply: Msg = { id: nextId++, who: "cloud", text: r.say, go: r.go, premium: r.premium, next: r.next, spent: r.spent, ...(kept && { kept: [into, line] as [string, string] }), ...(r.changed && { undo: before, after: useDraft.getState().draft }) };
+      const reply: Msg = { id: nextId++, who: "cloud", text: r.say, go: r.go, premium: r.premium, next: r.next, spent: r.spent, ...(kept && { kept: [into, line] as [string, string] }), ...(r.changed && { undo: before, after: more ? useDraft.getState().draft : landed }) };
       setMsgs((m) => [...(r.changed ? m.map((x) => ({ ...x, undo: undefined })) : m), reply]);
+      if (trip !== asking.current) return; // closed while the wallpaper was measured
       setTyping(false);
       bounce(false);
     };

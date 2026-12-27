@@ -266,6 +266,7 @@ mod tests {
     #[test]
     fn flips_and_puts_back_the_real_switches() {
         if std::env::var("CRACKEDUI_SYSTEM_TESTS").as_deref() != Ok("1") { return }
+        let _turn = crate::look::REAL_PC.lock().unwrap_or_else(|e| e.into_inner());
         let d = folder("real");
         let all = || SWITCHES.iter().map(|s| os::get(s).unwrap()).collect::<Vec<_>>();
         let before = all();

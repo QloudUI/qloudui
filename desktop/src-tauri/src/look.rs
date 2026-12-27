@@ -440,6 +440,9 @@ mod win {
     pub fn broadcast(_: &str) {}
 }
 
+/// The tests that change the real computer take turns: two of them flip the same light and dark.
+#[cfg(all(test, windows))]
+pub static REAL_PC: std::sync::Mutex<()> = std::sync::Mutex::new(());
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -569,6 +572,7 @@ mod tests {
             assert!(std::env::var("GITHUB_ACTIONS").is_err(), "set CRACKEDUI_SYSTEM_TESTS=1 for this step");
             return;
         }
+        let _turn = REAL_PC.lock().unwrap_or_else(|e| e.into_inner());
         // so undo's "take out what wasn't there" runs too: this machine is thrown away after the build
         win::delete(DESKTOP, "AutoColorization").unwrap();
         let before = current().expect("read the current look");

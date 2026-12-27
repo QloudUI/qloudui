@@ -14,7 +14,7 @@ The website goes last. The database and the functions come first, or the new pag
 
 **Before, only you can do these**
 1. Netlify, Environment variables: the legal details (part 3) and `OPENING_KEY`. Without the legal details the countdown works, but its presents stay hidden and nothing can be sold.
-2. Supabase, Authentication: your own SMTP sender, and `https://qloudui.com/verse/**` in the redirect URLs. Without the sender nobody outside the team gets a sign-in code by email.
+2. Done, seen 27 December 2026. Supabase, Authentication: your own SMTP sender, and `https://qloudui.com/**` in the redirect URLs. It sends at most 30 sign-in emails an hour (Rate Limits); Google and Discord have no such limit.
 3. Netlify, Usage and billing: which plan it is, and how many credits are left.
 
 **The live server**

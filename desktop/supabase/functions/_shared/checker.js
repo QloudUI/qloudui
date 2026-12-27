@@ -6169,12 +6169,12 @@ var e = {
 				height: 96
 			},
 			style: {
-				color: "{color.text}",
+				color: "#fffdf0",
 				font: "{typography.ui}"
 			},
 			props: {
 				hour12: !1,
-				showDate: !0,
+				showDate: !1,
 				face: "lcd"
 			}
 		},
@@ -20305,7 +20305,7 @@ Object.values(/* @__PURE__ */ Object.assign({
 	"../../resources/premium-themes/understory.json": _e,
 	"../../resources/premium-themes/velvet-stage.json": ve,
 	"../../resources/premium-themes/violet-station.json": ye
-})).map((e) => ju.parse(e));
+}));
 // src/import-words.ts
 var Iu = 40, X = "Nothing in it was run.", Lu = {
 	metadata: "its name and details",

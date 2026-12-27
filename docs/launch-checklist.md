@@ -13,7 +13,7 @@ What is left before QloudUI can be in the Microsoft Store and safely sell Premiu
 The website goes last. The database and the functions come first, or the new pages ask for things the server doesn't have. "Upload to main" is the yes for step 7 only; steps 4 to 6 change the live server and each needs its own yes.
 
 **Before, only you can do these**
-1. Netlify, Environment variables: the legal details (part 3) and `OPENING_KEY`. Without the legal details the countdown works, but its presents stay hidden and nothing can be sold.
+1. Netlify, Environment variables: `OPENING_KEY`. The legal pages name just QloudUI and an email for now (`netlify.toml`, Shimul, 27 December 2026), so the presents show.
 2. Done, seen 27 December 2026. Supabase, Authentication: your own SMTP sender, and `https://qloudui.com/**` in the redirect URLs. It sends at most 30 sign-in emails an hour (Rate Limits); Google and Discord have no such limit.
 3. Netlify, Usage and billing: which plan it is, and how many credits are left.
 
@@ -27,7 +27,7 @@ The website goes last. The database and the functions come first, or the new pag
 8. Look at qloudui.com on a phone and a laptop: the countdown, pre-registering, the sign-in code, the three answers, and the way in with the key.
 
 **The day Premium sells, after Stripe's live account is approved**
-9. Put the live key, price and webhook secret in the Supabase secrets. Take the "on sale yet" sentences out of `landing.html` and its 8 translations, and publish.
+9. First the seller's real name and address on the legal pages (part 3): whoever takes money has to say who they are. Take `LEGAL_NAME` out of `netlify.toml`, it wins over Netlify's own settings. Then put the live key, price and webhook secret in the Supabase secrets. Take the "on sale yet" sentences out of `landing.html` and its 8 translations, and publish.
 10. Pay once with a real card, see Premium come on, take one theme, withdraw, and see the rest of the money come back and the theme lock. Buy one cursor pack on its own.
 11. Only then the New Year code, on 1 January itself, and `NEW_YEAR_CODE` to `yes` in Netlify, then publish again.
 

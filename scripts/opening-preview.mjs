@@ -8,7 +8,7 @@ const port = +(process.argv[2] ?? 4390), site = process.argv[3] ?? 'dist', answe
 const HERE = Intl.DateTimeFormat().resolvedOptions().timeZone, IN_SOURCE = { '/opening/glass.css': 'desktop/src/glass.css', '/glass.js': 'desktop/src/glass.js', '/verse/app/early.js': 'scripts/opening-demo.js' }; let number = 0;
 const CSP = /for = "\/opening\/\*"[\s\S]*?Content-Security-Policy = "([^"]+)"/.exec(await readFile('netlify.toml', 'utf8'))[1]; // the live site's rules for the countdown, so what they'd block shows here first
 // signing up is a stand-in here: nobody signs in and nothing leaves this computer
-const LAW = await mkdtemp(join(tmpdir(), 'qloudui-law-')), law = await legal(LAW, { LEGAL_NAME: 'The owner’s name', LEGAL_ADDRESS: 'the owner’s address (set on Netlify)', LEGAL_EMAIL: 'owner@example.com', VITE_LEGAL_DATE: '2026-12-31' }); // the live site has these once the owner filled them in
+const LAW = await mkdtemp(join(tmpdir(), 'qloudui-law-')), law = await legal(LAW, { LEGAL_NAME: 'QloudUI', LEGAL_EMAIL: 'owner@example.com', VITE_LEGAL_DATE: '2026-12-31' }); // the live site's own are in netlify.toml
 const read = async (path) => { for (const f of [IN_SOURCE[path], join('.', normalize(path)).startsWith(`opening${sep}`) && join('.', normalize(path)), join(site, normalize(path)), join(LAW, normalize(path))].filter(Boolean)) { try { const at = (await stat(f)).isDirectory() ? join(f, 'index.html') : f; return [await readFile(at), extname(at)]; } catch { /* the next place */ } } return null; };
 createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost'), path = decodeURIComponent(url.pathname), cookies = Object.fromEntries((req.headers.cookie ?? '').split(/;\s*/).map((c) => c.split('='))), set = [];

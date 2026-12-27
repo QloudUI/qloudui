@@ -6,6 +6,10 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # The privacy policy and the terms (scripts/legal.mjs). What stands here wins over Netlify's own settings: take the name out when the owner's is set there.
+  LEGAL_NAME = "QloudUI"
+  LEGAL_EMAIL = "qloudui@gmail.com"
+  VITE_LEGAL_DATE = "2026-12-27"
 
 [[redirects]]
   from = "/"

@@ -1,7 +1,8 @@
 // The privacy policy and the terms, qloudui.com/privacy/ and /terms/. Their words are in legal/*.html; who runs QloudUI is not in the
 // repository, because a home address in a public git history can never be taken back. Set these for the website build (Netlify,
 // Environment variables), and VITE_LEGAL_DATE as a repository variable on GitHub too, so the desktop app shows its links:
-//   LEGAL_NAME, LEGAL_ADDRESS, LEGAL_EMAIL, LEGAL_VAT (only if there is one), VITE_LEGAL_DATE (2027-01-31: the day the owners agreed to the text)
+//   LEGAL_NAME, LEGAL_EMAIL, VITE_LEGAL_DATE (2027-01-31: the day the owners agreed to the text), LEGAL_ADDRESS and LEGAL_VAT (only if there is one)
+// Shimul, 27 Dec 2026: just "QloudUI" and an email, set in netlify.toml. Who sells something has to say who and where they are, so the name and the address come before Stripe's live key (docs/launch-checklist.md).
 // Until VITE_LEGAL_DATE is set neither page exists and nothing links to them.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
@@ -14,7 +15,7 @@ export function owner(env) {
   if (!day) return null;
   const at = new Date(`${day}T12:00:00Z`);
   if (!/^\d{4}-\d\d-\d\d$/.test(day) || isNaN(at) || at.toISOString().slice(0, 10) !== day) throw new Error('VITE_LEGAL_DATE: write it like 2027-01-31');
-  if (!name || !address || !/^[^\s@<>"?&]+@[^\s@<>"?&]+\.[^\s@<>"?&]+$/.test(email)) throw new Error('VITE_LEGAL_DATE is set, so LEGAL_NAME, LEGAL_ADDRESS and LEGAL_EMAIL have to be too');
+  if (!name || !/^[^\s@<>"?&]+@[^\s@<>"?&]+\.[^\s@<>"?&]+$/.test(email)) throw new Error('VITE_LEGAL_DATE is set, so LEGAL_NAME and LEGAL_EMAIL have to be too');
   return { who: [name, address, vat && `VAT number ${vat}`].filter(Boolean).join(', '), email, date: at.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) };
 }
 

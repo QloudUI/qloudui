@@ -12,7 +12,7 @@ afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.resetModules(); });
 describe("the privacy policy and the terms", () => {
   it("wait for the owners' date, and stop the build when the rest is missing or wrong", () => {
     expect(owner({ ...SET, VITE_LEGAL_DATE: " " })).toBeNull();
-    for (const bad of [{ LEGAL_NAME: "" }, { LEGAL_ADDRESS: undefined }, { LEGAL_EMAIL: "help" }, { LEGAL_EMAIL: 'a@b.c"><script>' }, { VITE_LEGAL_DATE: "31/01/2027" }, { VITE_LEGAL_DATE: "2027-02-30" }]) expect(() => owner({ ...SET, ...bad }), JSON.stringify(bad)).toThrow(/LEGAL_/);
+    for (const bad of [{ LEGAL_NAME: "" }, { LEGAL_EMAIL: "help" }, { LEGAL_EMAIL: 'a@b.c"><script>' }, { VITE_LEGAL_DATE: "31/01/2027" }, { VITE_LEGAL_DATE: "2027-02-30" }]) expect(() => owner({ ...SET, ...bad }), JSON.stringify(bad)).toThrow(/LEGAL_/);
   });
 
   it("are written with who runs QloudUI, as text, and leave no gap", () => {
@@ -24,6 +24,7 @@ describe("the privacy policy and the terms", () => {
       expect(html).not.toMatch(/\{\{|TO DECIDE|undefined|<script/);
     }
     expect(() => page(PAGES[0], "{{phone}}", owner(SET))).toThrow(/phone/);
+    for (const p of PAGES) expect(page(p, words[`../../legal/${p.file}.html`], owner({ ...SET, LEGAL_NAME: "QloudUI", LEGAL_ADDRESS: undefined }))).toMatch(/<p>QloudUI\. (For|Write)/); // without an address
   });
 
   it("are linked from Settings and the sign-in only once they exist", async () => {

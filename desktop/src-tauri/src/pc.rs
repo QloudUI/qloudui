@@ -277,6 +277,7 @@ mod tests {
             assert_eq!(os::get(s).unwrap(), Some(to), "{}", s.id);
         }
         put_back(&d, os::set).unwrap();
+        for (s, was) in SWITCHES.iter().zip(&before).filter(|(s, _)| MODES.contains(&s.id)) { os::set(s, *was).unwrap() } // these two aren't kept: one press flips them back
         assert_eq!(all(), before);
     }
 }

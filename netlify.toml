@@ -1,7 +1,7 @@
 # Static site: the landing on /, the desktop app's dashboard (desktop/, built for the web) on /app/. No /api/ai here.
 # The older browser prototype is no longer built; /prototype and /device.html go to the app.
 [build]
-  command = "node scripts/build.mjs && npm ci --prefix desktop && npm run web --prefix desktop"
+  command = "node scripts/build.mjs && npm ci --prefix desktop && npm run web --prefix desktop && node scripts/private.mjs"
   publish = "dist"
 
 [build.environment]

@@ -1,6 +1,7 @@
 // Netlify build: copy only the public landing files into dist/, so server.mjs, docs and node_modules stay off the site.
 // The older browser prototype (index.html, app.js, device.html ...) is not shipped: nothing live links to it (see docs/transformation/stage-1-audit.md, item 7).
 import { cp, rm, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { KEY, fresh, liveMap } from './indexnow.mjs';
 import { LANGS, page } from './lang.mjs';
 import { legal } from './legal.mjs';
 import { FEELS, sitemap, spectrum, verse } from './verse.mjs';
@@ -13,6 +14,8 @@ const minCss = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, ' 
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist/assets', { recursive: true });
 for (const f of FILES) await cp(f, `dist/${f}`);
+await writeFile(`dist/${KEY}.txt`, KEY); // scripts/indexnow.mjs
+await writeFile('dist/google1b427c1f6e8336ab.html', 'google-site-verification: google1b427c1f6e8336ab.html'); // shows Google Search Console that the site is ours. Public by design; it has to stay
 await writeFile('dist/glass.js', `${await readFile('desktop/src/glass.js', 'utf8')}\n${await readFile('waiting.js', 'utf8')}`); // how the glass buttons move, on the landing page and in Verse; and Qloudy when the next page is slow or can't come
 // the privacy policy and the terms, once the owners' details are set
 const law = await legal('dist', process.env);
@@ -71,6 +74,9 @@ await writeFile('dist/check/index.html', (await readFile('check/index.html', 'ut
 console.log(`sign-in codes are ${robots ? '' : 'not '}checked for robots`);
 // Qloudy Verse, qloudui.com/verse: the same library as plain pages that search engines can read, and their addresses in the sitemap
 const pages = await verse('dist', { url, key }, law.links), map = await readFile('sitemap.xml', 'utf8');
-await writeFile('dist/sitemap.xml', sitemap(map, [...law.pages.map((loc) => ({ loc })), ...pages]));
+const now = sitemap(map, [...law.pages.map((loc) => ({ loc })), ...pages]);
+await writeFile('dist/sitemap.xml', now);
+// the addresses this build adds to the live site: netlify/functions/on-deploy.mjs sends them to the search engines once it's up
+await writeFile('dist/new-addresses.json', JSON.stringify(fresh(now, await liveMap(process.env))));
 console.log(`${pages.length} Qloudy Verse pages`);
 console.log(`dist/ ready: ${FILES.length} files + ${n} assets`);

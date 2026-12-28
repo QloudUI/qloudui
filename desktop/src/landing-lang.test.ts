@@ -46,7 +46,7 @@ describe("the landing page's languages", () => {
       expect(out).toContain(`<html lang="${l.code}">`);
       expect(out).toContain(`<link rel="canonical" href="${url(l)}">`);
       expect(out).toContain(`<meta property="og:url" content="${url(l)}">`);
-      for (const en of ["QloudUI: your dream desktop, minus the hours of tweaking", "Make it beautiful."]) expect(out).not.toContain(`>${en}<`);
+      for (const en of ["QloudUI: free themes, docks and widgets for Windows 11", "Make it beautiful."]) { expect(html).toContain(`>${en}<`); expect(out).not.toContain(`>${en}<`); }
       expect(out.match(/aria-current="page"/g)).toHaveLength(1);
       expect(JSON.parse(/<script type="application\/json" id="lang-dict">(.*?)<\/script>/.exec(out)![1])).toEqual(d);
     }

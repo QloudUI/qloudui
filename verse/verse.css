@@ -242,6 +242,36 @@ svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; s
 /* one cursor pack, one template */
 [data-for] :is(.pack, .template) .show { min-height: 0; padding: 0; background: none; border-radius: 0; }
 :is(.pack, .template) .show .pic { width: 100%; border-radius: 18px; box-shadow: 0 24px 60px -28px rgba(12, 24, 48, 0.45); }
+/* a pack's still picture, and the same pack alive over it (verse.js) */
+.stand { position: relative; width: 100%; }
+.stand > img { display: block; width: 100%; height: auto; border-radius: 18px; }
+.stand > .pic { position: absolute; inset: 0; opacity: 0; }
+.stand > .pic.on { opacity: 1; }
+/* words to read: the guides, and which one to take (verse/topics.mjs) */
+.read { padding: 0 var(--side); }
+.groups .read h2, .groups .read > p { padding: 0; }
+.groups .read > p { margin-top: 10px; }
+.guide .read { margin-top: 40px; }
+.read :is(p, li) { max-width: 68ch; line-height: 1.6; color: var(--ink-2); text-wrap: pretty; }
+.read :is(p, ol) { margin: 10px 0 0; }
+.read ol { padding-left: 24px; }
+.read li { padding-left: 6px; }
+.read li + li { margin-top: 8px; }
+.read li::marker { font-weight: 700; color: var(--ink); }
+.read :is(b, th) { color: var(--ink); font-weight: 650; }
+.read a, .guide .top a { color: var(--blue); text-underline-offset: 4px; }
+.read-pic { display: block; width: min(100% - 2 * var(--side), 760px); height: auto; margin: 0 var(--side); border-radius: 18px; }
+.table { max-width: 760px; margin-top: 14px; }
+.table table { width: 100%; border-collapse: collapse; font-size: 15.5px; line-height: 1.45; text-align: left; }
+.table :is(th, td) { padding: 11px 18px 11px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.table td { color: var(--ink-2); }
+@media (max-width: 700px) { /* more than two columns don't fit a phone: each row becomes a small list, and every cell says what it is */
+  .table.wide :is(table, tbody, tr, th, td) { display: block; }
+  .table.wide thead { display: none; }
+  .table.wide tr { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .table.wide :is(th, td) { padding: 2px 0; border: 0; }
+  .table.wide td::before { content: attr(data-h) ": "; color: var(--ink); }
+}
 .boarded { padding: 40px var(--side) 0; }
 .boarded p { margin: 4px 0 14px; color: var(--ink-2); }
 

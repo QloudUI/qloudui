@@ -4,11 +4,13 @@ import index from "../../../library/index.json";
 import about from "../../../library/about.json";
 import kept from "../../../verse/eye.json";
 // @ts-ignore plain JavaScript: the website's build runs it as it is
-import { across, COLOURS, coloursOf, FEELS, kindsOf, MOODS, PLACES, premiumAbout, SCREENS, screensOf, sitemap, sizesOf, slug, topicsOf, verse, wrongWith } from "../../../scripts/verse.mjs";
+import { across, COLOURS, coloursOf, FEELS, kindsOf, MOODS, PLACES, premiumAbout, SCREENS, screensOf, say, sitemap, sizesOf, slug, topicsOf, verse, wrongWith } from "../../../scripts/verse.mjs";
 // @ts-ignore the same
 import { daily, randomOf, START, today } from "../../../verse/daily.js";
 // @ts-ignore the same
 import { SETS, visit, weekly } from "../../../verse/weekly.js";
+// @ts-ignore the same
+import { CURSOR_KINDS, GUIDES, SUBJECTS } from "../../../verse/topics.mjs";
 // @ts-ignore no @types/node here
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 // @ts-ignore
@@ -21,6 +23,7 @@ import { nearest, paletteOf, readEye, sameColours } from "./look";
 import type { Wall } from "../wall-library";
 import { SHELVES } from "../shelf";
 import { CURSOR_PACKS } from "../schema/catalogue";
+import { MOVING, STILL } from "../cursor-packs";
 import things from "../../../verse/things.json";
 import { VERSE_AT } from "../verse-door";
 
@@ -70,6 +73,29 @@ describe("the other sections", () => {
     expect(new Set(templates.map((t) => slug(t.name))).size).toBe(templates.length); // its address
     const shots = Object.keys(import.meta.glob("../../../verse/templates/**/*.webp")).map((f) => f.split("/templates/")[1]);
     expect(shots.sort()).toEqual(templates.flatMap((t) => [`${t.id}.webp`, `small/${t.id}.webp`]).sort());
+  });
+});
+
+describe("the pages for what people search for", () => {
+  const subjects = SUBJECTS as { at: string; ids: string[]; pick: string[] }[], kinds = CURSOR_KINDS as { at: string; packs: string[]; pick: string[] }[], guides = GUIDES as { at: string; lead: string; parts: { text?: string[] }[] }[];
+  it("have addresses of their own, and name each picture and pack once", () => {
+    const at = [...pages.map((p) => p.at), ...walls.map((w) => w.id), ...(PLACES as { at: string }[]).map((p) => slug(p.at)), ...subjects.map((s) => s.at), ...guides.map((g) => g.at)];
+    expect(new Set(at).size).toBe(at.length);
+    for (const own of [...subjects.map((s) => s.ids), ...kinds.map((k) => k.packs)]) expect(new Set(own).size).toBe(own.length);
+    for (const k of kinds) expect(CURSOR_PACKS as readonly string[]).not.toContain(k.at); // both live in /verse/cursors/
+  });
+  it("only recommend what is on the page", () => {
+    for (const { at, own, pick } of [...subjects.map((s) => ({ ...s, own: s.ids })), ...kinds.map((k) => ({ ...k, own: k.packs.map((p) => `cursors/${p}`) }))])
+      for (const [, to] of pick.join(" ").matchAll(/\]\(([^)]+)\/\)/g)) expect(own, at).toContain(to);
+  });
+  it("say the true sizes of a pack's pointers", () => {
+    const words = guides.flatMap((g) => g.parts.flatMap((p) => p.text ?? [])).join(" ");
+    expect(words).toContain(`${STILL.length} sizes from ${STILL[0]} to ${STILL[STILL.length - 1]} pixels`);
+    expect(words).toContain(`${MOVING.length} sizes up to ${MOVING[MOVING.length - 1]}`);
+  });
+  it("turn only their own marks into links and bold, and nothing else into HTML", () => {
+    expect(say("[Cat <Paw>](cursors/cat-paw/) and **OK**")).toBe('<a href="/verse/cursors/cat-paw/">Cat &#60;Paw&#62;</a> and <b>OK</b>');
+    expect(say("[a](/#download) [b](https://github.com/x)")).toBe('<a href="/#download">a</a> <a href="https://github.com/x">b</a>');
   });
 });
 
@@ -148,27 +174,43 @@ describe("Random", () => {
 describe("what a search engine is told", () => {
   let out = "", pages: { loc: string; image?: string }[] = [];
   const all = index as (Wall & { words: string })[], html = (at: string) => readFile(`${out}/verse/${at}index.html`, "utf8") as Promise<string>;
+  // as if they had just been uploaded: taken out of the lists chosen by hand while the pages are written, so only their own words can put them there
+  const NEW: [string[], string, string, string][] = [[SUBJECTS[0].ids, "boy-and-whale", "cloud-wallpapers", "boy-and-whale"], [CURSOR_KINDS[0].packs, "power-up", "cursors/anime", "cursors/power-up"]];
   beforeAll(async () => {
     const back = process.cwd(); out = await mkdtemp(`${tmpdir()}/verse-`);
-    process.chdir(".."); try { pages = await verse(out); } finally { process.chdir(back); }
+    const before = NEW.map(([list]) => [...list]);
+    for (const [list, id] of NEW) list.splice(list.indexOf(id), 1);
+    process.chdir(".."); try { pages = await verse(out); } finally { process.chdir(back); NEW.forEach(([list], i) => list.splice(0, list.length, ...before[i])); }
     return () => rm(out, { recursive: true, force: true });
   }, 60000);
-  it("the sitemap names each wallpaper page's picture, and no other page's", () => {
-    expect(pages.filter((p) => p.image)).toHaveLength(all.length);
+  const big = (w: Wall) => `https://qloudui.com/library/${w.paid ? `small/${w.id}.webp` : `preview/${w.id}.jpg`}`; // a Premium picture has only its small one here
+  it("a new wallpaper and a new cursor pack are on the page their words fit", async () => {
+    for (const [, , page, to] of NEW) expect(await readFile(`${out}/verse/${page}/index.html`, "utf8"), page).toContain(`href="/verse/${to}/"`);
+  });
+  it("the sitemap names the picture of each wallpaper, cursor pack and guide, and no other page's", () => {
+    expect(pages.filter((p) => p.image)).toHaveLength(all.length + CURSOR_PACKS.length + GUIDES.length);
     const xml = sitemap('<?xml version="1.0"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n</urlset>\n', pages);
     const doc = new DOMParser().parseFromString(xml, "application/xml"), IMAGE = "http://www.google.com/schemas/sitemap-image/1.1";
     expect(doc.querySelector("parsererror")).toBeNull();
     expect(doc.getElementsByTagName("url")).toHaveLength(pages.length);
     const shown = [...doc.getElementsByTagNameNS(IMAGE, "loc")].map((l) => [l.closest("url")!.querySelector("loc")!.textContent, l.textContent]);
-    expect(shown.sort()).toEqual(all.map((w) => [`https://qloudui.com/verse/${w.id}/`, `https://qloudui.com/library/small/${w.id}.webp`]).sort());
+    expect(shown).toEqual(expect.arrayContaining([...all.map((w) => [`https://qloudui.com/verse/${w.id}/`, big(w)]), ...CURSOR_PACKS.map((p) => [`https://qloudui.com/verse/cursors/${p}/`, `https://qloudui.com/verse/cursors/${p}-cursor.jpg`])]));
   });
   it("every wallpaper page, Premium too, says whose picture it is and where its licence is", async () => {
     const licence = "https://qloudui.com/verse/licence/";
     expect(pages.map((p) => p.loc)).toEqual(expect.arrayContaining([licence, "https://qloudui.com/verse/daily/"]));
     for (const w of all) {
       const page = await html(`${w.id}/`), data = [...page.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1])).find((d) => d["@type"] === "ImageObject");
-      expect(data, w.id).toMatchObject({ contentUrl: `https://qloudui.com/library/small/${w.id}.webp`, license: licence, acquireLicensePage: licence, creditText: "QloudUI", creator: { "@type": "Organization", name: "QloudUI" } });
+      expect(data, w.id).toMatchObject({ contentUrl: big(w), license: licence, acquireLicensePage: licence, creditText: "QloudUI", creator: { "@type": "Organization", name: "QloudUI" } });
       expect(page, w.id).toContain('<meta property="og:image:width"'); expect(page, w.id).toContain('<meta property="og:image:alt"'); expect(page, w.id).toContain('href="/verse/licence/"');
+    }
+  }, 60000);
+  it("no two pages have the same title or description, and no link inside Verse goes nowhere", async () => {
+    const at = pages.map((p) => p.loc.split("/verse/")[1]), said = { title: new Map<string, string>(), about: new Map<string, string>() }, there = new Set([...at, "you/", "you/edit/", "post/", "w/"]);
+    for (const a of at) {
+      const page = await html(a);
+      for (const [k, v] of [["title", /<title>(.*?)<\/title>/.exec(page)![1]], ["about", /<meta name="description" content="([^"]*)"/.exec(page)![1]]] as const) { expect(said[k].get(v), `${a}: ${v}`).toBeUndefined(); said[k].set(v, a); }
+      for (const [, to] of page.matchAll(/<a [^>]*href="\/verse\/([^"?#.]*)["?#]/g)) if (!there.has(to)) throw new Error(`${a} links to ${to}`);
     }
   }, 60000);
   it("a Premium page's description is made from what the library knows", () => {

@@ -174,7 +174,7 @@ if (strip) {
 
 /* ---------- a screen, a kind or a category, narrowed ---------- */
 const here = (v) => { for (const a of $$('#ways a[href*="?in="]')) if (a.pathname === location.pathname) a.toggleAttribute('aria-current', !!v && a.search === `?in=${v}`); }; // the menu's own links to a part of this page
-again(picks('in', (v) => melt(() => { for (const s of $$('.groups section')) s.hidden = !!v && !s.dataset.group.split(' ').includes(v); keep('in', v); here(v); })), 'in');
+again(picks('in', (v) => melt(() => { for (const s of $$('.groups section[data-group]')) s.hidden = !!v && !s.dataset.group.split(' ').includes(v); keep('in', v); here(v); })), 'in');
 again(picks('kind', (v) => melt(() => { as = v; for (const li of tiles) li.hidden = !!v && !li.dataset.live; tidy(); keep('kind', v); })), 'kind');
 
 /* ---------- the ranking ---------- */
@@ -243,7 +243,7 @@ if (w) {
     if (!scene) { canvas.remove(); play.hidden = true; return; }
     play.hidden = false; play.textContent = moving ? 'Pause' : 'Play';
   }).catch(() => {}); // it stays a still picture
-  void move(`/library/small/${w.id}.webp`);
+  void move(`/library/preview/${w.id}.jpg`); // the same file as the still picture under it
   play?.addEventListener('click', () => { moving = !moving; scene?.setMoving(moving); play.textContent = moving ? 'Pause' : 'Play'; });
 
   const count = (n) => { $('span', like).textContent = n ? `Like, ${n}` : 'Like'; };
@@ -273,6 +273,8 @@ if (w) {
 
 /* ---------- cursors: every pack plays, and a mouse over one becomes it (desktop/src/verse/cursors.ts) ---------- */
 const packs = $$('[data-pack]');
+const stood = $('.stand [data-pack]'); // over the pack's still picture, once all of it is drawn (drawing sets a canvas's width)
+if (stood) new MutationObserver((_, o) => { if ($$('canvas', stood).every((c) => c.hasAttribute('width'))) { o.disconnect(); stood.classList.add('on'); } }).observe(stood, { attributeFilter: ['width'], subtree: true });
 if (packs.length) app('cursors').then((m) => { for (const b of packs) m.liven(b, b.dataset.pack); }).catch(() => {});
 /* ---------- wallpapers people post (desktop/src/verse/account.ts, posts): a tile each, their own page, and the page to post one ---------- */
 const CROWN = '<svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg>'; // as scripts/verse.mjs CROWN

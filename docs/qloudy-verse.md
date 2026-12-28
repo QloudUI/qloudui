@@ -54,6 +54,16 @@ After adding a template or theme, or changing how one looks:
 - `desktop/src/verse/` is the app's own code the pages load: `account.ts`, `live.ts`, `look.ts`. Built by `npm run verse` in `desktop`.
 - After adding pictures: describe them in `library/about.json`, then run `desktop/scripts/verse-pictures.mjs` as it says at the top.
 
+## Found in search: what happens by itself
+After a new picture, cursor pack or template is added the usual way and pushed:
+- It gets its own page, title, description and large picture, and a place in the sitemap, which Google reads.
+- A free picture joins the subject pages (clouds, rain, lofi, Japan, winter) when its `words` in `library/index.json` fit. A cursor pack joins Anime, Cute or Black when it has that tag. The rules are in `verse/topics.mjs`, so give new things true words.
+- Once the deploy is live, `netlify/functions/on-deploy.mjs` tells Bing and the other IndexNow search engines about the new pages.
+- The build stops, and says what to run, when something new has no picture yet, its name is taken, or a cursor pack has no group yet (`FEELS` in `scripts/verse.mjs`). The tests stop two pages with the same title.
+- The last step of the deploy, `scripts/private.mjs`, stops it when a key, a phone number, a private email or the like is in the files.
+
+Two things still need a person or an agent: a whole new subject page (choose its pictures by eye and write its advice in `verse/topics.mjs`), and comparing the two guides with a real PC from time to time (`checked` in the same file).
+
 ## Before it goes live
 The three steps under "Likes on Qloudy Verse" in `desktop/supabase/README.md`.
 

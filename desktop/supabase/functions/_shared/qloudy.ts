@@ -2,7 +2,7 @@ import { CORS } from "./account.ts";
 import { linksIn, MAX_LINKS, pictureAt, type Picture } from "./links.ts";
 import { canPaint, MAX_SMALL, paint } from "./painter.ts";
 import { add, costOf, limitsOf, type Spent, type Usage } from "./price.ts";
-import { MEMORY, OLD_SYSTEM, OLD_TOOLS, PHOTO_SYSTEM, PHOTO_TOOLS, SYSTEM, TOOLS } from "./qloudy-prompt.ts";
+import { MEMORY, OLD_SYSTEM, PLAIN_SYSTEM, PLAIN_TOOLS, OLD_TOOLS, PHOTO_SYSTEM, PHOTO_TOOLS, SYSTEM, TOOLS } from "./qloudy-prompt.ts";
 import { finish } from "./quality.ts";
 import { lookUp } from "./lookup.ts";
 import { keyOf, providerOf } from "./providers.ts";
@@ -19,10 +19,10 @@ import { briefOf, CHECK, faultOf, RESEARCH } from "./research.ts";
 export type Answer = { stop_reason: string | null; content: { type: string; [k: string]: unknown }[]; model?: string; usage?: Usage; spent?: Spent };
 export type Desk = {
   auth: { getUser(jwt: string): Promise<{ data: { user: { id: string } | null }; error: unknown }> };
-  rpc(name: "ask_qloudy" | "paint_qloudy" | "log_qloudy", args: { who: string; back?: boolean; reservation?: number; day_usd?: number; member_day?: number; member_usd?: number; model?: string; tokens_in?: number; tokens_out?: number; usd?: number }): PromiseLike<{ data: unknown; error: unknown }>;
+  rpc(name: "ask_qloudy" | "paint_qloudy" | "log_qloudy", args: { who: string; back?: boolean; reservation?: number; free?: boolean; day_usd?: number; member_day?: number; member_usd?: number; model?: string; tokens_in?: number; tokens_out?: number; usd?: number }): PromiseLike<{ data: unknown; error: unknown }>;
 };
 type Turn = { role: "user" | "assistant"; content: string };
-type Ask = { text: string; history: Turn[]; picture?: { media_type: string; data: string }; builds?: boolean; paints?: boolean; stream?: boolean; quick?: boolean; photos?: boolean; painted?: string };
+type Ask = { text: string; history: Turn[]; picture?: { media_type: string; data: string }; builds?: boolean; paints?: boolean; stream?: boolean; quick?: boolean; photos?: boolean; painted?: string; again?: boolean; forms?: boolean };
 /** Called as Claude writes: a block begins, a block is whole. */
 export type Watch = (when: "start" | "end", block: { type: string; name?: string; input?: unknown }) => void;
 type Claude = (key: string, params: object, signal: AbortSignal, watch?: Watch) => Promise<Answer>;
@@ -79,8 +79,10 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
   const key = keyOf(env); // the key of the company QLOUDY_PROVIDER names (providers.ts)
   if (!key) return reply({ error: "Qloudy Premium's AI isn't switched on yet." }, 503);
 
+  // checking its own work, and the second try a build comes with, aren't messages the person sent: they cost dollars, so the dollar caps hold for an app that says this of everything, but they use up no message
+  const free = ask.again === true || ask.text.startsWith("<look>");
   const caps = limitsOf(env), fallback = env("QLOUDY_FALLBACK") !== "off";
-  const may = await admin.rpc("ask_qloudy", { who: data.user.id, day_usd: caps.day, member_day: caps.memberDay, member_usd: caps.memberMonth }); // counted before the call; given back below when Claude fails
+  const may = await admin.rpc("ask_qloudy", { who: data.user.id, day_usd: caps.day, member_day: caps.memberDay, member_usd: caps.memberMonth, ...(free && { free }) }); // counted before the call; given back below when Claude fails
   if (may.error) return reply({ error: "Qloudy Premium couldn't check your account. Try again in a moment." }, 500);
   const said = String(may.data), reservation = /^ok:\d+$/.test(said) ? Number(said.slice(3)) : undefined; // "ok:7": the ledger row held for this message, settled by its id below
   if (!/^ok(:\d+)?$/.test(said)) { const [error, status] = REFUSED[said] ?? REFUSED.none; return reply({ error }, status); }
@@ -93,14 +95,15 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
   let beta = fallback && anthropic; // the server-side fallback beta; a 400 that names it drops it for the rest of this message
   const turns = [...ask.history, { role: "user" as const, content: ask.text }], now = turns.length - 1;
   const links = turns.flatMap((t, at) => (t.role === "user" ? linksIn(typed(t.content)).map((url) => ({ at, url })) : [])).reverse().filter((l, i, all) => all.findIndex((x) => x.url === l.url) === i).slice(0, MAX_LINKS).reverse(); // the latest ones, each in the message it came with, so "now darker" still has the pin from before
-  const own = typed(ask.text).replace(/<(theme|attached)>[\s\S]*?<\/\1>/g, "").trim(), whole_ask = ask.paints === true && ask.quick !== true && !!own; // own: what the person typed, without what the app adds
+  const own = typed(ask.text).replace(/<(theme|attached)>[\s\S]*?<\/\1>/g, "").trim().replace(ask.again === true ? /^Try again, [a-z ]{3,20}: / : /^$/, ""), whole_ask = ask.paints === true && ask.quick !== true && !!own; // own: what the person typed, without what the app adds
   const looked = whole_ask ? lookUp(own, get, AbortSignal.timeout(4000)) : Promise.resolve(null); // what the thing they named really is, found by us whatever model answers (lookup.ts)
   const seen = await Promise.all(links.map(async (l) => ({ ...l, picture: await pictureAt(l.url, get, AbortSignal.timeout(8000)) })));
   const ref = await looked;
+  const paintsIt = /^<look>(Your sketch|The wallpaper you just drew)/.test(ask.text); // the finished wallpaper is what people see all day, so it gets more room and more care. 16,000 tokens at the 150 a second Sonnet wrote in our tests still fit TIME
   let photos = ask.photos === true && !ask.text.startsWith("<look>") && canPaint(env); // whether the wallpaper is ordered as a picture or drawn by Claude
   /** One answer from Claude. look: with the links' pictures. web: with the tools to look things up. */
   const answer = async (look: boolean, web: boolean, watch?: Watch, quick = false): Promise<Answer> => {
-    const paints = ask.paints === true, tools = photos ? PHOTO_TOOLS : paints ? TOOLS : ask.builds === true ? OLD_TOOLS : OLD_TOOLS.filter((t) => "strict" in t); // an app from before the builder can only run the first ones
+    const paints = ask.paints === true, tools = photos ? PHOTO_TOOLS : paints ? (ask.forms === true ? TOOLS : PLAIN_TOOLS) : ask.builds === true ? OLD_TOOLS : OLD_TOOLS.filter((t) => "strict" in t); // an app from before the builder can only run the first ones
     const messages: object[] = turns.map(({ role, content }, at) => {
       const shown = seen.filter((l) => l.at === at).flatMap((l) => (look && l.picture ? [{ type: "text", text: `<link>${l.url}</link> The picture it shows:` }, image(l.picture)] : at === now ? [{ type: "text", text: `<link>${l.url}</link> Its picture couldn't be opened.` }] : []));
       const found = at === now && ref ? [{ type: "text", text: `<reference>${ref.title}: ${ref.about}${ref.url ? ` (${ref.url})` : ""}</reference>${look && ref.picture ? " Its picture:" : ""}` }, ...(look && ref.picture ? [image(ref.picture)] : [])] : [];
@@ -109,10 +112,10 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
     });
     const content: Answer["content"] = [];
     for (let go = 0; ; go++) {
-      const model = quick ? "claude-haiku-5-5" : "claude-sonnet-5-5";
+      const model = quick ? "claude-haiku-5-5" : "claude-sonnet-5-6";
       const a = await claude(key, {
-        model: quick ? "claude-haiku-5-5" : "claude-sonnet-5-5", max_tokens: quick ? 2000 : 12_000, output_config: { effort: "low" },
-        system: [{ type: "text", text: photos ? PHOTO_SYSTEM : paints ? SYSTEM : OLD_SYSTEM, cache_control: { type: "ephemeral", ttl: "1h" } }], tools: web ? [...tools, ...WEB] : tools, // the instructions are the same for everyone, so one person's message keeps them cheap for the next, for an hour
+        model, max_tokens: quick ? 2000 : paintsIt ? 16_000 : 12_000, output_config: { effort: paintsIt ? "medium" : "low" },
+        system: [{ type: "text", text: photos ? PHOTO_SYSTEM : !paints ? OLD_SYSTEM : ask.forms === true ? SYSTEM : PLAIN_SYSTEM, cache_control: { type: "ephemeral", ttl: "1h" } }], tools: web ? [...tools, ...WEB] : tools, // the instructions are the same for everyone, so one person's message keeps them cheap for the next, for an hour
         tool_choice: { type: "auto" }, messages: [...messages],
         ...(!quick && beta && { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
       }, signal, watch).catch((e: { partial?: Answer }) => { // what a stream had used when it broke off is still billed
@@ -141,17 +144,17 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
     const a = await answer(false, false, undefined, true).catch((e: { status?: number }) => { if (signal.aborted) throw e; console.error("claude", e?.status ?? "no answer", "trying the big model"); return null; });
     return a?.stop_reason !== "refusal" && a?.stop_reason !== "max_tokens" && a?.content.some((b) => b.type === "tool_use" && b.name !== "say") ? a : null;
   };
-  /** The small model on a step of its own: the research before, the check after. null when it fails: the answer goes on without it. */
+  /** A step of its own: the research before, by the small model, and the check after, by the big one. null when it fails: the answer goes on without it. */
   let brief: string | null = null;
-  const aside = async (system: string, content: object[], tools: object[], ms: number): Promise<Answer | null> => {
-    const late = AbortSignal.timeout(ms), model = "claude-haiku-5-5", cost = (spent?: Spent, ran = model) => ledger.push({ spent, model: ran });
+  const aside = async (system: string, content: object[], tools: object[], ms: number, model = "claude-haiku-5-5"): Promise<Answer | null> => {
+    const late = AbortSignal.timeout(ms), cost = (spent?: Spent, ran = model) => ledger.push({ spent, model: ran });
     try {
       const a = await claude(key, { model, max_tokens: 2500, output_config: { effort: "low" }, system: [{ type: "text", text: system }], ...(tools.length && { tools }), messages: [{ role: "user", content }] }, AbortSignal.any([signal, late]));
       cost(costOf(a), a.model);
       return a;
     } catch (e) {
       const part = (e as { partial?: Answer })?.partial;
-      if (part?.usage) cost(costOf({ model, ...part }), part.model); else if (late.aborted) cost({ read: 0, wrote: 0, searches: 0, usd: tools.length ? 0.06 : 0.01 }); // cut off with no count: booked at the most it can have used
+      if (part?.usage) cost(costOf({ model, ...part }), part.model); else if (late.aborted || signal.aborted) cost({ read: 0, wrote: 0, searches: 0, usd: tools.length ? 0.06 : 0.03 }); // cut off with no count: booked at the most it can have used
       return null;
     }
   };
@@ -173,7 +176,7 @@ export async function qloudy(req: Request, admin: Desk, env: (k: string) => stri
       const one = async (words: string) => { const { picture, usd } = await paint(words, change ? ask.painted : undefined, env, get, signal); if (usd) ledger.push({ spent: { read: 0, wrote: 0, searches: 0, usd }, model: "picture" }); return picture; };
       let p = await one(prompt);
       if (p && !change && Date.now() - born < TIME / 2) { // checked against their words, and painted once more when it missed, while there is time; when the second doesn't come, the first stays
-        const a = await aside(CHECK, [image(p), { type: "text", text: `<asked>${own.slice(0, 2000)}</asked>\n<order>${i.prompt}</order>` }], [], 15_000), fault = a && faultOf(a);
+        const a = await aside(CHECK, [image(p), { type: "text", text: `<asked>${own.slice(0, 2000).replace(/[<>]/g, " ")}</asked>\n<order>${i.prompt}</order>` }], [], 20_000, "claude-sonnet-5-6"), fault = a && faultOf(a);
         if (fault) p = (await one(finish(`${i.prompt} ${fault}`))) ?? p;
       }
       if (!p && !gone.signal.aborted) await Promise.resolve(admin.rpc("paint_qloudy", { who: data.user!.id, back: true })).catch(() => {}); // nothing came, so it doesn't count

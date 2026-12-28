@@ -14,7 +14,7 @@ import { PremiumSheet, ReplyActions } from "./cloudy-premium";
 import { ReportAnswer } from "./report";
 import { first } from "./moments";
 import type { Spent } from "../supabase/functions/_shared/price.ts";
-import { ChatSides, ChatSky, CloudSays, Ideas, keepSide, PREMIUM_NOTE, snapNow, takeBack, UndoReply, Working, Used, UsedSoFar, type ChatSide, type Snap } from "./chat-parts";
+import { ChatSides, ChatSky, CloudSays, Ideas, keepSide, PREMIUM_NOTE, SecondTry, snapNow, takeBack, UndoReply, Working, Used, UsedSoFar, type ChatSide, type Snap } from "./chat-parts";
 
 /*
  * Qloudy Agent, floating on every page. Without a key it is the built-in helper (answer.ts): a handful of phrases that
@@ -163,7 +163,7 @@ export function Assistant() {
     setMsgs((m) => [...m, { id: nextId++, who: "me" as const, text: q, files: sentOf(files) }].slice(-40)); // a long chat keeps its last 40 messages
     setTyping(true);
     const trip = asking.current, kept = asks;
-    if (kept) { const was = [...msgs].reverse().find((m) => m.kept)?.kept![0]; newChat(); if (was) openChat(was); } // the chat on show here goes on, whichever one its page has open since
+    if (kept) { const was = [...msgs].reverse().find((m) => m.kept)?.kept![0], { retry } = useAgent.getState(); newChat(); if (was) openChat(was); useAgent.setState({ retry }); } // the chat on show here goes on, whichever one its page has open since
     const into = kept ? asked(q, sentOf(files)) : ""; // the Premium side's chats are kept, and its page lists them
     const finish = async (apply: () => Reply) => {
       if (trip !== asking.current) return; // closed, or the app moved on, while Claude was thinking: a late reply must not change the theme
@@ -231,6 +231,7 @@ export function Assistant() {
         <p aria-live="polite" className="sr-only"><span key={msgs.length}>{msgs.length > 1 && msgs[msgs.length - 1].who === "cloud" ? msgs[msgs.length - 1].text : ""}</span></p>
         {/* the first four say what it can do; after a reply they are ideas for the theme as it is now */}
         <div hidden={premium} className="flex flex-wrap gap-1.5 px-4 pb-3">
+          {asks && !typing && <SecondTry onAsk={send} className="w-full" />}
           {replies > 1 ? <Ideas turn={replies} onSay={say} next={[...msgs].reverse().find((m) => m.who === "cloud")?.next} onAsk={asks || key ? send : undefined} /> : CHIPS.map((c) => <button key={c} onClick={() => say(c.replace(/^Try /, ""))} className="btn btn-secondary btn-sm">{c}</button>)}
         </div>
         <ChatInput away={premium} helper={!asks && !key} onPremium={member ? () => setSide("premium") : undefined} onSend={send} busy={typing} inputRef={input} className={premium ? "hidden" : asks ? "px-3" : "px-3 pb-3"} label="Message Qloudy Agent" placeholder={asks ? "Calm study setup, or add a picture you like" : "Arena, dock on the left, pink…"} />

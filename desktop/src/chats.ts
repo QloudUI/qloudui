@@ -221,11 +221,11 @@ export function openChat(id: string) {
   const c = useChats.getState().chats.find((x) => x.id === id);
   if (!c) return;
   useChats.setState({ current: id });
-  useAgent.setState({ history: c.history, by: voice(c.owner) });
+  useAgent.setState({ history: c.history, by: voice(c.owner), retry: null });
 }
 export function newChat() {
   useChats.setState({ current: null });
-  if (useAgent.getState().by !== "key") useAgent.setState({ history: [] });
+  useAgent.setState((s) => ({ retry: null, ...(s.by !== "key" && { history: [] }) }));
 }
 export function renameChat(id: string, name: string) {
   const title = [...name.replace(/\s+/g, " ").trim()].slice(0, 80).join("");

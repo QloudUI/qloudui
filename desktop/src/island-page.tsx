@@ -33,7 +33,7 @@ export function freshIsland(t: Theme): IslandComponent {
 }
 
 // shortcut: a switched-off island is kept for this session only, outside undo history, as Quick settings is; move it into the store if it must survive a reload
-const parked = new Map<string, IslandComponent>();
+export const parked = new Map<string, IslandComponent>();
 const slot = () => `${useDraft.getState().baseId}/island`;
 
 export function show(edit: Edit, on: boolean) {

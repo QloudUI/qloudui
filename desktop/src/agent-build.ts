@@ -1,14 +1,15 @@
 import { templateById, useDraft, type Also } from "./theme-state";
+import { basic, inOrder, NEEDS_CLOCK } from "./agent";
 import { clockOf, dockAt, dockOf, wallOf } from "./preview";
 import { partOf } from "./shell-draw";
-import { show, type Shell } from "./shell-parts";
-import { show as showIsland } from "./island-page";
+import { parked, show, type Shell } from "./shell-parts";
+import { parked as parkedIsland, show as showIsland } from "./island-page";
 import { clearRail, hasEdgeShell, setEdgeShell } from "./edge-shell";
 import { moveTaskbar, onEdge, sync } from "./taskbar-edge";
 import { fresh as freshWidget } from "./widgets";
 import { MAX_SCALE, MIN_SCALE, widgetSize } from "./widgets-draw";
 import { SCREEN } from "./frame";
-import { nearSpot } from "./screen-fit";
+import { nearSpot, spots } from "./screen-fit";
 import { apply as putShortcut, freshDesk } from "./desktop";
 import { useFiles, type Kept } from "./files";
 import { assetOf, setLockTo, setWallpaperTo, usePictures } from "./pictures";
@@ -17,15 +18,16 @@ import { cleanName } from "./library";
 import { takeWall, useWalls, type Wall } from "./wall-library";
 import { cleanSvg } from "./drawn-svg";
 import { bare, drawingOf, keepDrawing, ORDERED, photoOf, retouch } from "./drawings";
+import { painted } from "./brush";
 import { rasterize } from "./wallpapers";
-import { ratio } from "./dock-fit";
+import { ratio, type Rect } from "./dock-fit";
 import { byId } from "./modules";
 import { MADE, put, removeItem, swapItems } from "./catalogue";
 import { plainWords } from "./plugins";
 import { useCatalogue, type Stored } from "./catalogue-store";
-import { PART_KINDS, PartItem, PluginItem, type Entry, type Item } from "./schema/catalogue";
+import { PART_KINDS, PartItem, PluginItem, tappable, type Entry, type Item } from "./schema/catalogue";
 import { MAX_WIDGETS, WidgetFace, WidgetKind, WidgetLook, WidgetProps, WORLD_ZONES } from "./schema/widgets";
-import { checkTheme, DashboardTab, DesktopCorner, ISLAND_SHOWS, LAYOUT_IDS, Mode, MotionStyle, settleVersion, TaskbarItem, TEMPLATES, TrayToggle, UiFont, WallpaperFit, type Asset, type ClockComponent, type Theme } from "./schema/theme";
+import { checkTheme, DashboardTab, DesktopCorner, ISLAND_SHOWS, LAYOUT_IDS, Mode, MotionStyle, resolve, settleVersion, TaskbarItem, TEMPLATES, TrayToggle, UiFont, WallpaperFit, type Asset, type ClockComponent, type Theme } from "./schema/theme";
 
 /*
  * The tools that let Qloudy build a whole theme (supabase/functions/_shared/qloudy-prompt.ts, BUILDERS). Everything Claude sends is
@@ -67,9 +69,11 @@ function shell<T extends Shell>(d: Theme, type: T, i: Input) {
 }
 
 /* ---------- widgets ---------- */
+const madeNow = () => { const have = useCatalogue.getState(); return (have.on.widget ?? []).flatMap((id) => { const x = have.items[id]?.item; return x?.kind === "widget" ? [{ id, item: x as PartItem }] : []; }); };
+let trial: ReturnType<typeof madeNow> | null = null; // while a reply is rehearsed: the made widgets there will be
 /** The column of made widgets at the right edge (catalogue-widgets.tsx): how far it reaches in, and down. */
 function madeColumn() {
-  const have = useCatalogue.getState(), all = (have.on.widget ?? []).flatMap((id) => { const x = have.items[id]?.item; return x?.kind === "widget" ? [x.look.box] : []; });
+  const all = (trial ?? madeNow()).map((x) => x.item.look.box);
   return all.length ? { w: 24 + Math.max(...all.map((b) => b.w)), h: 72 + all.reduce((n, b) => n + b.h + 12, 0) } : { w: 0, h: 0 };
 }
 /** The first free place down a corner's column, then the next column in, clear of the bars, the dock and the clock. */
@@ -106,7 +110,7 @@ function widgets(d: Theme, i: Input) {
   }
   let missed = i.widgets.length > list.length;
   const grown: Wid[] = [], made = madeColumn(), under = (f: Wid["frame"]) => f.anchor === "top-right" && Math.abs(f.x) < made.w && Math.abs(f.y) < made.h;
-  for (const w of [...list].sort((a, b) => Number(was.has(b)) - Number(was.has(a)))) { // the ones that stay first, so a new one finds room beside them
+  for (const w of [...list].sort((a, b) => Number(was.has(b)) - Number(was.has(a)) || (num(a.y, 0, 100) ?? 0) - (num(b.y, 0, 100) ?? 0))) { // the ones that stay first, so a new one finds room beside them; then from the top, so a tight column moves down and stays a column
     const before = was.get(w), kind = one(w.kind, WidgetKind.options), look = one(w.look, WidgetLook.options) ?? before?.props.look ?? "detailed"; // one that was there keeps the colours and place it isn't told to change
     const own = before?.props as { units?: string; weekStart?: string; label?: string; date?: string; text?: string; zones?: string[] } | undefined;
     const props = WidgetProps.safeParse({ kind, look, ...(kind === "weather" && { units: own?.units ?? (english ? "f" : "c") }), ...(kind === "calendar" && { weekStart: own?.weekStart ?? (english ? "sunday" : "monday") }),
@@ -302,7 +306,7 @@ function look(i: Input): { item: Item; left: number } | null {
   const blocks = given.flatMap((b) => {
     const at = Array.isArray(b.at) ? b.at.map((v) => num(v, 0, 2000)) : [];
     if (at.length !== 4 || at.some((v) => v === undefined)) return [];
-    const x = Math.min(at[0]!, w - 1), y = Math.min(at[1]!, h - 1), block = { ...pick(b, ["block", "color", "motion", "radius", ...(BLOCK[String(b.block)] ?? [])]), ...(b.block === "text" && typeof b.text === "string" && { text: words(b.text, 24) }), ...(b.block === "button" && { label: words(b.label, 16) }), at: [x, y, Math.max(1, Math.min(at[2]!, w - x)), Math.max(1, Math.min(at[3]!, h - y))],
+    const x = Math.min(at[0]!, w - 1), y = Math.min(at[1]!, h - 1), block = { ...pick(b, ["block", "color", "motion", "radius", ...(Object.prototype.hasOwnProperty.call(BLOCK, String(b.block)) ? BLOCK[String(b.block)] : [])]), ...(b.block === "text" && typeof b.text === "string" && { text: words(b.text, 24) }), ...(b.block === "button" && { label: words(b.label, 16) }), at: [x, y, Math.max(1, Math.min(at[2]!, w - x)), Math.max(1, Math.min(at[3]!, h - y))],
       ...(b.opacity !== undefined && { opacity: num(b.opacity, 10, 100) }), ...(b.block === "gradient" && { angle: num(b.angle, 0, 359) ?? 180 }) };
     return item([block]).success ? [block] : []; // one block that can't be drawn is left out
   });
@@ -343,6 +347,63 @@ const ITEMS: Record<string, (i: Input) => Built> = {
   },
 };
 
+/* ---------- the desktop a reply will make, before it is made ---------- */
+/** One part as a plain block: where it sits, its colours and what it says. hard: its text can't be read on it. */
+export type Block = Rect & { name: string; fill?: string; ink: string; hard: boolean };
+/** Runs a reply on a copy and says where every part ends up, so Claude can judge the whole desktop. Nothing in the app changes. shortcut: the bars at the edges (edge shell, island) aren't in it. */
+export function rehearse(calls: Call[]): Block[] {
+  let d = structuredClone(useDraft.getState().draft);
+  const clock = () => { if (!clockOf(d)) d.components.push(structuredClone(useDraft.getState().parkedClock ?? clockOf(templateById("midnight-city"))!)); };
+  const gone = calls.flatMap((c) => (c.name === "remove_added" && Array.isArray(c.input.ids) ? c.input.ids : []));
+  trial = madeNow().filter((x) => !gone.includes(x.id));
+  const stores: Map<string, unknown>[] = [parked, parkedIsland], kept = stores.map((m) => [...m]); // a part switched off in here isn't the person's
+  try {
+    for (const c of calls) { const r = c.name === "make_look" ? look(c.input)?.item : null; if (r?.kind === "widget") trial = [...trial.filter((x) => x.item.name !== r.name), { id: `${MADE}${r.name}`, item: r as PartItem }]; }
+    for (const c of inOrder(calls)) {
+      const was = d; d = structuredClone(d);
+      try {
+        const small = basic(c);
+        if (NEEDS_CLOCK.includes(c.name)) clock();
+        if (c.name === "apply_template" && TEMPLATES.some((t) => t.metadata.id === c.input.template)) d = structuredClone(templateById(c.input.template as string));
+        else if (c.name === "set_clock") { if (yes(c.input.show)) clock(); else d.components = d.components.filter((x) => x.type !== "clock"); }
+        else if (small) small(d);
+        else if (Object.prototype.hasOwnProperty.call(PARTS, c.name) && (PARTS[c.name](d, c.input, {}, "") === false || !checkTheme(settleVersion(d)).ok)) d = was;
+      } catch { d = was; }
+    }
+    const block = (r: Rect, name: string, fill: unknown, ink: unknown): Block => { const a = hex(fill), b = hex(ink), rgb = (c: string) => [1, 3, 5].map((n) => parseInt(c.slice(n, n + 2), 16)); return { ...r, name, ...(typeof fill === "string" && { fill }), ink: typeof ink === "string" ? ink : "#ffffff", hard: !!a && !!b && ratio(rgb(a), rgb(b)) < 4.5 }; };
+    const own = d.designTokens.color, out = spots(d, SCREEN).map(({ id, name, r }) => {
+      const c = d.components.find((x) => x.id === id) ?? d.components.find((x) => x.type === id), s = (c?.style ?? {}) as Record<string, string>, p = (c?.type === "widget" ? c.props : {}) as { text?: string; label?: string };
+      if (id.startsWith("shortcut:")) return block(r, name.replace(/^the | shortcut$/g, ""), undefined, d.desktop?.label && resolve(d, d.desktop.label));
+      const ink = s.text ?? s.color ?? (c?.type === "dock" ? undefined : own.text);
+      return block(r, `${name.replace(/^the /, "")}${p.text ?? p.label ? `: ${p.text ?? p.label}` : ""}`, c?.type === "clock" ? undefined : s.background && resolve(d, s.background), ink && resolve(d, ink));
+    });
+    const columns: PartItem[][] = [[]]; // as catalogue-widgets.tsx lays them out: the ones you can tap first, down a column, and the last column is the one at the right edge
+    let y = 72, right = SCREEN.w - 24;
+    for (const { item } of [...trial].sort((a, b) => Number(tappable(b.item.app)) - Number(tappable(a.item.app)))) {
+      const { h } = item.look.box;
+      if (y > 72 && y + h > SCREEN.h - 72) { y = 72; columns.push([]); }
+      columns[columns.length - 1].push(item); y += h + 12;
+    }
+    for (const column of columns.reverse()) {
+      y = 72;
+      for (const item of column) { const { w, h } = item.look.box; out.push(block({ x: right - w, y, w, h }, item.name, item.palette?.surface ?? own.surface, item.palette?.text ?? own.text)); y += h + 12; }
+      right -= Math.max(0, ...column.map((x) => x.look.box.w)) + 12;
+    }
+    return out;
+  } finally { trial = null; stores.forEach((m, n) => { m.clear(); kept[n].forEach(([k, v]) => m.set(k, v)); }); }
+}
+/** The blocks on a picture of the desktop, k times its size. */
+function plan(g: CanvasRenderingContext2D, blocks: Block[], k: number) {
+  g.scale(k, k); g.textBaseline = "top";
+  for (const b of blocks) {
+    if (b.fill) { g.globalAlpha = 0.92; g.fillStyle = b.fill; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, Math.min(16, b.h / 3)); g.fill(); g.globalAlpha = 1; }
+    const size = b.name === "clock" ? Math.min(52, b.h * 0.6) : 14, lines: string[] = [];
+    g.fillStyle = b.ink; g.font = `600 ${size}px sans-serif`;
+    for (const w of (b.name === "clock" ? "10:24" : b.name).split(" ")) { const now = lines[lines.length - 1]; if (now !== undefined && g.measureText(`${now} ${w}`).width < b.w - 24) lines[lines.length - 1] = `${now} ${w}`; else lines.push(w); }
+    lines.slice(0, Math.max(1, Math.floor((b.h - 16) / (size * 1.25)))).forEach((l, n) => g.fillText(l, b.x + 12, b.y + 10 + n * size * 1.25, Math.max(1, b.w - 24)));
+  }
+}
+
 /** Call before a reply runs, and what it hands back after: how to take back, and do again, the items the reply made or removed. */
 export function watchMade(): () => Also | undefined {
   const from = useCatalogue.getState();
@@ -352,7 +413,10 @@ export function watchMade(): () => Also | undefined {
 /* ---------- running them ---------- */
 let last: { svg: unknown; png: Blob | null } | null = null; // the wallpaper Claude looked at is painted once, not again when it lands
 const wallpaper = async (svg: unknown) => {
-  if (last?.svg !== svg) { const clean = cleanSvg(svg, 1920, 1080); last = { svg, png: clean ? await rasterize(clean, 1920, 1080) : null }; }
+  if (last?.svg !== svg) {
+    const clean = cleanSvg(svg, 1920, 1080), png = clean ? await rasterize(clean, 1920, 1080) : null;
+    last = { svg, png: png && !/<svg\b[^>]*\bdata-finish=["']clean["']/i.test(String(svg)) ? await painted(png) : png }; // pixel art and blueprints ask to stay clean
+  }
   return last!.png;
 };
 const drawn = async (svg: unknown, w: number, h: number, name: string) => {
@@ -362,10 +426,10 @@ const drawn = async (svg: unknown, w: number, h: number, name: string) => {
 export { bare, retouch };
 /** The drawing that is the wallpaper now, when Qloudy drew it. */
 export const drawingNow = () => drawingOf(wallOf(useDraft.getState().draft)?.sha256);
-/** A drawing painted small, for Claude to look at: a JPEG as base64, null when it can't be painted, "" when this window can't hand it over. */
-export async function sketch(svg: unknown): Promise<string | null> {
+/** A drawing painted small, for Claude to look at, with the parts of the desktop on it when they are given: a JPEG as base64, null when it can't be painted, "" when this window can't hand it over. */
+export async function sketch(svg: unknown, parts: Block[] = []): Promise<string | null> {
   const png = await wallpaper(svg);
-  return png && small(png, 1120, 630); // about 900 tokens
+  return png && small(png, 1120, 630, parts); // about 900 tokens
 }
 /** A plain loop: Uint8Array.from with a callback holds the window for a second on a picture of some megabytes. */
 function bytesOf(base64: string) {
@@ -373,13 +437,17 @@ function bytesOf(base64: string) {
   for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
   return b;
 }
-async function small(picture: Blob, w: number, h: number) {
+async function small(picture: Blob, w: number, h: number, parts: Block[] = []) {
   try {
     const c = document.createElement("canvas"); c.width = w; c.height = h;
-    c.getContext("2d")!.drawImage(await createImageBitmap(picture), 0, 0, w, h);
+    const g = c.getContext("2d")!;
+    g.drawImage(await createImageBitmap(picture), 0, 0, w, h);
+    if (parts.length) plan(g, parts, w / SCREEN.w);
     return c.toDataURL("image/jpeg", 0.85).split(",")[1] ?? "";
   } catch { return ""; }
 }
+/** A picture an image model painted, small, with the parts of the desktop on it. "" when this window can't hand it over. */
+export const shown = (p: { media_type: string; data: string }, parts: Block[] = []) => small(new Blob([bytesOf(p.data)], { type: p.media_type }), 1120, 630, parts);
 /** A small copy of the wallpaper when an image model painted it, so "make it night" changes that picture. "" when it's another one. */
 export async function paintedNow(): Promise<string> {
   const sha = drawingNow().startsWith(ORDERED) && wallOf(useDraft.getState().draft)?.sha256, p = sha && (await usePictures.getState().blobOf(sha));

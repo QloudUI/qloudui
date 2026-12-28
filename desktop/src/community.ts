@@ -455,10 +455,10 @@ export async function adminTakeDown(what: Takedown): Promise<string> {
 }
 /** One message to Qloudy Premium (supabase/functions/qloudy): Claude's answer, or a sentence saying what went wrong. */
 /** on: what Claude is doing, as it does it. live: false once nobody waits for the answer, which also stops Claude. */
-export async function askQloudy(body: { text: string; history: { role: string; content: string }[]; picture?: { media_type: string; data: string }; quick?: boolean; painted?: string }, on: (e: { doing?: string; design?: unknown; picture?: unknown }) => void = () => {}, live: () => boolean = () => true): Promise<Answer | string> {
+export async function askQloudy(body: { text: string; history: { role: string; content: string }[]; picture?: { media_type: string; data: string }; quick?: boolean; painted?: string; again?: boolean }, on: (e: { doing?: string; design?: unknown; picture?: unknown }) => void = () => {}, live: () => boolean = () => true): Promise<Answer | string> {
   const stop = new AbortController(), from = Date.now(), watch = setInterval(() => { if (!live() || Date.now() - from > 130_000) stop.abort(); }, 400); // longer than the server waits for Claude
   try {
-    const { data, error } = await client().functions.invoke("qloudy", { body: { ...body, builds: true, paints: true, photos: true, stream: true }, signal: stop.signal });
+    const { data, error } = await client().functions.invoke("qloudy", { body: { ...body, builds: true, paints: true, forms: true, photos: true, stream: true }, signal: stop.signal });
     if (data instanceof Response && data.body) {
       const reader = data.body.getReader(), text = new TextDecoder();
       let rest = "", picture: unknown;

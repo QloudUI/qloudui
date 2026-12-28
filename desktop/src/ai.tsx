@@ -18,7 +18,7 @@ import { PremiumSheet, ReplyActions } from "./cloudy-premium";
 import { ReportAnswer } from "./report";
 import { useStanding } from "./premium";
 import { usePlanHere } from "./subscribe";
-import { ChatSides, ChatSky, CloudSays, Ideas, keepSide, lastSide, PREMIUM_NOTE, snapNow, Starters, takeBack, UndoReply, Used, UsedSoFar, Working, type ChatSide, type Snap } from "./chat-parts";
+import { ChatSides, ChatSky, CloudSays, Ideas, keepSide, lastSide, PREMIUM_NOTE, SecondTry, snapNow, Starters, takeBack, UndoReply, Used, UsedSoFar, Working, type ChatSide, type Snap } from "./chat-parts";
 import { first as firstTime } from "./moments";
 import type { Theme } from "./schema/theme";
 
@@ -229,6 +229,7 @@ export function AiPage() {
                     {lost && <li className="msg flex gap-3"><CloudSays newest seat><span className="text-ink-2">This one has no answer: it was stopped, or the chat was closed before it came.</span>
                       {lost.text && !lost.files && <button onClick={() => { unask(chat!.id, lost.id); send(lost.text); }} className="btn btn-secondary btn-sm mt-2 flex">Send it again</button>}</CloudSays></li>}
                   </ol>
+                  {asks && log.length > 0 && !busy && !lost && <SecondTry onAsk={send} className="mt-1 mb-2 pl-10" />}
                   {log.length > 0 && !busy && !lost && <Ideas turn={said.length} onSay={say} next={last?.next} onAsk={asks || key ? send : undefined} className="mt-1 mb-1 pl-10" />}
                 </div>
               </div>

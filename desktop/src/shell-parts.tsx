@@ -46,7 +46,7 @@ function fresh(t: Theme, type: Shell): Component {
 }
 
 // shortcut: a switched-off part is kept for this session only, outside undo history; fine for off-and-on-again, move it into the store if it needs to survive a reload
-const parked = new Map<string, { part: Component; onEdge: boolean }>();
+export const parked = new Map<string, { part: Component; onEdge: boolean }>();
 /** Parked settings belong to the theme they were switched off in: another theme starts fresh. */
 const slot = (type: string) => `${useDraft.getState().baseId}/${type}`;
 

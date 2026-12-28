@@ -57,7 +57,7 @@ const EDGE = 4, GAP = 16; // px a part may cross before it counts, and the room 
 
 /** Every part that sits somewhere on the screen, with its box at screen `s`. Only the clock and widgets can be moved by a fix:
  *  the dock and taskbar sit on their edge by design. A hidden taskbar is left out, as it only shows when you point at it. */
-function spots(t: Theme, s: Screen): Spot[] {
+export function spots(t: Theme, s: Screen): Spot[] {
   const out: Spot[] = [], cr = clockRect(t, s), bar = taskbarRect(t, s);
   if (cr) out.push({ id: t.components.find((c) => c.type === "clock")!.id, name: "the clock", moves: true, r: cr });
   if (t.components.some((c) => c.type === "dock")) out.push({ id: "dock", name: "the dock", moves: false, r: dockRect(t, s) });
@@ -105,7 +105,7 @@ export function nearSpot(t: Theme, want: Rect, also: Rect[] = []): { x: number; 
   const free = (x: number, y: number) => !taken.some((r) => overlap({ x: x - room, y: y - room, w: want.w + 2 * room, h: want.h + 2 * room }, r));
   if (free(want.x, want.y)) return { x: want.x, y: want.y };
   let best = { x: want.x, y: want.y }, far = Infinity; // nothing free anywhere: it stays where it was asked for
-  for (let x = room; x + want.w <= SCREEN.w - room; x += room) for (let y = room; y + want.h <= SCREEN.h - room; y += room) {
+  for (let x = room + (Math.max(0, want.x) % room); x + want.w <= SCREEN.w - room; x += room) for (let y = room; y + want.h <= SCREEN.h - room; y += room) {
     const d = Math.hypot(x - want.x, y - want.y);
     if (d < far && free(x, y)) { best = { x, y }; far = d; }
   }

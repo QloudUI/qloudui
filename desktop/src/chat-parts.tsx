@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Undo2 } from "lucide-react";
-import { useAgent } from "./agent";
+import { againFor, MISSES, useAgent } from "./agent";
 import { Cloud, PremiumCloud } from "./cloud";
 import { shippedWall } from "./pictures";
 import { clockOf, dockAt, dockOf, Segmented, wallOf } from "./preview";
@@ -77,6 +77,17 @@ export function Ideas({ turn, onSay, next, onAsk, className = "" }: { turn: numb
   );
 }
 
+/** Under a theme Premium just built: one more try when it missed, which doesn't use a message. */
+export function SecondTry({ onAsk, className = "" }: { onAsk: (text: string) => void; className?: string }) {
+  const words = useAgent((s) => s.retry);
+  return words === null ? null : (
+    <div role="group" aria-label="Not what you meant? One free second try" className={`flex flex-wrap items-center gap-1.5 ${className}`}>
+      <span aria-hidden className="mr-1 text-body text-ink-2">Not what you meant? One more try is free.</span>
+      {MISSES.map((m) => <button key={m} onClick={() => onAsk(againFor(m, words))} className="btn btn-secondary btn-sm">{m}</button>)}
+    </div>
+  );
+}
+
 const count = (n: number) => n.toLocaleString("en-US"), dollars = (n: number) => (n < 0.001 ? "under $0.001" : `$${n.toFixed(n < 1 ? 3 : 2)}`);
 /** What one answer used, and its price. */
 export const Used = ({ spent: s }: { spent?: Spent }) => s && (
@@ -88,7 +99,7 @@ export function UsedSoFar({ lines }: { lines: { spent?: Spent }[] }) {
 }
 
 /** What Claude is doing, in plain words, by the tool it is writing. */
-const STEPS: Record<string, string> = { read: "Reading your message", web_search: "Looking it up", web_fetch: "Reading a page", design: "Finding the idea", draw_wallpaper: "Painting the wallpaper", paint_wallpaper: "Painting the wallpaper", retouch_wallpaper: "Retouching the wallpaper", use_library_picture: "Choosing the wallpaper", set_colours: "Mixing the colours", set_accent: "Mixing the colours", set_widgets: "Making the widgets", make_look: "Making the widgets", make_cursors: "Drawing the pointers", make_automation: "Setting up the automation", say: "Finishing up", look: "Checking the picture with fresh eyes", repaint: "That picture didn't come out, drawing it again" };
+const STEPS: Record<string, string> = { read: "Reading your message", web_search: "Looking it up", web_fetch: "Reading a page", design: "Finding the idea", draw_wallpaper: "Painting the wallpaper", paint_wallpaper: "Painting the wallpaper", retouch_wallpaper: "Retouching the wallpaper", use_library_picture: "Choosing the wallpaper", set_colours: "Mixing the colours", set_accent: "Mixing the colours", set_widgets: "Making the widgets", make_look: "Making the widgets", make_cursors: "Drawing the pointers", make_automation: "Setting up the automation", say: "Finishing up", paint: "Painting the finished picture", look: "Checking the desktop with fresh eyes", repaint: "That picture didn't come out, drawing it again" };
 /** While an answer is on its way: the idea as soon as there is one, then each step, and the picture before it lands. */
 export function Working() {
   const d = useAgent((s) => s.doing), [s, setS] = useState(0), end = useRef<HTMLSpanElement>(null);

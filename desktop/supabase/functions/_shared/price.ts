@@ -1,10 +1,10 @@
 /*
  * What an answer from Claude cost, from the token counts Anthropic sends back with it. Used by the server for Qloudy Premium and by the app
- * for someone's own key. Dollars for a million tokens: read, written, and read again from the cache (Anthropic's price list, November 2026).
+ * for someone's own key. Dollars for a million tokens: read, written, and read again from the cache (Anthropic's price list, December 2026).
  * shortcut: Haiku 5.5 costs more past 100,000 tokens in one message, which no chat here reaches.
  */
 const PRICES: Record<string, [read: number, wrote: number, again: number]> = {
-  "claude-sonnet-5-5": [2, 10, 0.1], "claude-sonnet-5": [2, 10, 0.2], "claude-opus-5-5": [4, 20, 0.2], "claude-opus-5": [5, 25, 0.5], "claude-opus-4-8": [5, 25, 0.5], "claude-haiku-5-5": [0.1, 0.5, 0.01],
+  "claude-sonnet-5-6": [2, 10, 0.1], "claude-sonnet-5-5": [2, 10, 0.1], "claude-sonnet-5": [2, 10, 0.2], "claude-opus-5-5": [4, 20, 0.2], "claude-opus-5": [5, 25, 0.5], "claude-opus-4-8": [5, 25, 0.5], "claude-haiku-5-5": [0.1, 0.5, 0.01],
   // other companies' models (providers.ts), from their price lists of 19 Dec 2026
   "gemini-4-hydrogen": [1.5, 7.5, 0.075], "gemini-3.5-flash-lite": [0.3, 2.5, 0.03], "gpt-6.2-sol": [2, 10, 0.1], "gpt-6-luna": [0.1, 0.5, 0.01],
 };

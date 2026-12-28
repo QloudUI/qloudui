@@ -190,3 +190,17 @@ it("shows what each Premium answer used and what the chat adds up to, and still 
   const saved = JSON.parse(JSON.stringify(useChats.getState().chats[0]));
   expect(readChat(saved)!.lines.map((l) => l.spent?.usd)).toEqual([undefined, 0.04, undefined, 0.06, undefined, undefined]);
 });
+
+it("the free second try stays free in the floating chat", async () => {
+  ask.mockResolvedValueOnce(say("Built.", ["design", { idea: "Moon", whole_theme: true }], ["move_dock", { side: "left" }]) as never).mockResolvedValueOnce(say("Richer.") as never);
+  const { routes } = await import("./App");
+  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/dashboard"] })} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Qloudy Agent chat" }));
+  fireEvent.click(screen.getByRole("radio", { name: /Premium/ }));
+  fireEvent.change(screen.getByRole("textbox", { name: "Message Qloudy Agent" }), { target: { value: "a moon theme" } });
+  fireEvent.submit(document.querySelector("#cloud-chat form")!);
+  await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(1), { timeout: 5000 });
+  fireEvent.click(await screen.findByRole("button", { name: "Too plain" }, { timeout: 5000 }));
+  await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(2), { timeout: 5000 });
+  expect(ask.mock.calls[1][0]).toMatchObject({ again: true });
+});

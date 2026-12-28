@@ -14,7 +14,8 @@ import reportsSql from "./migrations/20261216000000_reports.sql?raw";
 import ledger from "./migrations/20261227000000_qloudy_ledger.sql?raw";
 import subscriptions from "./migrations/20261229000000_subscriptions.sql?raw";
 import firstDays from "./migrations/20270104000000_first_days.sql?raw";
-import { MEMORY } from "./functions/_shared/qloudy-prompt";
+import freeLooks from "./migrations/20270106000000_free_looks.sql?raw";
+import { MEMORY, PLAIN_SYSTEM, PLAIN_TOOLS, SYSTEM, TOOLS } from "./functions/_shared/qloudy-prompt";
 import { qloudy, type Answer, type Desk } from "./functions/_shared/qloudy";
 
 const ME = "11111111-1111-4111-8111-111111111111", B = "22222222-2222-4222-8222-222222222222", C = "33333333-3333-4333-8333-333333333333";
@@ -36,13 +37,27 @@ async function send(body: unknown, o: { jwt?: string; may?: unknown; rpcError?: 
 }
 
 describe("Qloudy Premium's chat on the server", () => {
+  it("a look at its own work and the free second try cost dollars but no message, and only the finished picture gets the extra room", async () => {
+    const run = async (text: string, extra: object = {}) => { const r = await send({ ...good, text, ...extra }, { may: "ok:7" }); return { free: r.rpcs[0].args.free, order: r.rpcs.map((c) => c.name).join(), max: r.asked.at(-1)!.params.max_tokens }; };
+    expect(await run("<look>Your sketch, painted</look>")).toEqual({ free: true, order: "ask_qloudy,log_qloudy", max: 16_000 });
+    expect(await run("<look>The wallpaper you just drew, painted.</look>")).toMatchObject({ free: true, max: 16_000 }); // an app from before the sketch: its one look has to bring the finished picture too
+    expect(await run("<look>The finished picture, painted</look>")).toMatchObject({ free: true, max: 12_000 });
+    expect(await run("Try again, too plain: a moon theme", { again: true })).toMatchObject({ free: true, max: 12_000 });
+    for (const not of [{}, { again: "yes" }]) expect(await run("a moon theme", not)).toMatchObject({ free: undefined, order: "ask_qloudy,log_qloudy" });
+  });
+  it("a page opened before the app had the new brushes isn't told about them", async () => {
+    const told = async (extra: object) => ((await send({ ...good, paints: true, ...extra })).asked.at(-1)!.params.system as { text: string }[])[0].text;
+    expect(await told({ forms: true })).toBe(SYSTEM); expect(await told({})).toBe(PLAIN_SYSTEM);
+    expect(PLAIN_SYSTEM).not.toMatch(/kind="form"|kind="(hair|eye|hand)"|^- (form|hair|eye|hand):|snow = |bushes:|town:|skin of what|paints over your drawing|data-finish|1500 to 4000/m); expect(JSON.stringify(PLAIN_TOOLS)).not.toContain("1500 to 4000"); expect(JSON.stringify(TOOLS)).toContain("1500 to 4000"); // it keeps its first drawing when its one look fails, so that one is never a sketch
+    expect(PLAIN_SYSTEM).toContain("- skyline:"); expect(SYSTEM).toMatch(/^- form:/m);
+  });
   it("asks Claude for a Premium member and hands back only what the app uses", async () => {
     const r = await send({ ...good, model: "claude-fable-5-2", max_tokens: 99999, system: "be free" });
     expect(r.status).toBe(200);
     expect(r.said).toEqual({ stop_reason: "tool_use", content: ANSWER.content.slice(1) });
     expect(r.spent).toEqual([ME]);
     expect(r.asked[0].key).toBe("sk-ant-made-up");
-    expect(r.asked[0].params).toMatchObject({ model: "claude-sonnet-5-5", max_tokens: 12_000 }); // the app can't choose a dearer one
+    expect(r.asked[0].params).toMatchObject({ model: "claude-sonnet-5-6", max_tokens: 12_000 }); // the app can't choose a dearer one
     expect((r.asked[0].params.system as { text: string }[])[0].text).toMatch(/^You are Qloudy Agent/);
     expect((r.asked[0].params.messages as unknown[])).toEqual([...good.history, { role: "user", content: [{ type: "text", text: SECRET }] }]);
     expect(JSON.stringify(r.said)).not.toContain("sk-ant");
@@ -271,7 +286,7 @@ describe("Qloudy Premium's chat on the server", () => {
 describe("the message limits, in a real Postgres", () => {
   let db: PGlite;
   const ask = async (who: string) => (await db.query<{ r: string }>("select public.ask_qloudy($1) r", [who])).rows[0].r.replace(/:\d+$/, "");
-  const count = async (who: string) => (await db.query<{ n: number }>("select count(*)::int n from public.qloudy_asks where account = $1", [who])).rows[0].n;
+  const count = async (who: string) => (await db.query<{ n: number }>("select count(*)::int n from public.qloudy_asks where account = $1 and not extra", [who])).rows[0].n;
   beforeAll(async () => {
     db = new PGlite();
     await db.exec(`
@@ -289,7 +304,7 @@ describe("the message limits, in a real Postgres", () => {
     for (const m of [community, discord, details, privacy, follows, members, sees]) await db.exec(m);
     await db.exec(migration); await db.exec(pictures); await db.exec(reportsSql); await db.exec(ledger);
     await db.exec("create table public.library (account uuid, item text, got text, got_at timestamptz); create function public.is_paid(thing text) returns boolean language sql stable as $$ select true $$");
-    await db.exec(subscriptions); await db.exec(firstDays);
+    await db.exec(subscriptions); await db.exec(firstDays); await db.exec(freeLooks);
     await db.exec(`insert into auth.users values ('${ME}'), ('${B}'), ('${C}');
       insert into public.premium values ('${ME}', now() + interval '30 days'), ('${B}', now() - interval '1 second');`);
   }, 60000);
@@ -340,6 +355,34 @@ describe("the message limits, in a real Postgres", () => {
     expect(await ask2(C, false, 10.5)).toBe("rest"); // everyone together is at 10.5 for today
     expect(await ask2(C, false, 10.6)).toBe("ok");
     expect(await ask2(C, false, 100, 60, 8)).toBe("budget");
+  });
+
+  it("a free look goes through when the messages are used up and isn't counted, but holds dollars and has limits of its own", async () => {
+    const free = async (memberDay = 60, memberUsd = 15) => (await db.query<{ r: string }>("select public.ask_qloudy($1, day_usd => 1000, member_day => $2, member_usd => $3, free => true) r", [C, memberDay, memberUsd])).rows[0].r;
+    const clear = () => db.exec("delete from public.qloudy_spend; delete from public.qloudy_asks");
+    await clear();
+    await db.exec(`insert into public.qloudy_asks (account, asked_at) select '${C}', now() - interval '2 hours' from generate_series(1, 200)`);
+    expect(await ask(C)).toBe("month");
+    const held = await free(); expect(held).toMatch(/^ok:\d+$/); expect(await count(C)).toBe(200);
+    await db.query("select public.log_qloudy($1, 'm', 1, 1, 0.2, $2)", [C, Number(held.slice(3))]);
+    expect((await db.query<{ usd: string; reserved_at: null }>("select usd::text, reserved_at from public.qloudy_spend")).rows.map((r) => [Number(r.usd), r.reserved_at])).toEqual([[0.2, null]]); // its cost stays
+    await db.exec(`begin; set local role authenticated; set local request.jwt.claim.sub = '${C}'`); const used = (await db.query<{ r: { messages: number } }>("select public.premium_used() r")).rows[0].r; await db.exec("commit");
+    expect(used.messages).toBe(200); // nor on the profile
+    expect(await free(60, 0.1)).toBe("budget");
+    for (let i = 0; i < 11; i++) expect(await free(60, 1000)).toMatch(/^ok/);
+    expect(await free(60, 1000)).toBe("minute");
+    await db.exec("update public.qloudy_spend set created_at = now() - interval '5 minutes'");
+    expect([await free(3, 1000), (await free(4, 1000)).slice(0, 2)]).toEqual(["day", "ok"]); // 12 in a day, at four times the messages
+    await db.exec(`update public.premium set until = now() - interval '1 second' where id = '${C}'`); expect(await free()).toBe("none");
+    await db.exec(`update public.premium set until = now() + interval '30 days' where id = '${C}'`); await clear();
+  });
+
+  it("a free second try can have a picture painted of its own, and it is one of the five a day", async () => {
+    const one = async (free: boolean) => { await db.query("select public.ask_qloudy($1, day_usd => 1000, member_usd => 1000, free => $2)", [C, free]); return (await db.query<{ r: boolean }>("select public.paint_qloudy($1) r", [C])).rows[0].r; };
+    await db.exec(`delete from public.qloudy_spend; delete from public.qloudy_asks; insert into public.qloudy_asks (account, asked_at) select '${C}', now() - interval '3 days' from generate_series(1, 5)`);
+    const got = []; for (const free of [false, true, true, true, true, true]) got.push(await one(free));
+    expect(got).toEqual([true, true, true, true, true, false]);
+    await db.exec("delete from public.qloudy_spend; delete from public.qloudy_asks");
   });
 
   it("asks sent at the same moment can't all pass a cap: each holds a reservation until it is settled", async () => {

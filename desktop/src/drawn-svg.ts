@@ -8,7 +8,7 @@ import { FILTERS, paintOf } from "./paint-box";
 const TAGS = new Set(["svg", "g", "defs", "title", "desc", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text", "tspan", "linearGradient", "radialGradient", "stop", "clipPath", "mask", "pattern",
   "filter", "feBlend", "feColorMatrix", "feComponentTransfer", "feComposite", "feConvolveMatrix", "feDiffuseLighting", "feDisplacementMap", "feDistantLight", "feDropShadow", "feFlood", "feFuncA", "feFuncB", "feFuncG", "feFuncR",
   "feGaussianBlur", "feMerge", "feMergeNode", "feMorphology", "feOffset", "fePointLight", "feSpecularLighting", "feSpotLight", "feTile", "feTurbulence"]);
-const MAX_SVG = 60_000, MAX_SHAPES = 2000, MAX_PAINTS = 24, MAX_HEAVY = 8;
+const MAX_SVG = 60_000, MAX_SHAPES = 2000, MAX_PAINTS = 30, MAX_FORMS = 60, MAX_HEAVY = 8, MAX_PUT = 9_000_000; // the richest picture in our tests, a dragon in scales, put in 4,100,000 characters
 const SVG = "http://www.w3.org/2000/svg";
 /** Points outside the drawing: any url() that isn't a #name inside it. */
 const outside = (v: string) => /url\((?![\s"']*#)|image-set|@import|\\/i.test(v);
@@ -23,10 +23,11 @@ export function cleanSvg(raw: unknown, w: number, h: number): string | null {
   if (doc.getElementsByTagName("parsererror").length || svg.localName !== "svg") return null;
   const all = [...svg.querySelectorAll("*")];
   if (!all.length || all.length > MAX_SHAPES) return null;
-  let heavy = 0; // these are worked out dot by dot, up to half a second each
-  const ours = [...svg.querySelectorAll("paint")].slice(0, MAX_PAINTS).filter((el) => !/^(clouds|fog|rays|grain|texture)$/.test(el.getAttribute("kind") ?? "") || ++heavy <= MAX_HEAVY).flatMap((el, i) => { // <paint>: the app's own drawing goes in after the rest is cleaned, in a place kept for it
-    const put = paintOf((k) => el.getAttribute(k), `q${i}`);
+  let heavy = 0, paints = 0, forms = 0, size = 0; // these are worked out dot by dot, up to half a second each
+  const ours = [...svg.querySelectorAll("paint")].filter((el) => /^(form|hair|eye|hand)$/.test(el.getAttribute("kind") ?? "") ? ++forms <= MAX_FORMS : ++paints <= MAX_PAINTS).filter((el) => !/^(clouds|fog|rays|grain|texture)$/.test(el.getAttribute("kind") ?? "") || ++heavy <= MAX_HEAVY).flatMap((el, i) => { // <paint>: the app's own drawing goes in after the rest is cleaned, in a place kept for it
+    const put = size < MAX_PUT ? paintOf((k) => el.getAttribute(k), `q${i}`) : null;
     if (!put) return [];
+    size += put.length;
     const spot = doc.createElementNS(SVG, "g");
     for (const k of ["transform", "filter", "mask", "clip-path", "style"]) { const v = el.getAttribute(k); if (v) spot.setAttribute(k, v); }
     el.replaceWith(spot);

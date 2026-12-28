@@ -22,7 +22,7 @@ People link their Discord on their Profile. Roles and prizes the QloudUI Discord
 
 In the app, Discord's page opens in the person's own browser and comes back to a listener the app opens on `127.0.0.1:47823` for that one reply (`src-tauri/src/discord.rs`). Supabase links the account before the browser comes back, so after every try the app asks the server what's linked instead of trusting the reply. Whoever says yes on Discord's page links their own Discord to the account that opened the page, so nobody should say yes on a link someone sent them.
 
-**Giving a reward from Discord:** a bot holding the secret key calls `give_reward(discord_id, title, about)`. It finds whoever linked that Discord account and returns the reward's id, or null when nobody has. Accounts can only read their own rewards; nobody can write them but the secret key.
+**Giving a reward from Discord:** the bot's `/reward` calls `give_reward(discord_id, title, about)`. It finds whoever linked that Discord account and returns the reward's id, or null when nobody has. Accounts can only read their own rewards; nobody can write them but the secret key.
 
 ## Connected with the community (Profile page)
 
@@ -37,7 +37,39 @@ The Community card and the Linked up badge show who is in the QloudUI Discord se
 
 `discord-member`, the first version of this check, stays deployed for copies of the app from before 13 December 2026.
 
-Other people's view of the badge uses the last answer: someone who leaves the server keeps it there until they next open their own Profile.
+Other people's view of the badge uses the last answer: someone who leaves the server keeps it there until they next open their own Profile, or until the bot below notices, within a minute. The bot only notices people who leave after its first run.
+
+## The Discord bot (the QloudUI server)
+
+The `discord-bot` function is the bot people use in the QloudUI Discord. Discord sends it each command, button and form, so nothing has to stay running. It uses `DISCORD_BOT_TOKEN` from above and needs no other secret. The app's public key is in `functions/discord-bot/index.ts`; change it there if you ever make a new Discord app. The channels it writes in are `PLACE` in `functions/_shared/bot-parts.ts`.
+
+1. In the Discord server, give the bot's role these permissions: View Channels, Send Messages, Send Messages in Threads, Create Public Threads, Create Private Threads, Embed Links, Attach Files, Add Reactions, Manage Messages, Manage Threads, Read Message History. Never Administrator. If the bot has no role, make one and give it to the bot. A channel that is private or read-only also needs that role allowed in the channel itself: View Channel, Send Messages, Embed Links and Read Message History in #mod-log, #contact-the-team and #new-themes, plus the private thread permissions in #contact-the-team. All of this is set on our server since 16 December 2026.
+2. In the SQL editor, run `migrations/20261217120000_discord_bot.sql`.
+3. Deploy: `supabase functions deploy discord-bot --no-verify-jwt`. From the dashboard, check that "Verify JWT" is off.
+4. Start its timer in the SQL editor, with your project's address. It needs `pg_cron`, which `20261216180000_visits.sql` turns on:
+
+   ```sql
+   create extension if not exists pg_net;
+   select cron.schedule('discord-bot', '* * * * *', $$select net.http_post('https://<your project>.supabase.co/functions/v1/discord-bot/tick', timeout_milliseconds := 10000)$$);
+   select cron.schedule('tidy-cron-log', '17 3 * * *', $$delete from cron.job_run_details where end_time < now() - interval '3 days'$$);
+   ```
+
+   The last line keeps the timer's own log from filling the database.
+
+Within a minute the bot gives Discord its commands and its address, turns on its access to the member list, puts the buttons in #contact-the-team, and tries once to take the server's picture if it has none. After a change to the commands or buttons, deploying again is enough. To stop the timer: `select cron.unschedule('discord-bot');`. The commands then still work.
+
+| Who | What |
+|---|---|
+| Everyone | `/help`, `/faq`, `/theme`, `/bug`, `/suggest`, the buttons in #contact-the-team, and "Report to the team" in a message's menu under Apps |
+| The team | `/warn`, `/warnings`, `/clear`, `/reward`, and the buttons in #mod-log that post a bug, an idea or a new theme in public. Timeouts, kicks and bans are Discord's own commands |
+| On its own | Logs in #mod-log who joined and who left, takes the Linked up badge from someone who left, and shows the team new Marketplace themes |
+
+- What it keeps: one row in `discord_bot`, with the Discord IDs of the people in the server now. An ID goes when that person leaves. Warnings, reports and the log are messages in #mod-log, so deleting one there deletes it for good.
+- Discord's AutoMod doesn't read what a bot posts. So what members write in `/bug` and `/suggest`, and the themes they publish, go to #mod-log first, and the bot posts them in public only when someone on the team presses the button.
+- `/warnings` reads the newest 500 entries of #mod-log. An older warning doesn't count any more.
+- A theme published while its maker's profile was hidden may not be shown to the team if they go public later.
+- Each command, form and button costs one call of the function, and the timer about 44,000 a month, of the 500,000 the free plan has.
+- The timer reads the whole member list every minute: at 3,000 members that is about 2.9 GB of database traffic a month. Check the plan's limit before the server gets that big.
 
 ## Signing in with Google or Discord
 
@@ -96,17 +128,17 @@ The app sends a Premium member's message to the `qloudy` function, which asks Cl
 4. Deploy: `supabase functions deploy qloudy --no-verify-jwt`, then `export-data` again. `export-data` reads the new table, so deploying it before step 1 breaks Download my data.
 5. Give an account Premium: `insert into premium (id, until) select id, now() + interval '30 days' from auth.users where email = '…' on conflict (id) do update set until = greatest(premium.until, excluded.until);` (it never makes a longer Premium shorter).
 
-- Limits: 8 messages a minute and 200 in any 31 days for each member, in `ask_qloudy()`. A message holds 100,000 characters (`LONGEST` in `src/chat-input.tsx`), and up to 12 earlier messages of 12,000 (`MEMORY` in `_shared/qloudy-prompt.ts`) go along, so the longest costs about 9 cents to read on Sonnet 5.5; the function takes 120,000 (`MAX_TEXT` in `_shared/qloudy.ts`), as the theme goes with it. Raising the limit: deploy the function first, then the app. A message counts once it's sent to Claude, also when the answer fails.
+- Limits: 8 messages a minute and 200 in any 31 days for each member, in `ask_qloudy()`. A message holds 100,000 characters (`LONGEST` in `src/chat-input.tsx`), and up to 12 earlier messages of 12,000 (`MEMORY` in `_shared/qloudy-prompt.ts`) go along, so the longest costs about 9 cents to read on Sonnet 5.6; the function takes 120,000 (`MAX_TEXT` in `_shared/qloudy.ts`), as the theme goes with it. Raising the limit: deploy the function first, then the app. A message counts once it's sent to Claude, also when the answer fails.
 - To switch the chat off for everyone, remove the AI keys (`ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENAI_API_KEY`).
 - Paying for it: see Payments below.
 - Links: the function opens up to three web addresses from the chat, finds the picture each page shares (`_shared/links.ts`: https and public names only, checked at every redirect) and shows it to Claude, which can also search the web and read a page, twice each per message. A search costs about 1 cent. If web search is switched off in the Claude Console, the answer comes without it (a little later, after a second try) and the log says so.
 - Each answer comes back with what it used: tokens read and written, web searches, and the price in dollars (`_shared/price.ts`, from the counts Anthropic sends and its price list; change the prices there when Anthropic does). The chat shows it under the answer, only to the accounts in the secret `COST_VIEWERS` (their ids from Authentication > Users, with commas between them). Without that secret nobody gets it. Nothing about it is stored on the server, and an answer stopped halfway is billed but not shown.
 - Claude can change every part of a theme, use a picture someone attaches, and make new things: drawn wallpapers, cursors, shortcut icons, widgets, looks and automations. The tools and the community rules are in `_shared/qloudy-prompt.ts`; the app checks and runs each call (`src/agent.ts`, `src/agent-build.ts`). Changing the prompt or the tools means deploying `qloudy` again; an app from before the builder doesn't send `builds`, so it only gets the first ten tools, and one from before the paint box doesn't send `paints`, so it gets the shorter instructions (`OLD_SYSTEM`).
 - What keeps the price down: the instructions are cached for an hour, shared by everyone (reading them back costs a twentieth of sending them fresh); `<paint>` elements, where Claude names a skyline or a forest and the app draws it (`src/paint-box.ts`); retouching the last drawing instead of drawing it again (`src/drawings.ts` keeps the last ten on the person's computer); and Claude Haiku 5.5 for tiny changes such as "dock on the left" (`src/quick.ts` decides; when Haiku does nothing with it, Sonnet gets it).
-- After a build with a new wallpaper, the app sends the painted picture back once, so Claude can fix what looks wrong before it lands. That counts as a second message of the 200.
+- After a build with a new wallpaper, the app sends the painted picture back once, so Claude can fix what looks wrong before it lands. That doesn't count as a message, and neither does the one second try offered under a new theme: `ask_qloudy()` gets `free` for them. Their cost does count in the dollar caps. Run `migrations/20270106000000_free_looks.sql` (not run yet, 28 Dec 2026; it goes after `20270104000000_first_days.sql`) before deploying a `qloudy` that sends it, or every look is refused and people keep the sketch. Deploy `qloudy` before the app that asks for the looks.
 - **The same steps whatever AI key is set** (`_shared/research.ts`, `_shared/qloudy.ts`): for a new theme or picture a small model searches the web with the member's own words, judges the matches and writes a short brief on the closest one; the big model builds from that; the result is checked, and a picture that missed is painted once more. The instructions are the same for every company.
 - **Which AI answers** (`_shared/providers.ts`): the first key that is there, in this order: `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENAI_API_KEY`. The secret `QLOUDY_PROVIDER` (anthropic, gemini or openai) picks one when there are several. Before another company answers or paints for members, name it in the privacy texts: `landing.html` ("Who sees my Premium messages?"), `src/settings.tsx` and `../legal/privacy.html`. Google's terms also ask apps that use its search to show its search suggestions, which the app doesn't do yet.
-- **Wallpapers** (`_shared/painter.ts`): made new for each request, never taken from our library. Claude makes no pictures, so with only an Anthropic key it draws them as SVG. With a Gemini or OpenAI key, also next to Anthropic's, that company's image model paints them: Nano Banana 2.1 at 2K (about 5 cents a picture) or GPT-Image-2.6 Flare at 1920 x 1088 (billed by the token). After a 401, 403 or 429 the next ten minutes go straight to drawing. An app that doesn't send `photos` always gets the drawing. Cloudflare is only for painting the library below.
+- **Wallpapers** (`_shared/painter.ts`): made new for each request, never taken from our library. Claude makes no pictures, so with only an Anthropic key it draws them as SVG. With a Gemini or OpenAI key, also next to Anthropic's, that company's image model paints them: Nano Banana 3 at 2K (about 5 cents a picture, up to twice when the check has it painted again; paid Google accounts only) or GPT-Image-2.6 Flare at 1920 x 1088 (billed by the token). After a 401, 403 or 429 the next ten minutes go straight to drawing. An app that doesn't send `photos` always gets the drawing. Cloudflare is only for painting the library below.
 - Cost ledger and caps: run `migrations/20261227000000_qloudy_ledger.sql` (live since 18 Dec 2026) before deploying `qloudy` and `admin`. Env vars (all optional): `QLOUDY_DAY_USD` (all members, per Italian day, default 10), `QLOUDY_MEMBER_DAY` (messages per 24 h, default 30), `QLOUDY_MEMBER_USD` (estimated dollars per member in 31 days, default 4), `QLOUDY_FALLBACK=off` (drops the fallback beta). At the day cap the chat answers "Premium is resting for today". The admin page shows the total, and at half of it an email comes (Emails to us, below). A failed answer (429, 5xx, no connection) is given back.
 - In the first 14 days of a subscription the messages build up: 10 to start with, then 5 more each day, and the share in dollars with them (`first_days()`). Live since 28 Dec 2026. In a new project: deploy `qloudy` first, then run `migrations/20270104000000_first_days.sql` (after take_back, Payments step 1). Someone who comes back starts like this again, because each subscription has its own 14 days for a refund. Premium given by hand isn't held back.
 - Each member gets 5 painted pictures in 24 hours, in `paint_qloudy()`. Run `migrations/20261218000000_qloudy_pictures.sql` first, then deploy `qloudy` and `export-data`: without it nothing is painted, and Download my data stops working.
@@ -392,7 +424,6 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 - Telling people who installed a theme that it has an update.
 - People without an account write to the address in the terms (`legal/terms.html`).
 - A button for hiding a review on the admin page.
-- The Discord bot that calls `give_reward()`, and the QloudUI Discord server itself.
 
 - Handing in a wallpaper pack. Themes, docks, taskbars, widgets, islands, Start panels, launchers and plugins can be.
 - Looking for a message from Stripe that never came. Stripe sends each one again for three days; after that, open the event in its dashboard and press Resend.

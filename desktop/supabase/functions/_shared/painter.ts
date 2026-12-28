@@ -17,10 +17,10 @@ type Get = (url: string, init: RequestInit) => Promise<Response>;
 type Painted = { data: unknown; usd: number };
 /** One picture from each company, and what it cost (price lists of 20 Dec 2026). */
 const MAKERS = {
-  // Nano Banana 2.1, 2K: $0.0504 a picture, and its words and thinking
+  // Nano Banana 3, 2K (Google's price list, 27 Dec 2026): $0.0504 a picture, and its words and thinking
   gemini: async (post: (url: string, body: object) => Promise<any>, prompt: string, small?: string): Promise<Painted> => {
     const r = await post("https://generativelanguage.googleapis.com/v1beta/interactions", {
-      model: "gemini-nano-banana-2.1", store: false, response_format: { type: "image", mime_type: "image/jpeg", aspect_ratio: "16:9", image_size: "2K" },
+      model: "gemini-nano-banana-3", store: false, response_format: { type: "image", mime_type: "image/jpeg", aspect_ratio: "16:9", image_size: "2K" },
       input: [{ type: "text", text: prompt }, ...(small ? [{ type: "image", mime_type: "image/jpeg", data: small }] : [])],
     });
     const u = r.usage ?? {};

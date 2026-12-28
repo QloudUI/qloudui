@@ -60,6 +60,8 @@ describe("the reference in Premium's message", () => {
     const content = await send({ text: `<theme>{"name":"Real Madrid night"}</theme>\n\na theme for clash of clan` }, wiki([page("Clash of Clans", "Clash of Clans is a 2012 mobile strategy video game.")], urls));
     expect(content[0].text).toMatch(/^<reference>Clash of Clans: Clash of Clans is a 2012/); expect(content[1].type).toBe("image"); expect(content.at(-1)!.text).toMatch(/clash of clan$/);
     expect(new URL(urls[0]).searchParams.get("gsrsearch")).toBe("clash clan"); // not the theme's own name
+    const second: string[] = []; await send({ text: "<theme>{}</theme>\n\nTry again, wrong idea: a theme for clash of clan", again: true }, wiki([], second));
+    expect(new URL(second[0]).searchParams.get("gsrsearch")).toBe("clash clan"); // nor the words the app puts before a second try
   });
   it("is left out for a tiny change, Qloudy's look at its own work, and an app without the builder", async () => {
     for (const body of [{ text: "clash of clans", quick: true }, { text: "<look>clash of clans</look>" }, { text: "clash of clans", paints: undefined }]) {

@@ -49,8 +49,12 @@ const heard = (e: { doing?: string; design?: unknown; picture?: unknown }) => {
 };
 type Turn = { role: "user" | "assistant"; content: string };
 /** by: whose talk the history is, a key's or one Premium member's, so nobody's words go out with someone else's message. */
-type AgentState = { key: string | null; model: ModelId; history: Turn[]; by: string; hits: number[]; doing: Doing | null };
-export const useAgent = create<AgentState>(() => ({ key: null, model: "claude-sonnet-5-5", history: [], by: "", hits: [], doing: null }));
+/** retry: the words a Premium theme was just built from, while its free second try is still there. */
+type AgentState = { key: string | null; model: ModelId; history: Turn[]; by: string; hits: number[]; doing: Doing | null; retry: string | null };
+export const useAgent = create<AgentState>(() => ({ key: null, model: "claude-sonnet-5-5", history: [], by: "", hits: [], doing: null, retry: null }));
+/** What can be wrong with a theme, on the buttons under it, and the message each one sends. */
+export const MISSES = ["Wrong idea", "Too plain", "Wrong colours"] as const;
+export const againFor = (miss: (typeof MISSES)[number], words: string) => `Try again, ${miss.toLowerCase()}: ${words}`;
 
 /** Keeps the key for this run of the app, or says why it can't. */
 export function saveKey(raw: string, model: ModelId): string | null {
@@ -98,36 +102,42 @@ function followTheme(t: Theme) {
   if (t.edge) t.edge.color = "{color.surface}";
   for (const c of t.components) for (const k of Object.keys(c.style)) if (to[k] && t.designTokens.color[to[k]]) (c.style as Record<string, unknown>)[k] = `{color.${to[k]}}`;
 }
+/** The order the calls run in: a template replaces everything, so it goes first; widgets find room beside the clock and bars, and the shortcuts beside all of them. */
+export const inOrder = (calls: Call[]) => {
+  const turn = (c: Call) => (c.name === "apply_template" ? 0 : c.name === "design" ? 0.5 : c.name === "set_widgets" ? 2 : /^(set_desktop_icons|add_shortcuts)$/.test(c.name) ? 3 : 1);
+  return [...calls].sort((a, b) => turn(a) - turn(b));
+};
+/** The small tools, on a theme that has a clock when they need one. The change to make, or null: another tool, or a value that isn't allowed. */
+export function basic({ name, input: i }: Call): ((d: Theme) => void) | null {
+  if (name === "design") return (d) => { if (i.whole_theme === true) followTheme(d); }; // the idea behind the rest; the chat showed it while Claude worked
+  if (name === "move_dock" && ["bottom", "left", "right"].includes(i.side as string)) return (d) => moveDock(d, i.side as DockAt);
+  if (name === "set_dock_icons" && Number.isFinite(i.size)) return (d) => setDock(dockOf(d), undefined, Math.round(Math.min(80, Math.max(32, i.size as number))));
+  if (name === "set_dock_hiding" && typeof i.hide === "boolean") return (d) => { dockOf(d).props.autoHide = i.hide as boolean; };
+  if (name === "place_clock" && CLOCK_AT.includes(i.where as ClockAt)) return (d) => placeClock(d, i.where as ClockAt);
+  if (name === "set_clock_hours" && (i.hours === "12" || i.hours === "24")) return (d) => { clockOf(d)!.props.hour12 = i.hours === "12"; };
+  if (name === "set_accent" && typeof i.color === "string" && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(i.color)) return (d) => { const c = (i.color as string).toLowerCase(); d.designTokens.color.accent = c.length === 4 ? c.replace(/[0-9a-f]/g, "$&$&") : c; };
+  return null;
+}
+/** The tools that turn the desktop clock on when it is off. */
+export const NEEDS_CLOCK = ["place_clock", "set_clock_hours", "style_clock"];
 /** Runs Claude's tool calls on the draft. Every input is checked again here: a tool call is untrusted input. `build` runs the tools in agent-build.ts. */
 export function runCalls(asked: Call[], walls: (Asset | undefined)[] = [], build?: (c: Call) => Built | null): { said: string; changed: boolean } {
   const store = useDraft.getState, before = store().draft, notes: string[] = [], missed: string[] = [];
   let said = "", made = false;
-  const turn = (c: Call) => (c.name === "apply_template" ? 0 : c.name === "design" ? 0.5 : c.name === "set_widgets" ? 2 : /^(set_desktop_icons|add_shortcuts)$/.test(c.name) ? 3 : 1);
-  const calls = [...asked].sort((a, b) => turn(a) - turn(b)); // a template replaces everything, so it goes first; widgets find room beside the clock and bars, and the shortcuts beside all of them
+  const calls = inOrder(asked);
   const edit = (fn: Parameters<ReturnType<typeof store>["edit"]>[0]) => store().edit(fn);
   for (const call of calls) {
-    const { name, input: i } = call;
-    if (name === "design") { // the idea behind the rest; the chat showed it while Claude worked
-      if (i.whole_theme === true) edit(followTheme);
-      continue;
-    }
+    const { name, input: i } = call, small = basic(call);
     if (name === "say" && typeof i.message === "string") said = i.message.trim().slice(0, 600);
     else if (name === "apply_template" && TPL_IDS.includes(i.template as string)) store().pick(i.template as string);
-    else if (name === "move_dock" && ["bottom", "left", "right"].includes(i.side as string)) edit((d) => moveDock(d, i.side as DockAt));
-    else if (name === "set_dock_icons" && Number.isFinite(i.size)) edit((d) => setDock(dockOf(d), undefined, Math.round(Math.min(80, Math.max(32, i.size as number)))));
-    else if (name === "set_dock_hiding" && typeof i.hide === "boolean") edit((d) => { dockOf(d).props.autoHide = i.hide as boolean; });
     else if (name === "set_clock" && typeof i.show === "boolean") store().setClock(i.show);
-    else if (name === "place_clock" && CLOCK_AT.includes(i.where as ClockAt)) {
-      if (!clockOf(store().draft)) store().setClock(true);
-      edit((d) => placeClock(d, i.where as ClockAt));
-    } else if (name === "set_clock_hours" && (i.hours === "12" || i.hours === "24")) {
-      if (!clockOf(store().draft)) store().setClock(true);
-      edit((d) => { clockOf(d)!.props.hour12 = i.hours === "12"; });
+    else if (small) {
+      if (NEEDS_CLOCK.includes(name) && !clockOf(store().draft)) store().setClock(true);
+      edit(small);
     } else if (name === "use_picture_as_wallpaper" && Number.isInteger(i.picture) && walls[(i.picture as number) - 1]) {
       const a = walls[(i.picture as number) - 1]!;
       edit((d) => setWallpaperTo(d, a));
-    } else if (name === "set_accent" && typeof i.color === "string" && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(i.color)) edit((d) => { const c = (i.color as string).toLowerCase(); d.designTokens.color.accent = c.length === 4 ? c.replace(/[0-9a-f]/g, "$&$&") : c; });
-    else {
+    } else {
       let r: Built | null | undefined;
       try { r = build?.(call); } catch { r = { ok: false }; } // one odd call mustn't take the rest down
       if (r ? !r.ok : TOOLS.some((t) => t.name === name && name !== "say")) missed.push(partName(name));
@@ -183,9 +193,10 @@ const withDrawing = (text: string, now: string) => {
  */
 /** live: false once the chat that asked has closed or moved on, so a late reply adds nothing to your pictures. premium: ask through QloudUI's server. */
 export function think(raw: string, files: Attachment[] = [], live: () => boolean = () => true, premium = false): (() => Reply) | Promise<() => Reply> {
-  const { key, model, hits, ...past } = useAgent.getState(), pics = files.filter((f) => f.kind === "image");
+  const { key, model, hits, retry, ...past } = useAgent.getState(), pics = files.filter((f) => f.kind === "image");
   const q = raw.trim();
-  useAgent.setState({ doing: null });
+  const again = premium && retry !== null && !files.length && MISSES.some((m) => q === againFor(m, retry)); // the one second try a build comes with: the server doesn't count it
+  useAgent.setState({ doing: null, retry: /^finish the picture\W*$/i.test(q) ? retry : null }); // that one only brings what the build still owed
   const by = premium ? `premium ${useCommunity.getState().me?.id}` : "key", history = past.by === by ? past.history : [];
   const claude = premium || !!key, forgot = () => !premium && useAgent.getState().key !== key;
   if (premium && (pics.length > 1 || pics.length < files.length)) return () => ({ say: "Premium reads one picture with each message for now, and no other files.", changed: false, via: "claude" });
@@ -202,6 +213,7 @@ export function think(raw: string, files: Attachment[] = [], live: () => boolean
   })();
   if (!claude) return () => ({ ...answer(q), via: "helper" });
   const now = Date.now(), recent = hits.filter((t) => now - t < 60_000);
+  if (recent.length >= MAX_PER_MINUTE && again) useAgent.setState({ retry }); // nothing was sent, so the second try is still there
   if (recent.length >= MAX_PER_MINUTE) return () => ({ say: `That's ${MAX_PER_MINUTE} messages in a minute, the most I send to Claude. Wait a moment.`, changed: false, via: "claude" });
   useAgent.setState({ hits: [...recent, now], doing: { step: "read" } });
   const listed = files.map((f) => (f.kind === "image" ? `Picture ${pics.indexOf(f) + 1}: ${f.name}` : `File: ${f.name}`)).join("; ");
@@ -212,30 +224,60 @@ export function think(raw: string, files: Attachment[] = [], live: () => boolean
   type Heard = { msg: Answer; spent?: Spent };
   /** Its tool calls. One it was still writing when it ran out of room is half a call. */
   const callsOf = (msg: Answer): Call[] => (msg.stop_reason === "max_tokens" && msg.content[msg.content.length - 1]?.type === "tool_use" ? msg.content.slice(0, -1) : msg.content).flatMap((b) => (b.type === "tool_use" && b.name ? [{ name: b.name, input: (b.input ?? {}) as Record<string, unknown> }] : []));
-  /** Shows Claude the wallpaper it drew, painted, and takes its corrections: what a designer does before handing work over. Anything that goes wrong here leaves the first version. */
-  const lookAgain = async (calls: Call[], ask: (text: string, jpeg: string) => Promise<Heard | string>): Promise<{ calls: Call[]; spent?: Spent }> => {
-    const mine = calls.find((c) => c.name === "draw_wallpaper"), kit = await builder;
-    if (!kit || typeof mine?.input.svg !== "string" || !live() || forgot()) return { calls };
-    const svg = kit.bare(mine.input.svg);
-    const jpeg = await kit.sketch(svg);
-    if (jpeg === "" || !live() || forgot()) return { calls }; // or stopped while it was being painted
-    doing(jpeg ? { step: "look", picture: `data:image/jpeg;base64,${jpeg}` } : { step: "repaint" });
-    const built = JSON.stringify(calls.filter((c) => c !== mine && c.name !== "say")).slice(0, 8000);
-    const r = await ask(`<look>${jpeg ? "The wallpaper you just drew, painted." : "Your drawing couldn't be painted: it isn't valid SVG, or it has too much in it. Draw it again with draw_wallpaper, simpler."}</look>\n<asked>${q.slice(0, 2000)}</asked>\n<built>${built}</built>\n<drawing>${svg}</drawing>`, jpeg ?? "").catch(() => "");
-    if (typeof r === "string" || r.msg.stop_reason === "refusal") return { calls };
-    const more = callsOf(r.msg), again = more.find((c) => c.name === "draw_wallpaper")?.input.svg ?? kit.retouch(svg, more.flatMap((c) => (c.name === "retouch_wallpaper" && Array.isArray(c.input.changes) ? c.input.changes : [])));
-    const better = typeof again === "string" && (await kit.sketch(again)) !== null, fixes = more.filter((c) => !["draw_wallpaper", "retouch_wallpaper", "design", "apply_template", "say"].includes(c.name)), said = more.find((c) => c.name === "say");
-    return { calls: [...calls.flatMap((c) => (c === mine && better ? [{ ...c, input: { ...c.input, svg: again } }] : c.name === "say" && said ? [] : [c])), ...fixes, ...(said ? [said] : [])], spent: r.spent };
+  /** Whether its wallpaper is the quick first version: asked for in 1500 to 4000 characters, where a finished one has 7000 or more. A server from before the sketch sends finished ones. */
+  const isSketch = (calls: Call[]) => calls.some((c) => c.name === "draw_wallpaper" && typeof c.input.svg === "string" && c.input.svg.length < 5000);
+  /** Shows Claude the desktop it built, its wallpaper painted and every part in its place, and takes its next version: what a designer does before
+   *  handing work over. The first drawing is a sketch, so the first round paints it properly. Premium gets a second round when that brought no picture or left words nobody can read. Anything that goes wrong here leaves the version before, and rough says when that is still the sketch. */
+  const lookAgain = async (first: Call[], ask: (text: string, jpeg: string) => Promise<Heard | string>): Promise<{ calls: Call[]; spent?: Spent; rough?: boolean }> => {
+    let calls = first, spent: Spent | undefined, sketch = isSketch(first), shows = true; // shows: its drawing can be painted at all; one that can't isn't there to be finished
+    const kit = await builder;
+    // the wallpaper is settled apart from these: a look can't put another picture in its place
+    const fixesOf = (more: Call[]) => more.filter((c) => !["draw_wallpaper", "retouch_wallpaper", "paint_wallpaper", "set_wallpaper", "use_picture_as_wallpaper", "use_library_picture", "design", "apply_template", "say"].includes(c.name));
+    const order = calls.find((c) => c.name === "paint_wallpaper"), photo = order && photoOf(order.input.picture);
+    if (premium && kit && photo && calls.some((c) => ["set_widgets", "make_look", "place_clock"].includes(c.name))) { // it placed the parts before the picture existed: now it sees where the subject really is, and which colours it really has
+      const parts = kit.rehearse(calls), hard = parts.filter((p) => p.hard).map((p) => p.name), bare = await kit.shown(photo), whole = bare && (await kit.shown(photo, parts));
+      if (!whole || !live() || forgot()) return { calls };
+      doing({ step: "look", picture: `data:image/jpeg;base64,${bare}` });
+      const built = JSON.stringify(calls.filter((c) => c !== order && c.name !== "say")).slice(0, 8000);
+      const r = await ask(`<look>The finished picture, made by an image model from your order, on the desktop you built: your parts are on it as plain blocks, each in its real place, size and colours. The picture stays as it is; move the parts off its subject and take their colours from it.${hard.length ? ` Hard to read, the text is too close to its background: ${hard.join(", ")}.` : ""}</look>\n<asked>${q.slice(0, 2000)}</asked>\n<built>${built}</built>`, whole).catch(() => "");
+      if (typeof r === "string" || r.msg.stop_reason === "refusal") return { calls };
+      const more = callsOf(r.msg), said = more.find((c) => c.name === "say");
+      return { calls: [...calls.filter((c) => !said || c.name !== "say"), ...fixesOf(more), ...(said ? [said] : [])], spent: r.spent };
+    }
+    for (let round = 0; round < (premium ? 2 : 1); round++) try {
+      const mine = calls.filter((c) => c.name === "draw_wallpaper").pop(); // the last one is the wallpaper, any before it only join the pictures
+      if (!kit || typeof mine?.input.svg !== "string" || !live() || forgot()) break;
+      const parts = kit.rehearse(calls), hard = parts.filter((p) => p.hard).map((p) => p.name);
+      if (round && !sketch && !hard.length) break;
+      const svg = kit.bare(mine.input.svg);
+      const jpeg = await kit.sketch(svg);
+      shows = jpeg !== null;
+      if (jpeg === "" || !live() || forgot()) break; // or stopped while it was being painted
+      const whole = jpeg && ((await kit.sketch(svg, parts)) || jpeg); // the person sees the bare picture meanwhile, Claude the plan of the desktop on it
+      doing(jpeg ? { step: sketch ? "paint" : "look", picture: `data:image/jpeg;base64,${jpeg}` } : { step: "repaint" });
+      const built = JSON.stringify(calls.filter((c) => c !== mine && c.name !== "say")).slice(0, 8000);
+      const about = !jpeg ? "Your drawing couldn't be painted: it isn't valid SVG, or it has too much in it. Draw it again with draw_wallpaper, simpler."
+        : `${sketch ? "Your sketch" : "The finished picture"}, painted, on the desktop you built: your parts are on it as plain blocks, each in its real place, size and colours.${hard.length ? ` Hard to read, the text is too close to its background: ${hard.join(", ")}.` : ""}`;
+      const r = await ask(`<look>${about}</look>\n<asked>${q.slice(0, 2000)}</asked>\n<built>${built}</built>\n<drawing>${svg}</drawing>`, whole ?? "").catch(() => "");
+      if (typeof r === "string" || r.msg.stop_reason === "refusal") break;
+      spent = add([spent, r.spent]);
+      const more = callsOf(r.msg), redrawn = more.find((c) => c.name === "draw_wallpaper")?.input.svg, again = redrawn ?? kit.retouch(svg, more.flatMap((c) => (c.name === "retouch_wallpaper" && Array.isArray(c.input.changes) ? c.input.changes : [])));
+      const better = typeof again === "string" && (await kit.sketch(again)) !== null, fixes = fixesOf(more), said = more.find((c) => c.name === "say");
+      calls = [...calls.flatMap((c) => (c === mine && better ? [{ ...c, input: { ...c.input, svg: again } }] : c.name === "say" && said ? [] : [c])), ...fixes, ...(said ? [said] : [])];
+      shows ||= better;
+      if (better && redrawn && jpeg) sketch = false; // a retouched sketch, or a simpler one, is still a sketch
+    } catch { break; }
+    return { calls, spent, rough: sketch && shows };
   };
   /** Turns Claude's answer into the change to make, the same whichever key paid for it. */
   const land = async ({ msg, spent: first }: Heard, ask: (text: string, jpeg: string) => Promise<Heard | string>): Promise<() => Reply> => {
     let spent = first;
     if (msg.stop_reason === "refusal") return () => ({ say: "Claude declined that one. Try saying it another way.", changed: false, via: "claude", spent });
     const cut = msg.stop_reason === "max_tokens";
-    let calls = callsOf(msg);
+    let calls = callsOf(msg), rough = cut && isSketch(calls);
     const reply = msg.content.flatMap((b) => (b.type === "text" && b.text ? [b.text] : [])).join(" ").trim();
     if (!calls.some((c) => c.name === "say") && reply) calls.push({ name: "say", input: { message: reply } });
-    if (!cut) { const seen = await lookAgain(calls, ask); calls = seen.calls; spent = add([spent, seen.spent]); }
+    if (!cut) { const seen = await lookAgain(calls, ask).catch(() => ({ calls, spent: undefined, rough: isSketch(calls) })); calls = seen.calls; spent = add([spent, seen.spent]); rough = !!seen.rough; }
     calls = [...calls.filter((c) => c.name !== "set_widgets"), ...calls.filter((c) => c.name === "set_widgets")]; // last, so they find room beside the widgets it made
     // only a picture Claude picks joins your pictures, and only while the reply is still wanted
     const picked = [...new Set(calls.flatMap((c) => (c.name === "use_picture_as_wallpaper" && Number.isInteger(c.input.picture) && pics[(c.input.picture as number) - 1] ? [c.input.picture as number] : [])))];
@@ -247,19 +289,22 @@ export function think(raw: string, files: Attachment[] = [], live: () => boolean
       const made = kit.watchMade(), r = runCalls(calls, wanted.assets, (c) => kit.build(c, ready, q));
       const also = made();
       if (cut) r.said = `${r.said} That was a lot for one message, so I stopped partway. Say "go on" and I'll build the rest.`;
+      if (rough) r.said = `${r.said} The wallpaper is still my sketch, because the finished picture didn't come through. Say "finish the picture" and I'll paint it.`;
       if (wanted.trouble) r.said = `${r.said} ${wanted.trouble}`;
       useAgent.setState((s) => ({ by, history: [...(s.by === by ? s.history : []), { role: "user" as const, content: remembered }, { role: "assistant" as const, content: r.said.slice(0, MEMORY) || "Done." }].slice(-MAX_TURNS) }));
+      if (premium && !again && q && !files.length && calls.some((c) => c.name === "design" && c.input.whole_theme === true)) useAgent.setState({ retry: q });
       return { say: r.said, changed: r.changed || !!also, via: "claude", spent, also, next: nextOf(calls) };
     };
   };
   if (premium) return (async () => {
-    const kit = await builder, quick = !files.length && isQuick(q);
-    if (!kit || !live()) return stale; // or stopped already: nothing to ask
+    const kit = await builder, quick = !files.length && !again && isQuick(q), keeps = !again || q.startsWith(againFor("Wrong colours", "")); // the one second try that is about the picture they have
+    if (!kit || !live()) { if (again) useAgent.setState({ retry }); return stale; } // or stopped already: nothing to ask
     const ask = async (body: Parameters<typeof askQloudy>[0]): Promise<Heard | string> => { const r = await askQloudy(body, heard, live); return typeof r === "string" ? r : { msg: r, spent: spentOf(r.spent) }; };
-    const painted = quick ? "" : await kit.paintedNow();
+    const painted = quick || !keeps ? "" : await kit.paintedNow();
     if (!live()) return stale;
-    const r = await ask({ text: quick ? text : withDrawing(text, kit.drawingNow()), history, ...(quick && { quick }), ...(painted && { painted }), ...(pics[0] && { picture: { media_type: pics[0].mime, data: pics[0].data } }) });
-    return typeof r === "string" ? () => ({ say: r, changed: false, via: "claude" }) : land(r, (text, data) => ask({ text, history: [], ...(data && { picture: { media_type: "image/jpeg", data } }) }));
+    const r = await ask({ text: quick || !keeps ? text : withDrawing(text, kit.drawingNow()), history, ...(again && { again }), ...(quick && { quick }), ...(painted && { painted }), ...(pics[0] && { picture: { media_type: pics[0].mime, data: pics[0].data } }) });
+    if (typeof r === "string") return () => { if (again) useAgent.setState({ retry }); return { say: r, changed: false, via: "claude" }; }; // nothing came, so the second try is still there
+    return land(r, (text, data) => ask({ text, history: [], ...(data && { picture: { media_type: "image/jpeg", data } }) }));
   })();
   return (async () => {
     const kit = await builder;

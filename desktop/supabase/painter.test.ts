@@ -32,7 +32,7 @@ async function send(o: { body?: object; keys?: Record<string, string>; picture?:
     return a;
   };
   const get = async (url: string, init: RequestInit) => { if (url.startsWith("https://en.wikipedia.org/")) return Response.json({ query: { pages: [] } }); if (url.endsWith("/index.json")) return o.walls ? Response.json(o.walls) : new Response("", { status: 404 }); steps.push("paint"); orders.push({ url, headers: init.headers as Record<string, string>, body: JSON.parse(String(init.body)) }); if (o.hang) { o.hang(init.signal!); return new Promise<Response>((_, no) => { init.signal!.addEventListener("abort", () => no(new Error("stopped"))); }); } return o.picture ? o.picture(orders.length) : NANO(); };
-  const res = await qloudy(new Request("https://x", { method: "POST", headers: { authorization: "Bearer good" }, body: JSON.stringify({ text: "a bay", history: [], builds: true, paints: true, photos: true, ...o.body }) }), admin, (k) => env[k], claude, get);
+  const res = await qloudy(new Request("https://x", { method: "POST", headers: { authorization: "Bearer good" }, body: JSON.stringify({ text: "a bay", history: [], builds: true, paints: true, forms: true, photos: true, ...o.body }) }), admin, (k) => env[k], claude, get);
   return { res, asked, looked, checked, orders, spends, steps };
 }
 const names = (a: Answer) => a.content.map((b) => b.name);
@@ -46,7 +46,7 @@ describe("the wallpaper from an image model", () => {
     expect(said.spent!.usd).toBeCloseTo(NANO_USD + 10 / 1e6);
     expect(asked).toHaveLength(1); expect(orders).toHaveLength(1);
     expect(orders[0].url).toBe("https://generativelanguage.googleapis.com/v1beta/interactions"); expect(orders[0].headers["x-goog-api-key"]).toBe("g-made-up");
-    expect(orders[0].body).toEqual({ model: "gemini-nano-banana-2.1", store: false, response_format: { type: "image", mime_type: "image/jpeg", aspect_ratio: "16:9", image_size: "2K" }, input: [{ type: "text", text: `A bay at dusk. ${FINISH}` }] }); // the words of the picture with the house finish, and nothing about who asked
+    expect(orders[0].body).toEqual({ model: "gemini-nano-banana-3", store: false, response_format: { type: "image", mime_type: "image/jpeg", aspect_ratio: "16:9", image_size: "2K" }, input: [{ type: "text", text: `A bay at dusk. ${FINISH}` }] }); // the words of the picture with the house finish, and nothing about who asked
     expect(JSON.stringify(said)).not.toContain("made-up\"");
   });
   it("shows the picture as soon as it's there, and sends the answer after it", async () => {

@@ -112,17 +112,17 @@ describe("a whole theme from one message", () => {
 
   it("places a widget where it is told, at the size, font and face it is told, and keeps it on the screen", async () => {
     await one("set_widgets", { widgets: [{ kind: "calendar", look: "small", x: 50, y: 50, size: 80, font: "pixel", face: "pop" }, { kind: "worldclock", look: "detailed", x: 100, y: 0 }] });
-    const [cal, world] = draft().components.filter((c) => c.type === "widget");
+    const [cal, world] = ["calendar", "worldclock"].map((k) => draft().components.filter((c) => c.type === "widget").find((c) => c.props.kind === k)!);
     expect(cal.frame).toEqual({ anchor: "top-left", x: 640 - 68, y: 360 - 68, width: 136, height: 136 }); // 170 at 80 percent, its centre in the middle of the 1280 by 720 desktop
     expect(cal.style).toMatchObject({ font: "pixel", face: "pop" });
     expect(world.props.kind).toBe("worldclock");
-    expect(world.frame).toMatchObject({ x: 904, y: 136 }); // asked for the far corner, where the clock is: pulled back inside the screen and set just under the clock
+    expect(world.frame).toMatchObject({ x: 1280 - 364 - 8, y: 136 }); // asked for the far corner, where the clock is: pulled back inside the screen and set just under the clock
     expect(checkTheme(draft())).toMatchObject({ ok: true });
   });
 
   it("gives a new widget the theme's own colours and font, and moves one asked for on top of another to the nearest free place", async () => {
     await one("set_widgets", { widgets: [{ kind: "note", look: "small", x: 50, y: 40, text: "One" }, { kind: "calendar", look: "small", x: 50, y: 45 }, { kind: "countdown", look: "small", x: 97, y: 3, label: "New Year", date: "2027-01-01" }] });
-    const [note, cal, count] = draft().components.filter((c) => c.type === "widget");
+    const [note, cal, count] = ["note", "calendar", "countdown"].map((k) => draft().components.filter((c) => c.type === "widget").find((c) => c.props.kind === k)!);
     expect(note.style).toMatchObject({ background: "{color.surface}", text: "{color.text}", accent: "{color.accent}", font: "{typography.ui}" }); // not Apple's yellow on a theme of another colour
     const apart = (a: typeof note, b: typeof note) => a.frame.x + Number(a.frame.width) <= b.frame.x || b.frame.x + Number(b.frame.width) <= a.frame.x || a.frame.y + Number(a.frame.height) <= b.frame.y || b.frame.y + Number(b.frame.height) <= a.frame.y;
     expect(note.frame).toMatchObject({ x: 640 - 85, y: 288 - 85 }); // the first one is where it was asked for

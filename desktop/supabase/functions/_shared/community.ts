@@ -5,7 +5,7 @@ import { GUILD } from "./discord.ts";
  * Is this person in the QloudUI Discord server right now? Only Discord knows, and it only tells a bot that's in the server, so this
  * runs here: the bot's token never reaches the app, and the app can't claim a membership it doesn't have. The answer is kept in
  * discord_members, which is what other people's view of the badge reads (profile_of).
- * shortcut: someone who leaves keeps the badge in other people's view until they open their own Profile; recheck on a schedule if that ever matters.
+ * Someone who leaves loses the badge in other people's view when the bot notices (bot-tick.ts).
  */
 type Res<T> = Promise<{ data: T; error: unknown }>;
 export type Keeper = {

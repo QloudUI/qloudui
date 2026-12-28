@@ -2,6 +2,18 @@
 
 What is left before QloudUI can be in the Microsoft Store and safely sell Premium. Written on 24 December 2026. The code is ready except where a line says otherwise. What remains needs a person: accounts, names, money, and a yes for each change to the live server.
 
+## Next, for Manuel (and his Claude), 28 December 2026
+
+Everything the other steps built is on main and live, except these. Each says where the details are.
+
+- [ ] **A monthly limit on the Claude account with the Premium key.** Part 2 below; the admin page has the link too, under "Premium chat cost". Only the owner of that account can do it.
+- [ ] **Better pictures from Qloudy Premium.** The app's part is on main. Its server part waits, in this order: run `20270106000000_free_looks.sql` in the SQL editor, then deploy `qloudy` with "Verify JWT" off. Until then a new theme uses more than one message, because Qloudy's look at its own drawing is counted.
+- [ ] **Emails to us** (a report arrived, half of the day's money is gone). The function, its table and its timer are live and wait for two secrets, `ALERT_MAIL` and `ALERT_MAIL_PASSWORD`: `desktop/supabase/README.md`, "Emails to us".
+- [ ] **The check for robots at the sign-in.** The page is live and off. It needs a Cloudflare account of QloudUI's own, its public key in `netlify.toml` and its secret in Supabase: `desktop/supabase/README.md`, "Robots". Switch it on in Supabase only after a desktop version newer than 0.1.4 is out: older ones can't send sign-in codes then.
+- [ ] **A new desktop version**, after 0.1.4. The app work since then is on main and nobody with the installed app has it yet. It also carries the check for robots.
+- [ ] **On 1 January, when the site is open:** run `node scripts/indexnow.mjs` once, and add `sitemap.xml` in Google Search Console. The new search pages are published, but behind the countdown until then.
+- [ ] **Not on main, on purpose:** Multi-Monitor Studio (branch `claude/multi-monitor`, not pushed) and the safer undo (`claude/safe-undo`, not pushed). Both change Windows itself, clash with the newer app and have to be tried on a real PC first. Shimul has them.
+
 ## The choice of stores
 
 - **Windows: Microsoft Store.** The account is free and Microsoft signs the app, so the Smart App Control and SmartScreen warnings go away. One risk: Microsoft has to accept that the app changes Windows' own look settings ([why, and what we ask for](store/microsoft-store.md)). It refused another app that asked for more than we do. If it refuses ours, the way round is a certificate of our own and a normal installer in the Store.
@@ -79,16 +91,16 @@ If something goes wrong after step 7, publish the previous deploy again in Netli
 
 ## The New Year opening (only if you want it live)
 
-Until 1 January 2027, 00:00 where the visitor is, qloudui.com shows the countdown and every other page sends people to it. Nothing below has been done yet.
+Until 1 January 2027, 00:00 where the visitor is, qloudui.com shows the countdown and every other page sends people to it. The countdown is live since 27 December 2026; what isn't ticked is still open.
 
-- [ ] First put the legal pages online (part 3). Pre-registering makes an account, so the presents part of the countdown stays hidden until the privacy policy and the terms exist.
-- [ ] Run [20270101000000_opening.sql](../desktop/supabase/migrations/20270101000000_opening.sql) in Supabase, so the three answers are kept. Without it the page still works and says the answers could not be sent.
-- [ ] Then run [20270102000000_early_birds.sql](../desktop/supabase/migrations/20270102000000_early_birds.sql): pre-registering, the two presents, the Early bird badge and the 20 Premium cursors. It needs [20261229000000_subscriptions.sql](../desktop/supabase/migrations/20261229000000_subscriptions.sql) first. Run it before the new app and website go out: it keeps the 20 cursors for everyone who already took one for free.
-- [ ] Deploy `export-data` and `delete-account` again after that SQL, with "Verify JWT" off, so Download my data includes the number and the presents.
-- [ ] In Supabase, Authentication, URL Configuration, check that `https://qloudui.com/verse/**` is in the list of redirect URLs. Google and Discord send people back to the countdown there.
-- [ ] In Supabase, Authentication, Emails, set up your own SMTP sender (Resend and Brevo have free plans). The built-in one only writes to the project's own team, two emails an hour, so without it the 6-digit code reaches nobody else. Google and Discord work without it.
+- [x] First put the legal pages online (part 3). Pre-registering makes an account, so the presents part of the countdown stays hidden until the privacy policy and the terms exist.
+- [x] Run [20270101000000_opening.sql](../desktop/supabase/migrations/20270101000000_opening.sql) in Supabase, so the three answers are kept. Without it the page still works and says the answers could not be sent.
+- [x] Then run [20270102000000_early_birds.sql](../desktop/supabase/migrations/20270102000000_early_birds.sql): pre-registering, the two presents, the Early bird badge and the 20 Premium cursors. It needs [20261229000000_subscriptions.sql](../desktop/supabase/migrations/20261229000000_subscriptions.sql) first. Run it before the new app and website go out: it keeps the 20 cursors for everyone who already took one for free.
+- [x] Deploy `export-data` and `delete-account` again after that SQL, with "Verify JWT" off, so Download my data includes the number and the presents.
+- [x] In Supabase, Authentication, URL Configuration, check that `https://qloudui.com/verse/**` is in the list of redirect URLs. Google and Discord send people back to the countdown there.
+- [x] In Supabase, Authentication, Emails, set up your own SMTP sender (Resend and Brevo have free plans). The built-in one only writes to the project's own team, two emails an hour, so without it the 6-digit code reaches nobody else. Google and Discord work without it.
 - [ ] In Netlify, add an environment variable `OPENING_KEY` with 16 or more letters and digits of your own. Open `https://qloudui.com/?key=` followed by it once in each browser that should get in early. Keep it out of chats.
-- [ ] Push to main, then look at the countdown on a phone and a laptop.
+- [x] Push to main, then look at the countdown on a phone and a laptop.
 - [ ] While it is closed, nobody can sign in outside the pre-register button, buy Premium or come back from a payment on the website, and the pages behind it answer "closed for now" to Google. Four days of that is fine. The installed apps keep working, signing in included; only the download button in the Mac app opens the website and meets the countdown.
 - [ ] The New Year code (half price for three months, 99 uses, 1 January only; its name stays out of this public repository) needs Premium to be on sale: Stripe's live account and the legal pages. The steps are in `desktop/supabase/README.md`, Payments, "A code with a discount". Make the live code on 1 January, just before you post it, and post it only on the social pages.
 - [ ] When Premium goes on sale, three sentences on the home page that say it isn't on sale yet have to go (`landing.html`, with their translations). Search for "on sale yet".
@@ -112,4 +124,4 @@ Until 1 January 2027, 00:00 where the visitor is, qloudui.com shows the countdow
 ## Left out on purpose
 
 - Blocking a member and signing in with Apple. Only the Mac App Store would ask for them.
-- An alert when a report arrives, and a button to hide a review. The admin page and one line of SQL do it for now.
+- A button to hide a review. One line of SQL does it for now.

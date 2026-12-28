@@ -2,14 +2,14 @@ import { useEffect, useId, useRef } from "react";
 import { Link } from "react-router";
 import { PremiumCloud } from "./cloud";
 import { byId } from "./modules";
-import { MONTH, usePlan, useStanding } from "./premium";
+import { FIRST, MONTH, usePlan, useStanding } from "./premium";
 import { ThemeStage } from "./premium-stage";
 import { PREMIUM_TEMPLATES } from "./schema/theme";
 import { PayBar, WhatHappens } from "./subscribe";
 
 /** What a month holds. The numbers are the server's own limits and the themes that ship. */
 const GETS = [
-  [MONTH.messages, "messages a month to Qloudy", `Ask for a wallpaper, a set of icons or a whole theme in your own words. Up to ${MONTH.inOneDay} in one day, and long messages and pictures use the month up sooner.`],
+  [MONTH.messages, "messages a month to Qloudy", `Ask for a wallpaper, a set of icons or a whole theme in your own words. You start with ${FIRST.messages}, and ${FIRST.more} more come every day for two weeks. After that it's up to ${MONTH.inOneDay} in one day. Long messages and pictures use them up sooner.`],
   [MONTH.wallpapers, "Premium wallpapers a month", "The ones you download stay yours, even after Premium ends."],
   [PREMIUM_TEMPLATES.length, "Premium themes", "The ones above, ready to put on your desktop."],
 ] as const;

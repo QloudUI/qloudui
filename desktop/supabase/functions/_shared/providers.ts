@@ -10,6 +10,7 @@ type Get = (url: string, init: RequestInit) => Promise<Response>;
 type Block = { type: string; text?: string; source?: { media_type: string; data: string } };
 type Params = { model: string; max_tokens: number; system: { text: string }[]; tools?: { name: string; description?: string; input_schema?: object }[]; messages: { role: string; content: string | Block[] }[] };
 
+// TODO for whoever owns the key (Manuel?): set a monthly limit in that account too, it stops the bill when our own caps (price.ts) fail. Where: docs/launch-checklist.md, part 2
 export const PROVIDERS = { anthropic: "ANTHROPIC_API_KEY", gemini: "GEMINI_API_KEY", openai: "OPENAI_API_KEY" } as const;
 export type Provider = keyof typeof PROVIDERS;
 const ALL = Object.keys(PROVIDERS) as Provider[];

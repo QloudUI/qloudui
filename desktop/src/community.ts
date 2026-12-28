@@ -14,6 +14,7 @@ import type { Count, Numbers, Social, Takedown } from "../supabase/functions/_sh
 import type { Links } from "./profile-links";
 import { useLibrary } from "./library";
 import { leaving } from "./moments";
+import { proof } from "./captcha";
 import { settleVersion, type Theme } from "./schema/theme";
 import type { Entry, Item } from "./schema/catalogue";
 
@@ -123,13 +124,14 @@ export function discordOf(ids: UserIdentity[] | undefined) {
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const OFFLINE = "QloudUI's server didn't answer. Check your connection and try again.";
 const CUT_OFF = "Qloudy Premium didn't answer. Check your connection and try again.";
-/** Send a sign-in code. Returns what to say, and whether it went. */
-export async function sendCode(email: string): Promise<{ ok: boolean; say: string }> {
+/** Send a sign-in code. Returns what to say, and whether it went. near: what the check for robots (captcha.ts) shows itself under, when it has a question. */
+export async function sendCode(email: string, near: HTMLElement): Promise<{ ok: boolean; say: string }> {
   const e = email.trim();
   if (!EMAIL.test(e)) return { ok: false, say: "That doesn't look like an email address." };
   try {
-    const { error } = await client().auth.signInWithOtp({ email: e, options: { shouldCreateUser: true } });
-    if (error) return { ok: false, say: error.status === 429 ? "Too many codes asked for. Wait a minute, then try again." : "The code couldn't be sent. Try again in a minute." };
+    const captchaToken = await proof(near);
+    const { error } = await client().auth.signInWithOtp({ email: e, options: { shouldCreateUser: true, captchaToken } });
+    if (error) return { ok: false, say: error.status === 429 ? "Too many codes asked for. Wait a minute, then try again." : "The code couldn't be sent. Try again in a minute, or use Google or Discord." };
     return { ok: true, say: `A 6-digit code is on its way to ${e}.` };
   } catch { return { ok: false, say: OFFLINE }; }
 }
@@ -867,11 +869,11 @@ export async function mySubscription(): Promise<Subscription | null | false> {
     return live ? { ...live, before: all.some((s) => s.status === "canceled" && (s.created_at ?? "") < (live.created_at ?? "")) } : all[0] ?? null;
   } catch { return false; }
 }
-/** What you used of Premium in the last month: messages (of 200) and paid wallpapers (of 30). Null when it can't be read. */
-export async function premiumUsed(): Promise<{ messages: number; wallpapers: number } | null> {
+/** What you used of Premium in the last month: messages (of 200) and paid wallpapers (of 30). ready: in the first 14 days, how many messages there are for you so far. Null when it can't be read. */
+export async function premiumUsed(): Promise<{ messages: number; wallpapers: number; ready?: number } | null> {
   try {
-    const u = (await client().rpc("premium_used")).data as { messages?: unknown; wallpapers?: unknown } | null;
-    return typeof u?.messages === "number" && typeof u.wallpapers === "number" ? { messages: u.messages, wallpapers: u.wallpapers } : null;
+    const u = (await client().rpc("premium_used")).data as { messages?: unknown; wallpapers?: unknown; ready?: unknown } | null;
+    return typeof u?.messages === "number" && typeof u.wallpapers === "number" ? { messages: u.messages, wallpapers: u.wallpapers, ...(typeof u.ready === "number" && { ready: u.ready }) } : null;
   } catch { return null; }
 }
 /** Asks the server again who you are, such as whether Premium is on by now. */

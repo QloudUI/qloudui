@@ -52,6 +52,7 @@ const REFUSED: Record<string, [string, number]> = {
   minute: ["That's 8 messages in a minute, the most Premium takes. Wait a moment.", 429],
   month: ["You've used your 200 Premium messages for the last 31 days. They come back one by one as the days pass.", 429],
   day: ["That's the most Premium messages for one day. They come back one by one over the next 24 hours.", 429],
+  new: ["That's all for now. In your first two weeks, 5 more messages come every day. Long ones and pictures use them up sooner.", 429],
   budget: ["You've used this month's share of Premium. It comes back as the days pass.", 429],
   rest: ["Premium is resting for today. It's back tomorrow.", 503],
 };

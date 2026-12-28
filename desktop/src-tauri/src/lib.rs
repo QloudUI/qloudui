@@ -124,6 +124,16 @@ fn own_page(url: &tauri::Url) -> bool {
     }
 }
 
+/// The check for robots at the sign-in (src/captcha.ts) is a frame with a page from qloudui.com, and in it one from Cloudflare. A Mac asks about frames
+/// too, and refused here they'd open in the browser. Windows asks only about whole pages, so there nothing changes. Neither page can reach the app's commands.
+fn check_frame(url: &tauri::Url) -> bool {
+    cfg!(any(test, not(windows))) && match url.scheme() {
+        "https" => url.host_str() == Some("challenges.cloudflare.com") || (url.host_str() == Some("qloudui.com") && url.path() == "/check/"),
+        "about" => matches!(url.path(), "blank" | "srcdoc"),
+        _ => false,
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     taskbar::on_panic();
@@ -146,7 +156,7 @@ pub fn run() {
         }))
         .plugin(tauri::plugin::Builder::<tauri::Wry>::new("own-pages")
             .on_navigation(|_, url| {
-                if own_page(url) { return true }
+                if own_page(url) || check_frame(url) { return true }
                 let u = url.to_string();
                 if url.scheme() == "https" { std::thread::spawn(move || discord::link(&u)); } // off the window's thread: Windows may take a moment
                 false
@@ -276,6 +286,17 @@ mod tests {
             assert!(ok(u), "{u}");
         }
         for u in ["https://example.com/", "https://tauri.localhost.example.com/", "http://evil/tauri.localhost", "file:///C:/x.html", "javascript:alert(1)", "data:text/html,x", "http://localhost:1421/"] {
+            assert!(!ok(u), "{u}");
+        }
+    }
+
+    #[test]
+    fn of_the_web_only_the_check_for_robots_may_load_in_a_frame() {
+        let ok = |u: &str| super::check_frame(&tauri::Url::parse(u).unwrap());
+        for u in ["https://qloudui.com/check/#dark", "https://challenges.cloudflare.com/cdn-cgi/x", "about:srcdoc"] {
+            assert!(ok(u), "{u}");
+        }
+        for u in ["https://qloudui.com/", "https://qloudui.com/check/../app/", "https://qloudui.com.example.com/check/", "http://challenges.cloudflare.com/", "https://cloudflare.com/", "about:config", "file:///C:/x.html"] {
             assert!(!ok(u), "{u}");
         }
     }

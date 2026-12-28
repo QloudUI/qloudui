@@ -209,7 +209,7 @@
   "Describe a desktop. Qloudy builds it.": "描述一个桌面，Qloudy 来搭建。",
   "That's Qloudy Premium. It isn't on sale yet, and everything else in the app stays free.": "这就是 Qloudy Premium。目前还没有开售，应用里的其他一切仍然免费。",
   "messages a month to Qloudy": "条消息（每月发给 Qloudy）",
-  "Ask for a wallpaper, a set of icons or a whole theme in your own words. Up to {{day-messages}} in one day.": "用你自己的话，要一张壁纸、一套图标或一整个主题。一天最多 {{day-messages}} 条。",
+  "Ask for a wallpaper, a set of icons or a whole theme in your own words. You start with up to {{first-messages}}, and more come every day for two weeks. After that, up to {{day-messages}} in one day.": "用你自己的话，要一张壁纸、一套图标或一整个主题。最初最多 {{first-messages}} 条，两周内每天都会增加。之后一天最多 {{day-messages}} 条。",
   "Premium wallpapers a month": "张 Premium 壁纸（每月）",
   "The ones you download stay yours, even after Premium ends.": "你下载的都归你，Premium 到期后也一样。",
   "Premium themes": "款 Premium 主题",

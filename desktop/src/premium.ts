@@ -27,6 +27,8 @@ export const cash = (cents: number, currency = usePlan.getState().plan?.currency
 export const perMonth = (p: Plan) => `${cash(p.cents, p.currency)} a ${p.every}`;
 /** The most a month of Premium holds. The server counts and stops there (supabase/functions). */
 export const MONTH = { messages: 200, inOneDay: 30, wallpapers: 30 };
+/** In the first days of a subscription the messages build up: these to start with, then more each day (first_days in supabase/migrations). */
+export const FIRST = { messages: 10, more: 5, days: 14 };
 /** What Payment required says while buying isn't open: the same words as on Qloudy Verse (verse/verse.js, payNote). */
 export const PAY_SOON = (name: string, what = "wallpapers") => `Payments are coming soon. We're still setting up payments for Premium ${what}, so ${name} can't be bought yet.`;
 // The Premium chat builds through the server (agent.ts, agent-build.ts, supabase/functions/qloudy): themes, drawn wallpapers, cursors,

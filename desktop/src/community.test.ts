@@ -5,6 +5,8 @@ import type { Theme } from "./schema/theme";
 const URL_ = "https://abcdefghijklmnopqrst.supabase.co", ME = "11111111-1111-4111-8111-111111111111";
 type Call = { method: string; url: string; body: unknown };
 let calls: Call[] = [], reply: (c: Call) => Response | undefined = () => undefined;
+let proven: string | undefined; // what the check for robots gives (captcha.test.ts tries that itself)
+vi.mock("./captcha", () => ({ proof: async () => proven }));
 const json = (x: unknown, status = 200) => new Response(JSON.stringify(x), { status, headers: { "content-type": "application/json" } });
 
 beforeEach(() => {
@@ -88,21 +90,28 @@ describe("counting a visit", () => {
 describe("signing in with a code", () => {
   it("refuses something that isn't an email before asking the server", async () => {
     const c = await import("./community");
-    expect(await c.sendCode("not-an-email")).toEqual({ ok: false, say: "That doesn't look like an email address." });
+    expect(await c.sendCode("not-an-email", document.body)).toEqual({ ok: false, say: "That doesn't look like an email address." });
     expect(calls).toEqual([]);
   });
 
   it("asks the server to email a code, and says so", async () => {
     const c = await import("./community");
-    expect(await c.sendCode("  sam@example.com ")).toEqual({ ok: true, say: "A 6-digit code is on its way to sam@example.com." });
+    expect(await c.sendCode("  sam@example.com ", document.body)).toEqual({ ok: true, say: "A 6-digit code is on its way to sam@example.com." });
     const otp = calls.find((x) => x.url.startsWith(`${URL_}/auth/v1/otp`))!;
     expect(otp.method).toBe("POST");
     expect(otp.body).toMatchObject({ email: "sam@example.com", create_user: true });
   });
 
+  it("sends the proof that a person asks, and names the other ways in when the server doesn't take it", async () => {
+    proven = "t-1"; reply = (x) => (x.url.includes("/auth/v1/otp") ? json({ code: 400, error_code: "captcha_failed", msg: "captcha protection: request disallowed" }, 400) : undefined);
+    expect(await (await import("./community")).sendCode("sam@example.com", document.body)).toEqual({ ok: false, say: "The code couldn't be sent. Try again in a minute, or use Google or Discord." });
+    expect(calls.find((x) => x.url.includes("/auth/v1/otp"))!.body).toMatchObject({ gotrue_meta_security: { captcha_token: "t-1" } });
+    proven = undefined;
+  });
+
   it("says when too many codes were asked for", async () => {
     reply = (x) => (x.url.includes("/auth/v1/otp") ? json({ code: 429, error_code: "over_email_send_rate_limit", msg: "slow down" }, 429) : undefined);
-    expect((await (await import("./community")).sendCode("sam@example.com")).say).toMatch(/Too many codes/);
+    expect((await (await import("./community")).sendCode("sam@example.com", document.body)).say).toMatch(/Too many codes/);
   });
 
   it("checks the code is 6 digits before sending it", async () => {

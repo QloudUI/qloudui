@@ -209,7 +209,7 @@
   "Describe a desktop. Qloudy builds it.": "デスクトップを言葉で。作るのは Qloudy。",
   "That's Qloudy Premium. It isn't on sale yet, and everything else in the app stays free.": "これが Qloudy Premium です。まだ販売していません。アプリのほかの機能はすべて無料のままです。",
   "messages a month to Qloudy": "件のメッセージを毎月 Qloudy に",
-  "Ask for a wallpaper, a set of icons or a whole theme in your own words. Up to {{day-messages}} in one day.": "壁紙でもアイコンセットでもテーマ丸ごとでも、自分の言葉で頼めます。1日{{day-messages}}件まで。",
+  "Ask for a wallpaper, a set of icons or a whole theme in your own words. You start with up to {{first-messages}}, and more come every day for two weeks. After that, up to {{day-messages}} in one day.": "壁紙でもアイコンセットでもテーマ丸ごとでも、自分の言葉で頼めます。最初は{{first-messages}}件までで、2週間は毎日増えていきます。その後は1日{{day-messages}}件まで。",
   "Premium wallpapers a month": "枚の Premium 壁紙（毎月）",
   "The ones you download stay yours, even after Premium ends.": "ダウンロードした壁紙は、Premium が終わったあともそのまま使えます。",
   "Premium themes": "種類の Premium テーマ",

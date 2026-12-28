@@ -22,10 +22,11 @@ const walls = JSON.parse(await readFile('library/index.json', 'utf8')).filter((w
 if (!landing.includes('<!--verse-spectrum-->')) throw new Error("landing.html: the place for Qloudy Verse's band is gone");
 if (!landing.includes('<!--legal-links-->')) throw new Error('landing.html: the place for the privacy and terms links is gone');
 const month = /MONTH = \{ messages: (\d+), inOneDay: (\d+), wallpapers: (\d+) \}/.exec(await readFile('desktop/src/premium.ts', 'utf8')); // what a month of Premium holds
-if (!month) throw new Error("desktop/src/premium.ts: MONTH isn't where the landing page looks for it");
+const first = /FIRST = \{ messages: (\d+),/.exec(await readFile('desktop/src/premium.ts', 'utf8')); // and what its first day does
+if (!month || !first) throw new Error("desktop/src/premium.ts: MONTH or FIRST isn't where the landing page looks for it");
 // how many Premium themes the page lets you try: the keys of STAGE in landing.js (the opening's extra four live in TOURS and aren't counted)
 function pageThemes(js) { const block = /const STAGE = \{\r?\n([\s\S]*?)\n\};/.exec(js), n = block ? (block[1].match(/^ {2}'[a-z0-9-]+': \{/gm) ?? []).length : 0; if (!n) throw new Error("landing.js: STAGE isn't where the build counts the page's Premium themes"); return n; }
-const COUNTS = { 'verse-all': walls.length, 'verse-live': walls.filter((w) => w.live).length, 'cursor-packs': FEELS.flatMap((f) => f.packs).length, 'free-cursors': Object.values(JSON.parse(await readFile('verse/things.json', 'utf8')).things).filter((t) => t.pack && !t.paid).length, 'month-messages': month[1], 'day-messages': month[2], 'month-wallpapers': month[3], 'premium-themes': (await readdir('desktop/resources/premium-themes')).filter((f) => f.endsWith('.json')).length,
+const COUNTS = { 'verse-all': walls.length, 'verse-live': walls.filter((w) => w.live).length, 'cursor-packs': FEELS.flatMap((f) => f.packs).length, 'free-cursors': Object.values(JSON.parse(await readFile('verse/things.json', 'utf8')).things).filter((t) => t.pack && !t.paid).length, 'month-messages': month[1], 'day-messages': month[2], 'first-messages': first[1], 'month-wallpapers': month[3], 'premium-themes': (await readdir('desktop/resources/premium-themes')).filter((f) => f.endsWith('.json')).length,
   'free-templates': (await readdir('desktop/resources/default-themes')).filter((f) => f.endsWith('.json')).length, 'page-themes': pageThemes(await readFile('landing.js', 'utf8')) };
 const numbers = (s) => s.replace(/\{\{([\w-]+)\}\}/g, (_, k) => { if (!(k in COUNTS)) throw new Error(`landing page: no number called ${k}`); return COUNTS[k]; });
 const home = numbers(landing.replace('<!--verse-spectrum-->', () => spectrum(walls)).replace('<!--legal-links-->', law.links));
@@ -63,6 +64,11 @@ if (!ask.includes(NONE) || !waiting.includes('<!--legal-links-->') || !waiting.i
 await writeFile('dist/opening/ask.js', ask.replace(NONE, () => JSON.stringify({ url, key })));
 const CODE = '<p class="code-line" hidden>'; if (!waiting.includes(CODE)) throw new Error('opening/index.html: the line about the New Year code is gone');
 await writeFile('dist/opening/index.html', waiting.replace('<!--legal-links-->', law.links).replace(CODE, process.env.NEW_YEAR_CODE === 'yes' ? '<p class="code-line">' : CODE)); // the code exists in Stripe first, then we promise it (desktop/supabase/README.md, Payments)
+// The check for robots at the sign-in: one page for a frame (desktop/src/captcha.ts). The site key is public
+const robots = process.env.TURNSTILE_SITE_KEY ?? ''; if (robots && !/^[0-9]x[\w-]{10,60}$/.test(robots)) throw new Error("TURNSTILE_SITE_KEY doesn't look like a Turnstile site key");
+await cp('check', 'dist/check', { recursive: true });
+await writeFile('dist/check/index.html', (await readFile('check/index.html', 'utf8')).replace('{{site-key}}', robots));
+console.log(`sign-in codes are ${robots ? '' : 'not '}checked for robots`);
 // Qloudy Verse, qloudui.com/verse: the same library as plain pages that search engines can read, and their addresses in the sitemap
 const pages = await verse('dist', { url, key }, law.links), map = await readFile('sitemap.xml', 'utf8');
 await writeFile('dist/sitemap.xml', sitemap(map, [...law.pages.map((loc) => ({ loc })), ...pages]));

@@ -139,7 +139,7 @@ const HighFlyer = () => <span className="profile-chip title-high" title="The tit
 export function SignIn() {
   const note = useCommunity((s) => s.note);
   const [email, setEmail] = useState(""), [sent, setSent] = useState(false), [code, setCode] = useState(""), [busy, setBusy] = useState(false), [said, say] = useSay(), [mood, setMood] = useState<Act | null>(null); // Qloudy, beside the words that say the same
-  const ask = async (e: FormEvent) => { e.preventDefault(); setBusy(true); setMood("wait"); const r = await sendCode(email); setBusy(false); setMood(r.ok ? "yay" : "no"); say(r.say); if (r.ok) setSent(true); };
+  const ask = async (e: FormEvent<HTMLElement>) => { e.preventDefault(); setBusy(true); setMood("wait"); const r = await sendCode(email, e.currentTarget); setBusy(false); setMood(r.ok ? "yay" : "no"); say(r.say); if (r.ok) setSent(true); };
   const check = async (e: FormEvent) => { e.preventDefault(); setBusy(true); setMood("wait"); const r = await checkCode(email, code); setMood(r === "Signed in." ? "yay" : "no"); say(r); setBusy(false); };
   const [waiting, setWaiting] = useState(""); // in the app: whose page is open in the browser
   const by = async (p: "google" | "discord") => {

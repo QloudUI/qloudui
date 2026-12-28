@@ -19,7 +19,7 @@ The website goes last. The database and the functions come first, or the new pag
 
 **The live server**
 4. Done 27 December 2026. SQL editor, one at a time, in this order: `20270101000000_opening.sql`, `20270102000000_early_birds.sql`, `20270103000000_take_back.sql`.
-5. Done 27 December 2026. Deploy `pay`, `export-data` and `delete-account`. Check "Verify JWT" is off after each. Still to do before Premium sells: deploy `qloudy` and `admin` too, they read the new limits in `_shared/price.ts`.
+5. Done 27 December 2026. Deploy `pay`, `export-data` and `delete-account`. Check "Verify JWT" is off after each. 28 December 2026: `qloudy`, `admin` and the new `alerts` too, with the limits in `_shared/price.ts`, and the SQL files `20270104000000_first_days.sql` and `20270105000000_alerts.sql`.
 6. Supabase secrets: `QLOUDY_MEMBER_USD` and `QLOUDY_MEMBER_DAY` to the defaults in `_shared/price.ts`, or remove them. Stripe, Webhooks: add `refund.failed`, `charge.dispute.funds_withdrawn`, `charge.dispute.funds_reinstated`, `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Stripe, the restricted key: also write for PaymentIntents. Stripe, Managed Payments settings: switch off refunds that are approved without asking us. Then try the refund rules and one single sale with play money (`desktop/supabase/README.md`, Payments, step 7).
 
 **The website**
@@ -50,6 +50,7 @@ If something goes wrong after step 7, publish the previous deploy again in Netli
 
 - [ ] **Microsoft Partner Center**, free, at [storedeveloper.microsoft.com](https://storedeveloper.microsoft.com). A personal account can't be turned into a company one later, and Microsoft wants a company account from anyone who sells as a business. Then reserve the name QloudUI.
 - [ ] **Apple Developer Program**, 99 US dollars a year, for the Mac download. Can wait until after Windows.
+- [ ] **Manuel: the Claude account with the Premium key.** Open [Spend limits](https://platform.claude.com/spending/spend-limits) in the account that owns `qloudui-premium-chat`, then Monthly spend limit, Set limit. $50 is a good start, and it can go up when Premium sells. It holds for the whole account, and Premium stops until the next month when it's reached. If the key isn't in your account, tell Shimul. Tick this when it's done.
 - [ ] **Stripe**, for Premium. The steps are in `desktop/supabase/README.md`, Payments.
 - [ ] **Open-Meteo**: its free weather service is for apps that aren't commercial ([terms](https://open-meteo.com/en/terms)). Take the paid plan before Premium sells, or drop the weather.
 - [ ] **Supabase**: the live database has no backups. Get a plan with backups before money is involved. If that changes how long logs are kept, correct the privacy policy.

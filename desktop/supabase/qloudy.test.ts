@@ -12,6 +12,8 @@ import members from "./migrations/20261213230000_discord_members.sql?raw";
 import sees from "./migrations/20261213235000_who_sees_what.sql?raw";
 import reportsSql from "./migrations/20261216000000_reports.sql?raw";
 import ledger from "./migrations/20261227000000_qloudy_ledger.sql?raw";
+import subscriptions from "./migrations/20261229000000_subscriptions.sql?raw";
+import firstDays from "./migrations/20270104000000_first_days.sql?raw";
 import { MEMORY } from "./functions/_shared/qloudy-prompt";
 import { qloudy, type Answer, type Desk } from "./functions/_shared/qloudy";
 
@@ -50,7 +52,7 @@ describe("Qloudy Premium's chat on the server", () => {
     for (const [o, status, words] of [
       [{ jwt: "" }, 401, "Sign in first."], [{ jwt: "forged" }, 401, "Sign in again."],
       [{ may: "none" }, 402, /isn't active/], [{ may: "minute" }, 429, /8 messages in a minute/], [{ may: "month" }, 429, /200 Premium messages/],
-      [{ may: "day" }, 429, /most Premium messages for one day/], [{ may: "budget" }, 429, /this month's share/], [{ may: "rest" }, 503, /resting for today/],
+      [{ may: "day" }, 429, /most Premium messages for one day/], [{ may: "new" }, 429, /5 more messages come every day/], [{ may: "budget" }, 429, /this month's share/], [{ may: "rest" }, 503, /resting for today/],
       [{ may: "something new" }, 402, /isn't active/], [{ rpcError: true }, 500, /couldn't check your account/],
     ] as const) {
       const r = await send(good, o);
@@ -286,6 +288,8 @@ describe("the message limits, in a real Postgres", () => {
       alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;`);
     for (const m of [community, discord, details, privacy, follows, members, sees]) await db.exec(m);
     await db.exec(migration); await db.exec(pictures); await db.exec(reportsSql); await db.exec(ledger);
+    await db.exec("create table public.library (account uuid, item text, got text, got_at timestamptz); create function public.is_paid(thing text) returns boolean language sql stable as $$ select true $$");
+    await db.exec(subscriptions); await db.exec(firstDays);
     await db.exec(`insert into auth.users values ('${ME}'), ('${B}'), ('${C}');
       insert into public.premium values ('${ME}', now() + interval '30 days'), ('${B}', now() - interval '1 second');`);
   }, 60000);
@@ -351,6 +355,25 @@ describe("the message limits, in a real Postgres", () => {
     expect(await ask3(C, 10.6)).toBe("ok"); // a reservation older than 10 minutes no longer counts
     await db.query("select public.ask_qloudy($1, true)", [C]); // back: the reservation goes with the message
     expect((await db.query<{ n: number }>("select count(*)::int n from public.qloudy_spend where account = $1 and reserved_at is not null", [C])).rows[0].n).toBe(0);
+    await db.exec("delete from public.qloudy_spend; delete from public.qloudy_asks");
+  });
+
+  it("in the first 14 days of a subscription the messages build up, 10 and then 5 more each day; without one they're all there", async () => {
+    const age = (days: number) => db.exec(`delete from public.subscriptions; insert into public.subscriptions (id, account, customer, status, paid_to, until, renews, seen_at, created_at) values ('sub_c', '${C}', 'cus_c', 'active', now() + interval '20 days', now() + interval '21 days', true, now(), now() - interval '${days} days' - interval '1 hour')`);
+    const used = (n: number, ago = "30 minutes") => db.exec(`delete from public.qloudy_spend; delete from public.qloudy_asks; insert into public.qloudy_asks (account, asked_at) select '${C}', now() - interval '${ago}' from generate_series(1, ${n})`);
+    const now = (old = false) => db.query<{ r: string }>(old ? "select public.ask_qloudy($1) r" : "select public.ask_qloudy($1, false, 10, 30, 4) r", [C]).then((x) => x.rows[0].r.replace(/:\d+$/, ""));
+    const pass = async () => { await db.exec(`begin; set local role authenticated; set local request.jwt.claim.sub = '${C}'`); const u = (await db.query<{ u: { messages: number; ready: number | null } }>("select public.premium_used() u")).rows[0].u; await db.exec("rollback"); return [u.messages, u.ready]; };
+    for (const [days, has] of [[0, 10], [1, 15], [3, 25]] as const) {
+      await age(days); await used(has - 1);
+      expect([days, await pass(), await now(), await now(), await pass()]).toEqual([days, [has - 1, has], "ok", "new", [has, has]]);
+    }
+    await age(0); await used(15); expect(await now(true)).toBe("ok"); // the function from before this file doesn't know the answer 'new', so it never gets it
+    await age(13); await used(75, "2 days"); expect([await now(), await pass()]).toEqual(["new", [75, 75]]); // the most of the 14 days
+    await age(14); expect([await now(), await pass()]).toEqual(["ok", [76, null]]); // and after them it's as it was
+    await age(0); await used(1); await db.exec(`insert into public.qloudy_spend (account, model, tokens_in, tokens_out, usd) values ('${C}', 'm', 1, 1, 0.5)`);
+    expect(await now()).toBe("new"); // long messages use the share up sooner
+    await db.exec("delete from public.subscriptions"); await used(15); expect([await now(), await pass()]).toEqual(["ok", [16, null]]); // Premium given by hand
+    for (const who of ["anon", "authenticated"]) { await db.exec(`begin; set local role ${who}`); await expect(db.exec(`select * from public.first_days('${C}')`)).rejects.toThrow(/permission denied/); await db.exec("rollback"); }
     await db.exec("delete from public.qloudy_spend; delete from public.qloudy_asks");
   });
 

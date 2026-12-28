@@ -9,7 +9,9 @@
   # The privacy policy and the terms (scripts/legal.mjs). What stands here wins over Netlify's own settings: take the name out when the owner's is set there.
   LEGAL_NAME = "QloudUI"
   LEGAL_EMAIL = "qloudui@gmail.com"
-  VITE_LEGAL_DATE = "2026-12-27"
+  VITE_LEGAL_DATE = "2026-12-28"
+  # Cloudflare Turnstile's site key for check/ (public, it's in the page). Empty: nobody is checked (desktop/supabase/README.md, Robots)
+  TURNSTILE_SITE_KEY = ""
 
 [[redirects]]
   from = "/"
@@ -128,7 +130,7 @@
 [[headers]]
   for = "/app/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' blob: data: https:; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' blob: data: https:; worker-src 'self' blob:; frame-src https://qloudui.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
     Content-Security-Policy-Report-Only = "connect-src 'self' blob: data: https://*.supabase.co https://api.open-meteo.com https://geocoding-api.open-meteo.com https://raw.githubusercontent.com https://api.github.com"
 
 # The Marketplace's own items (desktop/src/catalogue.ts): installed apps read the list and the files here, so a new item needs no update of the app.
@@ -173,7 +175,7 @@
 [[headers]]
   for = "/verse/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://pvwsalwfgjkfrplmyhwi.supabase.co; font-src 'self'; connect-src 'self' blob: https://pvwsalwfgjkfrplmyhwi.supabase.co https://*.googleusercontent.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://pvwsalwfgjkfrplmyhwi.supabase.co; font-src 'self'; connect-src 'self' blob: https://pvwsalwfgjkfrplmyhwi.supabase.co https://*.googleusercontent.com; frame-src https://qloudui.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
 # The page for an address that isn't there (scripts/verse.mjs writes it): Verse's look, scripts and fonts from /verse/, so Verse's policy.
 # Under /app/ and /verse/ the policy of that path covers it; this block covers the page by its own name.
@@ -182,7 +184,7 @@
 [[headers]]
   for = "/404.html"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://pvwsalwfgjkfrplmyhwi.supabase.co; font-src 'self'; connect-src 'self' blob: https://pvwsalwfgjkfrplmyhwi.supabase.co https://*.googleusercontent.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://pvwsalwfgjkfrplmyhwi.supabase.co; font-src 'self'; connect-src 'self' blob: https://pvwsalwfgjkfrplmyhwi.supabase.co https://*.googleusercontent.com; frame-src https://qloudui.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
 # The privacy policy and the terms (scripts/legal.mjs): words and one picture
 [[headers]]
@@ -195,12 +197,19 @@
   [headers.values]
     Content-Security-Policy = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
+# The check for robots when someone asks for a sign-in code (check/, desktop/src/captcha.ts). The one page that runs a script from another company, so it
+# sits alone in a frame. frame-ancestors: only our own pages, the Windows app, the Mac app and a copy on a developer's computer may show it.
+[[headers]]
+  for = "/check/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self' http://tauri.localhost tauri: http://localhost:*"
+
 # The New Year countdown (opening/). netlify/edge-functions/opening.ts gives every closed page these same headers, all but X-Robots-Tag, which
 # only keeps the folder's own address out of search engines. It talks to QloudUI's server to count the visit and to send an answer.
 [[headers]]
   for = "/opening/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://pvwsalwfgjkfrplmyhwi.supabase.co https://lh3.googleusercontent.com https://lh4.googleusercontent.com https://lh5.googleusercontent.com https://lh6.googleusercontent.com; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://pvwsalwfgjkfrplmyhwi.supabase.co https://lh3.googleusercontent.com https://lh4.googleusercontent.com https://lh5.googleusercontent.com https://lh6.googleusercontent.com; frame-src https://qloudui.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     X-Robots-Tag = "noindex"
 
 [[headers]]

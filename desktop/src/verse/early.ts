@@ -6,6 +6,6 @@ const ready = () => new Promise<void>((ok) => { if (useCommunity.getState().read
 export async function inside(): Promise<boolean> { if (!connected()) return false; startCommunity(); await ready(); return !!useCommunity.getState().me; }
 /** Leaves for their page and comes back to /verse/: the countdown stands there too, and Supabase lets nobody come back to an address that isn't on its list (supabase/README.md). */
 export const by = (who: "google" | "discord") => signInWith(who, "/verse/");
-export const code = async (mail: string) => { startCommunity(); return (await sendCode(mail)).ok; };
+export const code = async (mail: string, near: HTMLElement) => { startCommunity(); return (await sendCode(mail, near)).ok; };
 export const enter = async (mail: string, digits: string) => { if ((await checkCode(mail, digits)) !== "Signed in.") return false; await new Promise((ok) => setTimeout(ok)); return inside(); };
 export const join = joinEarly, mine = myEarlyBird;

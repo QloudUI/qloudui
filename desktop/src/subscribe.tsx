@@ -9,7 +9,7 @@ import { outside } from "./credits";
 import { keepSide } from "./chat-parts";
 import { nameOf, useOffer } from "./owned";
 import { boughtOn, buying, buyOne, getPremium, managePremium, premiumOn } from "./pay";
-import { cash, loadPlan, MONTH, perMonth, usePlan } from "./premium";
+import { cash, FIRST, loadPlan, MONTH, perMonth, usePlan } from "./premium";
 import { Segmented } from "./preview";
 import { MemberCard, PASSES, Tilt, type Pass } from "./premium-stage";
 
@@ -123,18 +123,19 @@ export function PayBar() {
 
 /** The back of your pass: how much of the month's Premium is used, read again each time the pass is opened. */
 function Used({ opened }: { opened: unknown }) {
-  const [used, setUsed] = useState<{ messages: number; wallpapers: number } | null>();
+  const [used, setUsed] = useState<Awaited<ReturnType<typeof premiumUsed>>>();
   useEffect(() => { let here = true; void premiumUsed().then((u) => { if (here) setUsed(u); }); return () => { here = false; }; }, [opened]);
   return (
     <>
       <b className="member-brand">Used in the last month</b>
       {used === null ? <p className="member-line">This couldn't be loaded. Check your connection, then open your pass again.</p> : used && <dl className="space-y-2.5">
-        {([["Messages to Qloudy", used.messages, MONTH.messages], ["Premium wallpapers", used.wallpapers, MONTH.wallpapers]] as const).map(([name, n, of]) => (
+        {([["Messages to Qloudy", used.messages, used.ready ?? MONTH.messages], ["Premium wallpapers", used.wallpapers, MONTH.wallpapers]] as const).map(([name, n, of]) => (
           <div key={name}>
             <div className="flex flex-wrap justify-between gap-x-3"><dt className="member-line">{name}</dt><dd className="member-line tabular-nums">{n} of {of}</dd></div>
             <div aria-hidden className="pass-meter"><div style={{ "--n": Math.min(1, n / of) } as CSSProperties} /></div>
           </div>
         ))}
+        {used.ready && <p className="member-line">{FIRST.more} more messages come every day in your first two weeks. Long ones and pictures use them up sooner.</p>}
       </dl>}
     </>
   );

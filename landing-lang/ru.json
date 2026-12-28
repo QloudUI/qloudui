@@ -209,7 +209,7 @@
   "Describe a desktop. Qloudy builds it.": "Опиши рабочий стол. Qloudy его соберёт.",
   "That's Qloudy Premium. It isn't on sale yet, and everything else in the app stays free.": "Это Qloudy Premium. Он пока не продаётся, а всё остальное в приложении остаётся бесплатным.",
   "messages a month to Qloudy": "сообщений для Qloudy в месяц",
-  "Ask for a wallpaper, a set of icons or a whole theme in your own words. Up to {{day-messages}} in one day.": "Попроси своими словами обои, набор значков или целую тему. За день — не больше {{day-messages}}.",
+  "Ask for a wallpaper, a set of icons or a whole theme in your own words. You start with up to {{first-messages}}, and more come every day for two weeks. After that, up to {{day-messages}} in one day.": "Попроси своими словами обои, набор значков или целую тему. Сначала их до {{first-messages}}, и две недели каждый день добавляются новые. Потом — до {{day-messages}} за день.",
   "Premium wallpapers a month": "обоев Premium в месяц",
   "The ones you download stay yours, even after Premium ends.": "Скачанные остаются твоими, даже когда Premium закончится.",
   "Premium themes": "тем Premium",

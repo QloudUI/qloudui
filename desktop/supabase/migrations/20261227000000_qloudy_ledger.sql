@@ -1,5 +1,5 @@
 /*
- * NOT RUN YET. Run it once in the SQL editor of the live project, never with `supabase db push`, before deploying the qloudy and admin functions.
+ * Live since 18 Dec 2026 (checked again 28 Dec). For a new project: run it once in the SQL editor, never with `supabase db push`, before deploying the qloudy and admin functions.
  *
  * What it adds for Qloudy Premium (supabase/functions/qloudy):
  *  - qloudy_spend: one row per answer, with numbers only (model, tokens, estimated dollars), never what was said. A member can read
@@ -8,7 +8,7 @@
  *    24 hours ('day'), a member's estimated dollars in 31 days ('budget'), and `back` to give a message back when Claude failed.
  *    The old one-argument call still works: the new arguments have defaults, and the function sends its own from its env vars.
  *  - log_qloudy(), admin_ai() and admin_reports(): the ledger write, and what the admin page shows (spend, open reports). Read only.
- * Nothing is sent anywhere when a cap is reached: the cap and the total on the admin page are all there is (no email or alert service).
+ * Nothing is sent anywhere when a cap is reached: the cap and the total on the admin page are all there is. The email at half of it came with 20270105000000_alerts.sql.
  */
 create table public.qloudy_spend (
   id bigint generated always as identity primary key,

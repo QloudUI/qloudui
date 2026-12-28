@@ -26,7 +26,8 @@ export function AiCost({ n }: { n: Numbers }) {
           <thead><tr><th scope="col">Most this month</th><th scope="col" className="text-right">Answers</th><th scope="col" className="text-right">Cost</th></tr></thead>
           <tbody>{a.top.map((t, i) => <tr key={i}><th scope="row" className="max-w-0 truncate text-ink" title={t.name}>{t.name}</th><td className="text-right">{num(t.messages)}</td><td className="text-right text-ink">{usd(t.usd)}</td></tr>)}</tbody>
         </table>}
-        <p className="border-t border-line px-5 py-3 text-caption text-ink-3 max-sm:px-4">An estimate from token counts, so check it against the Anthropic Console. Each member can send {a.cap.memberDay} messages in 24 hours and about {usd(a.cap.memberMonth)} in 31 days. Nothing is sent when a cap is reached: this page is where you see it.</p>
+        <p className="border-t border-line px-5 py-3 text-caption text-ink-3 max-sm:px-4">An estimate from token counts, so check it against the Anthropic Console. Each member can send {a.cap.memberDay} messages in 24 hours and about {usd(a.cap.memberMonth)} in 31 days. An email comes when half of a day's cap is spent.</p>
+        <p className="border-t border-line px-5 py-3 text-body text-ink-2 max-sm:px-4"><b className="text-ink">To do for whoever owns the AI key:</b> set a monthly limit in that Claude account too. It stops the bill even if our own cap fails. {usd(a.cap.day * 5)}, five full days of the cap, is a good start. <a href="https://platform.claude.com/spending/spend-limits" target="_blank" rel="noreferrer" className="text-accent underline underline-offset-2">Set or check the limit</a></p>
       </> : <p className="px-5 pb-5 text-body text-ink-2 max-sm:px-4">Not counted yet: run the Premium ledger migration (supabase/README.md) and deploy the qloudy and admin functions.</p>}
     </section>
   );

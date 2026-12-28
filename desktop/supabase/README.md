@@ -43,6 +43,18 @@ Other people's view of the badge uses the last answer: someone who leaves the se
 
 Both are on the website and in the app. Turn each on under Authentication, then Sign In / Providers. The app comes back through `http://127.0.0.1:47823/discord`, the redirect URL Discord linking already uses, so that one has to be on the list. Supabase joins accounts with the same confirmed email, so someone who used the email code before keeps their profile.
 
+## Robots (the check at the sign-in)
+
+Asking for a sign-in code goes past Cloudflare Turnstile (free), so a program can't make accounts by the hundred. It runs on `check/` on the website, in a frame (`src/captcha.ts`). Without a site key nobody is checked, and nothing else changes. Google and Discord sign-in don't pass it. It stops programs, not a patient person with many addresses.
+
+1. Put the website with `check/` online first.
+2. In Cloudflare, under Turnstile, add a widget named `qloudui-sign-in`: hostname `qloudui.com`, mode Managed. Its site key goes in `../../netlify.toml` as `TURNSTILE_SITE_KEY` (it's public). Publish, then ask for a code on the website once: it still works, because the server doesn't ask yet.
+3. Decide about the desktop app before going on: versions up to 0.1.4 don't know the check, so after the next step they can't send codes. Google and Discord sign-in still work there, and people who are signed in stay signed in. Best is to release a version with the check first.
+4. In Supabase, under Authentication, Attack Protection: switch on captcha protection, choose Turnstile and paste the widget's **secret** key there. Keep it out of git and out of chats.
+5. Ask for a code on the countdown or in Verse, in the web app and in the desktop app.
+
+To stop checking, switch it off again in the same place.
+
 ## Photo, cover, bio and links (Profile page)
 
 In the SQL editor, run `migrations/20261213120000_profile_details.sql`, then deploy `export-data` again. Until then profiles work as before, and saving a bio, a link or a picture says it isn't switched on yet.
@@ -79,7 +91,7 @@ In the SQL editor, run `migrations/20261213235000_who_sees_what.sql` (after the 
 The app sends a Premium member's message to the `qloudy` function, which asks Claude with our own key and sends back what to change. The key stays on the server. Until these steps are done, a member's message gets "Qloudy Premium didn't answer"; the free chat isn't affected.
 
 1. In the SQL editor, run `migrations/20261214200000_qloudy.sql`. It makes the table that counts messages and `ask_qloudy()`, which checks Premium and the limits.
-2. At platform.claude.com, make an API key named `qloudui-premium-chat` and set a monthly spending limit for it. Keep it out of git and out of chats.
+2. At platform.claude.com, make an API key named `qloudui-premium-chat`. Then set a monthly limit under [Spend limits](https://platform.claude.com/spending/spend-limits): it holds for the whole account or workspace, not for one key. Keep the key out of git and out of chats.
 3. In Supabase, under Edge Functions, then Secrets, add it as `ANTHROPIC_API_KEY`.
 4. Deploy: `supabase functions deploy qloudy --no-verify-jwt`, then `export-data` again. `export-data` reads the new table, so deploying it before step 1 breaks Download my data.
 5. Give an account Premium: `insert into premium (id, until) select id, now() + interval '30 days' from auth.users where email = '…' on conflict (id) do update set until = greatest(premium.until, excluded.until);` (it never makes a longer Premium shorter).
@@ -95,7 +107,8 @@ The app sends a Premium member's message to the `qloudy` function, which asks Cl
 - **The same steps whatever AI key is set** (`_shared/research.ts`, `_shared/qloudy.ts`): for a new theme or picture a small model searches the web with the member's own words, judges the matches and writes a short brief on the closest one; the big model builds from that; the result is checked, and a picture that missed is painted once more. The instructions are the same for every company.
 - **Which AI answers** (`_shared/providers.ts`): the first key that is there, in this order: `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENAI_API_KEY`. The secret `QLOUDY_PROVIDER` (anthropic, gemini or openai) picks one when there are several. Before another company answers or paints for members, name it in the privacy texts: `landing.html` ("Who sees my Premium messages?"), `src/settings.tsx` and `../legal/privacy.html`. Google's terms also ask apps that use its search to show its search suggestions, which the app doesn't do yet.
 - **Wallpapers** (`_shared/painter.ts`): made new for each request, never taken from our library. Claude makes no pictures, so with only an Anthropic key it draws them as SVG. With a Gemini or OpenAI key, also next to Anthropic's, that company's image model paints them: Nano Banana 2.1 at 2K (about 5 cents a picture) or GPT-Image-2.6 Flare at 1920 x 1088 (billed by the token). After a 401, 403 or 429 the next ten minutes go straight to drawing. An app that doesn't send `photos` always gets the drawing. Cloudflare is only for painting the library below.
-- Cost ledger and caps: run `migrations/20261227000000_qloudy_ledger.sql` (not run yet) before deploying `qloudy` and `admin`. Env vars (all optional): `QLOUDY_DAY_USD` (all members, per Italian day, default 10), `QLOUDY_MEMBER_DAY` (messages per 24 h, default 30), `QLOUDY_MEMBER_USD` (estimated dollars per member in 31 days, default 4), `QLOUDY_FALLBACK=off` (drops the fallback beta). At the day cap the chat answers "Premium is resting for today". The admin page shows the total; nothing is emailed. A failed answer (429, 5xx, no connection) is given back.
+- Cost ledger and caps: run `migrations/20261227000000_qloudy_ledger.sql` (live since 18 Dec 2026) before deploying `qloudy` and `admin`. Env vars (all optional): `QLOUDY_DAY_USD` (all members, per Italian day, default 10), `QLOUDY_MEMBER_DAY` (messages per 24 h, default 30), `QLOUDY_MEMBER_USD` (estimated dollars per member in 31 days, default 4), `QLOUDY_FALLBACK=off` (drops the fallback beta). At the day cap the chat answers "Premium is resting for today". The admin page shows the total, and at half of it an email comes (Emails to us, below). A failed answer (429, 5xx, no connection) is given back.
+- In the first 14 days of a subscription the messages build up: 10 to start with, then 5 more each day, and the share in dollars with them (`first_days()`). Live since 28 Dec 2026. In a new project: deploy `qloudy` first, then run `migrations/20270104000000_first_days.sql` (after take_back, Payments step 1). Someone who comes back starts like this again, because each subscription has its own 14 days for a refund. Premium given by hand isn't held back.
 - Each member gets 5 painted pictures in 24 hours, in `paint_qloudy()`. Run `migrations/20261218000000_qloudy_pictures.sql` first, then deploy `qloudy` and `export-data`: without it nothing is painted, and Download my data stops working.
 - **The wallpaper library** (`_shared/library.ts`, the `library` folder): pictures painted ahead of time, free for everyone; downloading one takes a free account. Qloudy Premium never takes one: they are the person's own to pick. Their list and small pictures are static files on the website, qloudui.com/library (`scripts/build.mjs` copies the `library` folder there). The large previews and the 4K files are in a closed bucket; see Library below.
   1. Put `CLOUDFLARE_ACCOUNT_ID=` and `CLOUDFLARE_AI_TOKEN=` in `desktop/.env.local` (git ignores it) and run `node --env-file=.env.local scripts/paint-library.mjs` in `desktop`. It paints about a free day's worth into `library-new`.
@@ -160,11 +173,20 @@ Until step 1, sending such a report says it isn't switched on yet. A report and 
 
 After step 1, `select jobname from cron.job;` has to list `prune-flags` and `prune-qloudy-spend`.
 
+### Emails to us
+
+An email comes when something was reported (at once, then at most one an hour) and when Premium has used half of its money for the day (once a day). It has numbers and a link to the admin page, nothing about who. The database's timer calls the `alerts` function every 5 minutes, and `due_alerts()` says whether there's anything to write.
+
+1. In the Google account that should get them, make an app password named `qloudui-alerts` (Google account, Security; it needs 2-step verification).
+2. In Supabase, under Edge Functions, then Secrets, add `ALERT_MAIL` (that address) and `ALERT_MAIL_PASSWORD` (the app password). Keep it out of git and out of chats.
+3. Deploy `alerts` with "Verify JWT" off. Without the secrets it answers 503 and sends nothing.
+4. In the SQL editor, run `migrations/20270105000000_alerts.sql`. To try it, report a theme of another account, and look at the inbox after 5 minutes. Nothing came: the log of `alerts` says why, and it tries again by itself.
+
 ### Reports of a theme
 
 In the SQL editor, run `migrations/20261216000000_reports.sql`, then deploy `export-data` again: it reads the new table and column, so deploying it before the file breaks Download my data. Run the file before the website with the Report button goes live; until then, sending a report says it isn't switched on yet.
 
-Nobody gets a message when a report comes in. Look for new ones in the SQL editor:
+Look for new ones in the SQL editor:
 
 ```sql
 select r.created_at, r.reason, r.note, t.id, t.name, p.name as maker, t.hidden
@@ -368,7 +390,7 @@ In the app, the Windows keychain (Credential Manager), under `CrackedUI/…`. On
 ## Not built yet
 
 - Telling people who installed a theme that it has an update.
-- A message when a report arrives. Look at the admin page. People without an account write to the address in the terms (`legal/terms.html`).
+- People without an account write to the address in the terms (`legal/terms.html`).
 - A button for hiding a review on the admin page.
 - The Discord bot that calls `give_reward()`, and the QloudUI Discord server itself.
 

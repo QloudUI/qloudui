@@ -96,7 +96,7 @@ form.addEventListener('submit', async (e) => {
     const m = await account();
     if (mail) { if (!/^\d{6}$/.test(input.value.trim())) tell(T('The code is 6 digits.')); else if (await m.enter(mail, input.value)) await finish(); else tell(T('That code didn’t work. Ask for a new one.')); }
     else if (!/^\S+@\S+\.\S+$/.test(input.value.trim())) { tell(T('That doesn’t look like an email address.')); input.focus(); }
-    else if (await m.code(input.value)) { mail = input.value.trim(); tell(T('A 6-digit code is on its way to {mail}.', { mail })); label.textContent = T('The 6-digit code'); Object.assign(input, { type: 'text', inputMode: 'numeric', autocomplete: 'one-time-code', maxLength: 6, placeholder: '123456', value: '' }); send.textContent = T('Sign in'); input.focus(); }
+    else if (await m.code(input.value, form)) { mail = input.value.trim(); tell(T('A 6-digit code is on its way to {mail}.', { mail })); label.textContent = T('The 6-digit code'); Object.assign(input, { type: 'text', inputMode: 'numeric', autocomplete: 'one-time-code', maxLength: 6, placeholder: '123456', value: '' }); send.textContent = T('Sign in'); input.focus(); }
     else tell(T('The code didn’t go out. Try again in a minute, or use Google or Discord.'));
   } catch { tell(OOPS); } send.removeAttribute('aria-busy');
 });

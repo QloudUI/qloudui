@@ -30,7 +30,7 @@ function ask(what: string) {
     e.preventDefault(); go.disabled = true; say("");
     if (mail) say(await checkCode(mail, input.value));
     else {
-      const r = await sendCode(input.value); say(r.say);
+      const r = await sendCode(input.value, form); say(r.say);
       if (r.ok) { mail = input.value; $("label").textContent = "The 6-digit code"; Object.assign(input, { type: "text", inputMode: "numeric", autocomplete: "one-time-code", maxLength: 6, placeholder: "123456", value: "" }); go.textContent = "Sign in"; input.focus(); }
     }
     go.disabled = false;

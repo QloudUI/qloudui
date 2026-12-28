@@ -1,5 +1,5 @@
 /*
- * NOT RUN YET on the live project (written 18 Dec 2026 from the security audit, B-01, B-05, B-10, B-14). Run once in the SQL editor,
+ * Live since 18 Dec 2026 (checked again 28 Dec; written from the security audit, B-01, B-05, B-10, B-14). For a new project: run once in the SQL editor,
  * after 20261225000000_profile_sky_clean_previews.sql. It only adds: no table, column or row is dropped or deleted, apart from the
  * Premium message counts older than 31 days, which ask_qloudy already deletes as soon as their owner writes again.
  *  1. Taking something down without the SQL editor: take_down() hides a theme with a reason its maker reads and names its public

@@ -209,7 +209,7 @@
   "Describe a desktop. Qloudy builds it.": "Beschreib einen Desktop. Qloudy baut ihn.",
   "That's Qloudy Premium. It isn't on sale yet, and everything else in the app stays free.": "Das ist Qloudy Premium. Es ist noch nicht zu kaufen, und alles andere in der App bleibt kostenlos.",
   "messages a month to Qloudy": "Nachrichten im Monat an Qloudy",
-  "Ask for a wallpaper, a set of icons or a whole theme in your own words. Up to {{day-messages}} in one day.": "Wünsch dir mit eigenen Worten ein Wallpaper, ein Icon-Set oder ein ganzes Theme. Bis zu {{day-messages}} an einem Tag.",
+  "Ask for a wallpaper, a set of icons or a whole theme in your own words. You start with up to {{first-messages}}, and more come every day for two weeks. After that, up to {{day-messages}} in one day.": "Wünsch dir mit eigenen Worten ein Wallpaper, ein Icon-Set oder ein ganzes Theme. Du startest mit bis zu {{first-messages}}, und zwei Wochen lang kommen jeden Tag neue dazu. Danach bis zu {{day-messages}} an einem Tag.",
   "Premium wallpapers a month": "Premium-Wallpaper im Monat",
   "The ones you download stay yours, even after Premium ends.": "Was du herunterlädst, bleibt deins, auch wenn Premium endet.",
   "Premium themes": "Premium-Themes",

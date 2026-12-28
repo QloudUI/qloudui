@@ -17,7 +17,7 @@ function ahead(zone, at) {
 export const opensAt = (zone) => WALL - ahead(zone, WALL - ahead(zone, WALL));
 
 // What installed apps, signing in, the law and search engines need stays open. A file (it has an extension) is never closed, only pages are.
-const ALWAYS = /^\/(catalogue|library|privacy|terms|opening|assets|\.netlify|\.well-known)(\/|$)/;
+const ALWAYS = /^\/(catalogue|library|privacy|terms|opening|check|assets|\.netlify|\.well-known)(\/|$)/;
 export const isPage = (path) => !ALWAYS.test(path) && (/\.html$/i.test(path) || !/\.[a-z0-9]+$/i.test(path));
 
 /** Closed or open for this request. Closed comes with the moment it opens. */

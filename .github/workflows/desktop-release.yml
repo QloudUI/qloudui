@@ -6,6 +6,8 @@
 # TAURI_SIGNING_PRIVATE_KEY. Lose it and installed apps can never update again.
 # The Windows installer isn't signed, and the Mac one only once Apple's secrets are set (docs/release-options.md). Until then Windows warns first, a Mac asks to allow it in System Settings, and a PC with
 # Smart App Control on refuses it.
+# The files go to the public repository that installed apps look in (the address in tauri.conf.json). When the code lives in another,
+# private one, that takes the secret DOWNLOADS_TOKEN: a fine-grained token for that public repository only, Contents: read and write.
 name: Desktop release
 
 on:
@@ -26,6 +28,15 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 22, cache: npm, cache-dependency-path: desktop/package-lock.json }
+      - name: The files can go where installed apps look for them
+        env: { GH_TOKEN: "${{ github.token }}", DOWNLOADS_TOKEN: "${{ secrets.DOWNLOADS_TOKEN }}" }
+        run: |
+          to=$(node -p "require('./desktop/src-tauri/tauri.conf.json').plugins.updater.endpoints[0].split('/').slice(3, 5).join('/')")
+          if [ "$to" != "$GITHUB_REPOSITORY" ]; then
+            [ -n "$DOWNLOADS_TOKEN" ] || { echo "::error::installed apps look in $to, and the secret DOWNLOADS_TOKEN that may publish there is missing"; exit 1; }
+            export GH_TOKEN="$DOWNLOADS_TOKEN"
+          fi
+          [ "$(gh api "repos/$to" --jq .private)" = false ] || { echo "::error::$to isn't public, or DOWNLOADS_TOKEN has ended: no app would find this version"; exit 1; }
       - name: Landing builds
         run: node scripts/build.mjs
       - name: Install the app
@@ -62,7 +73,6 @@ jobs:
         env: { HAS_KEY: "${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}" }
         run: |
           [ "$HAS_KEY" = true ] && [ -n "$(node -p "require('./src-tauri/tauri.conf.json').plugins.updater.pubkey")" ] || { echo "::error::the update key is missing: the secret TAURI_SIGNING_PRIVATE_KEY, or pubkey in tauri.conf.json"; exit 1; }
-          node -p "require('./src-tauri/tauri.conf.json').plugins.updater.endpoints[0]" | grep -q "github.com/$GITHUB_REPOSITORY/" || { echo "::error::installed apps look for updates in another repository than this one (tauri.conf.json)"; exit 1; }
           [ "$GITHUB_REF_NAME" = "app-v$(node -p "require('./src-tauri/tauri.conf.json').version")" ] || { echo "::error::the tag isn't the version in tauri.conf.json"; exit 1; }
           [ -n "$VITE_SUPABASE_URL" ] && [ -n "$VITE_SUPABASE_PUBLISHABLE_KEY" ] || { echo "::error::set the repository variables or secrets VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY"; exit 1; }
           # a value piped in by Windows PowerShell starts with an invisible mark (a BOM), which would break the app's sign-in
@@ -160,11 +170,16 @@ jobs:
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with: { path: files, merge-multiple: true, pattern: "QloudUI-*" } # not the Store package
       - run: |
-          node desktop/scripts/update-feed.mjs files "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" "$(node -p "require('./desktop/src-tauri/tauri.conf.json').plugins.updater.pubkey")" > latest.json
+          to=$(node -p "require('./desktop/src-tauri/tauri.conf.json').plugins.updater.endpoints[0].split('/').slice(3, 5).join('/')")
+          echo "TO=$to" >> "$GITHUB_ENV"
+          # deleting the tag during the long build is how a release is called off
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" > /dev/null || { echo "::error::the tag $GITHUB_REF_NAME is gone, so nothing is published"; exit 1; }
+          node desktop/scripts/update-feed.mjs files "$to" "$GITHUB_REF_NAME" "$(node -p "require('./desktop/src-tauri/tauri.conf.json').plugins.updater.pubkey")" > latest.json
           mv latest.json files/ && rm files/*.sig
-      - run: gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "QloudUI ${GITHUB_REF_NAME#app-v}" --notes "$NOTES"
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - run: gh release create "$GITHUB_REF_NAME" files/* --repo "$TO" --title "QloudUI ${GITHUB_REF_NAME#app-v}" --notes "$NOTES"
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ env.TO == github.repository && github.token || secrets.DOWNLOADS_TOKEN }}
           NOTES: |
             The QloudUI desktop app for Windows and Mac. An installed app offers this update by itself.
 

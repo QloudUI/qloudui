@@ -2,6 +2,7 @@
 # wallpaper and light or dark back from Windows, Put my old look back, quit, check Windows' own taskbar is visible again.
 # Changes the throwaway runner's real wallpaper and colours, so it never runs on a dev PC (desktop/e2e/apply.e2e.mjs).
 # Uses tauri-driver (Tauri's WebDriver server) with Edge's msedgedriver, as in https://v2.tauri.app/develop/tests/webdriver/
+# Free while the repository is public. A private one pays for every minute, so there it runs only from the button (Run workflow).
 name: Desktop end-to-end (Windows)
 
 on:
@@ -21,6 +22,7 @@ concurrency:
 
 jobs:
   apply-and-undo:
+    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
     runs-on: windows-latest
     timeout-minutes: 50
     defaults: { run: { working-directory: desktop } }

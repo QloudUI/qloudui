@@ -1,5 +1,6 @@
 # Builds and tests the desktop app's Rust code on GitHub's Windows machines.
 # Smart App Control blocks the Rust build tools on the main dev laptop, so this is where native code is compiled and tested.
+# Free while the repository is public. A private one pays for every minute, so there it runs only from the button (Run workflow).
 name: Desktop native (Windows)
 
 on:
@@ -20,6 +21,7 @@ concurrency:
 jobs:
   theme-reader:
     name: Theme reader (crates/theme)
+    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
     runs-on: windows-latest
     defaults: { run: { working-directory: desktop } }
     steps:
@@ -38,6 +40,7 @@ jobs:
 
   app:
     name: Desktop app (src-tauri)
+    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
     runs-on: windows-latest
     defaults: { run: { working-directory: desktop } }
     steps:

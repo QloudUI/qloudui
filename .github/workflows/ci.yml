@@ -5,12 +5,13 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }} # the button never cancels an update that is on its way
   cancel-in-progress: true
 
 jobs:
@@ -38,3 +39,24 @@ jobs:
       - name: Tests
         run: npx vitest run
         working-directory: desktop
+
+  # While the repository is public, Netlify fetches main by itself. On its Free plan it can't read an organization's private one, so then
+  # this builds the website (the command in netlify.toml, with the variables set at Netlify) and sends only the finished pages. Never --remote:
+  # that sends the code itself. The button sends a draft that visitors never see: a try-out.
+  website:
+    needs: check
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.repository.private) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22, cache: npm, cache-dependency-path: desktop/package-lock.json }
+      - run: |
+          [ -n "$NETLIFY_AUTH_TOKEN" ] && [ -n "$NETLIFY_SITE_ID" ] || { echo "::error::the website was not updated: set the secret NETLIFY_AUTH_TOKEN and the variable NETLIFY_SITE_ID"; exit 1; }
+          npx --yes netlify-cli@27.33.0 deploy --context production $LIVE
+        env:
+          LIVE: ${{ github.event_name == 'push' && '--prod' || '' }}
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ vars.NETLIFY_SITE_ID }}
+          npm_config_ignore_scripts: true # no package may run its install script next to the Netlify key

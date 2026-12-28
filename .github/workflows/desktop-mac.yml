@@ -1,5 +1,6 @@
 # Builds the desktop app on a real Mac, runs its native tests, opens it and keeps a picture of it. Nobody on the team has to own a
 # Mac for this. The bar, dock and widgets on the real screen are Windows only so far: here the app must build, start and stay up.
+# Free while the repository is public. A private one pays for every minute, so there it runs only from the button (Run workflow).
 name: Desktop app (Mac)
 
 on:
@@ -17,6 +18,7 @@ concurrency:
 
 jobs:
   app:
+    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
     runs-on: macos-latest
     timeout-minutes: 40
     defaults: { run: { working-directory: desktop } }

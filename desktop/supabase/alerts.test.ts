@@ -17,7 +17,7 @@ beforeAll(async () => {
     create table public.qloudy_spend (usd numeric, created_at timestamptz default clock_timestamp(), reserved_at timestamptz);`);
   await db.exec(sql);
 }, 60000);
-beforeEach(async () => { went = []; broken = false; await db.exec("delete from public.reports; delete from public.review_reports; delete from public.flags; delete from public.qloudy_spend; delete from public.alerts; insert into public.alerts default values"); });
+beforeEach(async () => { went = []; broken = false; await db.exec("delete from public.reports; delete from public.review_reports; delete from public.flags; delete from public.qloudy_spend; delete from public.alerts; insert into public.alerts (reports_to) values (now() - interval '1 second')"); }); // a second back: this database's clock counts whole milliseconds, so a report could land in the same one
 
 const server = { rpc: async (name: string, args: object) => { const [k, v] = Object.entries(args)[0]; await db.exec("set role service_role"); try { return { data: (await db.query<{ r: unknown }>(`select public.${name}(${k} => $1) r`, [v])).rows[0].r, error: null }; } catch (error) { return { data: null, error }; } finally { await db.exec("reset role"); } } };
 const tick = async (env = KEYS) => (await alerts(server, (k) => env[k], async (m) => { if (broken) throw new Error("no mail server"); went.push(m); })).status;

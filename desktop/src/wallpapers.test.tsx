@@ -20,7 +20,7 @@ beforeEach(async () => {
   localStorage.clear(); useCatalogue.setState({ items: {}, on: {} }, true); useWallPacks.setState({ packs: {} }, true); setRasterizer(fake);
   useDraft.setState({ baseId: "midnight-city", draft: templateById("midnight-city"), undo: null, parkedClock: null, past: [], future: [] });
 });
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.useRealTimers(); }); // also after a failed test, or every later one waits on a clock that stands still
 const entry = async (kind: string, name: string) => (await fixtureSource.list()).find((e) => e.kind === kind && e.name === name)!;
 
 describe("painting a scene", () => {
@@ -101,16 +101,15 @@ describe("wallpaper rotation", () => {
     expect(plainWords(await get("Shuffle Wallpapers"))).toContain("in a different order each time");
   });
   it("runs one timer while a recipe asks, and none after", async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] }); // the rotation is an interval; a slow computer still has other timers of its own running
     const { PluginRunner } = await import("./plugin-runner");
     const v = await fetchItem(fixtureSource, await entry("plugin", "Rotate Every 5 Minutes")); void v;
     const { unmount } = render(<PluginRunner />);
     expect(vi.getTimerCount()).toBe(0);
     await installItem(await entry("plugin", "Rotate Every 5 Minutes"));
-    await vi.waitFor(() => expect(vi.getTimerCount()).toBeGreaterThan(0));
+    await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1));
     unmount(); applyEffects({});
     expect(vi.getTimerCount()).toBe(0);
-    vi.useRealTimers();
   });
 });
 
